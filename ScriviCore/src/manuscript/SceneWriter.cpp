@@ -85,6 +85,7 @@ Result<SaveSceneResult> SceneWriter::save(const SaveSceneRequest& request)
 
     // 6. Update metadata fields
     auto& meta             = metaParsed.value();
+    result.previousWordCount     = meta.wordCount;   // [SP-245]
     meta.modifiedAt              = clk.nowUTC();
     meta.modifiedByIdentityID    = request.author.identityID.value;
     meta.modifiedByPersonaID     = request.author.personaID.value;
@@ -97,6 +98,7 @@ Result<SaveSceneResult> SceneWriter::save(const SaveSceneRequest& request)
 }
 
     result.metadataUpdated = true;
+    result.modifiedAt      = meta.modifiedAt;   // [SP-245]
 
     // 7. Update workspace state
     workspace::WorkspaceStateService wsService{services_};

@@ -1,5 +1,9 @@
 # Sprint Backlog
 
+*Last Updated: 2026-11-29 (**SP-245 removed** — activated 2026-11-29.)*
+
+*Last Updated: 2026-11-29 (**SP-245 created in 🔵 Planning** — EP-061 S1, the Keep's core (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); Q1–Q9 to rule → [`Sprint-SP-245.md`](Sprint-SP-245.md).)*
+
 *Last Updated: 2026-11-24 (**SP-244 removed** — activated 2026-11-24.)*
 
 *Last Updated: 2026-11-24 (**SP-244 created in 🔵 Planning** — the pre-alpha bug sweep (user, 2026-11-24: *"let's start planning the bug sprint"*); Q1–Q7 to rule.)*

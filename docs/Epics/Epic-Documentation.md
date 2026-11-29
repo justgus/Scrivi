@@ -94,11 +94,16 @@ user-approved), ⛔ not from either copy.\*\* ⚠️ **The table is now ONE unbr
 | EP-053 | `[Cross]` **Range-Based Structural Editing** — cut, copy, paste and undo as one Range and one core call, applied in memory with no reload; the same on the Mac and Linux | ✅ **CLOSED** 2026-11-04 (user-approved) → [record](Closed/Epic-EP-053.md) | 2026-10-17 | 2026-11-04 |
 | EP-054 | `[ScriviCore]` **Import & Export** — project archives (with history), worlds, manuscript export (formatted HTML for fanfic, Markdown, .docx, PDF, ePub) and import (Markdown, .docx, Scrivener); for the alpha | 🟡 **ACTIVE** 2026-10-24 | [SP-193] (S0) · [SP-205] (S1) ✅ · [SP-206] (S2) ✅ · [SP-207] (S3) ✅ · [SP-208] (S4) ✅ · [SP-212] (AC9) ✅ · [SP-213] (S5 ePub) ✅ · [SP-214] (S5b PDF) ✅ · [SP-215] (File ▸ Import / Export) ✅ · [SP-216] (Linux start window menu bar) ✅ · [SP-218] (S6a Markdown/text import) 🟡 |
 | EP-055 | `[Apple]` **iPad and iPhone** — the full app on iPad, a phone surface (incl. the iPhone Duo), TestFlight; for the alpha | 🟡 **ACTIVE** 2026-10-29 — the manuscript first | [SP-198] (S1) |
-| EP-056 | `[Linux]` **Install on Ubuntu** — a .deb testers can install, update and remove; for the alpha | 🔵 **Draft** (backlog) 2026-10-24 | — |
+| EP-056 | `[Linux]` **Install on Ubuntu** — a .deb testers can install, update and remove; for the alpha | 🔵 **Draft** (backlog) 2026-10-24 — ⏸ waits for the Linux Keep, Hall, Arcade, Trunk (2026-11-28) | — |
 | EP-058 | `[Cross]` **Authorship** — pen names, several ordered authors per project, authors for worlds, writing as the right author on every machine; blocks [EP-054] AC9 | ✅ **CLOSED** 2026-11-11 (user-approved) → [record](Closed/Epic-EP-058.md) | 2026-11-10 | 2026-11-11 |
 | EP-057 | `[Linux]` **Linux Rig Verification** — standing; every Linux live pass waiting for the rig, one Task each, so no Sprint is held open on the rig | 🟡 **ACTIVE** 2026-11-02 (standing, never completes) | — |
 | EP-059 | `[Linux]` **Linux catches up with the Mac** — every capability gap from the 2026-11-20 review (G1–G9): objects, detail sheet, relationships and sources (EP-035/036/037 carried in), world creation and warnings, untitled-scene titles, Go To, Navigator search | ✅ **CLOSED** 2026-11-23 (user-approved) → [record](Closed/Epic-EP-059.md) | 2026-11-20 | 2026-11-23 |
 | EP-060 | `[Cross]` **Inkwyn Look and Feel** — the Inkwyn app icon and the Inkwyn glyph set (47 glyphs, from SVG) in place of Scrivi art and generic SF Symbols / Qt icons; a Sprint per platform | ✅ **CLOSED** 2026-11-24 (user-approved) → [record](Closed/Epic-EP-060.md) | 2026-11-24 | 2026-11-24 |
+| EP-061 | `[Apple]` **The Keep** — the launch panel from Revision 0.4: Folios (form, growth, artwork), Shelf, Organize, spatial undo, Ground and Weave; the four-destination shell (the Hall, Arcade and Trunk: EP-063–EP-065) | 🟡 **ACTIVE** 2026-11-29 → [record](Epic-EP-061.md) | 2026-11-29 | — |
+| EP-062 | `[ScriviCore]` **History Retention** — trace a project from its first word to its final edit: revisit the 20,000-event cap and the branch purges, with the load cost | 🔵 **Proposed** (backlog) 2026-11-28 | — | — |
+| EP-063 | `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name | 🔵 **Proposed** (backlog) 2026-11-28 | — | — |
+| EP-064 | `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky | 🔵 **Proposed** (backlog) 2026-11-28 | — | — |
+| EP-065 | `[Apple]` **The Trunk** — discovery and dormancy: full-text search across history, the Scriptorium, the Palimpsest, Mosaics | 🔵 **Proposed** (backlog) 2026-11-28 | — | — |
 
 ## Statistics
 
@@ -135,6 +140,16 @@ ruling **R-23(②)**. **To count Epics by status, read the table.**
 > been acted on. **Do not reintroduce per-status counts here.**
 
 ---
+
+*Last Updated: 2026-11-29 (**EP-061 → 🟡 ACTIVE**; S1 = [SP-245].)*
+
+*Last Updated: 2026-11-28 (**EP-056 ⏸** — the .deb waits for the Linux versions of EP-061, EP-063–EP-065.)*
+
+*Last Updated: 2026-11-28 (**EP-063, EP-064, EP-065 created 🔵 Proposed** — the Hall, the Arcade, the Trunk; SP-228 waits for them.)*
+
+*Last Updated: 2026-11-28 (**EP-062 created 🔵 Proposed** — history retention (backlog).)*
+
+*Last Updated: 2026-11-28 (**EP-061 created 🔵 Draft** — The Keep (user, 2026-11-28: *"Q1-Q8 as recommended, draft the Keep Epic."*).)*
 
 *Last Updated: 2026-11-24 (**EP-060 → ✅ CLOSED** (user, 2026-11-24: *"Close EP-060, delete the orphan file"*) → `Closed/Epic-EP-060.md`.)*
 

@@ -8,7 +8,7 @@ created: 2026-11-20
 
 # SP-228 — `[Apple]` [EP-055] S8: TestFlight for iPad, iPhone and the Mac
 
-**Status:** 🔵 **Planning** — ✅ **[EP-059] closed 2026-11-23** — it waited for that; ⏸ was: **waits until [EP-059] is done** (user, 2026-11-20: *"Nope.  Can't archive yet.  We need to do the Linux gap epic first."*). Was (user, 2026-11-20: *"Let's to AC9 on EP-055"*). ✅ Q1–Q3, Q5 ruled as recommended; ⏸ Q4 and the Sprint wait on [T-0684] (the rename), which the user takes first (2026-11-20).
+**Status:** 🔵 **Planning** — ⏸ **waits for the four Revision 0.4 Epics: [EP-061] the Keep, [EP-063] the Hall, [EP-064] the Arcade, [EP-065] the Trunk** (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*) — the testers judge the whole app, every panel and its artwork (EP-061 Q-E1). [EP-062] (history retention) comes before the Trunk. — ✅ **[EP-059] closed 2026-11-23** — it waited for that; ⏸ was: **waits until [EP-059] is done** (user, 2026-11-20: *"Nope.  Can't archive yet.  We need to do the Linux gap epic first."*). Was (user, 2026-11-20: *"Let's to AC9 on EP-055"*). ✅ Q1–Q3, Q5 ruled as recommended; ⏸ Q4 and the Sprint wait on [T-0684] (the rename), which the user takes first (2026-11-20).
 **Carries:** [T-0690].
 **Epic:** [EP-055] → [`../Epics/Epic-active.md`](../Epics/Epic-active.md) — **AC9**, the last open AC: TestFlight builds for iPad/iPhone
 **and the Mac** (Q9), installable by external testers. Q5 (2026-10-24): *"yes, I am all setup for testflight."* Builds are Debug.

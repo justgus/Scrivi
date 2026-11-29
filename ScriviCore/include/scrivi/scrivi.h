@@ -745,6 +745,41 @@ const char* scrivi_put_pen_names(const char* appSupportRoot, const char* penName
    other field kept). An empty or whitespace-only title is rejected. result: {title} */
 const char* scrivi_set_project_title(const char* projectRootPath, const char* title);
 
+/* EP-061 S1 (SP-245) — THE KEEP's core. Design: docs/Inkwyn_Revision_0.4/ (§3), docs/Sprints/Sprint-SP-245.md (Q1–Q9).
+
+   keep_get / keep_apply: this device's Keep, `<appSupportRoot>/keep.json` (scrivi.keep.v1) — {keep:{shelfSide,
+                   works:[{projectID, lastPath, x, y, scale, z}], shelf:[projectID…] (front first)}}. WARNING: `works` and
+                   `shelf` are OMITTED when empty. Positions are logical Keep units (a 1600 × 1000 reference surface).
+                   apply takes ONE op and returns {keep, inverse}: applying `inverse` undoes it exactly (the app's undo
+                   stack holds inverses; one gesture = one op). Ops: admit {projectID, lastPath, x, y, scale?, z?,
+                   shelfIndex?} · remove {projectID} · setPath {projectID, lastPath} · move {projectID, x, y} · scale
+                   {projectID, scale (0.25–4)} · restack {projectID, z} · shelve {projectID, index? (default 0, the front)}
+                   · unshelve {projectID} · reorderShelf {projectID, index} · setShelfSide {side: left|right} · batch
+                   {ops:[…]} (all or nothing). A refused op changes nothing.
+   get_project_summary: a project WITHOUT opening it — {projectID, title, authors:[{personaID, displayName, unnamed}],
+                   wordCount, wordCountSource ("cache" | "scan"), sceneCount, chapterCount, createdAt, modifiedAt, form,
+                   bar, barIsDefault, suggestion ("novella" | "novel" | "")}. WARNING: `authors` is OMITTED when empty;
+                   never show an `unnamed` author as a name. Reads a fixed number of files when the project's summary cache
+                   (`.scrivi-cache/summary.json`, kept by the open project) is current; otherwise reads every scene
+                   sidecar once ("scan") and writes nothing.
+   set_project_literary: {form? (shortStory | novella | novel), bar? (whole words; null or 0: the form's default),
+                   dismissSuggestion?: true} → {form, bar, barIsDefault, dismissedFor}. In project.json `literary`; a
+                   project without it is a novel. Changing the form brings back a dismissed suggestion.
+   folio_construction: {projectID, form, words, bar} → the Folio's cells — {grid:{width, height, nascentHeight},
+                   volumeCount, retiredCount, primary, growing?}; a volume {index, complete, envelopeHeight, filledCells,
+                   usableCells, notches:[{centre, depth}], rows (omitted when complete: every usable cell filled)}; a row is
+                   '#' filled, '.' empty, ' ' cut by a notch. Deterministic: the same input, the same cells, everywhere.
+   keep_organize: {surface?:{width, height}, order (none | title | lastModified | created | extent), descending?, group
+                   (none | form | penName), spacing (compact | balanced | spacious), works:[{projectID, width, height,
+                   title?, lastModified?, created?, extent?, form?, penName?}]} → {positions:[{projectID, x, y}] (top-left),
+                   overlapped}. Apply the result as ONE batch of moves (one undo). */
+const char* scrivi_keep_get(const char* appSupportRoot);
+const char* scrivi_keep_apply(const char* appSupportRoot, const char* opJson);
+const char* scrivi_get_project_summary(const char* projectRootPath);
+const char* scrivi_set_project_literary(const char* projectRootPath, const char* literaryJson);
+const char* scrivi_folio_construction(const char* inputJson);
+const char* scrivi_keep_organize(const char* inputJson);
+
 const char* scrivi_assign_scene_to_band(const char* projectRootPath, const char* sceneID,
                                          const char* bandID);
 const char* scrivi_unassign_scene_from_band(const char* projectRootPath, const char* sceneID);

@@ -67,6 +67,10 @@
 #include <sstream>
 #include <string>
 #include "assets/AssetStore.hpp"
+#include "keep/FolioConstruction.hpp"
+#include "keep/KeepOrganize.hpp"
+#include "keep/KeepStore.hpp"
+#include "keep/ProjectSummary.hpp"
 
 #include <map>
 #include <set>
@@ -435,6 +439,19 @@ static void invalidateProjectIndex(const std::string& projectRootPath) {
     auto& reg = projectIndexRegistry();
     std::lock_guard<std::mutex> lock(reg.mutex);
     reg.byRoot.erase(projectRootPath);
+    // [SP-245] Q3: the summary cache follows the index — dropped ⇒ stale, until the next build writes it fresh.
+    scrivi::keep::markSummaryStale(*abiServices().fileSystem, projectRootPath);
+}
+
+// [SP-245] Q3: an index entering the registry rewrites the summary cache — exact totals when it knows every scene's count,
+// else stale. Through the ABI's own file system, never an open's read-through cache.
+static void syncSummaryFromIndex(const std::string& root, const scrivi::manuscript::ProjectIndex& index) {
+    auto& fs = *abiServices().fileSystem;
+    if (const auto totals = index.totals()) {
+        scrivi::keep::writeSummaryCache(fs, root, *totals);
+    } else {
+        scrivi::keep::markSummaryStale(fs, root);
+    }
 }
 
 // RAII invalidation for a mutating endpoint. ⚠️ DROPS THE INDEX ON BOTH SIDES OF
@@ -617,6 +634,7 @@ struct ChapterRebuildGuard {
             taken_ = std::move(it->second);
             reg.byRoot.erase(it);
         }
+        scrivi::keep::markSummaryStale(*abiServices().fileSystem, root);   // [SP-245] the manuscript is about to change
     }
     // ⚠️ `taken_` is destroyed with the guard, so a failure path needs no explicit
     // erase — the index is simply gone. ✅ The erase still runs for the case where
@@ -656,6 +674,7 @@ public:
 
         auto& reg = projectIndexRegistry();
         std::lock_guard<std::mutex> lock(reg.mutex);
+        syncSummaryFromIndex(root, *taken_);   // [SP-245]
         reg.byRoot.insert_or_assign(root, std::move(taken_));
 
         cancelled = true;
@@ -684,6 +703,7 @@ static bool withProjectIndex(const std::string& projectRootPath,
         it = reg.byRoot.emplace(projectRootPath,
                  std::make_unique<scrivi::manuscript::ProjectIndex>(
                      std::move(built.value()))).first;
+        syncSummaryFromIndex(projectRootPath, *it->second);   // [SP-245] a fresh build knows every scene's count
     }
     if (!it->second || !it->second->valid()) { return false; }
 
@@ -1719,6 +1739,22 @@ const char* scrivi_save_scene(
     if (!r.ok()) return heap(errorEnvelope(r.error()));
 
     const auto& v = r.value();
+    if (v.metadataUpdated) {
+        // [SP-245] Q3: the save keeps the summary current — through the index when it holds this project, else on the cache.
+        auto& fs = *abiServices().fileSystem;
+        auto& reg = projectIndexRegistry();
+        std::lock_guard<std::mutex> lock(reg.mutex);
+        const auto it = reg.byRoot.find(req.projectRootPath);
+        if (it != reg.byRoot.end() && it->second && it->second->valid()) {
+            if (it->second->patchWordCount(v.sceneID, v.wordCount, v.modifiedAt)) {
+                syncSummaryFromIndex(req.projectRootPath, *it->second);
+            } else {
+                scrivi::keep::markSummaryStale(fs, req.projectRootPath);
+            }
+        } else {
+            scrivi::keep::applySaveToSummaryCache(fs, req.projectRootPath, v.previousWordCount, v.wordCount, v.modifiedAt);
+        }
+    }
     scrivi::util::JsonDoc doc;
     doc.setString("sceneID",  v.sceneID.value);
     doc.setBool("saved",      v.saved);
@@ -3860,6 +3896,116 @@ const char* scrivi_put_pen_names(const char* appSupportRoot, const char* penName
   });
 }
 
+// ===== EP-061 S1 (SP-245): the Keep's core ============================================================================
+
+static std::mutex& keepMutex() { static std::mutex m; return m; }
+
+static scrivi::Result<scrivi::keep::KeepState> readKeep(scrivi::FileSystem& fs, const std::string& path) {
+    auto there = fs.exists(path);
+    if (!there.ok()) return scrivi::Result<scrivi::keep::KeepState>::failure(there.error());
+    if (!there.value()) return scrivi::Result<scrivi::keep::KeepState>::success({});
+    auto text = fs.readTextFile(path);
+    if (!text.ok()) return scrivi::Result<scrivi::keep::KeepState>::failure(text.error());
+    auto parsed = scrivi::keep::parseKeep(text.value());
+    if (!parsed.ok()) return scrivi::Result<scrivi::keep::KeepState>::failure(scrivi::util::inFile(parsed.error(), path));
+    return parsed;
+}
+
+const char* scrivi_keep_get(const char* appSupportRoot) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(keepMutex());
+    auto keep = readKeep(*abiServices().fileSystem, scrivi::util::join(S(appSupportRoot), "keep.json"));
+    if (!keep.ok()) return heap(errorEnvelope(keep.error()));
+    scrivi::util::JsonDoc out;
+    out.setSubDoc("keep", scrivi::keep::keepJson(keep.value()));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_keep_apply(const char* appSupportRoot, const char* opJson) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    auto op = scrivi::util::parseJson(S(opJson));
+    if (!op.ok()) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "opJson is not valid JSON"));
+    std::lock_guard lock(keepMutex());
+    auto& fs = *abiServices().fileSystem;
+    const auto path = scrivi::util::join(S(appSupportRoot), "keep.json");
+    auto keep = readKeep(fs, path);
+    if (!keep.ok()) return heap(errorEnvelope(keep.error()));
+    auto state = std::move(keep.value());
+    auto inverse = scrivi::keep::applyKeepOp(state, op.value());
+    if (!inverse.ok()) return heap(errorEnvelope(inverse.error()));
+    if (auto r = fs.createDirectories(S(appSupportRoot)); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = fs.atomicWriteTextFile(path, scrivi::keep::serializeKeep(state)); !r.ok()) return heap(errorEnvelope(r.error()));
+    scrivi::util::JsonDoc out;
+    out.setSubDoc("keep", scrivi::keep::keepJson(state));
+    out.setSubDoc("inverse", std::move(inverse.value()));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_get_project_summary(const char* projectRootPath) {
+    SCRIVI_PROJECT_READ(projectRootPath);
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
+    auto services = abiServices();
+    services.sceneLocator = nullptr;   // never builds an index: a summary must not open the project
+    auto r = scrivi::keep::summarizeProject(services, S(projectRootPath));
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    return heap(okEnvelope(std::move(r.value())));
+  });
+}
+
+const char* scrivi_set_project_literary(const char* projectRootPath, const char* literaryJson) {
+    SCRIVI_PROJECT_WRITE(projectRootPath);
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
+    auto patch = scrivi::util::parseJson(S(literaryJson));
+    if (!patch.ok()) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "literaryJson is not valid JSON"));
+    auto r = scrivi::keep::setLiterary(*abiServices().fileSystem, S(projectRootPath), patch.value());
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    return heap(okEnvelope(std::move(r.value())));
+  });
+}
+
+const char* scrivi_folio_construction(const char* inputJson) {
+  return guarded([&]() -> const char* {
+    auto in = scrivi::util::parseJson(S(inputJson));
+    if (!in.ok() || !in.value().isObject()) {
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "inputJson must be a JSON object"));
+    }
+    const auto& d = in.value();
+    const std::string projectID = d.getString("projectID");
+    const std::string form = d.getString("form", "novel");
+    const int64_t words = d.getInt64("words", -1);
+    const int64_t bar = d.getInt64("bar", -1);
+    if (projectID.empty()) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "projectID is required"));
+    if (form != "shortStory" && form != "novella" && form != "novel") {
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "unknown literary form: " + form));
+    }
+    if (words < 0) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "words must be a whole number, 0 or more"));
+    if (bar < 1 || bar > 10'000'000) {
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "bar must be a whole number from 1 to 10,000,000"));
+    }
+    return heap(okEnvelope(scrivi::keep::folioConstruction(projectID, form, static_cast<std::uint64_t>(words),
+                                                           static_cast<std::uint64_t>(bar))));
+  });
+}
+
+const char* scrivi_keep_organize(const char* inputJson) {
+  return guarded([&]() -> const char* {
+    auto in = scrivi::util::parseJson(S(inputJson));
+    if (!in.ok() || !in.value().isObject()) {
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "inputJson must be a JSON object"));
+    }
+    auto r = scrivi::keep::organize(in.value());
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    return heap(okEnvelope(std::move(r.value())));
+  });
+}
+
+
 // --- Project title (EP-047 AC2, SP-167) -------------------------------------
 // ⚠️ Edits `project.json`'s `title` IN PLACE: `parseProject` → `serializeProject` writes only
 // the fields it knows and would drop any other. ⛔ An empty title is refused (the app shows
@@ -5484,6 +5630,7 @@ struct RangeIndexGuard {
     void keep() {
         auto& reg = projectIndexRegistry();
         std::lock_guard<std::mutex> lock(reg.mutex);
+        if (index) { syncSummaryFromIndex(root, *index); }   // [SP-245]
         reg.byRoot.insert_or_assign(root, std::move(index));
         kept_ = true;
     }

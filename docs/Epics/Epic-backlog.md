@@ -1,5 +1,11 @@
 # Epic Backlog
 
+*Last Updated: 2026-11-28 (**EP-056 waits for the Linux Keep, Hall, Arcade and Trunk** (user, 2026-11-28: *"The .deb waits for the Linux versions too."*).)*
+
+*Last Updated: 2026-11-28 (**EP-063 the Hall, EP-064 the Arcade, EP-065 the Trunk created 🔵 Proposed** — built out, not skeletons; [SP-228] waits for them and [EP-061] (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*).)*
+
+*Last Updated: 2026-11-28 (**EP-062 created 🔵 Proposed** — history retention (user, 2026-11-28: *"Yes, create a Proposed backlog Epic for the history-retention revisit."*).)*
+
 *Last Updated: 2026-11-20 (**EP-059 → `Epic-active.md`** (user, 2026-11-20: *"Nope.  Can't archive yet.  We need to do the Linux gap epic first."*).)*
 
 *Last Updated: 2026-11-20 (**EP-059 created** 🔵 Draft — the Linux capability gaps G1–G9, one Epic (user, 2026-11-20); **EP-035, EP-036, EP-037 closed into it** (superseded, never activated) → `Closed/`.)*
@@ -33,9 +39,75 @@ Apple delivery by **TestFlight**; Linux as a **.deb**.
 
 ---
 
+## EP-063: `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name
+
+**Status:** 🔵 **Proposed** — created 2026-11-28 (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*). No acceptance criteria, no Sprint.
+**Design:** `docs/Inkwyn_Revision_0.4/`. **Rulings carried from [EP-061]:** existing contracts unchanged, new additive `scrivi_*` allowed (R1); Apple first, Linux after (R4). **Before:** [SP-228] (TestFlight) waits for it (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*).
+**Spec:** §4 (H01–H13); Interaction §3; Acceptance AC-H01–AC-H13. Roadmap stages **6** (Bibliography World, pen-name tabs,
+preserved editions, Return to Production, direct admission) and **9** (Yggdrasil: the seasonal articulated tree).
+**Rough scope:** Tell this story… from the Keep (preserves content, title, pen name, artwork, metadata as an edition);
+**Bibliography World** (one internal World, Worldbuilder access); the Hall grid and Groups (the Group presenter it shares with the
+Arcade); Read this Work (a read-only edition reader); Edition History; Add a Completed Work…; Export Bibliography…; the tree per
+pen name with its real calendar (hemisphere setting) and coherent breeze; the Weave over it.
+**Depends on:** [EP-061] (Folios, the shell, the Weave engine). Pen names: EP-058.
+**Open in the spec:** O-04 (Tell ceremony), O-06 (Group packing), O-14 (botanical artwork).
+
+---
+
+## EP-064: `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky
+
+**Status:** 🔵 **Proposed** — created 2026-11-28 (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*). No acceptance criteria, no Sprint.
+**Design:** `docs/Inkwyn_Revision_0.4/`. **Rulings carried from [EP-061]:** existing contracts unchanged, new additive `scrivi_*` allowed (R1); Apple first, Linux after (R4). **Before:** [SP-228] (TestFlight) waits for it (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*).
+**Spec:** §5 (H03–H08, A01–A03); Interaction §4; Acceptance AC-A01–AC-A16. Roadmap stages **7** (Arcade World, Groups,
+arches, carousel, move/copy, search), **8** (the Reader: saved positions, Reading vs Reference, marks, annotations) and **10**
+(the celestial Ground: local solar/lunar positions, phases, illumination).
+**Rough scope:** **Arcade World** (a separate internal World); Add a Work… for collected literature (metadata, cover fallback chain);
+Collections as portable objects (import/export with the two independent choices); the arches and radial carousel; the Reader for
+supported formats; reading ribbons and side marks (the timeline's dot aggregation); the sky with an optional geographic
+reference and an honest simplified fallback; the Weave over it.
+**Depends on:** [EP-061]; shares the Group presenter with [EP-063].
+**Conditional / open:** C-01 (stars only if a cheap catalogue exists), C-03 (formats, DRM), O-06, O-07 (astronomy accuracy).
+
+---
+
+## EP-065: `[Apple]` **The Trunk** — discovery and dormancy: full-text search across history, the Scriptorium, the Palimpsest, Mosaics
+
+**Status:** 🔵 **Proposed** — created 2026-11-28 (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*). No acceptance criteria, no Sprint.
+**Design:** `docs/Inkwyn_Revision_0.4/`. **Rulings carried from [EP-061]:** existing contracts unchanged, new additive `scrivi_*` allowed (R1); Apple first, Linux after (R4). **Before:** [SP-228] (TestFlight) waits for it (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*).
+**Spec:** §6 (T01–T15); Interaction §5; Acceptance AC-T01–AC-T25. Roadmap stages **11** (Set Aside / Send a Copy / Resume;
+the rebuildable full-text index over current and historical text, abandoned branches included), **12** (the Scriptorium:
+gathering search, discovery by World objects, words and chance), **13** (the Palimpsest: read-only whole-work reading at any
+revision and branch), **14** (Mosaics with full branching History) and **15** (Begin a Story from a Mosaic, and its ceremony).
+**Rough scope:** the search grammar (quoted phrases with punctuation, Boolean, `?`, `*`, optional morphology); provenance on every
+result; the polygonal Ground (no Weave); multiple persistent Mosaics; creation of a new manuscript from a Mosaic's sequence.
+**Depends on:** [EP-061]; **[EP-062]** (what history is kept decides what can be discovered).
+**Conditional / open:** C-02 (World objects in Mosaics), O-08 (grammar), O-09 (historical spans, dedup), O-10, O-11.
+
+---
+
+## EP-062: `[ScriviCore]` **History Retention** — trace a project from its first word to its final edit
+
+**Status:** 🔵 **Proposed** — created 2026-11-28 (user, 2026-11-28: *"Yes, create a Proposed backlog Epic for the history-retention revisit."*). No acceptance criteria, no Sprint.
+**Origin:** Revision 0.4 ruling R2 (user, 2026-11-28): *"we need to revisit history purge. I think it may be valuable to be
+able to trace a project's history from its first word to its final edit."* The Trunk ([EP-065]) discovers
+whatever history exists, so what the history keeps decides what the Trunk can find.
+**Today** ([`../Scrivi_Keep_Integration_Inventory_v0_1.md`](../Scrivi_Keep_Integration_Inventory_v0_1.md) §5):
+- capacity **20,000 events** per project (`HistoryStore.hpp:34`); past it the oldest events fold into a floor text and every
+  branch off the old root is **deleted** (`HistoryService::evictToCapacity`);
+- branches older than **7 days** are offered for purging (`staleBranchDays`; `StaleBranchesSheet.swift`, Linux `EditorShell.cpp`);
+- a project from before EP-019 starts at a seed of its text, not its first word.
+**Rough scope:** decide retention (keep everything? archive old segments rather than delete?) together with the load cost a
+growing log carries (EP-052 / SP-200: 36 MB after one day of passes on a large test project; the history load design's
+compaction); what the stale-branch purge becomes; the defaults for new and existing projects; Apple and Linux together.
+**Before:** the Trunk's discovery (Revision 0.4 roadmap stage 11).
+
+---
+
 ## EP-056: `[Linux]` **Install on Ubuntu** — a `.deb` alpha testers can install, update and remove
 
 **Status:** 🔵 **Draft** — created 2026-10-24. No Sprint assigned.
+⏸ **Waits for the Linux versions of the four Revision 0.4 Epics** — the Keep ([EP-061]), the Hall ([EP-063]), the Arcade
+([EP-064]), the Trunk ([EP-065]) — each its own `[Linux]` Epic after the Apple one (R4); not yet created (user, 2026-11-28: *"The .deb waits for the Linux versions too."*).
 **Codebase:** `[Linux]` (`platforms/linux/`): CMake install rules and the packaging.
 **Goal:** an alpha tester on Ubuntu installs Scrivi from a `.deb`, finds it in the app launcher, opens projects by
 double-click, updates to a newer alpha without losing anything, and can uninstall it cleanly.

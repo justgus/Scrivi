@@ -145,6 +145,10 @@ target_sources(ScriviCore
         src/markdown/Escapes.cpp
         src/markdown/Emphasis.cpp
         src/markdown/Editing.cpp
+        src/keep/KeepStore.cpp            # EP-061 S1 (SP-245): the Keep
+        src/keep/ProjectSummary.cpp
+        src/keep/FolioConstruction.cpp
+        src/keep/KeepOrganize.cpp
         ${md4c_SOURCE_DIR}/src/md4c.c
         ${miniz_SOURCE_DIR}/miniz.c
         ${pugixml_SOURCE_DIR}/src/pugixml.cpp

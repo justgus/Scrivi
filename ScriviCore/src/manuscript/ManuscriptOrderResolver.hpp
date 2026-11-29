@@ -25,6 +25,8 @@ struct ResolvedScene {
     // `SceneStoryTimeIndex` a second full walk. ⚠️ Adding a second traversal to populate
     // it would reintroduce the very cost this Epic exists to remove.
     schemas::SceneStoryTime storyTime;
+    std::size_t      wordCount = 0;   // [SP-245] the sidecar's, for the project summary
+    ISO8601Timestamp modifiedAt;
 };
 
 // Walks the on-disk project structure (manuscript.meta.json → chapter.meta.json

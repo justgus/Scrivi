@@ -56,6 +56,18 @@ struct SceneLocation {
     RelativePath contentPath;
     RelativePath chapterMetadataPath;
     std::size_t  ordinal = 0;   // 0-based position in manuscript order
+    // [SP-245]: the sidecar's word count and modification time, read where the index reads the sidecar. ⚠️ ABSENT for a
+    // scene a range operation inserted (it never read the sidecar), so `totals()` is only ever an exact sum.
+    std::optional<std::size_t> wordCount;
+    ISO8601Timestamp           modifiedAt;
+};
+
+// [SP-245] (EP-061, T-0708): the manuscript's totals, for the Keep's summary of a project.
+struct ManuscriptTotals {
+    std::size_t      wordCount    = 0;
+    std::size_t      sceneCount   = 0;
+    std::size_t      chapterCount = 0;   // chapters that hold scenes, as scrivi_get_project_metrics counts them
+    ISO8601Timestamp modifiedAt;         // the latest scene's
 };
 
 // 3.2 SceneStoryTimeIndex -- "what is this scene's story time?"
@@ -129,6 +141,11 @@ public:
     // deletes, moves, merges or reorders belongs to T-0550's per-chapter rebuild, where
     // ordinals genuinely do shift and the "which entries" question is real.
     [[nodiscard]] bool patchStoryTime(const SceneID& sceneID, const SceneStoryTime& st);
+
+    // [SP-245]: the totals when EVERY scene's word count is known, else nullopt (a scene inserted by a range operation).
+    [[nodiscard]] std::optional<ManuscriptTotals> totals() const;
+    // [SP-245]: a save's new count. False (index untouched) when the scene is not in the index.
+    [[nodiscard]] bool patchWordCount(const SceneID& sceneID, std::size_t wordCount, const ISO8601Timestamp& modifiedAt);
 
     // T-0550 (SP-150) — ✅ REBUILD ONLY THE CHAPTERS THAT CHANGED.
     //

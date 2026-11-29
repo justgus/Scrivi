@@ -63,6 +63,8 @@ struct SaveSceneResult {
 
     std::size_t wordCount      = 0;
     std::size_t characterCount = 0;
+    std::size_t previousWordCount = 0;   // [SP-245] the sidecar's count before this save (when `metadataUpdated`)
+    ISO8601Timestamp modifiedAt;          // [SP-245] the sidecar's new modifiedAt (when `metadataUpdated`)
 
     bool hasUnsnapshottedChanges = false;
 

@@ -87,6 +87,11 @@ Key documents:
 - `docs/Scrivi_Authorship_Design_v0_2.md` — ✅ **APPROVED 2026-11-10** (EP-058, Q1–Q9 as recommended): pen names (app menu), ordered authors per project AND per world
   (`identities/*-personas.json`, read at last), "writing as" per identity per project (members), the byline on exports. Supersedes
   the authorship half of `Scrivi_Identity_Authorship_and_Settings_Design_v0_1.md`. ⛔ Never show a host name or "Scrivi" as a pen name.
+- `docs/Inkwyn_Revision_0.4/` — ✅ **the experience design (handoff 2026-11-27): the Keep, the Hall, the Arcade, the Trunk.** Start at
+  its `README.md`; `specification/Inkwyn_Design_Architecture_Specification.md` controls. ⚠️ Its `historical/` folder is
+  gitignored (private conversation exports, user 2026-11-28). ✅ Rulings: existing contracts unchanged, new ADDITIVE `scrivi_*`
+  allowed; Apple first, Linux after; the Keep is the launch panel ([EP-061]); the Hall, Arcade, Trunk are built out in [EP-063]–[EP-065]; TestFlight ([SP-228]) waits for all four.
+- `docs/Scrivi_Keep_Integration_Inventory_v0_1.md` — Revision 0.4's Stage 0 for the Keep: what exists, what is missing, Q1–Q8 ruled.
 - `docs/Scrivi_ABI_Binding_Gap_Audit_v0_1.md` — mechanical per-endpoint disposition of all **100** `scrivi_*` endpoints across Apple and Linux (T-0460). ⚠️ **The endpoint count is 100, not 102** — the earlier figure counted prose matches and `scrivi_free`.
 
 ### Backend: C++23 (ScriviCore)

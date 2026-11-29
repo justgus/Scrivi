@@ -1,0 +1,46 @@
+#pragma once
+// EP-061 S1 (SP-245, T-0707): the Keep's device-local arrangement — rulings R3, Q1, Q2.
+//
+// `<appSupportRoot>/keep.json`, schema scrivi.keep.v1: which works are on this device's Keep, where (logical Keep units,
+// KeepTunables kSurface*), their stacking order and scale, the Shelf's side and its order (front first). A Folio's form,
+// bar and artwork are NOT here — they travel in the project (R3).
+//
+// Every change is an OP; applying one returns the op that undoes it (Q2), so the app's undo stack holds inverses and one
+// gesture is one op (a `batch` when it changes several things). An op that is refused changes nothing — a batch included.
+
+#include "scrivi/Result.hpp"
+#include "util/Json.hpp"
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace scrivi::keep {
+
+struct KeepWork {
+    std::string projectID;
+    std::string lastPath;   // a hint: Apple resolves the project through its bookmark
+    double x = 0, y = 0;
+    double scale = 1.0;
+    int64_t z = 0;          // higher is nearer the front
+};
+
+struct KeepState {
+    std::string shelfSide = "right";
+    std::vector<KeepWork> works;      // every admitted work, shelved or not
+    std::vector<std::string> shelf;   // the shelved works' projectIDs, front (most recently shelved) first
+};
+
+Result<KeepState> parseKeep(std::string_view json);
+std::string serializeKeep(const KeepState& state);
+util::JsonDoc keepJson(const KeepState& state);
+
+// Ops (field "op"):
+//   admit {projectID, lastPath, x, y, scale?, z?, shelfIndex?}   remove {projectID}      setPath {projectID, lastPath}
+//   move {projectID, x, y}   scale {projectID, scale}   restack {projectID, z}
+//   shelve {projectID, index?}   unshelve {projectID}   reorderShelf {projectID, index}   setShelfSide {side}
+//   batch {ops:[…]}  (all or nothing; its inverse is the inverses in reverse order)
+// Returns the inverse op; `state` is changed only on success.
+Result<util::JsonDoc> applyKeepOp(KeepState& state, const util::JsonDoc& op);
+
+}  // namespace scrivi::keep

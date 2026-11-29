@@ -1,0 +1,101 @@
+# EP-061: `[Apple]` **The Keep** — the launch panel: the writer's works as Folios, and the four destinations
+
+**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] (🟡 Active). Created 2026-11-28 (user: *"Q1-Q8 as recommended, draft the Keep Epic."*).
+**Goal:** The first thing a writer sees is the Keep: every work she is writing, as a Folio whose shape shows its form and how
+far it has grown, freely arranged, with a Shelf to rest works on and artwork she chooses when she is ready. From it she
+begins a story, adds an existing one, opens any work in the Manuscript View, and reaches the Hall, the Arcade and the Trunk
+(skeletons in this Epic). It is beautiful, quiet, and never in the way of writing.
+**Date Created:** 2026-11-28
+**Target Close Date:** — ([SP-228]'s TestFlight archive waits for it, Q-E1)
+**Actual Close Date:** —
+
+## Authority and rulings
+
+- **Design:** `docs/Inkwyn_Revision_0.4/` — the Experience Design Architecture §1–3, §7; Interaction Specifications §1–2, §6;
+  the Decision Register; the Tunables; Acceptance Criteria §1–2. The spec's AC IDs are cited as `AC-Kxx` / `AC-Sxx`.
+- **Integration inventory:** [`../Scrivi_Keep_Integration_Inventory_v0_1.md`](../Scrivi_Keep_Integration_Inventory_v0_1.md)
+  — what exists, what is missing, and rulings R1–R5 and Q1–Q8 (user, 2026-11-28), in short:
+  - **R1** existing contracts unchanged; new additive `scrivi_*` endpoints and schema fields allowed. **R3** form, bar and
+    artwork travel in the project; position, scale, Z and Shelf slot stay on the device. **R4** Apple first, Linux adopts
+    after (its own Epic). **R5** the Keep is the launch panel; Hall, Arcade and Trunk are skeletons.
+  - **Q1** the Keep is the landing window; projects open in their own windows (Mac) / over it (iOS). **Q2** the core owns the
+    Keep store. **Q3** the core keeps a project word total. **Q4** a committed artwork is stored as a rendered image (plus
+    its inputs). **Q5** Ground and Weave last, after a crossing-fidelity study the user rules on. **Q6** skeletons show name,
+    invitation and an empty surface; no Tell / Set Aside in the Keep yet. **Q7** iPhone: the same model at a smaller scale.
+    **Q8** the first launch admits the projects this device already knows, placed by Organize.
+- **Unchanged:** the Manuscript View (AC-S10), package identity, existing schemas and endpoints.
+
+## Acceptance Criteria
+
+Mac, iPad and iPhone unless a criterion says otherwise.
+
+- [ ] **AC1 — Destinations.** The current destination's glyph opens a menu of all four (Keep, Hall, Arcade, Trunk), the current
+      one marked; choosing another navigates; no permanent strip (AC-S01). The Hall, Arcade and Trunk are skeletons per Q6.
+      Destination glyphs are provisional (D-06).
+- [ ] **AC2 — The Keep is the launch panel.** It replaces today's landing on every Apple platform; Begin a Story creates and
+      admits a work; Add a Work… opens or imports one (Open, Manuscript, Scrivener, Archive); cancelling leaves the Keep
+      unchanged. The first launch admits the device's known projects (Q8). No disk scan (UX-04).
+- [ ] **AC3 — A Folio for every work, without opening it.** Title (always within its boundary), pen name, word count and, at
+      larger scales, chapters and scenes — read through one cheap core call per project (Q3), measured by file reads
+      (AC-K22).
+- [ ] **AC4 — Form and the bar.** Short story / novella / novel chosen by the writer: notches 2/1/0, nascent 3:2 → mature 2:3;
+      default bars 5k/30k/50k; suggestions at 17.5k/50k, dismissible, never applied; Change the Bar… (AC-K10–K12).
+- [ ] **AC5 — Growth.** The Folio's frontier is a deterministic function of the work's identity, form, words and bar — the
+      same on every device and scale; growth accretes and shrinking shreds; additional volumes beyond maturity per K21.13–15
+      (AC-K13–K15). O-01 settled in the Sprint that builds it.
+- [ ] **AC6 — Manipulation.** Select brings forward; double-click opens the Manuscript View; secondary click / long press opens
+      the context menu without changing Z; drag (soft bounds, no bounce); per-Folio scale (pinch / modifier-scroll, Adjust
+      Size…, Restore Default Size); Bring to Front / Send to Back; rummage (AC-K02–K04, AC-K16).
+- [ ] **AC7 — Shelf.** Left or right, collapsed tab / overlay that does not reflow; drag-in commits only on drop; last-in
+      first; manual order; retrieval restores the prior scale; growth while shelved reconciles on retrieval (AC-K18, K19, K21).
+- [ ] **AC8 — Organize….** Order / group / spacing; an organic compact arrangement from actual bounds; one undo (AC-K17).
+- [ ] **AC9 — Spatial undo.** Every deliberate Keep operation is one undoable, redoable transaction, separate from manuscript
+      History (AC-K20).
+- [ ] **AC10 — Artwork.** Generated / Glyph / Cover; candidate batches, commit or cancel; an artwork History that restores by
+      adding an entry; a committed design survives a generator change; artwork travels with the project (AC-K23).
+- [ ] **AC11 — Ground and Weave.** The membership-seeded circular Ground and the elevated Weave, ambient and responsive, per
+      K19–K20, after a crossing-fidelity study the user signs off (Q5; AC-K05–K09).
+- [ ] **AC12 — Startup and Settings.** Resume previous workspace (default) / previous destination / always the Keep; a Keep
+      Settings section (Ground, Weave, responsiveness, complexity, rest, Shelf side) with its own Restore Defaults
+      (AC-S06, S07).
+- [ ] **AC13 — Accessibility and motion.** Every gesture has a command; keyboard reachable; reduced motion shows final states;
+      rendering stops while hidden; input never waits for an animation (AC-S02, S04, S08).
+- [ ] **AC14 — Tests and CI.** Boundary tests through `scrivi_*` for every new endpoint (ctest), interop and iOS tests for the
+      Keep model, live passes on Mac, iPad and iPhone; CI green.
+
+## Sprints (S1 created; S2–S6 proposed)
+
+| # | Sprint | Carries | Notes |
+|---|---|---|---|
+| S1 = [SP-245] 🟡 Active | `[ScriviCore]` The Keep's core | the Keep store (device-local, Q2), the project summary with a kept word total (Q3), form / bar / suggestion fields, the Folio construction function (O-01), the Organize algorithm | All boundary-tested; no UI. |
+| S2 | `[Apple]` The shell | AC1, AC2, AC12 (startup): the four destinations, the skeletons, the Keep replacing the landing, Begin a Story / Add a Work, Q8 | Static Folio placeholders allowed until S3. |
+| S3 | `[Apple]` Folios | AC3–AC6, AC9 | The real Folio: form, growth, volumes, manipulation, spatial undo. |
+| S4 | `[Apple]` Shelf and Organize | AC7, AC8 | |
+| S5 | `[Apple]` Artwork | AC10 | Generated / Glyph / Cover; core artwork History (Q4). |
+| S6 | `[Apple]` Ground and Weave | AC11, AC12 (Keep Settings), AC13 | Opens with the crossing-fidelity study for ruling (Q5); the Folio Birth ceremony (O-04, Q-E2). |
+
+Each Apple Sprint covers the Mac and iOS together, as EP-055/EP-060 did. AC13 and AC14 run through every Sprint.
+
+## Questions for the user
+
+- **Q-E1 — TestFlight. ✅ Ruled:** the testers get the WHOLE app — every panel and all its artwork — and judge its look, feel
+  and appeal as well as its features (user, 2026-11-28: *"Actually, my goal is to present the whole app with all the artwork and all the other panels to the "testers".  They will be evaluating both the features of Inkwyn and its look and feel and appeal."*). [SP-228] waits for this Epic, S6 included. ⚠️ **"All the other panels"
+  reaches past R5 (Hall, Arcade, Trunk as skeletons) — see Q-E3.**
+- **Q-E2 — Folio birth. ✅ Ruled:** no interim animation (user, 2026-11-28: *"there is no "for now" let's not spend effort on an animation that we will not use."*). Until the real Birth ceremony (O-04) is designed and
+  built — with the Weave, in S6, since the spec draws it from the Weave — a new Folio simply appears.
+- **Q-E3 — ✅ Ruled: built out, not skeletons** (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*). **R5 amended:** the Keep is still the launch panel, and
+  this Epic still builds the four-destination shell (AC1) — but the Hall, the Arcade and the Trunk are each built out in their
+  own Epic, [EP-063], [EP-064], [EP-065], and [SP-228] waits for all four. Until each is built, its destination shows the
+  Q6 placeholder (name, invitation, empty surface).
+
+## Out of scope
+
+The Hall ([EP-063]), the Arcade ([EP-064]) and the Trunk ([EP-065]) beyond the shell; Tell this story / editions; Set Aside;
+Bibliography and Arcade Worlds; the history-retention revisit (R2, its own Epic); the Linux Keep (its own `[Linux]` Epic, R4).
+
+## Scope Notes
+
+- 2026-11-28 — drafted from Revision 0.4 and the integration inventory.
+- 2026-11-28 — Q-E1 and Q-E2 ruled; Q-E3 raised. The history retention revisit → [EP-062] (backlog).
+- 2026-11-28 — Q-E3 ruled: the other three destinations are built out in EP-063–EP-065; SP-228 waits for all four.
+- 2026-11-29 — 🟡 Active; S1 = [SP-245] planned (T-0707–T-0711).

@@ -1,5 +1,9 @@
 # Task Backlog
 
+*Last Updated: 2026-11-29 (**T-0707–T-0711 removed** → `Task-unverified.md` ([SP-245] activated and built) (user, 2026-11-29: *"Q1-Q9 as recommended, implement SP-245"*).)*
+
+*Last Updated: 2026-11-29 (**T-0707–T-0711 filed** — EP-061 S1 ([SP-245], 🔵 Planning) (user, 2026-11-29: *"Activate EP-061.  Plan S1"*).)*
+
 *Last Updated: 2026-11-24 (**T-0691 → ⛔️ Removed as OBE** (done by [EP-060]) → `Closed/Task-closed-0691.md`; **T-0667**: AO3 is back online, waits for its invitation (~2026-12-03).)*
 
 *Last Updated: 2026-11-24 (**T-0706 removed** → `Task-active.md` ([SP-243] activated) (user, 2026-11-24: *"Q1-Q8 as recommended, implement SP-243"*).)*

@@ -102,3 +102,6 @@ coverage/
 
 # EP-060 SP-241 Q6: the artist's PNG previews of the glyphs; only the SVGs are read (scripts/make-glyph-symbols.swift).
 Resources/Icons/**/*.png
+
+# Revision 0.4 design handoff: its historical/ folder holds private conversation exports (user, 2026-11-28)
+docs/Inkwyn_Revision_0.4/historical/

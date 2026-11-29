@@ -1,5 +1,9 @@
 # Active Epics
 
+*Last Updated: 2026-11-29 (**EP-061 → 🟡 ACTIVE** (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] 🔵 Planning.)*
+
+*Last Updated: 2026-11-28 (**EP-061 created 🔵 Draft** — The Keep (user, 2026-11-28: *"Q1-Q8 as recommended, draft the Keep Epic."*) → [`Epic-EP-061.md`](Epic-EP-061.md).)*
+
 *Last Updated: 2026-11-24 (**EP-060 → ✅ CLOSED** (user, 2026-11-24: *"Close EP-060, delete the orphan file"*) → `Closed/Epic-EP-060.md`. Audit Check F2: the orphan `docs/Sprints/Rig-Live-Pass-Checklist-2026-11-02.md` deleted.)*
 
 *Last Updated: 2026-11-24 (**EP-060 → 🟠 COMPLETE** (user, 2026-11-24: *"close SP-243, then complete EP-060"*); [SP-243] ✅ closed; AC4 [x]; Audit Check: F1 (the Epic's SP-243 row still Active) fixed in the close, F2 (an orphan in `docs/Sprints/`, pre-existing) to rule. Close awaits approval.)*
@@ -230,6 +234,14 @@
 *Last Updated: 2026-11-06 (**EP-054 planned**: Q1–Q9 ruled as recommended; S1 = [SP-205], S2 = [SP-206] created in 🔵 Planning (user: *"You may complete the planning for EP-054."*).)*
 
 *Last Updated: 2026-11-06 (**EP-048 → ✅ CLOSED** (user, 2026-11-06: *"F1–F5 as recommended, close EP-048."*) → `Closed/Epic-EP-048.md`.)*
+
+## EP-061: `[Apple]` **The Keep** — the launch panel: the writer's works as Folios, and the four destinations
+
+**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*). S1 = [SP-245] (🟡 Active). ⚠️ **The full record is [`Epic-EP-061.md`](Epic-EP-061.md)** —
+goal, AC1–AC14, six proposed Sprints, Q-E1–Q-E3 (ruled). The Hall, Arcade and Trunk: [EP-063]–[EP-065] (backlog); [SP-228] waits for all four. Design: `docs/Inkwyn_Revision_0.4/`; inventory and rulings:
+[`../Scrivi_Keep_Integration_Inventory_v0_1.md`](../Scrivi_Keep_Integration_Inventory_v0_1.md).
+
+---
 
 ## EP-057: `[Linux]` **Linux Rig Verification** — every Linux live pass waiting for the rig, held here and nowhere else
 

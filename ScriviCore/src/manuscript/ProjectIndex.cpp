@@ -52,6 +52,8 @@ Result<ProjectIndex> ProjectIndex::build(const AbsolutePath& projectRoot,
         loc.contentPath         = rs.contentPath;
         loc.chapterMetadataPath = rs.chapterMetadataPath;
         loc.ordinal             = i;
+        loc.wordCount           = rs.wordCount;   // [SP-245]
+        loc.modifiedAt          = rs.modifiedAt;
 
         // ⚠️ A duplicate sceneID across two sidecars is possible on disk (a copied scene
         // file, a resolved merge conflict). ✅ FIRST WINS, matching manuscript order, and
@@ -164,6 +166,8 @@ bool ProjectIndex::rebuildChapters(const AbsolutePath&           projectRoot,
             // §8.1: sidecar contentPath is a bare filename -- resolve against the dir.
             loc.contentPath         = chDir + "/" + sParsed.value().contentPath;
             loc.chapterMetadataPath = ch.chapterMetadataRelPath;
+            loc.wordCount           = sParsed.value().wordCount;   // [SP-245]
+            loc.modifiedAt          = sParsed.value().modifiedAt;
 
             // ⚠️ FIRST WINS on a duplicate sceneID, matching `build()` exactly -- the two
             // must not disagree about a manuscript that has one.
@@ -245,8 +249,39 @@ bool ProjectIndex::relocateScene(const SceneLocation& moved) {
     const auto it = bySceneID_.find(moved.sceneID.value);
     if (it == bySceneID_.end()) { return false; }
     const std::size_t ordinal = it->second;
+    // [SP-245]: a move does not change the text — the count read from the sidecar stays when the caller had none.
+    const auto known = scenes_[ordinal].wordCount;
+    const auto when  = scenes_[ordinal].modifiedAt;
     scenes_[ordinal] = moved;
     scenes_[ordinal].ordinal = ordinal;
+    if (!scenes_[ordinal].wordCount) {
+        scenes_[ordinal].wordCount  = known;
+        scenes_[ordinal].modifiedAt = when;
+    }
+    return true;
+}
+
+std::optional<ManuscriptTotals> ProjectIndex::totals() const {
+    if (!valid_) { return std::nullopt; }
+    ManuscriptTotals t;
+    std::unordered_set<std::string> chapters;
+    for (const auto& s : scenes_) {
+        if (!s.wordCount) { return std::nullopt; }
+        t.wordCount += *s.wordCount;
+        chapters.insert(s.chapterID.value);
+        if (s.modifiedAt > t.modifiedAt) { t.modifiedAt = s.modifiedAt; }   // ISO 8601 UTC sorts as text
+    }
+    t.sceneCount   = scenes_.size();
+    t.chapterCount = chapters.size();
+    return t;
+}
+
+bool ProjectIndex::patchWordCount(const SceneID& sceneID, std::size_t wordCount, const ISO8601Timestamp& modifiedAt) {
+    if (!valid_) { return false; }
+    const auto it = bySceneID_.find(sceneID.value);
+    if (it == bySceneID_.end()) { return false; }
+    scenes_[it->second].wordCount  = wordCount;
+    scenes_[it->second].modifiedAt = modifiedAt;
     return true;
 }
 
