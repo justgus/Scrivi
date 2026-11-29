@@ -17,4 +17,12 @@ namespace scrivi::keep {
 // no projectID, a repeated one, or a size that is not positive.
 Result<util::JsonDoc> organize(const util::JsonDoc& input);
 
+// SP-246 Q11: room for a newly admitted work. It goes at the centre of the surface; each work it overlaps is JOSTLED
+// directly away from it by the distance that clears it, but never more than kAdmissionJostle of the newcomer's size, and
+// kept inside the surface where it already was. Overlap may remain (it is allowed). Only works the newcomer overlaps move —
+// no chain reactions (K22.6). Deterministic; pure.
+// Input {surface?:{width,height}, works:[{projectID, x, y, width, height}], incoming:{projectID, width, height}}.
+// Output {position:{x, y}, moves:[{projectID, x, y}]} (top-left, Keep units). Refuses a bad size or a repeated projectID.
+Result<util::JsonDoc> makeRoom(const util::JsonDoc& input);
+
 }  // namespace scrivi::keep

@@ -4005,6 +4005,18 @@ const char* scrivi_keep_organize(const char* inputJson) {
   });
 }
 
+const char* scrivi_keep_make_room(const char* inputJson) {
+  return guarded([&]() -> const char* {
+    auto in = scrivi::util::parseJson(S(inputJson));
+    if (!in.ok() || !in.value().isObject()) {
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "inputJson must be a JSON object"));
+    }
+    auto r = scrivi::keep::makeRoom(in.value());
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    return heap(okEnvelope(std::move(r.value())));
+  });
+}
+
 
 // --- Project title (EP-047 AC2, SP-167) -------------------------------------
 // ⚠️ Edits `project.json`'s `title` IN PLACE: `parseProject` → `serializeProject` writes only

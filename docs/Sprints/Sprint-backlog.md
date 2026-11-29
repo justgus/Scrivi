@@ -1,8 +1,12 @@
 # Sprint Backlog
 
+*Last Updated: 2026-11-29 (**SP-246 removed** — activated 2026-11-29.)*
+
+*Last Updated: 2026-11-29 (**SP-246 created in 🔵 Planning** — EP-061 S2, the shell (user, 2026-11-29: *"Plan S2"*); Q1–Q9 to rule → [`Sprint-SP-246.md`](Sprint-SP-246.md).)*
+
 *Last Updated: 2026-11-29 (**SP-245 removed** — activated 2026-11-29.)*
 
-*Last Updated: 2026-11-29 (**SP-245 created in 🔵 Planning** — EP-061 S1, the Keep's core (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); Q1–Q9 to rule → [`Sprint-SP-245.md`](Sprint-SP-245.md).)*
+*Last Updated: 2026-11-29 (**SP-245 created in 🔵 Planning** — EP-061 S1, the Keep's core (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); Q1–Q9 to rule → [`Closed/Sprint-SP-245.md`](Closed/Sprint-SP-245.md).)*
 
 *Last Updated: 2026-11-24 (**SP-244 removed** — activated 2026-11-24.)*
 

@@ -17,6 +17,8 @@ struct AppSettingsView: View {
     var body: some View {
         #if os(macOS)
         TabView {
+            GeneralSettingsView()
+                .tabItem { Label("General", systemImage: "gearshape") }
             PenNamesView()
                 .tabItem { Label("Pen Names", systemImage: "person.text.rectangle") }
         }
@@ -24,6 +26,7 @@ struct AppSettingsView: View {
         #else
         NavigationStack {
             Form {
+                NavigationLink { GeneralSettingsView() } label: { Label("General", systemImage: "gearshape") }
                 NavigationLink { PenNamesView() } label: {
                     Label("Pen Names", systemImage: "person.text.rectangle")
                 }
@@ -33,6 +36,27 @@ struct AppSettingsView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
         }
+        #endif
+    }
+}
+
+/// EP-061 S2 (SP-246 Q9, Q13): Settings ▸ General — what Inkwyn shows at launch (Tunables §2).
+struct GeneralSettingsView: View {
+    @State private var startup = StartupBehavior.current
+
+    var body: some View {
+        Form {
+            Picker("At startup", selection: $startup) {
+                ForEach(StartupBehavior.allCases) { Text($0.label).tag($0) }
+            }
+            #if os(macOS)
+            .pickerStyle(.radioGroup)
+            #endif
+        }
+        .padding()
+        .onChange(of: startup) { _, value in StartupBehavior.current = value }
+        #if !os(macOS)
+        .navigationTitle("General")
         #endif
     }
 }

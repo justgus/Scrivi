@@ -13,6 +13,9 @@
 #include "util/Json.hpp"
 
 #include <atomic>
+#include <array>
+#include <cmath>
+#include <set>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -459,10 +462,98 @@ TEST_CASE("Organize: too many to fit overlap rather than shrink (K22.7)", "[keep
     }
 }
 
+// T-0716 (SP-246): strewn across the desk, not in rows; apart whenever they fit (user, 2026-11-29).
+TEST_CASE("Organize: strews works apart across the surface", "[keep][capi]") {
+    const auto rects = [](const JsonDoc& r, double w, double h) {
+        std::vector<std::array<double, 4>> out;
+        for (std::size_t i = 0; i < r.arraySize("positions"); ++i) {
+            const JsonDoc p = r.arrayItem("positions", i);
+            out.push_back({p.getDouble("x"), p.getDouble("y"), w, h});
+        }
+        return out;
+    };
+    const auto overlaps = [](const std::array<double, 4>& a, const std::array<double, 4>& b) {
+        return a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+    };
+    // Desk-sized Folios: they fit, so none overlaps, and they reach across the surface rather than a band of rows.
+    for (const int n : {3, 6, 12}) {
+        const std::string in = R"({"works":[)" + worksJson(n, 240, 160) + "]}";
+        const auto r = rects(ok(scrivi_keep_organize(in.c_str())), 240, 160);
+        CHECK_FALSE(ok(scrivi_keep_organize(in.c_str())).getBool("overlapped"));
+        std::set<long> ys;
+        double minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+        for (std::size_t i = 0; i < r.size(); ++i) {
+            for (std::size_t j = i + 1; j < r.size(); ++j) { CHECK_FALSE(overlaps(r[i], r[j])); }
+            ys.insert(std::lround(r[i][1]));
+            minX = std::min(minX, r[i][0]); maxX = std::max(maxX, r[i][0] + 240);
+            minY = std::min(minY, r[i][1]); maxY = std::max(maxY, r[i][1] + 160);
+            CHECK(r[i][0] >= 0); CHECK(r[i][0] + 240 <= 1600); CHECK(r[i][1] >= 0); CHECK(r[i][1] + 160 <= 1000);
+        }
+        CHECK(ys.size() == r.size());   // no two on one line
+        if (n >= 6) { CHECK(maxX - minX > 1000); CHECK(maxY - minY > 600); }   // strewn, not huddled
+    }
+    // Phone-sized Folios (twice as large): six still lie apart; twelve cannot, so they overlap — never shrink.
+    const std::string six = R"({"works":[)" + worksJson(6, 480, 320) + "]}";
+    CHECK_FALSE(ok(scrivi_keep_organize(six.c_str())).getBool("overlapped"));
+    const std::string twelve = R"({"works":[)" + worksJson(12, 480, 320) + "]}";
+    const JsonDoc crowded = ok(scrivi_keep_organize(twelve.c_str()));
+    CHECK(crowded.getBool("overlapped"));
+    for (const auto& q : rects(crowded, 480, 320)) {
+        CHECK(q[0] >= 0); CHECK(q[0] + 480 <= 1600); CHECK(q[1] >= 0); CHECK(q[1] + 320 <= 1000);
+    }
+}
+
 TEST_CASE("Organize: refuses unknown options and bad works", "[keep][capi]") {
     CHECK(refused(scrivi_keep_organize(R"({"order":"colour","works":[]})")));
     CHECK(refused(scrivi_keep_organize(R"({"group":"genre","works":[]})")));
     CHECK(refused(scrivi_keep_organize(R"({"spacing":"tight","works":[]})")));
     CHECK(refused(scrivi_keep_organize(R"({"works":[{"projectID":"a","width":0,"height":1}]})")));
     CHECK(refused(scrivi_keep_organize(R"({"works":[{"projectID":"a","width":1,"height":1},{"projectID":"a","width":1,"height":1}]})")));
+}
+
+// SP-246 Q11 (TU-11): room for a newly admitted work — the centre, neighbours jostled only slightly, no chain reactions.
+TEST_CASE("Make room: the newcomer goes at the centre; only works it overlaps move, and only slightly", "[keep][capi]") {
+    // Incoming 300 × 200 at the centre of 1600 × 1000: (650, 400)–(950, 600).
+    const std::string in = R"({"incoming":{"projectID":"new","width":300,"height":200},"works":[
+        {"projectID":"left","x":500,"y":420,"width":200,"height":150},
+        {"projectID":"far","x":50,"y":50,"width":200,"height":150},
+        {"projectID":"under","x":650,"y":400,"width":300,"height":200}]})";
+    const JsonDoc r = ok(scrivi_keep_make_room(in.c_str()));
+    CHECK(r.dump() == ok(scrivi_keep_make_room(in.c_str())).dump());   // deterministic
+    CHECK(r.getSubDoc("position").getDouble("x") == 650);
+    CHECK(r.getSubDoc("position").getDouble("y") == 400);
+    REQUIRE(r.arraySize("moves") == 2);                                  // "far" does not overlap: it stays
+    const double cap = 0.25 * 300;
+    for (std::size_t i = 0; i < 2; ++i) {
+        const auto m = r.arrayItem("moves", i);
+        CHECK(m.getString("projectID") != "far");
+        if (m.getString("projectID") == "left") {
+            // Its centre (600, 495) is left of the newcomer's (800, 500): it moves left, by what clears it (50), not more.
+            CHECK(m.getDouble("x") < 500);
+            CHECK(500 - m.getDouble("x") <= cap + 1e-6);
+            CHECK(m.getDouble("x") + 200 <= 650 + 1e-6);
+        } else {
+            // Exactly under the newcomer: clearing it would take the whole width, so it moves only the cap.
+            CHECK(std::hypot(m.getDouble("x") - 650, m.getDouble("y") - 400) <= cap + 1e-6);
+            CHECK(std::hypot(m.getDouble("x") - 650, m.getDouble("y") - 400) > 0);
+        }
+    }
+}
+
+TEST_CASE("Make room: an empty Keep moves nothing; a work is never pushed off the surface", "[keep][capi]") {
+    const JsonDoc empty = ok(scrivi_keep_make_room(R"({"incoming":{"projectID":"n","width":300,"height":200}})"));
+    CHECK(empty.arraySize("moves") == 0);
+    // A tiny surface: the overlapped work is already at the edge, and may not cross it.
+    const JsonDoc r = ok(scrivi_keep_make_room(R"({"surface":{"width":400,"height":300},
+        "incoming":{"projectID":"n","width":300,"height":200},
+        "works":[{"projectID":"a","x":0,"y":50,"width":200,"height":200}]})"));
+    for (std::size_t i = 0; i < r.arraySize("moves"); ++i) { CHECK(r.arrayItem("moves", i).getDouble("x") >= 0); }
+}
+
+TEST_CASE("Make room: refuses bad input", "[keep][capi]") {
+    CHECK(refused(scrivi_keep_make_room("[]")));
+    CHECK(refused(scrivi_keep_make_room(R"({"incoming":{"width":3,"height":2}})")));
+    CHECK(refused(scrivi_keep_make_room(R"({"incoming":{"projectID":"n","width":0,"height":2}})")));
+    CHECK(refused(scrivi_keep_make_room(R"({"incoming":{"projectID":"n","width":3,"height":2},
+        "works":[{"projectID":"n","x":0,"y":0,"width":1,"height":1}]})")));
 }

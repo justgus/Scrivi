@@ -772,13 +772,19 @@ const char* scrivi_set_project_title(const char* projectRootPath, const char* ti
    keep_organize: {surface?:{width, height}, order (none | title | lastModified | created | extent), descending?, group
                    (none | form | penName), spacing (compact | balanced | spacious), works:[{projectID, width, height,
                    title?, lastModified?, created?, extent?, form?, penName?}]} → {positions:[{projectID, x, y}] (top-left),
-                   overlapped}. Apply the result as ONE batch of moves (one undo). */
+                   overlapped}: the works STREWN across the surface (SP-246), apart whenever they fit, overlapping least when they
+                   cannot. Apply the result as ONE batch of moves (one undo).
+   keep_make_room (SP-246 Q11): {surface?, works:[{projectID, x, y, width, height}], incoming:{projectID, width, height}}
+                   → {position:{x, y}, moves:[{projectID, x, y}]}: the newcomer goes at the centre; each work it overlaps is
+                   jostled away from it, never more than a quarter of its size (overlap may remain). WARNING: `moves` is
+                   OMITTED when nothing moves. Apply admit + the moves as ONE batch. */
 const char* scrivi_keep_get(const char* appSupportRoot);
 const char* scrivi_keep_apply(const char* appSupportRoot, const char* opJson);
 const char* scrivi_get_project_summary(const char* projectRootPath);
 const char* scrivi_set_project_literary(const char* projectRootPath, const char* literaryJson);
 const char* scrivi_folio_construction(const char* inputJson);
 const char* scrivi_keep_organize(const char* inputJson);
+const char* scrivi_keep_make_room(const char* inputJson);
 
 const char* scrivi_assign_scene_to_band(const char* projectRootPath, const char* sceneID,
                                          const char* bandID);

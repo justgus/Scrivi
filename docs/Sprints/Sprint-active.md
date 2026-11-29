@@ -1,6 +1,10 @@
 # Active Sprints
 
-*Last Updated: 2026-11-29 (**SP-245 → 🟡 ACTIVE** (user, 2026-11-29: *"Q1-Q9 as recommended, implement SP-245"*) → [`Sprint-SP-245.md`](Sprint-SP-245.md); built — ctest Mac 901/901, scrivi-vm 906/906; ⏳ CI on the push.)*
+*Last Updated: 2026-11-29 (**SP-246 → 🟡 ACTIVE** (user, 2026-11-29: *"Q10-Q13 as recommended … implement SP-246"*) → [`Sprint-SP-246.md`](Sprint-SP-246.md); built — ctest 904/904, Mac interop 362/362, iOS 41/41; ⏳ live passes (Mac, iPad, iPhone), CI on the push.)*
+
+*Last Updated: 2026-11-29 (**SP-245 → ✅ CLOSED** (user, 2026-11-29: *"If CI passes, close the Sprint"*) → `Closed/Sprint-SP-245.md`; CI ✅ on `45a8de8`. T-0707–T-0711 stay 🟠 Not Verified. No Sprint is active.)*
+
+*Last Updated: 2026-11-29 (**SP-245 → 🟡 ACTIVE** (user, 2026-11-29: *"Q1-Q9 as recommended, implement SP-245"*) → [`Closed/Sprint-SP-245.md`](Closed/Sprint-SP-245.md); built — ctest Mac 901/901, scrivi-vm 906/906; ⏳ CI on the push.)*
 
 *Last Updated: 2026-11-24 (**SP-244 → ✅ CLOSED** (user, 2026-11-24: *"close SP-244"*) → `Closed/Sprint-SP-244.md`; I-0284, I-0323, I-0353, I-0366, I-0369, I-0370, I-0374 ✅ Verified, archived. No Sprint is active.)*
 

@@ -998,6 +998,41 @@ public final class ScriviEngine: @unchecked Sendable {
         let _: SavedResult = try decodeC(raw)
     }
 
+    // MARK: — The Keep (EP-061; SP-245's endpoints, first bound in SP-246)
+
+    /// This device's Keep (`<appSupportRoot>/keep.json`).
+    public func keepGet(appSupportRoot: String) throws -> KeepState {
+        let r: KeepEnvelope = try decodeC(appSupportRoot.withCString { scrivi_keep_get($0) })
+        return r.keep
+    }
+
+    /// Applies one op (a `batch` for one gesture that changes several things) and returns the new Keep. A refused op throws
+    /// and changes nothing.
+    @discardableResult
+    public func keepApply(appSupportRoot: String, _ op: KeepOp) throws -> KeepState {
+        let json = String(decoding: try JSONEncoder().encode(op), as: UTF8.self)
+        let r: KeepEnvelope = try decodeC(appSupportRoot.withCString { a in json.withCString { j in scrivi_keep_apply(a, j) } })
+        return r.keep
+    }
+
+    /// A project's title, authors and words WITHOUT opening it.
+    public func projectSummary(projectRootPath: String) throws -> ProjectSummary {
+        try decodeC(projectRootPath.withCString { scrivi_get_project_summary($0) })
+    }
+
+    /// Organize…: positions for `works`, packed in rows from their actual sizes.
+    public func keepOrganize(_ input: KeepOrganizeInput) throws -> [KeepPosition] {
+        let json = String(decoding: try JSONEncoder().encode(input), as: UTF8.self)
+        let r: KeepPositions = try decodeC(json.withCString { scrivi_keep_organize($0) })
+        return r.positions
+    }
+
+    /// SP-246 Q11: where a newly admitted work goes (the centre), and the works it jostles aside to make room.
+    public func keepMakeRoom(_ input: KeepMakeRoomInput) throws -> KeepMakeRoomResult {
+        let json = String(decoding: try JSONEncoder().encode(input), as: UTF8.self)
+        return try decodeC(json.withCString { scrivi_keep_make_room($0) })
+    }
+
     /// Renames the project: `project.json`'s `title` (the core rejects an empty one).
     @discardableResult
     public func setProjectTitle(projectRootPath: String, title: String) throws -> ProjectTitleResult {
@@ -2118,6 +2153,11 @@ public final class ScriviEngine: @unchecked Sendable {
     public func setWritingAs(rootPath: String, identityID: String, personaID: String) throws { let _: SavedResult = try unavailable() }
     public func getPenNames(appSupportRoot: String) throws -> PenNames { try unavailable() }
     public func putPenNames(appSupportRoot: String, _ penNames: PenNames) throws { let _: SavedResult = try unavailable() }
+    public func keepGet(appSupportRoot: String) throws -> KeepState { try unavailable() }
+    @discardableResult public func keepApply(appSupportRoot: String, _ op: KeepOp) throws -> KeepState { try unavailable() }
+    public func projectSummary(projectRootPath: String) throws -> ProjectSummary { try unavailable() }
+    public func keepOrganize(_ input: KeepOrganizeInput) throws -> [KeepPosition] { try unavailable() }
+    public func keepMakeRoom(_ input: KeepMakeRoomInput) throws -> KeepMakeRoomResult { try unavailable() }
     @discardableResult public func setSceneTags(projectRootPath: String, sceneID: String, tags: [String]) throws -> SceneNotesUpdateResult { try unavailable() }
     @discardableResult public func setSceneOutline(projectRootPath: String, sceneID: String, outline: String) throws -> SceneNotesUpdateResult { try unavailable() }
     @discardableResult public func setSceneTodo(projectRootPath: String, sceneID: String, todo: [SceneTodoItem]) throws -> SceneNotesUpdateResult { try unavailable() }
@@ -2511,6 +2551,131 @@ public struct PenNames: Codable, Sendable, Equatable {
         `default` = try c.decodeIfPresent(String.self, forKey: .default) ?? ""
     }
     private enum CodingKeys: String, CodingKey { case penNames, `default` }
+}
+
+// MARK: — The Keep (EP-061). Positions are logical Keep units on a 1600 × 1000 reference surface.
+
+public struct KeepWork: Decodable, Sendable, Equatable, Identifiable {
+    public let projectID: String
+    public let lastPath: String
+    public let x: Double, y: Double
+    public let scale: Double
+    public let z: Int64
+    public var id: String { projectID }
+}
+
+public struct KeepState: Decodable, Sendable, Equatable {
+    public let shelfSide: String
+    public let works: [KeepWork]
+    public let shelf: [String]   // front first
+    public init(shelfSide: String = "right", works: [KeepWork] = [], shelf: [String] = []) {
+        self.shelfSide = shelfSide; self.works = works; self.shelf = shelf
+    }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        shelfSide = try c.decodeIfPresent(String.self, forKey: .shelfSide) ?? "right"
+        works = try c.decodeIfPresent([KeepWork].self, forKey: .works) ?? []   // OMITTED when empty
+        shelf = try c.decodeIfPresent([String].self, forKey: .shelf) ?? []     // OMITTED when empty
+    }
+    private enum K: String, CodingKey { case shelfSide, works, shelf }
+}
+
+struct KeepEnvelope: Decodable, Sendable { let keep: KeepState }   // `inverse` too — bound when spatial undo is (S3)
+
+/// One Keep op (scrivi.h, keep_apply). Only the ones S2 uses; the rest arrive with their Sprints.
+public indirect enum KeepOp: Encodable, Sendable {
+    case admit(projectID: String, lastPath: String, x: Double, y: Double, z: Int64)
+    case remove(projectID: String)
+    case move(projectID: String, x: Double, y: Double)
+    case setPath(projectID: String, lastPath: String)
+    case restack(projectID: String, z: Int64)
+    case batch([KeepOp])
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: K.self)
+        switch self {
+        case let .admit(id, path, x, y, z):
+            try c.encode("admit", forKey: .op); try c.encode(id, forKey: .projectID); try c.encode(path, forKey: .lastPath)
+            try c.encode(x, forKey: .x); try c.encode(y, forKey: .y); try c.encode(z, forKey: .z)
+        case let .remove(id):
+            try c.encode("remove", forKey: .op); try c.encode(id, forKey: .projectID)
+        case let .move(id, x, y):
+            try c.encode("move", forKey: .op); try c.encode(id, forKey: .projectID)
+            try c.encode(x, forKey: .x); try c.encode(y, forKey: .y)
+        case let .setPath(id, path):
+            try c.encode("setPath", forKey: .op); try c.encode(id, forKey: .projectID); try c.encode(path, forKey: .lastPath)
+        case let .restack(id, z):
+            try c.encode("restack", forKey: .op); try c.encode(id, forKey: .projectID); try c.encode(z, forKey: .z)
+        case let .batch(ops):
+            try c.encode("batch", forKey: .op); try c.encode(ops, forKey: .ops)
+        }
+    }
+    private enum K: String, CodingKey { case op, projectID, lastPath, x, y, z, ops }
+}
+
+public struct ProjectSummary: Decodable, Sendable, Equatable {
+    public struct Author: Decodable, Sendable, Equatable { public let displayName: String; public let unnamed: Bool }
+    public let projectID: String
+    public let title: String
+    public let authors: [Author]
+    public let wordCount: Int
+    public let sceneCount: Int
+    public let chapterCount: Int
+    /// The first named author: never an `unnamed` one (scrivi.h).
+    public var penName: String? { authors.first(where: { !$0.unnamed })?.displayName }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        projectID = try c.decode(String.self, forKey: .projectID)
+        title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+        authors = try c.decodeIfPresent([Author].self, forKey: .authors) ?? []   // OMITTED when empty
+        wordCount = try c.decodeIfPresent(Int.self, forKey: .wordCount) ?? 0
+        sceneCount = try c.decodeIfPresent(Int.self, forKey: .sceneCount) ?? 0
+        chapterCount = try c.decodeIfPresent(Int.self, forKey: .chapterCount) ?? 0
+    }
+    private enum K: String, CodingKey { case projectID, title, authors, wordCount, sceneCount, chapterCount }
+}
+
+public struct KeepSizedWork: Encodable, Sendable {
+    public let projectID: String
+    public let x: Double, y: Double, width: Double, height: Double
+    public init(projectID: String, x: Double = 0, y: Double = 0, width: Double, height: Double) {
+        self.projectID = projectID; self.x = x; self.y = y; self.width = width; self.height = height
+    }
+}
+
+public struct KeepOrganizeInput: Encodable, Sendable {
+    public var order = "none", group = "none", spacing = "balanced"
+    public let works: [KeepSizedWork]
+    public init(works: [KeepSizedWork]) { self.works = works }
+}
+
+public struct KeepPosition: Decodable, Sendable { public let projectID: String; public let x: Double; public let y: Double }
+struct KeepPositions: Decodable, Sendable {
+    let positions: [KeepPosition]
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        positions = try c.decodeIfPresent([KeepPosition].self, forKey: .positions) ?? []   // omitted when empty
+    }
+    private enum K: String, CodingKey { case positions }
+}
+
+public struct KeepMakeRoomInput: Encodable, Sendable {
+    public struct Incoming: Encodable, Sendable { public let projectID: String; public let width: Double; public let height: Double }
+    public let works: [KeepSizedWork]
+    public let incoming: Incoming
+    public init(works: [KeepSizedWork], incoming: Incoming) { self.works = works; self.incoming = incoming }
+}
+
+public struct KeepMakeRoomResult: Decodable, Sendable {
+    public struct Point: Decodable, Sendable { public let x: Double; public let y: Double }
+    public let position: Point
+    public let moves: [KeepPosition]
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        position = try c.decode(Point.self, forKey: .position)
+        moves = try c.decodeIfPresent([KeepPosition].self, forKey: .moves) ?? []   // OMITTED when nothing moves
+    }
+    private enum K: String, CodingKey { case position, moves }
 }
 
 struct SavedResult: Decodable, Sendable { let saved: Bool }

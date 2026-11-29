@@ -76,6 +76,9 @@ enum ProjectBookmarkStore {
         }
     }
 
+    /// EP-061 (SP-246, Epic Q8): every project this device has opened — the Keep's first-launch seed.
+    static func knownProjectIDs() -> [String] { bookmarks().keys.sorted() }
+
     static func hasBookmark(projectID: String) -> Bool {
         !projectID.isEmpty && bookmarks()[projectID] != nil
     }

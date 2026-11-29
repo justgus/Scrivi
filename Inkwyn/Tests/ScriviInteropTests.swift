@@ -9440,3 +9440,189 @@ struct AuthorshipInteropTests {
                 == ["Jane Doe"], "the project's list is its own")
     }
 }
+
+// MARK: — EP-061 S2 (SP-246): the Keep — bindings, admission, the seed, removal, an unreachable work, the load's cost.
+// Through ScriviEngine against scrivi_* ([I-0113]); every keep.json in a temp folder, never the app's own.
+@Suite("The Keep (EP-061 S2, SP-246)")
+@MainActor
+struct KeepShellTests {
+
+    private final class Dir: @unchecked Sendable {
+        let path: String
+        init() throws {
+            path = FileManager.default.temporaryDirectory.appendingPathComponent("scrivi-keep-\(UUID().uuidString)").path
+            try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
+        }
+        deinit { try? FileManager.default.removeItem(atPath: path) }
+        var keepFile: String { (path as NSString).appendingPathComponent("keep.json") }
+    }
+
+    /// `count` new projects under `dir`; returns projectID → path.
+    private func projects(_ count: Int, in dir: Dir, engine: ScriviEngine) throws -> [String: String] {
+        let identity = try engine.ensureLocalIdentity(displayName: "Keep Test", appSupportRoot: dir.path)
+        let ref = AuthorshipRef(identityID: identity.identityID, personaID: identity.defaultPersonaID,
+                                displayName: identity.displayName)
+        var out: [String: String] = [:]
+        for i in 0..<count {
+            let path = (dir.path as NSString).appendingPathComponent("Work \(i).inkwyn")
+            let r = try engine.createProject(projectRootPath: path, appSupportRoot: dir.path, title: "Work \(i)",
+                                             slug: "work-\(i)", authorshipRef: ref)
+            out[r.projectID] = path
+        }
+        return out
+    }
+
+    @Test("Bindings: get, apply, summary, organize, make room")
+    func bindings() throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        #expect(try engine.keepGet(appSupportRoot: dir.path).works.isEmpty)
+        let (id, path) = try #require(try projects(1, in: dir, engine: engine).first)
+        let state = try engine.keepApply(appSupportRoot: dir.path, .admit(projectID: id, lastPath: path, x: 10, y: 20, z: 1))
+        #expect(state.works.map(\.projectID) == [id])
+        let summary = try engine.projectSummary(projectRootPath: path)
+        #expect(summary.projectID == id)
+        #expect(summary.title == "Work 0")
+        let positions = try engine.keepOrganize(KeepOrganizeInput(works: [KeepSizedWork(projectID: id, width: 240, height: 160)]))
+        #expect(positions.map(\.projectID) == [id])
+        let room = try engine.keepMakeRoom(KeepMakeRoomInput(
+            works: [KeepSizedWork(projectID: id, x: 680, y: 420, width: 240, height: 160)],
+            incoming: .init(projectID: "new", width: 240, height: 160)))
+        #expect(room.position.x == 680 && room.position.y == 420)
+        #expect(room.moves.map(\.projectID) == [id], "the work under the centre is jostled")
+        #expect(throws: ScriviError.self) { try engine.keepApply(appSupportRoot: dir.path, .remove(projectID: "nope")) }
+    }
+
+    @Test("Admit: at the centre, jostling the work it lands on only slightly; admitting again moves nothing")
+    func admit() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let ps = try projects(2, in: dir, engine: engine).sorted { $0.key < $1.key }
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path)
+        await keep.admit(projectID: ps[0].key, path: ps[0].value)
+        let first = try #require(keep.works.first)
+        #expect(first.x == (1600 - 240) / 2 && first.y == (1000 - 160) / 2)
+        await keep.admit(projectID: ps[1].key, path: ps[1].value)
+        let a = try #require(keep.works.first { $0.projectID == ps[0].key })
+        let b = try #require(keep.works.first { $0.projectID == ps[1].key })
+        #expect(b.x == first.x && b.y == first.y, "the newcomer takes the centre")
+        let moved = hypot(a.x - first.x, a.y - first.y)
+        #expect(moved > 0 && moved <= 0.25 * 240 + 1e-6, "pushed aside, but only a little (TU-11): \(moved)")
+        #expect(b.z > a.z, "on top")
+        let before = try String(contentsOfFile: dir.keepFile, encoding: .utf8)
+        await keep.admit(projectID: ps[0].key, path: ps[0].value)
+        #expect(try String(contentsOfFile: dir.keepFile, encoding: .utf8) == before, "already admitted: nothing moves")
+        if case .ready(let s) = keep.cards[ps[1].key] { #expect(s.title == "Work 1") } else { Issue.record("no summary") }
+    }
+
+    @Test("Seed (Epic Q8): the known projects, placed by Organize, once; an admitted one is not admitted twice")
+    func seed() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let known = try projects(3, in: dir, engine: engine)
+        let some = Dictionary(uniqueKeysWithValues: Array(known.prefix(1)))
+        let s1 = try KeepModel.seed(KeepState(), known: some, engine: engine, appSupportRoot: dir.path)
+        #expect(s1.works.count == 1)
+        let s2 = try KeepModel.seed(s1, known: known, engine: engine, appSupportRoot: dir.path)
+        #expect(Set(s2.works.map(\.projectID)) == Set(known.keys))
+        #expect(s2.works.filter { $0.projectID == s1.works[0].projectID }.first?.x == s1.works[0].x, "left where it was")
+        // Nothing known: keep.json is still written, so the seed never runs again.
+        let empty = try Dir()
+        _ = try KeepModel.seed(KeepState(), known: [:], engine: engine, appSupportRoot: empty.path)
+        #expect(FileManager.default.fileExists(atPath: empty.keepFile))
+    }
+
+    @Test("Q7: an unreachable work says so and stays; Remove from the Keep forgets its place, never the work")
+    func unreachableAndRemove() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let (id, path) = try #require(try projects(1, in: dir, engine: engine).first)
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path)
+        await keep.admit(projectID: "gone", path: dir.path + "/Missing.inkwyn")
+        await keep.admit(projectID: id, path: path)
+        guard case .unavailable = keep.cards["gone"] else { Issue.record("not unavailable: \(String(describing: keep.cards["gone"]))"); return }
+        await keep.load()
+        #expect(keep.works.contains { $0.projectID == "gone" }, "never removed automatically")
+        keep.remove(projectID: id)
+        await keep.load()
+        #expect(!keep.works.contains { $0.projectID == id })
+        #expect(FileManager.default.fileExists(atPath: path), "the work itself is untouched")
+    }
+
+    @Test("Q4: opening a work does not admit it; an admitting open does; a failed one leaves keep.json byte for byte")
+    func admission() async throws {
+        let dir = try Dir()
+        let env = AppEnvironment(keepRoot: dir.path)
+        let identity = try env.engine.ensureLocalIdentity(displayName: "Keep Test", appSupportRoot: dir.path)
+        env.authorshipRef = AuthorshipRef(identityID: identity.identityID, personaID: identity.defaultPersonaID,
+                                          displayName: identity.displayName)
+        let (id, path) = try #require(try projects(1, in: dir, engine: env.engine).first)
+        _ = try env.engine.keepApply(appSupportRoot: dir.path, .batch([]))
+        let empty = try String(contentsOfFile: dir.keepFile, encoding: .utf8)
+
+        let opened = await env.loadProject(at: path)                       // File ▸ Open, a Files tap, a link, the restore
+        #expect(opened != nil)
+        #expect(try String(contentsOfFile: dir.keepFile, encoding: .utf8) == empty, "opening does not admit")
+        env.closeProject(projectID: id)
+
+        _ = await env.loadProject(at: dir.path + "/Missing.inkwyn", admit: true)   // a failed Add
+        #expect(try String(contentsOfFile: dir.keepFile, encoding: .utf8) == empty, "a failure changes nothing")
+        env.projectError = nil
+
+        _ = await env.loadProject(at: path, admit: true)                   // Add a Work ▸ Open…
+        #expect(env.keep.works.map(\.projectID) == [id])
+        env.closeProject(projectID: id)
+    }
+
+    @Test("T-0717: a drag moves a work at once and persists it; soft bounds keep a quarter of it on the surface")
+    func drag() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let (id, path) = try #require(try projects(1, in: dir, engine: engine).first)
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path)
+        await keep.admit(projectID: id, path: path)
+        keep.move(projectID: id, x: 100, y: 50)
+        #expect(keep.works.first?.x == 100 && keep.works.first?.y == 50, "shown before the write lands")
+        keep.move(projectID: id, x: -10_000, y: 10_000)   // flung off the bottom-left
+        let q = min(keep.cardWidth, keep.cardHeight) / 4
+        #expect(keep.works.first?.x == q - keep.cardWidth && keep.works.first?.y == 1000 - q)
+        await keep.load()   // waits for the queued writes, then reads keep.json
+        #expect(keep.works.first?.x == q - keep.cardWidth && keep.works.first?.y == 1000 - q, "persisted")
+    }
+
+    @Test("T-0716: Organize strews the works apart — one write, no overlap, not in rows")
+    func organize() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let ps = try projects(6, in: dir, engine: engine).sorted { $0.key < $1.key }
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path)
+        for (id, path) in ps { await keep.admit(projectID: id, path: path) }   // all at the centre, jostled
+        await keep.organize()
+        await keep.load()
+        let rects = keep.works.map { CGRect(x: $0.x, y: $0.y, width: keep.cardWidth, height: keep.cardHeight) }
+        for i in rects.indices { for j in rects.indices where j > i { #expect(!rects[i].intersects(rects[j])) } }
+        #expect(Set(rects.map { $0.minY.rounded() }).count == rects.count, "no two on one line")
+    }
+
+    /// ⚠️ Timed OFF the main actor — the Keep's own reads (keep.json + 30 summaries), as `load()` runs them. `load()` itself
+    /// also waits for the main actor between steps, and in the full parallel suite other tests hold it: measured 6 s there,
+    /// 37 ms alone (2026-11-29). That is the test host's main thread, not the Keep's cost.
+    @Test("AC5: the Keep's reads for 30 works — keep.json and every summary — take under a second")
+    func loadCost() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let known = try projects(30, in: dir, engine: engine)
+        _ = try KeepModel.seed(KeepState(), known: known, engine: engine, appSupportRoot: dir.path)
+        let root = dir.path
+        let (elapsed, cards) = try await Task.detached { () throws -> (Duration, [KeepModel.Card]) in
+            var cards: [KeepModel.Card] = []
+            let elapsed = try ContinuousClock().measure {
+                let state = try engine.keepGet(appSupportRoot: root)
+                cards = state.works.map { KeepModel.summary(of: $0, engine: engine) }
+            }
+            return (elapsed, cards)
+        }.value
+        #expect(cards.count == 30)
+        #expect(cards.allSatisfy { if case .ready = $0 { true } else { false } })
+        print("[SP-246 AC5] Keep reads, 30 works: \(elapsed)")
+        #expect(elapsed < .seconds(1), "\(elapsed)")
+
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path)   // and load() itself gives the same cards
+        await keep.load()
+        #expect(keep.works.count == 30)
+        #expect(keep.cards.values.allSatisfy { if case .ready = $0 { true } else { false } })
+    }
+}

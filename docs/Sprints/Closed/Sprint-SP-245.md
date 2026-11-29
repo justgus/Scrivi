@@ -1,14 +1,14 @@
 ---
 sprint: SP-245
 epic: EP-061
-status: Active
+status: Closed
 platform: ScriviCore
 created: 2026-11-29
 ---
 
 # SP-245 — `[ScriviCore]` [EP-061] S1: the Keep's core
 
-**Status:** 🟡 **ACTIVE** 2026-11-29 (user, 2026-11-29: *"Q1-Q9 as recommended, implement SP-245"*) — Q1–Q9 as recommended. Built; ⏳ AC6: CI on the push. Created 2026-11-29 (user: *"Activate EP-061.  Plan S1"*).
+**Status:** ✅ **CLOSED** 2026-11-29 (user, 2026-11-29: *"If CI passes, close the Sprint"*) — AC1–AC6 met; CI ✅ on `45a8de8`. Activated 2026-11-29 (user: *"Q1-Q9 as recommended, implement SP-245"*). Created 2026-11-29 (user: *"Activate EP-061.  Plan S1"*).
 **Epic:** [EP-061] → [`../Epics/Epic-EP-061.md`](../Epics/Epic-EP-061.md) — S1 of 6. Feeds AC2–AC5, AC8, AC9; closes none alone
 (each AC needs its surface, S2–S4).
 **Carries:** [T-0707] the Keep store · [T-0708] the project summary · [T-0709] form, bar and suggestion · [T-0710] the Folio
@@ -62,7 +62,7 @@ construction function · [T-0711] Organize.
       then shrink to the same words gives the same state; notches 2/1/0 per Q6; envelopes 3:2 → 2:3; volumes per Q8.
 - [x] **AC5** — [T-0711] Organize uses actual sizes, honours order / group / spacing, overlaps rather than shrinks when space runs
       out, and is deterministic for the same inputs.
-- [ ] **AC6** — Boundary tests through `scrivi_*` for every endpoint (never the facade alone); ctest green on the Mac and on
+- [x] **AC6** — Boundary tests through `scrivi_*` for every endpoint (never the facade alone); ctest green on the Mac and on
       `scrivi-vm`; the ABI-binding gap audit and the boundary check updated for the new endpoints; CI green.
 
 ## Progress log
@@ -82,3 +82,7 @@ construction function · [T-0711] Organize.
   - ⚠️ **AC6, two notes.** The project-guard check runs in ctest (`AbiProjectGuards`, ✅). The ABI gap audit is NOT edited:
     it calls itself a dated snapshot to be regenerated, not maintained (§7). The six endpoints are **unbound on Apple until S2**
     and on Linux until the Linux Keep Epic. ⏳ CI on the push.
+- **2026-11-29** — AC6 ✅: CI green on `45a8de8` — ScriviCore CI and Scrivi Linux App CI (both jobs). Apple CI did not run: no
+  path under `Inkwyn/` changed (its path filter). All ACs met.
+- **2026-11-29** — ✅ **CLOSED** (user, 2026-11-29: *"If CI passes, close the Sprint"*). T-0707–T-0711 stay 🟠 Implemented - Not
+  Verified in `Task-unverified.md` (no user verification yet); the endpoints get their first surface in S2.

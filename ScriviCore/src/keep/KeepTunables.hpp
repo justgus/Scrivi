@@ -40,4 +40,8 @@ inline constexpr double kCompactGap   = 0.08;
 inline constexpr double kBalancedGap  = 0.18;
 inline constexpr double kSpaciousGap  = 0.32;
 
+// SP-246 Q11 (TU-11 "local admission displacement"): the most a work is jostled to make room for a new one, as a fraction
+// of the newcomer's larger side — "only slightly", so the writer never loses track of where it was. Overlap stays allowed.
+inline constexpr double kAdmissionJostle = 0.25;
+
 }  // namespace scrivi::keep

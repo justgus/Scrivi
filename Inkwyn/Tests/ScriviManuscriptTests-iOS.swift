@@ -230,10 +230,15 @@ struct IOSManuscriptSaveTests {
         tv.insertText("Hello *world*")
         #expect(loader.segments.first?.text.hasSuffix("Hello \\*world\\*") == true, "the loader has the scene text at once")
 
-        try await Task.sleep(nanoseconds: 1_600_000_000)   // the 1 s autosave
-        _ = try env.engine.waitForWrites(projectRootPath: root.path, timeoutMs: 3000)
-        let read = try env.engine.readSceneTexts(projectRootPath: root.path, sceneIDs: [sceneID])
-        let markdown = try #require(read.scenes.first?.markdown)
+        // The 1 s autosave, then its queued write. Polled, not one fixed wait: a fixed 1.6 s failed under load ([SP-244], SP-246).
+        var markdown = ""
+        for _ in 0..<50 {
+            try await Task.sleep(for: .milliseconds(100))
+            _ = try env.engine.waitForWrites(projectRootPath: root.path, timeoutMs: 3000)
+            let read = try env.engine.readSceneTexts(projectRootPath: root.path, sceneIDs: [sceneID])
+            markdown = try #require(read.scenes.first?.markdown)
+            if markdown.contains("world") { break }
+        }
         #expect(markdown.hasSuffix("Hello \\*world\\*") || markdown.hasSuffix("Hello \\*world\\*\n"),
                 "on disk: \(markdown.debugDescription)")
     }
@@ -924,5 +929,42 @@ struct IOSBookmarkTests {
             // Half a point of slack: SwiftUI rounds to the 3× pixel grid (the Worlds sheet reports 402.33).
             #expect(width <= Self.phoneWidth + 0.5, "\(name) asks for \(width) pt")
         }
+    }
+}
+
+/// EP-061 S2 (SP-246): the Keep model on iOS — the same `KeepModel` the Mac's interop suite pins ("The Keep"): admission at the
+/// centre with the neighbour jostled, the first-launch seed, and an unreachable work kept.
+@Suite("iOS: the Keep (EP-061 S2)")
+@MainActor
+struct IOSKeepTests {
+    @Test("Admit, seed, and an unreachable work on iOS")
+    func keep() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("scrivi-ios-keep-\(UUID().uuidString)").path
+        try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: dir) }
+        let engine = ScriviEngine()
+        let identity = try engine.ensureLocalIdentity(displayName: "iOS Keep", appSupportRoot: dir)
+        let ref = AuthorshipRef(identityID: identity.identityID, personaID: identity.defaultPersonaID,
+                                displayName: identity.displayName)
+        var known: [String: String] = [:]
+        for i in 0..<2 {
+            let path = dir + "/W\(i).inkwyn"
+            known[try engine.createProject(projectRootPath: path, appSupportRoot: dir, title: "W\(i)", slug: "w\(i)",
+                                           authorshipRef: ref).projectID] = path
+        }
+        let (first, second) = (known.keys.sorted()[0], known.keys.sorted()[1])
+        let seeded = try KeepModel.seed(KeepState(), known: [first: known[first]!], engine: engine, appSupportRoot: dir)
+        #expect(seeded.works.map(\.projectID) == [first])
+
+        let keep = KeepModel(engine: engine, appSupportRoot: dir)
+        await keep.load()
+        await keep.admit(projectID: second, path: known[second]!)
+        let b = try #require(keep.works.first { $0.projectID == second })
+        // T-0716: on a phone the default Folio is twice the size (the iPhone 18 Pro simulator is a phone).
+        #expect(keep.cardWidth == 480 && keep.cardHeight == 320)
+        #expect(b.x == (1600 - keep.cardWidth) / 2 && b.y == (1000 - keep.cardHeight) / 2)
+        await keep.admit(projectID: "gone", path: dir + "/Missing.inkwyn")
+        if case .unavailable = keep.cards["gone"] {} else { Issue.record("an unreachable work must say so") }
+        if case .ready(let s) = keep.cards[second] { #expect(s.title == "W1") } else { Issue.record("no summary") }
     }
 }

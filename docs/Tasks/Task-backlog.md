@@ -1,5 +1,9 @@
 # Task Backlog
 
+*Last Updated: 2026-11-29 (**T-0712–T-0715 removed** → `Task-unverified.md` ([SP-246] activated and built) (user, 2026-11-29: *"Q10-Q13 as recommended … implement SP-246"*).)*
+
+*Last Updated: 2026-11-29 (**T-0712–T-0715 filed** — EP-061 S2 ([SP-246], 🔵 Planning) (user, 2026-11-29: *"Plan S2"*).)*
+
 *Last Updated: 2026-11-29 (**T-0707–T-0711 removed** → `Task-unverified.md` ([SP-245] activated and built) (user, 2026-11-29: *"Q1-Q9 as recommended, implement SP-245"*).)*
 
 *Last Updated: 2026-11-29 (**T-0707–T-0711 filed** — EP-061 S1 ([SP-245], 🔵 Planning) (user, 2026-11-29: *"Activate EP-061.  Plan S1"*).)*

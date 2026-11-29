@@ -183,13 +183,15 @@ struct ScriviApp: App {
         // macOS: the only SwiftUI scene is the Welcome/Landing window. Project editor windows
         // are AppKit NSWindows owned by ProjectWindowManager (deterministic lifecycle;
         // WindowGroup(for:) was abandoned because it cached dead windows — T-0194).
-        Window("Welcome to Inkwyn", id: "welcome") {
+        // EP-061 S2 (SP-246): the Keep — the launch panel. Q1: today's lifecycle (dismissed when a project opens, back when
+        // the last one closes), and Window ▸ The Keep.
+        Window("Inkwyn", id: "welcome") {
             WelcomeWindowRoot()
                 .environment(env)
                 .task { await launchSetup() }
                 .modifier(AppEventsModifier(env: env))
         }
-        .defaultSize(width: 720, height: 480)
+        .defaultSize(width: 1200, height: 800)
         .commands { appCommands }
         // EP-058 S2 (SP-210 Q1): Scrivi ▸ Settings… (⌘,) — the writer's settings, not a project's.
         Settings {
@@ -539,7 +541,7 @@ struct ScriviApp: App {
         CommandGroup(replacing: .appInfo) {
             Button("About Inkwyn") { AboutPanel.show() }
         }
-        HelpCommands()   // ⚠️ one entry: a `CommandsBuilder` takes at most ten
+        HelpCommands(env: env)   // ⚠️ one entry: a `CommandsBuilder` takes at most ten
     }
     #endif
 
@@ -837,7 +839,7 @@ private struct iOSRootView: View {
                 EditorView()
                     .environment(session)
             } else {
-                NavigationStack { LandingView() }   // SP-210 Q1: for the Launch toolbar's Settings
+                LandingView()   // SP-246: the Keep; Settings is in its destination menu (Q8)
             }
         }
         .sheet(isPresented: Bindable(env).showAppSettings) { AppSettingsView() }
@@ -850,7 +852,13 @@ private struct iOSRootView: View {
 /// The app menu's User Manual and Help ▸ Show Log Folder ([SP-190] Q1: the diagnostic log, for a writer to send with a
 /// report — Linux: Help ▸ Show Log Folder).
 private struct HelpCommands: Commands {
+    let env: AppEnvironment
     var body: some Commands {
+        // SP-246 Q1: here only because `appCommands` is at its limit of ten.
+        CommandGroup(before: .windowList) {
+            Button("The Keep") { env.openWelcomeAction?() }
+                .keyboardShortcut("k", modifiers: [.command, .shift])
+        }
         CommandGroup(after: .appInfo) {
             Button("User Manual") { }
                 .disabled(true)

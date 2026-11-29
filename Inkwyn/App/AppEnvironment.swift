@@ -16,6 +16,13 @@ import UniformTypeIdentifiers
 @Observable @MainActor final class AppEnvironment {
 
     let engine = ScriviEngine()
+    /// EP-061 (SP-246): the Keep — the launch panel — and which destination is showing.
+    let keep: KeepModel
+
+    /// `keepRoot`: tests only — a folder for keep.json other than the app's own.
+    init(keepRoot: String? = nil) {
+        keep = KeepModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath)
+    }
 
     var identityResult: IdentityResult?
     var authorshipRef: AuthorshipRef?
@@ -219,7 +226,8 @@ import UniformTypeIdentifiers
         closeProject(projectID: projectID)
     }
 
-    var appSupportRoot: String {
+    var appSupportRoot: String { Self.appSupportPath }
+    nonisolated static var appSupportPath: String {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
             .first!.path(percentEncoded: false)
     }
@@ -354,6 +362,8 @@ import UniformTypeIdentifiers
             return
         }
 
+        // SP-246 Q9/Q13: only "Resume previous workspace" brings the project windows back. The manifest is left intact.
+        guard StartupBehavior.current.restoresProjects else { return }
         let saved = OpenSessionManifest.load()
         guard !saved.isEmpty else { return }
         #if os(macOS)
@@ -458,7 +468,9 @@ import UniformTypeIdentifiers
     // This does NOT open a window — callers open/focus a window via
     // `requestOpenWindow(for:using:)` with the returned session's projectID.
     @discardableResult
-    func loadProject(at path: String, bookmarkURL: URL? = nil) async -> ProjectSession? {
+    /// `admit`: SP-246 Q4/Q10 — Begin a Story, Add a Work… and the menu bar's New / Import put the work on the Keep; every
+    /// other open (File ▸ Open, Open Recent, a Files tap, a deep link, the restore) does NOT.
+    func loadProject(at path: String, bookmarkURL: URL? = nil, admit: Bool = false) async -> ProjectSession? {
         projectError = nil
         let session = makeSession()
         do {
@@ -498,6 +510,7 @@ import UniformTypeIdentifiers
             if let existing = openProjects.session(for: result.projectID) {
                 session.close()
                 activeSession = existing
+                if admit { await keep.admit(projectID: result.projectID, path: existing.projectRootPath ?? path) }
                 return existing
             }
             openProjects.register(session)
@@ -517,6 +530,7 @@ import UniformTypeIdentifiers
             // unavailable and is repairable via Worlds → "Locate…".
             activateWorlds(for: session)
             persistOpenManifest()
+            if admit { await keep.admit(projectID: result.projectID, path: session.projectRootPath ?? path) }
             return session
         } catch let e as ScriviError {
             projectError = e
@@ -731,7 +745,7 @@ import UniformTypeIdentifiers
             )
             rememberPenName(author)
             let url = URL(fileURLWithPath: path)
-            if let session = await loadProject(at: path, bookmarkURL: url),
+            if let session = await loadProject(at: path, bookmarkURL: url, admit: true),
                let projectID = session.openProjectResult?.projectID {
                 requestOpenWindow(for: projectID)
             }
@@ -743,7 +757,7 @@ import UniformTypeIdentifiers
     }
 
     @MainActor
-    func presentOpenProjectPanel() {
+    func presentOpenProjectPanel(admit: Bool = false) {
         #if os(macOS)
         let panel = NSOpenPanel()
         // A .inkwyn project is a *package* (a directory with a registered UTI). The panel must
@@ -761,7 +775,7 @@ import UniformTypeIdentifiers
         panel.prompt = "Open"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         Task {
-            let session = await loadProject(at: url.path(percentEncoded: false), bookmarkURL: url)
+            let session = await loadProject(at: url.path(percentEncoded: false), bookmarkURL: url, admit: admit)
             if let result = session?.openProjectResult, result.mode == "repairRequired",
                let issue = result.repairIssues.first {
                 // Repair required — do not open a window; tear the session back down.
@@ -781,10 +795,10 @@ import UniformTypeIdentifiers
     // for the life of the open. On the single-window platforms, loadProject sets activeSession,
     // which the iOS root view observes to show the editor (no requestOpenWindow needed).
     @MainActor
-    func openProjectFromPickedURL(_ url: URL) async {
+    func openProjectFromPickedURL(_ url: URL, admit: Bool = false) async {
         projectError = nil
         let scoped = url.startAccessingSecurityScopedResource()
-        let session = await loadProject(at: url.path(percentEncoded: false), bookmarkURL: url)
+        let session = await loadProject(at: url.path(percentEncoded: false), bookmarkURL: url, admit: admit)
         if let result = session?.openProjectResult, result.mode == "repairRequired",
            let issue = result.repairIssues.first {
             if !result.projectID.isEmpty { closeProject(projectID: result.projectID) }
@@ -854,7 +868,7 @@ import UniformTypeIdentifiers
     /// Viewer/Alternate rather than Editor/Owner. ✅ Saying so plainly beats
     /// opening the last project and looking like it worked.
     @MainActor
-    func openProjectFile(at url: URL) async {
+    func openProjectFile(at url: URL, admit: Bool = false) async {
         let path = url.path(percentEncoded: false)
 
         // ⚠️ Decided by EXTENSION, not by probing the directory: a world on an
@@ -891,9 +905,9 @@ import UniformTypeIdentifiers
         // [SP-224] A project tapped in Files: one window, so the open project closes first (as the iPad's Import does);
         // the picked-URL path starts the URL's scope and records its bookmark.
         closeActiveProjectForLanding()
-        await openProjectFromPickedURL(url)
+        await openProjectFromPickedURL(url, admit: admit)
         #else
-        let session = await loadProject(at: path, bookmarkURL: url)
+        let session = await loadProject(at: path, bookmarkURL: url, admit: admit)
         if let result = session?.openProjectResult, result.mode == "repairRequired",
            let issue = result.repairIssues.first {
             // Repair required — do not open a window; tear the session back down.

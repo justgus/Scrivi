@@ -523,7 +523,7 @@ extension AppEnvironment {
                 try engine.importManuscript(sourcePath: sourcePath, newProject: (root, support, author))
             }
             await tellNotes(result, stem)
-            await openProjectFile(at: URL(fileURLWithPath: result.projectRoot ?? root, isDirectory: true))
+            await openProjectFile(at: URL(fileURLWithPath: result.projectRoot ?? root, isDirectory: true), admit: true)   // Q10
         } catch let e as ScriviError where e.detail == "exists" {
             await tell("“\(project.lastPathComponent)” already exists", "Choose another name for the imported project.")
         } catch {
@@ -684,7 +684,7 @@ extension AppEnvironment {
                            + "at “\(result.projectRoot)”.")
                 return
             }
-            await openProjectFile(at: URL(fileURLWithPath: result.projectRoot, isDirectory: true))
+            await openProjectFile(at: URL(fileURLWithPath: result.projectRoot, isDirectory: true), admit: true)   // Q10
             return
         }
     }

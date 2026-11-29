@@ -1,6 +1,6 @@
 # EP-061: `[Apple]` **The Keep** — the launch panel: the writer's works as Folios, and the four destinations
 
-**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] (🟡 Active). Created 2026-11-28 (user: *"Q1-Q8 as recommended, draft the Keep Epic."*).
+**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] (✅ Closed 2026-11-29); S2 = [SP-246] (🟡 Active). Created 2026-11-28 (user: *"Q1-Q8 as recommended, draft the Keep Epic."*).
 **Goal:** The first thing a writer sees is the Keep: every work she is writing, as a Folio whose shape shows its form and how
 far it has grown, freely arranged, with a Shelf to rest works on and artwork she chooses when she is ready. From it she
 begins a story, adds an existing one, opens any work in the Manuscript View, and reaches the Hall, the Arcade and the Trunk
@@ -63,12 +63,12 @@ Mac, iPad and iPhone unless a criterion says otherwise.
 - [ ] **AC14 — Tests and CI.** Boundary tests through `scrivi_*` for every new endpoint (ctest), interop and iOS tests for the
       Keep model, live passes on Mac, iPad and iPhone; CI green.
 
-## Sprints (S1 created; S2–S6 proposed)
+## Sprints (S1–S2 created; S3–S6 proposed)
 
 | # | Sprint | Carries | Notes |
 |---|---|---|---|
-| S1 = [SP-245] 🟡 Active | `[ScriviCore]` The Keep's core | the Keep store (device-local, Q2), the project summary with a kept word total (Q3), form / bar / suggestion fields, the Folio construction function (O-01), the Organize algorithm | All boundary-tested; no UI. |
-| S2 | `[Apple]` The shell | AC1, AC2, AC12 (startup): the four destinations, the skeletons, the Keep replacing the landing, Begin a Story / Add a Work, Q8 | Static Folio placeholders allowed until S3. |
+| S1 = [SP-245] ✅ Closed | `[ScriviCore]` The Keep's core | the Keep store (device-local, Q2), the project summary with a kept word total (Q3), form / bar / suggestion fields, the Folio construction function (O-01), the Organize algorithm | All boundary-tested; no UI. |
+| S2 = [SP-246] 🟡 Active | `[Apple]` The shell | AC1, AC2, AC12 (startup): the four destinations, the skeletons, the Keep replacing the landing, Begin a Story / Add a Work, Q8; AC6's drag and AC8's arrangement brought forward (T-0716, T-0717) | Static Folio placeholders allowed until S3. |
 | S3 | `[Apple]` Folios | AC3–AC6, AC9 | The real Folio: form, growth, volumes, manipulation, spatial undo. |
 | S4 | `[Apple]` Shelf and Organize | AC7, AC8 | |
 | S5 | `[Apple]` Artwork | AC10 | Generated / Glyph / Cover; core artwork History (Q4). |
@@ -99,3 +99,8 @@ Bibliography and Arcade Worlds; the history-retention revisit (R2, its own Epic)
 - 2026-11-28 — Q-E1 and Q-E2 ruled; Q-E3 raised. The history retention revisit → [EP-062] (backlog).
 - 2026-11-28 — Q-E3 ruled: the other three destinations are built out in EP-063–EP-065; SP-228 waits for all four.
 - 2026-11-29 — 🟡 Active; S1 = [SP-245] planned (T-0707–T-0711).
+- 2026-11-29 — S1 [SP-245] ✅ Closed (CI ✅ on `45a8de8`); T-0707–T-0711 🟠 Not Verified. Next: S2.
+- 2026-11-29 — S2 = [SP-246] planned (T-0712–T-0715) (user, 2026-11-29: *"Plan S2"*).
+- 2026-11-29 — [SP-246] rulings that amend this Epic: **Q1 amended** — the Mac's Keep need not stay open behind a project window (today's lifecycle, unless that impedes performance); **the destination glyph is the Menu Expansion** and the four destinations are items in it (departs from Interaction §1 / UX-03); **only Begin a Story and Add a Work… admit** — opening a work does not (user, 2026-11-29).
+- 2026-11-29 — S2 = [SP-246] 🟡 Active and built; Q11 investigated — rummaging (K22.6) moves no neighbour, so admission uses TU-11's "local admission displacement" instead (a capped jostle).
+- 2026-11-29 — [SP-246] live passes ✅ (steps 1–11); the seeded rows rejected as a grid (K22.7). **Organize now strews** the works across the surface, overlapping only when they cannot lie apart ([T-0716], amends SP-245 Q9 / T-0711); **dragging** brought forward from S3 ([T-0717]; its undo stays S3); a phone's default Folio is 2× (user, 2026-11-29).
