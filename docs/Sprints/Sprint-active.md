@@ -1,6 +1,8 @@
 # Active Sprints
 
-*Last Updated: 2026-11-29 (**SP-246 → 🟡 ACTIVE** (user, 2026-11-29: *"Q10-Q13 as recommended … implement SP-246"*) → [`Sprint-SP-246.md`](Sprint-SP-246.md); built — ctest 904/904, Mac interop 362/362, iOS 41/41; ⏳ live passes (Mac, iPad, iPhone), CI on the push.)*
+*Last Updated: 2026-11-29 (**SP-246 → ✅ CLOSED** (user, 2026-11-29: *"We should not hold the tasking as dependent on the CI pass.   I don't want to stop moving forward because the CI step hasn't completed yet."*) → `Closed/Sprint-SP-246.md`; T-0712–T-0717 ✅ Verified, archived; CI checked after the close. No Sprint is active.)*
+
+*Last Updated: 2026-11-29 (**SP-246 → 🟡 ACTIVE** (user, 2026-11-29: *"Q10-Q13 as recommended … implement SP-246"*) → [`Closed/Sprint-SP-246.md`](Closed/Sprint-SP-246.md); built — ctest 904/904, Mac interop 362/362, iOS 41/41; ⏳ live passes (Mac, iPad, iPhone), CI on the push.)*
 
 *Last Updated: 2026-11-29 (**SP-245 → ✅ CLOSED** (user, 2026-11-29: *"If CI passes, close the Sprint"*) → `Closed/Sprint-SP-245.md`; CI ✅ on `45a8de8`. T-0707–T-0711 stay 🟠 Not Verified. No Sprint is active.)*
 

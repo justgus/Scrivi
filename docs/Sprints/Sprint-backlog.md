@@ -2,7 +2,7 @@
 
 *Last Updated: 2026-11-29 (**SP-246 removed** — activated 2026-11-29.)*
 
-*Last Updated: 2026-11-29 (**SP-246 created in 🔵 Planning** — EP-061 S2, the shell (user, 2026-11-29: *"Plan S2"*); Q1–Q9 to rule → [`Sprint-SP-246.md`](Sprint-SP-246.md).)*
+*Last Updated: 2026-11-29 (**SP-246 created in 🔵 Planning** — EP-061 S2, the shell (user, 2026-11-29: *"Plan S2"*); Q1–Q9 to rule → [`Closed/Sprint-SP-246.md`](Closed/Sprint-SP-246.md).)*
 
 *Last Updated: 2026-11-29 (**SP-245 removed** — activated 2026-11-29.)*
 

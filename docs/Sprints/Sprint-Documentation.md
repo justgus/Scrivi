@@ -511,7 +511,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-243** | `[Linux]` **[EP-060] S3** — the Inkwyn glyphs and the 8-item toolbar on Linux (T-0706) | EP-060 | 2026-11-24 | 2026-11-24 | ✅ **CLOSED** → [`Closed/Sprint-SP-243.md`](Closed/Sprint-SP-243.md) |
 | **SP-244** | `[Cross]` Pre-alpha bug sweep — I-0366, I-0369, I-0353, I-0284, I-0323, I-0370, I-0374 | — | 2026-11-24 | 2026-11-24 | ✅ **CLOSED** → [`Closed/Sprint-SP-244.md`](Closed/Sprint-SP-244.md) |
 | **SP-245** | `[ScriviCore]` **[EP-061] S1** — the Keep's core: store, project summary, form and bar, Folio construction, Organize (T-0707–T-0711) | EP-061 | 2026-11-29 | 2026-11-29 | ✅ **CLOSED** → [`Closed/Sprint-SP-245.md`](Closed/Sprint-SP-245.md) |
-| **SP-246** | `[Apple]` **[EP-061] S2** — the shell: the four destinations, the Keep as the launch panel, Begin a Story / Add a Work, startup (T-0712–T-0715) | EP-061 | 2026-11-29 | — | 🟡 **ACTIVE** → [`Sprint-SP-246.md`](Sprint-SP-246.md) |
+| **SP-246** | `[Apple]` **[EP-061] S2** — the shell: the four destinations, the Keep as the launch panel, Begin a Story / Add a Work, startup (T-0712–T-0717) | EP-061 | 2026-11-29 | 2026-11-29 | ✅ **CLOSED** → [`Closed/Sprint-SP-246.md`](Closed/Sprint-SP-246.md) |
 | **SP-235** | `[Linux]` **[EP-059] B** — the object detail view and its image (T-0697) | EP-059 | 2026-11-22 | 2026-11-22 | ✅ **CLOSED** → [`Closed/Sprint-SP-235.md`](Closed/Sprint-SP-235.md) |
 | **SP-234** | `[Linux]` **[EP-059] A** — the object verbs on a card (T-0696) | EP-059 | 2026-11-22 | 2026-11-22 | ✅ **CLOSED** → [`Closed/Sprint-SP-234.md`](Closed/Sprint-SP-234.md) |
 | **SP-233** | `[Linux]` **[EP-059] A** — the Scene Inspector's card stacks (T-0695, T-0491) | EP-059 | 2026-11-21 | 2026-11-22 | ✅ **CLOSED** → [`Closed/Sprint-SP-233.md`](Closed/Sprint-SP-233.md) |
@@ -554,6 +554,8 @@ by status, read the table.**
 > on neither time. **Do not reintroduce per-status counts here.**
 
 ---
+
+*Last Updated: 2026-11-29 (**SP-246 → ✅ CLOSED** (user, 2026-11-29: *"We should not hold the tasking as dependent on the CI pass.   I don't want to stop moving forward because the CI step hasn't completed yet."*).)*
 
 *Last Updated: 2026-11-29 (**SP-246 → 🟡 ACTIVE**.)*
 

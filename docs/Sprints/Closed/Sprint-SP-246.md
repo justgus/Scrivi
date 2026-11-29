@@ -1,14 +1,14 @@
 ---
 sprint: SP-246
 epic: EP-061
-status: Active
+status: Closed
 platform: Apple
 created: 2026-11-29
 ---
 
 # SP-246 — `[Apple]` [EP-061] S2: the shell
 
-**Status:** 🟡 **ACTIVE** 2026-11-29 (user, 2026-11-29: *"Q10-Q13 as recommended … implement SP-246"*) — Q1–Q13 ruled. Built; live passes ✅ (Mac, iPad, iPhone); ⏳ CI on the push (AC6). Created 2026-11-29 (user: *"Plan S2"*).
+**Status:** ✅ **CLOSED** 2026-11-29 (user, 2026-11-29: *"We should not hold the tasking as dependent on the CI pass.   I don't want to stop moving forward because the CI step hasn't completed yet."*) — AC1–AC5, AC7, AC8 met; AC6's CI was still running at close (Apple CI ✅ on `ba837f9`) and is checked after. Activated 2026-11-29 (user: *"Q10-Q13 as recommended … implement SP-246"*). Created 2026-11-29 (user: *"Plan S2"*).
 **Epic:** [EP-061] → [`../Epics/Epic-EP-061.md`](../Epics/Epic-EP-061.md) — S2 of 6. Closes **AC1**, **AC2**, and AC12's
 **startup** half (Keep Settings is S6). Feeds AC14.
 **Carries:** [T-0712] the destination shell · [T-0713] the Keep as the launch panel · [T-0714] Begin a Story, Add a Work and the
@@ -137,3 +137,4 @@ Tunables §1–2; destination glyph sketches `studies/later_interface_studies.ht
   - ⚠️ An existing Keep keeps its rows until Organize… is chosen — the seed runs only once.
 - **2026-11-29** — live pass of [T-0716] / [T-0717] ✅ on the Mac, iPad and iPhone (user, 2026-11-29: *"All of these pass."*). Found: a double-click opened the work clicked while ANOTHER stayed selected (user, 2026-11-29: *"I think that double clicking a work should select it first, and then open it (even if that takes extra time)."*). Fixed ([T-0713]): `WorkCard`'s double-tap now calls `keep.select` before opening.
 - **2026-11-29** — the double-click fix ✅ and the live pass complete (user, 2026-11-29: *"It's fine.  and this live pass is complete."*). AC1–AC5, AC7, AC8 met; **T-0712–T-0717 → ✅ Verified**. ⏳ AC6 waits only for CI on the push.
+- **2026-11-29** — ✅ **CLOSED** (user, 2026-11-29: *"We should not hold the tasking as dependent on the CI pass.   I don't want to stop moving forward because the CI step hasn't completed yet."*), without waiting for CI: Apple CI ✅ on `ba837f9`; Linux App CI and ScriviCore CI still running — checked after the close. T-0712–T-0717 archived.

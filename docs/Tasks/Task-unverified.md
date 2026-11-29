@@ -1,5 +1,7 @@
 # Unverified Tasks
 
+*Last Updated: 2026-11-29 (**T-0712–T-0717 archived** → `Verified/Task-verified-0712.md` … `0717.md` ([SP-246] closed).)*
+
 *Last Updated: 2026-11-29 (**T-0712–T-0717 → ✅ Verified** ([SP-246] live passes, Mac, iPad, iPhone; archived when it closes).)*
 
 *Last Updated: 2026-11-29 (**T-0716, T-0717 filed and → 🟠 Implemented - Not Verified** — [SP-246]: the works strewn, not in rows; dragging (user, 2026-11-29: *"File both Tasks in SP-246 and implement them."*).)*
@@ -243,62 +245,6 @@ in the backlog carrying a 🟠 status.
 *Last Updated: 2026-10-17 (**T-0612 → 🟠 Implemented - Not Verified** ([SP-185]); ⏳ rig live pass.)*
 
 *Last Updated: 2026-10-15 (**T-0609 → 🟠 Implemented - Not Verified** ([SP-182]); ⏳ rig live pass.)*
-
-## ✅ T-0712 — `[Apple]` EP-061 S2: the destination shell
-
-**Epic:** [EP-061] · **Status:** ✅ Verified (user, 2026-11-29: *"Steps 1-11 pass on the Mac and iPad and iPhone."*) · **Sprint:** [SP-246] (🟡 Active) →
-[`../Sprints/Sprint-SP-246.md`](../Sprints/Sprint-SP-246.md) · **Date Requested:** 2026-11-29
-
-**Built:** `Inkwyn/Views/KeepView.swift` (`DestinationShell`, `DestinationMenu`, `SkeletonSurface`); `Destination` in `Inkwyn/App/KeepModel.swift`; four provisional glyphs `inkwyn.destination.*` (Q2, Q3, Q8, Q12). **Tests:** `Inkwyn/Tests/ScriviInteropTests.swift` ("The Keep"), `ScriviManuscriptTests-iOS.swift` ("iOS: the Keep"). ⏳ Live passes.
-
----
-
-## ✅ T-0713 — `[Apple]` EP-061 S2: the Keep as the launch panel
-
-**Epic:** [EP-061] · **Status:** ✅ Verified (user, 2026-11-29: *"Steps 1-11 pass on the Mac and iPad and iPhone."*) · **Sprint:** [SP-246] (🟡 Active) →
-[`../Sprints/Sprint-SP-246.md`](../Sprints/Sprint-SP-246.md) · **Date Requested:** 2026-11-29
-
-**Built:** `KeepSurface` / `WorkCard` (`KeepView.swift`), `KeepModel` load and summaries off the main thread; `LandingView` hosts the shell; the Mac window "Inkwyn" and Window ▸ The Keep (⇧⌘K); `scrivi_keep_*` / `scrivi_get_project_summary` bound in `ScriviEngine` (Q1, Q6, Q7). **Tests:** `Inkwyn/Tests/ScriviInteropTests.swift` ("The Keep"), `ScriviManuscriptTests-iOS.swift` ("iOS: the Keep"). ⏳ Live passes.
-
----
-
-## ✅ T-0714 — `[Apple]` EP-061 S2: Begin a Story, Add a Work and the first-launch seed
-
-**Epic:** [EP-061] · **Status:** ✅ Verified (user, 2026-11-29: *"Steps 1-11 pass on the Mac and iPad and iPhone."*) · **Sprint:** [SP-246] (🟡 Active) →
-[`../Sprints/Sprint-SP-246.md`](../Sprints/Sprint-SP-246.md) · **Date Requested:** 2026-11-29
-
-**Built:** `loadProject(admit:)` and its admitting callers (create, Add ▸ Open, the imports); `KeepModel.admit` with the new core `scrivi_keep_make_room` (TU-11 jostle, Q11); `KeepModel.seed` once, when `keep.json` is absent (Q4, Q5, Q10, Q11). **Tests:** `Inkwyn/Tests/ScriviInteropTests.swift` ("The Keep"), `ScriviManuscriptTests-iOS.swift` ("iOS: the Keep"). ⏳ Live passes.
-
----
-
-## ✅ T-0716 — `[ScriviCore]` `[Apple]` EP-061 S2: the works strewn across the Keep, not in rows
-
-**Epic:** [EP-061] · **Status:** ✅ Verified (user, 2026-11-29: *"All of these pass."*; *"It's fine.  and this live pass is complete."*) · **Sprint:** [SP-246] (🟡 Active) →
-[`../Sprints/Sprint-SP-246.md`](../Sprints/Sprint-SP-246.md) · **Date Requested:** 2026-11-29
-
-**Why:** the first-launch seed laid the works in a row — SP-245's Organize (T-0711) packed rows, against K22.7 (user, 2026-11-29: *"I object you your putting the pre-existing Keep Folios in a row at the top.  The Folio presentation is supposed to be organic."*).
-**Built:** `ScriviCore/src/keep/KeepOrganize.cpp` — `strew` (seeded best-candidate placement per group band; overlap only when the works cannot lie apart), `rows` kept as the fallback; `KeepModel.phoneCardScale` (2× Folio on a phone), `KeepModel.organize()` and Organize… (confirmed) in `KeepView.swift`. **Tests:** `KeepCApiTests.cpp` ("Organize: strews works apart across the surface"); `ScriviInteropTests.swift` ("T-0716: Organize strews…"); `ScriviManuscriptTests-iOS.swift` (phone Folio size). ⏳ Live passes.
-
----
-
-## ✅ T-0717 — `[Apple]` EP-061 S2: dragging a work on the Keep
-
-**Epic:** [EP-061] · **Status:** ✅ Verified (user, 2026-11-29: *"All of these pass."*; *"It's fine.  and this live pass is complete."*) · **Sprint:** [SP-246] (🟡 Active) →
-[`../Sprints/Sprint-SP-246.md`](../Sprints/Sprint-SP-246.md) · **Date Requested:** 2026-11-29
-
-**Why:** the writer must be able to place works by hand (user, 2026-11-29: *"is there a Task that will provide me with the capability to manually place items in the Keep?  That will also be necessary."*). Brought forward from S3 (Epic AC6); its spatial undo stays S3 (AC9).
-**Built:** `WorkCard`'s drag (`KeepView.swift`) and `KeepModel.move` — shown at once, written off the main thread, soft bounds (a quarter stays on the surface); Move Left/Right/Up/Down accessibility actions. **Tests:** `ScriviInteropTests.swift` ("T-0717: a drag moves a work…"). ⏳ Live passes.
-
----
-
-## ✅ T-0715 — `[Apple]` EP-061 S2: the startup preference
-
-**Epic:** [EP-061] · **Status:** ✅ Verified (user, 2026-11-29: *"Steps 1-11 pass on the Mac and iPad and iPhone."*) · **Sprint:** [SP-246] (🟡 Active) →
-[`../Sprints/Sprint-SP-246.md`](../Sprints/Sprint-SP-246.md) · **Date Requested:** 2026-11-29
-
-**Built:** `StartupBehavior` (`KeepModel.swift`), Settings ▸ General (`GeneralSettingsView`, `AuthorshipViews.swift`); the session restore runs only for Resume previous workspace (Q9, Q13). **Tests:** `Inkwyn/Tests/ScriviInteropTests.swift` ("The Keep"), `ScriviManuscriptTests-iOS.swift` ("iOS: the Keep"). ⏳ Live passes.
-
----
 
 ## 🟠 T-0707 — `[ScriviCore]` EP-061 S1: the Keep store
 
