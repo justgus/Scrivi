@@ -9598,6 +9598,91 @@ struct KeepShellTests {
         #expect(Set(rects.map { $0.minY.rounded() }).count == rects.count, "no two on one line")
     }
 
+    // MARK: SP-247 — Folios (T-0718–T-0720)
+
+    @Test("T-0718: the construction binding — nascent 3:2, mature 2:3, notches by form, a further volume in front")
+    func folioConstruction() throws {
+        let engine = ScriviEngine()
+        let nascent = try engine.folioConstruction(projectID: "p", form: "novel", words: 0, bar: 50_000)
+        #expect(nascent.primary.envelopeHeight == 16 && nascent.primary.filledCells == 0 && nascent.growing == nil)
+        #expect(KeepModel.rowSpan(nascent) == 16)
+        let mature = try engine.folioConstruction(projectID: "p", form: "novella", words: 30_000, bar: 30_000)
+        #expect(mature.primary.complete && mature.primary.envelopeHeight == 36)
+        #expect(mature.primary.cell(row: 0, col: 12) == .cut, "the novella's one notch, at the top centre")
+        #expect(mature.primary.cell(row: 35, col: 0) == .filled)
+        let two = try engine.folioConstruction(projectID: "p", form: "shortStory", words: 7_000, bar: 5_000)
+        #expect(two.volumeCount == 2 && two.growing != nil)
+        #expect(two.growing?.notches.count == 1, "short story → its next volume anticipates a novella")
+        #expect(KeepModel.rowSpan(two) == 36)
+        let retired = try engine.folioConstruction(projectID: "p", form: "novel", words: 260_000, bar: 50_000)
+        #expect(retired.retiredCount == 4 && KeepModel.rowSpan(retired) == 36 + KeepModel.maxSlivers)
+        let partial = try engine.folioConstruction(projectID: "p", form: "novel", words: 20_000, bar: 50_000)
+        #expect(partial.primary.cell(row: 0, col: 0) == .filled)
+        #expect((0..<partial.primary.envelopeHeight).flatMap { r in (0..<24).map { partial.primary.cell(row: r, col: $0) } }
+            .filter { $0 == .filled }.count == partial.primary.filledCells)
+    }
+
+    @Test("T-0719: form and the bar — written to the project, read back by the summary, never changing the form alone")
+    func literary() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let (id, path) = try #require(try projects(1, in: dir, engine: engine).first)
+        let fresh = try engine.projectSummary(projectRootPath: path)
+        #expect(fresh.form == "novel" && fresh.bar == 50_000 && fresh.barIsDefault && fresh.suggestion.isEmpty)
+
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path)
+        await keep.admit(projectID: id, path: path)
+        let work = try #require(keep.works.first)
+        await keep.setLiterary(work, form: .shortStory)
+        guard case .ready(let s1) = keep.cards[id] else { Issue.record("no summary"); return }
+        #expect(s1.form == "shortStory" && s1.bar == 5_000)
+        #expect(keep.folios[id]?.primary.notches.count == 2, "the Folio redrawn with the short story's two notches")
+        await keep.setLiterary(work, bar: 1_234)
+        guard case .ready(let s2) = keep.cards[id] else { Issue.record("no summary"); return }
+        #expect(s2.bar == 1_234 && !s2.barIsDefault && s2.form == "shortStory")
+        await keep.setLiterary(work, bar: 0)   // Use the Default
+        guard case .ready(let s3) = keep.cards[id] else { Issue.record("no summary"); return }
+        #expect(s3.bar == 5_000 && s3.barIsDefault)
+        await keep.settle()
+    }
+
+    @Test("T-0720: growth frames fill in the construction's order, shredding reverses, and both end on the real state")
+    func growthFrames() throws {
+        let engine = ScriviEngine()
+        typealias Seen = KeepModel.Seen
+        let grow = KeepModel.growthFrames(projectID: "p", from: Seen(words: 0, bar: 50_000, form: "novel"),
+                                          to: Seen(words: 30_000, bar: 50_000, form: "novel"), engine: engine)
+        #expect(grow.count >= 9 && grow.count <= 45, "0.3–1.5 s at 30 frames a second: \(grow.count)")
+        #expect(zip(grow, grow.dropFirst()).allSatisfy { $0.primary.filledCells <= $1.primary.filledCells })
+        #expect(grow.last == (try engine.folioConstruction(projectID: "p", form: "novel", words: 30_000, bar: 50_000)))
+        let shred = KeepModel.growthFrames(projectID: "p", from: Seen(words: 70_000, bar: 50_000, form: "novel"),
+                                           to: Seen(words: 10_000, bar: 50_000, form: "novel"), engine: engine)
+        #expect(shred.first?.volumeCount == 2 && shred.last?.volumeCount == 1, "the further volume shreds away first")
+        #expect(shred.count == 45, "a whole bar's change takes the longest")
+        // Nothing to animate: first seen, or a change of form.
+        #expect(KeepModel.growthFrames(projectID: "p", from: nil, to: Seen(words: 9, bar: 5_000, form: "novella"), engine: engine).count == 1)
+        #expect(KeepModel.growthFrames(projectID: "p", from: Seen(words: 9, bar: 5_000, form: "novel"),
+                                       to: Seen(words: 9, bar: 5_000, form: "novella"), engine: engine).count == 1)
+    }
+
+    @Test("T-0720: returning to the Keep shreds a Folio from what it last showed to what the work is now")
+    func growthOnReturn() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let (id, path) = try #require(try projects(1, in: dir, engine: engine).first)
+        let defaults = try #require(UserDefaults(suiteName: "scrivi-keep-test-\(UUID().uuidString)"))
+        // The Keep last showed this work at 40,000 words; it has none now.
+        defaults.set(try JSONEncoder().encode([id: KeepModel.Seen(words: 40_000, bar: 50_000, form: "novel")]), forKey: "scrivi.keep.seen.v1")
+        _ = try engine.keepApply(appSupportRoot: dir.path, .admit(projectID: id, lastPath: path, x: 0, y: 0, z: 1))
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path, defaults: defaults)
+        await keep.load()
+        let first = try #require(keep.folios[id])
+        #expect(first.primary.filledCells > 0 || first.wordCount > 0, "still on its way down — not jumped to the end")
+        await keep.settle()
+        #expect(keep.folios[id] == (try engine.folioConstruction(projectID: id, form: "novel", words: 0, bar: 50_000)))
+        #expect(abs(keep.size(of: keep.works[0]).height - keep.cardHeight) < 1e-9, "nascent again: 3:2")
+        let seen = try JSONDecoder().decode([String: KeepModel.Seen].self, from: try #require(defaults.data(forKey: "scrivi.keep.seen.v1")))
+        #expect(seen[id]?.words == 0, "remembered, so the next return does not grow it again")
+    }
+
     /// ⚠️ Timed OFF the main actor — the Keep's own reads (keep.json + 30 summaries), as `load()` runs them. `load()` itself
     /// also waits for the main actor between steps, and in the full parallel suite other tests hold it: measured 6 s there,
     /// 37 ms alone (2026-11-29). That is the test host's main thread, not the Keep's cost.
@@ -9626,3 +9711,4 @@ struct KeepShellTests {
         #expect(keep.cards.values.allSatisfy { if case .ready = $0 { true } else { false } })
     }
 }
+

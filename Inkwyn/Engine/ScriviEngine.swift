@@ -1033,6 +1033,25 @@ public final class ScriviEngine: @unchecked Sendable {
         return try decodeC(json.withCString { scrivi_keep_make_room($0) })
     }
 
+    /// SP-247 (T-0718): a Folio's cells — pure and cheap, no I/O (K21.10). `bar` must be positive.
+    public func folioConstruction(projectID: String, form: String, words: Int, bar: Int) throws -> FolioConstruction {
+        struct Input: Encodable { let projectID: String, form: String, words: Int, bar: Int }
+        let input = Input(projectID: projectID, form: form, words: words, bar: bar)
+        let json = String(decoding: try JSONEncoder().encode(input), as: UTF8.self)
+        return try decodeC(json.withCString { scrivi_folio_construction($0) })
+    }
+
+    /// SP-247 (T-0719): the work's literary form, its bar (`0` = the form's default) or a dismissed suggestion, in
+    /// `project.json`. Only the arguments given are changed.
+    @discardableResult
+    public func setProjectLiterary(projectRootPath: String, form: LiteraryForm? = nil, bar: Int? = nil,
+                                   dismissSuggestion: Bool = false) throws -> ProjectLiterary {
+        struct Patch: Encodable { let form: String?, bar: Int?, dismissSuggestion: Bool? }   // nil keys are omitted
+        let patch = Patch(form: form?.rawValue, bar: bar, dismissSuggestion: dismissSuggestion ? true : nil)
+        let json = String(decoding: try JSONEncoder().encode(patch), as: UTF8.self)
+        return try decodeC(projectRootPath.withCString { p in json.withCString { scrivi_set_project_literary(p, $0) } })
+    }
+
     /// Renames the project: `project.json`'s `title` (the core rejects an empty one).
     @discardableResult
     public func setProjectTitle(projectRootPath: String, title: String) throws -> ProjectTitleResult {
@@ -2158,6 +2177,8 @@ public final class ScriviEngine: @unchecked Sendable {
     public func projectSummary(projectRootPath: String) throws -> ProjectSummary { try unavailable() }
     public func keepOrganize(_ input: KeepOrganizeInput) throws -> [KeepPosition] { try unavailable() }
     public func keepMakeRoom(_ input: KeepMakeRoomInput) throws -> KeepMakeRoomResult { try unavailable() }
+    public func folioConstruction(projectID: String, form: String, words: Int, bar: Int) throws -> FolioConstruction { try unavailable() }
+    @discardableResult public func setProjectLiterary(projectRootPath: String, form: LiteraryForm? = nil, bar: Int? = nil, dismissSuggestion: Bool = false) throws -> ProjectLiterary { try unavailable() }
     @discardableResult public func setSceneTags(projectRootPath: String, sceneID: String, tags: [String]) throws -> SceneNotesUpdateResult { try unavailable() }
     @discardableResult public func setSceneOutline(projectRootPath: String, sceneID: String, outline: String) throws -> SceneNotesUpdateResult { try unavailable() }
     @discardableResult public func setSceneTodo(projectRootPath: String, sceneID: String, todo: [SceneTodoItem]) throws -> SceneNotesUpdateResult { try unavailable() }
@@ -2621,6 +2642,12 @@ public struct ProjectSummary: Decodable, Sendable, Equatable {
     public let wordCount: Int
     public let sceneCount: Int
     public let chapterCount: Int
+    /// SP-245 Q5: the writer's form (`shortStory` | `novella` | `novel`; a project without one is a novel), the bar, and
+    /// the suggested next form ("" when none).
+    public let form: String
+    public let bar: Int
+    public let barIsDefault: Bool
+    public let suggestion: String
     /// The first named author: never an `unnamed` one (scrivi.h).
     public var penName: String? { authors.first(where: { !$0.unnamed })?.displayName }
     public init(from decoder: Decoder) throws {
@@ -2631,8 +2658,76 @@ public struct ProjectSummary: Decodable, Sendable, Equatable {
         wordCount = try c.decodeIfPresent(Int.self, forKey: .wordCount) ?? 0
         sceneCount = try c.decodeIfPresent(Int.self, forKey: .sceneCount) ?? 0
         chapterCount = try c.decodeIfPresent(Int.self, forKey: .chapterCount) ?? 0
+        form = try c.decodeIfPresent(String.self, forKey: .form) ?? LiteraryForm.novel.rawValue
+        bar = try c.decodeIfPresent(Int.self, forKey: .bar) ?? 50_000
+        barIsDefault = try c.decodeIfPresent(Bool.self, forKey: .barIsDefault) ?? true
+        suggestion = try c.decodeIfPresent(String.self, forKey: .suggestion) ?? ""
     }
-    private enum K: String, CodingKey { case projectID, title, authors, wordCount, sceneCount, chapterCount }
+    private enum K: String, CodingKey {
+        case projectID, title, authors, wordCount, sceneCount, chapterCount, form, bar, barIsDefault, suggestion
+    }
+}
+
+/// K21.1: the writer's intended form — never changed by length alone.
+public enum LiteraryForm: String, CaseIterable, Identifiable, Sendable {
+    case shortStory, novella, novel
+    public var id: String { rawValue }
+    public var name: String {
+        switch self { case .shortStory: "Short Story"; case .novella: "Novella"; case .novel: "Novel" }
+    }
+}
+
+public struct ProjectLiterary: Decodable, Sendable, Equatable {
+    public let form: String
+    public let bar: Int
+    public let barIsDefault: Bool
+}
+
+/// `scrivi_folio_construction`: the Folio's cells on its logical grid (24 wide; 16 rows nascent, 36 mature).
+public struct FolioConstruction: Decodable, Sendable, Equatable {
+    public struct Grid: Decodable, Sendable, Equatable { public let width: Int, height: Int, nascentHeight: Int }
+    public struct Notch: Decodable, Sendable, Equatable { public let centre: Int, depth: Int }
+    public struct Volume: Decodable, Sendable, Equatable {
+        public let index: Int
+        public let complete: Bool
+        public let envelopeHeight: Int
+        public let filledCells: Int, usableCells: Int
+        public let notches: [Notch]
+        /// `#` filled, `.` empty, ` ` cut by a notch. EMPTY when the volume is complete (every usable cell filled).
+        public let rows: [[UInt8]]
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: K.self)
+            index = try c.decode(Int.self, forKey: .index)
+            complete = try c.decode(Bool.self, forKey: .complete)
+            envelopeHeight = try c.decode(Int.self, forKey: .envelopeHeight)
+            filledCells = try c.decode(Int.self, forKey: .filledCells)
+            usableCells = try c.decode(Int.self, forKey: .usableCells)
+            notches = try c.decodeIfPresent([Notch].self, forKey: .notches) ?? []   // OMITTED for a novel
+            rows = (try c.decodeIfPresent([String].self, forKey: .rows) ?? []).map { Array($0.utf8) }   // OMITTED when complete
+        }
+        private enum K: String, CodingKey { case index, complete, envelopeHeight, filledCells, usableCells, notches, rows }
+
+        public enum Cell { case filled, empty, cut }
+        /// A complete volume carries no rows: every cell is filled but those inside a notch — the core's 90° V, its mouth
+        /// on the top edge (`FolioConstruction.cpp` inNotch), restated here only to DRAW the cells it omitted.
+        public func cell(row: Int, col: Int) -> Cell {
+            if !complete {
+                guard row < rows.count, col < rows[row].count else { return .empty }
+                switch rows[row][col] { case UInt8(ascii: "#"): return .filled; case UInt8(ascii: " "): return .cut; default: return .empty }
+            }
+            for n in notches where row < n.depth && abs(2 * col + 1 - 2 * n.centre) < 2 * (n.depth - row) { return .cut }
+            return .filled
+        }
+    }
+    public let grid: Grid
+    public let form: String
+    public let wordCount: Int
+    public let bar: Int
+    public let volumeCount: Int
+    public let retiredCount: Int
+    public let primary: Volume
+    /// The additional volume still growing, in front of the primary (K21.13); nil when there is none.
+    public let growing: Volume?
 }
 
 public struct KeepSizedWork: Encodable, Sendable {

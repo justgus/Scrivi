@@ -10,6 +10,8 @@ struct NewProjectSheet: View {
     @State private var slug: String = ""
     // SP-210 Q3: the project's first author — the default pen name, editable.
     @State private var author: String = ""
+    // SP-247 Q5 (SP-245 Q5): the writer's intended form; a Novel unless chosen.
+    @State private var form: LiteraryForm = .novel
     // macOS: full <name>.inkwyn path from NSSavePanel. iOS: nil here; the picked parent
     // directory is held in `chosenDirectory` and the project folder is composed at create.
     @State private var chosenPath: String? = nil
@@ -64,6 +66,14 @@ struct NewProjectSheet: View {
                         .help("Choose a pen name")
                     }
                 }
+            }
+
+            LabeledContent("Form") {
+                Picker("Form", selection: $form) {
+                    ForEach(LiteraryForm.allCases) { Text($0.name).tag($0) }
+                }
+                .labelsHidden()
+                .fixedSize()
             }
 
             LabeledContent("Location") {
@@ -163,14 +173,14 @@ struct NewProjectSheet: View {
         // macOS: NSSavePanel already produced the full <name>.inkwyn path.
         guard let path = chosenPath else { return }
         Task {
-            await env.createProject(at: path, title: title, slug: trimmedSlug, author: trimmedAuthor)
+            await env.createProject(at: path, title: title, slug: trimmedSlug, author: trimmedAuthor, form: form)
             if env.projectError == nil { dismiss() }
         }
         #else
         // iOS: compose <picked directory>/<slug>.inkwyn (handles security scope).
         guard let dir = chosenDirectory else { return }
         Task {
-            await env.createProjectInPickedDirectory(dir, title: title, slug: trimmedSlug, author: trimmedAuthor)
+            await env.createProjectInPickedDirectory(dir, title: title, slug: trimmedSlug, author: trimmedAuthor, form: form)
             if env.projectError == nil { dismiss() }
         }
         #endif

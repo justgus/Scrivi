@@ -1,6 +1,6 @@
 # EP-061: `[Apple]` **The Keep** — the launch panel: the writer's works as Folios, and the four destinations
 
-**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] (✅ Closed 2026-11-29); S2 = [SP-246] (✅ Closed 2026-11-29). Created 2026-11-28 (user: *"Q1-Q8 as recommended, draft the Keep Epic."*).
+**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] (✅ Closed 2026-11-29); S2 = [SP-246] (✅ Closed 2026-11-29); S3 = [SP-247] (🟡 Active) + [SP-248] (🔵 Planning). Created 2026-11-28 (user: *"Q1-Q8 as recommended, draft the Keep Epic."*).
 **Goal:** The first thing a writer sees is the Keep: every work she is writing, as a Folio whose shape shows its form and how
 far it has grown, freely arranged, with a Shelf to rest works on and artwork she chooses when she is ready. From it she
 begins a story, adds an existing one, opens any work in the Manuscript View, and reaches the Hall, the Arcade and the Trunk
@@ -63,13 +63,13 @@ Mac, iPad and iPhone unless a criterion says otherwise.
 - [ ] **AC14 — Tests and CI.** Boundary tests through `scrivi_*` for every new endpoint (ctest), interop and iOS tests for the
       Keep model, live passes on Mac, iPad and iPhone; CI green.
 
-## Sprints (S1–S2 created; S3–S6 proposed)
+## Sprints (S1–S3 created; S4–S6 proposed)
 
 | # | Sprint | Carries | Notes |
 |---|---|---|---|
 | S1 = [SP-245] ✅ Closed | `[ScriviCore]` The Keep's core | the Keep store (device-local, Q2), the project summary with a kept word total (Q3), form / bar / suggestion fields, the Folio construction function (O-01), the Organize algorithm | All boundary-tested; no UI. |
 | S2 = [SP-246] ✅ Closed | `[Apple]` The shell | AC1, AC2, AC12 (startup): the four destinations, the skeletons, the Keep replacing the landing, Begin a Story / Add a Work, Q8; AC6's drag and AC8's arrangement brought forward (T-0716, T-0717) | Static Folio placeholders allowed until S3. |
-| S3 | `[Apple]` Folios | AC3–AC6, AC9 | The real Folio: form, growth, volumes, manipulation, spatial undo. |
+| S3 = [SP-247] 🟡 Active + [SP-248] 🔵 Planning | `[Apple]` Folios | AC3–AC5 (SP-247); AC6's rest, AC9 (SP-248) | Split (SP-247 Q1): the Folio itself, then handling it — scale, Z, rummage, spatial undo. |
 | S4 | `[Apple]` Shelf and Organize | AC7, AC8 | |
 | S5 | `[Apple]` Artwork | AC10 | Generated / Glyph / Cover; core artwork History (Q4). |
 | S6 | `[Apple]` Ground and Weave | AC11, AC12 (Keep Settings), AC13 | Opens with the crossing-fidelity study for ruling (Q5); the Folio Birth ceremony (O-04, Q-E2). |
@@ -105,3 +105,5 @@ Bibliography and Arcade Worlds; the history-retention revisit (R2, its own Epic)
 - 2026-11-29 — S2 = [SP-246] 🟡 Active and built; Q11 investigated — rummaging (K22.6) moves no neighbour, so admission uses TU-11's "local admission displacement" instead (a capped jostle).
 - 2026-11-29 — [SP-246] live passes ✅ (steps 1–11); the seeded rows rejected as a grid (K22.7). **Organize now strews** the works across the surface, overlapping only when they cannot lie apart ([T-0716], amends SP-245 Q9 / T-0711); **dragging** brought forward from S3 ([T-0717]; its undo stays S3); a phone's default Folio is 2× (user, 2026-11-29).
 - 2026-11-29 — S2 [SP-246] ✅ Closed (user, 2026-11-29: *"We should not hold the tasking as dependent on the CI pass.   I don't want to stop moving forward because the CI step hasn't completed yet."*); T-0712–T-0717 ✅ Verified. Next: S3.
+- 2026-11-29 — T-0707–T-0711 ✅ Verified (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*). S3 = [SP-247] planned (T-0718–T-0723); its Q1 proposes splitting it in two.
+- 2026-11-29 — [SP-247] 🟡 Active and built, Q1–Q11 as recommended (user, 2026-11-29: *"Q1-Q11 as recommended, implement SP-247"*); **S3 split** (Q1): [SP-248] carries scale, Z, rummaging and spatial undo (T-0721–T-0723).

@@ -21,6 +21,8 @@
 *Last Updated: 2026-11-13 — **I-0360 filed here** (user, 2026-11-13: *"file an Issue for the structural_baseline flake."*); not assigned. **I-0349 Part 2: the cause found** — hidden markup at
 0.01 pt sends every hidden character to the fallback fonts.*
 
+*Last Updated: 2026-11-29 — **I-0359: cause caught** by `indent-asan` on `ba837f9` — a heap-use-after-free at exit: the write-queue thread uses the project-lock registry after `exit()` destroyed it.*
+
 *Last Updated: 2026-11-12 — **I-0359 → High**: the CI re-run failed the same way (2 of 2); clean on arm64 in 44 runs.*
 
 *Last Updated: 2026-11-12 — **I-0359 filed here** (Linux App CI on `1aaffb3`, [SP-213]'s push); not assigned.*
@@ -222,6 +224,16 @@ Qt 6.4, ASan + UBSan on every target, `SCRIVI_VERIFY_SCENE_TEXT=1`) passed **5 o
 was arm64 only); the plain *Indent smoke test* passed too. So `577610b` does not reproduce it on x86_64 either: with the
 2 of 2 on `1aaffb3`, it is intermittent or layout-dependent, and ASan has not caught it yet. **`51e608b` (run 43356759680, with SP-214): clean again** — `indent-asan` 3 of 3, the plain
 indent smoke and the settings smoke (its §5 PDF included) passed. Next: watch the following runs.
+
+**2026-11-29 — ⛔ CAUGHT by `indent-asan` on `ba837f9` (run 46315902636, [SP-246]'s push): a heap-use-after-free AT EXIT,
+with both stacks.** The **write-queue thread** (`WriteQueue::loop`, `WriteQueue.cpp:207`) was running a queued
+`scrivi_enqueue_save_scenes` → `scrivi_history_note_scene_persisted` (`scrivi_c_api.cpp:5004`) → `ProjectCallGuard` →
+`projectLockEntry` (`ProjectLock.cpp:70`), and read the lock registry's hash table **after the main thread's `exit()` had run
+`~ProjectLockRegistry` (`ProjectLock.cpp:23`)**. The entry was allocated by `scrivi_create_project` in `indent_smoke.cpp:83`.
+So the first candidate above is the cause: **a static is destroyed while the write queue still has work** — the smoke's §5 quits
+with keystrokes still queued. SP-246 touched no Linux or write-queue code; the change only moved the binary. ⚠️ **On a real
+quit this is a crash after `main` with writes still queued** — whether those writes reach disk first is the question the fix must
+answer (drain the queue before statics die, and make the registry outlive every thread).
 
 ---
 

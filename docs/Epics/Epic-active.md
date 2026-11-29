@@ -237,7 +237,7 @@
 
 ## EP-061: `[Apple]` **The Keep** — the launch panel: the writer's works as Folios, and the four destinations
 
-**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*). S1 = [SP-245] (✅ Closed 2026-11-29); S2 = [SP-246] (✅ Closed 2026-11-29). ⚠️ **The full record is [`Epic-EP-061.md`](Epic-EP-061.md)** —
+**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*). S1 = [SP-245] (✅ Closed 2026-11-29); S2 = [SP-246] (✅ Closed 2026-11-29); S3 = [SP-247] (🟡 Active) + [SP-248] (🔵 Planning). ⚠️ **The full record is [`Epic-EP-061.md`](Epic-EP-061.md)** —
 goal, AC1–AC14, six proposed Sprints, Q-E1–Q-E3 (ruled). The Hall, Arcade and Trunk: [EP-063]–[EP-065] (backlog); [SP-228] waits for all four. Design: `docs/Inkwyn_Revision_0.4/`; inventory and rulings:
 [`../Scrivi_Keep_Integration_Inventory_v0_1.md`](../Scrivi_Keep_Integration_Inventory_v0_1.md).
 

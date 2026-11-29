@@ -728,7 +728,7 @@ import UniformTypeIdentifiers
     }
 
     /// SP-210 Q3: the project's first author is `author` (New Project's Author field), never the host name.
-    func createProject(at path: String, title: String, slug: String, author: String) async {
+    func createProject(at path: String, title: String, slug: String, author: String, form: LiteraryForm = .novel) async {
         projectError = nil
         guard let ref = authorshipRef else {
             projectError = ScriviError(code: -1, message: "Identity not bootstrapped")
@@ -743,6 +743,8 @@ import UniformTypeIdentifiers
                 slug: slug,
                 authorshipRef: AuthorshipRef(identityID: ref.identityID, personaID: ref.personaID, displayName: author)
             )
+            // SP-247 Q5: a project without a form reads as a Novel, so only another form is written.
+            if form != .novel { try engine.setProjectLiterary(projectRootPath: path, form: form) }
             rememberPenName(author)
             let url = URL(fileURLWithPath: path)
             if let session = await loadProject(at: path, bookmarkURL: url, admit: true),
@@ -821,10 +823,11 @@ import UniformTypeIdentifiers
     // path uses NSSavePanel directly in NewProjectSheet; iOS picks a folder, then we compose
     // <parent>/<slug>.inkwyn. Security scope is started for the create + initial read.
     @MainActor
-    func createProjectInPickedDirectory(_ directory: URL, title: String, slug: String, author: String) async {
+    func createProjectInPickedDirectory(_ directory: URL, title: String, slug: String, author: String,
+                                        form: LiteraryForm = .novel) async {
         let scoped = directory.startAccessingSecurityScopedResource()
         let projectURL = directory.appendingPathComponent("\(slug).inkwyn", isDirectory: true)
-        await createProject(at: projectURL.path(percentEncoded: false), title: title, slug: slug, author: author)
+        await createProject(at: projectURL.path(percentEncoded: false), title: title, slug: slug, author: author, form: form)
         // On success the session holds the package open; release on failure.
         if projectError != nil, scoped {
             directory.stopAccessingSecurityScopedResource()

@@ -1,5 +1,9 @@
 # Unverified Tasks
 
+*Last Updated: 2026-11-29 (**T-0718–T-0720 → 🟠 Implemented - Not Verified** — [SP-247] built (user, 2026-11-29: *"Q1-Q11 as recommended, implement SP-247"*).)*
+
+*Last Updated: 2026-11-29 (**T-0707–T-0711 → ✅ Verified**, archived (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified."*).)*
+
 *Last Updated: 2026-11-29 (**T-0712–T-0717 archived** → `Verified/Task-verified-0712.md` … `0717.md` ([SP-246] closed).)*
 
 *Last Updated: 2026-11-29 (**T-0712–T-0717 → ✅ Verified** ([SP-246] live passes, Mac, iPad, iPhone; archived when it closes).)*
@@ -214,6 +218,33 @@ in the backlog carrying a 🟠 status.
 
 ---
 
+## 🟠 T-0718 — `[Apple]` EP-061 S3: the Folio drawn from its construction
+
+**Epic:** [EP-061] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-247] (🟡 Active) →
+[`../Sprints/Sprint-SP-247.md`](../Sprints/Sprint-SP-247.md) · **Date Requested:** 2026-11-29 (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*)
+
+**Built:** `ScriviEngine.folioConstruction` (`FolioConstruction`); `KeepModel.size(of:)` / `rowSpan` used by the surface, Organize, admission and the drag's bounds; `FolioShape` and `WorkCard`'s tiers (`KeepView.swift`) (Q2–Q4). **Tests:** `ScriviInteropTests.swift` ("T-0718: the construction binding…"), `ScriviManuscriptTests-iOS.swift` (the phone Folio). ⏳ Live passes.
+
+---
+
+## 🟠 T-0719 — `[Apple]` EP-061 S3: form and the bar
+
+**Epic:** [EP-061] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-247] (🟡 Active) →
+[`../Sprints/Sprint-SP-247.md`](../Sprints/Sprint-SP-247.md) · **Date Requested:** 2026-11-29 (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*)
+
+**Built:** `ScriviEngine.setProjectLiterary` (`LiteraryForm`), the summary's form / bar / suggestion; the Form picker in `NewProjectSheet.swift` and `createProject(form:)`; the Folio's Literary Form ▸, Change the Bar… (`BarSheet`), suggestion commands; `KeepModel.setLiterary` (Q5, Q6). **Tests:** `ScriviInteropTests.swift` ("T-0719: form and the bar…"). ⏳ Live passes.
+
+---
+
+## 🟠 T-0720 — `[Apple]` EP-061 S3: growth, shredding and volumes
+
+**Epic:** [EP-061] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-247] (🟡 Active) →
+[`../Sprints/Sprint-SP-247.md`](../Sprints/Sprint-SP-247.md) · **Date Requested:** 2026-11-29 (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*)
+
+**Built:** `KeepModel.growthFrames` / `animate` / `settle`, the last-seen state `scrivi.keep.seen.v1`; volumes in front and retired behind in `FolioShape` (Q7, Q8). **Tests:** `ScriviInteropTests.swift` ("T-0720: growth frames…", "T-0720: returning to the Keep…"). ⏳ Live passes.
+
+---
+
 *Last Updated: 2026-10-26 (**T-0616**: [SP-188] closed; its last check, the Mac pass over a share, → [SP-190].)*
 
 *Last Updated: 2026-10-25 (**T-0622 → ✅ Verified** (user) and archived → `Verified/Task-verified-0622.md`, with [SP-193]'s close.)*
@@ -245,49 +276,4 @@ in the backlog carrying a 🟠 status.
 *Last Updated: 2026-10-17 (**T-0612 → 🟠 Implemented - Not Verified** ([SP-185]); ⏳ rig live pass.)*
 
 *Last Updated: 2026-10-15 (**T-0609 → 🟠 Implemented - Not Verified** ([SP-182]); ⏳ rig live pass.)*
-
-## 🟠 T-0707 — `[ScriviCore]` EP-061 S1: the Keep store
-
-**Epic:** [EP-061] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-245] (✅ Closed) →
-[`../Sprints/Closed/Sprint-SP-245.md`](../Sprints/Closed/Sprint-SP-245.md) · **Date Requested:** 2026-11-29
-
-**Built:** `src/keep/KeepStore.{hpp,cpp}`; `scrivi_keep_get` / `scrivi_keep_apply` (`<appSupportRoot>/keep.json`, scrivi.keep.v1); every op returns its inverse; a refused op or batch changes nothing (Q1, Q2). **Tests:** `ScriviCore/tests/integration/KeepCApiTests.cpp` (`[keep]`).
-
----
-
-## 🟠 T-0708 — `[ScriviCore]` EP-061 S1: the project summary
-
-**Epic:** [EP-061] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-245] (✅ Closed) →
-[`../Sprints/Closed/Sprint-SP-245.md`](../Sprints/Closed/Sprint-SP-245.md) · **Date Requested:** 2026-11-29
-
-**Built:** `src/keep/ProjectSummary.{hpp,cpp}`; `scrivi_get_project_summary`; the derived cache `.scrivi-cache/summary.json` written where the manuscript index is built or kept (`withProjectIndex`, `ChapterRebuildGuard`, `RangeIndexGuard`), patched by each save (`scrivi_save_scene`), marked stale where the index is dropped (`invalidateProjectIndex`); per-scene counts in `ResolvedScene` / `SceneLocation`, `ProjectIndex::totals` / `patchWordCount` (Q3, Q4). **Tests:** `ScriviCore/tests/integration/KeepCApiTests.cpp` (`[keep]`).
-
----
-
-## 🟠 T-0709 — `[ScriviCore]` EP-061 S1: form, bar and suggestion
-
-**Epic:** [EP-061] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-245] (✅ Closed) →
-[`../Sprints/Closed/Sprint-SP-245.md`](../Sprints/Closed/Sprint-SP-245.md) · **Date Requested:** 2026-11-29
-
-**Built:** `scrivi_set_project_literary` → project.json `literary {form, bar?, suggestionDismissedFor?}` (edited in place, every other key kept); suggestions 17.5k / 50k; no form = novel (Q5). **Tests:** `ScriviCore/tests/integration/KeepCApiTests.cpp` (`[keep]`).
-
----
-
-## 🟠 T-0710 — `[ScriviCore]` EP-061 S1: the Folio construction
-
-**Epic:** [EP-061] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-245] (✅ Closed) →
-[`../Sprints/Closed/Sprint-SP-245.md`](../Sprints/Closed/Sprint-SP-245.md) · **Date Requested:** 2026-11-29
-
-**Built:** `src/keep/FolioConstruction.{hpp,cpp}`, `Seed.hpp`; `scrivi_folio_construction` — 24 × 16 → 24 × 36 cells, seeded top-biased fill, top-edge V notches, one bar per further volume (Q6–Q8). **Tests:** `ScriviCore/tests/integration/KeepCApiTests.cpp` (`[keep]`).
-
----
-
-## 🟠 T-0711 — `[ScriviCore]` EP-061 S1: Organize
-
-**Epic:** [EP-061] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-245] (✅ Closed) →
-[`../Sprints/Closed/Sprint-SP-245.md`](../Sprints/Closed/Sprint-SP-245.md) · **Date Requested:** 2026-11-29
-
-**Built:** `src/keep/KeepOrganize.{hpp,cpp}`; `scrivi_keep_organize` — rows from actual sizes, seeded nudges, overlap rather than shrink (Q9). ⚠️ **The rows were rejected as a grid (K22.7): the arrangement is now a strew — [T-0716]** (rows only as its fallback). **Tests:** `ScriviCore/tests/integration/KeepCApiTests.cpp` (`[keep]`).
-
----
 

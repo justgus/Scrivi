@@ -2,6 +2,8 @@ import Foundation
 import Observation
 #if canImport(UIKit)
 import UIKit
+#elseif canImport(AppKit)
+import AppKit
 #endif
 
 // EP-061 S2 (SP-246): the Keep — the launch panel — and the four destinations. Design: docs/Inkwyn_Revision_0.4/, rulings in
@@ -55,12 +57,13 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         case unavailable(String)
     }
 
-    // shortcut: every card is the nascent 3:2 placeholder (Q6); S3 sizes each Folio from its construction.
+    /// A nascent (3:2) Folio's size; a Folio's own size comes from its construction (SP-247 Q2, `size(of:)`).
     nonisolated static let baseCardWidth = 240.0, baseCardHeight = 160.0
     /// T-0716: a phone shows the whole surface small, so its Folios are twice the size by default to stay readable — and
     /// overlap sooner (user, 2026-11-29). The idiom, not the size class: a Folio's size must not change under a placed Keep.
     nonisolated static let phoneCardScale = 2.0
-    /// This device's default Folio size, in logical units (positions are device-local, so this may differ per device).
+    /// This device's Folio width and nascent height, in logical units (positions are device-local, so this may differ per
+    /// device). A Folio grows DOWNWARD from here as it is written (SP-247 Q2).
     let cardWidth: Double, cardHeight: Double
     nonisolated static let surfaceWidth = 1600.0, surfaceHeight = 1000.0   // the core's logical surface (KeepTunables)
 
@@ -76,12 +79,18 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     /// The last failure to change the Keep (shown on the surface; never silent).
     var error: String?
 
+    /// SP-247 (T-0718, T-0720): what each Folio shows NOW — during growth, a frame on its way to the work's real state.
+    private(set) var folios: [String: FolioConstruction] = [:]
+    private var growth: [String: Task<Void, Never>] = [:]
+
     private let engine: ScriviEngine
     private let appSupportRoot: String
+    private let defaults: UserDefaults
 
-    init(engine: ScriviEngine, appSupportRoot: String) {
+    init(engine: ScriviEngine, appSupportRoot: String, defaults: UserDefaults = .standard) {
         self.engine = engine
         self.appSupportRoot = appSupportRoot
+        self.defaults = defaults
         #if os(iOS)
         let k = UIDevice.current.userInterfaceIdiom == .phone ? Self.phoneCardScale : 1
         #else
@@ -92,6 +101,24 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         let saved = UserDefaults.standard.string(forKey: Self.destinationKey).flatMap(Destination.init(rawValue:))
         destination = StartupBehavior.current == .keep ? .keep : (saved ?? .keep)
     }
+
+    /// SP-247 Q2: a work's size on the Keep, in logical units, at its scale: the device's width, and as tall as its
+    /// construction — 3:2 nascent → 2:3 mature, plus a cell for a volume in front or a retired one behind (Q8).
+    func size(of work: KeepWork) -> CGSize {
+        let w = cardWidth * work.scale
+        return CGSize(width: w, height: w * Double(Self.rowSpan(folios[work.projectID])) / 24)
+    }
+
+    /// How many grid rows a Folio covers (24 columns wide). Unknown yet → nascent.
+    nonisolated static func rowSpan(_ f: FolioConstruction?) -> Int {
+        guard let f else { return 16 }
+        var rows = f.primary.envelopeHeight
+        if let g = f.growing { rows = max(rows, g.envelopeHeight + 1) }
+        if f.retiredCount > 0 { rows = max(rows, f.primary.envelopeHeight + min(f.retiredCount, maxSlivers)) }
+        return rows
+    }
+    /// Q8: at most this many retired volumes are drawn behind the primary (the count is in the information line).
+    nonisolated static let maxSlivers = 3
 
     /// Unshelved works, back to front.
     var surfaceWorks: [KeepWork] {
@@ -153,31 +180,128 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         return try engine.keepApply(appSupportRoot: appSupportRoot, .batch(ops))
     }
 
-    /// Each work's title, pen name and words from one cheap core call (Q6), never opening the project.
+    /// Each work's title, pen name and words from one cheap core call (Q6), never opening the project — and its Folio,
+    /// grown (or shredded) from what the Keep last showed to what it is now (SP-247 Q7).
     func refreshSummaries() async {
         let engine = engine
         for work in works where cards[work.projectID] == nil { cards[work.projectID] = .loading }
         let pending = works
-        let results = await Task.detached { () -> [(String, Card)] in
-            pending.map { work in (work.projectID, Self.summary(of: work, engine: engine)) }
+        var from = seen
+        for (id, f) in folios { from[id] = Seen(words: f.wordCount, bar: f.bar, form: f.form) }   // on screen wins: an interrupted growth continues
+        let start = from
+        let results = await Task.detached { () -> [(String, Card, [FolioConstruction])] in
+            pending.map { work in
+                let card = Self.summary(of: work, engine: engine)
+                guard case .ready(let s) = card else { return (work.projectID, card, []) }
+                let to = Seen(words: s.wordCount, bar: s.bar, form: s.form)
+                return (work.projectID, card, Self.growthFrames(projectID: work.projectID, from: start[work.projectID], to: to, engine: engine))
+            }
         }.value
-        for (id, card) in results { cards[id] = card }
+        var remembered = seen
+        for (id, card, frames) in results {
+            cards[id] = card
+            guard case .ready(let s) = card, !frames.isEmpty else { continue }
+            remembered[id] = Seen(words: s.wordCount, bar: s.bar, form: s.form)
+            animate(id, frames)
+        }
+        seen = remembered
     }
 
     nonisolated static func summary(of work: KeepWork, engine: ScriviEngine) -> Card {
-        // The bookmark first (the sandbox's grant); the stored path when there is none.
+        do {
+            return try withProjectPath(of: work) { path in
+                let s = try engine.projectSummary(projectRootPath: path)
+                return s.projectID == work.projectID ? .ready(s) : .unavailable("Another project is in its place.")
+            }
+        } catch {
+            return .unavailable((error as? ScriviError)?.message ?? error.localizedDescription)
+        }
+    }
+
+    /// The work's folder, with the sandbox's grant held for `body` — the bookmark first, the stored path when there is none.
+    nonisolated static func withProjectPath<T>(of work: KeepWork, _ body: (String) throws -> T) throws -> T {
         let resolved = ProjectBookmarkStore.resolve(projectID: work.projectID)
         defer { if let r = resolved, r.didStartAccess { r.url.stopAccessingSecurityScopedResource() } }
         let path = resolved?.url.path(percentEncoded: false) ?? work.lastPath
         guard !path.isEmpty, FileManager.default.fileExists(atPath: path) else {
-            return .unavailable(resolved == nil ? "Inkwyn cannot find it." : "It is not where it was — its drive may be away.")
+            throw ScriviError(code: -1, message: resolved == nil ? "Inkwyn cannot find it." : "It is not where it was — its drive may be away.")
         }
-        do {
-            let s = try engine.projectSummary(projectRootPath: path)
-            return s.projectID == work.projectID ? .ready(s) : .unavailable("Another project is in its place.")
-        } catch {
-            return .unavailable((error as? ScriviError)?.message ?? error.localizedDescription)
+        return try body(path)
+    }
+
+    // MARK: — Growth (SP-247 Q7, T-0720)
+
+    /// What the Keep last showed of a work — device-local, never in the project.
+    struct Seen: Codable, Equatable, Sendable { var words: Int, bar: Int, form: String }
+    private static let seenKey = "scrivi.keep.seen.v1"
+    private var seen: [String: Seen] {
+        get { defaults.data(forKey: Self.seenKey).flatMap { try? JSONDecoder().decode([String: Seen].self, from: $0) } ?? [:] }
+        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.seenKey) }
+    }
+
+    nonisolated static let frameInterval = Duration.milliseconds(33)
+
+    /// The Folio's states from `from` to `to`, one per frame: the construction at words (and bar) stepped evenly between,
+    /// so its cells fill — or shred — in the construction's own order (K21.10). 0.3–1.5 s, longer for a larger change.
+    /// One frame (the end state) when there is nothing to animate: a work seen for the first time (no Birth yet, Q-E2), or
+    /// a change of form (its notches are a different shape; O-01 leaves the transition open).
+    nonisolated static func growthFrames(projectID: String, from: Seen?, to: Seen, engine: ScriviEngine) -> [FolioConstruction] {
+        guard let end = try? engine.folioConstruction(projectID: projectID, form: to.form, words: to.words, bar: to.bar) else { return [] }
+        guard let from, from.form == to.form, from != to, from.bar > 0 else { return [end] }
+        let change = Double(abs(to.words - from.words)) / Double(to.bar)
+                   + Double(abs(to.bar - from.bar)) / Double(max(from.bar, to.bar))
+        let seconds = 0.3 + 1.2 * min(1, change)
+        let n = max(2, Int(seconds * 30))
+        var frames: [FolioConstruction] = []
+        for i in 1..<n {
+            let words = from.words + (to.words - from.words) * i / n
+            let bar = from.bar + (to.bar - from.bar) * i / n
+            if let f = try? engine.folioConstruction(projectID: projectID, form: to.form, words: words, bar: bar) { frames.append(f) }
         }
+        return frames + [end]
+    }
+
+    private func animate(_ id: String, _ frames: [FolioConstruction]) {
+        growth[id]?.cancel()
+        guard frames.count > 1, !Self.reduceMotion else { folios[id] = frames.last; growth[id] = nil; return }
+        folios[id] = frames[0]   // at once: never a blank Folio while the first frame waits
+        growth[id] = Task { [weak self] in
+            for f in frames.dropFirst() {
+                try? await Task.sleep(for: Self.frameInterval)
+                guard !Task.isCancelled, let self else { return }
+                self.folios[id] = f
+            }
+        }
+    }
+
+    /// Waits for every Folio's growth to reach its end (tests).
+    func settle() async {
+        for task in growth.values { await task.value }
+    }
+
+    private static var reduceMotion: Bool {
+        #if canImport(UIKit)
+        UIAccessibility.isReduceMotionEnabled
+        #else
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        #endif
+    }
+
+    // MARK: — Form and the bar (SP-247 Q6, T-0719)
+
+    /// Writes the work's form, bar (`0` = the form's default) or a dismissed suggestion, then redraws its Folio.
+    func setLiterary(_ work: KeepWork, form: LiteraryForm? = nil, bar: Int? = nil, dismissSuggestion: Bool = false) async {
+        let engine = engine
+        let r = await Task.detached {
+            Result { try Self.withProjectPath(of: work) {
+                try engine.setProjectLiterary(projectRootPath: $0, form: form, bar: bar, dismissSuggestion: dismissSuggestion)
+            } }
+        }.value
+        if case .failure(let e) = r {
+            error = "“\((work.lastPath as NSString).lastPathComponent)” could not be changed: \((e as? ScriviError)?.message ?? e.localizedDescription)"
+            return
+        }
+        await refreshSummaries()
     }
 
     // MARK: — Changing the Keep
@@ -189,9 +313,9 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
             if existing.lastPath != path { await change(.setPath(projectID: projectID, lastPath: path)).value }
             return
         }
-        let sized = surfaceWorks.map {
-            KeepSizedWork(projectID: $0.projectID, x: $0.x, y: $0.y,
-                          width: cardWidth * $0.scale, height: cardHeight * $0.scale)
+        let sized = surfaceWorks.map { w in
+            let size = size(of: w)
+            return KeepSizedWork(projectID: w.projectID, x: w.x, y: w.y, width: size.width, height: size.height)
         }
         let input = KeepMakeRoomInput(works: sized,
                                       incoming: .init(projectID: projectID, width: cardWidth, height: cardHeight))
@@ -211,6 +335,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     func remove(projectID: String) {
         change(.remove(projectID: projectID))
         cards[projectID] = nil
+        folios[projectID] = nil
         if selectedID == projectID { selectedID = nil }
     }
 
@@ -227,7 +352,8 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     func move(projectID: String, x: Double, y: Double) {
         guard let i = works.firstIndex(where: { $0.projectID == projectID }) else { return }
         let w = works[i]
-        let fw = cardWidth * w.scale, fh = cardHeight * w.scale, keep = min(fw, fh) / 4
+        let size = size(of: w)
+        let fw = size.width, fh = size.height, keep = min(fw, fh) / 4
         let cx = min(max(x, keep - fw), Self.surfaceWidth - keep)
         let cy = min(max(y, keep - fh), Self.surfaceHeight - keep)
         guard cx != w.x || cy != w.y else { return }
@@ -237,8 +363,9 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
 
     /// T-0716: strews every work on the surface afresh (the core's Organize, with its defaults; S4 adds the options).
     func organize() async {
-        let sized = surfaceWorks.map {
-            KeepSizedWork(projectID: $0.projectID, width: cardWidth * $0.scale, height: cardHeight * $0.scale)
+        let sized = surfaceWorks.map { w in
+            let size = size(of: w)
+            return KeepSizedWork(projectID: w.projectID, width: size.width, height: size.height)
         }
         guard !sized.isEmpty else { return }
         let engine = engine

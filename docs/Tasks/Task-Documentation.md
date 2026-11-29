@@ -847,6 +847,11 @@ archive files reconstructed after the fact from secondary sources.
 | T-0704 | `[Apple]` EP-060 S1: the glyph pipeline (SVG → custom SF Symbols) and the Inkwyn app icon | ✅ SP-241 | **EP-060** | ✅ Verified 2026-11-24 | [`Verified/Task-verified-0704.md`](Verified/Task-verified-0704.md) |
 | T-0705 | `[Apple]` EP-060 S2: the glyphs in the app, and the 10-item toolbar on the Mac and iOS | ✅ SP-242 | **EP-060** | ✅ Verified 2026-11-24 | [`Verified/Task-verified-0705.md`](Verified/Task-verified-0705.md) |
 | T-0706 | `[Linux]` EP-060 S3: the Inkwyn glyphs and the 8-item toolbar on Linux | ✅ SP-243 | **EP-060** | ✅ Verified 2026-11-24 | [`Verified/Task-verified-0706.md`](Verified/Task-verified-0706.md) |
+| T-0707 | `[ScriviCore]` EP-061 S1: the Keep store | ✅ SP-245 | **EP-061** | ✅ Verified 2026-11-29 | [`Verified/Task-verified-0707.md`](Verified/Task-verified-0707.md) |
+| T-0708 | `[ScriviCore]` EP-061 S1: the project summary | ✅ SP-245 | **EP-061** | ✅ Verified 2026-11-29 | [`Verified/Task-verified-0708.md`](Verified/Task-verified-0708.md) |
+| T-0709 | `[ScriviCore]` EP-061 S1: form, bar and suggestion | ✅ SP-245 | **EP-061** | ✅ Verified 2026-11-29 | [`Verified/Task-verified-0709.md`](Verified/Task-verified-0709.md) |
+| T-0710 | `[ScriviCore]` EP-061 S1: the Folio construction | ✅ SP-245 | **EP-061** | ✅ Verified 2026-11-29 | [`Verified/Task-verified-0710.md`](Verified/Task-verified-0710.md) |
+| T-0711 | `[ScriviCore]` EP-061 S1: Organize | ✅ SP-245 | **EP-061** | ✅ Verified 2026-11-29 | [`Verified/Task-verified-0711.md`](Verified/Task-verified-0711.md) |
 | T-0712 | `[Apple]` EP-061 S2: the destination shell | ✅ SP-246 | **EP-061** | ✅ Verified 2026-11-29 | [`Verified/Task-verified-0712.md`](Verified/Task-verified-0712.md) |
 | T-0713 | `[Apple]` EP-061 S2: the Keep as the launch panel | ✅ SP-246 | **EP-061** | ✅ Verified 2026-11-29 | [`Verified/Task-verified-0713.md`](Verified/Task-verified-0713.md) |
 | T-0714 | `[Apple]` EP-061 S2: Begin a Story, Add a Work and the first-launch seed | ✅ SP-246 | **EP-061** | ✅ Verified 2026-11-29 | [`Verified/Task-verified-0714.md`](Verified/Task-verified-0714.md) |
@@ -905,6 +910,8 @@ archive files reconstructed after the fact from secondary sources.
 ---
 
 *Last Updated: 2026-11-24 (**T-0656 → ✅ Verified** → `Verified/Task-verified-0656.md`; **T-0691 → ⛔️ Removed as OBE** ([EP-060]) → `Closed/Task-closed-0691.md`.)*
+
+*Last Updated: 2026-11-29 (**T-0707–T-0711 → ✅ Verified**, archived.)*
 
 *Last Updated: 2026-11-29 (**T-0712–T-0717 → ✅ Verified**, archived ([SP-246] closed).)*
 
