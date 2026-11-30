@@ -858,6 +858,9 @@ archive files reconstructed after the fact from secondary sources.
 | T-0715 | `[Apple]` EP-061 S2: the startup preference | ✅ SP-246 | **EP-061** | ✅ Verified 2026-11-29 | [`Verified/Task-verified-0715.md`](Verified/Task-verified-0715.md) |
 | T-0716 | `[ScriviCore]` `[Apple]` EP-061 S2: the works strewn across the Keep, not in rows | ✅ SP-246 | **EP-061** | ✅ Verified 2026-11-29 | [`Verified/Task-verified-0716.md`](Verified/Task-verified-0716.md) |
 | T-0717 | `[Apple]` EP-061 S2: dragging a work on the Keep | ✅ SP-246 | **EP-061** | ✅ Verified 2026-11-29 | [`Verified/Task-verified-0717.md`](Verified/Task-verified-0717.md) |
+| T-0718 | `[Apple]` EP-061 S3: the Folio drawn from its construction | 🟡 SP-247 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0718.md`](Verified/Task-verified-0718.md) |
+| T-0719 | `[Apple]` EP-061 S3: form and the bar | 🟡 SP-247 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0719.md`](Verified/Task-verified-0719.md) |
+| T-0720 | `[Apple]` EP-061 S3: growth, shredding and volumes | 🟡 SP-247 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0720.md`](Verified/Task-verified-0720.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |
@@ -912,6 +915,8 @@ archive files reconstructed after the fact from secondary sources.
 *Last Updated: 2026-11-24 (**T-0656 → ✅ Verified** → `Verified/Task-verified-0656.md`; **T-0691 → ⛔️ Removed as OBE** ([EP-060]) → `Closed/Task-closed-0691.md`.)*
 
 *Last Updated: 2026-11-29 (**T-0707–T-0711 → ✅ Verified**, archived.)*
+
+*Last Updated: 2026-11-30 (**T-0718–T-0720 → ✅ Verified**, archived ([SP-247] live passes complete).)*
 
 *Last Updated: 2026-11-29 (**T-0712–T-0717 → ✅ Verified**, archived ([SP-246] closed).)*
 

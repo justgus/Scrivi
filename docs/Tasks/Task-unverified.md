@@ -1,5 +1,7 @@
 # Unverified Tasks
 
+*Last Updated: 2026-11-30 (**T-0718–T-0720 → ✅ Verified**, archived → `Verified/` (user, 2026-11-30: *"Steps 1-6 pass on the Mac, iPad and iPhone."*).)*
+
 *Last Updated: 2026-11-29 (**T-0718–T-0720 → 🟠 Implemented - Not Verified** — [SP-247] built (user, 2026-11-29: *"Q1-Q11 as recommended, implement SP-247"*).)*
 
 *Last Updated: 2026-11-29 (**T-0707–T-0711 → ✅ Verified**, archived (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified."*).)*
@@ -215,33 +217,6 @@ Tasks that are **implemented and awaiting user verification** before being archi
 ⚠️ This file must not disagree with [`Task-active.md`](Task-active.md) or
 [`Task-backlog.md`](Task-backlog.md). A Task implemented but unverified belongs **here** — not left
 in the backlog carrying a 🟠 status.
-
----
-
-## 🟠 T-0718 — `[Apple]` EP-061 S3: the Folio drawn from its construction
-
-**Epic:** [EP-061] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-247] (🟡 Active) →
-[`../Sprints/Sprint-SP-247.md`](../Sprints/Sprint-SP-247.md) · **Date Requested:** 2026-11-29 (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*)
-
-**Built:** `ScriviEngine.folioConstruction` (`FolioConstruction`); `KeepModel.size(of:)` / `rowSpan` used by the surface, Organize, admission and the drag's bounds; `FolioShape` and `WorkCard`'s tiers (`KeepView.swift`) (Q2–Q4). **Tests:** `ScriviInteropTests.swift` ("T-0718: the construction binding…"), `ScriviManuscriptTests-iOS.swift` (the phone Folio). ⏳ Live passes.
-
----
-
-## 🟠 T-0719 — `[Apple]` EP-061 S3: form and the bar
-
-**Epic:** [EP-061] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-247] (🟡 Active) →
-[`../Sprints/Sprint-SP-247.md`](../Sprints/Sprint-SP-247.md) · **Date Requested:** 2026-11-29 (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*)
-
-**Built:** `ScriviEngine.setProjectLiterary` (`LiteraryForm`), the summary's form / bar / suggestion; the Form picker in `NewProjectSheet.swift` and `createProject(form:)`; the Folio's Literary Form ▸, Change the Bar… (`BarSheet`), suggestion commands; `KeepModel.setLiterary` (Q5, Q6). **Tests:** `ScriviInteropTests.swift` ("T-0719: form and the bar…"). ⏳ Live passes.
-
----
-
-## 🟠 T-0720 — `[Apple]` EP-061 S3: growth, shredding and volumes
-
-**Epic:** [EP-061] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-247] (🟡 Active) →
-[`../Sprints/Sprint-SP-247.md`](../Sprints/Sprint-SP-247.md) · **Date Requested:** 2026-11-29 (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*)
-
-**Built:** `KeepModel.growthFrames` / `animate` / `settle`, the last-seen state `scrivi.keep.seen.v1`; volumes in front and retired behind in `FolioShape` (Q7, Q8). **Tests:** `ScriviInteropTests.swift` ("T-0720: growth frames…", "T-0720: returning to the Keep…"). ⏳ Live passes.
 
 ---
 

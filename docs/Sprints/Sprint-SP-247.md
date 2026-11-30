@@ -123,3 +123,4 @@ The dots fall in the two-cell strip each step exposes, so the Folio's size is un
   behind (ctest `[keep]` green); app — sheets 1–3, ⋱ (three dots from sheet 3's corner toward the hindmost's), the hindmost. Rendered:
   518k as short story / novella / novel (elided, hindmost building), 400k novel (eight full bars: elided, hindmost complete, dots over
   it), 320k novel (six behind, not elided).
+- **2026-11-30** — live pass round 3 ✅ steps 1–6 on Mac, iPad, iPhone (user, 2026-11-30: *"Steps 1-6 pass on the Mac, iPad and iPhone."*). T-0718–T-0720 → ✅ Verified, archived. Awaiting the close.
