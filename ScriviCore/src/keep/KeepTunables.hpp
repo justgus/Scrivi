@@ -21,11 +21,14 @@ inline constexpr std::size_t kSuggestNovellaAt = 17'500;   // a short story this
 inline constexpr std::size_t kSuggestNovelAt   = 50'000;   // a novella this long: suggest novel
 inline constexpr std::size_t kMaxBar          = 10'000'000;
 
-// Q7: the Folio's logical construction grid — 24 × 36 cells at maturity (2:3), 24 × 16 nascent (3:2).
-inline constexpr int kGridWidth          = 24;
-inline constexpr int kGridMatureHeight   = 36;
-inline constexpr int kGridNascentHeight  = 16;
-inline constexpr int kFrontierJitterRows = 3;    // how ragged the lower frontier is, in rows
+// Q7, amended by SP-247 Q13 (four times the cells, each a quarter the size): the Folio's logical construction grid —
+// 48 × 72 cells at maturity (2:3), 48 × 32 nascent (3:2).
+inline constexpr int kGridWidth          = 48;
+inline constexpr int kGridMatureHeight   = 72;
+inline constexpr int kGridNascentHeight  = 32;
+inline constexpr int kFrontierJitterRows = 6;    // how ragged the lower frontier is, in rows
+// SP-247 Q13: at most this many volumes stand behind the primary, for every form (the notch tells the form, not the count).
+inline constexpr int kMaxBehindVolumes   = 6;
 // Q6: V notches cut into the top edge, depth ⅛ of the width; a 90° V (half-width = depth).
 inline constexpr int kNotchDepth         = kGridWidth / 8;
 

@@ -15,6 +15,7 @@
 #include <atomic>
 #include <array>
 #include <cmath>
+#include <tuple>
 #include <set>
 #include <filesystem>
 #include <fstream>
@@ -353,11 +354,11 @@ TEST_CASE("Folio: the same input gives the same cells; another work gives other 
 
 TEST_CASE("Folio: nascent 3:2, mature 2:3 with a clean edge; notches 2/1/0 cut into the top (Q6, Q7)", "[keep][capi]") {
     const JsonDoc nascent = folio("novel", 0, 50000).getSubDoc("primary");
-    CHECK(nascent.getInt("envelopeHeight") == 16);   // 24 × 16
+    CHECK(nascent.getInt("envelopeHeight") == 32);   // 48 × 32
     CHECK(nascent.getInt64("filledCells") == 0);
     const JsonDoc mature = folio("novel", 50000, 50000).getSubDoc("primary");
     CHECK(mature.getBool("complete"));
-    CHECK(mature.getInt("envelopeHeight") == 36);    // 24 × 36
+    CHECK(mature.getInt("envelopeHeight") == 72);    // 48 × 72
     CHECK(mature.getInt64("filledCells") == mature.getInt64("usableCells"));
     CHECK_FALSE(mature.contains("rows"));            // complete: every usable cell
 
@@ -365,9 +366,9 @@ TEST_CASE("Folio: nascent 3:2, mature 2:3 with a clean edge; notches 2/1/0 cut i
     CHECK(folio("novella", 100, 30000).getSubDoc("primary").arraySize("notches") == 1);
     CHECK(folio("novel", 100, 50000).getSubDoc("primary").arraySize("notches") == 0);
     const auto rows = rowsOf(folio("novella", 100, 30000).getSubDoc("primary"));
-    CHECK(rows[0].substr(9, 6) == "      ");   // the V's mouth on the top edge, at the centre
-    CHECK(rows[2].substr(11, 2) == "  ");      // its point, three rows down
-    CHECK(rows[3].find(' ') == std::string::npos);
+    CHECK(rows[0].substr(18, 12) == std::string(12, ' '));   // the V's mouth on the top edge, at the centre
+    CHECK(rows[5].substr(23, 2) == "  ");                    // its point, six rows down
+    CHECK(rows[6].find(' ') == std::string::npos);
 }
 
 TEST_CASE("Folio: growth only adds cells and shrinking removes them in reverse (K21.10)", "[keep][capi]") {
@@ -385,7 +386,7 @@ TEST_CASE("Folio: growth only adds cells and shrinking removes them in reverse (
     }
     // The cells fill from the top: at a quarter of the bar the first row is full and the last rows are empty.
     const auto quarter = rowsOf(folio("novel", 12500, 50000).getSubDoc("primary"));
-    CHECK(quarter.front() == std::string(24, '#'));
+    CHECK(quarter.front() == std::string(48, '#'));
     CHECK(count(quarter, '#') > 0);
     CHECK(quarter.back().find('#') == std::string::npos);
 }
@@ -404,9 +405,29 @@ TEST_CASE("Folio: past the bar, each further volume holds one more bar (Q8)", "[
     CHECK(three.getInt64("retiredCount") == 2);
     CHECK_FALSE(three.contains("growing"));
 
-    // The anticipatory notch shows the next form: a short story's next volume carries a novella's one notch.
-    CHECK(folio("shortStory", 6000, 5000).getSubDoc("growing").arraySize("notches") == 1);
-    CHECK(folio("novella", 31000, 30000).getSubDoc("growing").arraySize("notches") == 0);
+    // SP-247 Q12: a further volume keeps the work's own form — no anticipatory notch.
+    CHECK(folio("shortStory", 6000, 5000).getSubDoc("growing").arraySize("notches") == 2);
+    CHECK(folio("novella", 31000, 30000).getSubDoc("growing").arraySize("notches") == 1);
+
+    // SP-247 Q13/Q15: at most six behind, for every form; the hindmost is always the LAST volume, still building.
+    const JsonDoc seven = folio("novel", 320000, 50000);   // 6.4 bars: five complete behind, the sixth growing
+    CHECK(seven.getInt64("retiredCount") == 5);
+    CHECK(seven.getSubDoc("growing").getInt("index") == 6);
+    CHECK_FALSE(seven.getBool("elided"));
+    for (const auto& [form, words, bar] : {std::tuple{"shortStory", 518000LL, 5000LL}, {"novella", 518000LL, 30000LL},
+                                           {"novel", 518000LL, 50000LL}}) {
+        const JsonDoc many = folio(form, words, bar);
+        const long long count = (words + bar - 1) / bar;
+        CHECK(many.getInt64("volumeCount") == count);
+        CHECK(many.getBool("elided"));
+        CHECK(many.getInt64("retiredCount") == 5);
+        REQUIRE(many.contains("growing"));
+        CHECK(many.getSubDoc("growing").getInt("index") == count - 1);
+    }
+    const JsonDoc exact = folio("novel", 400000, 50000);   // eight full bars: six complete behind, none building
+    CHECK(exact.getBool("elided"));
+    CHECK(exact.getInt64("retiredCount") == 6);
+    CHECK_FALSE(exact.contains("growing"));
 }
 
 TEST_CASE("Folio: bad input is refused", "[keep][capi]") {

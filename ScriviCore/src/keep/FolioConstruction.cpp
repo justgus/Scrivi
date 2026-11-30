@@ -112,10 +112,6 @@ std::vector<int> notchCentres(std::string_view form) {
     return {};
 }
 
-std::string_view anticipatedForm(std::string_view form) {
-    return form == kShortStory ? kNovella : kNovel;
-}
-
 std::vector<std::string> volumeRows(std::string_view projectID, int volumeIndex, std::string_view notchForm,
                                     std::uint64_t wordsInVolume, std::uint64_t bar) {
     return buildVolume(projectID, volumeIndex, notchForm, wordsInVolume, bar).rows;
@@ -139,13 +135,17 @@ util::JsonDoc folioConstruction(std::string_view projectID, std::string_view for
     out.setInt64("volumeCount", static_cast<int64_t>(count));
     out.setSubDoc("primary", volumeJson(buildVolume(projectID, 0, form, wordsIn(0), bar)));
 
-    // K21.15: completed additional volumes retire behind the primary; only the one still growing needs its cells.
+    // K21.15 / SP-247 Q13: at most kMaxBehindVolumes stand behind the primary, complete ones first; the hindmost is ALWAYS the
+    // work's last volume, so it keeps building in a cycle however many there are (Q15: "never finished until the writer says").
+    // More than kMaxBehindVolumes behind: `elided`, and the app shows the ones between as an ellipsis.
     const std::uint64_t last = count - 1;
+    const std::uint64_t behind = std::min<std::uint64_t>(last, kMaxBehindVolumes);
     const bool growing = last > 0 && wordsIn(last) < bar;
-    out.setInt64("retiredCount", static_cast<int64_t>(last > 0 ? (growing ? last - 1 : last) : 0));
+    out.setInt64("retiredCount", static_cast<int64_t>(growing ? behind - 1 : behind));
+    out.setBool("elided", last > static_cast<std::uint64_t>(kMaxBehindVolumes));
     if (growing) {
         out.setSubDoc("growing", volumeJson(buildVolume(projectID, static_cast<int>(std::min<std::uint64_t>(last, 1'000'000)),
-                                                        anticipatedForm(form), wordsIn(last), bar)));
+                                                        form, wordsIn(last), bar)));
     }
     return out;
 }

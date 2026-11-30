@@ -9600,25 +9600,28 @@ struct KeepShellTests {
 
     // MARK: SP-247 — Folios (T-0718–T-0720)
 
-    @Test("T-0718: the construction binding — nascent 3:2, mature 2:3, notches by form, a further volume in front")
+    @Test("T-0718: the construction binding — nascent 3:2, mature 2:3, notches by form, further volumes behind (Q13)")
     func folioConstruction() throws {
         let engine = ScriviEngine()
         let nascent = try engine.folioConstruction(projectID: "p", form: "novel", words: 0, bar: 50_000)
-        #expect(nascent.primary.envelopeHeight == 16 && nascent.primary.filledCells == 0 && nascent.growing == nil)
-        #expect(KeepModel.rowSpan(nascent) == 16)
+        #expect(nascent.primary.envelopeHeight == 32 && nascent.primary.filledCells == 0 && nascent.growing == nil)
+        #expect(nascent.grid.width == KeepModel.gridWidth && nascent.grid.nascentHeight == KeepModel.nascentHeight)
+        #expect(KeepModel.rowSpan(nascent) == 32)
         let mature = try engine.folioConstruction(projectID: "p", form: "novella", words: 30_000, bar: 30_000)
-        #expect(mature.primary.complete && mature.primary.envelopeHeight == 36)
-        #expect(mature.primary.cell(row: 0, col: 12) == .cut, "the novella's one notch, at the top centre")
-        #expect(mature.primary.cell(row: 35, col: 0) == .filled)
+        #expect(mature.primary.complete && mature.primary.envelopeHeight == 72)
+        #expect(mature.primary.cell(row: 0, col: 24) == .cut, "the novella's one notch, at the top centre")
+        #expect(mature.primary.cell(row: 71, col: 0) == .filled)
         let two = try engine.folioConstruction(projectID: "p", form: "shortStory", words: 7_000, bar: 5_000)
         #expect(two.volumeCount == 2 && two.growing != nil)
-        #expect(two.growing?.notches.count == 1, "short story → its next volume anticipates a novella")
-        #expect(KeepModel.rowSpan(two) == 36)
-        let retired = try engine.folioConstruction(projectID: "p", form: "novel", words: 260_000, bar: 50_000)
-        #expect(retired.retiredCount == 4 && KeepModel.rowSpan(retired) == 36 + KeepModel.maxSlivers)
+        #expect(two.growing?.notches.count == 2, "a further volume keeps the work's own form (Q12)")
+        #expect(KeepModel.rowSpan(two) == 72 + KeepModel.behindStep && KeepModel.volumeOffset(two) == KeepModel.behindStep)
+        let many = try engine.folioConstruction(projectID: "p", form: "shortStory", words: 518_000, bar: 5_000)
+        #expect(many.volumeCount == 104 && many.elided && many.retiredCount == 5, "six behind at most, the middle elided (Q15)")
+        #expect(many.growing?.index == 103, "the hindmost is the last volume, still building")
+        #expect(KeepModel.volumeOffset(many) == 6 * KeepModel.behindStep)
         let partial = try engine.folioConstruction(projectID: "p", form: "novel", words: 20_000, bar: 50_000)
         #expect(partial.primary.cell(row: 0, col: 0) == .filled)
-        #expect((0..<partial.primary.envelopeHeight).flatMap { r in (0..<24).map { partial.primary.cell(row: r, col: $0) } }
+        #expect((0..<partial.primary.envelopeHeight).flatMap { r in (0..<48).map { partial.primary.cell(row: r, col: $0) } }
             .filter { $0 == .filled }.count == partial.primary.filledCells)
     }
 
@@ -9636,6 +9639,7 @@ struct KeepShellTests {
         guard case .ready(let s1) = keep.cards[id] else { Issue.record("no summary"); return }
         #expect(s1.form == "shortStory" && s1.bar == 5_000)
         #expect(keep.folios[id]?.primary.notches.count == 2, "the Folio redrawn with the short story's two notches")
+        #expect(keep.ghosts[id] == nil, "no suggestion, no ghost (Q12)")
         await keep.setLiterary(work, bar: 1_234)
         guard case .ready(let s2) = keep.cards[id] else { Issue.record("no summary"); return }
         #expect(s2.bar == 1_234 && !s2.barIsDefault && s2.form == "shortStory")
@@ -9711,4 +9715,5 @@ struct KeepShellTests {
         #expect(keep.cards.values.allSatisfy { if case .ready = $0 { true } else { false } })
     }
 }
+
 

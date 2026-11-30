@@ -55,6 +55,38 @@ AC-K22; Decision Register O-01.
 | **Q10** | **Rummaging (K22.6, AC-K16).** | While dragging over overlapped Folios, **three direction reversals within 0.6 s** is a shake; each shake, with a ⅓ chance, swaps the dragged Folio's Z with ONE overlapped neighbour — up or down; nothing else moves. App-side (Z ops only); the whole drag, its moves and its Z transfers are **one** batch = one undo. |
 | **Q11** | **Spatial undo (AC9, AC-K20).** | The Keep's window gets its own `UndoManager` stack of the core's inverses: **drag, scale, Bring to Front / Send to Back, rummage, Organize and Remove from the Keep** are undoable, one gesture = one entry; ⌘Z / ⇧⌘Z on the Mac, **Undo / Redo** in the Keep's menu and the Ground's context menu (iOS and Mac, K24), plus iOS's shake-to-undo. Not persisted across launches (SP-245 Q2). Admission is **not** undoable here (it rides on creating or adding a project). Organize's confirmation goes. Manuscript History untouched. |
 
+## Raised in the live pass (user, 2026-11-29) — Q12–Q14 ✅ ruled 2026-11-30 (below the table)
+
+The user's pass on *The France of Alexandre Dumas* (518,000 words) found: pixelated notches; volumes drawn as indistinct lines
+at the bottom; the anticipatory notch kept after Dismiss the Suggestion; **104 volumes drawn as four lines**, which reads as a
+small work; **Short Story → Novella makes the front volume's frontier RISE** (3,000 of 5,000 → 8,000 of 30,000), as if the work
+were less finished; and nothing says a work 11 times its bar may be finished. ✅ **Fixed:** the notches are clean Vs (they never
+grow, so they are not pixels); every volume is offset **right and down** (departs from K21.13's "horizontal alignment", by the
+user's direction).
+
+| # | Question | Recommendation |
+|---|---|---|
+| **Q12** | **The anticipatory notch and a dismissed suggestion.** The front volume always shows the NEXT form's notch today. | It shows the next form's notch **only while that form is suggested**; otherwise the work's own form's. So Dismiss the Suggestion removes it, and before the threshold (e.g. a short story at 8,000 words, suggestion at 17,500) the front volume matches its own form. Core: `scrivi_folio_construction` gains an additive `anticipate` (default true); the app passes `suggestion != ""`. |
+| **Q13** | **A work many times its bar.** One volume per bar (SP-245 Q8) makes the front volume show the REMAINDER (words mod bar) — noise that rises and falls with the form — and only three sheets are drawn. | **Bound past 3× the bar.** Up to 3× the Folio shows further volumes as now (growth past the bar stays visible). From 3× on it is **bound**: no partial front volume; the sheets behind show the MULTIPLE — 1 + ⌊log₂(words ÷ bar)⌋ sheets, at most 6 (10× → 4, 17× → 5, 104× → 6) — and the information line says *"10.4 × its bar"*. A form change then never makes the work look less finished: only the stack's depth changes, honestly. |
+| **Q14** | **"It may be finished."** | The bound Folio (Q13) IS the mark — mature edge, a deep stack, no frontier — with no badge or word on it (quiet, K24). The context menu's first line adds *"10.4 × its bar"*. |
+
+**✅ Rulings (user, 2026-11-30)** — Q13 by the user's own design, not the recommendation:
+
+- **Q12:** the suggestion appears only once the work is large enough to warrant it (the core's 17.5k / 50k thresholds), as a
+  **ghost apart from the work** — the suggested form's mature outline and notch, dashed, translucent and tinted, standing up and
+  to the left BEHIND the Folio, never over it (*"It should not be an overlay over the existing folio."*). Dismissing the
+  suggestion removes it. Further volumes keep the work's OWN form: no anticipatory notch (the core's `anticipatedForm` is gone).
+- **Q13:** (1) four times the cells, each a quarter the size — the grid is **48 × 72, nascent 48 × 32**, notch depth 6 (amends
+  SP-245 Q7); (2) each volume behind is offset **four cells** right and down; (3) the volumes behind grow **one at a time** as the
+  primary did, each complete only at the next multiple of the bar; (4) **at most 6 behind, for every form** — *"the notch is the
+  form discriminator, not the number of volumes"*. (No "bound" state, no log scale.)
+- **Q14:** the Folio itself is the sign it may be finished; the context menu's first line adds *"N × its bar"* past the bar.
+
+**Q15 — ✅ ruled as recommended, amended (user, 2026-11-30: *"Q15 as recommended.  But the last sheet can just keep building in a cycle.  The work is never finished until the writer says it is."*):** the hindmost sheet is ALWAYS the work's last volume, building in a cycle (core: `growing` = the last volume, additive `elided`). Raised 2026-11-30: past six volumes behind, an "indefinite number" mark, like a text field's "…".
+Recommendation: keep the stack's six positions; when more than six stand behind, draw sheets 1–3, then three small dots
+stepping down the diagonal (a ⋱ in the stack's own direction) in place of sheets 4–5, then the hindmost sheet — "3 … last".
+The dots fall in the two-cell strip each step exposes, so the Folio's size is unchanged. Six or fewer: drawn as now.
+
 ## Acceptance criteria
 
 - [ ] **AC1** — [T-0718] every work is drawn from `scrivi_folio_construction` at its own size (Q2, Q3): nascent 3:2 → mature 2:3, notches
@@ -79,3 +111,15 @@ AC-K22; Decision Register O-01.
   - ⚠️ **One departure from Q3, for your ruling:** the envelope's EMPTY cells are drawn faintly (paper at 45%), not left undrawn — undrawn, a work with no words yet had no Folio at all, only its title.
   - **Seen rendered** (an `ImageRenderer` snapshot, removed after): nascent, growing (selected), a mature novella, a short story growing, a short story with a further volume in front, a novel with four retired volumes. A stray line — the front volume's empty envelope outlined across the Folio — was fixed (a front volume outlines only its filled cells).
   - **Tests:** Mac interop **368/368** (+4: the construction binding, form and the bar, growth frames, growth on return); iOS **41/41** (the phone Folio); check scripts ✅; the Mac and iOS builds ✅. No core change: ctest not re-run.
+- **2026-11-29** — live pass, round 1 (user, 2026-11-29: *"First.  The notches do not participate in the pixel growth, so they do not need to be drawn as pixelated.  Next We need to displace the top most panel in both the X and y direction. …"*): ✅ notches drawn as clean Vs; ✅ volumes offset right and down (`KeepModel.volumeOffset`, the Folio wider by those cells); Q12–Q14 raised (above). Seen rendered again, the Dumas case at 5k / 30k / 50k bars included. Mac interop 368/368, iOS 41/41.
+- **2026-11-30** — Q12–Q14 ruled and built: core grid 48 × 72 / 32 nascent, `kMaxBehindVolumes` 6, further volumes in the work's own
+  form behind the primary (`FolioConstruction.cpp`, `KeepTunables.hpp`; ctest 905/905); app — `KeepModel.behindStep` 4,
+  `ghosts` (the suggested form's construction), `SuggestionGhost`, `FolioShape` drawing the stack back to front, *"× its bar"* in
+  the menu. Rendered: Dumas at 518k as short story / novella / novel = six complete sheets each, only the notch differs; a 3.5×
+  novel = two complete + one growing. Mac interop 366 passed (2 opt-in perf skipped), iOS 41/41 — ⚠️ after clearing a stale
+  DerivedData: the iOS app's Swift objects had not recompiled since 2026-11-29 17:27, so the CLI's earlier iOS results ran old code.
+- **2026-11-30** — live pass round 2 ✅ steps 1–11 on Mac, iPad, iPhone (user, 2026-11-30: *"Steps 1-11 pass on the Mac, iPad and iPhone.  We need to tighten up the volume offset.  I recommend going to two pixels.  Same distance for the Ghost suggestion."*): `behindStep` 4 → 2; the ghost's lift 6 → 2 (the same step). Raised: an "indefinite number of volumes" mark past six — Q15, to rule.
+- **2026-11-30** — Q15 built: core `folioConstruction` — `growing` is always the LAST volume, `elided` when more than six would stand
+  behind (ctest `[keep]` green); app — sheets 1–3, ⋱ (three dots from sheet 3's corner toward the hindmost's), the hindmost. Rendered:
+  518k as short story / novella / novel (elided, hindmost building), 400k novel (eight full bars: elided, hindmost complete, dots over
+  it), 320k novel (six behind, not elided).

@@ -766,7 +766,9 @@ const char* scrivi_set_project_title(const char* projectRootPath, const char* ti
                    dismissSuggestion?: true} → {form, bar, barIsDefault, dismissedFor}. In project.json `literary`; a
                    project without it is a novel. Changing the form brings back a dismissed suggestion.
    folio_construction: {projectID, form, words, bar} → the Folio's cells — {grid:{width, height, nascentHeight},
-                   volumeCount, retiredCount, primary, growing?}; a volume {index, complete, envelopeHeight, filledCells,
+                   volumeCount, retiredCount, primary, growing?} — retiredCount complete volumes and the growing one stand
+                   BEHIND the primary, in the work's own form, at most 6 in all (SP-247 Q13); `growing` is always the LAST
+                   volume, and `elided` is true when more than 6 would stand behind (Q15: show the middle as an ellipsis); a volume {index, complete, envelopeHeight, filledCells,
                    usableCells, notches:[{centre, depth}], rows (omitted when complete: every usable cell filled)}; a row is
                    '#' filled, '.' empty, ' ' cut by a notch. Deterministic: the same input, the same cells, everywhere.
    keep_organize: {surface?:{width, height}, order (none | title | lastModified | created | extent), descending?, group

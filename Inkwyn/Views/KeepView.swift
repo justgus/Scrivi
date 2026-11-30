@@ -160,19 +160,25 @@ private struct WorkCard: View {
     var body: some View {
         let keep = env.keep
         let width = keep.cardWidth * k
-        let cell = width / 24
+        let cell = width / Double(KeepModel.gridWidth)
         let notched = !(folio?.primary.notches.isEmpty ?? true)
-        ZStack(alignment: .top) {
+        ZStack(alignment: .topLeading) {
+            if let ghost = keep.ghosts[work.projectID] {   // Q12: the suggestion, apart — up and to the left, behind the work
+                SuggestionGhost(volume: ghost, cell: cell)
+                    .offset(x: -SuggestionGhost.lift * cell, y: -SuggestionGhost.lift * cell)
+                    .allowsHitTesting(false)
+            }
             FolioShape(folio: folio, selected: selected)
                 .shadow(color: .black.opacity(0.18), radius: 6 * k, y: 2 * k)
             // The writing sits in the nascent 3:2 area, below any notch: inside the Folio at every stage (K24).
             info(width: width)
-                .padding(.horizontal, 1.5 * cell)
-                .padding(.top, (notched ? 3.6 : 1.2) * cell)
-                .padding(.bottom, 1.2 * cell)
-                .frame(width: width, height: 16 * cell)
+                .padding(.horizontal, 3 * cell)
+                .padding(.top, (notched ? 7.2 : 2.4) * cell)
+                .padding(.bottom, 2.4 * cell)
+                .frame(width: width, height: Double(KeepModel.nascentHeight) * cell)
         }
-        .frame(width: width, height: cell * Double(KeepModel.rowSpan(folio)), alignment: .top)
+        .frame(width: cell * Double(KeepModel.gridWidth + KeepModel.volumeOffset(folio)),
+               height: cell * Double(KeepModel.rowSpan(folio)), alignment: .topLeading)
         .opacity(isUnavailable ? 0.55 : 1)
         .contentShape(Rectangle())
         .offset(drag)
@@ -240,6 +246,12 @@ private struct WorkCard: View {
 
     private func words(_ n: Int) -> String { n.formatted() + (n == 1 ? " word" : " words") }
 
+    /// SP-247 Q14: past its bar, how many times over — the Folio shows it may be finished; the menu says by how much.
+    private func timesTheBar(_ s: ProjectSummary) -> String {
+        guard s.bar > 0, s.wordCount > s.bar else { return "" }
+        return " — " + (Double(s.wordCount) / Double(s.bar)).formatted(.number.precision(.fractionLength(1))) + " × its bar"
+    }
+
     /// The largest tier: chapters and scenes, the volumes, and a suggestion — quietly (Q4, Q6, Q8).
     private func detail(_ s: ProjectSummary) -> String? {
         var parts = ["\(s.chapterCount) \(s.chapterCount == 1 ? "chapter" : "chapters")",
@@ -253,7 +265,7 @@ private struct WorkCard: View {
     @ViewBuilder private var menu: some View {
         let keep = env.keep
         if case .ready(let s) = card {
-            Text("\(s.title.isEmpty ? "Untitled" : s.title) — \(words(s.wordCount))")   // K22.5
+            Text("\(s.title.isEmpty ? "Untitled" : s.title) — \(words(s.wordCount))\(timesTheBar(s))")   // K22.5, Q14
             Button("Open Manuscript") { open() }
             Divider()
             Menu("Literary Form") {
@@ -292,8 +304,8 @@ private struct WorkCard: View {
 }
 
 /// SP-247 Q3: the Folio before artwork (S5) — its cells as one quiet paper shape: notches cut from the top, the frontier
-/// ragged at the bottom; the envelope's empty cells faint, so a work with no words yet still has its 3:2 place. A volume
-/// still growing lies in front, darker, a cell lower; retired volumes are slivers behind (Q8).
+/// ragged at the bottom; the envelope's empty cells faint, so a work with no words yet still has its 3:2 place. Past the
+/// bar, further volumes stand behind, each offset right and down, the hindmost growing (Q13).
 private struct FolioShape: View {
     let folio: FolioConstruction?
     let selected: Bool
@@ -301,60 +313,130 @@ private struct FolioShape: View {
 
     var body: some View {
         Canvas { ctx, size in
-            let c = size.width / 24
+            let w = folio?.grid.width ?? KeepModel.gridWidth
+            let c = size.width / Double(w + KeepModel.volumeOffset(folio))
             let dark = scheme == .dark
             let paper = dark ? Color(white: 0.24) : Color(red: 0.985, green: 0.972, blue: 0.945)
             let volumePaper = dark ? Color(white: 0.16) : Color(red: 0.87, green: 0.84, blue: 0.79)
             let edge = selected ? Color.accentColor : Color.secondary.opacity(0.45)
             let edgeWidth = selected ? 2.5 : 1.0
             guard let f = folio else {   // not read yet: the nascent envelope
-                let r = Path(CGRect(x: 0, y: 0, width: 24 * c, height: 16 * c))
+                let r = Path(CGRect(x: 0, y: 0, width: Double(w) * c, height: Double(KeepModel.nascentHeight) * c))
                 ctx.fill(r, with: .color(paper.opacity(0.5)))
                 ctx.stroke(r, with: .color(edge), lineWidth: edgeWidth)
                 return
             }
-            let mature = f.grid.height
-            for i in stride(from: min(f.retiredCount, KeepModel.maxSlivers), to: 0, by: -1) {
-                let r = Path(CGRect(x: 0, y: Double(i) * c, width: 24 * c, height: Double(mature) * c))
-                ctx.fill(r, with: .color(volumePaper))
-                ctx.stroke(r, with: .color(Color.secondary.opacity(0.45)), lineWidth: 1)
-            }
-            draw(f.primary, dy: 0, fill: paper, faint: paper.opacity(0.45), edge: edge, edgeWidth: edgeWidth, c: c, in: &ctx)
+            // Q13 (user, 2026-11-30): volumes stand behind, each `behindStep` cells right and down; the hindmost grows, one at a
+            // time, and shows complete only at the next multiple of the bar. Back to front.
+            // Q15 (user, 2026-11-30): more than six behind — sheets 1–3, an ellipsis, then the hindmost, which is always the last
+            // volume and keeps building in a cycle.
+            let step = Double(KeepModel.behindStep) * c
+            let hindmost = f.retiredCount + (f.growing == nil ? 0 : 1)
             if let g = f.growing {
-                draw(g, dy: c, fill: volumePaper, faint: nil, edge: Color.secondary.opacity(0.45), edgeWidth: 1, c: c, in: &ctx)
+                draw(g, offset: Double(hindmost) * step, fill: volumePaper, faint: nil,
+                     edge: Color.secondary.opacity(0.45), edgeWidth: 1, w: w, c: c, in: &ctx)
             }
+            for i in stride(from: f.retiredCount, to: 0, by: -1) where !f.elided || i <= 3 || i == hindmost {
+                let o = Double(i) * step
+                let sheet = SuggestionGhost.outline(width: w, height: f.grid.height, notches: f.primary.notches, c: c)
+                    .offsetBy(dx: o, dy: o)
+                ctx.fill(sheet, with: .color(volumePaper))
+                ctx.stroke(sheet, with: .color(Color.secondary.opacity(0.45)), lineWidth: 1)
+            }
+            if f.elided {   // ⋱ down the stack's diagonal, from sheet 3's corner toward the hindmost's
+                for t in [3.75, 4.5, 5.25] {
+                    let p = CGPoint(x: Double(w) * c + t * step, y: Double(f.grid.height) * c + t * step)
+                    ctx.fill(Path(ellipseIn: CGRect(x: p.x - 0.6 * c, y: p.y - 0.6 * c, width: 1.2 * c, height: 1.2 * c)),
+                             with: .color(Color.secondary.opacity(0.8)))
+                }
+            }
+            draw(f.primary, offset: 0, fill: paper, faint: paper.opacity(0.45), edge: edge, edgeWidth: edgeWidth, w: w, c: c,
+                 in: &ctx)
         }
     }
 
-    private func draw(_ v: FolioConstruction.Volume, dy: Double, fill: Color, faint: Color?, edge: Color, edgeWidth: Double,
-                      c: Double, in ctx: inout GraphicsContext) {
-        var filled = Path(), empty = Path(), outline = Path()
+    /// One volume's cells. Its notches are drawn as clean Vs: they never grow (K21.2), so they are not pixels — each cell the
+    /// core cut is drawn with its row, and the true V is then cut from the whole.
+    private func draw(_ v: FolioConstruction.Volume, offset o: Double, fill: Color, faint: Color?, edge: Color, edgeWidth: Double,
+                      w: Int, c: Double, in ctx: inout GraphicsContext) {
         let rows = v.envelopeHeight
-        // The outline follows what is drawn: the whole envelope when its empty cells are shown faint (the primary), else
-        // only the filled cells (a volume in front, whose empty envelope would otherwise cut a line across the Folio).
-        let drawn: (FolioConstruction.Volume.Cell) -> Bool = faint == nil ? { $0 == .filled } : { $0 != .cut }
-        func inside(_ r: Int, _ col: Int) -> Bool {
-            guard r >= 0, r < rows, col >= 0, col < 24 else { return false }
-            return drawn(v.cell(row: r, col: col))
+        var rowHasFill = [Bool](repeating: false, count: rows)
+        for r in 0..<rows { rowHasFill[r] = (0..<w).contains { v.cell(row: r, col: $0) == .filled } }
+        // A cut cell takes its row's state; the outline follows what is drawn — the whole envelope when its empty cells show
+        // faint (the primary), else only the filled cells (a volume in front, whose empty envelope would cut a line across).
+        func state(_ r: Int, _ col: Int) -> FolioConstruction.Volume.Cell {
+            let cell = v.cell(row: r, col: col)
+            return cell == .cut ? (rowHasFill[r] ? .filled : .empty) : cell
         }
+        func drawn(_ r: Int, _ col: Int) -> Bool {
+            guard r >= 0, r < rows, col >= 0, col < w else { return false }
+            return faint == nil ? state(r, col) == .filled : true
+        }
+        var filled = Path(), empty = Path(), outline = Path()
         for r in 0..<rows {
-            for col in 0..<24 {
-                let cell = v.cell(row: r, col: col)
-                guard drawn(cell) else { continue }
-                let x = Double(col) * c, y = Double(r) * c + dy
+            for col in 0..<w where drawn(r, col) || state(r, col) == .empty {
+                let x = Double(col) * c + o, y = Double(r) * c + o
                 // A hair over each cell, so neighbours never show a seam.
                 let rect = CGRect(x: x - 0.25, y: y - 0.25, width: c + 0.5, height: c + 0.5)
-                if cell == .filled { filled.addRect(rect) } else { empty.addRect(rect) }
-                // The envelope's outline: every edge with no envelope cell beyond it.
-                if !inside(r - 1, col) { outline.move(to: CGPoint(x: x, y: y)); outline.addLine(to: CGPoint(x: x + c, y: y)) }
-                if !inside(r + 1, col) { outline.move(to: CGPoint(x: x, y: y + c)); outline.addLine(to: CGPoint(x: x + c, y: y + c)) }
-                if !inside(r, col - 1) { outline.move(to: CGPoint(x: x, y: y)); outline.addLine(to: CGPoint(x: x, y: y + c)) }
-                if !inside(r, col + 1) { outline.move(to: CGPoint(x: x + c, y: y)); outline.addLine(to: CGPoint(x: x + c, y: y + c)) }
+                if state(r, col) == .filled { filled.addRect(rect) } else { empty.addRect(rect) }
+                guard drawn(r, col) else { continue }
+                if !drawn(r - 1, col) { outline.move(to: CGPoint(x: x, y: y)); outline.addLine(to: CGPoint(x: x + c, y: y)) }
+                if !drawn(r + 1, col) { outline.move(to: CGPoint(x: x, y: y + c)); outline.addLine(to: CGPoint(x: x + c, y: y + c)) }
+                if !drawn(r, col - 1) { outline.move(to: CGPoint(x: x, y: y)); outline.addLine(to: CGPoint(x: x, y: y + c)) }
+                if !drawn(r, col + 1) { outline.move(to: CGPoint(x: x + c, y: y)); outline.addLine(to: CGPoint(x: x + c, y: y + c)) }
             }
         }
-        if let faint { ctx.fill(empty, with: .color(faint)) }
-        ctx.fill(filled, with: .color(fill))
-        ctx.stroke(outline, with: .color(edge), lineWidth: edgeWidth)
+        // The notches: the core's 90° V — mouth 2·depth on the top edge, point `depth` rows down at its centre.
+        var vees = Path(), cut = Path(CGRect(x: o - c, y: o - c, width: Double(w + 2) * c, height: Double(rows + 2) * c))
+        for n in v.notches where rows > 0 && (faint != nil || rowHasFill[0]) {
+            let l = CGPoint(x: Double(n.centre - n.depth) * c + o, y: o), r = CGPoint(x: Double(n.centre + n.depth) * c + o, y: o)
+            let tip = CGPoint(x: Double(n.centre) * c + o, y: Double(n.depth) * c + o)
+            cut.move(to: l); cut.addLine(to: tip); cut.addLine(to: r); cut.closeSubpath()
+            vees.move(to: l); vees.addLine(to: tip); vees.addLine(to: r)
+        }
+        ctx.drawLayer { layer in
+            layer.clip(to: cut, style: FillStyle(eoFill: true))
+            if let faint { layer.fill(empty, with: .color(faint)) }
+            layer.fill(filled, with: .color(fill))
+            layer.stroke(outline, with: .color(edge), lineWidth: edgeWidth)
+        }
+        ctx.stroke(vees, with: .color(edge), lineWidth: edgeWidth)
+    }
+}
+
+/// SP-247 Q12 (user, 2026-11-30): the suggested form as a ghost — its mature outline and notches, dashed, translucent and
+/// tinted, set apart behind the work rather than over it. Gone when the suggestion is dismissed or taken.
+private struct SuggestionGhost: View {
+    let volume: FolioConstruction.Volume
+    let cell: Double
+    /// How far up and left of the work it stands, in cells: the volumes' own step (user, 2026-11-30).
+    static let lift = Double(KeepModel.behindStep)
+
+    var body: some View {
+        let w = KeepModel.gridWidth, h = volume.envelopeHeight
+        let shape = Self.outline(width: w, height: h, notches: volume.notches, c: cell)
+        ZStack {
+            shape.fill(Color.accentColor.opacity(0.07))
+            shape.stroke(Color.accentColor.opacity(0.55), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4]))
+        }
+        .frame(width: Double(w) * cell, height: Double(h) * cell)
+        .accessibilityHidden(true)
+    }
+
+    /// A whole volume's edge: the rectangle, with each notch's V cut into the top.
+    static func outline(width w: Int, height h: Int, notches: [FolioConstruction.Notch], c: Double) -> Path {
+        var p = Path()
+        p.move(to: .zero)
+        for n in notches.sorted(by: { $0.centre < $1.centre }) {
+            p.addLine(to: CGPoint(x: Double(n.centre - n.depth) * c, y: 0))
+            p.addLine(to: CGPoint(x: Double(n.centre) * c, y: Double(n.depth) * c))
+            p.addLine(to: CGPoint(x: Double(n.centre + n.depth) * c, y: 0))
+        }
+        p.addLine(to: CGPoint(x: Double(w) * c, y: 0))
+        p.addLine(to: CGPoint(x: Double(w) * c, y: Double(h) * c))
+        p.addLine(to: CGPoint(x: 0, y: Double(h) * c))
+        p.closeSubpath()
+        return p
     }
 }
 

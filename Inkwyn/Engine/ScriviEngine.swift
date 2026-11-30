@@ -2683,7 +2683,7 @@ public struct ProjectLiterary: Decodable, Sendable, Equatable {
     public let barIsDefault: Bool
 }
 
-/// `scrivi_folio_construction`: the Folio's cells on its logical grid (24 wide; 16 rows nascent, 36 mature).
+/// `scrivi_folio_construction`: the Folio's cells on its logical grid (48 wide; 32 rows nascent, 72 mature — SP-247 Q13).
 public struct FolioConstruction: Decodable, Sendable, Equatable {
     public struct Grid: Decodable, Sendable, Equatable { public let width: Int, height: Int, nascentHeight: Int }
     public struct Notch: Decodable, Sendable, Equatable { public let centre: Int, depth: Int }
@@ -2726,8 +2726,10 @@ public struct FolioConstruction: Decodable, Sendable, Equatable {
     public let volumeCount: Int
     public let retiredCount: Int
     public let primary: Volume
-    /// The additional volume still growing, in front of the primary (K21.13); nil when there is none.
+    /// The work's last volume while it is still building — the hindmost behind the primary (SP-247 Q13/Q15); nil when full.
     public let growing: Volume?
+    /// More than six volumes would stand behind: the ones between are shown as an ellipsis (SP-247 Q15).
+    public let elided: Bool
 }
 
 public struct KeepSizedWork: Encodable, Sendable {

@@ -968,7 +968,7 @@ struct IOSKeepTests {
         if case .ready(let s) = keep.cards[second] { #expect(s.title == "W1") } else { Issue.record("no summary") }
         // SP-247: each work's Folio is drawn from its construction; a new work is nascent (3:2) at the phone's width.
         await keep.settle()
-        #expect(keep.folios[second]?.primary.envelopeHeight == 16)
+        #expect(keep.folios[second]?.primary.envelopeHeight == 32)
         #expect(abs(keep.size(of: b).height - 320) < 1e-9)
     }
 }

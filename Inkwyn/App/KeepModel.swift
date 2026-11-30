@@ -81,6 +81,8 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
 
     /// SP-247 (T-0718, T-0720): what each Folio shows NOW — during growth, a frame on its way to the work's real state.
     private(set) var folios: [String: FolioConstruction] = [:]
+    /// SP-247 Q12: the suggested form's mature Folio, while the core suggests it — drawn as a ghost apart, never over the work.
+    private(set) var ghosts: [String: FolioConstruction.Volume] = [:]
     private var growth: [String: Task<Void, Never>] = [:]
 
     private let engine: ScriviEngine
@@ -102,23 +104,31 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         destination = StartupBehavior.current == .keep ? .keep : (saved ?? .keep)
     }
 
-    /// SP-247 Q2: a work's size on the Keep, in logical units, at its scale: the device's width, and as tall as its
-    /// construction — 3:2 nascent → 2:3 mature, plus a cell for a volume in front or a retired one behind (Q8).
+    /// SP-247 Q2: a work's size on the Keep, in logical units, at its scale: as tall as its construction (3:2 nascent → 2:3
+    /// mature), and wider and taller by the cells its volumes are offset (Q8, amended: diagonally — user, 2026-11-29).
     func size(of work: KeepWork) -> CGSize {
-        let w = cardWidth * work.scale
-        return CGSize(width: w, height: w * Double(Self.rowSpan(folios[work.projectID])) / 24)
+        let cell = cardWidth * work.scale / Double(Self.gridWidth)
+        let f = folios[work.projectID]
+        return CGSize(width: cell * Double(Self.gridWidth + Self.volumeOffset(f)), height: cell * Double(Self.rowSpan(f)))
     }
 
-    /// How many grid rows a Folio covers (24 columns wide). Unknown yet → nascent.
+    /// The core's construction grid (SP-247 Q13: 48 × 72, nascent 48 × 32), for a Folio not read yet; a test holds it to the core.
+    nonisolated static let gridWidth = 48, nascentHeight = 32
+
+    /// How many grid rows a Folio covers. Unknown yet → nascent. Volumes stand behind only past the bar, when the primary is
+    /// mature, so none reaches below the hindmost one's offset.
     nonisolated static func rowSpan(_ f: FolioConstruction?) -> Int {
-        guard let f else { return 16 }
-        var rows = f.primary.envelopeHeight
-        if let g = f.growing { rows = max(rows, g.envelopeHeight + 1) }
-        if f.retiredCount > 0 { rows = max(rows, f.primary.envelopeHeight + min(f.retiredCount, maxSlivers)) }
-        return rows
+        guard let f else { return nascentHeight }
+        return f.primary.envelopeHeight + volumeOffset(f)
     }
-    /// Q8: at most this many retired volumes are drawn behind the primary (the count is in the information line).
-    nonisolated static let maxSlivers = 3
+
+    /// The cells (right and down) the hindmost volume is offset: `behindStep` for each volume behind (SP-247 Q13).
+    nonisolated static func volumeOffset(_ f: FolioConstruction?) -> Int {
+        guard let f else { return 0 }
+        return behindStep * (f.retiredCount + (f.growing == nil ? 0 : 1))
+    }
+    /// SP-247 Q13, tightened (user, 2026-11-30): each volume behind is offset two cells right and down from the one before it.
+    nonisolated static let behindStep = 2
 
     /// Unshelved works, back to front.
     var surfaceWorks: [KeepWork] {
@@ -189,17 +199,20 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         var from = seen
         for (id, f) in folios { from[id] = Seen(words: f.wordCount, bar: f.bar, form: f.form) }   // on screen wins: an interrupted growth continues
         let start = from
-        let results = await Task.detached { () -> [(String, Card, [FolioConstruction])] in
+        let results = await Task.detached { () -> [(String, Card, [FolioConstruction], FolioConstruction.Volume?)] in
             pending.map { work in
                 let card = Self.summary(of: work, engine: engine)
-                guard case .ready(let s) = card else { return (work.projectID, card, []) }
+                guard case .ready(let s) = card else { return (work.projectID, card, [], nil) }
                 let to = Seen(words: s.wordCount, bar: s.bar, form: s.form)
-                return (work.projectID, card, Self.growthFrames(projectID: work.projectID, from: start[work.projectID], to: to, engine: engine))
+                let ghost = s.suggestion.isEmpty ? nil
+                    : try? engine.folioConstruction(projectID: work.projectID, form: s.suggestion, words: s.bar, bar: s.bar).primary
+                return (work.projectID, card, Self.growthFrames(projectID: work.projectID, from: start[work.projectID], to: to, engine: engine), ghost)
             }
         }.value
         var remembered = seen
-        for (id, card, frames) in results {
+        for (id, card, frames, ghost) in results {
             cards[id] = card
+            ghosts[id] = ghost
             guard case .ready(let s) = card, !frames.isEmpty else { continue }
             remembered[id] = Seen(words: s.wordCount, bar: s.bar, form: s.form)
             animate(id, frames)
@@ -336,6 +349,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         change(.remove(projectID: projectID))
         cards[projectID] = nil
         folios[projectID] = nil
+        ghosts[projectID] = nil
         if selectedID == projectID { selectedID = nil }
     }
 
