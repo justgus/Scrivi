@@ -28,7 +28,7 @@ Folio context: title and word count; Open Manuscript; Tell this story…; Litera
 |---|---|
 | Select | Bring forward; if deliberate Z operation reversible, preserve prior ordering. |
 | Drag | One undoable before/after placement; partial clipping allowed, total viewport loss prevented. |
-| Shake/rummage | Rapid reversals; occasional friction-driven Z transfer; one transaction including incidental changes. No spring rebound. |
+| Shake/rummage | Rapid reversals; overlapped Folios pushed aside in X and Y, never in Z (corrected 2026-11-30, SP-248 Q5: "Z transfer" was a mistranslation); one transaction including incidental changes. No spring rebound. |
 | Scale | Centered continuous persistent presentation scale; no neighboring relocation or construction change. |
 | Shelf drag in/out | Auto-expand/auto-collapse designated overlay; commit successful drop only; restore state on cancel. |
 | Shelf reorder | Persistent manual slot; default most-recently-shelved first; one undoable operation. |

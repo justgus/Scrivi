@@ -337,23 +337,24 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
             let room = try engine.keepMakeRoom(input)
             let ops = [KeepOp.admit(projectID: projectID, lastPath: path, x: room.position.x, y: room.position.y, z: z)]
                 + room.moves.map { KeepOp.move(projectID: $0.projectID, x: $0.x, y: $0.y) }
-            await change(.batch(ops)).value   // one gesture, one op (spatial undo, S3)
+            await change(.batch(ops), glides: false).value   // one op; Q-E2: a new Folio simply appears, never animated
         } catch {
             self.error = "“\((path as NSString).lastPathComponent)” could not be added to the Keep: \(error.localizedDescription)"
         }
         await refreshSummaries()
     }
 
-    /// Q7: forgets the work's place on the Keep — never the work on disk.
+    /// Q7: forgets the work's place on the Keep — never the work on disk. Undoable (SP-248 Q11): the inverse brings it back
+    /// exactly where it was.
     func remove(projectID: String) {
-        change(.remove(projectID: projectID))
+        change(.remove(projectID: projectID), undo: "Remove from the Keep")
         cards[projectID] = nil
         folios[projectID] = nil
         ghosts[projectID] = nil
         if selectedID == projectID { selectedID = nil }
     }
 
-    /// Q6: a click selects and brings forward.
+    /// Q6: a click selects and brings forward — selection, not an undo entry (SP-248 Q1).
     func select(projectID: String) {
         selectedID = projectID
         let top = works.map(\.z).max() ?? 0
@@ -362,20 +363,136 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// T-0717: a drag ends here — the work's new top-left, in logical units. Shown at once (the card never snaps back while
-    /// the write is queued); soft bounds keep a quarter of the Folio on the surface (K22.1: no total loss, no bounce).
+    /// the write is queued); soft bounds keep a quarter of the Folio on the surface (K22.1: no total loss, no bounce). With
+    /// the drag's bring-forward and any rummaging, ONE write and one undo entry (SP-248 Q1, Q11).
     func move(projectID: String, x: Double, y: Double) {
-        guard let i = works.firstIndex(where: { $0.projectID == projectID }) else { return }
-        let w = works[i]
+        place(projectID, x: x, y: y)
+        commit("Move")
+    }
+
+    /// Moves a work on screen only, within the soft bounds.
+    private func place(_ projectID: String, x: Double, y: Double) {
+        guard let w = works.first(where: { $0.projectID == projectID }) else { return }
         let size = size(of: w)
         let fw = size.width, fh = size.height, keep = min(fw, fh) / 4
         let cx = min(max(x, keep - fw), Self.surfaceWidth - keep)
         let cy = min(max(y, keep - fh), Self.surfaceHeight - keep)
-        guard cx != w.x || cy != w.y else { return }
-        works[i] = KeepWork(projectID: w.projectID, lastPath: w.lastPath, x: cx, y: cy, scale: w.scale, z: w.z)
-        change(.move(projectID: projectID, x: cx, y: cy))
+        update(projectID) { $0.x = cx; $0.y = cy }
     }
 
-    /// T-0716: strews every work on the surface afresh (the core's Organize, with its defaults; S4 adds the options).
+    /// A drag begins: selected and brought forward on screen; written with the drag when it ends (SP-248 Q1).
+    func beginDrag(projectID: String) {
+        selectedID = projectID
+        let top = works.map(\.z).max() ?? 0
+        if let w = works.first(where: { $0.projectID == projectID }), w.z < top { update(projectID) { $0.z = top + 1 } }
+    }
+
+    /// SP-248 (T-0724): bumped with every change the Folios should GLIDE to — a push, an undo or redo, Organize, a size set
+    /// from a menu. What follows a finger (a drag, a pinch, the slider, ⌥-scroll) never bumps it, so it never lags.
+    private(set) var glide = 0
+
+    // MARK: — Rummaging (SP-248 Q5, T-0722)
+
+    /// SP-248 Q5 (user, 2026-11-30): a shake while dragging, the dragged work's top-left now at `at`, pushes each Folio it
+    /// overlaps aside in X and Y — away from its centre, a quarter of that Folio's size per shake — making room to drop it.
+    /// NEVER a Z change. On screen at once; written with the drag, one undo entry.
+    func rummage(projectID: String, at: CGPoint) {
+        guard let w = works.first(where: { $0.projectID == projectID }) else { return }
+        glide += 1
+        let r = CGRect(origin: at, size: size(of: w))
+        for o in surfaceWorks where o.projectID != projectID {
+            let s = size(of: o), or = CGRect(x: o.x, y: o.y, width: s.width, height: s.height)
+            guard r.intersects(or) else { continue }
+            var dx = or.midX - r.midX, dy = or.midY - r.midY
+            let d = (dx * dx + dy * dy).squareRoot()
+            if d < 1e-9 { dx = 1; dy = 0 } else { dx /= d; dy /= d }   // dead centre: aside to the right
+            let step = min(s.width, s.height) / 4
+            place(o.projectID, x: o.x + dx * step, y: o.y + dy * step)
+        }
+    }
+
+    // MARK: — Scale and Z (SP-247 Q9, T-0721)
+
+    nonisolated static let minScale = 0.25, maxScale = 4.0   // the core's range (KeepTunables)
+
+    /// Scales a work about its centre, on screen only — a pinch or a run of ⌥-scroll notches; `commit` writes it.
+    func scaleLocally(projectID: String, to scale: Double) {
+        guard let w = works.first(where: { $0.projectID == projectID }) else { return }
+        let s = min(max(scale, Self.minScale), Self.maxScale)
+        let old = size(of: w), new = CGSize(width: old.width * s / w.scale, height: old.height * s / w.scale)
+        update(projectID) { $0.scale = s; $0.x += (old.width - new.width) / 2; $0.y += (old.height - new.height) / 2 }
+    }
+
+    /// Adjust Size… and Restore Default Size: scaled about its centre and written, one entry.
+    func setScale(projectID: String, to scale: Double) {
+        glide += 1
+        scaleLocally(projectID: projectID, to: scale)
+        commit("Change Size")
+    }
+
+    /// Q3: ⌥-scroll over a work — each notch ×1.1 (÷1.1 down); a run of notches is one entry, 0.5 s after the last.
+    func scroll(projectID: String, notches: Double) {
+        guard let w = works.first(where: { $0.projectID == projectID }) else { return }
+        scaleLocally(projectID: projectID, to: w.scale * pow(1.1, notches))
+        scrollRun?.cancel()
+        scrollRun = Task { [weak self] in
+            try? await Task.sleep(for: Self.scrollRunEnd)
+            guard !Task.isCancelled else { return }
+            self?.commit("Change Size")
+        }
+    }
+    nonisolated static let scrollRunEnd = Duration.milliseconds(500)
+    private(set) var scrollRun: Task<Void, Never>?
+
+    /// The topmost work on the surface at a logical point (⌥-scroll scales the Folio under the pointer).
+    func work(at p: CGPoint) -> KeepWork? {
+        surfaceWorks.last { CGRect(x: $0.x, y: $0.y, width: size(of: $0).width, height: size(of: $0).height).contains(p) }
+    }
+
+    func bringToFront(projectID: String) {
+        update(projectID) { $0.z = (works.map(\.z).max() ?? 0) + 1 }
+        commit("Bring to Front")
+    }
+
+    func sendToBack(projectID: String) {
+        update(projectID) { $0.z = (works.map(\.z).min() ?? 0) - 1 }
+        commit("Send to Back")
+    }
+
+    /// Puts what the screen shows back to what the core holds (Adjust Size… cancelled).
+    func revert(projectID: String) {
+        if let i = works.firstIndex(where: { $0.projectID == projectID }), let c = committed[projectID] { works[i] = c }
+    }
+
+    /// Writes what a gesture changed on screen — each work's Z, scale and place against what the core holds — as ONE op and
+    /// one undo entry (Q11). Nothing changed, nothing written.
+    func commit(_ name: String) {
+        var ops: [KeepOp] = []
+        for w in works {
+            guard let c = committed[w.projectID] else { continue }
+            if w.z != c.z { ops.append(.restack(projectID: w.projectID, z: w.z)) }
+            if w.scale != c.scale { ops.append(.scale(projectID: w.projectID, scale: w.scale)) }
+            if w.x != c.x || w.y != c.y { ops.append(.move(projectID: w.projectID, x: w.x, y: w.y)) }
+            committed[w.projectID] = w
+        }
+        guard !ops.isEmpty else { return }
+        change(ops.count == 1 ? ops[0] : .batch(ops), undo: name)
+    }
+
+    private func update(_ projectID: String, _ body: (inout Placement) -> Void) {
+        guard let i = works.firstIndex(where: { $0.projectID == projectID }) else { return }
+        let w = works[i]
+        var p = Placement(x: w.x, y: w.y, scale: w.scale, z: w.z)
+        body(&p)
+        works[i] = KeepWork(projectID: w.projectID, lastPath: w.lastPath, x: p.x, y: p.y, scale: p.scale, z: p.z)
+    }
+    private struct Placement { var x: Double, y: Double, scale: Double, z: Int64 }
+
+    /// What the core holds — what a gesture shown on screen is written against.
+    private var committed: [String: KeepWork] = [:]
+
+    /// T-0716: strews every work on the surface afresh (the core's Organize, with its defaults; S4 adds the options). One
+    /// undo entry, so it no longer asks (SP-248).
     func organize() async {
         let sized = surfaceWorks.map { w in
             let size = size(of: w)
@@ -385,25 +502,80 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         let engine = engine
         do {
             let positions = try await Task.detached { try engine.keepOrganize(KeepOrganizeInput(works: sized)) }.value
-            await change(.batch(positions.map { .move(projectID: $0.projectID, x: $0.x, y: $0.y) })).value   // one op
+            await change(.batch(positions.map { .move(projectID: $0.projectID, x: $0.x, y: $0.y) }), undo: "Organize").value
         } catch {
             self.error = "The Keep could not be organized: \(error.localizedDescription)"
         }
     }
 
+    // MARK: — Spatial undo (SP-247 Q11, SP-248 T-0723)
+
+    /// The Keep's undo stack: its window's own `UndoManager`, set by the surface. Holds the core's inverses; never persisted.
+    @ObservationIgnored weak var undoManager: UndoManager? { didSet { undoVersion += 1 } }
+    /// Bumped whenever the stack changes, so the menus' Undo / Redo items redraw (an `UndoManager` is not observable).
+    private(set) var undoVersion = 0
+
+    /// One entry. Its op — the inverse of what it undoes — is known only once the core has applied that, so the entry is
+    /// registered at once and filled when the write lands (a later undo waits for it: writes run in order).
+    @MainActor private final class UndoEntry { var op: KeepOp? }
+    /// The entries on the stack: an `UndoManager` does not retain its targets.
+    private var entries: [ObjectIdentifier: UndoEntry] = [:]
+
+    private func record(_ name: String) -> UndoEntry? {
+        guard let um = undoManager else { return nil }
+        let e = UndoEntry()
+        um.beginUndoGrouping()
+        um.registerUndo(withTarget: e) { [weak self] e in self?.replay(e, name) }
+        um.setActionName(name)
+        um.endUndoGrouping()
+        entries[ObjectIdentifier(e)] = e
+        undoVersion += 1
+        return e
+    }
+
+    /// Undo (or redo): applies the entry's op, registering ITS inverse as the redo (or the undo again). Q2: one the core
+    /// refuses changes nothing, says so, and is dropped.
+    private func replay(_ e: UndoEntry, _ name: String) {
+        entries[ObjectIdentifier(e)] = nil   // popped
+        undoVersion += 1
+        write({ e.op }, entry: record(name), failure: nil)
+    }
+
+    private func drop(_ e: UndoEntry?) {
+        guard let e else { return }
+        undoManager?.removeAllActions(withTarget: e)
+        entries[ObjectIdentifier(e)] = nil
+        undoVersion += 1
+    }
+
     private var lastChange: Task<Void, Never>?
 
-    /// Every write to `keep.json` runs OFF the main thread, in the order made (a click never touches disk on the main thread).
     @discardableResult
-    private func change(_ op: KeepOp) -> Task<Void, Never> {
+    private func change(_ op: KeepOp, undo name: String? = nil, glides: Bool = true) -> Task<Void, Never> {
+        write({ op }, entry: name.flatMap(record), failure: "The Keep could not be changed", glides: glides)
+    }
+
+    /// Every write to `keep.json` runs OFF the main thread, in the order made (a click never touches disk on the main thread).
+    /// `failure` nil = an undo or redo.
+    @discardableResult
+    private func write(_ op: @escaping @MainActor () -> KeepOp?, entry: UndoEntry?, failure: String?,
+                       glides: Bool = true) -> Task<Void, Never> {
         let previous = lastChange, engine = engine, root = appSupportRoot
         let task = Task { [weak self] in
             await previous?.value
-            let r = await Task.detached { Result { try engine.keepApply(appSupportRoot: root, op) } }.value
             guard let self else { return }
+            guard let op = op() else { self.drop(entry); self.error = "That can no longer be undone."; return }
+            let r = await Task.detached { Result { try engine.keepApplyUndoable(appSupportRoot: root, op) } }.value
             switch r {
-            case .success(let state): self.apply(state)
-            case .failure(let e): self.error = "The Keep could not be changed: \(e.localizedDescription)"
+            case .success(let (state, inverse)):
+                entry?.op = inverse
+                let returned = state.works.contains { self.cards[$0.projectID] == nil }   // an undone Remove
+                if glides { self.glide += 1 }   // the core's state arrives after any finger has let go: glide to it
+                self.apply(state)
+                if returned { await self.refreshSummaries() }
+            case .failure(let e):
+                self.drop(entry)
+                self.error = failure.map { "\($0): \(e.localizedDescription)" } ?? "That can no longer be undone."
             }
         }
         lastChange = task
@@ -413,5 +585,34 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     private func apply(_ state: KeepState) {
         works = state.works
         shelf = state.shelf
+        committed = Dictionary(uniqueKeysWithValues: state.works.map { ($0.projectID, $0) })
+    }
+}
+
+/// SP-247 Q10: a shake while dragging — three direction reversals, on either axis, within 0.6 s. Fed the drag's translation.
+struct ShakeDetector {
+    nonisolated static let reversals = 3, window = 0.6, minStep = 2.0   // minStep: points; smaller steps are jitter
+    private var last: CGPoint?
+    private var dx = 0, dy = 0   // the direction last moved on each axis: -1, 0, 1
+    private var turns: [Date] = []
+
+    /// True when this sample completes a shake (and starts counting afresh).
+    mutating func feed(_ p: CGPoint, at t: Date) -> Bool {
+        defer { last = p }
+        guard let last else { return false }
+        var turned = false
+        func step(_ d: Double, _ dir: inout Int) {
+            guard abs(d) >= Self.minStep else { return }
+            let s = d > 0 ? 1 : -1
+            if dir == -s { turned = true }
+            dir = s
+        }
+        step(p.x - last.x, &dx)
+        step(p.y - last.y, &dy)
+        guard turned else { return false }
+        turns = turns.filter { t.timeIntervalSince($0) <= Self.window } + [t]
+        guard turns.count >= Self.reversals else { return false }
+        turns = []
+        return true
     }
 }

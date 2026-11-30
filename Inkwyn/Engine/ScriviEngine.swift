@@ -1010,9 +1010,15 @@ public final class ScriviEngine: @unchecked Sendable {
     /// and changes nothing.
     @discardableResult
     public func keepApply(appSupportRoot: String, _ op: KeepOp) throws -> KeepState {
+        try keepApplyUndoable(appSupportRoot: appSupportRoot, op).keep
+    }
+
+    /// SP-248 (T-0723): `keepApply`, with the op's exact inverse — applying it undoes the op, and returns the redo.
+    public func keepApplyUndoable(appSupportRoot: String, _ op: KeepOp) throws -> (keep: KeepState, inverse: KeepOp) {
         let json = String(decoding: try JSONEncoder().encode(op), as: UTF8.self)
         let r: KeepEnvelope = try decodeC(appSupportRoot.withCString { a in json.withCString { j in scrivi_keep_apply(a, j) } })
-        return r.keep
+        guard let inverse = r.inverse else { throw ScriviError(code: -1, message: "keep_apply returned no inverse") }
+        return (r.keep, .inverse(inverse))
     }
 
     /// A project's title, authors and words WITHOUT opening it.
@@ -2174,6 +2180,7 @@ public final class ScriviEngine: @unchecked Sendable {
     public func putPenNames(appSupportRoot: String, _ penNames: PenNames) throws { let _: SavedResult = try unavailable() }
     public func keepGet(appSupportRoot: String) throws -> KeepState { try unavailable() }
     @discardableResult public func keepApply(appSupportRoot: String, _ op: KeepOp) throws -> KeepState { try unavailable() }
+    public func keepApplyUndoable(appSupportRoot: String, _ op: KeepOp) throws -> (keep: KeepState, inverse: KeepOp) { try unavailable() }
     public func projectSummary(projectRootPath: String) throws -> ProjectSummary { try unavailable() }
     public func keepOrganize(_ input: KeepOrganizeInput) throws -> [KeepPosition] { try unavailable() }
     public func keepMakeRoom(_ input: KeepMakeRoomInput) throws -> KeepMakeRoomResult { try unavailable() }
@@ -2601,18 +2608,22 @@ public struct KeepState: Decodable, Sendable, Equatable {
     private enum K: String, CodingKey { case shelfSide, works, shelf }
 }
 
-struct KeepEnvelope: Decodable, Sendable { let keep: KeepState }   // `inverse` too — bound when spatial undo is (S3)
+struct KeepEnvelope: Decodable, Sendable { let keep: KeepState; let inverse: JSONValue? }   // inverse: apply only
 
-/// One Keep op (scrivi.h, keep_apply). Only the ones S2 uses; the rest arrive with their Sprints.
+/// One Keep op (scrivi.h, keep_apply). Only the ones the app uses; the rest arrive with their Sprints.
 public indirect enum KeepOp: Encodable, Sendable {
     case admit(projectID: String, lastPath: String, x: Double, y: Double, z: Int64)
     case remove(projectID: String)
     case move(projectID: String, x: Double, y: Double)
     case setPath(projectID: String, lastPath: String)
+    case scale(projectID: String, scale: Double)
     case restack(projectID: String, z: Int64)
     case batch([KeepOp])
+    /// SP-248: an inverse the core returned, kept as its own JSON — the app hands it back, never reads it.
+    case inverse(JSONValue)
 
     public func encode(to encoder: Encoder) throws {
+        if case .inverse(let v) = self { return try v.encode(to: encoder) }
         var c = encoder.container(keyedBy: K.self)
         switch self {
         case let .admit(id, path, x, y, z):
@@ -2625,13 +2636,16 @@ public indirect enum KeepOp: Encodable, Sendable {
             try c.encode(x, forKey: .x); try c.encode(y, forKey: .y)
         case let .setPath(id, path):
             try c.encode("setPath", forKey: .op); try c.encode(id, forKey: .projectID); try c.encode(path, forKey: .lastPath)
+        case let .scale(id, scale):
+            try c.encode("scale", forKey: .op); try c.encode(id, forKey: .projectID); try c.encode(scale, forKey: .scale)
         case let .restack(id, z):
             try c.encode("restack", forKey: .op); try c.encode(id, forKey: .projectID); try c.encode(z, forKey: .z)
         case let .batch(ops):
             try c.encode("batch", forKey: .op); try c.encode(ops, forKey: .ops)
+        case .inverse: break   // encoded above
         }
     }
-    private enum K: String, CodingKey { case op, projectID, lastPath, x, y, z, ops }
+    private enum K: String, CodingKey { case op, projectID, lastPath, x, y, z, scale, ops }
 }
 
 public struct ProjectSummary: Decodable, Sendable, Equatable {
@@ -3546,7 +3560,7 @@ public struct ProjectTitleResult: Decodable, Sendable {
 /// `Decodable` cannot express "any JSON" natively, and the obvious shortcuts all lose
 /// data: `[String: String]` flattens nesting, and a typed struct drops unknown keys —
 /// the [I-0215] defect exactly.
-indirect enum JSONValue: Codable, Sendable {
+public indirect enum JSONValue: Codable, Sendable {
     case null
     case bool(Bool)
     case number(Double)
@@ -3554,7 +3568,7 @@ indirect enum JSONValue: Codable, Sendable {
     case array([JSONValue])
     case object([String: JSONValue])
 
-    init(from decoder: Decoder) throws {
+    public init(from decoder: Decoder) throws {
         let c = try decoder.singleValueContainer()
         if c.decodeNil() { self = .null; return }
         if let v = try? c.decode(Bool.self)   { self = .bool(v);   return }
@@ -3565,7 +3579,7 @@ indirect enum JSONValue: Codable, Sendable {
         throw DecodingError.dataCorruptedError(in: c, debugDescription: "unrepresentable JSON")
     }
 
-    func encode(to encoder: Encoder) throws {
+    public func encode(to encoder: Encoder) throws {
         var c = encoder.singleValueContainer()
         switch self {
         case .null:          try c.encodeNil()

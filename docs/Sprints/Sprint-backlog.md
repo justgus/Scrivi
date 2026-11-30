@@ -1,5 +1,9 @@
 # Sprint Backlog
 
+*Last Updated: 2026-11-30 (**SP-248 removed** — activated (user, 2026-11-30: *"Q1-Q4 as recommended, implement SP-248"*).)*
+
+*Last Updated: 2026-11-30 (**SP-248 planned** (user, 2026-11-30: *"Plan SP-248"*); Q1–Q4 to rule → [`Sprint-SP-248.md`](Sprint-SP-248.md).)*
+
 *Last Updated: 2026-11-29 (**SP-247 removed** — activated; **SP-248 created in 🔵 Planning** — SP-247's split (Q1), T-0721–T-0723 (user, 2026-11-29: *"Q1-Q11 as recommended, implement SP-247"*).)*
 
 *Last Updated: 2026-11-29 (**SP-247 created in 🔵 Planning** — EP-061 S3, Folios (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*); Q1–Q11 to rule → [`Sprint-SP-247.md`](Sprint-SP-247.md).)*
@@ -188,7 +192,6 @@ Sprints listed here are in 🔵 Planning status — defined and ready to activat
 
 | Sprint | Title | Epic | Doc |
 | ------ | ----- | ---- | --- |
-| **SP-248** | `[Apple]` **[EP-061] S3b** — handling a Folio: scale and Z, rummaging, spatial undo (T-0721–T-0723) | EP-061 | [`Sprint-SP-248.md`](Sprint-SP-248.md) |
 | **SP-228** | `[Apple]` **[EP-055] S8** — TestFlight for iPad, iPhone and the Mac (T-0690) | EP-055 | [`Sprint-SP-228.md`](Sprint-SP-228.md) |
 
 ---

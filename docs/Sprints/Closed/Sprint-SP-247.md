@@ -1,14 +1,15 @@
 ---
 sprint: SP-247
 epic: EP-061
-status: Active
+status: Closed
+closed: 2026-11-30
 platform: Apple
 created: 2026-11-29
 ---
 
 # SP-247 — `[Apple]` [EP-061] S3a: the Folio
 
-**Status:** 🟡 **ACTIVE** 2026-11-29 (user, 2026-11-29: *"Q1-Q11 as recommended, implement SP-247"*) — Q1–Q11 ruled; built; ⏳ live passes (Mac, iPad, iPhone). Created 2026-11-29 (user: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*).
+**Status:** ✅ **CLOSED** 2026-11-30 (user, 2026-11-30: *"I accept the faintly drawn 3:2 shape for a work with no words.  I committed and pushed.  You can close SP-247."*); T-0718–T-0720 ✅ Verified. Was 🟡 **ACTIVE** 2026-11-29 (user, 2026-11-29: *"Q1-Q11 as recommended, implement SP-247"*) — Q1–Q11 ruled; built; ⏳ live passes (Mac, iPad, iPhone). Created 2026-11-29 (user: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*).
 **Epic:** [EP-061] → [`../Epics/Epic-EP-061.md`](../Epics/Epic-EP-061.md) — S3 of 6, its first half (Q1). Closes **AC3**, **AC4**, **AC5**.
 Feeds AC13, AC14. **The second half — scale and Z, rummaging, spatial undo (AC6's rest, AC9) — is [SP-248]** (Q1).
 **Carries:** [T-0718] the Folio drawn from its construction · [T-0719] form and the bar · [T-0720] growth and volumes.
@@ -17,7 +18,7 @@ Feeds AC13, AC14. **The second half — scale and Z, rummaging, spatial undo (AC
 [SP-246]'s shell, `KeepModel`, `WorkCard`.
 **Design:** Revision 0.4 — Architecture §3.1, §3.4 (K21), §3.7 (K24); Tunables TU-08, TU-09, TU-14; Acceptance AC-K10–K15,
 AC-K22; Decision Register O-01.
-**Size:** L — no core change.
+**Size:** L — planned with no core change; the live pass added core changes (Q12–Q15: the grid, the stack, `elided`).
 
 ---
 
@@ -89,15 +90,15 @@ The dots fall in the two-cell strip each step exposes, so the Folio's size is un
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0718] every work is drawn from `scrivi_folio_construction` at its own size (Q2, Q3): nascent 3:2 → mature 2:3, notches
+- [x] **AC1** — [T-0718] every work is drawn from `scrivi_folio_construction` at its own size (Q2, Q3): nascent 3:2 → mature 2:3, notches
       2/1/0 by form, irregular frontier; the title always within its boundary; pen name, words, chapters and scenes by tier (Q4);
       Organize, admission and the drag's soft bounds use each Folio's size; the summary still read once per work, off the main thread.
-- [ ] **AC2** — [T-0719] Begin a Story asks the form (Q5); Literary Form ▸, Change the Bar… and the suggestion commands (Q6) write
+- [x] **AC2** — [T-0719] Begin a Story asks the form (Q5); Literary Form ▸, Change the Bar… and the suggestion commands (Q6) write
       through `scrivi_set_project_literary`, redraw the Folio, and never change the form by themselves; a dismissal holds until the form
       changes (AC-K11, AC-K12).
-- [ ] **AC3** — [T-0720] after writing in a work and returning, its Folio grows (or shreds) visibly in the construction's order, many at
+- [x] **AC3** — [T-0720] after writing in a work and returning, its Folio grows (or shreds) visibly in the construction's order, many at
       once, interruptible, input never blocked; Reduce Motion shows the end state; additional volumes per Q8 (AC-K13–K15).
-- [ ] **AC4** — tests: interop and iOS tests for the bindings, the Folio size and tiers, form/bar writes, growth's end state; ctest, Mac interop and iOS green; live passes on the Mac, iPad and iPhone. CI is checked
+- [x] **AC4** — tests: interop and iOS tests for the bindings, the Folio size and tiers, form/bar writes, growth's end state; ctest, Mac interop and iOS green; live passes on the Mac, iPad and iPhone. CI is checked
       after the close, not waited for (user, 2026-11-29).
 
 ## Progress log
@@ -108,7 +109,7 @@ The dots fall in the two-cell strip each step exposes, so the Folio's size is un
   - **[T-0718]** `KeepModel.size(of:)` / `rowSpan` (Q2: the device's width; 16 rows nascent → 36 mature, + a cell for a volume in front or up to three retired behind) used by the surface, Organize, admission and the drag's bounds; `FolioShape` (`KeepView.swift`) draws the cells (Q3) with the envelope's outline (the selection's accent); `WorkCard`'s tiers at 100 / 200 pt (Q4); the writing sits in the nascent 3:2 area, below any notch.
   - **[T-0719]** the Form picker in New Project (Q5; written after creation, only when not a Novel); the Folio's menu: its title and words, Literary Form ▸, Change the Bar… (`BarSheet`), Make It a … / Dismiss the Suggestion (Q6); `KeepModel.setLiterary`, off the main thread.
   - **[T-0720]** `KeepModel.growthFrames` — the construction at words (and bar) stepped evenly from what the Keep last showed (`scrivi.keep.seen.v1`, device-local) to now, 0.3–1.5 s at 30 fps; a work seen first, or a change of form, shows its end state at once; interrupted → continues from the frame on screen; Reduce Motion → the end state (Q7). Volumes per Q8.
-  - ⚠️ **One departure from Q3, for your ruling:** the envelope's EMPTY cells are drawn faintly (paper at 45%), not left undrawn — undrawn, a work with no words yet had no Folio at all, only its title.
+  - ✅ **One departure from Q3 — ACCEPTED** (user, 2026-11-30: *"I accept the faintly drawn 3:2 shape for a work with no words.  I committed and pushed.  You can close SP-247."*): the envelope's EMPTY cells are drawn faintly (paper at 45%), not left undrawn — undrawn, a work with no words yet had no Folio at all, only its title.
   - **Seen rendered** (an `ImageRenderer` snapshot, removed after): nascent, growing (selected), a mature novella, a short story growing, a short story with a further volume in front, a novel with four retired volumes. A stray line — the front volume's empty envelope outlined across the Folio — was fixed (a front volume outlines only its filled cells).
   - **Tests:** Mac interop **368/368** (+4: the construction binding, form and the bar, growth frames, growth on return); iOS **41/41** (the phone Folio); check scripts ✅; the Mac and iOS builds ✅. No core change: ctest not re-run.
 - **2026-11-29** — live pass, round 1 (user, 2026-11-29: *"First.  The notches do not participate in the pixel growth, so they do not need to be drawn as pixelated.  Next We need to displace the top most panel in both the X and y direction. …"*): ✅ notches drawn as clean Vs; ✅ volumes offset right and down (`KeepModel.volumeOffset`, the Folio wider by those cells); Q12–Q14 raised (above). Seen rendered again, the Dumas case at 5k / 30k / 50k bars included. Mac interop 368/368, iOS 41/41.
@@ -124,3 +125,4 @@ The dots fall in the two-cell strip each step exposes, so the Folio's size is un
   518k as short story / novella / novel (elided, hindmost building), 400k novel (eight full bars: elided, hindmost complete, dots over
   it), 320k novel (six behind, not elided).
 - **2026-11-30** — live pass round 3 ✅ steps 1–6 on Mac, iPad, iPhone (user, 2026-11-30: *"Steps 1-6 pass on the Mac, iPad and iPhone."*). T-0718–T-0720 → ✅ Verified, archived. Awaiting the close.
+- **2026-11-30** — ✅ **CLOSED** (user, 2026-11-30: *"I accept the faintly drawn 3:2 shape for a work with no words.  I committed and pushed.  You can close SP-247."*). The Q3 departure (faint empty envelope) accepted. CI on `963d660` was still running at the close (Apple ✅ on `49e8ce5`; ScriviCore and Linux App queued / running) — checked after, never a gate.

@@ -1,6 +1,6 @@
 # EP-061: `[Apple]` **The Keep** — the launch panel: the writer's works as Folios, and the four destinations
 
-**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] (✅ Closed 2026-11-29); S2 = [SP-246] (✅ Closed 2026-11-29); S3 = [SP-247] (🟡 Active) + [SP-248] (🔵 Planning). Created 2026-11-28 (user: *"Q1-Q8 as recommended, draft the Keep Epic."*).
+**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] (✅ Closed 2026-11-29); S2 = [SP-246] (✅ Closed 2026-11-29); S3 = [SP-247] (✅ Closed 2026-11-30) + [SP-248] (🟡 Active). Created 2026-11-28 (user: *"Q1-Q8 as recommended, draft the Keep Epic."*).
 **Goal:** The first thing a writer sees is the Keep: every work she is writing, as a Folio whose shape shows its form and how
 far it has grown, freely arranged, with a Shelf to rest works on and artwork she chooses when she is ready. From it she
 begins a story, adds an existing one, opens any work in the Manuscript View, and reaches the Hall, the Arcade and the Trunk
@@ -35,12 +35,12 @@ Mac, iPad and iPhone unless a criterion says otherwise.
 - [ ] **AC2 — The Keep is the launch panel.** It replaces today's landing on every Apple platform; Begin a Story creates and
       admits a work; Add a Work… opens or imports one (Open, Manuscript, Scrivener, Archive); cancelling leaves the Keep
       unchanged. The first launch admits the device's known projects (Q8). No disk scan (UX-04).
-- [ ] **AC3 — A Folio for every work, without opening it.** Title (always within its boundary), pen name, word count and, at
+- [x] **AC3 — A Folio for every work, without opening it.** Title (always within its boundary), pen name, word count and, at
       larger scales, chapters and scenes — read through one cheap core call per project (Q3), measured by file reads
       (AC-K22).
-- [ ] **AC4 — Form and the bar.** Short story / novella / novel chosen by the writer: notches 2/1/0, nascent 3:2 → mature 2:3;
+- [x] **AC4 — Form and the bar.** Short story / novella / novel chosen by the writer: notches 2/1/0, nascent 3:2 → mature 2:3;
       default bars 5k/30k/50k; suggestions at 17.5k/50k, dismissible, never applied; Change the Bar… (AC-K10–K12).
-- [ ] **AC5 — Growth.** The Folio's frontier is a deterministic function of the work's identity, form, words and bar — the
+- [x] **AC5 — Growth.** The Folio's frontier is a deterministic function of the work's identity, form, words and bar — the
       same on every device and scale; growth accretes and shrinking shreds; additional volumes beyond maturity per K21.13–15
       (AC-K13–K15). O-01 settled in the Sprint that builds it.
 - [ ] **AC6 — Manipulation.** Select brings forward; double-click opens the Manuscript View; secondary click / long press opens
@@ -69,7 +69,7 @@ Mac, iPad and iPhone unless a criterion says otherwise.
 |---|---|---|---|
 | S1 = [SP-245] ✅ Closed | `[ScriviCore]` The Keep's core | the Keep store (device-local, Q2), the project summary with a kept word total (Q3), form / bar / suggestion fields, the Folio construction function (O-01), the Organize algorithm | All boundary-tested; no UI. |
 | S2 = [SP-246] ✅ Closed | `[Apple]` The shell | AC1, AC2, AC12 (startup): the four destinations, the skeletons, the Keep replacing the landing, Begin a Story / Add a Work, Q8; AC6's drag and AC8's arrangement brought forward (T-0716, T-0717) | Static Folio placeholders allowed until S3. |
-| S3 = [SP-247] 🟡 Active + [SP-248] 🔵 Planning | `[Apple]` Folios | AC3–AC5 (SP-247); AC6's rest, AC9 (SP-248) | Split (SP-247 Q1): the Folio itself, then handling it — scale, Z, rummage, spatial undo. |
+| S3 = [SP-247] ✅ Closed + [SP-248] 🟡 Active | `[Apple]` Folios | AC3–AC5 (SP-247); AC6's rest, AC9 (SP-248) | Split (SP-247 Q1): the Folio itself, then handling it — scale, Z, rummage, spatial undo. |
 | S4 | `[Apple]` Shelf and Organize | AC7, AC8 | |
 | S5 | `[Apple]` Artwork | AC10 | Generated / Glyph / Cover; core artwork History (Q4). |
 | S6 | `[Apple]` Ground and Weave | AC11, AC12 (Keep Settings), AC13 | Opens with the crossing-fidelity study for ruling (Q5); the Folio Birth ceremony (O-04, Q-E2). |
@@ -107,3 +107,8 @@ Bibliography and Arcade Worlds; the history-retention revisit (R2, its own Epic)
 - 2026-11-29 — S2 [SP-246] ✅ Closed (user, 2026-11-29: *"We should not hold the tasking as dependent on the CI pass.   I don't want to stop moving forward because the CI step hasn't completed yet."*); T-0712–T-0717 ✅ Verified. Next: S3.
 - 2026-11-29 — T-0707–T-0711 ✅ Verified (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*). S3 = [SP-247] planned (T-0718–T-0723); its Q1 proposes splitting it in two.
 - 2026-11-29 — [SP-247] 🟡 Active and built, Q1–Q11 as recommended (user, 2026-11-29: *"Q1-Q11 as recommended, implement SP-247"*); **S3 split** (Q1): [SP-248] carries scale, Z, rummaging and spatial undo (T-0721–T-0723).
+- 2026-11-30 — [SP-247] live passes amended the Folio (user, 2026-11-29/30): notches drawn as clean Vs; **the grid is 48 × 72, nascent 48 × 32** (amends SP-245 Q7); further volumes stand **behind** the primary in the work's own form, each **two cells** right and down (departs from K21.13's horizontal alignment), growing one at a time, **at most six**, past six the middle shown as an **ellipsis** and the hindmost always the last volume, building in a cycle (amends SP-245 Q8); a suggestion is a **ghost apart from the work**, gone when dismissed; *"N × its bar"* in the menu. The faint 3:2 envelope of an empty work accepted.
+- 2026-11-30 — S3a [SP-247] ✅ Closed (user, 2026-11-30: *"I accept the faintly drawn 3:2 shape for a work with no words.  I committed and pushed.  You can close SP-247."*); T-0718–T-0720 ✅ Verified; AC3–AC5 met. Next: S3b [SP-248].
+- 2026-11-30 — S3b [SP-248] 🟡 Active and built, Q1–Q4 as recommended (user, 2026-11-30: *"Q1-Q4 as recommended, implement SP-248"*): scale, Z, rummaging and spatial undo; ⏳ live passes.
+- 2026-11-30 — [SP-248] Q5: **rummaging pushes neighbours aside in X and Y, never Z** (user, 2026-11-30: *"Q5 as recommended, implement it.  The other language was an error.  At no time was the rummage intended to be a Z transfer.  In fact, it was specifically ruled (and apparently mis translated) to not alter in the Z-axis at all."*); AC-K16 corrected in the design. T-0723 ✅ Verified.
+- 2026-11-30 — [SP-248] T-0721–T-0723 ✅ Verified; **T-0724 filed** — Folios glide to where the Keep puts them (user, 2026-11-30: *"(a) as recommended, implement it"*).

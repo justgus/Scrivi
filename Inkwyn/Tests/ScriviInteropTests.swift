@@ -9598,6 +9598,188 @@ struct KeepShellTests {
         #expect(Set(rects.map { $0.minY.rounded() }).count == rects.count, "no two on one line")
     }
 
+    // MARK: SP-248 — scale, Z-order, rummaging, spatial undo (T-0721–T-0723)
+
+    /// A Keep with `n` works admitted, and its own undo stack (grouped by the model, not by events: no run loop here).
+    private func undoableKeep(_ n: Int) async throws -> (KeepModel, UndoManager, [String], Dir) {
+        let dir = try Dir(), engine = ScriviEngine()
+        let ps = try projects(n, in: dir, engine: engine).sorted { $0.key < $1.key }
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path)
+        for (id, path) in ps { await keep.admit(projectID: id, path: path) }
+        let um = UndoManager()
+        um.groupsByEvent = false
+        keep.undoManager = um
+        return (keep, um, ps.map(\.key), dir)
+    }
+
+    private func placement(_ keep: KeepModel) -> [String: [Double]] {
+        Dictionary(uniqueKeysWithValues: keep.works.map { ($0.projectID, [$0.x, $0.y, $0.scale, Double($0.z)]) })
+    }
+
+    @Test("T-0723: the binding — scale's inverse undoes it exactly, and the inverse's inverse redoes it")
+    func keepInverse() throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let (id, path) = try #require(try projects(1, in: dir, engine: engine).first)
+        _ = try engine.keepApply(appSupportRoot: dir.path, .admit(projectID: id, lastPath: path, x: 10, y: 20, z: 1))
+        let done = try engine.keepApplyUndoable(appSupportRoot: dir.path,
+                                                .batch([.scale(projectID: id, scale: 2), .move(projectID: id, x: 5, y: 6)]))
+        #expect(done.keep.works.first?.scale == 2 && done.keep.works.first?.x == 5)
+        let undone = try engine.keepApplyUndoable(appSupportRoot: dir.path, done.inverse)
+        #expect(undone.keep.works.first?.scale == 1 && undone.keep.works.first?.x == 10 && undone.keep.works.first?.y == 20)
+        let redone = try engine.keepApplyUndoable(appSupportRoot: dir.path, undone.inverse)
+        #expect(redone.keep == done.keep)
+    }
+
+    @Test("T-0723 (Q1, Q11): a drag — bring-forward and move — is ONE entry that undoes and redoes exactly; a click is none")
+    func dragUndo() async throws {
+        let (keep, um, ids, dir) = try await undoableKeep(2)
+        defer { withExtendedLifetime(dir) {} }   // its Dir deletes the folder when released
+        let bottom = try #require(keep.works.min { $0.z < $1.z }).projectID
+        keep.select(projectID: bottom)
+        keep.select(projectID: ids.first { $0 != bottom }!)
+        await keep.load()
+        #expect(!um.canUndo, "a click's bring-forward is selection, not an entry")
+        let before = placement(keep)
+        keep.beginDrag(projectID: bottom)
+        keep.move(projectID: bottom, x: 300, y: 200)
+        await keep.load()
+        let after = placement(keep)
+        #expect(after[bottom] != before[bottom] && um.undoActionName == "Move")
+        um.undo()
+        await keep.load()
+        #expect(placement(keep) == before, "position AND Z restored")
+        #expect(!um.canUndo && um.canRedo && um.redoActionName == "Move")
+        um.redo()
+        await keep.load()
+        #expect(placement(keep) == after)
+    }
+
+    @Test("T-0721: scale about the centre — persisted, neighbours and Z unchanged; one entry; Restore Default Size")
+    func scaleCentred() async throws {
+        let (keep, um, ids, dir) = try await undoableKeep(2)
+        defer { withExtendedLifetime(dir) {} }   // its Dir deletes the folder when released
+        let id = ids[0]
+        let before = placement(keep)
+        let w = try #require(keep.works.first { $0.projectID == id })
+        let size = keep.size(of: w), centre = CGPoint(x: w.x + size.width / 2, y: w.y + size.height / 2)
+        keep.scaleLocally(projectID: id, to: 1.5)
+        keep.scaleLocally(projectID: id, to: 9)   // clamped to 4
+        keep.commit("Change Size")
+        await keep.load()
+        let s = try #require(keep.works.first { $0.projectID == id })
+        let ss = keep.size(of: s)
+        #expect(s.scale == KeepModel.maxScale && s.z == w.z)
+        #expect(abs(s.x + ss.width / 2 - centre.x) < 1e-6 && abs(s.y + ss.height / 2 - centre.y) < 1e-6, "centred")
+        #expect(placement(keep)[ids[1]] == before[ids[1]], "neighbours never move")
+        keep.setScale(projectID: id, to: 1)
+        await keep.load()
+        #expect(keep.works.first { $0.projectID == id }?.scale == 1)
+        um.undo(); um.undo()
+        await keep.load()
+        #expect(placement(keep) == before)
+    }
+
+    @Test("T-0721 (Q3): a run of ⌥-scroll notches is one entry, written 0.5 s after the last")
+    func scrollRun() async throws {
+        let (keep, um, ids, dir) = try await undoableKeep(1)
+        defer { withExtendedLifetime(dir) {} }   // its Dir deletes the folder when released
+        for _ in 0..<3 { keep.scroll(projectID: ids[0], notches: 1) }
+        await keep.scrollRun?.value
+        await keep.load()
+        #expect(abs((keep.works.first?.scale ?? 0) - pow(1.1, 3)) < 1e-9)
+        um.undo()
+        await keep.load()
+        #expect(keep.works.first?.scale == 1 && !um.canUndo, "one entry for the run")
+    }
+
+    @Test("T-0721: Bring to Front / Send to Back are entries")
+    func zOrder() async throws {
+        let (keep, um, ids, dir) = try await undoableKeep(3)
+        defer { withExtendedLifetime(dir) {} }   // its Dir deletes the folder when released
+        let before = placement(keep)
+        let back = try #require(keep.works.min { $0.z < $1.z }).projectID
+        keep.bringToFront(projectID: back)
+        await keep.load()
+        #expect(keep.surfaceWorks.last?.projectID == back && um.undoActionName == "Bring to Front")
+        keep.sendToBack(projectID: back)
+        await keep.load()
+        #expect(keep.surfaceWorks.first?.projectID == back)
+        um.undo(); um.undo()
+        await keep.load()
+        #expect(placement(keep) == before)
+        _ = ids
+    }
+
+    @Test("T-0722 (Q5): a rummage pushes overlapped Folios aside in X and Y, never in Z, and rides in the drag's single entry")
+    func rummage() async throws {
+        let (keep, um, ids, dir) = try await undoableKeep(3)
+        defer { withExtendedLifetime(dir) {} }   // its Dir deletes the folder when released
+        keep.move(projectID: ids[0], x: 100, y: 100)
+        keep.move(projectID: ids[1], x: 120, y: 120)   // overlaps ids[0]
+        keep.move(projectID: ids[2], x: 1000, y: 600)  // apart
+        await keep.load()
+        while um.canUndo { um.undo() }                 // (each placement above was an entry) — back to the start…
+        await keep.load()
+        while um.canRedo { um.redo() }                 // …and forward again: redo of a redo is exact too
+        await keep.load()
+        let before = placement(keep)
+        keep.beginDrag(projectID: ids[0])
+        let raised = placement(keep), glide = keep.glide
+        keep.rummage(projectID: ids[0], at: CGPoint(x: 100, y: 100))
+        #expect(keep.glide > glide, "T-0724: the pushed Folios glide")
+        let pushed = placement(keep)
+        let n = try #require(pushed[ids[1]]), was = try #require(raised[ids[1]])
+        #expect(n[0] > was[0] && n[1] > was[1], "pushed away from the dragged Folio's centre (down and right)")
+        #expect(n[2] == was[2] && n[3] == was[3], "never scaled, never restacked")
+        #expect(pushed.mapValues { $0[3] } == raised.mapValues { $0[3] }, "no Z change anywhere")
+        #expect(pushed[ids[0]] == raised[ids[0]] && pushed[ids[2]] == raised[ids[2]], "the dragged and the apart untouched")
+        keep.move(projectID: ids[0], x: 110, y: 100)
+        await keep.load()
+        #expect(placement(keep)[ids[1]] == n, "persisted with the drag")
+        um.undo()
+        await keep.load()
+        #expect(placement(keep) == before, "the drag, its move and the push: one entry")
+    }
+
+    @Test("T-0723: Remove from the Keep and Organize undo; Q2 — an entry that can no longer apply says so and is dropped")
+    func removeOrganizeUndo() async throws {
+        let (keep, um, ids, dir) = try await undoableKeep(3)
+        let before = placement(keep)
+        keep.remove(projectID: ids[0])
+        await keep.load()
+        #expect(!keep.works.contains { $0.projectID == ids[0] } && um.undoActionName == "Remove from the Keep")
+        um.undo()
+        await keep.load()
+        #expect(placement(keep) == before, "back exactly where it was")
+        if case .ready = keep.cards[ids[0]] {} else { Issue.record("its card is read again") }
+        await keep.organize()
+        #expect(um.undoActionName == "Organize")
+        um.undo()
+        await keep.load()
+        #expect(placement(keep) == before)
+
+        keep.move(projectID: ids[1], x: 50, y: 50)
+        await keep.load()
+        _ = try ScriviEngine().keepApply(appSupportRoot: dir.path, .remove(projectID: ids[1]))   // removed some other way
+        um.undo()
+        await keep.load()
+        #expect(keep.error == "That can no longer be undone.")
+        #expect(!um.canRedo, "the entry is dropped")
+    }
+
+    @Test("T-0722 (Q10): a shake is three reversals within 0.6 s; slower ones, or jitter, are not")
+    func shakeDetector() {
+        let t0 = Date()
+        var d = ShakeDetector()
+        let xs: [Double] = [0, 20, 0, 20, 0]
+        let hits = xs.enumerated().map { d.feed(CGPoint(x: $0.element, y: 0), at: t0.addingTimeInterval(Double($0.offset) * 0.1)) }
+        #expect(hits == [false, false, false, false, true])
+        var slow = ShakeDetector()
+        #expect(!xs.enumerated().map { slow.feed(CGPoint(x: $0.element, y: 0), at: t0.addingTimeInterval(Double($0.offset) * 0.5)) }.contains(true))
+        var jitter = ShakeDetector()
+        #expect(![0, 1, 0, 1, 0, 1].enumerated().map { jitter.feed(CGPoint(x: Double($0.element), y: 0), at: t0.addingTimeInterval(Double($0.offset) * 0.05)) }.contains(true))
+    }
+
     // MARK: SP-247 — Folios (T-0718–T-0720)
 
     @Test("T-0718: the construction binding — nascent 3:2, mature 2:3, notches by form, further volumes behind (Q13)")

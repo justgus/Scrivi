@@ -1,5 +1,9 @@
 # Active Sprints
 
+*Last Updated: 2026-11-30 (**SP-248 → 🟡 ACTIVE** (user, 2026-11-30: *"Q1-Q4 as recommended, implement SP-248"*) → [`Sprint-SP-248.md`](Sprint-SP-248.md); built — Mac interop 376/376, iOS 41/41; ⏳ live passes (Mac, iPad, iPhone).)*
+
+*Last Updated: 2026-11-30 (**SP-247 → ✅ CLOSED** (user, 2026-11-30: *"I accept the faintly drawn 3:2 shape for a work with no words.  I committed and pushed.  You can close SP-247."*) → `Closed/Sprint-SP-247.md`; T-0718–T-0720 ✅ Verified, archived; CI checked after the close.)*
+
 *Last Updated: 2026-11-29 (**SP-247 → 🟡 ACTIVE** (user, 2026-11-29: *"Q1-Q11 as recommended, implement SP-247"*) → [`Sprint-SP-247.md`](Sprint-SP-247.md); split (Q1): T-0721–T-0723 → [SP-248] (🔵 Planning); built — Mac interop 368/368, iOS 41/41; ⏳ live passes (Mac, iPad, iPhone).)*
 
 *Last Updated: 2026-11-29 (**SP-246 → ✅ CLOSED** (user, 2026-11-29: *"We should not hold the tasking as dependent on the CI pass.   I don't want to stop moving forward because the CI step hasn't completed yet."*) → `Closed/Sprint-SP-246.md`; T-0712–T-0717 ✅ Verified, archived; CI checked after the close. No Sprint is active.)*

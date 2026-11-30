@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 // EP-061 S2 (SP-246): the destination shell and the Keep. Rulings: docs/Sprints/Sprint-SP-246.md.
 //   Q2 — the current destination's glyph IS its Menu Expansion: one control, top-leading; the four destinations are items in it.
@@ -20,7 +23,6 @@ struct DestinationActions {
 struct DestinationShell: View {
     @Environment(AppEnvironment.self) private var env
     let actions: DestinationActions
-    @State private var confirmOrganize = false
 
     var body: some View {
         let keep = env.keep
@@ -37,17 +39,17 @@ struct DestinationShell: View {
                 .padding(16)
         }
         .animation(.easeInOut(duration: 0.2), value: keep.destination)   // S03: a quiet, ordinary transition
-        // shortcut: confirmed because spatial undo does not exist yet; S3's undo replaces the question.
-        .confirmationDialog("Organize the Keep?", isPresented: $confirmOrganize) {
-            Button("Organize") { Task { await keep.organize() } }
-        } message: {
-            Text("Every work is strewn afresh across the Keep. This cannot be undone yet.")
-        }
     }
 
     @ViewBuilder private var menuItems: some View {
         let keep = env.keep
         if keep.destination == .keep {
+            // SP-248 Q4: the Keep's own Undo / Redo, named as the Edit menu names them; disabled when there is nothing.
+            let _ = keep.undoVersion
+            let um = keep.undoManager
+            Button(um?.undoMenuItemTitle ?? "Undo") { um?.undo() }.disabled(!(um?.canUndo ?? false))
+            Button(um?.redoMenuItemTitle ?? "Redo") { um?.redo() }.disabled(!(um?.canRedo ?? false))
+            Divider()
             Button("Begin a Story…", action: actions.beginStory)
             Menu("Add a Work") {
                 Button("Open…", action: actions.addWork)
@@ -55,7 +57,7 @@ struct DestinationShell: View {
                 Button("Scrivener Project…", action: actions.addScrivener)
                 Button("Archive…", action: actions.addArchive)
             }
-            Button("Organize…") { confirmOrganize = true }
+            Button("Organize") { Task { await keep.organize() } }   // undoable, so it no longer asks (SP-248)
         }
         Button("Inkwyn Settings…", action: actions.openSettings)
         Divider()
@@ -106,7 +108,12 @@ private struct SkeletonSurface: View {
 /// The Keep: the core's 1600 × 1000 logical surface, fitted to the window (finite, never scrolling — K01).
 private struct KeepSurface: View {
     @Environment(AppEnvironment.self) private var env
+    @Environment(\.undoManager) private var undoManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let actions: DestinationActions
+    #if os(macOS)
+    @State private var pointer = Pointer()
+    #endif
 
     var body: some View {
         let keep = env.keep
@@ -124,6 +131,13 @@ private struct KeepSurface: View {
                         .position(x: ox + (work.x + size.width / 2) * k, y: oy + (work.y + size.height / 2) * k)
                 }
             }
+            // T-0724: Folios glide to a place the Keep sets — never a bounce; Reduce Motion shows the final state (AC13).
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: keep.glide)
+            #if os(macOS)
+            .onContinuousHover { phase in   // where ⌥-scroll scales (Q9: the Folio under the pointer)
+                if case .active(let p) = phase { pointer.at = CGPoint(x: (p.x - ox) / k, y: (p.y - oy) / k) } else { pointer.at = nil }
+            }
+            #endif
         }
         .overlay(alignment: .bottom) {
             // §3.7: Begin a Story, persistent, near the bottom.
@@ -138,8 +152,41 @@ private struct KeepSurface: View {
             }
         }
         .task { await keep.load() }   // each time the Keep appears: a Mac reopen, an iOS return (Q1, AC5)
+        .onAppear { keep.undoManager = undoManager }   // SP-248 Q11: the Keep's window's own undo stack
+        #if os(macOS)
+        .onAppear { pointer.monitor(keep) }
+        .onDisappear { pointer.stop() }
+        #endif
     }
 }
+
+#if os(macOS)
+/// SP-247 Q9 / SP-248 Q3: ⌥-scroll has no SwiftUI modifier — a local scroll-wheel monitor while the Keep shows, scaling the
+/// Folio under the pointer (an event anywhere else passes through).
+@MainActor private final class Pointer {
+    var at: CGPoint?
+    private var token: Any?
+
+    func monitor(_ keep: KeepModel) {
+        guard token == nil else { return }
+        token = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self, weak keep] e in
+            guard e.modifierFlags.contains(.option) else { return e }
+            let notches = e.hasPreciseScrollingDeltas ? e.scrollingDeltaY / 10 : e.scrollingDeltaY   // a trackpad's points
+            let consumed = MainActor.assumeIsolated { () -> Bool in
+                guard let p = self?.at, let keep, let w = keep.work(at: p) else { return false }
+                if notches != 0 { keep.scroll(projectID: w.projectID, notches: notches) }
+                return true
+            }
+            return consumed ? nil : e
+        }
+    }
+
+    func stop() {
+        if let token { NSEvent.removeMonitor(token) }
+        token = nil
+    }
+}
+#endif
 
 /// A work on the Keep: its Folio, drawn from its construction (SP-247 Q2, Q3), its information by size (Q4), and its
 /// commands (Q6, SP-246 Q7).
@@ -152,7 +199,10 @@ private struct WorkCard: View {
     let k: Double   // logical units → points, at this Folio's scale
     let surfaceK: Double   // logical units → points, for the surface (a drag's distance)
     @State private var drag: CGSize = .zero
+    @State private var shake = ShakeDetector()
+    @State private var pinchBase: Double?
     @State private var changingBar = false
+    @State private var adjustingSize = false
     private static let nudge = 40.0   // logical units moved by each keyboard / VoiceOver Move command
     // Q4 (TU-14): the information tiers, by the Folio's width on screen.
     private static let detailTier = 100.0, fullTier = 200.0
@@ -182,17 +232,34 @@ private struct WorkCard: View {
         .opacity(isUnavailable ? 0.55 : 1)
         .contentShape(Rectangle())
         .offset(drag)
+        .animation(nil, value: drag)   // the dragged Folio follows the finger exactly, even while a shake pushes others
         // T-0717 (K22.1): drag repositions; it brings the work forward as a click does. The default 10 pt threshold keeps
-        // a click from becoming a drag (Interaction §1).
+        // a click from becoming a drag (Interaction §1). A shake on the way rummages — pushes the Folios under it aside (SP-248 Q5); the whole drag is one
+        // write and one undo entry (SP-248 Q1).
         .gesture(DragGesture()
             .onChanged { v in
-                if drag == .zero { keep.select(projectID: work.projectID) }
+                if drag == .zero { keep.beginDrag(projectID: work.projectID); shake = ShakeDetector() }
                 drag = v.translation
+                if shake.feed(CGPoint(x: v.translation.width, y: v.translation.height), at: v.time) {
+                    keep.rummage(projectID: work.projectID, at: CGPoint(x: work.x + v.translation.width / surfaceK,
+                                                                        y: work.y + v.translation.height / surfaceK))
+                }
             }
             .onEnded { v in
                 keep.move(projectID: work.projectID, x: work.x + v.translation.width / surfaceK,
                           y: work.y + v.translation.height / surfaceK)
                 drag = .zero
+            })
+        // SP-247 Q9: a pinch scales about the centre, live; one entry when it ends (SP-248 Q3).
+        .simultaneousGesture(MagnifyGesture()
+            .onChanged { v in
+                let base = pinchBase ?? work.scale
+                pinchBase = base
+                keep.scaleLocally(projectID: work.projectID, to: base * v.magnification)
+            }
+            .onEnded { _ in
+                pinchBase = nil
+                keep.commit("Change Size")
             })
         .onTapGesture(count: 2) {   // selects (and brings forward) first, then opens — never another work (user, 2026-11-29)
             keep.select(projectID: work.projectID)
@@ -205,6 +272,15 @@ private struct WorkCard: View {
                 BarSheet(summary: s) { bar in Task { await keep.setLiterary(work, bar: bar) } }
             }
         }
+        // A popover beside the Folio, never over it: the writer watches the size change (user, 2026-11-30). A popover
+        // on the phone too, not a sheet.
+        .popover(isPresented: $adjustingSize, arrowEdge: .trailing) {
+            SizeSheet(scale: work.scale,
+                      preview: { keep.scaleLocally(projectID: work.projectID, to: $0) },
+                      done: { keep.commit("Change Size") },
+                      cancel: { keep.revert(projectID: work.projectID) })
+                .presentationCompactAdaptation(.popover)
+        }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(named: "Open Manuscript") { open() }
@@ -213,6 +289,10 @@ private struct WorkCard: View {
         .accessibilityAction(named: "Move Right") { nudge(Self.nudge, 0) }
         .accessibilityAction(named: "Move Up") { nudge(0, -Self.nudge) }
         .accessibilityAction(named: "Move Down") { nudge(0, Self.nudge) }
+        .accessibilityAction(named: "Make Larger") { keep.setScale(projectID: work.projectID, to: work.scale * 1.1) }
+        .accessibilityAction(named: "Make Smaller") { keep.setScale(projectID: work.projectID, to: work.scale / 1.1) }
+        .accessibilityAction(named: "Bring to Front") { keep.bringToFront(projectID: work.projectID) }
+        .accessibilityAction(named: "Send to Back") { keep.sendToBack(projectID: work.projectID) }
     }
 
     @ViewBuilder private func info(width: Double) -> some View {
@@ -282,6 +362,12 @@ private struct WorkCard: View {
         } else {
             Button("Open Manuscript") { open() }
         }
+        Divider()   // SP-247 Q9
+        Button("Bring to Front") { keep.bringToFront(projectID: work.projectID) }
+        Button("Send to Back") { keep.sendToBack(projectID: work.projectID) }
+        Button("Adjust Size…") { adjustingSize = true }
+        Button("Restore Default Size") { keep.setScale(projectID: work.projectID, to: 1) }
+            .disabled(work.scale == 1)
         if isUnavailable {
             Button("Remove from the Keep") { keep.remove(projectID: work.projectID) }
         }
@@ -437,6 +523,43 @@ private struct SuggestionGhost: View {
         p.addLine(to: CGPoint(x: 0, y: Double(h) * c))
         p.closeSubpath()
         return p
+    }
+}
+
+/// SP-247 Q9 / SP-248 Q3: Adjust Size… — 25 %–400 %, shown live on the Keep; one undo entry on Done, or when the popover
+/// is dismissed by a click or tap elsewhere (what the writer sees is kept).
+private struct SizeSheet: View {
+    let preview: (Double) -> Void
+    let done: () -> Void
+    let cancel: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var scale: Double
+    @State private var finished = false
+
+    init(scale: Double, preview: @escaping (Double) -> Void, done: @escaping () -> Void, cancel: @escaping () -> Void) {
+        self.preview = preview; self.done = done; self.cancel = cancel
+        _scale = State(initialValue: scale)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Adjust Size").font(.title2).fontWeight(.semibold)
+            HStack {
+                Slider(value: $scale, in: KeepModel.minScale...KeepModel.maxScale)
+                Text(scale.formatted(.percent.precision(.fractionLength(0)))).monospacedDigit().frame(minWidth: 52, alignment: .trailing)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { finished = true; cancel(); dismiss() }
+                Button("Done") { finished = true; done(); dismiss() }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(24)
+        .onChange(of: scale) { preview(scale) }
+        .onDisappear { if !finished { done() } }
+        #if os(macOS)
+        .frame(minWidth: 360)
+        #endif
     }
 }
 

@@ -1,5 +1,13 @@
 # Unverified Tasks
 
+*Last Updated: 2026-11-30 (**T-0724 filed in [SP-248] and → 🟠 Implemented - Not Verified** (user, 2026-11-30: *"(a) as recommended, implement it"*).)*
+
+*Last Updated: 2026-11-30 (**T-0721, T-0722 → ✅ Verified** (user, 2026-11-30: *"Steps 1-3 pass on the Mac, iPad and iPhone."*); archived when [SP-248] closes.)*
+
+*Last Updated: 2026-11-30 (**T-0723 → ✅ Verified** (user, 2026-11-30: *"Steps 1-12 pass on the Mac, iPad and iPhone as implemented."*); archived when [SP-248] closes.)*
+
+*Last Updated: 2026-11-30 (**T-0721–T-0723 → 🟠 Implemented - Not Verified** — [SP-248] built (user, 2026-11-30: *"Q1-Q4 as recommended, implement SP-248"*).)*
+
 *Last Updated: 2026-11-30 (**T-0718–T-0720 → ✅ Verified**, archived → `Verified/` (user, 2026-11-30: *"Steps 1-6 pass on the Mac, iPad and iPhone."*).)*
 
 *Last Updated: 2026-11-29 (**T-0718–T-0720 → 🟠 Implemented - Not Verified** — [SP-247] built (user, 2026-11-29: *"Q1-Q11 as recommended, implement SP-247"*).)*
@@ -217,6 +225,46 @@ Tasks that are **implemented and awaiting user verification** before being archi
 ⚠️ This file must not disagree with [`Task-active.md`](Task-active.md) or
 [`Task-backlog.md`](Task-backlog.md). A Task implemented but unverified belongs **here** — not left
 in the backlog carrying a 🟠 status.
+
+---
+
+## 🟠 T-0724 — `[Apple]` EP-061 S3: Folios glide to where the Keep puts them
+
+**Epic:** [EP-061] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-248] (🟡 Active) →
+[`../Sprints/Sprint-SP-248.md`](../Sprints/Sprint-SP-248.md) · **Date Requested:** 2026-11-30 (user, 2026-11-30: *"(a) as recommended, implement it"*)
+
+**What:** a Folio moved by the Keep rather than a finger — a rummage push, undo / redo, Organize, a menu size or Z change — glides
+there (0.25 s ease-out, no bounce); what follows a finger never lags; Reduce Motion shows the final state (AC13); admission is not
+animated (Epic Q-E2).
+**Built:** `KeepModel.glide` (bumped by `rummage`, `setScale` and each landed write; admission passes `glides: false`);
+`KeepSurface`'s `.animation(_:value: keep.glide)`, the dragged Folio's offset exempt (`KeepView.swift`). **Tests:**
+`ScriviInteropTests.swift` ("T-0722 (Q5)…" checks a push glides). ⏳ Live passes.
+
+---
+
+## ✅ T-0721 — `[Apple]` EP-061 S3: a Folio's scale and Z-order
+
+**Epic:** [EP-061] · **Status:** ✅ Verified 2026-11-30 (user, 2026-11-30: *"Steps 1-3 pass on the Mac, iPad and iPhone."*) — archived when [SP-248] closes · **Sprint:** [SP-248] (🟡 Active) →
+[`../Sprints/Sprint-SP-248.md`](../Sprints/Sprint-SP-248.md) · **Date Requested:** 2026-11-29 (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*)
+
+**Built:** `KeepOp.scale`; `KeepModel.scaleLocally` / `setScale` / `scroll` (⌥-scroll runs, Q3) / `bringToFront` / `sendToBack` / `revert` / `commit`; pinch (`MagnifyGesture`), the ⌥-scroll monitor (`Pointer`), Adjust Size… (`SizeSheet`), Restore Default Size, Bring to Front / Send to Back and their VoiceOver commands (`KeepView.swift`). **Tests:** `ScriviInteropTests.swift` ("T-0721: scale about the centre…", "T-0721 (Q3)…", "T-0721: Bring to Front…"), `ScriviManuscriptTests-iOS.swift`.
+
+---
+
+## ✅ T-0722 — `[Apple]` EP-061 S3: rummaging
+
+**Epic:** [EP-061] · **Status:** ✅ Verified 2026-11-30 (user, 2026-11-30: *"Steps 1-3 pass on the Mac, iPad and iPhone."*) — archived when [SP-248] closes · **Sprint:** [SP-248] (🟡 Active) →
+[`../Sprints/Sprint-SP-248.md`](../Sprints/Sprint-SP-248.md) · **Date Requested:** 2026-11-29 (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*)
+
+**Built:** `ShakeDetector` (three reversals within 0.6 s); `KeepModel.rummage` pushes the overlapped Folios aside in X and Y, never Z (SP-248 Q5 — SP-247 Q10's Z transfer was a mistranslation); written in the drag's one batch. **Tests:** `ScriviInteropTests.swift` ("T-0722 (Q5)…", "T-0722 (Q10)…"), `ScriviManuscriptTests-iOS.swift`.
+---
+
+## ✅ T-0723 — `[Apple]` EP-061 S3: spatial undo
+
+**Epic:** [EP-061] · **Status:** ✅ Verified 2026-11-30 (user, 2026-11-30: *"Steps 1-12 pass on the Mac, iPad and iPhone as implemented."*) — archived when [SP-248] closes · **Sprint:** [SP-248] (🟡 Active) →
+[`../Sprints/Sprint-SP-248.md`](../Sprints/Sprint-SP-248.md) · **Date Requested:** 2026-11-29 (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*)
+
+**Built:** `ScriviEngine.keepApplyUndoable` (the inverse kept opaque, `KeepOp.inverse`); `KeepModel`'s undo entries on the window's `UndoManager` (Q11), a drag as ONE write (`beginDrag` + `move`, Q1), Q2's *"That can no longer be undone."*; Undo / Redo in the Keep's menu and the Ground's (Q4); Remove and Organize as entries, Organize's question gone. **Tests:** `ScriviInteropTests.swift` ("T-0723: the binding…", "T-0723 (Q1, Q11)…", "T-0723: Remove from the Keep and Organize undo; Q2…"), `ScriviManuscriptTests-iOS.swift`. ⏳ Live passes.
 
 ---
 

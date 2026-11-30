@@ -970,5 +970,29 @@ struct IOSKeepTests {
         await keep.settle()
         #expect(keep.folios[second]?.primary.envelopeHeight == 32)
         #expect(abs(keep.size(of: b).height - 320) < 1e-9)
+
+        // SP-248: a drag with a rummage, a pinch, a Z change and a Remove — each one entry, each undone exactly.
+        keep.remove(projectID: "gone")
+        await keep.load()
+        let um = UndoManager()
+        um.groupsByEvent = false
+        keep.undoManager = um
+        func placement() -> [String: [Double]] {
+            Dictionary(uniqueKeysWithValues: keep.works.map { ($0.projectID, [$0.x, $0.y, $0.scale, Double($0.z)]) })
+        }
+        let start = placement()
+        let back = try #require(keep.works.min { $0.z < $1.z })
+        keep.beginDrag(projectID: back.projectID)
+        keep.rummage(projectID: back.projectID, at: CGPoint(x: back.x, y: back.y))   // the two overlap at the centre
+        keep.move(projectID: back.projectID, x: back.x + 30, y: back.y)
+        keep.scaleLocally(projectID: first, to: 0.5)
+        keep.commit("Change Size")
+        keep.sendToBack(projectID: second)
+        keep.remove(projectID: first)
+        await keep.load()
+        #expect(placement() != start)
+        for _ in 0..<4 { um.undo() }
+        await keep.load()
+        #expect(placement() == start && !um.canUndo)
     }
 }

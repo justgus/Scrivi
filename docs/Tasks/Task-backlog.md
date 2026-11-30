@@ -1,5 +1,7 @@
 # Task Backlog
 
+*Last Updated: 2026-11-30 (**T-0721–T-0723 removed** → `Task-unverified.md` ([SP-248] activated and built) (user, 2026-11-30: *"Q1-Q4 as recommended, implement SP-248"*).)*
+
 *Last Updated: 2026-11-29 (**T-0718–T-0720 removed** → `Task-unverified.md` ([SP-247] activated and built); **T-0721–T-0723 → [SP-248]** (SP-247 Q1: the split) (user, 2026-11-29: *"Q1-Q11 as recommended, implement SP-247"*).)*
 
 *Last Updated: 2026-11-29 (**T-0718–T-0723 filed** — EP-061 S3 ([SP-247], 🔵 Planning) (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*).)*
@@ -213,9 +215,6 @@ status changes on its own layer.
 
 | Task | Title | Epic | Status |
 | ---- | ----- | ---- | ------ |
-| T-0721 | `[Apple]` EP-061 S3: a Folio's scale and Z-order | EP-061 | 🔵 Backlog — [SP-248] |
-| T-0722 | `[Apple]` EP-061 S3: rummaging | EP-061 | 🔵 Backlog — [SP-248] |
-| T-0723 | `[Apple]` EP-061 S3: spatial undo | EP-061 | 🔵 Backlog — [SP-248] |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | EP-055 | 🔵 Backlog — [SP-228] |
 | T-0701 | `[Cross]` Delete a relationship type no edge uses (a new endpoint, every platform) | ⚠️ None yet | 🔵 Backlog — [SP-237] Q5 (ruled 2026-11-22) |
 | T-0118 | Scroll bar fidelity — per-scene character-ratio thumb position and size | EP-011 | 🔵 Backlog |
@@ -255,33 +254,6 @@ status changes on its own layer.
 ---
 
 ## Detail
-
-## 🔵 T-0721 — `[Apple]` EP-061 S3: a Folio's scale and Z-order
-
-**Epic:** [EP-061] · **Status:** 🔵 Backlog · **Sprint:** [SP-248] (🔵 Planning) →
-[`../Sprints/Sprint-SP-248.md`](../Sprints/Sprint-SP-248.md) · **Date Requested:** 2026-11-29 (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*)
-
-**What:** pinch / ⌥-scroll / Adjust Size… / Restore Default Size, centred and persisted; Bring to Front / Send to Back (Sprint Q9). Findings, questions and ACs: the Sprint.
-
----
-
-## 🔵 T-0722 — `[Apple]` EP-061 S3: rummaging
-
-**Epic:** [EP-061] · **Status:** 🔵 Backlog · **Sprint:** [SP-248] (🔵 Planning) →
-[`../Sprints/Sprint-SP-248.md`](../Sprints/Sprint-SP-248.md) · **Date Requested:** 2026-11-29 (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*)
-
-**What:** a shake while dragging over overlapped Folios occasionally transfers Z-order, either way, moving no neighbour; one gesture, one undo (Sprint Q10). Findings, questions and ACs: the Sprint.
-
----
-
-## 🔵 T-0723 — `[Apple]` EP-061 S3: spatial undo
-
-**Epic:** [EP-061] · **Status:** 🔵 Backlog · **Sprint:** [SP-248] (🔵 Planning) →
-[`../Sprints/Sprint-SP-248.md`](../Sprints/Sprint-SP-248.md) · **Date Requested:** 2026-11-29 (user, 2026-11-29: *"yes.  please mark T-0707 to T-0711 as verified.  Start planning S3"*)
-
-**What:** the Keep's own undo stack of the core's inverses — drag, scale, Z, rummage, Organize, Remove from the Keep — ⌘Z / ⇧⌘Z, Undo / Redo in the menus, iOS shake; Organize stops asking (Sprint Q11). Findings, questions and ACs: the Sprint.
-
----
 
 ## 🔵 T-0690 — `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac
 
