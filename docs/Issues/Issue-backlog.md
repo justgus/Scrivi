@@ -1,5 +1,7 @@
 # Issue Backlog
 
+*Last Updated: 2026-11-30 — **I-0377 filed here** ([SP-249]'s iPad and iPhone live pass) (user, 2026-11-30: *"This, I think, should be lifted to an actual Issue.  and we should, at some point, deal with it."*); not assigned.*
+
 *Last Updated: 2026-11-22 — **I-0370 filed here** ([SP-236] Q4) (user, 2026-11-22: *"Q1-Q6 as recommended, implement SP-236"*); not assigned.*
 
 *Last Updated: 2026-11-22 — **I-0369 filed here** (found building [SP-235] B2); not assigned.*
@@ -58,6 +60,7 @@ Issues listed here are open and documented but not currently assigned to a Sprin
 | ID | Title | Severity | Sprint |
 | -- | ----- | -------- | ------ |
 | **I-0349** | `[Linux]` ⛔ **After a load the window freezes ~5.5 s — GNOME offers "Wait or Force Quit"** (user, 2026-11-04: *"It only started happening today"*). ✅ Measured: the first paint of the manuscript loads FALLBACK FONTS one by one through fontconfig (`QFontEngineMulti::ensureEngineAt` → `FT_New_Face`, main-thread stack sampled); present since at least 2026-11-02 (build 1.0.321); the dialog is likely new with today's gnome-shell upgrade. ✅ A part was mine ([SP-203]'s accessibility layer handled each of a load's thousands of events alone) — coalesced. ✅ **Part 2 (fonts) fixed and verified** ([SP-217], 2026-11-13); ⏳ Part 3: dumas still pauses ~751 ms (accessibility rebuilds the Find text for every scene at once). → [details](#i-0349) | Medium | — |
+| **I-0377** | `[Apple]` **iPad/iPhone: the open picker starts in a folder that is now in Recently Deleted** — the picker remembers the last folder used, and the app gives it no starting folder → [details](#i-0377) | Low | — |
 | **I-0368** | `[Linux]` **The scene's Tags card is a comma field, where the Mac's is chips** (a tag cannot hold a comma) → [details](#i-0368) | Low | — |
 | **I-0367** | `[Apple]` **The object cards restate the kinds: `ObjectCardKind.all` names all ten, each with its relation type** (the standing rule) → [details](#i-0367) | Low | — |
 | **I-0361** | `[Linux]` **The timeline's zoom buttons ◎ (`U+25CE`) and − (`U+2212`) are drawn from fallback fonts (DejaVu Sans, Noto Sans Bengali), costing ~23 ms and ~4 ms at their first layout on scrivi-vm** ([SP-217] Q2). → [details](#i-0361) | Low | — |
@@ -119,6 +122,21 @@ the-river-of-time 11.6 s → **no stall**; dumas 11.0 s → **751 ms**.
 all 1,174 scenes at once on the main thread (`ManuscriptAccessibility` → `PresentedText::refresh` → `buildScene`), sampled.
 
 ---
+
+## I-0377: `[Apple]` iPad/iPhone: the open picker starts in a folder that is now in Recently Deleted
+
+**Found:** 2026-11-30, [SP-249]'s live pass on the iPad and iPhone (user, 2026-11-30: *"the default folder that came up in both cases
+was the old folder.  The folder was retained, but its new path was in \"Recently Deleted\"."*).
+**What:** the writer deleted the old Scrivi folder on iCloud Drive and copied the work into a new one. On the iPad and the iPhone,
+Add a Work ▸ Inkwyn Project… opened the picker in the OLD folder, now in Recently Deleted.
+**Why (from the code, not yet probed on a device):** the iOS `.fileImporter`s set no starting folder — `LandingView.swift:60`,
+`WorldsView.swift:150`, and `ProjectArchiveFlow.swift:793` (the archive picker); only the import's folder step sets
+`.fileDialogDefaultDirectory` (`ProjectArchiveFlow.swift:842`). So the system picker opens wherever it was last left, even after
+that folder is trashed.
+**Next:** a starting folder the app chooses — e.g. the folder of the most recently opened work whose bookmark still resolves and is
+not in the trash — via `.fileDialogDefaultDirectory`. To rule: which folder, and whether every picker takes it.
+**Severity:** Low — one extra navigation; nothing is opened from the trash unless the writer picks it.
+**Status:** 🔵 Open.
 
 ## I-0368: `[Linux]` The scene's Tags card is a comma field, where the Mac's is chips
 

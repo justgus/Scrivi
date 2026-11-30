@@ -2,7 +2,7 @@
 
 *Last Updated: 2026-11-30 (**SP-249 removed** — activated (user, 2026-11-30: *"Q9: as an overlay.  approved.  Q14: as recommended."*).)*
 
-*Last Updated: 2026-11-30 (**SP-249 created in 🔵 Planning** — EP-061 S4, the Shelf and Organize… (user, 2026-11-30: *"Plan S4"*); Q1–Q8 to rule → [`Sprint-SP-249.md`](Sprint-SP-249.md).)*
+*Last Updated: 2026-11-30 (**SP-249 created in 🔵 Planning** — EP-061 S4, the Shelf and Organize… (user, 2026-11-30: *"Plan S4"*); Q1–Q8 to rule → [`Sprint-SP-249.md`](Closed/Sprint-SP-249.md).)*
 
 *Last Updated: 2026-11-30 (**SP-248 removed** — activated (user, 2026-11-30: *"Q1-Q4 as recommended, implement SP-248"*).)*
 

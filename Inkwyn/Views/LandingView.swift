@@ -17,7 +17,7 @@ struct LandingView: View {
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
     #else
-    /// SP-246 Q4: the importer admits the pick only when Add a Work ▸ Open… raised it — not File ▸ Open.
+    /// SP-246 Q4: the importer admits the pick only when Add a Work ▸ Inkwyn Project… raised it — not File ▸ Open.
     @State private var importerAdmits = false
     #endif
 

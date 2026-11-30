@@ -9565,7 +9565,7 @@ struct KeepShellTests {
         #expect(try String(contentsOfFile: dir.keepFile, encoding: .utf8) == empty, "a failure changes nothing")
         env.projectError = nil
 
-        _ = await env.loadProject(at: path, admit: true)                   // Add a Work ▸ Open…
+        _ = await env.loadProject(at: path, admit: true)                   // Add a Work ▸ Inkwyn Project…
         #expect(env.keep.works.map(\.projectID) == [id])
         env.closeProject(projectID: id)
     }
@@ -10006,6 +10006,14 @@ struct KeepShellTests {
         await keep.settle()
         let held = try engine.folioConstruction(projectID: id, form: "novel", words: 40_000, bar: 50_000)
         #expect(keep.folios[id] == held, "held at what was last seen")
+        #expect(keep.spines[id] == (try engine.folioConstruction(projectID: id, form: "novel", words: 0, bar: 50_000)),
+                "the spine shows the work as it is now")
+        // SP-249 live pass: a form changed on the Shelf redraws the spine at once; the held Folio keeps waiting.
+        let work = try #require(keep.works.first { $0.projectID == id })
+        await keep.setLiterary(work, form: .novella)
+        #expect(keep.spines[id]?.form == "novella", "the spine takes the new form")
+        #expect(keep.folios[id] == held, "the Folio is still held")
+        await keep.setLiterary(work, form: .novel)
         await keep.returnToKeep(projectID: id)?.value   // the write, then the reread
         await keep.settle()
         #expect(keep.folios[id] == (try engine.folioConstruction(projectID: id, form: "novel", words: 0, bar: 50_000)),

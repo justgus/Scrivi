@@ -1,5 +1,9 @@
 # Active Issues
 
+*Last Updated: 2026-11-30 — **I-0376 → ✅ Verified** (user, 2026-11-30: *"checks 1-4 pass."*) and archived → `Verified/Issue-verified-0371-0380.md` with [SP-249]'s close (user, 2026-11-30: *"checks 1-4 pass.  SP-249 closure is approved."*).*
+
+*Last Updated: 2026-11-30 — **I-0376 filed → 🟠 Resolved - Not Verified**, in [SP-249] (found in its live pass, user 2026-11-30: *"if I change a work from a short story to a novella, the two notches remain"*).*
+
 *Last Updated: 2026-11-24 — **[SP-244] closed** (user, 2026-11-24: *"close SP-244"*): I-0284, I-0323, I-0353, I-0366, I-0369, I-0370, I-0374 → `Verified/` (batches 29, 33, 36, 37, 38).*
 
 *Last Updated: 2026-11-24 — **I-0366, I-0369 → ✅ Verified** (Mac live pass steps 8 and 6) (user, 2026-11-24: *"Step 6: passes.  Step 7: passes.  Step 8: passes."*).*

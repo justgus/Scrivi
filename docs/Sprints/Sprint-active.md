@@ -1,6 +1,8 @@
 # Active Sprints
 
-*Last Updated: 2026-11-30 (**SP-249 → 🟡 ACTIVE** (user, 2026-11-30: *"Q9: as an overlay.  approved.  Q14: as recommended."*) → [`Sprint-SP-249.md`](Sprint-SP-249.md); built — ctest 906/906, Mac interop 382/382, iOS 41/41; ⏳ live passes (Mac, iPad, iPhone).)*
+*Last Updated: 2026-11-30 (**SP-249 → ✅ CLOSED** (user, 2026-11-30: *"checks 1-4 pass.  SP-249 closure is approved."*) → `Closed/Sprint-SP-249.md`; T-0725–T-0727 and I-0376 ✅ Verified, archived. No Sprint is active.)*
+
+*Last Updated: 2026-11-30 (**SP-249 → 🟡 ACTIVE** (user, 2026-11-30: *"Q9: as an overlay.  approved.  Q14: as recommended."*) → [`Sprint-SP-249.md`](Closed/Sprint-SP-249.md); built — ctest 906/906, Mac interop 382/382, iOS 41/41; ⏳ live passes (Mac, iPad, iPhone).)*
 
 *Last Updated: 2026-11-30 (**SP-248 → ✅ CLOSED** (user, 2026-11-30: *"I can verify this live pass on both platforms.  I committed and pushed.  Close of SP-248 is authorized."*) → `Closed/Sprint-SP-248.md`; T-0721–T-0724 ✅ Verified, archived; CI checked after the close. No Sprint is active.)*
 

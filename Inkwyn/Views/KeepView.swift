@@ -58,8 +58,8 @@ struct DestinationShell: View {
             Divider()
             Button("Begin a Story…", action: actions.beginStory)
             Menu("Add a Work") {
-                Button("Open…", action: actions.addWork)
-                Button("Manuscript…", action: actions.addManuscript)
+                Button("Inkwyn Project…", action: actions.addWork)
+                Button("External Document…", action: actions.addManuscript)
                 Button("Scrivener Project…", action: actions.addScrivener)
                 Button("Archive…", action: actions.addArchive)
             }
@@ -717,8 +717,8 @@ private struct ShelfView: View {
             let summary: ProjectSummary? = if case .ready(let s) = keep.cards[w.projectID] { s } else { nil }
             let title = summary.map { $0.title.isEmpty ? "Untitled" : $0.title } ?? (w.lastPath as NSString).lastPathComponent
             let matches = query.isEmpty || title.localizedCaseInsensitiveContains(query)
-            SpineView(title: title, penName: summary?.penName, form: keep.folios[w.projectID]?.form ?? summary?.form ?? "novel",
-                      volumes: keep.folios[w.projectID]?.volumeCount ?? 1)
+            SpineView(title: title, penName: summary?.penName, form: keep.spines[w.projectID]?.form ?? summary?.form ?? "novel",
+                      volumes: keep.spines[w.projectID]?.volumeCount ?? keep.folios[w.projectID]?.volumeCount ?? 1)
                 .frame(width: spine.width, height: spine.height)
                 .opacity(matches ? 1 : 0.25)
                 .matchedGeometryEffect(id: w.projectID, in: morph)

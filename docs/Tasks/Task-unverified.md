@@ -1,5 +1,9 @@
 # Unverified Tasks
 
+*Last Updated: 2026-11-30 (**T-0725–T-0727 archived** → `Verified/` — [SP-249] closed (user, 2026-11-30: *"checks 1-4 pass.  SP-249 closure is approved."*).)*
+
+*Last Updated: 2026-11-30 (**T-0725–T-0727 → ✅ Verified** (user, 2026-11-30: *"Steps 1-14 pass on the Mac, iPad and iPhone."*); archived when [SP-249] closes.)*
+
 *Last Updated: 2026-11-30 (**T-0725–T-0727 → 🟠 Implemented - Not Verified** — [SP-249] built (user, 2026-11-30: *"Q9: as an overlay.  approved.  Q14: as recommended."*).)*
 
 *Last Updated: 2026-11-30 (**T-0724 → ✅ Verified** (user, 2026-11-30: *"I can verify this live pass on both platforms."*); **T-0721–T-0724 archived** → `Verified/Task-verified-0721.md` … `0724.md` ([SP-248] closed).)*
@@ -231,69 +235,4 @@ Tasks that are **implemented and awaiting user verification** before being archi
 in the backlog carrying a 🟠 status.
 
 ---
-
-## 🟠 T-0725 — `[Apple]` EP-061 S4: the Shelf
-
-**Epic:** [EP-061] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-249] (🟡 Active) →
-[`../Sprints/Sprint-SP-249.md`](../Sprints/Sprint-SP-249.md) · **Date Requested:** 2026-11-30 (user, 2026-11-30: *"Plan S4"*)
-
-**What:** the Shelf as a bookshelf of spines, never hidden — the most recent 4 across collapsed, 10 across expanded; Expand / Collapse, Left / Right; Place on Shelf / Return to the Keep / Open Manuscript; Arrange by… (with Date Shelved — a core addition) and title search; growth held while shelved and reconciled on return (Sprint Q1–Q5, Q9–Q13). Findings, questions and ACs: the Sprint.
-
-**Built:** core `shelvedAt`; `KeepModel` `placeOnShelf` / `returnToKeep` / `reorderShelf` / `arrangeShelf` / `setShelfSide`; growth held while shelved; `ShelfView`, `SpineView`, the Shelf submenu (`KeepView.swift`). **Tests:** `KeepCApiTests.cpp` ("shelve stamps shelvedAt…"), `ScriviInteropTests.swift` ("T-0725…" ×3), `ScriviManuscriptTests-iOS.swift`. ⏳ Live passes.
-
----
-
-## 🟠 T-0726 — `[Apple]` EP-061 S4: dragging to, from and within the Shelf
-
-**Epic:** [EP-061] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-249] (🟡 Active) →
-[`../Sprints/Sprint-SP-249.md`](../Sprints/Sprint-SP-249.md) · **Date Requested:** 2026-11-30 (user, 2026-11-30: *"Plan S4"*)
-
-**What:** dragging onto the Shelf expands it and shows the gap, commit only on drop, drag out and reorder; the Folio morphs into a spine and back (Sprint Q2–Q4, Q6, Q14). Findings, questions and ACs: the Sprint.
-
-**Built:** `dragOverShelf` / `shelfSlot` / `endShelfDrag`, the dashed gap, `ShelfDrop` and the private drag type (both Info.plists), the `matchedGeometryEffect` morph. **Tests:** `ScriviInteropTests.swift` ("T-0726…" ×2). ⏳ Live passes.
-
----
-
-## 🟠 T-0727 — `[Apple]` EP-061 S4: Organize… with its options
-
-**Epic:** [EP-061] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-249] (🟡 Active) →
-[`../Sprints/Sprint-SP-249.md`](../Sprints/Sprint-SP-249.md) · **Date Requested:** 2026-11-30 (user, 2026-11-30: *"Plan S4"*)
-
-**What:** the Organize dialog — order / descending, group, spacing — one undo entry, choices remembered; `KeepSizedWork` carries the summary fields (Sprint Q7). Findings, questions and ACs: the Sprint.
-
-**Built:** `OrganizeOptions`, `OrganizeSheet`, `KeepSizedWork`'s fields, `KeepOrganizeInput.descending` / `surface`, `ProjectSummary.createdAt` / `modifiedAt`. **Tests:** `ScriviInteropTests.swift` ("T-0727…"). ⏳ Live passes.
-
----
-
-*Last Updated: 2026-10-26 (**T-0616**: [SP-188] closed; its last check, the Mac pass over a share, → [SP-190].)*
-
-*Last Updated: 2026-10-25 (**T-0622 → ✅ Verified** (user) and archived → `Verified/Task-verified-0622.md`, with [SP-193]'s close.)*
-
-*Last Updated: 2026-10-25 (**T-0622**: ✅ Mac half passed (user: About shows the version and hash); ⏳ the rig pass.)*
-
-*Last Updated: 2026-10-24 (**T-0622 → 🟠 Implemented - Not Verified** ([SP-193]); ⏳ Mac and rig live passes.)*
-
-*Last Updated: 2026-10-24 (**T-0620 → ✅ Verified** (user) and archived → `Verified/Task-verified-0620.md`, with [SP-192]'s close.)*
-
-*Last Updated: 2026-10-24 (**T-0620 → 🟠 Implemented - Not Verified** ([SP-192]); ⏳ Mac live pass.)*
-
-*Last Updated: 2026-10-22 (**T-0616 → 🟠 Implemented - Not Verified** ([SP-188]); ⏳ Mac and rig live passes.)*
-
-*Last Updated: 2026-10-22 (**T-0612 → ✅ Verified** (user) and archived → `Verified/Task-verified-0612.md`, with [SP-185]'s close.)*
-
-*Last Updated: 2026-10-22 (**T-0619 → ✅ Verified** (user) and archived → `Verified/Task-verified-0619.md`, with [SP-191]'s close.)*
-
-*Last Updated: 2026-10-21 (**T-0619 → 🟠 Implemented - Not Verified** ([SP-191]); ⏳ Mac and rig live passes.)*
-
-*Last Updated: 2026-10-21 (**T-0605, T-0607, T-0608, T-0609, T-0613, T-0615 → ✅ Verified** (user: Mac + rig live passes, build 75) and archived → `Verified/Task-verified-XXXX.md`.)*
-
-*Last Updated: 2026-10-20 (**T-0615 → 🟠 Implemented - Not Verified** ([SP-187]); ⏳ live passes.)*
-
-*Last Updated: 2026-10-20 (**T-0614 → ✅ Verified** (user) and archived → `Verified/Task-verified-0614.md`, with SP-186's close.)*
-
-*Last Updated: 2026-10-17 (**T-0613 → 🟠 Implemented - Not Verified** ([SP-185]); ⏳ rig live pass.)*
-
-*Last Updated: 2026-10-17 (**T-0612 → 🟠 Implemented - Not Verified** ([SP-185]); ⏳ rig live pass.)*
-
-*Last Updated: 2026-10-15 (**T-0609 → 🟠 Implemented - Not Verified** ([SP-182]); ⏳ rig live pass.)*
 

@@ -83,6 +83,9 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     private(set) var folios: [String: FolioConstruction] = [:]
     /// SP-247 Q12: the suggested form's mature Folio, while the core suggests it — drawn as a ghost apart, never over the work.
     private(set) var ghosts: [String: FolioConstruction.Volume] = [:]
+    /// A shelved work's CURRENT construction, for its spine: a form or bar changed on the Shelf shows there at once (user,
+    /// SP-249 live pass). Only the held Folio waits for its return (AC-K21).
+    private(set) var spines: [String: FolioConstruction] = [:]
     private var growth: [String: Task<Void, Never>] = [:]
 
     private let engine: ScriviEngine
@@ -205,25 +208,27 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         for (id, f) in folios { from[id] = Seen(words: f.wordCount, bar: f.bar, form: f.form) }   // on screen wins: an interrupted growth continues
         let start = from
         let shelved = Set(shelf)
-        let results = await Task.detached { () -> [(String, Card, [FolioConstruction], FolioConstruction.Volume?)] in
+        let results = await Task.detached { () -> [(String, Card, [FolioConstruction], FolioConstruction.Volume?, FolioConstruction?)] in
             pending.map { work in
                 let card = Self.summary(of: work, engine: engine)
-                guard case .ready(let s) = card else { return (work.projectID, card, [], nil) }
+                guard case .ready(let s) = card else { return (work.projectID, card, [], nil, nil) }
                 // AC-K21: a shelved Folio keeps what the writer last saw; it reconciles — visibly — when it returns.
                 if shelved.contains(work.projectID), let was = start[work.projectID] {
                     let held = try? engine.folioConstruction(projectID: work.projectID, form: was.form, words: was.words, bar: was.bar)
-                    return (work.projectID, card, held.map { [$0] } ?? [], nil)
+                    let now = try? engine.folioConstruction(projectID: work.projectID, form: s.form, words: s.wordCount, bar: s.bar)
+                    return (work.projectID, card, held.map { [$0] } ?? [], nil, now)
                 }
                 let to = Seen(words: s.wordCount, bar: s.bar, form: s.form)
                 let ghost = s.suggestion.isEmpty ? nil
                     : try? engine.folioConstruction(projectID: work.projectID, form: s.suggestion, words: s.bar, bar: s.bar).primary
-                return (work.projectID, card, Self.growthFrames(projectID: work.projectID, from: start[work.projectID], to: to, engine: engine), ghost)
+                return (work.projectID, card, Self.growthFrames(projectID: work.projectID, from: start[work.projectID], to: to, engine: engine), ghost, nil)
             }
         }.value
         var remembered = seen
-        for (id, card, frames, ghost) in results {
+        for (id, card, frames, ghost, spine) in results {
             cards[id] = card
             ghosts[id] = ghost
+            spines[id] = spine
             guard case .ready(let s) = card, !frames.isEmpty else { continue }
             if shelved.contains(id), seen[id] != nil || folios[id] != nil {   // held: the state last seen, not remembered anew
                 if folios[id] == nil { folios[id] = frames.last }

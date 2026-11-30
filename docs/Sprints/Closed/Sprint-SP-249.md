@@ -1,7 +1,8 @@
 ---
 sprint: SP-249
 epic: EP-061
-status: Active
+status: Closed
+closed: 2026-11-30
 platform: Apple
 created: 2026-11-30
 ---
@@ -131,3 +132,9 @@ across**. A shelved work can be **opened** (to examine or read it) before it is 
     collapses the expanded Shelf on the Mac; a phone's spines are 18 pt wide.
   - **Tests:** Mac interop 382/382 (6 new: place/return, drop from a drag, return-at/reorder/slots, arrange, Organize options, growth
     held while shelved), iOS 41/41 (the phone test now shelves, organizes and returns, then undoes); check scripts pass.
+- **2026-11-30 — Add a Work labels (user, during the iPad pass):** *"Open…"* read as any document and *"Manuscript…"* did not read
+  as "not an Inkwyn project". Renamed to **Inkwyn Project…** and **External Document…** (`Inkwyn/Views/KeepView.swift:61-62`).
+- **2026-11-30 — live pass (user, 2026-11-30: *"Steps 1-14 pass on the Mac, iPad and iPhone."*).** Found in it: [I-0376] (a spine
+  kept its old form after a form change on the Shelf) → fixed in this Sprint, 🟠; [I-0377] (the iOS picker starts in a trashed folder)
+  → the backlog, not this Sprint's.
+- **2026-11-30 — ✅ CLOSED** (user, 2026-11-30: *"checks 1-4 pass.  SP-249 closure is approved."*). T-0725–T-0727 and I-0376 ✅ Verified, archived; I-0377 stays in the backlog.

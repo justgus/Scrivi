@@ -865,9 +865,9 @@ archive files reconstructed after the fact from secondary sources.
 | T-0722 | `[Apple]` EP-061 S3: rummaging | ✅ SP-248 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0722.md`](Verified/Task-verified-0722.md) |
 | T-0723 | `[Apple]` EP-061 S3: spatial undo | ✅ SP-248 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0723.md`](Verified/Task-verified-0723.md) |
 | T-0724 | `[Apple]` EP-061 S3: Folios glide to where the Keep puts them | ✅ SP-248 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0724.md`](Verified/Task-verified-0724.md) |
-| T-0725 | `[Apple]` EP-061 S4: the Shelf | 🟡 SP-249 | **EP-061** | 🟠 Implemented - Not Verified | [`Task-unverified.md`](Task-unverified.md) |
-| T-0726 | `[Apple]` EP-061 S4: dragging to, from and within the Shelf | 🟡 SP-249 | **EP-061** | 🟠 Implemented - Not Verified | [`Task-unverified.md`](Task-unverified.md) |
-| T-0727 | `[Apple]` EP-061 S4: Organize… with its options | 🟡 SP-249 | **EP-061** | 🟠 Implemented - Not Verified | [`Task-unverified.md`](Task-unverified.md) |
+| T-0725 | `[Apple]` EP-061 S4: the Shelf | ✅ SP-249 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0725.md`](Verified/Task-verified-0725.md) |
+| T-0726 | `[Apple]` EP-061 S4: dragging to, from and within the Shelf | ✅ SP-249 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0726.md`](Verified/Task-verified-0726.md) |
+| T-0727 | `[Apple]` EP-061 S4: Organize… with its options | ✅ SP-249 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0727.md`](Verified/Task-verified-0727.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |
@@ -922,6 +922,8 @@ archive files reconstructed after the fact from secondary sources.
 *Last Updated: 2026-11-24 (**T-0656 → ✅ Verified** → `Verified/Task-verified-0656.md`; **T-0691 → ⛔️ Removed as OBE** ([EP-060]) → `Closed/Task-closed-0691.md`.)*
 
 *Last Updated: 2026-11-29 (**T-0707–T-0711 → ✅ Verified**, archived.)*
+
+*Last Updated: 2026-11-30 (**T-0725–T-0727 → ✅ Verified**, archived ([SP-249] closed).)*
 
 *Last Updated: 2026-11-30 (**T-0725–T-0727 → 🟠 Implemented - Not Verified** ([SP-249] built).)*
 
