@@ -1,6 +1,6 @@
 # EP-061: `[Apple]` **The Keep** — the launch panel: the writer's works as Folios, and the four destinations
 
-**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] (✅ Closed 2026-11-29); S2 = [SP-246] (✅ Closed 2026-11-29); S3 = [SP-247] (✅ Closed 2026-11-30) + [SP-248] (🟡 Active). Created 2026-11-28 (user: *"Q1-Q8 as recommended, draft the Keep Epic."*).
+**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] (✅ Closed 2026-11-29); S2 = [SP-246] (✅ Closed 2026-11-29); S3 = [SP-247] (✅ Closed 2026-11-30) + [SP-248] (✅ Closed 2026-11-30); S4 = [SP-249] (🟡 Active). Created 2026-11-28 (user: *"Q1-Q8 as recommended, draft the Keep Epic."*).
 **Goal:** The first thing a writer sees is the Keep: every work she is writing, as a Folio whose shape shows its form and how
 far it has grown, freely arranged, with a Shelf to rest works on and artwork she chooses when she is ready. From it she
 begins a story, adds an existing one, opens any work in the Manuscript View, and reaches the Hall, the Arcade and the Trunk
@@ -43,14 +43,14 @@ Mac, iPad and iPhone unless a criterion says otherwise.
 - [x] **AC5 — Growth.** The Folio's frontier is a deterministic function of the work's identity, form, words and bar — the
       same on every device and scale; growth accretes and shrinking shreds; additional volumes beyond maturity per K21.13–15
       (AC-K13–K15). O-01 settled in the Sprint that builds it.
-- [ ] **AC6 — Manipulation.** Select brings forward; double-click opens the Manuscript View; secondary click / long press opens
+- [x] **AC6 — Manipulation.** Select brings forward; double-click opens the Manuscript View; secondary click / long press opens
       the context menu without changing Z; drag (soft bounds, no bounce); per-Folio scale (pinch / modifier-scroll, Adjust
       Size…, Restore Default Size); Bring to Front / Send to Back; rummage (AC-K02–K04, AC-K16).
 - [ ] **AC7 — Shelf.** Left or right, collapsed tab / overlay that does not reflow; drag-in commits only on drop; last-in
       first; manual order; retrieval restores the prior scale; growth while shelved reconciles on retrieval (AC-K18, K19, K21).
 - [ ] **AC8 — Organize….** Order / group / spacing; an organic compact arrangement from actual bounds; one undo (AC-K17).
-- [ ] **AC9 — Spatial undo.** Every deliberate Keep operation is one undoable, redoable transaction, separate from manuscript
-      History (AC-K20).
+- [x] **AC9 — Spatial undo.** Every deliberate Keep operation is one undoable, redoable transaction, separate from manuscript
+      History (AC-K20). ✅ [SP-248] — every operation that exists; the Shelf's transfer and reorder register with it when S4 builds them.
 - [ ] **AC10 — Artwork.** Generated / Glyph / Cover; candidate batches, commit or cancel; an artwork History that restores by
       adding an entry; a committed design survives a generator change; artwork travels with the project (AC-K23).
 - [ ] **AC11 — Ground and Weave.** The membership-seeded circular Ground and the elevated Weave, ambient and responsive, per
@@ -63,14 +63,14 @@ Mac, iPad and iPhone unless a criterion says otherwise.
 - [ ] **AC14 — Tests and CI.** Boundary tests through `scrivi_*` for every new endpoint (ctest), interop and iOS tests for the
       Keep model, live passes on Mac, iPad and iPhone; CI green.
 
-## Sprints (S1–S3 created; S4–S6 proposed)
+## Sprints (S1–S4 created; S5–S6 proposed)
 
 | # | Sprint | Carries | Notes |
 |---|---|---|---|
 | S1 = [SP-245] ✅ Closed | `[ScriviCore]` The Keep's core | the Keep store (device-local, Q2), the project summary with a kept word total (Q3), form / bar / suggestion fields, the Folio construction function (O-01), the Organize algorithm | All boundary-tested; no UI. |
 | S2 = [SP-246] ✅ Closed | `[Apple]` The shell | AC1, AC2, AC12 (startup): the four destinations, the skeletons, the Keep replacing the landing, Begin a Story / Add a Work, Q8; AC6's drag and AC8's arrangement brought forward (T-0716, T-0717) | Static Folio placeholders allowed until S3. |
-| S3 = [SP-247] ✅ Closed + [SP-248] 🟡 Active | `[Apple]` Folios | AC3–AC5 (SP-247); AC6's rest, AC9 (SP-248) | Split (SP-247 Q1): the Folio itself, then handling it — scale, Z, rummage, spatial undo. |
-| S4 | `[Apple]` Shelf and Organize | AC7, AC8 | |
+| S3 = [SP-247] ✅ Closed + [SP-248] ✅ Closed | `[Apple]` Folios | AC3–AC5 (SP-247); AC6's rest, AC9 (SP-248) | Split (SP-247 Q1): the Folio itself, then handling it — scale, Z, rummage, spatial undo. |
+| S4 = [SP-249] 🟡 Active | `[Apple]` Shelf and Organize | AC7, AC8; the Shelf's entries in AC9 | No core change: the Shelf ops and Organize's options exist (SP-245). |
 | S5 | `[Apple]` Artwork | AC10 | Generated / Glyph / Cover; core artwork History (Q4). |
 | S6 | `[Apple]` Ground and Weave | AC11, AC12 (Keep Settings), AC13 | Opens with the crossing-fidelity study for ruling (Q5); the Folio Birth ceremony (O-04, Q-E2). |
 
@@ -112,3 +112,6 @@ Bibliography and Arcade Worlds; the history-retention revisit (R2, its own Epic)
 - 2026-11-30 — S3b [SP-248] 🟡 Active and built, Q1–Q4 as recommended (user, 2026-11-30: *"Q1-Q4 as recommended, implement SP-248"*): scale, Z, rummaging and spatial undo; ⏳ live passes.
 - 2026-11-30 — [SP-248] Q5: **rummaging pushes neighbours aside in X and Y, never Z** (user, 2026-11-30: *"Q5 as recommended, implement it.  The other language was an error.  At no time was the rummage intended to be a Z transfer.  In fact, it was specifically ruled (and apparently mis translated) to not alter in the Z-axis at all."*); AC-K16 corrected in the design. T-0723 ✅ Verified.
 - 2026-11-30 — [SP-248] T-0721–T-0723 ✅ Verified; **T-0724 filed** — Folios glide to where the Keep puts them (user, 2026-11-30: *"(a) as recommended, implement it"*).
+- 2026-11-30 — S3b [SP-248] ✅ Closed (user, 2026-11-30: *"I can verify this live pass on both platforms.  I committed and pushed.  Close of SP-248 is authorized."*); T-0721–T-0724 ✅ Verified; AC6 and AC9 met. **S3 complete.** Next: S4 (Shelf and Organize).
+- 2026-11-30 — S4 = [SP-249] planned (user, 2026-11-30: *"Plan S4"*) (T-0725–T-0727); Q1–Q8 to rule.
+- 2026-11-30 — S4 [SP-249] ruled (the Shelf is a bookshelf of spines over the Keep's edge, never hidden) and 🟡 Active (user, 2026-11-30: *"Q9: as an overlay.  approved.  Q14: as recommended."*); built — one core addition, `shelvedAt`.

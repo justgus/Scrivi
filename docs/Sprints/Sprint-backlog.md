@@ -1,8 +1,12 @@
 # Sprint Backlog
 
+*Last Updated: 2026-11-30 (**SP-249 removed** — activated (user, 2026-11-30: *"Q9: as an overlay.  approved.  Q14: as recommended."*).)*
+
+*Last Updated: 2026-11-30 (**SP-249 created in 🔵 Planning** — EP-061 S4, the Shelf and Organize… (user, 2026-11-30: *"Plan S4"*); Q1–Q8 to rule → [`Sprint-SP-249.md`](Sprint-SP-249.md).)*
+
 *Last Updated: 2026-11-30 (**SP-248 removed** — activated (user, 2026-11-30: *"Q1-Q4 as recommended, implement SP-248"*).)*
 
-*Last Updated: 2026-11-30 (**SP-248 planned** (user, 2026-11-30: *"Plan SP-248"*); Q1–Q4 to rule → [`Sprint-SP-248.md`](Sprint-SP-248.md).)*
+*Last Updated: 2026-11-30 (**SP-248 planned** (user, 2026-11-30: *"Plan SP-248"*); Q1–Q4 to rule → [`Sprint-SP-248.md`](Closed/Sprint-SP-248.md).)*
 
 *Last Updated: 2026-11-29 (**SP-247 removed** — activated; **SP-248 created in 🔵 Planning** — SP-247's split (Q1), T-0721–T-0723 (user, 2026-11-29: *"Q1-Q11 as recommended, implement SP-247"*).)*
 

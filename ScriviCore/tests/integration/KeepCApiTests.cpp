@@ -172,6 +172,42 @@ TEST_CASE("Keep: the Shelf is last in, first; reorder and unshelve restore their
     fs::remove_all(support);
 }
 
+TEST_CASE("Keep: shelve stamps shelvedAt; unshelve clears it; every inverse restores the same stamp (SP-249 Q11)", "[keep][capi]") {
+    const auto support = freshDir("shelvedAt");
+    const char* as = support.c_str();
+    auto workOf = [](const JsonDoc& keep, const std::string& id) {
+        for (std::size_t i = 0; i < keep.arraySize("works"); ++i) {
+            if (keep.arrayItem("works", i).getString("projectID") == id) { return keep.arrayItem("works", i); }
+        }
+        FAIL("no work " << id);
+        return JsonDoc{};
+    };
+    ok(scrivi_keep_apply(as, R"({"op":"admit","projectID":"a","lastPath":"","x":0,"y":0})"));
+    CHECK_FALSE(workOf(ok(scrivi_keep_get(as)).getSubDoc("keep"), "a").contains("shelvedAt"));   // omitted off the Shelf
+    const JsonDoc shelved = ok(scrivi_keep_apply(as, R"({"op":"shelve","projectID":"a"})"));
+    const std::string stamp = workOf(shelved.getSubDoc("keep"), "a").getString("shelvedAt");
+    CHECK(stamp.size() == 20);   // 2026-11-30T12:00:00Z
+    CHECK(stamp.back() == 'Z');
+    CHECK(slurp(support / "keep.json").find(stamp) != std::string::npos);
+
+    const JsonDoc given = ok(scrivi_keep_apply(as, R"({"op":"batch","ops":[{"op":"unshelve","projectID":"a"},)"
+                                                   R"({"op":"shelve","projectID":"a","shelvedAt":"2020-01-02T03:04:05Z"}]})"));
+    CHECK(workOf(given.getSubDoc("keep"), "a").getString("shelvedAt") == "2020-01-02T03:04:05Z");
+    ok(scrivi_keep_apply(as, given.getSubDoc("inverse").dump().c_str()));
+    CHECK(workOf(ok(scrivi_keep_get(as)).getSubDoc("keep"), "a").getString("shelvedAt") == stamp);
+
+    const JsonDoc off = ok(scrivi_keep_apply(as, R"({"op":"unshelve","projectID":"a"})"));
+    CHECK_FALSE(workOf(off.getSubDoc("keep"), "a").contains("shelvedAt"));
+    ok(scrivi_keep_apply(as, off.getSubDoc("inverse").dump().c_str()));               // undo the unshelve…
+    CHECK(workOf(ok(scrivi_keep_get(as)).getSubDoc("keep"), "a").getString("shelvedAt") == stamp);   // …same stamp
+
+    const JsonDoc removed = ok(scrivi_keep_apply(as, R"({"op":"remove","projectID":"a"})"));
+    const JsonDoc back = ok(scrivi_keep_apply(as, removed.getSubDoc("inverse").dump().c_str()));
+    CHECK(workOf(back.getSubDoc("keep"), "a").getString("shelvedAt") == stamp);
+    CHECK(back.getSubDoc("keep").getStringArray("shelf") == std::vector<std::string>{"a"});
+    fs::remove_all(support);
+}
+
 TEST_CASE("Keep: a refused op changes nothing — a batch is all or nothing", "[keep][capi]") {
     const auto support = freshDir("refuse");
     const char* as = support.c_str();

@@ -9780,6 +9780,129 @@ struct KeepShellTests {
         #expect(![0, 1, 0, 1, 0, 1].enumerated().map { jitter.feed(CGPoint(x: Double($0.element), y: 0), at: t0.addingTimeInterval(Double($0.offset) * 0.05)) }.contains(true))
     }
 
+    // MARK: SP-249 — the Shelf and Organize… (T-0725–T-0727)
+
+    @Test("T-0725: Place on Shelf (front, place kept), Return to the Keep (old place and scale, in front), each one entry")
+    func shelfPlaceAndReturn() async throws {
+        let (keep, um, ids, dir) = try await undoableKeep(3)
+        defer { withExtendedLifetime(dir) {} }   // its Dir deletes the folder when released
+        keep.setScale(projectID: ids[0], to: 2)
+        await keep.load()
+        let before = placement(keep)
+        keep.placeOnShelf(projectID: ids[0])
+        keep.placeOnShelf(projectID: ids[1])
+        #expect(keep.shelf == [ids[1], ids[0]], "last in, first — shown at once")
+        #expect(!keep.surfaceWorks.contains { $0.projectID == ids[0] })
+        await keep.load()
+        #expect(keep.shelf == [ids[1], ids[0]] && um.undoActionName == "Place on Shelf")
+        #expect(keep.works.first { $0.projectID == ids[0] }?.shelvedAt?.hasSuffix("Z") == true, "Date Shelved recorded")
+        #expect(placement(keep) == before, "a shelved work keeps its Keep place and scale")
+        keep.returnToKeep(projectID: ids[0])
+        await keep.load()
+        let back = try #require(keep.works.first { $0.projectID == ids[0] })
+        #expect(keep.shelf == [ids[1]] && back.scale == 2 && back.x == before[ids[0]]?[0] && back.shelvedAt == nil)
+        #expect(keep.surfaceWorks.last?.projectID == ids[0], "in front")
+        um.undo(); um.undo(); um.undo()
+        await keep.load()
+        #expect(keep.shelf.isEmpty && placement(keep) == before)
+    }
+
+    @Test("T-0726: a Folio dropped on the Shelf goes to that slot; its drag's move is not kept; pushes on the way ride along")
+    func shelfDropFromDrag() async throws {
+        let (keep, um, ids, dir) = try await undoableKeep(3)
+        defer { withExtendedLifetime(dir) {} }
+        keep.placeOnShelf(projectID: ids[1])
+        keep.placeOnShelf(projectID: ids[2])
+        await keep.load()
+        let before = placement(keep), shelfBefore = keep.shelf
+        keep.beginDrag(projectID: ids[0])
+        keep.placeOnShelf(projectID: ids[0], at: 1)   // between the two
+        await keep.load()
+        #expect(keep.shelf == [ids[2], ids[0], ids[1]])
+        #expect(placement(keep)[ids[0]] == before[ids[0]], "its Keep place and Z as before the drag")
+        um.undo()
+        await keep.load()
+        #expect(keep.shelf == shelfBefore && placement(keep) == before)
+    }
+
+    @Test("T-0726: dropped on the Keep at a point; reordered within; the slot under a point")
+    func shelfReturnAtAndReorder() async throws {
+        let (keep, um, ids, dir) = try await undoableKeep(3)
+        defer { withExtendedLifetime(dir) {} }
+        for id in ids { keep.placeOnShelf(projectID: id) }
+        await keep.load()
+        #expect(keep.shelf == [ids[2], ids[1], ids[0]])
+        keep.reorderShelf(projectID: ids[0], to: 0)
+        await keep.load()
+        #expect(keep.shelf == [ids[0], ids[2], ids[1]] && um.undoActionName == "Reorder the Shelf")
+        keep.returnToKeep(projectID: ids[2], at: CGPoint(x: 300, y: 400))
+        await keep.load()
+        let w = try #require(keep.works.first { $0.projectID == ids[2] })
+        #expect(w.x == 300 && w.y == 400 && keep.shelf == [ids[0], ids[1]])
+        um.undo(); um.undo()
+        await keep.load()
+        #expect(keep.shelf == [ids[2], ids[1], ids[0]])
+
+        keep.shelfFrame = CGRect(x: 900, y: 0, width: 100, height: 500)
+        keep.spineFrames = [ids[2]: CGRect(x: 906, y: 30, width: 20, height: 110), ids[1]: CGRect(x: 926, y: 30, width: 20, height: 110)]
+        #expect(keep.shelfSlot(at: CGPoint(x: 910, y: 50)) == 0 && keep.shelfSlot(at: CGPoint(x: 922, y: 50)) == 1)
+        #expect(keep.shelfSlot(at: CGPoint(x: 940, y: 50)) == 2 && keep.shelfSlot(at: CGPoint(x: 800, y: 50)) == nil)
+        keep.dragOverShelf(at: CGPoint(x: 910, y: 50))
+        #expect(keep.shelfExpanded && keep.shelfDropIndex == 0, "a drag reaching the Shelf opens it (Q14)")
+        keep.dragOverShelf(at: CGPoint(x: 100, y: 50))
+        #expect(!keep.shelfExpanded && keep.shelfDropIndex == nil, "…and leaving closes it, nothing changed")
+    }
+
+    @Test("T-0725 (Q11): Arrange by Title (one entry, undoable), then by Date Shelved")
+    func shelfArrange() async throws {
+        let (keep, um, ids, dir) = try await undoableKeep(3)
+        defer { withExtendedLifetime(dir) {} }
+        for id in ids { keep.placeOnShelf(projectID: id) }
+        await keep.load()
+        let titles = Dictionary(uniqueKeysWithValues: keep.shelfWorks.compactMap { w -> (String, String)? in
+            guard case .ready(let s) = keep.cards[w.projectID] else { return nil }; return (w.projectID, s.title)
+        })
+        let last = keep.shelf
+        keep.arrangeShelf(by: .title, descending: keep.shelf.map { titles[$0] ?? "" } != (keep.shelf.map { titles[$0] ?? "" }).sorted {
+            $0.localizedStandardCompare($1) == .orderedDescending })   // whichever direction changes the order
+        await keep.load()
+        #expect(keep.shelf != last && um.undoActionName == "Arrange the Shelf")
+        let byTitle = keep.shelf.map { titles[$0] ?? "" }
+        #expect(byTitle == byTitle.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+             || byTitle == byTitle.sorted { $0.localizedStandardCompare($1) == .orderedDescending })
+        um.undo()
+        await keep.load()
+        #expect(keep.shelf == last)
+        keep.arrangeShelf(by: .dateShelved, descending: false)
+        await keep.load()
+        let stamps = keep.shelfWorks.map { $0.shelvedAt ?? "" }
+        #expect(stamps == stamps.sorted())
+    }
+
+    @Test("T-0727: Organize… sends each work's title, dates, words, form and pen name, keeps clear of the Shelf, one entry")
+    func organizeOptions() async throws {
+        let (keep, um, ids, dir) = try await undoableKeep(4)
+        defer { withExtendedLifetime(dir) {} }
+        keep.placeOnShelf(projectID: ids[3])
+        await keep.load()
+        let shelved = placement(keep)[ids[3]]
+        var o = OrganizeOptions()
+        o.order = .title; o.descending = true; o.group = .form; o.spacing = .spacious
+        await keep.organize(o)
+        await keep.load()
+        #expect(um.undoActionName == "Organize")
+        #expect(placement(keep)[ids[3]] == shelved, "the Shelf is never organized")
+        for w in keep.surfaceWorks {   // right-hand Shelf: nothing placed under its strip
+            #expect(w.x + keep.size(of: w).width <= KeepModel.surfaceWidth - KeepModel.shelfReserve + 1e-6)
+        }
+        keep.setShelfSide("left")
+        await keep.organize(o)
+        await keep.load()
+        #expect(keep.surfaceWorks.allSatisfy { $0.x >= KeepModel.shelfReserve - 1e-6 } && keep.shelfSide == "left")
+        let s = try #require({ if case .ready(let s) = keep.cards[ids[0]] { s } else { nil } }())
+        #expect(!s.createdAt.isEmpty && !s.modifiedAt.isEmpty, "the summary carries the dates Organize orders by")
+    }
+
     // MARK: SP-247 — Folios (T-0718–T-0720)
 
     @Test("T-0718: the construction binding — nascent 3:2, mature 2:3, notches by form, further volumes behind (Q13)")
@@ -9867,6 +9990,26 @@ struct KeepShellTests {
         #expect(abs(keep.size(of: keep.works[0]).height - keep.cardHeight) < 1e-9, "nascent again: 3:2")
         let seen = try JSONDecoder().decode([String: KeepModel.Seen].self, from: try #require(defaults.data(forKey: "scrivi.keep.seen.v1")))
         #expect(seen[id]?.words == 0, "remembered, so the next return does not grow it again")
+    }
+
+    @Test("T-0725 (AC-K21): a shelved Folio holds what was last seen, and reconciles only on its return")
+    func growthHeldWhileShelved() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let (id, path) = try #require(try projects(1, in: dir, engine: engine).first)
+        let defaults = try #require(UserDefaults(suiteName: "scrivi-keep-test-\(UUID().uuidString)"))
+        // Last seen at 40,000 words; it has none now — and it is on the Shelf.
+        defaults.set(try JSONEncoder().encode([id: KeepModel.Seen(words: 40_000, bar: 50_000, form: "novel")]), forKey: "scrivi.keep.seen.v1")
+        _ = try engine.keepApply(appSupportRoot: dir.path, .batch([.admit(projectID: id, lastPath: path, x: 0, y: 0, z: 1),
+                                                                   .shelve(projectID: id, index: 0)]))
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path, defaults: defaults)
+        await keep.load()
+        await keep.settle()
+        let held = try engine.folioConstruction(projectID: id, form: "novel", words: 40_000, bar: 50_000)
+        #expect(keep.folios[id] == held, "held at what was last seen")
+        await keep.returnToKeep(projectID: id)?.value   // the write, then the reread
+        await keep.settle()
+        #expect(keep.folios[id] == (try engine.folioConstruction(projectID: id, form: "novel", words: 0, bar: 50_000)),
+                "reconciled on its return")
     }
 
     /// ⚠️ Timed OFF the main actor — the Keep's own reads (keep.json + 30 summaries), as `load()` runs them. `load()` itself

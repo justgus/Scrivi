@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 #if os(macOS)
 import AppKit
 #endif
@@ -23,6 +24,7 @@ struct DestinationActions {
 struct DestinationShell: View {
     @Environment(AppEnvironment.self) private var env
     let actions: DestinationActions
+    @State private var organizing = false
 
     var body: some View {
         let keep = env.keep
@@ -37,6 +39,10 @@ struct DestinationShell: View {
             .contextMenu { menuItems }   // Q8: the same commands on the exposed Ground
             DestinationMenu(destination: keep.destination) { menuItems }
                 .padding(16)
+                // Q7: from the Keep's menu or the Ground's — a popover on the Mac and iPad, a sheet on the phone.
+                .popover(isPresented: $organizing, arrowEdge: .bottom) {
+                    OrganizeSheet { options in Task { await keep.organize(options) } }
+                }
         }
         .animation(.easeInOut(duration: 0.2), value: keep.destination)   // S03: a quiet, ordinary transition
     }
@@ -57,7 +63,13 @@ struct DestinationShell: View {
                 Button("Scrivener Project…", action: actions.addScrivener)
                 Button("Archive…", action: actions.addArchive)
             }
-            Button("Organize") { Task { await keep.organize() } }   // undoable, so it no longer asks (SP-248)
+            Button("Organize…") { organizing = true }   // SP-249 Q7: its options; one undo entry
+            Menu("Shelf") {   // Q5: never hidden — expanded or collapsed, left or right
+                Button(keep.shelfExpanded ? "Collapse" : "Expand") { keep.shelfExpanded.toggle() }
+                Divider()
+                Toggle("On the Left", isOn: Binding(get: { keep.shelfSide == "left" }, set: { if $0 { keep.setShelfSide("left") } }))
+                Toggle("On the Right", isOn: Binding(get: { keep.shelfSide == "right" }, set: { if $0 { keep.setShelfSide("right") } }))
+            }
         }
         Button("Inkwyn Settings…", action: actions.openSettings)
         Divider()
@@ -111,6 +123,7 @@ private struct KeepSurface: View {
     @Environment(\.undoManager) private var undoManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let actions: DestinationActions
+    @Namespace private var morph   // SP-249 Q6: a Folio and its spine are one view in two forms
     #if os(macOS)
     @State private var pointer = Pointer()
     #endif
@@ -121,23 +134,39 @@ private struct KeepSurface: View {
             let k = min(geo.size.width / KeepModel.surfaceWidth, geo.size.height / KeepModel.surfaceHeight)
             let ox = (geo.size.width - KeepModel.surfaceWidth * k) / 2
             let oy = (geo.size.height - KeepModel.surfaceHeight * k) / 2
-            ZStack(alignment: .topLeading) {
-                Color.clear.contentShape(Rectangle())
-                    .onTapGesture { keep.selectedID = nil }
-                ForEach(keep.surfaceWorks) { work in
-                    let size = keep.size(of: work)   // SP-247 Q2: grows downward from its top-left
-                    WorkCard(work: work, card: keep.cards[work.projectID] ?? .loading, folio: keep.folios[work.projectID],
-                             selected: keep.selectedID == work.projectID, k: k * work.scale, surfaceK: k)
-                        .position(x: ox + (work.x + size.width / 2) * k, y: oy + (work.y + size.height / 2) * k)
+            let left = keep.shelfSide == "left"
+            ZStack(alignment: left ? .topLeading : .topTrailing) {
+                ZStack(alignment: .topLeading) {
+                    Color.clear.contentShape(Rectangle())
+                        .onTapGesture { keep.selectedID = nil; keep.shelfExpanded = false }
+                    ForEach(keep.surfaceWorks) { work in
+                        let size = keep.size(of: work)   // SP-247 Q2: grows downward from its top-left
+                        WorkCard(work: work, card: keep.cards[work.projectID] ?? .loading, folio: keep.folios[work.projectID],
+                                 selected: keep.selectedID == work.projectID, k: k * work.scale, surfaceK: k)
+                            .matchedGeometryEffect(id: work.projectID, in: morph)
+                            .position(x: ox + (work.x + size.width / 2) * k, y: oy + (work.y + size.height / 2) * k)
+                    }
                 }
+                #if os(macOS)
+                .onContinuousHover { phase in   // where ⌥-scroll scales (Q9: the Folio under the pointer)
+                    if case .active(let p) = phase { pointer.at = CGPoint(x: (p.x - ox) / k, y: (p.y - oy) / k) } else { pointer.at = nil }
+                }
+                #endif
+                .zIndex(keep.draggingFolio == nil ? 0 : 2)   // a dragged Folio passes over the Shelf, never under it
+                // SP-249 Q9: the Shelf, over the Keep's edge, never hidden.
+                ShelfView(morph: morph, spine: ShelfView.spineSize(windowWidth: geo.size.width), height: geo.size.height - 64)
+                    .padding(.top, 64)   // clear of the destination menu
+                    .zIndex(1)
             }
+            .coordinateSpace(.named(KeepSurface.space))
+            // A spine dragged off the Shelf: onto the Keep, or to another slot (T-0726).
+            .onDrop(of: [.keepWork], delegate: ShelfDrop(keep: keep) { p in
+                guard let id = keep.draggingSpine, let w = keep.works.first(where: { $0.projectID == id }) else { return nil }
+                let size = keep.size(of: w)
+                return CGPoint(x: (p.x - ox) / k - size.width / 2, y: (p.y - oy) / k - size.height / 2)
+            })
             // T-0724: Folios glide to a place the Keep sets — never a bounce; Reduce Motion shows the final state (AC13).
             .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: keep.glide)
-            #if os(macOS)
-            .onContinuousHover { phase in   // where ⌥-scroll scales (Q9: the Folio under the pointer)
-                if case .active(let p) = phase { pointer.at = CGPoint(x: (p.x - ox) / k, y: (p.y - oy) / k) } else { pointer.at = nil }
-            }
-            #endif
         }
         .overlay(alignment: .bottom) {
             // §3.7: Begin a Story, persistent, near the bottom.
@@ -158,6 +187,10 @@ private struct KeepSurface: View {
         .onDisappear { pointer.stop() }
         #endif
     }
+}
+
+extension KeepSurface {
+    nonisolated static let space = "keep"
 }
 
 #if os(macOS)
@@ -236,19 +269,28 @@ private struct WorkCard: View {
         // T-0717 (K22.1): drag repositions; it brings the work forward as a click does. The default 10 pt threshold keeps
         // a click from becoming a drag (Interaction §1). A shake on the way rummages — pushes the Folios under it aside (SP-248 Q5); the whole drag is one
         // write and one undo entry (SP-248 Q1).
-        .gesture(DragGesture()
+        .gesture(DragGesture(coordinateSpace: .named(KeepSurface.space))
             .onChanged { v in
-                if drag == .zero { keep.beginDrag(projectID: work.projectID); shake = ShakeDetector() }
+                if drag == .zero {
+                    keep.beginDrag(projectID: work.projectID); shake = ShakeDetector(); keep.draggingFolio = work.projectID
+                }
                 drag = v.translation
+                keep.dragOverShelf(at: v.location)   // SP-249 Q14: over the Shelf it opens and shows the gap
                 if shake.feed(CGPoint(x: v.translation.width, y: v.translation.height), at: v.time) {
                     keep.rummage(projectID: work.projectID, at: CGPoint(x: work.x + v.translation.width / surfaceK,
                                                                         y: work.y + v.translation.height / surfaceK))
                 }
             }
             .onEnded { v in
-                keep.move(projectID: work.projectID, x: work.x + v.translation.width / surfaceK,
-                          y: work.y + v.translation.height / surfaceK)
+                if let slot = keep.shelfDropIndex {   // dropped on the Shelf: there, and nothing else moves (Q2)
+                    keep.placeOnShelf(projectID: work.projectID, at: slot)
+                } else {
+                    keep.move(projectID: work.projectID, x: work.x + v.translation.width / surfaceK,
+                              y: work.y + v.translation.height / surfaceK)
+                }
                 drag = .zero
+                keep.draggingFolio = nil
+                keep.endShelfDrag()
             })
         // SP-247 Q9: a pinch scales about the centre, live; one entry when it ends (SP-248 Q3).
         .simultaneousGesture(MagnifyGesture()
@@ -293,6 +335,7 @@ private struct WorkCard: View {
         .accessibilityAction(named: "Make Smaller") { keep.setScale(projectID: work.projectID, to: work.scale / 1.1) }
         .accessibilityAction(named: "Bring to Front") { keep.bringToFront(projectID: work.projectID) }
         .accessibilityAction(named: "Send to Back") { keep.sendToBack(projectID: work.projectID) }
+        .accessibilityAction(named: "Place on Shelf") { keep.placeOnShelf(projectID: work.projectID) }
     }
 
     @ViewBuilder private func info(width: Double) -> some View {
@@ -363,6 +406,7 @@ private struct WorkCard: View {
             Button("Open Manuscript") { open() }
         }
         Divider()   // SP-247 Q9
+        Button("Place on Shelf") { keep.placeOnShelf(projectID: work.projectID) }   // SP-249 Q2: the front
         Button("Bring to Front") { keep.bringToFront(projectID: work.projectID) }
         Button("Send to Back") { keep.sendToBack(projectID: work.projectID) }
         Button("Adjust Size…") { adjustingSize = true }
@@ -523,6 +567,305 @@ private struct SuggestionGhost: View {
         p.addLine(to: CGPoint(x: 0, y: Double(h) * c))
         p.closeSubpath()
         return p
+    }
+}
+
+// MARK: — The Shelf (SP-249)
+
+extension UTType {
+    /// T-0726: a work dragged off the Shelf — private (Info.plist), so a manuscript or another app never accepts it.
+    static let keepWork = UTType(exportedAs: "com.caposoft.scrivi.keep-work")
+}
+
+/// T-0726: a spine dropped on the Keep returns there; on the Shelf, it moves to that slot.
+private struct ShelfDrop: DropDelegate {
+    let keep: KeepModel
+    /// A drop point ("keep" space) → the returning Folio's top-left, in logical units (centred on the point).
+    let topLeft: (CGPoint) -> CGPoint?
+
+    func validateDrop(info: DropInfo) -> Bool { keep.draggingSpine != nil }
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        keep.dragOverShelf(at: info.location)
+        return DropProposal(operation: .move)
+    }
+    func dropExited(info: DropInfo) { keep.dragOverShelf(at: nil) }
+    func performDrop(info: DropInfo) -> Bool {
+        defer { keep.endShelfDrag() }
+        guard let id = keep.draggingSpine else { return false }
+        if let slot = keep.shelfDropIndex {
+            let from = keep.shelf.firstIndex(of: id) ?? slot
+            keep.reorderShelf(projectID: id, to: slot > from ? slot - 1 : slot)
+        } else if let p = topLeft(info.location) {
+            keep.returnToKeep(projectID: id, at: p)
+        }
+        return true
+    }
+}
+
+/// SP-249 Q1 (user, 2026-11-30): a bookshelf along the Keep's edge, never hidden — the most recent spines 4 across and as
+/// many rows as fit at rest; pulled out, the whole Shelf 10 across, with search and Arrange by…. Over the Keep (Q9).
+private struct ShelfView: View {
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let morph: Namespace.ID
+    let spine: CGSize
+    let height: Double
+    @State private var query = ""
+    @State private var descending = false
+    @State private var barWork: KeepWork?
+    static let collapsedColumns = 4, expandedColumns = 10
+    static let pad = 6.0, plank = 3.0, rowGap = 6.0, header = 30.0
+
+    /// Spines one width: 4 fill the collapsed Shelf, about 8 % of the window (Q9).
+    static func spineSize(windowWidth: Double) -> CGSize {
+        let w = min(max(windowWidth * 0.08, 72), 140) / Double(collapsedColumns)
+        return CGSize(width: w, height: w * 5.5)
+    }
+
+    private enum Slot: Identifiable {
+        case work(KeepWork), gap
+        var id: String { if case .work(let w) = self { w.projectID } else { "gap" } }
+    }
+
+    var body: some View {
+        let keep = env.keep
+        let open = keep.shelfExpanded
+        let cols = open ? Self.expandedColumns : Self.collapsedColumns
+        let rowsFit = max(1, Int((height - Self.header) / (spine.height + Self.plank + Self.rowGap)))
+        let works = open ? keep.shelfWorks : Array(keep.shelfWorks.prefix(cols * rowsFit))
+        var slots = works.map(Slot.work)
+        if let i = keep.shelfDropIndex, open { slots.insert(.gap, at: min(i, slots.count)) }
+        let rows = stride(from: 0, to: slots.count, by: cols).map { Array(slots[$0..<min($0 + cols, slots.count)]) }
+        return VStack(spacing: 0) {
+            header(open: open, count: keep.shelf.count)
+            if open {
+                ScrollView { grid(rows) }
+            } else {
+                grid(rows)
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(width: Double(cols) * spine.width + 2 * Self.pad, height: max(height, 0), alignment: .top)
+        .background(RoundedRectangle(cornerRadius: 8).fill(.thinMaterial))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3)))
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(KeepSurface.space)) } action: { keep.shelfFrame = $0 }
+        .contentShape(Rectangle())
+        .onTapGesture { if !keep.shelfExpanded { keep.shelfExpanded = true } }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: open)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Shelf")
+        .sheet(item: $barWork) { w in
+            if case .ready(let s) = keep.cards[w.projectID] {
+                BarSheet(summary: s) { bar in Task { await keep.setLiterary(w, bar: bar) } }
+            }
+        }
+    }
+
+    @ViewBuilder private func header(open: Bool, count: Int) -> some View {
+        let keep = env.keep
+        let toward = (keep.shelfSide == "left") == open ? "chevron.left" : "chevron.right"
+        HStack(spacing: 6) {
+            if open {
+                // Q12: by title only, never inside the works.
+                TextField("Search titles", text: $query)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit { query = "" }
+                Menu {   // Q11: rewrites the Shelf's order — one undo entry
+                    ForEach(ShelfOrder.allCases) { o in Button(o.label) { keep.arrangeShelf(by: o, descending: descending) } }
+                    Divider()
+                    Toggle("Descending", isOn: $descending)
+                } label: { Image(systemName: "arrow.up.arrow.down") }
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .accessibilityLabel("Arrange the Shelf by")
+            } else {
+                Text("\(count)").font(.caption).foregroundStyle(.secondary).accessibilityLabel("\(count) on the Shelf")
+                Spacer(minLength: 0)
+            }
+            Button { keep.shelfExpanded.toggle(); if !keep.shelfExpanded { query = "" } } label: { Image(systemName: toward) }
+                .buttonStyle(.plain)
+                .keyboardShortcut(open ? .cancelAction : nil)
+                .accessibilityLabel(open ? "Collapse the Shelf" : "Expand the Shelf")
+        }
+        .padding(.horizontal, Self.pad)
+        .frame(height: Self.header)
+    }
+
+    private func grid(_ rows: [[Slot]]) -> some View {
+        VStack(alignment: .leading, spacing: Self.rowGap) {
+            ForEach(rows.indices, id: \.self) { r in
+                VStack(spacing: 0) {
+                    HStack(alignment: .bottom, spacing: 0) {
+                        ForEach(rows[r]) { slot in cell(slot) }
+                    }
+                    Rectangle().fill(Color.secondary.opacity(0.35)).frame(height: Self.plank)   // the plank
+                }
+            }
+        }
+        .padding(.horizontal, Self.pad)
+    }
+
+    @ViewBuilder private func cell(_ slot: Slot) -> some View {
+        let keep = env.keep
+        switch slot {
+        case .gap:
+            RoundedRectangle(cornerRadius: 2)
+                .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
+                .frame(width: spine.width, height: spine.height)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(KeepSurface.space)) } action: { keep.gapFrame = $0 }
+        case .work(let w):
+            let summary: ProjectSummary? = if case .ready(let s) = keep.cards[w.projectID] { s } else { nil }
+            let title = summary.map { $0.title.isEmpty ? "Untitled" : $0.title } ?? (w.lastPath as NSString).lastPathComponent
+            let matches = query.isEmpty || title.localizedCaseInsensitiveContains(query)
+            SpineView(title: title, penName: summary?.penName, form: keep.folios[w.projectID]?.form ?? summary?.form ?? "novel",
+                      volumes: keep.folios[w.projectID]?.volumeCount ?? 1)
+                .frame(width: spine.width, height: spine.height)
+                .opacity(matches ? 1 : 0.25)
+                .matchedGeometryEffect(id: w.projectID, in: morph)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(KeepSurface.space)) } action: { keep.spineFrames[w.projectID] = $0 }
+                .help(summary.map { "\(title)\($0.penName.map { " — " + $0 } ?? "") — \($0.wordCount.formatted()) words" } ?? title)
+                .onTapGesture(count: 2) { open(w.projectID) }   // Q13: opened, and still on the Shelf
+                .onTapGesture { if !keep.shelfExpanded { keep.shelfExpanded = true } }
+                .onDrag {   // T-0726: out onto the Keep, or to another slot
+                    keep.draggingSpine = w.projectID
+                    let p = NSItemProvider()
+                    let id = w.projectID
+                    p.registerDataRepresentation(forTypeIdentifier: UTType.keepWork.identifier, visibility: .ownProcess) { done in
+                        done(Data(id.utf8), nil)
+                        return nil
+                    }
+                    return p
+                }
+                .contextMenu { spineMenu(w, summary) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(summary.map { "\(title), \($0.wordCount.formatted()) words" } ?? title)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(named: "Open Manuscript") { open(w.projectID) }
+                .accessibilityAction(named: "Return to the Keep") { keep.returnToKeep(projectID: w.projectID) }
+                .accessibilityAction(named: "Move Up") { move(w.projectID, by: -1) }
+                .accessibilityAction(named: "Move Down") { move(w.projectID, by: 1) }
+        }
+    }
+
+    /// Q13: a shelved work's commands — the Keep's own (size, Z) are not here.
+    @ViewBuilder private func spineMenu(_ w: KeepWork, _ s: ProjectSummary?) -> some View {
+        let keep = env.keep
+        if let s { Text("\(s.title.isEmpty ? "Untitled" : s.title) — \(s.wordCount.formatted()) words") }
+        Button("Open Manuscript") { open(w.projectID) }
+        Button("Return to the Keep") { keep.returnToKeep(projectID: w.projectID) }
+        if let s {
+            Divider()
+            Menu("Literary Form") {
+                ForEach(LiteraryForm.allCases) { f in
+                    Toggle(f.name, isOn: Binding(get: { s.form == f.rawValue },
+                                                 set: { if $0 { Task { await keep.setLiterary(w, form: f) } } }))
+                }
+            }
+            Button("Change the Bar…") { barWork = w }
+        }
+    }
+
+    private func move(_ id: String, by d: Int) {
+        let keep = env.keep
+        guard let i = keep.shelf.firstIndex(of: id) else { return }
+        keep.reorderShelf(projectID: id, to: i + d)
+    }
+
+    private func open(_ id: String) {
+        Task {
+            if await env.ensureOpenAndShow(projectID: id) == nil, env.projectError == nil {
+                env.projectError = ScriviError(code: -1, message: "This work could not be opened.")
+            }
+        }
+    }
+}
+
+/// SP-249 Q10: a work as a book spine — the title down its length, the form's notches at its head (the Folio's own
+/// discriminator), a band for each volume past the first, the pen name at its foot when there is room.
+private struct SpineView: View {
+    let title: String
+    let penName: String?
+    let form: String
+    let volumes: Int
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            let notches = form == LiteraryForm.shortStory.rawValue ? 2 : form == LiteraryForm.novella.rawValue ? 1 : 0
+            let depth = w * 0.22, head = w * 0.5
+            let bands = min(max(volumes - 1, 0), 6), bandStep = w * 0.16
+            let foot = Double(bands) * bandStep + w * 0.25
+            let shape = Self.outline(w: w, h: h, notches: notches, depth: depth)
+            let paper = scheme == .dark ? Color(white: 0.24) : Color(red: 0.985, green: 0.972, blue: 0.945)
+            ZStack(alignment: .topLeading) {
+                shape.fill(paper)
+                shape.stroke(Color.secondary.opacity(0.5), lineWidth: 0.75)
+                ForEach(0..<bands, id: \.self) { i in   // the volumes behind, as bands at the foot
+                    Rectangle().fill(Color.secondary.opacity(0.45))
+                        .frame(width: w - 2, height: 1)
+                        .offset(x: 1, y: h - w * 0.2 - Double(i) * bandStep)
+                }
+                HStack(spacing: 4) {
+                    Text(title).font(.system(size: w * 0.42, weight: .semibold, design: .serif))
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                    Spacer(minLength: 2)
+                    if let penName, h - head - foot > w * 4 {
+                        Text(penName).font(.system(size: w * 0.3)).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+                .frame(width: max(h - head - foot, 1), height: w)
+                .rotationEffect(.degrees(90))
+                .position(x: w / 2, y: head + (h - head - foot) / 2)
+            }
+        }
+    }
+
+    /// The spine's edge, each notch a V cut into its head.
+    static func outline(w: Double, h: Double, notches: Int, depth: Double) -> Path {
+        var p = Path()
+        p.move(to: .zero)
+        for i in 0..<notches {
+            let c = w * Double(i + 1) / Double(notches + 1), half = min(depth, w / Double(2 * (notches + 1)))
+            p.addLine(to: CGPoint(x: c - half, y: 0))
+            p.addLine(to: CGPoint(x: c, y: depth))
+            p.addLine(to: CGPoint(x: c + half, y: 0))
+        }
+        p.addLine(to: CGPoint(x: w, y: 0))
+        p.addLine(to: CGPoint(x: w, y: h))
+        p.addLine(to: CGPoint(x: 0, y: h))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// SP-249 Q7: Organize… — order, group and spacing; one undo entry; the choices remembered on this device.
+private struct OrganizeSheet: View {
+    let run: (OrganizeOptions) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var o = OrganizeOptions.current
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Organize").font(.title2).fontWeight(.semibold)
+            Picker("Order", selection: $o.order) { ForEach(OrganizeOptions.Order.allCases) { Text($0.label).tag($0) } }
+            Picker("Direction", selection: $o.descending) {
+                Text("Ascending").tag(false)
+                Text("Descending").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .disabled(o.order == .none)
+            Picker("Group", selection: $o.group) { ForEach(OrganizeOptions.Group.allCases) { Text($0.label).tag($0) } }
+            Picker("Spacing", selection: $o.spacing) { ForEach(OrganizeOptions.Spacing.allCases) { Text($0.label).tag($0) } }
+                .pickerStyle(.segmented)
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                Button("Organize") { OrganizeOptions.current = o; run(o); dismiss() }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(minWidth: 340)
     }
 }
 

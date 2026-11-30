@@ -513,7 +513,8 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-245** | `[ScriviCore]` **[EP-061] S1** — the Keep's core: store, project summary, form and bar, Folio construction, Organize (T-0707–T-0711) | EP-061 | 2026-11-29 | 2026-11-29 | ✅ **CLOSED** → [`Closed/Sprint-SP-245.md`](Closed/Sprint-SP-245.md) |
 | **SP-246** | `[Apple]` **[EP-061] S2** — the shell: the four destinations, the Keep as the launch panel, Begin a Story / Add a Work, startup (T-0712–T-0717) | EP-061 | 2026-11-29 | 2026-11-29 | ✅ **CLOSED** → [`Closed/Sprint-SP-246.md`](Closed/Sprint-SP-246.md) |
 | **SP-247** | `[Apple]` **[EP-061] S3a** — the Folio: construction, form and bar, growth and volumes (T-0718–T-0720) | EP-061 | 2026-11-29 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-247.md`](Closed/Sprint-SP-247.md) |
-| **SP-248** | `[Apple]` **[EP-061] S3b** — handling a Folio: scale and Z, rummaging, spatial undo (T-0721–T-0723) | EP-061 | 2026-11-29 | — | 🟡 **ACTIVE** → [`Sprint-SP-248.md`](Sprint-SP-248.md) |
+| **SP-248** | `[Apple]` **[EP-061] S3b** — handling a Folio: scale and Z, rummaging, spatial undo (T-0721–T-0723) | EP-061 | 2026-11-29 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-248.md`](Closed/Sprint-SP-248.md) |
+| **SP-249** | `[Apple]` **[EP-061] S4** — the Shelf and Organize… (T-0725–T-0727) | EP-061 | 2026-11-30 | — | 🟡 **ACTIVE** → [`Sprint-SP-249.md`](Sprint-SP-249.md) |
 | **SP-235** | `[Linux]` **[EP-059] B** — the object detail view and its image (T-0697) | EP-059 | 2026-11-22 | 2026-11-22 | ✅ **CLOSED** → [`Closed/Sprint-SP-235.md`](Closed/Sprint-SP-235.md) |
 | **SP-234** | `[Linux]` **[EP-059] A** — the object verbs on a card (T-0696) | EP-059 | 2026-11-22 | 2026-11-22 | ✅ **CLOSED** → [`Closed/Sprint-SP-234.md`](Closed/Sprint-SP-234.md) |
 | **SP-233** | `[Linux]` **[EP-059] A** — the Scene Inspector's card stacks (T-0695, T-0491) | EP-059 | 2026-11-21 | 2026-11-22 | ✅ **CLOSED** → [`Closed/Sprint-SP-233.md`](Closed/Sprint-SP-233.md) |
@@ -556,6 +557,12 @@ by status, read the table.**
 > on neither time. **Do not reintroduce per-status counts here.**
 
 ---
+
+*Last Updated: 2026-11-30 (**SP-249 → 🟡 ACTIVE** (user, 2026-11-30: *"Q9: as an overlay.  approved.  Q14: as recommended."*).)*
+
+*Last Updated: 2026-11-30 (**SP-249 created in 🔵 Planning** — EP-061 S4.)*
+
+*Last Updated: 2026-11-30 (**SP-248 → ✅ CLOSED** (user, 2026-11-30: *"I can verify this live pass on both platforms.  I committed and pushed.  Close of SP-248 is authorized."*).)*
 
 *Last Updated: 2026-11-30 (**SP-248 → 🟡 ACTIVE** (user, 2026-11-30: *"Q1-Q4 as recommended, implement SP-248"*).)*
 

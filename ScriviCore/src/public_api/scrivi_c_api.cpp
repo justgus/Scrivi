@@ -3934,7 +3934,7 @@ const char* scrivi_keep_apply(const char* appSupportRoot, const char* opJson) {
     auto keep = readKeep(fs, path);
     if (!keep.ok()) return heap(errorEnvelope(keep.error()));
     auto state = std::move(keep.value());
-    auto inverse = scrivi::keep::applyKeepOp(state, op.value());
+    auto inverse = scrivi::keep::applyKeepOp(state, op.value(), nowTimestamp());
     if (!inverse.ok()) return heap(errorEnvelope(inverse.error()));
     if (auto r = fs.createDirectories(S(appSupportRoot)); !r.ok()) return heap(errorEnvelope(r.error()));
     if (auto r = fs.atomicWriteTextFile(path, scrivi::keep::serializeKeep(state)); !r.ok()) return heap(errorEnvelope(r.error()));

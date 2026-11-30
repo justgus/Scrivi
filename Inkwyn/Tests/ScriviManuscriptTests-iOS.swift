@@ -994,5 +994,15 @@ struct IOSKeepTests {
         for _ in 0..<4 { um.undo() }
         await keep.load()
         #expect(placement() == start && !um.canUndo)
+
+        // SP-249: onto the Shelf and back, each one entry; the Shelf is never organized.
+        keep.placeOnShelf(projectID: first)
+        await keep.organize()
+        keep.returnToKeep(projectID: first, at: CGPoint(x: 10, y: 20))
+        await keep.load()
+        #expect(keep.shelf.isEmpty && keep.works.first { $0.projectID == first }.map { [$0.x, $0.y] } == [10, 20])
+        for _ in 0..<3 { um.undo() }
+        await keep.load()
+        #expect(placement() == start && keep.shelf.isEmpty && !um.canUndo)
     }
 }

@@ -1,19 +1,20 @@
 ---
 sprint: SP-248
 epic: EP-061
-status: Active
+status: Closed
+closed: 2026-11-30
 platform: Apple
 created: 2026-11-29
 ---
 
 # SP-248 — `[Apple]` [EP-061] S3b: handling a Folio — scale, Z-order, rummaging, spatial undo
 
-**Status:** 🟡 **ACTIVE** 2026-11-30 (user, 2026-11-30: *"Q1-Q4 as recommended, implement SP-248"*) — Q1–Q4 as recommended; built; ⏳ live passes (Mac, iPad, iPhone). Planned 2026-11-30 (user: *"Plan SP-248"*). Created 2026-11-29 when [SP-247] was split (its Q1) (user, 2026-11-29: *"Q1-Q11 as recommended, implement SP-247"*). **Its questions are already ruled:** SP-247 Q9–Q11.
-**Epic:** [EP-061] → [`../Epics/Epic-EP-061.md`](../Epics/Epic-EP-061.md) — S3's second half. Closes the rest of **AC6** and **AC9**.
+**Status:** ✅ **CLOSED** 2026-11-30 (user, 2026-11-30: *"I can verify this live pass on both platforms.  I committed and pushed.  Close of SP-248 is authorized."*); T-0721–T-0724 ✅ Verified. Was 🟡 **ACTIVE** 2026-11-30 (user, 2026-11-30: *"Q1-Q4 as recommended, implement SP-248"*) — Q1–Q4 as recommended; built; ⏳ live passes (Mac, iPad, iPhone). Planned 2026-11-30 (user: *"Plan SP-248"*). Created 2026-11-29 when [SP-247] was split (its Q1) (user, 2026-11-29: *"Q1-Q11 as recommended, implement SP-247"*). **Its questions are already ruled:** SP-247 Q9–Q11.
+**Epic:** [EP-061] → [`../Epics/Epic-EP-061.md`](../../Epics/Epic-EP-061.md) — S3's second half. Closes the rest of **AC6** and **AC9**.
 **Carries:** [T-0721] scale and Z-order · [T-0722] rummaging · [T-0723] spatial undo · [T-0724] gliding (added 2026-11-30).
 **Platforms:** the Mac, iPad and iPhone together. **No visionOS build.**
 **Builds on:** [SP-247]'s Folio (each Folio's own size); `scrivi_keep_apply`'s `scale` op and the inverse every op returns (SP-245 Q2).
-**Findings and rulings:** [`Closed/Sprint-SP-247.md`](Closed/Sprint-SP-247.md) — "What reading the code found" and Q9 (scale), Q10 (rummaging), Q11 (spatial undo).
+**Findings and rulings:** [`Sprint-SP-247.md`](Sprint-SP-247.md) — "What reading the code found" and Q9 (scale), Q10 (rummaging), Q11 (spatial undo).
 
 **Size:** M — **no core change**: `keep_apply` already has `scale` and `restack`, and every op returns its exact inverse
 (remove → an admit carrying x, y, scale, z and Shelf slot; a batch → its inverses in reverse).
@@ -64,7 +65,7 @@ created: 2026-11-29
 - [x] **AC2** — [T-0722] rummaging pushes the Folios the dragged one overlaps aside in X and Y, never changing Z; one reversible gesture (AC-K16 as corrected, Q5).
 - [x] **AC3** — [T-0723] drag, scale, Z, rummage, Organize and Remove from the Keep each undo and redo exactly (position, Z, scale) as
       one entry, from the keyboard, the menus and on iOS; Organize no longer asks (AC-K20).
-- [ ] **AC5** — [T-0724] a Folio the Keep moves — push, undo / redo, Organize, a menu size — glides, no bounce; a finger never waits; Reduce Motion shows the final state; admission unanimated (Q-E2).
+- [x] **AC5** — [T-0724] a Folio the Keep moves — push, undo / redo, Organize, a menu size — glides, no bounce; a finger never waits; Reduce Motion shows the final state; admission unanimated (Q-E2).
 - [x] **AC4** — tests (interop and iOS: scale, Z, rummage's single batch, every undo); Mac interop and iOS green; live passes on the
       Mac, iPad and iPhone. CI checked after the close.
 
@@ -106,3 +107,4 @@ created: 2026-11-29
   this action in a future Sprint?"*): no Sprint planned it (S6's motion is the Ground and Weave). **T-0724 filed here** (user, 2026-11-30: *"(a) as recommended, implement it"*)
   and built: `KeepModel.glide` + one `.animation(_:value:)` on the surface; the dragged Folio exempt; admission
   unanimated (Q-E2). Mac interop 376/376, iOS 41/41.
+- **2026-11-30** — T-0724 live pass ✅ on the Mac, iPad and iPhone (user, 2026-11-30: *"I can verify this live pass on both platforms."*). **✅ CLOSED** (user, 2026-11-30: *"I can verify this live pass on both platforms.  I committed and pushed.  Close of SP-248 is authorized."*). CI checked after the close.

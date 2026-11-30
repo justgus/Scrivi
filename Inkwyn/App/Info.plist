@@ -96,6 +96,17 @@
 	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
+		<!-- SP-249 (T-0726): a work dragged off the Keep's Shelf. Private, so no text view or other app accepts it. -->
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.caposoft.scrivi.keep-work</string>
+			<key>UTTypeDescription</key>
+			<string>Inkwyn Keep Work</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
 			<string>com.caposoft.scrivi.project</string>

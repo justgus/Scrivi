@@ -748,12 +748,13 @@ const char* scrivi_set_project_title(const char* projectRootPath, const char* ti
 /* EP-061 S1 (SP-245) — THE KEEP's core. Design: docs/Inkwyn_Revision_0.4/ (§3), docs/Sprints/Sprint-SP-245.md (Q1–Q9).
 
    keep_get / keep_apply: this device's Keep, `<appSupportRoot>/keep.json` (scrivi.keep.v1) — {keep:{shelfSide,
-                   works:[{projectID, lastPath, x, y, scale, z}], shelf:[projectID…] (front first)}}. WARNING: `works` and
+                   works:[{projectID, lastPath, x, y, scale, z, shelvedAt?}], shelf:[projectID…] (front first)}} — shelvedAt (ISO 8601 UTC)
+                   only while shelved (SP-249). WARNING: `works` and
                    `shelf` are OMITTED when empty. Positions are logical Keep units (a 1600 × 1000 reference surface).
                    apply takes ONE op and returns {keep, inverse}: applying `inverse` undoes it exactly (the app's undo
                    stack holds inverses; one gesture = one op). Ops: admit {projectID, lastPath, x, y, scale?, z?,
                    shelfIndex?} · remove {projectID} · setPath {projectID, lastPath} · move {projectID, x, y} · scale
-                   {projectID, scale (0.25–4)} · restack {projectID, z} · shelve {projectID, index? (default 0, the front)}
+                   {projectID, scale (0.25–4)} · restack {projectID, z} · shelve {projectID, index? (default 0, the front), shelvedAt? (default now)}
                    · unshelve {projectID} · reorderShelf {projectID, index} · setShelfSide {side: left|right} · batch
                    {ops:[…]} (all or nothing). A refused op changes nothing.
    get_project_summary: a project WITHOUT opening it — {projectID, title, authors:[{personaID, displayName, unnamed}],

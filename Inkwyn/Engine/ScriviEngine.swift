@@ -2589,6 +2589,7 @@ public struct KeepWork: Decodable, Sendable, Equatable, Identifiable {
     public let x: Double, y: Double
     public let scale: Double
     public let z: Int64
+    public var shelvedAt: String? = nil   // SP-249 Q11: ISO 8601 UTC, only while shelved
     public var id: String { projectID }
 }
 
@@ -2618,6 +2619,10 @@ public indirect enum KeepOp: Encodable, Sendable {
     case setPath(projectID: String, lastPath: String)
     case scale(projectID: String, scale: Double)
     case restack(projectID: String, z: Int64)
+    case shelve(projectID: String, index: Int)   // SP-249: 0 = the front (last in, first)
+    case unshelve(projectID: String)
+    case reorderShelf(projectID: String, index: Int)
+    case setShelfSide(String)                    // "left" | "right"
     case batch([KeepOp])
     /// SP-248: an inverse the core returned, kept as its own JSON — the app hands it back, never reads it.
     case inverse(JSONValue)
@@ -2640,12 +2645,20 @@ public indirect enum KeepOp: Encodable, Sendable {
             try c.encode("scale", forKey: .op); try c.encode(id, forKey: .projectID); try c.encode(scale, forKey: .scale)
         case let .restack(id, z):
             try c.encode("restack", forKey: .op); try c.encode(id, forKey: .projectID); try c.encode(z, forKey: .z)
+        case let .shelve(id, index):
+            try c.encode("shelve", forKey: .op); try c.encode(id, forKey: .projectID); try c.encode(index, forKey: .index)
+        case let .unshelve(id):
+            try c.encode("unshelve", forKey: .op); try c.encode(id, forKey: .projectID)
+        case let .reorderShelf(id, index):
+            try c.encode("reorderShelf", forKey: .op); try c.encode(id, forKey: .projectID); try c.encode(index, forKey: .index)
+        case let .setShelfSide(side):
+            try c.encode("setShelfSide", forKey: .op); try c.encode(side, forKey: .side)
         case let .batch(ops):
             try c.encode("batch", forKey: .op); try c.encode(ops, forKey: .ops)
         case .inverse: break   // encoded above
         }
     }
-    private enum K: String, CodingKey { case op, projectID, lastPath, x, y, z, scale, ops }
+    private enum K: String, CodingKey { case op, projectID, lastPath, x, y, z, scale, index, side, ops }
 }
 
 public struct ProjectSummary: Decodable, Sendable, Equatable {
@@ -2662,6 +2675,8 @@ public struct ProjectSummary: Decodable, Sendable, Equatable {
     public let bar: Int
     public let barIsDefault: Bool
     public let suggestion: String
+    /// SP-249 (T-0727, T-0725): for ordering the Keep and the Shelf — ISO 8601, "" when unknown.
+    public let createdAt: String, modifiedAt: String
     /// The first named author: never an `unnamed` one (scrivi.h).
     public var penName: String? { authors.first(where: { !$0.unnamed })?.displayName }
     public init(from decoder: Decoder) throws {
@@ -2676,9 +2691,12 @@ public struct ProjectSummary: Decodable, Sendable, Equatable {
         bar = try c.decodeIfPresent(Int.self, forKey: .bar) ?? 50_000
         barIsDefault = try c.decodeIfPresent(Bool.self, forKey: .barIsDefault) ?? true
         suggestion = try c.decodeIfPresent(String.self, forKey: .suggestion) ?? ""
+        createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt) ?? ""
+        modifiedAt = try c.decodeIfPresent(String.self, forKey: .modifiedAt) ?? ""
     }
     private enum K: String, CodingKey {
-        case projectID, title, authors, wordCount, sceneCount, chapterCount, form, bar, barIsDefault, suggestion
+        case projectID, title, authors, wordCount, sceneCount, chapterCount, form, bar, barIsDefault, suggestion, createdAt,
+             modifiedAt
     }
 }
 
@@ -2749,6 +2767,9 @@ public struct FolioConstruction: Decodable, Sendable, Equatable {
 public struct KeepSizedWork: Encodable, Sendable {
     public let projectID: String
     public let x: Double, y: Double, width: Double, height: Double
+    // SP-249 (T-0727): what Organize… orders and groups by — omitted when unknown (an unreadable work).
+    public var title: String?, lastModified: String?, created: String?, form: String?, penName: String?
+    public var extent: Double?
     public init(projectID: String, x: Double = 0, y: Double = 0, width: Double, height: Double) {
         self.projectID = projectID; self.x = x; self.y = y; self.width = width; self.height = height
     }
@@ -2756,6 +2777,9 @@ public struct KeepSizedWork: Encodable, Sendable {
 
 public struct KeepOrganizeInput: Encodable, Sendable {
     public var order = "none", group = "none", spacing = "balanced"
+    public var descending = false
+    public struct Surface: Encodable, Sendable { public let width: Double, height: Double }
+    public var surface: Surface?   // nil: the whole Keep
     public let works: [KeepSizedWork]
     public init(works: [KeepSizedWork]) { self.works = works }
 }

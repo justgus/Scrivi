@@ -135,7 +135,12 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         let shelved = Set(shelf)
         return works.filter { !shelved.contains($0.projectID) }.sorted { $0.z < $1.z }
     }
-    private var shelf: [String] = []
+    /// SP-249: the Shelf's works, front (the most recently shelved, unless rearranged) first, and its side.
+    private(set) var shelf: [String] = []
+    private(set) var shelfSide = "right"
+    /// Pulled out (10 across) or at rest (4 across) — never hidden (Q1). Not persisted.
+    var shelfExpanded = false
+    var shelfWorks: [KeepWork] { shelf.compactMap { id in works.first { $0.projectID == id } } }
 
     // MARK: — Loading
 
@@ -199,10 +204,16 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         var from = seen
         for (id, f) in folios { from[id] = Seen(words: f.wordCount, bar: f.bar, form: f.form) }   // on screen wins: an interrupted growth continues
         let start = from
+        let shelved = Set(shelf)
         let results = await Task.detached { () -> [(String, Card, [FolioConstruction], FolioConstruction.Volume?)] in
             pending.map { work in
                 let card = Self.summary(of: work, engine: engine)
                 guard case .ready(let s) = card else { return (work.projectID, card, [], nil) }
+                // AC-K21: a shelved Folio keeps what the writer last saw; it reconciles — visibly — when it returns.
+                if shelved.contains(work.projectID), let was = start[work.projectID] {
+                    let held = try? engine.folioConstruction(projectID: work.projectID, form: was.form, words: was.words, bar: was.bar)
+                    return (work.projectID, card, held.map { [$0] } ?? [], nil)
+                }
                 let to = Seen(words: s.wordCount, bar: s.bar, form: s.form)
                 let ghost = s.suggestion.isEmpty ? nil
                     : try? engine.folioConstruction(projectID: work.projectID, form: s.suggestion, words: s.bar, bar: s.bar).primary
@@ -214,6 +225,10 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
             cards[id] = card
             ghosts[id] = ghost
             guard case .ready(let s) = card, !frames.isEmpty else { continue }
+            if shelved.contains(id), seen[id] != nil || folios[id] != nil {   // held: the state last seen, not remembered anew
+                if folios[id] == nil { folios[id] = frames.last }
+                continue
+            }
             remembered[id] = Seen(words: s.wordCount, bar: s.bar, form: s.form)
             animate(id, frames)
         }
@@ -411,6 +426,117 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    // MARK: — The Shelf (SP-249, T-0725, T-0726)
+
+    /// Q9: the logical width the collapsed Shelf may cover — kept clear by Organize.
+    nonisolated static let shelfReserve = 128.0
+
+    // Drag-and-drop with the Shelf (T-0726). The view reports where the Shelf and its spines are, in the "keep" space.
+    @ObservationIgnored var shelfFrame: CGRect = .zero
+    @ObservationIgnored var spineFrames: [String: CGRect] = [:]
+    @ObservationIgnored var gapFrame: CGRect?
+    @ObservationIgnored var draggingSpine: String?
+    /// Where a dragged work would land on the Shelf (the gap shows there); nil: not over the Shelf.
+    var shelfDropIndex: Int?
+    /// The Shelf opened because a drag reached it — it closes again when the drag leaves or lands (Q14).
+    @ObservationIgnored var shelfExpandedByDrag = false
+    /// A Folio being dragged — drawn above the Shelf, so it never disappears under it.
+    var draggingFolio: String?
+
+    /// The Shelf slot at `p` ("keep" space): before a spine's left half, after its right; on the gap, the gap; elsewhere on
+    /// the Shelf, the current slot or the end. nil when `p` is not on the Shelf.
+    func shelfSlot(at p: CGPoint) -> Int? {
+        guard shelfFrame.contains(p) else { return nil }
+        if let g = gapFrame, g.contains(p), let i = shelfDropIndex { return i }
+        for (i, id) in shelf.enumerated() { if let f = spineFrames[id], f.contains(p) { return p.x < f.midX ? i : i + 1 } }
+        return shelfDropIndex ?? shelf.count
+    }
+
+    /// A drag over the Shelf: it opens and shows the gap; off it again, it closes (if the drag opened it).
+    func dragOverShelf(at p: CGPoint?) {
+        let slot = p.flatMap(shelfSlot)
+        if slot != shelfDropIndex { shelfDropIndex = slot }
+        if slot != nil, !shelfExpanded { shelfExpanded = true; shelfExpandedByDrag = true }
+        if slot == nil, shelfExpandedByDrag { shelfExpanded = false; shelfExpandedByDrag = false }
+    }
+
+    /// A drag ends: the Shelf closes if the drag opened it.
+    func endShelfDrag() {
+        shelfDropIndex = nil
+        gapFrame = nil
+        draggingSpine = nil
+        if shelfExpandedByDrag { shelfExpanded = false; shelfExpandedByDrag = false }
+    }
+
+    /// Q2: onto the Shelf at `index` (0 = the front). Its Keep place and scale stay for its return. From a drag, the
+    /// dragged Folio's own move is dropped (it goes to the Shelf, not there) and any pushes on the way ride in the entry.
+    func placeOnShelf(projectID: String, at index: Int = 0) {
+        guard works.contains(where: { $0.projectID == projectID }), !shelf.contains(projectID) else { return }
+        revert(projectID: projectID)
+        if selectedID == projectID { selectedID = nil }
+        let at = min(max(index, 0), shelf.count)
+        glide += 1
+        shelf.insert(projectID, at: at)
+        commit("Place on Shelf", with: [.shelve(projectID: projectID, index: at)])
+    }
+
+    /// Q3: back onto the Keep, in front, at its old scale — where it was, or with its top-left at `at`. Its growth while
+    /// shelved then plays (AC-K21).
+    @discardableResult
+    func returnToKeep(projectID: String, at: CGPoint? = nil) -> Task<Void, Never>? {
+        guard shelf.contains(projectID) else { return nil }
+        glide += 1
+        shelf.removeAll { $0 == projectID }
+        update(projectID) { $0.z = (works.map(\.z).max() ?? 0) + 1 }
+        if let at { place(projectID, x: at.x, y: at.y) }
+        selectedID = projectID
+        let written = commit("Return to the Keep", with: [.unshelve(projectID: projectID)])
+        return Task { await written?.value; await refreshSummaries() }
+    }
+
+    /// Q4: a shelved work to slot `index`.
+    func reorderShelf(projectID: String, to index: Int) {
+        guard let from = shelf.firstIndex(of: projectID) else { return }
+        let to = min(max(index, 0), shelf.count - 1)
+        guard to != from else { return }
+        glide += 1
+        shelf.remove(at: from)
+        shelf.insert(projectID, at: to)
+        change(.reorderShelf(projectID: projectID, index: to), undo: "Reorder the Shelf")
+    }
+
+    /// Q11: Arrange by… — rewrites the Shelf's order, one entry; manual moves after it are kept. Unread works go last.
+    func arrangeShelf(by order: ShelfOrder, descending: Bool) {
+        func key(_ w: KeepWork) -> String? {
+            guard case .ready(let s) = cards[w.projectID] else { return nil }
+            switch order {
+            case .title: return s.title
+            case .lastModified: return s.modifiedAt
+            case .dateShelved: return w.shelvedAt ?? ""
+            case .extent: return String(format: "%012d", s.wordCount)
+            case .form: return String(LiteraryForm.allCases.firstIndex { $0.rawValue == s.form } ?? 0)
+            case .penName: return s.penName ?? ""
+            }
+        }
+        let keyed = shelfWorks.map { ($0.projectID, key($0)) }
+        let known = keyed.filter { $0.1 != nil }.sorted {
+            let c = $0.1!.localizedStandardCompare($1.1!)
+            return descending ? c == .orderedDescending : c == .orderedAscending
+        }
+        let target = known.map(\.0) + keyed.filter { $0.1 == nil }.map(\.0)
+        guard target != shelf else { return }
+        glide += 1
+        shelf = target
+        change(.batch(target.enumerated().map { .reorderShelf(projectID: $1, index: $0) }), undo: "Arrange the Shelf")
+    }
+
+    /// Q5: the Shelf's side — a preference, not an undo entry.
+    func setShelfSide(_ side: String) {
+        guard side != shelfSide else { return }
+        shelfSide = side
+        change(.setShelfSide(side))
+    }
+
     // MARK: — Scale and Z (SP-247 Q9, T-0721)
 
     nonisolated static let minScale = 0.25, maxScale = 4.0   // the core's range (KeepTunables)
@@ -466,7 +592,8 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
 
     /// Writes what a gesture changed on screen — each work's Z, scale and place against what the core holds — as ONE op and
     /// one undo entry (Q11). Nothing changed, nothing written.
-    func commit(_ name: String) {
+    @discardableResult
+    func commit(_ name: String, with extra: [KeepOp] = []) -> Task<Void, Never>? {
         var ops: [KeepOp] = []
         for w in works {
             guard let c = committed[w.projectID] else { continue }
@@ -475,8 +602,9 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
             if w.x != c.x || w.y != c.y { ops.append(.move(projectID: w.projectID, x: w.x, y: w.y)) }
             committed[w.projectID] = w
         }
-        guard !ops.isEmpty else { return }
-        change(ops.count == 1 ? ops[0] : .batch(ops), undo: name)
+        ops += extra   // a gesture's own op — onto or off the Shelf — rides with what it changed on the way
+        guard !ops.isEmpty else { return nil }
+        return change(ops.count == 1 ? ops[0] : .batch(ops), undo: name)
     }
 
     private func update(_ projectID: String, _ body: (inout Placement) -> Void) {
@@ -484,7 +612,8 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         let w = works[i]
         var p = Placement(x: w.x, y: w.y, scale: w.scale, z: w.z)
         body(&p)
-        works[i] = KeepWork(projectID: w.projectID, lastPath: w.lastPath, x: p.x, y: p.y, scale: p.scale, z: p.z)
+        works[i] = KeepWork(projectID: w.projectID, lastPath: w.lastPath, x: p.x, y: p.y, scale: p.scale, z: p.z,
+                            shelvedAt: w.shelvedAt)
     }
     private struct Placement { var x: Double, y: Double, scale: Double, z: Int64 }
 
@@ -493,16 +622,28 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
 
     /// T-0716: strews every work on the surface afresh (the core's Organize, with its defaults; S4 adds the options). One
     /// undo entry, so it no longer asks (SP-248).
-    func organize() async {
+    func organize(_ options: OrganizeOptions = .current) async {
         let sized = surfaceWorks.map { w in
             let size = size(of: w)
-            return KeepSizedWork(projectID: w.projectID, width: size.width, height: size.height)
+            var k = KeepSizedWork(projectID: w.projectID, width: size.width, height: size.height)
+            if case .ready(let s) = cards[w.projectID] {   // what Organize… orders and groups by (T-0727)
+                k.title = s.title; k.created = s.createdAt; k.lastModified = s.modifiedAt; k.form = s.form
+                k.penName = s.penName; k.extent = Double(s.wordCount)
+            }
+            return k
         }
         guard !sized.isEmpty else { return }
+        var input = KeepOrganizeInput(works: sized)
+        input.order = options.order.rawValue; input.descending = options.descending
+        input.group = options.group.rawValue; input.spacing = options.spacing.rawValue
+        // Q9: clear of the Shelf's strip, which lies over the Keep's edge.
+        input.surface = .init(width: Self.surfaceWidth - Self.shelfReserve, height: Self.surfaceHeight)
+        let dx = shelfSide == "left" ? Self.shelfReserve : 0
         let engine = engine
         do {
-            let positions = try await Task.detached { try engine.keepOrganize(KeepOrganizeInput(works: sized)) }.value
-            await change(.batch(positions.map { .move(projectID: $0.projectID, x: $0.x, y: $0.y) }), undo: "Organize").value
+            let positions = try await Task.detached { try engine.keepOrganize(input) }.value
+            glide += 1
+            await change(.batch(positions.map { .move(projectID: $0.projectID, x: $0.x + dx, y: $0.y) }), undo: "Organize").value
         } catch {
             self.error = "The Keep could not be organized: \(error.localizedDescription)"
         }
@@ -585,6 +726,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     private func apply(_ state: KeepState) {
         works = state.works
         shelf = state.shelf
+        shelfSide = state.shelfSide
         committed = Dictionary(uniqueKeysWithValues: state.works.map { ($0.projectID, $0) })
     }
 }
@@ -614,5 +756,48 @@ struct ShakeDetector {
         guard turns.count >= Self.reversals else { return false }
         turns = []
         return true
+    }
+}
+
+/// SP-249 Q7 (T-0727): Organize…'s choices, remembered on this device. Defaults: today's arrangement.
+struct OrganizeOptions: Codable, Equatable, Sendable {
+    enum Order: String, Codable, CaseIterable, Identifiable, Sendable {
+        case none, title, lastModified, created, extent
+        var id: Self { self }
+        var label: String {
+            switch self {
+            case .none: "None"; case .title: "Title"; case .lastModified: "Last Modified"; case .created: "Created"
+            case .extent: "Extent (words)"
+            }
+        }
+    }
+    enum Group: String, Codable, CaseIterable, Identifiable, Sendable {
+        case none, form, penName
+        var id: Self { self }
+        var label: String { switch self { case .none: "None"; case .form: "Form"; case .penName: "Pen Name" } }
+    }
+    enum Spacing: String, Codable, CaseIterable, Identifiable, Sendable {
+        case compact, balanced, spacious
+        var id: Self { self }
+        var label: String { rawValue.capitalized }
+    }
+    var order = Order.none, descending = false, group = Group.none, spacing = Spacing.balanced
+
+    private static let key = "scrivi.keep.organize.v1"
+    static var current: OrganizeOptions {
+        get { UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(Self.self, from: $0) } ?? .init() }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: key) }
+    }
+}
+
+/// SP-249 Q11: what Arrange the Shelf by… orders by.
+enum ShelfOrder: String, CaseIterable, Identifiable, Sendable {
+    case title, lastModified, dateShelved, extent, form, penName
+    var id: Self { self }
+    var label: String {
+        switch self {
+        case .title: "Title"; case .lastModified: "Last Modified"; case .dateShelved: "Date Shelved"
+        case .extent: "Extent (words)"; case .form: "Form"; case .penName: "Pen Name"
+        }
     }
 }

@@ -23,6 +23,7 @@ struct KeepWork {
     double x = 0, y = 0;
     double scale = 1.0;
     int64_t z = 0;          // higher is nearer the front
+    std::string shelvedAt;  // SP-249 Q11: when it was last shelved (ISO 8601 UTC); empty when it is not on the Shelf
 };
 
 struct KeepState {
@@ -38,9 +39,10 @@ util::JsonDoc keepJson(const KeepState& state);
 // Ops (field "op"):
 //   admit {projectID, lastPath, x, y, scale?, z?, shelfIndex?}   remove {projectID}      setPath {projectID, lastPath}
 //   move {projectID, x, y}   scale {projectID, scale}   restack {projectID, z}
-//   shelve {projectID, index?}   unshelve {projectID}   reorderShelf {projectID, index}   setShelfSide {side}
+//   shelve {projectID, index?, shelvedAt?}   unshelve {projectID}   reorderShelf {projectID, index}   setShelfSide {side}
+//   (admit's shelfIndex and shelve take shelvedAt? — an inverse restores it; otherwise `now`)
 //   batch {ops:[…]}  (all or nothing; its inverse is the inverses in reverse order)
 // Returns the inverse op; `state` is changed only on success.
-Result<util::JsonDoc> applyKeepOp(KeepState& state, const util::JsonDoc& op);
+Result<util::JsonDoc> applyKeepOp(KeepState& state, const util::JsonDoc& op, const std::string& now);
 
 }  // namespace scrivi::keep

@@ -1,5 +1,9 @@
 # Task Backlog
 
+*Last Updated: 2026-11-30 (**T-0725–T-0727 removed** → `Task-unverified.md` ([SP-249] activated and built) (user, 2026-11-30: *"Q9: as an overlay.  approved.  Q14: as recommended."*).)*
+
+*Last Updated: 2026-11-30 (**T-0725–T-0727 filed** — EP-061 S4 ([SP-249], 🔵 Planning) (user, 2026-11-30: *"Plan S4"*).)*
+
 *Last Updated: 2026-11-30 (**T-0721–T-0723 removed** → `Task-unverified.md` ([SP-248] activated and built) (user, 2026-11-30: *"Q1-Q4 as recommended, implement SP-248"*).)*
 
 *Last Updated: 2026-11-29 (**T-0718–T-0720 removed** → `Task-unverified.md` ([SP-247] activated and built); **T-0721–T-0723 → [SP-248]** (SP-247 Q1: the split) (user, 2026-11-29: *"Q1-Q11 as recommended, implement SP-247"*).)*

@@ -1,6 +1,10 @@
 # Active Sprints
 
-*Last Updated: 2026-11-30 (**SP-248 → 🟡 ACTIVE** (user, 2026-11-30: *"Q1-Q4 as recommended, implement SP-248"*) → [`Sprint-SP-248.md`](Sprint-SP-248.md); built — Mac interop 376/376, iOS 41/41; ⏳ live passes (Mac, iPad, iPhone).)*
+*Last Updated: 2026-11-30 (**SP-249 → 🟡 ACTIVE** (user, 2026-11-30: *"Q9: as an overlay.  approved.  Q14: as recommended."*) → [`Sprint-SP-249.md`](Sprint-SP-249.md); built — ctest 906/906, Mac interop 382/382, iOS 41/41; ⏳ live passes (Mac, iPad, iPhone).)*
+
+*Last Updated: 2026-11-30 (**SP-248 → ✅ CLOSED** (user, 2026-11-30: *"I can verify this live pass on both platforms.  I committed and pushed.  Close of SP-248 is authorized."*) → `Closed/Sprint-SP-248.md`; T-0721–T-0724 ✅ Verified, archived; CI checked after the close. No Sprint is active.)*
+
+*Last Updated: 2026-11-30 (**SP-248 → 🟡 ACTIVE** (user, 2026-11-30: *"Q1-Q4 as recommended, implement SP-248"*) → [`Sprint-SP-248.md`](Closed/Sprint-SP-248.md); built — Mac interop 376/376, iOS 41/41; ⏳ live passes (Mac, iPad, iPhone).)*
 
 *Last Updated: 2026-11-30 (**SP-247 → ✅ CLOSED** (user, 2026-11-30: *"I accept the faintly drawn 3:2 shape for a work with no words.  I committed and pushed.  You can close SP-247."*) → `Closed/Sprint-SP-247.md`; T-0718–T-0720 ✅ Verified, archived; CI checked after the close.)*
 

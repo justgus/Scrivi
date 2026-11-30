@@ -35,13 +35,13 @@ util::JsonDoc opWith(const char* name, const std::string& projectID) {
     return d;
 }
 
-Result<util::JsonDoc> applyOne(KeepState& s, const util::JsonDoc& op);
+Result<util::JsonDoc> applyOne(KeepState& s, const util::JsonDoc& op, const std::string& now);
 
-Result<util::JsonDoc> applyBatch(KeepState& s, const util::JsonDoc& op) {
+Result<util::JsonDoc> applyBatch(KeepState& s, const util::JsonDoc& op, const std::string& now) {
     KeepState trial = s;
     std::vector<util::JsonDoc> inverses;
     for (std::size_t i = 0; i < op.arraySize("ops"); ++i) {
-        auto r = applyOne(trial, op.arrayItem("ops", i));
+        auto r = applyOne(trial, op.arrayItem("ops", i), now);
         if (!r.ok()) { return r; }
         inverses.push_back(std::move(r.value()));
     }
@@ -52,11 +52,11 @@ Result<util::JsonDoc> applyBatch(KeepState& s, const util::JsonDoc& op) {
     return Result<util::JsonDoc>::success(std::move(inv));
 }
 
-Result<util::JsonDoc> applyOne(KeepState& s, const util::JsonDoc& op) {
+Result<util::JsonDoc> applyOne(KeepState& s, const util::JsonDoc& op, const std::string& now) {
     using R = Result<util::JsonDoc>;
     if (!op.isObject()) { return refuse<util::JsonDoc>("an op must be a JSON object"); }
     const std::string name = op.getString("op");
-    if (name == "batch") { return applyBatch(s, op); }
+    if (name == "batch") { return applyBatch(s, op, now); }
     if (name == "setShelfSide") {
         const std::string side = op.getString("side");
         if (side != "left" && side != "right") { return refuse<util::JsonDoc>("the Shelf's side is left or right"); }
@@ -87,6 +87,7 @@ Result<util::JsonDoc> applyOne(KeepState& s, const util::JsonDoc& op) {
             const int64_t at = op.getInt64("shelfIndex");
             if (at < 0 || at > static_cast<int64_t>(s.shelf.size())) { return refuse<util::JsonDoc>("no such Shelf slot"); }
             s.shelf.insert(s.shelf.begin() + at, id);
+            n.shelvedAt = op.getString("shelvedAt", now);
         }
         s.works.push_back(std::move(n));
         return R::success(opWith("remove", id));
@@ -102,6 +103,7 @@ Result<util::JsonDoc> applyOne(KeepState& s, const util::JsonDoc& op) {
         inv.setInt64("z", w->z);
         if (const auto at = shelfIndex(s, id); at >= 0) {
             inv.setInt64("shelfIndex", at);
+            inv.setString("shelvedAt", w->shelvedAt);
             s.shelf.erase(s.shelf.begin() + at);
         }
         std::erase_if(s.works, [&](const KeepWork& o) { return o.projectID == id; });
@@ -145,6 +147,7 @@ Result<util::JsonDoc> applyOne(KeepState& s, const util::JsonDoc& op) {
         const int64_t at = op.contains("index") ? op.getInt64("index") : 0;   // K23: last in, first
         if (at < 0 || at > static_cast<int64_t>(s.shelf.size())) { return refuse<util::JsonDoc>("no such Shelf slot"); }
         s.shelf.insert(s.shelf.begin() + at, id);
+        w->shelvedAt = op.getString("shelvedAt", now);
         return R::success(opWith("unshelve", id));
     }
     if (name == "unshelve") {
@@ -153,6 +156,8 @@ Result<util::JsonDoc> applyOne(KeepState& s, const util::JsonDoc& op) {
         s.shelf.erase(s.shelf.begin() + at);
         auto inv = opWith("shelve", id);
         inv.setInt64("index", at);
+        inv.setString("shelvedAt", w->shelvedAt);
+        w->shelvedAt.clear();
         return R::success(std::move(inv));
     }
     if (name == "reorderShelf") {
@@ -187,6 +192,7 @@ Result<KeepState> parseKeep(std::string_view json) {
         k.y         = w.getDouble("y");
         k.scale     = w.getDouble("scale", 1.0);
         k.z         = w.getInt64("z");
+        k.shelvedAt = w.getString("shelvedAt");
         if (!k.projectID.empty()) { s.works.push_back(std::move(k)); }
     }
     for (const auto& id : d.getStringArray("shelf")) {
@@ -207,6 +213,7 @@ util::JsonDoc keepJson(const KeepState& state) {
         j.setDouble("y", w.y);
         j.setDouble("scale", w.scale);
         j.setInt64("z", w.z);
+        if (!w.shelvedAt.empty()) { j.setString("shelvedAt", w.shelvedAt); }   // SP-249: only while shelved
         d.appendToArray("works", std::move(j));
     }
     for (const auto& id : state.shelf) { d.appendStringToArray("shelf", id); }
@@ -215,9 +222,9 @@ util::JsonDoc keepJson(const KeepState& state) {
 
 std::string serializeKeep(const KeepState& state) { return keepJson(state).dump(2); }
 
-Result<util::JsonDoc> applyKeepOp(KeepState& state, const util::JsonDoc& op) {
+Result<util::JsonDoc> applyKeepOp(KeepState& state, const util::JsonDoc& op, const std::string& now) {
     KeepState trial = state;
-    auto r = applyOne(trial, op);
+    auto r = applyOne(trial, op, now);
     if (r.ok()) { state = std::move(trial); }
     return r;
 }
