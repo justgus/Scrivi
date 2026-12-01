@@ -1,14 +1,14 @@
 ---
 sprint: SP-254
 epic: EP-066
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-01
 ---
 
 # SP-254 — `[Linux]` [EP-066] S1: the Keep window and its Folios
 
-**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: *"Implement SP-254"*) — **built**; ⏳ the live pass on `scrivi-vm` (steps below). Q1–Q7 ruled (user, 2026-12-01: *"Q4/Q7: I want to make sure that, dimmed Folios are easily removed from the Keep, even when they cannot be found.  Otherwise, Q1-Q7 are accepted as recommended."*); Q4/Q7 amended (below). Created with EP-066's activation (user, 2026-12-01: activate EP-066 and plan S1).
+**Status:** ✅ **CLOSED** 2026-12-01 (user, 2026-12-01: *"Close SP-254"*) — AC1–AC5 met; AC6's CI was still running at close (Linux ✅ and Apple ✅ on `c8e7f39`, the SP-254 code; Apple ✅ on `b973151`) and is checked after. Live pass ✅ on `scrivi-vm` (user, 2026-12-01: *"the push completed.  yes.  step 4 is approved now."*). Activated 2026-12-01 (user: *"Implement SP-254"*). Q1–Q7 ruled (user, 2026-12-01: *"Q4/Q7: I want to make sure that, dimmed Folios are easily removed from the Keep, even when they cannot be found.  Otherwise, Q1-Q7 are accepted as recommended."*); Q4/Q7 amended (below). Created with EP-066's activation (user, 2026-12-01: activate EP-066 and plan S1).
 **Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../Epics/Epic-EP-066.md) — S1 of 5 (Epic Q9). Closes **L1**, **L2**, **L3**, **L4**,
 **L5**; feeds L13, L14.
 **Carries:** [T-0741] the Keep binding · [T-0742] the Keep window and the destinations · [T-0743] Begin a Story, Add a Work and the
@@ -54,19 +54,19 @@ surface (Epic, *Authority*).
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0741] every bound Keep endpoint has a `ScriviBridge` method and a binding test through `scrivi_*` (keep_bridge_smoke,
+- [x] **AC1** — [T-0741] every bound Keep endpoint has a `ScriviBridge` method and a binding test through `scrivi_*` (keep_bridge_smoke,
       wrapped, offscreen); a refused call returns its error, never a crash.
-- [ ] **AC2** — [T-0742] the Keep window replaces the Landing (Q5's lifecycle); the destination menu (Q6) opens the Hall, Arcade and Trunk
+- [x] **AC2** — [T-0742] the Keep window replaces the Landing (Q5's lifecycle); the destination menu (Q6) opens the Hall, Arcade and Trunk
       placeholders and returns to the Keep; `Landing.qml` is gone (and Qt Quick, per Q2). The open flow's progress, repair dialog and
       errors work from the Keep as they did from the Landing.
-- [ ] **AC3** — [T-0743] Begin a Story creates, admits at the centre (others pushed aside, `scrivi_keep_make_room`) and opens; Add a Work…
+- [x] **AC3** — [T-0743] Begin a Story creates, admits at the centre (others pushed aside, `scrivi_keep_make_room`) and opens; Add a Work…
       opens or imports and admits; cancelling leaves `keep.json` byte-for-byte unchanged; an already-admitted work moves nothing; File ▸ Open
       and the restore do not admit (Q3); the first launch admits the recents and then no recents list exists (Q4).
-- [ ] **AC4** — [T-0744] a Folio per work without opening it: one `scrivi_get_project_summary` per work, never on the UI thread; the shape
+- [x] **AC4** — [T-0744] a Folio per work without opening it: one `scrivi_get_project_summary` per work, never on the UI thread; the shape
       from `scrivi_folio_construction`; title inside the boundary, pen name, word count, chapters and scenes at larger scales; click selects,
       double-click opens the manuscript, context menu Open Manuscript; an unreachable work per Q7; each Folio named to AT-SPI and reachable
       by keyboard (Tab / arrows, Return opens).
-- [ ] **AC5** — [T-0745] notches 2/1/0 and 3:2 → 2:3 as on the Mac for the same work; growth accretes and shreds visibly on return to the
+- [x] **AC5** — [T-0745] notches 2/1/0 and 3:2 → 2:3 as on the Mac for the same work; growth accretes and shreds visibly on return to the
       Keep; further volumes; the Folio's context menu as the Mac's (`KeepView.swift:435–452`) — Literary Form ▸, Change the Bar…, and while there is a suggestion Make It a … / Dismiss the Suggestion — through `scrivi_set_project_literary`.
 - [ ] **AC6** — a headless smoke per Task (wrapped, offscreen, as the others); ctest green on the Mac and on `scrivi-vm`; a live pass on
       `scrivi-vm`, including a side-by-side with the Mac for the same works (Epic Q8's fonts); CI green.
@@ -130,10 +130,12 @@ surface (Epic, *Authority*).
   `KeepSurface.cpp`. Checked by render on Linux in both modes (a half-grown Folio's frontier now plain). Linux Keep smokes green;
   Mac tests ✅ (`** TEST SUCCEEDED **`), iOS 41/41. ⚠️ The Mac and iOS builds first failed before compiling: `build/`,
   `build-iphonesimulator/` and `build-iphoneos/` held CMake caches made when the repo was `…/Xcode-Projects/Scrivi`; each was
-  MOVED aside (`*.stale-Scrivi-path`, not deleted) and regenerated. `build-coretests/`, `build-tests/` and `build-sp186-mac/`
+  MOVED aside (`*.stale-Scrivi-path`, not deleted) and regenerated. ⚠️ `build.stale-Scrivi-path` escaped `.gitignore` (`/build/`, `/build-*/`) and was committed — the push was refused (a 141 MB file); it was dropped from the unpushed commit and moved OUT of the repo, to `~/Xcode-Projects/Inkwyn-stale-builds/build`. `build-coretests/`, `build-tests/` and `build-sp186-mac/`
   still point at the old path (no Xcode phase uses them). ⏳ Step 4 again, on the Mac and `scrivi-vm`, in Dark Mode.
+- **2026-12-01** — step 4 ✅ on the new contrast, and the live pass complete (user, 2026-12-01: *"the push completed.  yes.  step 4 is approved now."*). T-0741–T-0745 → ✅ Verified. CI: Apple ✅
+  and Linux ✅ on `c8e7f39` (the SP-254 code, both Keep smokes); Apple ✅ on `b973151`, Linux running at the time of writing.
 
-## Live pass — `scrivi-vm` (⏳)
+## Live pass — `scrivi-vm` (✅ 2026-12-01)
 
 Build with `platforms/linux/deploy-to-rig.sh` (`SCRIVI_RIG=scrivi-vm`); Help ▸ About shows the build.
 
@@ -155,3 +157,4 @@ Build with `platforms/linux/deploy-to-rig.sh` (`SCRIVI_RIG=scrivi-vm`); Help ▸
    Folio's title and, as its description, pen name, words and form.
 9. **Window ▸ The Keep** from a project window brings the Keep back.
 10. **Side by side with the Mac** for the same works: shape, notches, text sizes and fonts (Epic Q8).
+- **2026-12-01** — ✅ **closed** (user, 2026-12-01: *"Close SP-254"*). T-0741–T-0745 archived to `Tasks/Verified/`. AC6: CI on `b973151` (Linux) still running at close — checked after.
