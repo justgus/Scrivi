@@ -2,6 +2,7 @@ import Testing
 import Synchronization
 import Foundation
 import SwiftUI
+import ImageIO
 @testable import ScriviApp
 
 
@@ -9595,7 +9596,9 @@ struct KeepShellTests {
         await keep.load()
         let rects = keep.works.map { CGRect(x: $0.x, y: $0.y, width: keep.cardWidth, height: keep.cardHeight) }
         for i in rects.indices { for j in rects.indices where j > i { #expect(!rects[i].intersects(rects[j])) } }
-        #expect(Set(rects.map { $0.minY.rounded() }).count == rects.count, "no two on one line")
+        // "Not in rows": rows would put the six on two or three lines. Two of them may share a line by chance — the layout is
+        // seeded from the project IDs, new each run — so all six distinct was too strict (it failed now and then, SP-252).
+        #expect(Set(rects.map { $0.minY.rounded() }).count > rects.count / 2 + 1, "not in rows")
     }
 
     // MARK: SP-248 — scale, Z-order, rummaging, spatial undo (T-0721–T-0723)
@@ -10046,6 +10049,240 @@ struct KeepShellTests {
         await keep.load()
         #expect(keep.works.count == 30)
         #expect(keep.cards.values.allSatisfy { if case .ready = $0 { true } else { false } })
+    }
+
+    @Test("T-0734/T-0735: the Ground study — three memberships × three complexities, light and dark; a two-minute time-lapse",
+          .enabled(if: ProcessInfo.processInfo.environment["SCRIVI_STUDY"] != nil)) @MainActor
+    func groundStudy() throws {
+        let engine = ScriviEngine()
+        let memberships: [(String, [String])] = [("the empty Keep", []), ("three works", ["w-a", "w-b", "w-c"]),
+                                                 ("eight works", (0..<8).map { "w-\($0)" })]
+        let complexities = ["simple", "balanced", "rich"]
+        let panel = CGSize(width: 400, height: 250)
+        func view(_ g: KeepGround, dark: Bool, t: Double) -> some View {
+            Canvas { ctx, size in
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(dark ? Color(red: 0.12, green: 0.23, blue: 0.17) : Color(red: 0.96, green: 0.94, blue: 0.89)))
+                GroundRenderer.draw(g, time: t, style: GroundStyle(prominence: .normal, dark: dark), size: size, in: &ctx)
+            }.frame(width: panel.width, height: panel.height).clipped()
+        }
+        func sheet(dark: Bool) throws -> some View {
+            let grounds = try memberships.map { m in try complexities.map { try engine.keepGround(membership: m.1, complexity: $0) } }
+            return VStack(alignment: .leading, spacing: 12) {
+                ForEach(0..<3, id: \.self) { mi in
+                    HStack(spacing: 12) {
+                        ForEach(0..<3, id: \.self) { ci in
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("\(memberships[mi].0), \(complexities[ci])").font(.system(size: 11)).foregroundStyle(dark ? .white : .black)
+                                view(grounds[mi][ci], dark: dark, t: 0)
+                            }
+                        }
+                    }
+                }
+            }.padding(16).background(dark ? Color(white: 0.1) : .white).fixedSize()
+        }
+        for dark in [false, true] {
+            let r = ImageRenderer(content: try sheet(dark: dark)); r.scale = 2
+            let cg = try #require(r.cgImage)
+            print("[STUDY-ground-\(dark ? "dark" : "light").png] " + (try #require(GlyphArt.pngData(cg))).base64EncodedString())
+        }
+        // Two minutes of motion in five seconds (eight works, balanced) — a TIME-LAPSE, 24× real speed: drift, turning, breathing.
+        let g = try engine.keepGround(membership: memberships[2].1, complexity: "balanced")
+        let data = NSMutableData(), frames = 50
+        let dest = try #require(CGImageDestinationCreateWithData(data, "com.compuserve.gif" as CFString, frames, nil))
+        CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+        for f in 0..<frames {
+            let r = ImageRenderer(content: view(g, dark: false, t: Double(f) * 2.4).frame(width: 800, height: 500)); r.scale = 1
+            let frame = try #require(r.cgImage)
+            CGImageDestinationAddImage(dest, frame, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.1]] as CFDictionary)
+        }
+        #expect(CGImageDestinationFinalize(dest))
+        print("[STUDY-ground-motion.gif] " + (data as Data).base64EncodedString())
+    }
+
+    @Test("T-0735 (K19, AC-K05/K06): the Ground follows the presented works — the Shelf is not membership; a change recomposes; the same works, the same Ground")
+    func groundFollowsMembership() async throws {
+        let (keep, um, ids, dir) = try await undoableKeep(3)
+        defer { withExtendedLifetime((um, dir)) {} }
+        keep.refreshGround()
+        let three = try #require(keep.ground)
+        #expect(!three.empty && keep.previousGround == nil, "the first Ground arrives; it does not recompose")
+        keep.dragOverShelf(at: CGPoint(x: 99_999, y: 10)); keep.endShelfDrag(); keep.refreshGround()
+        #expect(keep.ground == three && !keep.groundRecomposing, "a cancelled Shelf drag changes nothing (AC-K06)")
+        keep.placeOnShelf(projectID: ids[0])
+        keep.refreshGround()
+        #expect(keep.ground != three && keep.previousGround == three && keep.groundRecomposing, "shelving recomposes")
+        keep.returnToKeep(projectID: ids[0])
+        keep.refreshGround()
+        #expect(keep.ground == three, "the same works give the same Ground (AC-K05)")
+        try await Task.sleep(for: .seconds(KeepModel.groundRecomposeDuration + 0.3))
+        #expect(!keep.groundRecomposing && keep.previousGround == nil, "then it rests as the new Ground")
+    }
+
+    @Test("T-0740 (R2-Q1/Q2): the Awakening — once per launch, after the Keep is read; the Folios arrive; a click ends it; it ends itself")
+    func awakening() async throws {
+        let (keep, um, ids, dir) = try await undoableKeep(3)
+        defer { withExtendedLifetime((um, dir)) {} }
+        keep.refreshGround()
+        keep.awaken(reduceMotion: false)
+        #expect(keep.awakeningStart == nil, "not before the Keep has been read")
+        await keep.load()
+        keep.refreshGround()
+        keep.awaken(reduceMotion: false)
+        #expect(keep.awakeningStart != nil && keep.arriving == Set(ids), "the Folios have yet to arrive")
+        try await Task.sleep(for: .milliseconds(900))
+        #expect(keep.arriving.count < ids.count, "they arrive in turn")
+        keep.select(projectID: ids[0])
+        #expect(keep.awakeningStart == nil && keep.arriving.isEmpty, "a click ends it there")
+        keep.awaken(reduceMotion: false)
+        #expect(keep.awakeningStart == nil, "once per launch: later visits are quiet")
+    }
+
+    @Test("T-0740: the Awakening ends by itself, and Reduce Motion never plays it")
+    func awakeningEndsAndReduceMotion() async throws {
+        let (keep, um, _, dir) = try await undoableKeep(2)
+        defer { withExtendedLifetime((um, dir)) {} }
+        await keep.load()
+        keep.refreshGround()
+        keep.awaken(reduceMotion: false)
+        try await Task.sleep(for: .seconds(KeepModel.awakeningDuration + 0.4))
+        #expect(keep.awakeningStart == nil && keep.arriving.isEmpty)
+        let (quiet, um2, _, dir2) = try await undoableKeep(2)
+        defer { withExtendedLifetime((um2, dir2)) {} }
+        await quiet.load()
+        quiet.refreshGround()
+        quiet.awaken(reduceMotion: true)
+        #expect(quiet.awakeningStart == nil && quiet.arriving.isEmpty, "the finished Keep at once")
+    }
+
+    @Test("T-0735 (Q5): the Ground's clock rests half a minute in every four, and is otherwise real time")
+    func groundClockRests() {
+        let start = Date(timeIntervalSinceReferenceDate: 24_000)   // a cycle boundary (240 s cycles)
+        #expect(GroundClock.time(start.addingTimeInterval(100)) - GroundClock.time(start) == 100)
+        let restAt = start.addingTimeInterval(GroundClock.cycle - GroundClock.rest + 1)
+        #expect(GroundClock.time(restAt) == GroundClock.time(restAt.addingTimeInterval(20)), "still while it rests")
+        #expect(GroundClock.time(start.addingTimeInterval(GroundClock.cycle + 5)) > GroundClock.time(restAt), "then on again")
+    }
+
+    @Test("K20 (T-0733): a crossing keeps its over-under while the Weave moves — decided once, at rest")
+    func weaveOrderHolds() {
+        func square(_ wob: Double) -> WeaveThread {
+            WeaveThread(points: [CGPoint(x: 40, y: 40 + wob), CGPoint(x: 200, y: 40), CGPoint(x: 200, y: 180), CGPoint(x: 40, y: 180)], closed: true)
+        }
+        func diamond(_ turn: Double) -> WeaveThread {
+            WeaveThread(points: [(0.0, -80.0), (88.0, 0.0), (0.0, 80.0), (-88.0, 0.0)].map { x, y in
+                CGPoint(x: 176 + x * cos(turn) - y * sin(turn), y: 104 + x * sin(turn) + y * cos(turn)) }, closed: true)
+        }
+        let line = WeaveThread(points: [CGPoint(x: -10, y: 205), CGPoint(x: 310, y: 15)], closed: false)
+        let rest = WeaveRenderer.crossings([square(0), diamond(0), line])
+        #expect(rest.count == 10)   // the geometry keeps ten crossings throughout (no corner sits on an edge)
+        #expect(rest.allSatisfy { $0.upper != $0.lower })
+        func order(_ c: [WeaveRenderer.Crossing]) -> [String] { c.map { "\(min($0.upper, $0.lower))-\(max($0.upper, $0.lower)):\($0.upper)" }.sorted() }
+        for f in 0..<50 {
+            let t = Double(f) / 50, moved = [square(4 * sin(2 * .pi * t)), diamond(0.12 * sin(2 * .pi * t)), line]
+            let now = WeaveRenderer.crossings(moved, base: rest)
+            #expect(order(now) == order(rest), "frame \(f): \(order(now)) vs \(order(rest)); rest at \(rest.map { "\($0.point.x.rounded()),\($0.point.y.rounded())" }), now at \(now.map { "\($0.point.x.rounded()),\($0.point.y.rounded())" })")
+        }
+    }
+
+    // MARK: SP-252 — the crossing-fidelity study (T-0733). Runs only when asked: TEST_RUNNER_SCRIVI_STUDY=1; prints each image as base64.
+
+    @Test("T-0733: the crossing-fidelity study — six variants, light and dark, 1× and 3×, still and moving",
+          .enabled(if: ProcessInfo.processInfo.environment["SCRIVI_STUDY"] != nil)) @MainActor
+    func crossingStudy() throws {
+        func rounded(_ r: CGRect, _ rad: Double) -> [CGPoint] {   // orthogonal runs, curved corners
+            var pts: [CGPoint] = []
+            let corners = [(r.maxX - rad, r.minY + rad, -90.0), (r.maxX - rad, r.maxY - rad, 0.0), (r.minX + rad, r.maxY - rad, 90.0), (r.minX + rad, r.minY + rad, 180.0)]
+            for (cx, cy, a0) in corners {
+                for k in 0...8 { let a = (a0 + 90.0 * Double(k) / 8) * .pi / 180; pts.append(CGPoint(x: cx + rad * cos(a), y: cy + rad * sin(a))) }
+            }
+            return pts
+        }
+        func diamond(_ c: CGPoint, _ w: Double, _ h: Double, turn: Double, shift: CGVector) -> [CGPoint] {   // diagonal runs
+            let base = [CGPoint(x: 0, y: -h), CGPoint(x: w, y: 0), CGPoint(x: 0, y: h), CGPoint(x: -w, y: 0)]
+            var pts: [CGPoint] = []
+            for i in 0..<4 {   // each corner softened by a short curve
+                let a = base[i], b = base[(i + 1) % 4], n = base[(i + 2) % 4]
+                for k in 0...10 { let t = Double(k) / 10; pts.append(CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)) }
+                _ = n
+            }
+            return pts.map { p in CGPoint(x: c.x + shift.dx + p.x * cos(turn) - p.y * sin(turn), y: c.y + shift.dy + p.x * sin(turn) + p.y * cos(turn)) }
+        }
+        func weave(_ t: Double) -> ([WeaveThread], [CGPoint]) {
+            let wob = sin(2 * .pi * t)
+            let a = WeaveThread(points: rounded(CGRect(x: 40, y: 38 + 3 * wob, width: 160, height: 140), 24), closed: true)
+            let b = WeaveThread(points: diamond(CGPoint(x: 190, y: 110), 88, 80, turn: 0.12 * wob, shift: CGVector(dx: 6 * cos(2 * .pi * t), dy: 0)), closed: true)
+            let c = WeaveThread(points: [CGPoint(x: -10, y: 205), CGPoint(x: 120, y: 205 - 4 * wob), CGPoint(x: 310, y: 15)], closed: false)   // runs offscreen
+            let d = WeaveThread(points: [CGPoint(x: 40, y: 108 + 3 * wob), CGPoint(x: -10, y: 108 + 3 * wob)], closed: false)               // joins loop A: a node
+            return ([a, b, c, d], [CGPoint(x: 40, y: 108 + 3 * wob)])
+        }
+        let rest = WeaveRenderer.crossings(weave(0).0)   // the order is decided once, at rest (K20)
+        let gaps = [("narrow gap", 1.2), ("wide gap", 2.6)]
+        let shadows = [("no shadow", 0.0, 0.0, 0.0), ("short soft shadow", 1.2, 1.0, 0.38), ("long soft shadow", 2.8, 2.2, 0.32)]
+        let panel = CGSize(width: 300, height: 220)
+        func style(_ gi: Int, _ si: Int, dark: Bool) -> WeaveStyle {
+            var s = WeaveStyle()
+            s.gap = gaps[gi].1; s.shadowOffset = shadows[si].1; s.shadowBlur = shadows[si].2; s.shadowOpacity = shadows[si].3
+            s.thread = WeaveStyle.teal(dark: dark); s.junction = WeaveStyle.magenta(dark: dark)
+            return s
+        }
+        func ground(_ dark: Bool) -> Color { dark ? Color(red: 0.12, green: 0.23, blue: 0.17) : Color(red: 0.94, green: 0.91, blue: 0.84) }
+        func panelView(_ gi: Int, _ si: Int, dark: Bool, t: Double, zoom: Bool) -> some View {
+            Canvas { ctx, size in
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(ground(dark)))
+                if zoom { ctx.scaleBy(x: 3, y: 3); ctx.translateBy(x: -118, y: -122) }   // three crossings at the lower middle, 3× (x 118–218, y 122–182)
+                let (threads, nodes) = weave(t)
+                WeaveRenderer.draw(threads, nodes: nodes, style: style(gi, si, dark: dark), base: rest, in: &ctx)
+            }
+            .frame(width: panel.width, height: zoom ? 180 : panel.height)
+            .clipped()
+        }
+        func sheet(dark: Bool, t: Double, zooms: Bool) -> some View {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(0..<2, id: \.self) { gi in
+                    HStack(alignment: .top, spacing: 14) {
+                        ForEach(0..<3, id: \.self) { si in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("\(gi * 3 + si + 1). \(gaps[gi].0), \(shadows[si].0)").font(.system(size: 11)).foregroundStyle(dark ? .white : .black)
+                                panelView(gi, si, dark: dark, t: t, zoom: false)
+                                if zooms { panelView(gi, si, dark: dark, t: t, zoom: true) }
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(16).background(dark ? Color(white: 0.1) : Color.white)
+            .fixedSize()
+        }
+        func png(_ v: some View, scale: Double) throws -> Data {
+            let r = ImageRenderer(content: v); r.scale = scale
+            let cg = try #require(r.cgImage)
+            return try #require(GlyphArt.pngData(cg))
+        }
+        // K20: the order at each crossing must hold while the threads move — count the frames where any crossing changes order.
+        func orders(_ t: Double) -> [String] {
+            WeaveRenderer.crossings(weave(t).0, base: rest)
+                .sorted { ($0.point.x, $0.point.y) < ($1.point.x, $1.point.y) }
+                .map { "\(min($0.upper, $0.lower))-\(max($0.upper, $0.lower)):\($0.upper)" }
+        }
+        let first = orders(0)
+        var changed = 0, counts = Set<Int>()
+        for f in 0..<50 { let o = orders(Double(f) / 50); counts.insert(o.count); if Set(o) != Set(first) { changed += 1 } }
+        print("[STUDY-ORDER] crossings \(first.count), counts seen \(counts.sorted()), frames whose order differs from the first: \(changed) of 50")
+        for dark in [false, true] {
+            print("[STUDY-\(dark ? "dark" : "light").png] " + (try png(sheet(dark: dark, t: 0.15, zooms: true), scale: 2)).base64EncodedString())
+            // 5 s at 10 frames a second: the over-under must never flicker as the threads move.
+            let data = NSMutableData()
+            let frames = 50
+            let dest = try #require(CGImageDestinationCreateWithData(data, "com.compuserve.gif" as CFString, frames, nil))
+            CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+            for f in 0..<frames {
+                let r = ImageRenderer(content: sheet(dark: dark, t: Double(f) / Double(frames), zooms: false)); r.scale = 1
+                let frame = try #require(r.cgImage)
+                CGImageDestinationAddImage(dest, frame, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.1]] as CFDictionary)
+            }
+            #expect(CGImageDestinationFinalize(dest))
+            print("[STUDY-\(dark ? "dark" : "light").gif] " + (data as Data).base64EncodedString())
+        }
     }
 
     // MARK: SP-250 — the Folio's glyph (T-0728–T-0730)

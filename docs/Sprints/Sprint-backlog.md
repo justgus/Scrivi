@@ -1,10 +1,16 @@
 # Sprint Backlog
 
+*Last Updated: 2026-11-30 (**SP-252 removed** — activated (user, 2026-11-30: *"R2-Q1, R2-Q2 Q10 as recommended.  Begin SP-252"*).)*
+
+*Last Updated: 2026-11-30 (**SP-253 created in 🔵 Planning** — EP-061 S6b, the Weave, split from SP-252 (user, 2026-11-30: *"Q1-Q11 as recommended, excluding Q10.  I need to know exactly what you mean by stand in animation.  I do want animation as the view loads.  That is explicitly specified in the Awakening\"."*) → [`Sprint-SP-253.md`](Sprint-SP-253.md).)*
+
+*Last Updated: 2026-11-30 (**SP-252 created in 🔵 Planning** — EP-061 S6, the Ground and the Weave (user, 2026-11-30: *"Plan S6"*); Q1–Q11 to rule → [`Sprint-SP-252.md`](Sprint-SP-252.md).)*
+
 *Last Updated: 2026-11-30 (**SP-251 removed** — activated (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*).)*
 
 *Last Updated: 2026-11-30 (**SP-250 removed** — activated (user, 2026-11-30: *"implement SP-250.  Lets do the study."*).)*
 
-*Last Updated: 2026-11-30 (**SP-251 created in 🔵 Planning** — EP-061 S5b, split from SP-250 (user, 2026-11-30: *"R2-Q1 through R2-Q6 as recommended.  Another consideration is the appearance animation.  It should appear as if it is being drawn.  .25s.  Add this to SP-251.  We may also need another core function to keep the stroke sequence in with the design seed."*) → [`Sprint-SP-251.md`](Sprint-SP-251.md).)*
+*Last Updated: 2026-11-30 (**SP-251 created in 🔵 Planning** — EP-061 S5b, split from SP-250 (user, 2026-11-30: *"R2-Q1 through R2-Q6 as recommended.  Another consideration is the appearance animation.  It should appear as if it is being drawn.  .25s.  Add this to SP-251.  We may also need another core function to keep the stroke sequence in with the design seed."*) → [`Sprint-SP-251.md`](Closed/Sprint-SP-251.md).)*
 
 *Last Updated: 2026-11-30 (**SP-250 created in 🔵 Planning** — EP-061 S5, Folio artwork (user, 2026-11-30: *"Plan S5"*); Q1–Q12 to rule → [`Sprint-SP-250.md`](Closed/Sprint-SP-250.md).)*
 
@@ -204,6 +210,7 @@ Sprints listed here are in 🔵 Planning status — defined and ready to activat
 
 | Sprint | Title | Epic | Doc |
 | ------ | ----- | ---- | --- |
+| **SP-253** | `[Cross]` **[EP-061] S6b** — the Weave (T-0737–T-0739) | EP-061 | [`Sprint-SP-253.md`](Sprint-SP-253.md) |
 | **SP-228** | `[Apple]` **[EP-055] S8** — TestFlight for iPad, iPhone and the Mac (T-0690) | EP-055 | [`Sprint-SP-228.md`](Sprint-SP-228.md) |
 
 ---

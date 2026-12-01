@@ -1047,6 +1047,13 @@ public final class ScriviEngine: @unchecked Sendable {
         return try decodeC(json.withCString { scrivi_folio_construction($0) })
     }
 
+    /// SP-252 (T-0734): the Ground's base for the works presented on the Keep (never the Shelf) — pure and cheap, no I/O.
+    public func keepGround(membership: [String], complexity: String) throws -> KeepGround {
+        struct Input: Encodable { let membership: [String], complexity: String }
+        let json = String(decoding: try JSONEncoder().encode(Input(membership: membership, complexity: complexity)), as: UTF8.self)
+        return try decodeC(json.withCString { scrivi_keep_ground($0) })
+    }
+
     /// SP-250 (T-0729): a generated character and its colour — `style` "mixed" | "kanji" | "rune", or nil for one at random;
     /// `avoid`: the field colours of the works already on this device's Keep and Shelf. Pure and cheap, no I/O.
     public func artworkGenerate(seed: String, avoid: [String], style: String?) throws -> ArtworkDesign {
@@ -2214,6 +2221,7 @@ public final class ScriviEngine: @unchecked Sendable {
     public func folioConstruction(projectID: String, form: String, words: Int, bar: Int) throws -> FolioConstruction { try unavailable() }
     @discardableResult public func setProjectLiterary(projectRootPath: String, form: LiteraryForm? = nil, bar: Int? = nil, dismissSuggestion: Bool = false) throws -> ProjectLiterary { try unavailable() }
     public func artworkGenerate(seed: String, avoid: [String], style: String?) throws -> ArtworkDesign { try unavailable() }
+    public func keepGround(membership: [String], complexity: String) throws -> KeepGround { try unavailable() }
     public func artworkHistory(projectRootPath: String) throws -> ArtworkHistory { try unavailable() }
     @discardableResult public func artworkCommit(projectRootPath: String, mode: String, design: ArtworkDesign, imagePath: String) throws -> ArtworkCommit { try unavailable() }
     @discardableResult public func artworkRestore(projectRootPath: String, entryID: String) throws -> ArtworkCommit { try unavailable() }
@@ -2732,6 +2740,42 @@ public struct ProjectSummary: Decodable, Sendable, Equatable {
         case projectID, title, authors, wordCount, sceneCount, chapterCount, form, bar, barIsDefault, suggestion, createdAt,
              modifiedAt, artwork
     }
+}
+
+/// SP-252 (T-0734): `scrivi_keep_ground` — the Ground's primitives, back to front, each with its motion; x, y fractions of the
+/// surface, r and lengths fractions of its shorter side.
+public struct KeepGround: Decodable, Sendable, Equatable {
+    public struct Motion: Decodable, Sendable, Equatable { public let dx: Double?, dy: Double?, amp: Double?; public let period: Double, phase: Double }
+    public struct Arc: Decodable, Sendable, Equatable { public let start: Double, sweep: Double }
+    public struct Primitive: Decodable, Sendable, Equatable {
+        public let kind: String
+        public let x: Double, y: Double, r: Double, width: Double
+        public let drift: Motion, breathe: Motion
+        public let rotation: Double
+        public let gaps: [Arc]?
+        public let start: Double?, sweep: Double?
+        public let r2: Double?, ox: Double?, oy: Double?
+        public let angle: Double?, bead: Double?
+        public let marks: [Double]?, inner: Double?, outer: Double?
+        /// The dashed inner ring that turns with this one (the original Living Geometry study's).
+        public let innerArcs: InnerArcs?
+        /// Outside the ring: a short run of radial ticks, and a short arc further out (the same study's).
+        public let ticks: Ticks?, outerArc: OuterArc?
+    }
+    public struct Ticks: Decodable, Sendable, Equatable { public let start: Double, count: Int, step: Double, from: Double, to: Double }
+    public struct OuterArc: Decodable, Sendable, Equatable { public let radius: Double, start: Double, sweep: Double }
+    public struct InnerArcs: Decodable, Sendable, Equatable { public let ratio: Double; public let arcs: [Arc] }
+    public struct Link: Decodable, Sendable, Equatable { public let from: Int, to: Int, width: Double }
+    public let empty: Bool
+    public let primitives: [Primitive]
+    public let links: [Link]
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        empty = try c.decodeIfPresent(Bool.self, forKey: .empty) ?? false
+        primitives = try c.decodeIfPresent([Primitive].self, forKey: .primitives) ?? []
+        links = try c.decodeIfPresent([Link].self, forKey: .links) ?? []   // OMITTED when none
+    }
+    private enum K: String, CodingKey { case empty, primitives, links }
 }
 
 /// SP-250 (T-0728): the work's current artwork, as `project.json` names it. `image` is relative to the package.

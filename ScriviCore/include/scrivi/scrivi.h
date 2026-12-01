@@ -803,6 +803,13 @@ const char* scrivi_artwork_generate(const char* inputJson);
    artwork_restore entryID → {current, entry}: a NEW entry copying that one (restoredFrom); nothing is removed (K24).
    Each commit / restore also sets project.json's `artwork` {entryID, image, mode, field, ink, focus? (a cover's)}, which
    scrivi_get_project_summary returns as `artwork` (absent when the work has none). */
+/* EP-061 S6a (SP-252, T-0734): the Keep's Ground — flat inscribed circles, rings, arcs, orbits, radial marks (K19).
+   keep_ground {membership:[projectID…] — the works PRESENTED on the Keep, never the Shelf; order and repeats ignored,
+   complexity?: "simple" | "balanced" (default) | "rich"} → {empty, primitives:[{kind, x, y, r, width, …, drift:{dx, dy, period,
+   phase}, rotation, breathe:{amp, period, phase}}], links?:[{from, to, width}]}, back to front. The same membership gives the
+   same base (AC-K05); the empty Keep its own, richer one (Q6). x, y are fractions of the surface; r and lengths fractions of its
+   SHORTER side (a circle stays a circle). Pure, no I/O. Kinds and their fields: see keep/KeepGround.hpp. */
+const char* scrivi_keep_ground(const char* inputJson);
 const char* scrivi_artwork_history(const char* projectRootPath);
 const char* scrivi_artwork_commit(const char* projectRootPath, const char* commitJson, const char* imagePath);
 const char* scrivi_artwork_restore(const char* projectRootPath, const char* entryID);

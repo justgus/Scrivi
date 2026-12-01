@@ -169,7 +169,11 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
             self.error = "The Keep could not be read: \(error.localizedDescription)"
         }
         await refreshSummaries()
+        loaded = true
     }
+
+    /// The Keep has been read at least once this launch (the Awakening waits for it — T-0740).
+    private(set) var loaded = false
 
     /// The projects this device has opened (their bookmarks) and where each is now. Never a disk scan (UX-04).
     private nonisolated static func knownProjects() -> [String: String] {
@@ -338,6 +342,106 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
             return
         }
         await refreshSummaries()
+    }
+
+    // MARK: — The Ground (SP-252, T-0735)
+
+    /// K19: the Ground's base for the works PRESENTED on the Keep (never the Shelf); the one before it while a membership change
+    /// recomposes (Q4, ~1.2 s).
+    private(set) var ground: KeepGround?
+    private(set) var previousGround: KeepGround?
+    private(set) var groundChangedAt: Date?
+    /// True for the length of a recomposition — the Ground animates then even at rest (a change is not ambient motion).
+    private(set) var groundRecomposing = false
+    nonisolated static let groundRecomposeDuration = 1.2
+    private var groundKey = ""
+    nonisolated static let groundComplexityKey = "scrivi.keep.ground.complexity.v1"
+    nonisolated static let groundProminenceKey = "scrivi.keep.ground.prominence.v1"
+    nonisolated static let groundActivityKey = "scrivi.keep.ground.activity.v1"
+    nonisolated static let restKey = "scrivi.keep.rest.v1"
+
+    /// Q11: the iPhone one step simpler by default; the setting overrides it.
+    var groundComplexity: String {
+        if let c = defaults.string(forKey: Self.groundComplexityKey), !c.isEmpty { return c }
+        #if os(iOS)
+        return UIDevice.current.userInterfaceIdiom == .phone ? "simple" : "balanced"
+        #else
+        return "balanced"
+        #endif
+    }
+
+    /// Recomputes the Ground when the presented membership or the complexity changes. A Shelf drag that is cancelled never
+    /// changes the membership, so it never recomposes (AC-K06).
+    func refreshGround() {
+        let members = surfaceWorks.map(\.projectID).sorted(), complexity = groundComplexity
+        let key = members.joined(separator: "\n") + "|" + complexity
+        guard key != groundKey else { return }
+        groundKey = key
+        guard let next = try? engine.keepGround(membership: members, complexity: complexity) else { return }
+        if let current = ground {   // a change: the old turns into the new
+            previousGround = current
+            groundChangedAt = Date()
+            groundRecomposing = true
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(Self.groundRecomposeDuration + 0.1))
+                guard let self, let at = self.groundChangedAt, Date().timeIntervalSince(at) >= Self.groundRecomposeDuration else { return }
+                self.groundRecomposing = false
+                self.previousGround = nil
+            }
+        }
+        ground = next
+    }
+
+    // MARK: — The Awakening (SP-252, T-0740)
+
+    /// The Keep's first presentation in each launch draws itself in (R2-Q1/Q2): the Ground's lines draw themselves from the centre
+    /// out, the Folios arrive. ~2 s, never blocking: a click, a drag or a key ends it there. Reduce Motion: the finished Keep.
+    private(set) var awakeningStart: Date?
+    /// Folios still to arrive.
+    private(set) var arriving: Set<String> = []
+    private var awakened = false
+    nonisolated static let awakeningDuration = 2.0, groundDrawDuration = 1.6
+    #if os(macOS)
+    private var awakeningKeys: Any?
+    #endif
+
+    /// Plays the Awakening once per launch, when the Keep has been read and its Ground made.
+    func awaken(reduceMotion: Bool) {
+        guard !awakened, loaded, ground != nil else { return }
+        awakened = true
+        guard !reduceMotion else { return }
+        let start = Date()
+        awakeningStart = start
+        let ids = surfaceWorks.map(\.projectID)   // back to front, as they stand
+        arriving = Set(ids)
+        let step = ids.isEmpty ? 0 : min(0.09, 1.1 / Double(ids.count))
+        for (i, id) in ids.enumerated() {
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(0.35 + Double(i) * step))
+                guard let self, self.awakeningStart == start else { return }
+                _ = withAnimation(.easeOut(duration: 0.5)) { self.arriving.remove(id) }
+            }
+        }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.awakeningDuration))
+            if self?.awakeningStart == start { self?.endAwakening() }
+        }
+        #if os(macOS)
+        awakeningKeys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            MainActor.assumeIsolated { self?.endAwakening() }
+            return event
+        }
+        #endif
+    }
+
+    /// Ends the Awakening where it is: everything shown at once.
+    func endAwakening() {
+        guard awakeningStart != nil else { return }
+        awakeningStart = nil
+        withAnimation(.easeOut(duration: 0.2)) { arriving.removeAll() }
+        #if os(macOS)
+        if let m = awakeningKeys { NSEvent.removeMonitor(m); awakeningKeys = nil }
+        #endif
     }
 
     // MARK: — Artwork (SP-250, T-0730)
@@ -559,6 +663,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
 
     /// Q6: a click selects and brings forward — selection, not an undo entry (SP-248 Q1).
     func select(projectID: String) {
+        endAwakening()   // any click ends the Awakening there (R2-Q2)
         selectedID = projectID
         let top = works.map(\.z).max() ?? 0
         guard let w = works.first(where: { $0.projectID == projectID }), w.z < top else { return }
@@ -585,6 +690,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
 
     /// A drag begins: selected and brought forward on screen; written with the drag when it ends (SP-248 Q1).
     func beginDrag(projectID: String) {
+        endAwakening()
         selectedID = projectID
         let top = works.map(\.z).max() ?? 0
         if let w = works.first(where: { $0.projectID == projectID }), w.z < top { update(projectID) { $0.z = top + 1 } }

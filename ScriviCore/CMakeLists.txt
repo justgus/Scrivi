@@ -151,6 +151,7 @@ target_sources(ScriviCore
         src/keep/KeepOrganize.cpp
         src/keep/ArtworkGlyph.cpp          # EP-061 S5a (SP-250): the generated character
         src/keep/ArtworkStore.cpp          # EP-061 S5a (SP-250): the artwork and its History
+        src/keep/KeepGround.cpp            # EP-061 S6a (SP-252): the Ground's base
         ${md4c_SOURCE_DIR}/src/md4c.c
         ${miniz_SOURCE_DIR}/miniz.c
         ${pugixml_SOURCE_DIR}/src/pugixml.cpp

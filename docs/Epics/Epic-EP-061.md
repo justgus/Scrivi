@@ -1,6 +1,6 @@
 # EP-061: `[Apple]` **The Keep** — the launch panel: the writer's works as Folios, and the four destinations
 
-**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] (✅ Closed 2026-11-29); S2 = [SP-246] (✅ Closed 2026-11-29); S3 = [SP-247] (✅ Closed 2026-11-30) + [SP-248] (✅ Closed 2026-11-30); S4 = [SP-249] (✅ Closed 2026-11-30); S5 = [SP-250] (✅ Closed 2026-11-30) + [SP-251] (🟡 Active). Created 2026-11-28 (user: *"Q1-Q8 as recommended, draft the Keep Epic."*).
+**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] (✅ Closed 2026-11-29); S2 = [SP-246] (✅ Closed 2026-11-29); S3 = [SP-247] (✅ Closed 2026-11-30) + [SP-248] (✅ Closed 2026-11-30); S4 = [SP-249] (✅ Closed 2026-11-30); S5 = [SP-250] (✅ Closed 2026-11-30) + [SP-251] (✅ Closed 2026-11-30); S6 = [SP-252] (✅ Closed 2026-11-30) + [SP-253] (🔵 Planning). Created 2026-11-28 (user: *"Q1-Q8 as recommended, draft the Keep Epic."*).
 **Goal:** The first thing a writer sees is the Keep: every work she is writing, as a Folio whose shape shows its form and how
 far it has grown, freely arranged, with a Shelf to rest works on and artwork she chooses when she is ready. From it she
 begins a story, adds an existing one, opens any work in the Manuscript View, and reaches the Hall, the Arcade and the Trunk
@@ -51,8 +51,10 @@ Mac, iPad and iPhone unless a criterion says otherwise.
 - [ ] **AC8 — Organize….** Order / group / spacing; an organic compact arrangement from actual bounds; one undo (AC-K17).
 - [x] **AC9 — Spatial undo.** Every deliberate Keep operation is one undoable, redoable transaction, separate from manuscript
       History (AC-K20). ✅ [SP-248] — every operation that exists; the Shelf's transfer and reorder register with it when S4 builds them.
-- [ ] **AC10 — Artwork.** Generated / Glyph / Cover; candidate batches, commit or cancel; an artwork History that restores by
+- [x] **AC10 — Artwork.** Generated / Glyph / Cover; candidate batches, commit or cancel; an artwork History that restores by
       adding an entry; a committed design survives a generator change; artwork travels with the project (AC-K23).
+      ✅ **Amended 2026-11-30 ([SP-250] round 1):** no candidate batch and no chooser — the artwork is generated automatically and
+      the writer may change it to another (Another Symbol); Glyph is a generated CJK-like or rune-like character. Met: [SP-250], [SP-251].
 - [ ] **AC11 — Ground and Weave.** The membership-seeded circular Ground and the elevated Weave, ambient and responsive, per
       K19–K20, after a crossing-fidelity study the user signs off (Q5; AC-K05–K09).
 - [ ] **AC12 — Startup and Settings.** Resume previous workspace (default) / previous destination / always the Keep; a Keep
@@ -63,7 +65,7 @@ Mac, iPad and iPhone unless a criterion says otherwise.
 - [ ] **AC14 — Tests and CI.** Boundary tests through `scrivi_*` for every new endpoint (ctest), interop and iOS tests for the
       Keep model, live passes on Mac, iPad and iPhone; CI green.
 
-## Sprints (S1–S5 created; S6 proposed)
+## Sprints (S1–S6 created)
 
 | # | Sprint | Carries | Notes |
 |---|---|---|---|
@@ -71,8 +73,8 @@ Mac, iPad and iPhone unless a criterion says otherwise.
 | S2 = [SP-246] ✅ Closed | `[Apple]` The shell | AC1, AC2, AC12 (startup): the four destinations, the skeletons, the Keep replacing the landing, Begin a Story / Add a Work, Q8; AC6's drag and AC8's arrangement brought forward (T-0716, T-0717) | Static Folio placeholders allowed until S3. |
 | S3 = [SP-247] ✅ Closed + [SP-248] ✅ Closed | `[Apple]` Folios | AC3–AC5 (SP-247); AC6's rest, AC9 (SP-248) | Split (SP-247 Q1): the Folio itself, then handling it — scale, Z, rummage, spatial undo. |
 | S4 = [SP-249] ✅ Closed | `[Apple]` Shelf and Organize | AC7, AC8; the Shelf's entries in AC9 | No core change: the Shelf ops and Organize's options exist (SP-245). |
-| S5 = [SP-250] ✅ Closed + [SP-251] 🟡 Active | `[Cross]` Artwork | AC10 (amended 2026-11-30) | SP-250: the generated character (automatic, Another Symbol, unique colour), artwork store + History. SP-251: Generated Design, Cover Image, the glyph drawn in (0.25 s). |
-| S6 | `[Apple]` Ground and Weave | AC11, AC12 (Keep Settings), AC13 | Opens with the crossing-fidelity study for ruling (Q5); the Folio Birth ceremony (O-04, Q-E2). |
+| S5 = [SP-250] ✅ Closed + [SP-251] ✅ Closed | `[Cross]` Artwork | AC10 (amended 2026-11-30) | SP-250: the generated character (automatic, Another Symbol, unique colour), artwork store + History. SP-251: Generated Design, Cover Image, the glyph drawn in (0.25 s). |
+| S6 = [SP-252] ✅ Closed + [SP-253] 🔵 Planning | `[Cross]` Ground and Weave | AC11, AC12 (Keep Settings), AC13 | SP-252: the crossing study (Q5), the Ground, the Awakening (T-0740), Keep Settings. SP-253: the Weave. The Birth ceremony (O-04): open past EP-061 (SP-252 Q10 (b)). |
 
 Each Apple Sprint covers the Mac and iOS together, as EP-055/EP-060 did. AC13 and AC14 run through every Sprint.
 
@@ -121,3 +123,8 @@ Bibliography and Arcade Worlds; the history-retention revisit (R2, its own Epic)
 - 2026-11-30 — [SP-250] round 2 ruled (user, 2026-11-30: *"R2-Q1 through R2-Q6 as recommended.  Another consideration is the appearance animation.  It should appear as if it is being drawn.  .25s.  Add this to SP-251.  We may also need another core function to keep the stroke sequence in with the design seed."*); **S5 split**: [SP-251] (S5b) created in Planning with T-0731 and T-0732 (the drawn-in appearance).
 - 2026-11-30 — S5a [SP-250] 🟡 Active (user, 2026-11-30: *"implement SP-250.  Lets do the study."*); the glyph study first.
 - 2026-11-30 — S5a [SP-250] ✅ Closed (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*); T-0728–T-0730 ✅ Verified (Mac, iPad, iPhone); I-0378, I-0379 found and fixed in it.
+- 2026-11-30 — S5b [SP-251] ✅ Closed (user, 2026-11-30: *"close SP-251"*); T-0731, T-0732 ✅ Verified (Mac, iPad, iPhone). **AC10 met** (as amended 2026-11-30). S6 (Ground and Weave) remains.
+- 2026-11-30 — S6 = [SP-252] planned (user, 2026-11-30: *"Plan S6"*) (T-0733–T-0739); Q1–Q11 to rule.
+- 2026-11-30 — [SP-252] round 1 (user, 2026-11-30: *"Q1-Q11 as recommended, excluding Q10.  I need to know exactly what you mean by stand in animation.  I do want animation as the view loads.  That is explicitly specified in the Awakening\"."*): Q1–Q9, Q11 as recommended; Q10 held. **The Awakening was missing from the S6 plan** → T-0740; S6 split → [SP-253] (the Weave).
+- 2026-11-30 — S6a [SP-252] 🟡 Active (user, 2026-11-30: *"R2-Q1, R2-Q2 Q10 as recommended.  Begin SP-252"*); **Birth (O-04) left open past EP-061** (Q10 (b)).
+- 2026-11-30 — S6a [SP-252] ✅ Closed (user, 2026-11-30: *"Close SP-252"*); T-0733–T-0736, T-0740 ✅ Verified (Mac, iPad, iPhone): the crossing signed off, the Ground, Keep Settings, the Awakening. AC11, AC12 (Keep Settings) and AC13 complete with the Weave in [SP-253].

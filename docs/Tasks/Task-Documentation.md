@@ -871,8 +871,16 @@ archive files reconstructed after the fact from secondary sources.
 | T-0728 | `[ScriviCore]` EP-061 S5a: the artwork store and its History | ✅ SP-250 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0728.md`](Verified/Task-verified-0728.md) |
 | T-0729 | `[ScriviCore]` EP-061 S5a: the character generator and its colour | ✅ SP-250 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0729.md`](Verified/Task-verified-0729.md) |
 | T-0730 | `[Apple]` EP-061 S5a: the automatic glyph, Another Symbol, drawn on the Folio; the artwork History | ✅ SP-250 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0730.md`](Verified/Task-verified-0730.md) |
-| T-0731 | `[Apple]` EP-061 S5b: Generated Design and Cover Image | 🟡 SP-251 | **EP-061** | ✅ Verified | [`Task-unverified.md`](Task-unverified.md) |
-| T-0732 | `[Apple]` EP-061 S5b: the glyph appears as if being drawn | 🟡 SP-251 | **EP-061** | ✅ Verified | [`Task-unverified.md`](Task-unverified.md) |
+| T-0731 | `[Apple]` EP-061 S5b: Generated Design and Cover Image | ✅ SP-251 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0731.md`](Verified/Task-verified-0731.md) |
+| T-0732 | `[Apple]` EP-061 S5b: the glyph appears as if being drawn | ✅ SP-251 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0732.md`](Verified/Task-verified-0732.md) |
+| T-0733 | `[Apple]` EP-061 S6: the crossing-fidelity study | ✅ SP-252 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0733.md`](Verified/Task-verified-0733.md) |
+| T-0734 | `[ScriviCore]` EP-061 S6: the Ground's base | ✅ SP-252 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0734.md`](Verified/Task-verified-0734.md) |
+| T-0735 | `[Apple]` EP-061 S6: the Ground drawn, alive and recomposing | ✅ SP-252 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0735.md`](Verified/Task-verified-0735.md) |
+| T-0736 | `[Apple]` EP-061 S6: Keep Settings, and rendering only while seen | ✅ SP-252 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0736.md`](Verified/Task-verified-0736.md) |
+| T-0737 | `[ScriviCore]` EP-061 S6: the Weave's network | 🔵 SP-253 | **EP-061** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
+| T-0738 | `[Apple]` EP-061 S6: the Weave drawn, over and under | 🔵 SP-253 | **EP-061** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
+| T-0739 | `[Apple]` EP-061 S6: the Weave answers the writer's hand | 🔵 SP-253 | **EP-061** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
+| T-0740 | `[Apple]` EP-061 S6: the Awakening | ✅ SP-252 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0740.md`](Verified/Task-verified-0740.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |
@@ -933,6 +941,14 @@ archive files reconstructed after the fact from secondary sources.
 *Last Updated: 2026-11-30 (**T-0728–T-0730 → 🟠 Implemented - Not Verified** ([SP-250] built).)*
 
 *Last Updated: 2026-11-30 (**T-0728–T-0730 → 🟡 Active** ([SP-250] activated).)*
+
+*Last Updated: 2026-11-30 (**T-0733–T-0736, T-0740 → ✅ Verified**, archived ([SP-252] closed).)*
+
+*Last Updated: 2026-11-30 (**T-0740 filed**; T-0737–T-0739 → SP-253 (SP-252 Q1).)*
+
+*Last Updated: 2026-11-30 (**T-0733–T-0739 filed** ([SP-252], 🔵 Planning).)*
+
+*Last Updated: 2026-11-30 (**T-0731, T-0732 → ✅ Verified**, archived ([SP-251] closed).)*
 
 *Last Updated: 2026-11-30 (**T-0731 → SP-251; T-0732 filed** (SP-250 round 2).)*
 

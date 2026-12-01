@@ -186,10 +186,54 @@ struct CoverSheet: View {
 }
 
 /// Inkwyn Settings ▸ Keep (S6 adds the Ground and the Weave here).
+/// SP-252 Q8 (T-0736, AC12): Inkwyn Settings ▸ Keep — the Ground, Rest, the Shelf's side and the glyph style; the Weave's
+/// settings join in S6b. Each change shows at once (Interaction §S06). Restore Keep Defaults resets THIS section only — never
+/// artwork, arrangement or History (AC-S07).
 struct KeepSettingsView: View {
+    @Environment(AppEnvironment.self) private var env
+    @AppStorage(KeepModel.groundActivityKey) private var activity = GroundActivity.calm.rawValue
+    @AppStorage(KeepModel.groundProminenceKey) private var prominence = GroundStyle.Prominence.normal.rawValue
+    @AppStorage(KeepModel.groundComplexityKey) private var complexity = ""   // "" — the device's default (Q11)
+    @AppStorage(KeepModel.restKey) private var resting = false
+    @AppStorage(KeepModel.artworkStyleKey) private var glyphStyle = ArtworkStyle.any.rawValue
+
     var body: some View {
+        let keep = env.keep
         Form {
+            Section("Ground") {
+                Picker("Activity", selection: $activity) {
+                    ForEach(GroundActivity.allCases) { Text($0.name).tag($0.rawValue) }
+                }
+                Picker("Prominence", selection: $prominence) {
+                    ForEach(GroundStyle.Prominence.allCases) { Text($0.name).tag($0.rawValue) }
+                }
+                Picker("Complexity", selection: Binding(get: { complexity.isEmpty ? keep.groundComplexity : complexity },
+                                                        set: { complexity = $0 })) {
+                    ForEach(["simple", "balanced", "rich"], id: \.self) { Text($0.capitalized).tag($0) }
+                }
+                Toggle("Rest", isOn: $resting)
+                Text("Rest stills the Ground's ambient motion. A change to the works on the Keep still shows.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Shelf") {
+                Picker("Side", selection: Binding(get: { keep.shelfSide }, set: { keep.setShelfSide($0) })) {
+                    Text("On the Left").tag("left")
+                    Text("On the Right").tag("right")
+                }
+            }
             Section("Artwork") { ArtworkStyleSetting() }
+            Section {
+                Button("Restore Keep Defaults") {
+                    activity = GroundActivity.calm.rawValue
+                    prominence = GroundStyle.Prominence.normal.rawValue
+                    complexity = ""
+                    resting = false
+                    glyphStyle = ArtworkStyle.any.rawValue
+                    keep.setShelfSide("right")
+                }
+            } footer: {
+                Text("Resets only these settings. Your works, their arrangement and their artwork are untouched.")
+            }
         }
         .formStyle(.grouped)
         .navigationTitle("Keep")

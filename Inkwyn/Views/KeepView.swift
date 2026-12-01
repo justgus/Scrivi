@@ -120,6 +120,7 @@ private struct SkeletonSurface: View {
 /// The Keep: the core's 1600 × 1000 logical surface, fitted to the window (finite, never scrolling — K01).
 private struct KeepSurface: View {
     @Environment(AppEnvironment.self) private var env
+    @AppStorage(KeepModel.groundComplexityKey) private var groundComplexity = ""   // "" — the device's default (Q11)
     @Environment(\.undoManager) private var undoManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let actions: DestinationActions
@@ -136,14 +137,18 @@ private struct KeepSurface: View {
             let oy = (geo.size.height - KeepModel.surfaceHeight * k) / 2
             let left = keep.shelfSide == "left"
             ZStack(alignment: left ? .topLeading : .topTrailing) {
+                GroundLayer()   // SP-252 (T-0735): beneath everything, the whole window, never answering a tap
                 ZStack(alignment: .topLeading) {
                     Color.clear.contentShape(Rectangle())
-                        .onTapGesture { keep.selectedID = nil; keep.shelfExpanded = false }
+                        .onTapGesture { keep.endAwakening(); keep.selectedID = nil; keep.shelfExpanded = false }
                     ForEach(keep.surfaceWorks) { work in
                         let size = keep.size(of: work)   // SP-247 Q2: grows downward from its top-left
                         WorkCard(work: work, card: keep.cards[work.projectID] ?? .loading, folio: keep.folios[work.projectID],
                                  selected: keep.selectedID == work.projectID, k: k * work.scale, surfaceK: k)
                             .matchedGeometryEffect(id: work.projectID, in: morph)
+                            // T-0740: arriving with the Awakening — faded up, settling from slightly smaller.
+                            .opacity(keep.arriving.contains(work.projectID) ? 0 : 1)
+                            .scaleEffect(keep.arriving.contains(work.projectID) ? 0.92 : 1)
                             .position(x: ox + (work.x + size.width / 2) * k, y: oy + (work.y + size.height / 2) * k)
                     }
                 }
@@ -167,6 +172,11 @@ private struct KeepSurface: View {
             })
             // T-0724: Folios glide to a place the Keep sets — never a bounce; Reduce Motion shows the final state (AC13).
             .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: keep.glide)
+            // K19: the Ground follows the presented membership (a cancelled Shelf drag never changes it) and its complexity.
+            .onAppear { keep.refreshGround(); keep.awaken(reduceMotion: reduceMotion) }
+            .onChange(of: keep.loaded) { keep.refreshGround(); keep.awaken(reduceMotion: reduceMotion) }   // T-0740: once read
+            .onChange(of: keep.surfaceWorks.map(\.projectID)) { keep.refreshGround() }
+            .onChange(of: groundComplexity) { keep.refreshGround() }
         }
         .overlay(alignment: .bottom) {
             // §3.7: Begin a Story, persistent, near the bottom.

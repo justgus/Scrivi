@@ -1,5 +1,13 @@
 # Unverified Tasks
 
+*Last Updated: 2026-11-30 (**T-0733–T-0736, T-0740 archived** → `Verified/` — [SP-252] closed (user, 2026-11-30: *"Close SP-252"*).)*
+
+*Last Updated: 2026-11-30 (**T-0733–T-0736, T-0740 → ✅ Verified** (user, 2026-11-30: *"All steps pass on mac, ipad and iphone."*); archived when [SP-252] closes.)*
+
+*Last Updated: 2026-11-30 (**T-0733–T-0736, T-0740 → 🟠 Implemented - Not Verified** — [SP-252] built (user, 2026-11-30: *"continue with T-0736 and T-0740"*); T-0733's study already signed off.)*
+
+*Last Updated: 2026-11-30 (**T-0731, T-0732 archived** → `Verified/` — [SP-251] closed (user, 2026-11-30: *"close SP-251"*).)*
+
 *Last Updated: 2026-11-30 (**T-0731, T-0732 → ✅ Verified** (user, 2026-11-30: *"Steps 1-8 pass on the Mac, iPad and iPhone."*); archived when [SP-251] closes.)*
 
 *Last Updated: 2026-11-30 (**T-0731, T-0732 → 🟠 Implemented - Not Verified** — [SP-251] built (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*).)*
@@ -243,31 +251,6 @@ Tasks that are **implemented and awaiting user verification** before being archi
 ⚠️ This file must not disagree with [`Task-active.md`](Task-active.md) or
 [`Task-backlog.md`](Task-backlog.md). A Task implemented but unverified belongs **here** — not left
 in the backlog carrying a 🟠 status.
-
----
-
-## ✅ T-0731 — `[Apple]` EP-061 S5b: Generated Design and Cover Image
-
-**Epic:** [EP-061] · **Status:** ✅ Verified · **Sprint:** [SP-251] (🟡 Active) →
-[`../Sprints/Sprint-SP-251.md`](../Sprints/Sprint-SP-251.md) · **Date Requested:** 2026-11-30 (user, 2026-11-30: *"Plan S5"*)
-
-**What:** Generated Design — the Manuscript Identity (palette, border, sigil, texture; core describes, app draws); Cover Image — her own image, aspect-fill in the Folio's shape, title band at the foot, copied into the package. Both through Folio Artwork ▸, each change a History entry.
-
-**Rulings:** SP-250 rounds 1–2 (2026-11-30).
-
-**Built:** core — `scrivi_artwork_generate` style `design` (`ArtworkGlyph.cpp` `design()`: an accent border — frame, double frame, corners or a ring of dots — then a mirror-symmetric sigil; strokes carry `tone: accent`; `colour.accent`); project.json's `artwork.focus` for a cover. App — `KeepModel.newArtwork` / `commitCover` / `averageColour`, Another Symbol keeps the mode (a cover → a glyph); `FolioArtworkMenu` (D2); `CoverSheet` (Files everywhere, Photos on iPad/iPhone, drag to place the focus); a cover fills the Folio aspect-fill at its focus. **Tests:** ctest `[artwork]` (design: border first, never chosen unasked), interop `generatedDesign`, `coverImage`. ✅ Live passes: Mac, iPad, iPhone (user, 2026-11-30).
-
----
-
-## ✅ T-0732 — `[Apple]` EP-061 S5b: the glyph appears as if being drawn
-
-**Epic:** [EP-061] · **Status:** ✅ Verified · **Sprint:** [SP-251] (🟡 Active) →
-[`../Sprints/Sprint-SP-251.md`](../Sprints/Sprint-SP-251.md) · **Date Requested:** 2026-11-30 (user, 2026-11-30: *"R2-Q1 through R2-Q6 as recommended.  Another consideration is the appearance animation.  It should appear as if it is being drawn.  .25s.  Add this to SP-251.  We may also need another core function to keep the stroke sequence in with the design seed."*)
-
-**What:** the glyph appears stroke by stroke, in its stored stroke order, as if being drawn — 0.25 s in all; Reduce Motion shows it at once. Replays the committed entry's strokes (kept by [SP-250]); a core read of them if the History endpoint does not already return them.
-
-
-**Built:** `KeepModel.drawingIn` / `drawIn` (0.25 s; skipped under Reduce Motion and for a cover); `WorkCard` draws through a `TimelineView` while it runs; `FolioShape`'s painter draws the first ⌈p·N⌉ strokes (`GlyphArt.drawStrokes`), then the committed image. Plays for Another Symbol, a mode change, Use This Design and the automatic glyph (D4). **Tests:** interop `drawnIn`. ✅ Live passes: Mac, iPad, iPhone (user, 2026-11-30).
 
 ---
 

@@ -1,8 +1,18 @@
 # Active Sprints
 
+*Last Updated: 2026-11-30 (**SP-252 → ✅ CLOSED** (user, 2026-11-30: *"Close SP-252"*) → `Closed/Sprint-SP-252.md`; T-0733–T-0736, T-0740 ✅ Verified, archived. No Sprint is active.)*
+
+*Last Updated: 2026-11-30 (**SP-252 live passes ✅** (user, 2026-11-30: *"All steps pass on mac, ipad and iphone."*): T-0733–T-0736, T-0740 → ✅ Verified; AC1–AC5 met; ⏳ close.)*
+
+*Last Updated: 2026-11-30 (**SP-252 built** (user, 2026-11-30: *"continue with T-0736 and T-0740"*): T-0733–T-0736, T-0740 → 🟠; ctest 922/922, Mac 394/394, iOS 41/41; ⏳ live passes.)*
+
+*Last Updated: 2026-11-30 (**SP-252 → 🟡 ACTIVE** (user, 2026-11-30: *"R2-Q1, R2-Q2 Q10 as recommended.  Begin SP-252"*) → [`Sprint-SP-252.md`](Sprint-SP-252.md); the crossing study first.)*
+
+*Last Updated: 2026-11-30 (**SP-251 → ✅ CLOSED** (user, 2026-11-30: *"close SP-251"*) → `Closed/Sprint-SP-251.md`; T-0731, T-0732 ✅ Verified, archived. No Sprint is active.)*
+
 *Last Updated: 2026-11-30 (**SP-251 built** (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*): T-0731, T-0732 → 🟠; ctest 916/916, Mac 387/387, iOS 41/41; ⏳ live passes.)*
 
-*Last Updated: 2026-11-30 (**SP-251 → 🟡 ACTIVE** (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*) → [`Sprint-SP-251.md`](Sprint-SP-251.md); defaults D1–D4 taken.)*
+*Last Updated: 2026-11-30 (**SP-251 → 🟡 ACTIVE** (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*) → [`Sprint-SP-251.md`](Closed/Sprint-SP-251.md); defaults D1–D4 taken.)*
 
 *Last Updated: 2026-11-30 (**SP-250 → ✅ CLOSED** (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*) → `Closed/Sprint-SP-250.md`; T-0728–T-0730, I-0378, I-0379 ✅ Verified, archived.)*
 

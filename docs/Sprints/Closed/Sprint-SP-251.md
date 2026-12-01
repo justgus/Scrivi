@@ -1,14 +1,15 @@
 ---
 sprint: SP-251
 epic: EP-061
-status: Active
+status: Closed
+closed: 2026-11-30
 platform: Cross
 created: 2026-11-30
 ---
 
 # SP-251 — `[Cross]` [EP-061] S5b: Generated Design, Cover Image, and the glyph drawn in
 
-**Status:** 🟡 **ACTIVE** 2026-11-30 (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*). Planned 2026-11-30 — split from [SP-250] (R2-Q6) (user, 2026-11-30: *"R2-Q1 through R2-Q6 as recommended.  Another consideration is the appearance animation.  It should appear as if it is being drawn.  .25s.  Add this to SP-251.  We may also need another core function to keep the stroke sequence in with the design seed."*). Its questions are raised when it is planned, after SP-250.
+**Status:** ✅ **CLOSED** 2026-11-30 (user, 2026-11-30: *"close SP-251"*). Active 2026-11-30 (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*). Planned 2026-11-30 — split from [SP-250] (R2-Q6) (user, 2026-11-30: *"R2-Q1 through R2-Q6 as recommended.  Another consideration is the appearance animation.  It should appear as if it is being drawn.  .25s.  Add this to SP-251.  We may also need another core function to keep the stroke sequence in with the design seed."*). Its questions are raised when it is planned, after SP-250.
 **Epic:** [EP-061] → [`../Epics/Epic-EP-061.md`](../Epics/Epic-EP-061.md) — S5b; with [SP-250] closes **AC10** (as amended 2026-11-30).
 **Carries:** [T-0731] Generated Design (the Manuscript Identity) and Cover Image · [T-0732] the glyph appears as if being drawn.
 **Platforms:** the Mac, iPad and iPhone together. **No visionOS build.**
@@ -48,3 +49,4 @@ created: 2026-11-30
   **Tests:** ctest 916/916 (fresh binary — `build/` reconfigured with tests ON); Mac interop 387/387 (+3), iOS 41/41, no restarts;
   check scripts clean. Folios rendered at real size (design, cover at its focus, a glyph half drawn in) — a temporary render, reverted.
 - **2026-11-30 — live pass complete** (user, 2026-11-30: *"Steps 1-8 pass on the Mac, iPad and iPhone."*): T-0731, T-0732 ✅ Verified. D1–D4 stand as built (not overturned). ⏳ Close approval.
+- **2026-11-30 — ✅ CLOSED** (user, 2026-11-30: *"close SP-251"*). T-0731, T-0732 ✅ Verified, archived. With [SP-250], EP-061 S5 (AC10, as amended) is done.

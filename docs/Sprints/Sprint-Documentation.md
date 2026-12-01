@@ -516,7 +516,9 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-248** | `[Apple]` **[EP-061] S3b** — handling a Folio: scale and Z, rummaging, spatial undo (T-0721–T-0723) | EP-061 | 2026-11-29 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-248.md`](Closed/Sprint-SP-248.md) |
 | **SP-249** | `[Apple]` **[EP-061] S4** — the Shelf and Organize… (T-0725–T-0727) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-249.md`](Closed/Sprint-SP-249.md) |
 | **SP-250** | `[Cross]` **[EP-061] S5a** — the Folio's glyph (T-0728–T-0730) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-250.md`](Closed/Sprint-SP-250.md) |
-| **SP-251** | `[Cross]` **[EP-061] S5b** — Generated Design, Cover Image, the glyph drawn in (T-0731, T-0732) | EP-061 | 2026-11-30 | — | 🟡 **ACTIVE** → [`Sprint-SP-251.md`](Sprint-SP-251.md) |
+| **SP-251** | `[Cross]` **[EP-061] S5b** — Generated Design, Cover Image, the glyph drawn in (T-0731, T-0732) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-251.md`](Closed/Sprint-SP-251.md) |
+| **SP-252** | `[Cross]` **[EP-061] S6a** — the crossing study, the Ground, the Awakening, Keep Settings (T-0733–T-0736, T-0740) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-252.md`](Closed/Sprint-SP-252.md) |
+| **SP-253** | `[Cross]` **[EP-061] S6b** — the Weave (T-0737–T-0739) | EP-061 | 2026-11-30 | — | 🔵 **PLANNING** → [`Sprint-SP-253.md`](Sprint-SP-253.md) |
 | **SP-235** | `[Linux]` **[EP-059] B** — the object detail view and its image (T-0697) | EP-059 | 2026-11-22 | 2026-11-22 | ✅ **CLOSED** → [`Closed/Sprint-SP-235.md`](Closed/Sprint-SP-235.md) |
 | **SP-234** | `[Linux]` **[EP-059] A** — the object verbs on a card (T-0696) | EP-059 | 2026-11-22 | 2026-11-22 | ✅ **CLOSED** → [`Closed/Sprint-SP-234.md`](Closed/Sprint-SP-234.md) |
 | **SP-233** | `[Linux]` **[EP-059] A** — the Scene Inspector's card stacks (T-0695, T-0491) | EP-059 | 2026-11-21 | 2026-11-22 | ✅ **CLOSED** → [`Closed/Sprint-SP-233.md`](Closed/Sprint-SP-233.md) |
@@ -560,9 +562,15 @@ by status, read the table.**
 
 ---
 
+*Last Updated: 2026-11-30 (**SP-252 → ✅ CLOSED** (user, 2026-11-30: *"Close SP-252"*).)*
+
 *Last Updated: 2026-11-30 (**SP-250 → ✅ CLOSED** (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*).)*
 
 *Last Updated: 2026-11-30 (**SP-250 → 🟡 ACTIVE** (user, 2026-11-30: *"implement SP-250.  Lets do the study."*).)*
+
+*Last Updated: 2026-11-30 (**SP-252 created in 🔵 Planning** — EP-061 S6.)*
+
+*Last Updated: 2026-11-30 (**SP-251 → ✅ CLOSED** (user, 2026-11-30: *"close SP-251"*).)*
 
 *Last Updated: 2026-11-30 (**SP-251 created in 🔵 Planning** — EP-061 S5b, split from SP-250.)*
 

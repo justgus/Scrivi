@@ -1,5 +1,11 @@
 # Task Backlog
 
+*Last Updated: 2026-11-30 (**T-0733–T-0736, T-0740 removed** → `Task-active.md` ([SP-252] activated) (user, 2026-11-30: *"R2-Q1, R2-Q2 Q10 as recommended.  Begin SP-252"*).)*
+
+*Last Updated: 2026-11-30 (**T-0740 filed** — the Awakening, missing from the S6 plan; **T-0737–T-0739 → [SP-253]** (SP-252 Q1) (user, 2026-11-30: *"Q1-Q11 as recommended, excluding Q10.  I need to know exactly what you mean by stand in animation.  I do want animation as the view loads.  That is explicitly specified in the Awakening\"."*).)*
+
+*Last Updated: 2026-11-30 (**T-0733–T-0739 filed** — EP-061 S6 ([SP-252], 🔵 Planning) (user, 2026-11-30: *"Plan S6"*).)*
+
 *Last Updated: 2026-11-30 (**T-0731, T-0732 removed** → `Task-active.md` ([SP-251] activated) (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*).)*
 
 *Last Updated: 2026-11-30 (**T-0728–T-0730 removed** → `Task-active.md` ([SP-250] activated) (user, 2026-11-30: *"implement SP-250.  Lets do the study."*).)*
@@ -671,6 +677,39 @@ wholesale. Prior note follows.)*
 *2026-08-16 (Consistency audit — eight stale rows removed or corrected: T-0386/T-0387/T-0388/T-0407/
 T-0408 (SP-099) and T-0409/T-0411 (SP-103), all ✅ Verified 2026-08-15; and T-0217, carried 🔵 Backlog
 under the superseded SP-057 despite completing in SP-094.)*
+
+## 🔵 T-0737 — `[ScriviCore]` EP-061 S6: the Weave's network
+
+**Epic:** [EP-061] · **Status:** 🔵 Backlog · **Sprint:** [SP-253] (🔵 Planning) →
+[`../Sprints/Sprint-SP-253.md`](../Sprints/Sprint-SP-253.md) · **Date Requested:** 2026-11-30 (user, 2026-11-30: *"Plan S6"*)
+
+**What:** `scrivi_keep_weave` — membership-seeded (its own domain) paths of orthogonal and diagonal runs with occasional curves, mostly closed loops, some termini and offscreen continuations; junction NODES only where paths connect; each crossing with a stable over/under order (K20).
+
+**Rulings:** SP-252 round 1 (Q2, Q7–Q9, Q11).
+
+---
+
+## 🔵 T-0738 — `[Apple]` EP-061 S6: the Weave drawn, over and under
+
+**Epic:** [EP-061] · **Status:** 🔵 Backlog · **Sprint:** [SP-253] (🔵 Planning) →
+[`../Sprints/Sprint-SP-253.md`](../Sprints/Sprint-SP-253.md) · **Date Requested:** 2026-11-30 (user, 2026-11-30: *"Plan S6"*)
+
+**What:** Teal threads of consistent illumination, magenta junctions, elevated above the Ground and below the Folios; each crossing as the signed-off study — the lower thread continuous but interrupted, the upper casting a local shadow; stable while it moves (K20, AC-K08).
+
+**Rulings:** SP-252 round 1 (Q2, Q7–Q9, Q11).
+
+---
+
+## 🔵 T-0739 — `[Apple]` EP-061 S6: the Weave answers the writer's hand
+
+**Epic:** [EP-061] · **Status:** 🔵 Backlog · **Sprint:** [SP-253] (🔵 Planning) →
+[`../Sprints/Sprint-SP-253.md`](../Sprints/Sprint-SP-253.md) · **Date Requested:** 2026-11-30 (user, 2026-11-30: *"Plan S6"*)
+
+**What:** Selection a small disturbance; a drag a travelling local one; a rummage repeated; release a smooth relaxation; growth a pulse — bounded, attenuating, never springing back, never moving a Folio (K20, AC-K09).
+
+**Rulings:** SP-252 round 1 (Q2, Q7–Q9, Q11).
+
+---
 
 ## Unscheduled — EP-059 A7 (filed 2026-08-29 under EP-035, superseded 2026-11-20)
 

@@ -267,3 +267,90 @@ TEST_CASE("Artwork study: 24 characters", "[.artstudy]") {
     }
     std::ofstream(out) << all << "]";
 }
+
+// EP-061 S6a (SP-252, T-0734): the Ground's base through the C ABI.
+namespace {
+std::string groundOf(const std::string& membership, const std::string& complexity = "balanced") {
+    const std::string in = R"({"membership":[)" + membership + R"(],"complexity":")" + complexity + R"("})";
+    return ok(scrivi_keep_ground(in.c_str())).dump(0);
+}
+}  // namespace
+
+TEST_CASE("Ground: the same membership gives the same base, whatever the order or repeats (AC-K05)", "[keep][ground]") {
+    const std::string abc = groundOf(R"("a","b","c")");
+    CHECK(groundOf(R"("c","a","b")") == abc);
+    CHECK(groundOf(R"("b","c","a","a")") == abc);
+    CHECK(groundOf(R"("a","b")") != abc);   // a membership change recomposes
+    CHECK(groundOf(R"("a","b","c")", "rich") != abc);
+}
+
+TEST_CASE("Ground: the empty Keep has its own, richer base; complexity sets the count (Q6)", "[keep][ground]") {
+    auto count = [](const std::string& g) { return scrivi::util::parseJson(g).value().arraySize("primitives"); };
+    const std::string empty = groundOf("");
+    CHECK(scrivi::util::parseJson(empty).value().getBool("empty"));
+    CHECK_FALSE(scrivi::util::parseJson(groundOf(R"("a")")).value().getBool("empty"));
+    CHECK(count(groundOf(R"("a")", "simple")) == 8);
+    CHECK(count(groundOf(R"("a")", "balanced")) == 14);
+    CHECK(count(groundOf(R"("a")", "rich")) == 22);
+    CHECK(count(empty) == 22);   // balanced + 8
+}
+
+TEST_CASE("Ground: every primitive inscribed, bounded and tethered; no evenly ticked dial (K19.4, Q5)", "[keep][ground]") {
+    for (int i = 0; i < 40; ++i) {
+        auto parsed = scrivi::util::parseJson(groundOf("\"w" + std::to_string(i) + "\"", "rich"));
+        const auto& g = parsed.value();
+        for (std::size_t k = 0; k < g.arraySize("primitives"); ++k) {
+            const auto p = g.arrayItem("primitives", k);
+            CHECK(p.getDouble("r") > 0.0);
+            CHECK(p.getDouble("r") <= 0.45);
+            const auto d = p.getSubDoc("drift");
+            CHECK(std::hypot(d.getDouble("dx"), d.getDouble("dy")) <= 0.0121);   // extremely subtle: a tether of 1.2 % at most
+            CHECK(p.getSubDoc("breathe").getDouble("amp") <= 0.008);
+            CHECK(std::fabs(p.getDouble("rotation")) <= 0.01);
+            if (p.contains("innerArcs")) {   // the dashed inner ring turns with its ring
+                CHECK(p.getDouble("rotation") != 0.0);
+                CHECK(p.getSubDoc("innerArcs").arraySize("arcs") >= 3);
+            }
+            if (p.getString("kind") == "radial") {
+                const auto marks = p.getDoubleArray("marks");
+                CHECK(marks.size() >= 3);
+                CHECK(marks.size() <= 7);   // never twelve
+            }
+        }
+    }
+}
+
+TEST_CASE("Ground: rings carry their inner arcs, as the original study's did", "[keep][ground]") {
+    int withArcs = 0;
+    for (int i = 0; i < 20; ++i) {
+        auto parsed = scrivi::util::parseJson(groundOf("\"v" + std::to_string(i) + "\""));
+        for (std::size_t k = 0; k < parsed.value().arraySize("primitives"); ++k)
+            if (parsed.value().arrayItem("primitives", k).contains("innerArcs")) ++withArcs;
+    }
+    CHECK(withArcs > 20);
+}
+
+TEST_CASE("Ground: some rings carry a short run of outer ticks and an outer arc — never ticks round a whole ring", "[keep][ground]") {
+    int marked = 0;
+    for (int i = 0; i < 20; ++i) {
+        auto parsed = scrivi::util::parseJson(groundOf("\"t" + std::to_string(i) + "\""));
+        for (std::size_t k = 0; k < parsed.value().arraySize("primitives"); ++k) {
+            const auto p = parsed.value().arrayItem("primitives", k);
+            if (!p.contains("ticks")) continue;
+            ++marked;
+            const auto t = p.getSubDoc("ticks");
+            CHECK(t.getInt("count") * t.getDouble("step") <= 1.3);   // one short sector: not a dial
+            CHECK(t.getDouble("from") > p.getDouble("r"));            // outside the ring
+            CHECK(p.getSubDoc("outerArc").getDouble("radius") > t.getDouble("to"));
+            CHECK(p.getDouble("rotation") != 0.0);
+        }
+    }
+    CHECK(marked > 5);
+}
+
+TEST_CASE("Ground: an unknown complexity is refused", "[keep][ground]") {
+    const char* raw = scrivi_keep_ground(R"({"membership":[],"complexity":"baroque"})");
+    auto d = scrivi::util::parseJson(raw);
+    scrivi_free(raw);
+    CHECK_FALSE(d.value().getBool("ok"));
+}

@@ -83,6 +83,8 @@
 		C2A6_BF /* ManuscriptPDF.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A6 /* ManuscriptPDF.swift */; };
 		C2A9_BF /* KeepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A9 /* KeepView.swift */; };
 		C2F1_BF /* KeepArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F1 /* KeepArtwork.swift */; };
+		C2F2_BF /* KeepWeave.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F2 /* KeepWeave.swift */; };
+		C2F3_BF /* KeepGround.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F3 /* KeepGround.swift */; };
 		C2A7_BF /* Glyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A7 /* Glyph.swift */; };
 		CORPUS_BF /* manuscript_format_corpus.json in Resources */ = {isa = PBXBuildFile; fileRef = CORPUS_REF /* manuscript_format_corpus.json */; };
 		C_CITE_BF /* Citation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B022 /* Citation.swift */; };
@@ -160,6 +162,8 @@
 		D2A6_BF /* ManuscriptPDF.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A6 /* ManuscriptPDF.swift */; };
 		D2A9_BF /* KeepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A9 /* KeepView.swift */; };
 		D2F1_BF /* KeepArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F1 /* KeepArtwork.swift */; };
+		D2F2_BF /* KeepWeave.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F2 /* KeepWeave.swift */; };
+		D2F3_BF /* KeepGround.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F3 /* KeepGround.swift */; };
 		D2A7_BF /* Glyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A7 /* Glyph.swift */; };
 		D_CITE_BF /* Citation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B022 /* Citation.swift */; };
 		D_EAPICK_BF /* ExistingAssetPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B020 /* ExistingAssetPicker.swift */; };
@@ -236,6 +240,8 @@
 		E2A6_BF /* ManuscriptPDF.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A6 /* ManuscriptPDF.swift */; };
 		E2A9_BF /* KeepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A9 /* KeepView.swift */; };
 		E2F1_BF /* KeepArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F1 /* KeepArtwork.swift */; };
+		E2F2_BF /* KeepWeave.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F2 /* KeepWeave.swift */; };
+		E2F3_BF /* KeepGround.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F3 /* KeepGround.swift */; };
 		E2A7_BF /* Glyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A7 /* Glyph.swift */; };
 		E_CITE_BF /* Citation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B022 /* Citation.swift */; };
 		E_EAPICK_BF /* ExistingAssetPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B020 /* ExistingAssetPicker.swift */; };
@@ -344,6 +350,8 @@
 		C2A6 /* ManuscriptPDF.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ManuscriptPDF.swift; path = Inkwyn/App/ManuscriptPDF.swift; sourceTree = SOURCE_ROOT; };
 		C2A9 /* KeepView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = KeepView.swift; path = Inkwyn/Views/KeepView.swift; sourceTree = SOURCE_ROOT; };
 		C2F1 /* KeepArtwork.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = KeepArtwork.swift; path = Inkwyn/Views/KeepArtwork.swift; sourceTree = SOURCE_ROOT; };
+		C2F2 /* KeepWeave.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = KeepWeave.swift; path = Inkwyn/Views/KeepWeave.swift; sourceTree = SOURCE_ROOT; };
+		C2F3 /* KeepGround.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = KeepGround.swift; path = Inkwyn/Views/KeepGround.swift; sourceTree = SOURCE_ROOT; };
 		C2A7 /* Glyph.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = Glyph.swift; path = Inkwyn/Views/Glyph.swift; sourceTree = SOURCE_ROOT; };
 		CORPUS_REF /* manuscript_format_corpus.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = manuscript_format_corpus.json; path = ScriviCore/tests/fixtures/manuscript_format_corpus.json; sourceTree = SOURCE_ROOT; };
 		C_PRODUCT /* Inkwyn.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Inkwyn.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -456,6 +464,8 @@
 				C093 /* PanelSwipes.swift */,
 				C2A9 /* KeepView.swift */,
 				C2F1 /* KeepArtwork.swift */,
+				C2F2 /* KeepWeave.swift */,
+				C2F3 /* KeepGround.swift */,
 				C2A7 /* Glyph.swift */,
 				C091 /* ManuscriptUITextView.swift */,
 				C078 /* ManuscriptEscapes.swift */,
@@ -788,6 +798,8 @@
 				C093_BF /* PanelSwipes.swift in Sources */,
 				C2A9_BF /* KeepView.swift in Sources */,
 				C2F1_BF /* KeepArtwork.swift in Sources */,
+				C2F2_BF /* KeepWeave.swift in Sources */,
+				C2F3_BF /* KeepGround.swift in Sources */,
 				C2A7_BF /* Glyph.swift in Sources */,
 				C010_BF /* ScriviEngine.swift in Sources */,
 				C011_BF /* ScriviError.swift in Sources */,
@@ -871,6 +883,8 @@
 				D093_BF /* PanelSwipes.swift in Sources */,
 				D2A9_BF /* KeepView.swift in Sources */,
 				D2F1_BF /* KeepArtwork.swift in Sources */,
+				D2F2_BF /* KeepWeave.swift in Sources */,
+				D2F3_BF /* KeepGround.swift in Sources */,
 				D2A7_BF /* Glyph.swift in Sources */,
 				D010_BF /* ScriviEngine.swift in Sources */,
 				D011_BF /* ScriviError.swift in Sources */,
@@ -954,6 +968,8 @@
 				E093_BF /* PanelSwipes.swift in Sources */,
 				E2A9_BF /* KeepView.swift in Sources */,
 				E2F1_BF /* KeepArtwork.swift in Sources */,
+				E2F2_BF /* KeepWeave.swift in Sources */,
+				E2F3_BF /* KeepGround.swift in Sources */,
 				E2A7_BF /* Glyph.swift in Sources */,
 				E010_BF /* ScriviEngine.swift in Sources */,
 				E011_BF /* ScriviError.swift in Sources */,
