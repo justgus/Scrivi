@@ -236,6 +236,7 @@ private struct WorkCard: View {
     @State private var pinchBase: Double?
     @State private var changingBar = false
     @State private var adjustingSize = false
+    @State private var artworkHistory = false
     private static let nudge = 40.0   // logical units moved by each keyboard / VoiceOver Move command
     // Q4 (TU-14): the information tiers, by the Folio's width on screen.
     private static let detailTier = 100.0, fullTier = 200.0
@@ -251,14 +252,26 @@ private struct WorkCard: View {
                     .offset(x: -SuggestionGhost.lift * cell, y: -SuggestionGhost.lift * cell)
                     .allowsHitTesting(false)
             }
-            FolioShape(folio: folio, selected: selected)
+            FolioShape(folio: folio, selected: selected, art: art)
                 .shadow(color: .black.opacity(0.18), radius: 6 * k, y: 2 * k)
-            // The writing sits in the nascent 3:2 area, below any notch: inside the Folio at every stage (K24).
-            info(width: width)
-                .padding(.horizontal, 3 * cell)
-                .padding(.top, (notched ? 7.2 : 2.4) * cell)
-                .padding(.bottom, 2.4 * cell)
-                .frame(width: width, height: Double(KeepModel.nascentHeight) * cell)
+            if art != nil, let f = folio {
+                // SP-250 Q7: with its glyph, the writing sits at the Folio's foot on a soft scrim, the glyph above it.
+                // The scrim HUGS its writing (a fixed box let a three-line title and the tiers spill out of it as the size
+                // changed — SP-250 live pass, iPad) and stands on the Folio's foot, growing upward.
+                info(width: width, compact: true)
+                    .padding(.horizontal, 1.5 * cell).padding(.vertical, 0.8 * cell)
+                    .frame(width: width - 4 * cell)
+                    .background(.regularMaterial.opacity(0.9), in: RoundedRectangle(cornerRadius: 1.2 * cell))
+                    .padding(.bottom, cell)
+                    .frame(width: width, height: Double(f.primary.envelopeHeight) * cell, alignment: .bottom)
+            } else {
+                // The writing sits in the nascent 3:2 area, below any notch: inside the Folio at every stage (K24).
+                info(width: width)
+                    .padding(.horizontal, 3 * cell)
+                    .padding(.top, (notched ? 7.2 : 2.4) * cell)
+                    .padding(.bottom, 2.4 * cell)
+                    .frame(width: width, height: Double(KeepModel.nascentHeight) * cell)
+            }
         }
         .frame(width: cell * Double(KeepModel.gridWidth + KeepModel.volumeOffset(folio)),
                height: cell * Double(KeepModel.rowSpan(folio)), alignment: .topLeading)
@@ -309,6 +322,8 @@ private struct WorkCard: View {
         }
         .onTapGesture { keep.select(projectID: work.projectID) }
         .contextMenu { menu }   // opening the menu never restacks (K22.3)
+        .sheet(isPresented: $artworkHistory) { ArtworkHistorySheet(work: work) }
+        .accessibilityAction(named: "Another Symbol") { Task { await keep.anotherSymbol(work) } }
         .sheet(isPresented: $changingBar) {
             if case .ready(let s) = card {
                 BarSheet(summary: s) { bar in Task { await keep.setLiterary(work, bar: bar) } }
@@ -338,7 +353,10 @@ private struct WorkCard: View {
         .accessibilityAction(named: "Place on Shelf") { keep.placeOnShelf(projectID: work.projectID) }
     }
 
-    @ViewBuilder private func info(width: Double) -> some View {
+    private var art: KeepModel.Art? { env.keep.art[work.projectID] }
+
+    /// `compact`: on a glyph's scrim — a two-line title and no chapter/scene tier, at its natural height.
+    @ViewBuilder private func info(width: Double, compact: Bool = false) -> some View {
         VStack(spacing: 5 * k) {
             switch card {
             case .loading:
@@ -347,12 +365,12 @@ private struct WorkCard: View {
                 Text(s.title.isEmpty ? "Untitled" : s.title)
                     .font(.system(size: 22 * k, weight: .semibold, design: .serif))
                     .multilineTextAlignment(.center)
-                    .lineLimit(3).minimumScaleFactor(0.4)   // the title always inside its boundary (K24)
+                    .lineLimit(compact ? 2 : 3).minimumScaleFactor(0.4)   // the title always inside its boundary (K24)
                 if width >= Self.detailTier {
                     if let pen = s.penName { Text(pen).font(.system(size: 14 * k)).foregroundStyle(.secondary).lineLimit(1) }
                     Text(words(s.wordCount)).font(.system(size: 12 * k)).foregroundStyle(.secondary)
                 }
-                if width >= Self.fullTier, let detail = detail(s) {
+                if !compact, width >= Self.fullTier, let detail = detail(s) {
                     Text(detail).font(.system(size: 11 * k)).foregroundStyle(.tertiary)
                         .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
                 }
@@ -364,7 +382,7 @@ private struct WorkCard: View {
                     .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.5)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: compact ? nil : .infinity)
     }
 
     private func words(_ n: Int) -> String { n.formatted() + (n == 1 ? " word" : " words") }
@@ -398,6 +416,7 @@ private struct WorkCard: View {
                 }
             }
             Button("Change the Bar…") { changingBar = true }
+            FolioArtworkMenu(work: work, history: $artworkHistory)
             if let next = LiteraryForm(rawValue: s.suggestion) {   // only while there is a suggestion (K21.4–9)
                 Button("Make It a \(next.name)") { Task { await keep.setLiterary(work, form: next) } }
                 Button("Dismiss the Suggestion") { Task { await keep.setLiterary(work, dismissSuggestion: true) } }
@@ -439,6 +458,9 @@ private struct WorkCard: View {
 private struct FolioShape: View {
     let folio: FolioConstruction?
     let selected: Bool
+    var art: KeepModel.Art? = nil   // SP-250: the committed glyph; nil — the paper Folio
+    /// Rows at the Folio's foot kept for the title's scrim; the glyph sits in the rows above (Q7).
+    static let scrimRows = 11
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -447,7 +469,7 @@ private struct FolioShape: View {
             let c = size.width / Double(w + KeepModel.volumeOffset(folio))
             let dark = scheme == .dark
             let paper = dark ? Color(white: 0.24) : Color(red: 0.985, green: 0.972, blue: 0.945)
-            let volumePaper = dark ? Color(white: 0.16) : Color(red: 0.87, green: 0.84, blue: 0.79)
+            let volumePaper = art?.fieldDark ?? (dark ? Color(white: 0.16) : Color(red: 0.87, green: 0.84, blue: 0.79))
             let edge = selected ? Color.accentColor : Color.secondary.opacity(0.45)
             let edgeWidth = selected ? 2.5 : 1.0
             guard let f = folio else {   // not read yet: the nascent envelope
@@ -480,15 +502,22 @@ private struct FolioShape: View {
                              with: .color(Color.secondary.opacity(0.8)))
                 }
             }
-            draw(f.primary, offset: 0, fill: paper, faint: paper.opacity(0.45), edge: edge, edgeWidth: edgeWidth, w: w, c: c,
-                 in: &ctx)
+            draw(f.primary, offset: 0, fill: art?.field ?? paper, faint: paper.opacity(0.45), edge: edge, edgeWidth: edgeWidth,
+                 w: w, c: c, glyph: art.map { glyphRect($0, f.primary, w: w, c: c) }, in: &ctx)
         }
+    }
+
+    /// The glyph's square: centred across the Folio, in the rows between any notch and the title's scrim at the foot (Q7).
+    private func glyphRect(_ a: KeepModel.Art, _ v: FolioConstruction.Volume, w: Int, c: Double) -> (CGImage, CGRect) {
+        let top = v.notches.isEmpty ? 2.0 : Double(v.notches.map(\.depth).max() ?? 0) + 1
+        let side = max(min(Double(w) - 4, Double(v.envelopeHeight) - top - Double(Self.scrimRows)), 8) * c
+        return (a.image, CGRect(x: (Double(w) * c - side) / 2, y: top * c, width: side, height: side))
     }
 
     /// One volume's cells. Its notches are drawn as clean Vs: they never grow (K21.2), so they are not pixels — each cell the
     /// core cut is drawn with its row, and the true V is then cut from the whole.
     private func draw(_ v: FolioConstruction.Volume, offset o: Double, fill: Color, faint: Color?, edge: Color, edgeWidth: Double,
-                      w: Int, c: Double, in ctx: inout GraphicsContext) {
+                      w: Int, c: Double, glyph: (CGImage, CGRect)? = nil, in ctx: inout GraphicsContext) {
         let rows = v.envelopeHeight
         var rowHasFill = [Bool](repeating: false, count: rows)
         for r in 0..<rows { rowHasFill[r] = (0..<w).contains { v.cell(row: r, col: $0) == .filled } }
@@ -528,6 +557,12 @@ private struct FolioShape: View {
             layer.clip(to: cut, style: FillStyle(eoFill: true))
             if let faint { layer.fill(empty, with: .color(faint)) }
             layer.fill(filled, with: .color(fill))
+            if let (image, rect) = glyph {   // the committed glyph, only where the Folio has grown (K24: revealed progressively)
+                layer.drawLayer { g in
+                    g.clip(to: filled)
+                    g.draw(Image(decorative: image, scale: 1), in: rect.offsetBy(dx: o, dy: o))
+                }
+            }
             layer.stroke(outline, with: .color(edge), lineWidth: edgeWidth)
         }
         ctx.stroke(vees, with: .color(edge), lineWidth: edgeWidth)
@@ -613,6 +648,7 @@ private struct ShelfView: View {
     @State private var query = ""
     @State private var descending = false
     @State private var barWork: KeepWork?
+    @State private var historyWork: KeepWork?
     static let collapsedColumns = 4, expandedColumns = 10
     static let pad = 6.0, plank = 3.0, rowGap = 6.0, header = 30.0
 
@@ -654,6 +690,7 @@ private struct ShelfView: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: open)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Shelf")
+        .sheet(item: $historyWork) { w in ArtworkHistorySheet(work: w) }
         .sheet(item: $barWork) { w in
             if case .ready(let s) = keep.cards[w.projectID] {
                 BarSheet(summary: s) { bar in Task { await keep.setLiterary(w, bar: bar) } }
@@ -718,7 +755,8 @@ private struct ShelfView: View {
             let title = summary.map { $0.title.isEmpty ? "Untitled" : $0.title } ?? (w.lastPath as NSString).lastPathComponent
             let matches = query.isEmpty || title.localizedCaseInsensitiveContains(query)
             SpineView(title: title, penName: summary?.penName, form: keep.spines[w.projectID]?.form ?? summary?.form ?? "novel",
-                      volumes: keep.spines[w.projectID]?.volumeCount ?? keep.folios[w.projectID]?.volumeCount ?? 1)
+                      volumes: keep.spines[w.projectID]?.volumeCount ?? keep.folios[w.projectID]?.volumeCount ?? 1,
+                      art: keep.art[w.projectID])
                 .frame(width: spine.width, height: spine.height)
                 .opacity(matches ? 1 : 0.25)
                 .matchedGeometryEffect(id: w.projectID, in: morph)
@@ -762,6 +800,7 @@ private struct ShelfView: View {
                 }
             }
             Button("Change the Bar…") { barWork = w }
+            FolioArtworkMenu(work: w, history: Binding(get: { historyWork != nil }, set: { historyWork = $0 ? w : nil }))
         }
     }
 
@@ -787,6 +826,7 @@ private struct SpineView: View {
     let penName: String?
     let form: String
     let volumes: Int
+    var art: KeepModel.Art? = nil   // SP-250 Q11: the glyph, a slice through its centre down the spine
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -799,7 +839,13 @@ private struct SpineView: View {
             let shape = Self.outline(w: w, h: h, notches: notches, depth: depth)
             let paper = scheme == .dark ? Color(white: 0.24) : Color(red: 0.985, green: 0.972, blue: 0.945)
             ZStack(alignment: .topLeading) {
-                shape.fill(paper)
+                shape.fill(art?.field ?? paper)
+                if let art {   // the glyph's centre, as tall as the spine — clipped to its shape
+                    Image(decorative: art.image, scale: 1).resizable().scaledToFill()
+                        .frame(width: h, height: h).position(x: w / 2, y: h / 2)
+                        .clipShape(shape)
+                    shape.fill(.regularMaterial.opacity(0.55))   // a scrim, so the title reads down it
+                }
                 shape.stroke(Color.secondary.opacity(0.5), lineWidth: 0.75)
                 ForEach(0..<bands, id: \.self) { i in   // the volumes behind, as bands at the foot
                     Rectangle().fill(Color.secondary.opacity(0.45))

@@ -10047,6 +10047,59 @@ struct KeepShellTests {
         #expect(keep.works.count == 30)
         #expect(keep.cards.values.allSatisfy { if case .ready = $0 { true } else { false } })
     }
+
+    // MARK: SP-250 — the Folio's glyph (T-0728–T-0730)
+
+    /// A Keep of `count` works with no artwork yet, in `style` (R3's setting).
+    private func artKeep(_ count: Int, style: String) async throws -> (KeepModel, [String: String], ScriviEngine, Dir) {
+        let dir = try Dir(), engine = ScriviEngine()
+        let made = try projects(count, in: dir, engine: engine)
+        let defaults = try #require(UserDefaults(suiteName: "scrivi-keep-test-\(UUID().uuidString)"))
+        defaults.set(style, forKey: KeepModel.artworkStyleKey)
+        let ops: [KeepOp] = made.enumerated().map { i, w in .admit(projectID: w.key, lastPath: w.value, x: Double(i) * 300, y: 0, z: Int64(i + 1)) }
+        _ = try engine.keepApply(appSupportRoot: dir.path, .batch(ops))
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path, defaults: defaults)
+        await keep.load()
+        return (keep, made, engine, dir)
+    }
+
+    @Test("T-0730 (Q8, R2-Q4, R3): every work on the Keep is given a glyph — committed, in the chosen style, drawn, each colour apart")
+    func automaticGlyph() async throws {
+        let (keep, made, engine, dir) = try await artKeep(2, style: "rune")
+        defer { withExtendedLifetime(dir) {} }
+        var fields = Set<String>()
+        for (id, path) in made {
+            let h = try engine.artworkHistory(projectRootPath: path)
+            #expect(h.entries.count == 1, "one entry: the automatic glyph")
+            #expect(h.entries.first?.design.style == "rune", "the writer's style")
+            #expect(h.entries.first?.design.strokes.isEmpty == false, "its strokes kept, in stroke order")
+            #expect(keep.art[id]?.entryID == h.current, "drawn on its Folio")
+            #expect(keep.art[id]?.image.width == 512)
+            if let f = try engine.projectSummary(projectRootPath: path).artwork?.field { fields.insert(f) }
+        }
+        #expect(fields.count == 2, "each work its own colour")
+        await keep.load()   // a later load gives none again
+        for path in made.values { #expect(try engine.artworkHistory(projectRootPath: path).entries.count == 1) }
+    }
+
+    @Test("T-0730 (R2-Q2, K24): Another Symbol adds an entry at once; Use This Design adds another, and none is lost")
+    func anotherSymbolAndRestore() async throws {
+        let (keep, made, engine, dir) = try await artKeep(1, style: "any")
+        defer { withExtendedLifetime(dir) {} }
+        let (id, path) = try #require(made.first)
+        let work = try #require(keep.works.first { $0.projectID == id })
+        let first = try engine.artworkHistory(projectRootPath: path).current
+        await keep.anotherSymbol(work)
+        let second = try engine.artworkHistory(projectRootPath: path)
+        #expect(second.entries.count == 2 && second.current != first)
+        #expect(keep.art[id]?.entryID == second.current, "the Folio shows the new one")
+        await keep.restoreArtwork(work, entryID: first)
+        let third = try engine.artworkHistory(projectRootPath: path)
+        #expect(third.entries.count == 3)
+        #expect(third.entries.last?.restoredFrom == first)
+        #expect(third.entries.last?.design.seed == third.entries.first?.design.seed, "the old design, as a new entry")
+        #expect(keep.art[id]?.entryID == third.current)
+    }
 }
 
 

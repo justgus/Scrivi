@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 #if canImport(UIKit)
 import UIKit
 #elseif canImport(AppKit)
@@ -238,6 +239,8 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
             animate(id, frames)
         }
         seen = remembered
+        await loadArt()
+        await giveGlyphs()
     }
 
     nonisolated static func summary(of work: KeepWork, engine: ScriviEngine) -> Card {
@@ -335,6 +338,111 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
             return
         }
         await refreshSummaries()
+    }
+
+    // MARK: — Artwork (SP-250, T-0730)
+
+    /// A work's committed appearance, as its Folio draws it: the image the core keeps, and its field colour (the volumes behind
+    /// take it, darker).
+    struct Art: Equatable {
+        let entryID: String
+        let image: CGImage
+        let field: Color, fieldDark: Color, ink: Color
+        static func == (a: Art, b: Art) -> Bool { a.entryID == b.entryID }   // an entry's image never changes
+    }
+    private(set) var art: [String: Art] = [:]
+    /// Works given an automatic glyph (or tried) this session — a failure is not retried in a loop.
+    private var glyphTried: Set<String> = []
+    nonisolated static let artworkStyleKey = "scrivi.keep.artworkStyle.v1"
+    var engineForArtwork: ScriviEngine { engine }
+
+    /// The colours of the works on this device's Keep and Shelf — a new glyph's colour is the farthest from them (R2-Q3).
+    private var takenColours: [String] {
+        cards.values.compactMap { if case .ready(let s) = $0 { s.artwork?.field } else { nil } }
+    }
+
+    /// Loads each work's committed image when it is new to the Keep or has changed.
+    private func loadArt() async {
+        let wanted: [(KeepWork, ArtworkRef)] = works.compactMap { w in
+            guard case .ready(let s) = cards[w.projectID], let a = s.artwork, art[w.projectID]?.entryID != a.entryID else { return nil }
+            return (w, a)
+        }
+        guard !wanted.isEmpty else { return }
+        let loaded = await Task.detached { () -> [(String, ArtworkRef, CGImage)] in
+            wanted.compactMap { w, a in
+                guard let img = try? Self.withProjectPath(of: w, { GlyphArt.load(($0 as NSString).appendingPathComponent(a.image)) })
+                else { return nil }
+                return (w.projectID, a, img)
+            }
+        }.value
+        for (id, a, img) in loaded {
+            let field = Color(hex: a.field) ?? .gray
+            art[id] = Art(entryID: a.entryID, image: img, field: field,
+                          fieldDark: Self.darker(a.field) ?? field, ink: Color(hex: a.ink) ?? .black)
+        }
+    }
+
+    nonisolated static func darker(_ hex: String) -> Color? {
+        let h = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
+        guard h.count == 6, let v = UInt64(h, radix: 16) else { return nil }
+        let f = 0.72
+        return Color(red: Double((v >> 16) & 0xFF) / 255 * f, green: Double((v >> 8) & 0xFF) / 255 * f, blue: Double(v & 0xFF) / 255 * f)
+    }
+
+    /// Q8 / R2-Q4: every work on the Keep has a glyph — a new one, one just added, and (once) one admitted before this build.
+    private func giveGlyphs() async {
+        let bare = works.filter { w in
+            guard !glyphTried.contains(w.projectID), case .ready(let s) = cards[w.projectID] else { return false }
+            return s.artwork == nil
+        }
+        guard !bare.isEmpty else { return }
+        for w in bare {
+            glyphTried.insert(w.projectID)
+            await commitGlyph(w)
+        }
+        await refreshSummaries()
+    }
+
+    /// R2-Q2 / R2-Q5: Another Symbol — a new glyph, committed at once as a new History entry (the one replaced is kept there).
+    func anotherSymbol(_ work: KeepWork) async {
+        await commitGlyph(work)
+        await refreshSummaries()
+    }
+
+    /// K24: Use This Design — a new entry copying an earlier one; nothing is lost.
+    func restoreArtwork(_ work: KeepWork, entryID: String) async {
+        let engine = engine
+        let r = await Task.detached {
+            Result { try Self.withProjectPath(of: work) { try engine.artworkRestore(projectRootPath: $0, entryID: entryID) } }
+        }.value
+        if case .failure(let e) = r { error = artFailure(work, e); return }
+        await refreshSummaries()
+    }
+
+    /// Generates a glyph in the writer's style (Any: the core chooses), draws it, and commits the drawing with its design.
+    private func commitGlyph(_ work: KeepWork) async {
+        let style = ArtworkStyle(rawValue: defaults.string(forKey: Self.artworkStyleKey) ?? "") ?? .any
+        let seed = String(format: "%016llx", UInt64.random(in: .min ... .max))   // never the projectID (K24)
+        let own: String? = if case .ready(let s) = cards[work.projectID] { s.artwork?.field } else { nil }
+        let others = takenColours.filter { $0 != own }   // unique among the OTHER works
+        let engine = engine
+        do {
+            let design = try engine.artworkGenerate(seed: seed, avoid: others, style: style.coreValue)
+            guard let png = GlyphArt.png(design) else { throw ScriviError(code: -1, message: "The glyph could not be drawn.") }
+            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("inkwyn-glyph-\(seed).png")
+            try png.write(to: tmp)   // boundary-ok: a temp file outside any package; scrivi_artwork_commit copies it in
+            defer { try? FileManager.default.removeItem(at: tmp) }
+            let path = tmp.path(percentEncoded: false)
+            try await Task.detached {
+                _ = try Self.withProjectPath(of: work) { try engine.artworkCommit(projectRootPath: $0, mode: "glyph", design: design, imagePath: path) }
+            }.value
+        } catch {
+            self.error = artFailure(work, error)
+        }
+    }
+
+    private func artFailure(_ work: KeepWork, _ e: Error) -> String {
+        "The artwork of “\((work.lastPath as NSString).lastPathComponent)” could not be changed: \((e as? ScriviError)?.message ?? e.localizedDescription)"
     }
 
     // MARK: — Changing the Keep
@@ -765,6 +873,16 @@ struct ShakeDetector {
 }
 
 /// SP-249 Q7 (T-0727): Organize…'s choices, remembered on this device. Defaults: today's arrangement.
+/// SP-250 R3: the style a new glyph is drawn in — the writer's choice in Inkwyn Settings ▸ Keep, or Any (one at random).
+enum ArtworkStyle: String, CaseIterable, Identifiable, Sendable {
+    case any, mixed, kanji, rune
+    var id: String { rawValue }
+    var name: String {
+        switch self { case .any: "Any"; case .mixed: "Mixed"; case .kanji: "Kanji"; case .rune: "Rune" }
+    }
+    var coreValue: String? { self == .any ? nil : rawValue }
+}
+
 struct OrganizeOptions: Codable, Equatable, Sendable {
     enum Order: String, Codable, CaseIterable, Identifiable, Sendable {
         case none, title, lastModified, created, extent

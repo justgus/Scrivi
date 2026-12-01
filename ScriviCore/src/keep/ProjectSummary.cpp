@@ -232,6 +232,7 @@ Result<util::JsonDoc> summarizeProject(CoreServices& services, const std::string
     out.setInt64("bar", static_cast<int64_t>(lit.effectiveBar()));
     out.setBool("barIsDefault", lit.bar == 0);
     out.setString("suggestion", suggestionFor(lit, totals.wordCount));
+    if (project.contains("artwork")) out.setSubDoc("artwork", project.getSubDoc("artwork"));   // SP-250: the current artwork
     return R::success(std::move(out));
 }
 

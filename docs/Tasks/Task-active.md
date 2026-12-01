@@ -1,5 +1,9 @@
 # Active Tasks
 
+*Last Updated: 2026-11-30 (**T-0728–T-0730 removed** → `Task-unverified.md` ([SP-250] built) (user, 2026-11-30: *"continue with T-0728 and SP-250"*).)*
+
+*Last Updated: 2026-11-30 (**T-0728–T-0730 → active** with [SP-250]'s activation (user, 2026-11-30: *"implement SP-250.  Lets do the study."*).)*
+
 *Last Updated: 2026-11-24 (**T-0706 removed** — ✅ Verified, archived with [SP-243]'s close.)*
 
 *Last Updated: 2026-11-24 (**T-0706 → active** with [SP-243]'s activation.)*
@@ -173,3 +177,4 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
+

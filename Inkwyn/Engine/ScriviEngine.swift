@@ -1047,6 +1047,33 @@ public final class ScriviEngine: @unchecked Sendable {
         return try decodeC(json.withCString { scrivi_folio_construction($0) })
     }
 
+    /// SP-250 (T-0729): a generated character and its colour — `style` "mixed" | "kanji" | "rune", or nil for one at random;
+    /// `avoid`: the field colours of the works already on this device's Keep and Shelf. Pure and cheap, no I/O.
+    public func artworkGenerate(seed: String, avoid: [String], style: String?) throws -> ArtworkDesign {
+        struct Input: Encodable { let seed: String, avoid: [String], style: String? }
+        let json = String(decoding: try JSONEncoder().encode(Input(seed: seed, avoid: avoid, style: style)), as: UTF8.self)
+        return try decodeC(json.withCString { scrivi_artwork_generate($0) })
+    }
+
+    /// SP-250 (T-0728): the work's artwork History, oldest first.
+    public func artworkHistory(projectRootPath: String) throws -> ArtworkHistory {
+        try decodeC(projectRootPath.withCString { scrivi_artwork_history($0) })
+    }
+
+    /// SP-250 (T-0728): commits `design`, drawn as `imagePath` (copied into the package), as a NEW current entry.
+    @discardableResult
+    public func artworkCommit(projectRootPath: String, mode: String, design: ArtworkDesign, imagePath: String) throws -> ArtworkCommit {
+        struct Input: Encodable { let mode: String, design: JSONValue }
+        let json = String(decoding: try JSONEncoder().encode(Input(mode: mode, design: design.raw)), as: UTF8.self)
+        return try decodeC(projectRootPath.withCString { p in json.withCString { j in imagePath.withCString { scrivi_artwork_commit(p, j, $0) } } })
+    }
+
+    /// SP-250 (T-0728): a NEW entry copying `entryID` (Use This Design); nothing is removed.
+    @discardableResult
+    public func artworkRestore(projectRootPath: String, entryID: String) throws -> ArtworkCommit {
+        try decodeC(projectRootPath.withCString { p in entryID.withCString { scrivi_artwork_restore(p, $0) } })
+    }
+
     /// SP-247 (T-0719): the work's literary form, its bar (`0` = the form's default) or a dismissed suggestion, in
     /// `project.json`. Only the arguments given are changed.
     @discardableResult
@@ -2186,6 +2213,10 @@ public final class ScriviEngine: @unchecked Sendable {
     public func keepMakeRoom(_ input: KeepMakeRoomInput) throws -> KeepMakeRoomResult { try unavailable() }
     public func folioConstruction(projectID: String, form: String, words: Int, bar: Int) throws -> FolioConstruction { try unavailable() }
     @discardableResult public func setProjectLiterary(projectRootPath: String, form: LiteraryForm? = nil, bar: Int? = nil, dismissSuggestion: Bool = false) throws -> ProjectLiterary { try unavailable() }
+    public func artworkGenerate(seed: String, avoid: [String], style: String?) throws -> ArtworkDesign { try unavailable() }
+    public func artworkHistory(projectRootPath: String) throws -> ArtworkHistory { try unavailable() }
+    @discardableResult public func artworkCommit(projectRootPath: String, mode: String, design: ArtworkDesign, imagePath: String) throws -> ArtworkCommit { try unavailable() }
+    @discardableResult public func artworkRestore(projectRootPath: String, entryID: String) throws -> ArtworkCommit { try unavailable() }
     @discardableResult public func setSceneTags(projectRootPath: String, sceneID: String, tags: [String]) throws -> SceneNotesUpdateResult { try unavailable() }
     @discardableResult public func setSceneOutline(projectRootPath: String, sceneID: String, outline: String) throws -> SceneNotesUpdateResult { try unavailable() }
     @discardableResult public func setSceneTodo(projectRootPath: String, sceneID: String, todo: [SceneTodoItem]) throws -> SceneNotesUpdateResult { try unavailable() }
@@ -2677,6 +2708,8 @@ public struct ProjectSummary: Decodable, Sendable, Equatable {
     public let suggestion: String
     /// SP-249 (T-0727, T-0725): for ordering the Keep and the Shelf — ISO 8601, "" when unknown.
     public let createdAt: String, modifiedAt: String
+    /// SP-250 (T-0728): the current artwork, nil when the work has none yet.
+    public let artwork: ArtworkRef?
     /// The first named author: never an `unnamed` one (scrivi.h).
     public var penName: String? { authors.first(where: { !$0.unnamed })?.displayName }
     public init(from decoder: Decoder) throws {
@@ -2693,11 +2726,61 @@ public struct ProjectSummary: Decodable, Sendable, Equatable {
         suggestion = try c.decodeIfPresent(String.self, forKey: .suggestion) ?? ""
         createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt) ?? ""
         modifiedAt = try c.decodeIfPresent(String.self, forKey: .modifiedAt) ?? ""
+        artwork = try c.decodeIfPresent(ArtworkRef.self, forKey: .artwork)
     }
     private enum K: String, CodingKey {
         case projectID, title, authors, wordCount, sceneCount, chapterCount, form, bar, barIsDefault, suggestion, createdAt,
-             modifiedAt
+             modifiedAt, artwork
     }
+}
+
+/// SP-250 (T-0728): the work's current artwork, as `project.json` names it. `image` is relative to the package.
+public struct ArtworkRef: Decodable, Sendable, Equatable {
+    public let entryID: String, image: String, mode: String, field: String, ink: String
+}
+
+/// SP-250 (T-0729): `scrivi_artwork_generate`'s design — strokes in stroke order on a unit square (y down), each `outline` the
+/// filled brush shape as x,y pairs. `raw` is the design as the core wrote it, handed back unchanged on commit.
+public struct ArtworkDesign: Decodable, Sendable {
+    public struct Stroke: Decodable, Sendable { public let kind: String; public let outline: [Double] }
+    public struct Colour: Decodable, Sendable { public let field: String, ink: String }
+    public let seed: String, style: String, layout: String
+    public let strokes: [Stroke]
+    public let colour: Colour
+    public let raw: JSONValue
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        seed = try c.decode(String.self, forKey: .seed)
+        style = try c.decodeIfPresent(String.self, forKey: .style) ?? ""
+        layout = try c.decodeIfPresent(String.self, forKey: .layout) ?? ""
+        strokes = try c.decode([Stroke].self, forKey: .strokes)
+        colour = try c.decode(Colour.self, forKey: .colour)
+        raw = try JSONValue(from: decoder)
+    }
+    private enum K: String, CodingKey { case seed, style, layout, strokes, colour }
+}
+
+/// SP-250 (T-0728): the artwork History, oldest first.
+public struct ArtworkHistory: Decodable, Sendable {
+    public struct Entry: Decodable, Sendable, Identifiable {
+        public let entryID: String, committedAt: String, mode: String, image: String
+        public let restoredFrom: String?
+        public let design: ArtworkDesign
+        public var id: String { entryID }
+    }
+    public let current: String
+    public let entries: [Entry]
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        current = try c.decodeIfPresent(String.self, forKey: .current) ?? ""
+        entries = try c.decodeIfPresent([Entry].self, forKey: .entries) ?? []   // OMITTED when empty
+    }
+    private enum K: String, CodingKey { case current, entries }
+}
+
+/// SP-250 (T-0728): a commit's or restore's result.
+public struct ArtworkCommit: Decodable, Sendable {
+    public let current: String
 }
 
 /// K21.1: the writer's intended form — never changed by length alone.

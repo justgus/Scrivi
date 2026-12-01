@@ -1,6 +1,6 @@
 # EP-061: `[Apple]` **The Keep** — the launch panel: the writer's works as Folios, and the four destinations
 
-**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] (✅ Closed 2026-11-29); S2 = [SP-246] (✅ Closed 2026-11-29); S3 = [SP-247] (✅ Closed 2026-11-30) + [SP-248] (✅ Closed 2026-11-30); S4 = [SP-249] (✅ Closed 2026-11-30). Created 2026-11-28 (user: *"Q1-Q8 as recommended, draft the Keep Epic."*).
+**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] (✅ Closed 2026-11-29); S2 = [SP-246] (✅ Closed 2026-11-29); S3 = [SP-247] (✅ Closed 2026-11-30) + [SP-248] (✅ Closed 2026-11-30); S4 = [SP-249] (✅ Closed 2026-11-30); S5 = [SP-250] (🟡 Active) + [SP-251] (🔵 Planning). Created 2026-11-28 (user: *"Q1-Q8 as recommended, draft the Keep Epic."*).
 **Goal:** The first thing a writer sees is the Keep: every work she is writing, as a Folio whose shape shows its form and how
 far it has grown, freely arranged, with a Shelf to rest works on and artwork she chooses when she is ready. From it she
 begins a story, adds an existing one, opens any work in the Manuscript View, and reaches the Hall, the Arcade and the Trunk
@@ -63,7 +63,7 @@ Mac, iPad and iPhone unless a criterion says otherwise.
 - [ ] **AC14 — Tests and CI.** Boundary tests through `scrivi_*` for every new endpoint (ctest), interop and iOS tests for the
       Keep model, live passes on Mac, iPad and iPhone; CI green.
 
-## Sprints (S1–S4 created; S5–S6 proposed)
+## Sprints (S1–S5 created; S6 proposed)
 
 | # | Sprint | Carries | Notes |
 |---|---|---|---|
@@ -71,7 +71,7 @@ Mac, iPad and iPhone unless a criterion says otherwise.
 | S2 = [SP-246] ✅ Closed | `[Apple]` The shell | AC1, AC2, AC12 (startup): the four destinations, the skeletons, the Keep replacing the landing, Begin a Story / Add a Work, Q8; AC6's drag and AC8's arrangement brought forward (T-0716, T-0717) | Static Folio placeholders allowed until S3. |
 | S3 = [SP-247] ✅ Closed + [SP-248] ✅ Closed | `[Apple]` Folios | AC3–AC5 (SP-247); AC6's rest, AC9 (SP-248) | Split (SP-247 Q1): the Folio itself, then handling it — scale, Z, rummage, spatial undo. |
 | S4 = [SP-249] ✅ Closed | `[Apple]` Shelf and Organize | AC7, AC8; the Shelf's entries in AC9 | No core change: the Shelf ops and Organize's options exist (SP-245). |
-| S5 | `[Apple]` Artwork | AC10 | Generated / Glyph / Cover; core artwork History (Q4). |
+| S5 = [SP-250] 🟡 Active + [SP-251] 🔵 Planning | `[Cross]` Artwork | AC10 (amended 2026-11-30) | SP-250: the generated character (automatic, Another Symbol, unique colour), artwork store + History. SP-251: Generated Design, Cover Image, the glyph drawn in (0.25 s). |
 | S6 | `[Apple]` Ground and Weave | AC11, AC12 (Keep Settings), AC13 | Opens with the crossing-fidelity study for ruling (Q5); the Folio Birth ceremony (O-04, Q-E2). |
 
 Each Apple Sprint covers the Mac and iOS together, as EP-055/EP-060 did. AC13 and AC14 run through every Sprint.
@@ -116,3 +116,7 @@ Bibliography and Arcade Worlds; the history-retention revisit (R2, its own Epic)
 - 2026-11-30 — S4 = [SP-249] planned (user, 2026-11-30: *"Plan S4"*) (T-0725–T-0727); Q1–Q8 to rule.
 - 2026-11-30 — S4 [SP-249] ruled (the Shelf is a bookshelf of spines over the Keep's edge, never hidden) and 🟡 Active (user, 2026-11-30: *"Q9: as an overlay.  approved.  Q14: as recommended."*); built — one core addition, `shelvedAt`.
 - 2026-11-30 — S4 [SP-249] ✅ Closed (user, 2026-11-30: *"checks 1-4 pass.  SP-249 closure is approved."*); T-0725–T-0727 ✅ Verified (Mac, iPad, iPhone); [I-0376] found and fixed in it; [I-0377] to the backlog.
+- 2026-11-30 — S5 = [SP-250] planned (user, 2026-11-30: *"Plan S5"*) (T-0728–T-0731); Q1–Q12 to rule.
+- 2026-11-30 — [SP-250] round 1 ruled; **amends AC10 / K24**: no candidate batch and no chooser — the artwork is generated automatically and the writer may change it to another; Glyph is a generated CJK-like character (not the Runic Whimsy set); a unique random colour; S5 becomes two Sprints.
+- 2026-11-30 — [SP-250] round 2 ruled (user, 2026-11-30: *"R2-Q1 through R2-Q6 as recommended.  Another consideration is the appearance animation.  It should appear as if it is being drawn.  .25s.  Add this to SP-251.  We may also need another core function to keep the stroke sequence in with the design seed."*); **S5 split**: [SP-251] (S5b) created in Planning with T-0731 and T-0732 (the drawn-in appearance).
+- 2026-11-30 — S5a [SP-250] 🟡 Active (user, 2026-11-30: *"implement SP-250.  Lets do the study."*); the glyph study first.

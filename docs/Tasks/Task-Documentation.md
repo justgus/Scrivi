@@ -868,6 +868,11 @@ archive files reconstructed after the fact from secondary sources.
 | T-0725 | `[Apple]` EP-061 S4: the Shelf | ✅ SP-249 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0725.md`](Verified/Task-verified-0725.md) |
 | T-0726 | `[Apple]` EP-061 S4: dragging to, from and within the Shelf | ✅ SP-249 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0726.md`](Verified/Task-verified-0726.md) |
 | T-0727 | `[Apple]` EP-061 S4: Organize… with its options | ✅ SP-249 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0727.md`](Verified/Task-verified-0727.md) |
+| T-0728 | `[ScriviCore]` EP-061 S5a: the artwork store and its History | 🟡 SP-250 | **EP-061** | ✅ Verified | [`Task-unverified.md`](Task-unverified.md) |
+| T-0729 | `[ScriviCore]` EP-061 S5a: the character generator and its colour | 🟡 SP-250 | **EP-061** | ✅ Verified | [`Task-unverified.md`](Task-unverified.md) |
+| T-0730 | `[Apple]` EP-061 S5a: the automatic glyph, Another Symbol, drawn on the Folio; the artwork History | 🟡 SP-250 | **EP-061** | ✅ Verified | [`Task-unverified.md`](Task-unverified.md) |
+| T-0731 | `[Apple]` EP-061 S5b: Generated Design and Cover Image | 🔵 SP-251 | **EP-061** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
+| T-0732 | `[Apple]` EP-061 S5b: the glyph appears as if being drawn | 🔵 SP-251 | **EP-061** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |
@@ -922,6 +927,14 @@ archive files reconstructed after the fact from secondary sources.
 *Last Updated: 2026-11-24 (**T-0656 → ✅ Verified** → `Verified/Task-verified-0656.md`; **T-0691 → ⛔️ Removed as OBE** ([EP-060]) → `Closed/Task-closed-0691.md`.)*
 
 *Last Updated: 2026-11-29 (**T-0707–T-0711 → ✅ Verified**, archived.)*
+
+*Last Updated: 2026-11-30 (**T-0728–T-0730 → 🟠 Implemented - Not Verified** ([SP-250] built).)*
+
+*Last Updated: 2026-11-30 (**T-0728–T-0730 → 🟡 Active** ([SP-250] activated).)*
+
+*Last Updated: 2026-11-30 (**T-0731 → SP-251; T-0732 filed** (SP-250 round 2).)*
+
+*Last Updated: 2026-11-30 (**T-0728–T-0731 filed** ([SP-250], 🔵 Planning).)*
 
 *Last Updated: 2026-11-30 (**T-0725–T-0727 → ✅ Verified**, archived ([SP-249] closed).)*
 

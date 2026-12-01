@@ -74,6 +74,7 @@ add_executable(ScriviCoreTests
     integration/BuffersCApiTests.cpp
     integration/MarkdownAnalyzerCApiTests.cpp
     integration/ProjectSettingsCApiTests.cpp
+    integration/ArtworkCApiTests.cpp       # EP-061 S5a (SP-250): the Folio's artwork
     integration/KeepCApiTests.cpp          # EP-061 S1 (SP-245): the Keep's core
     integration/FragmentExtractTests.cpp
     integration/RangeOperationBudgetTests.cpp   # EP-053 S1 (SP-186): the disk budget of a structural operation

@@ -1,5 +1,9 @@
 # Active Sprints
 
+*Last Updated: 2026-11-30 (**SP-250 built** (user, 2026-11-30: *"continue with T-0728 and SP-250"*): T-0728–T-0730 → 🟠; ctest 915/915, Mac 384/384, iOS 41/41; ⏳ live passes.)*
+
+*Last Updated: 2026-11-30 (**SP-250 → 🟡 ACTIVE** (user, 2026-11-30: *"implement SP-250.  Lets do the study."*) → [`Sprint-SP-250.md`](Sprint-SP-250.md); step 0, the glyph study, ⏸ for the user's eye.)*
+
 *Last Updated: 2026-11-30 (**SP-249 → ✅ CLOSED** (user, 2026-11-30: *"checks 1-4 pass.  SP-249 closure is approved."*) → `Closed/Sprint-SP-249.md`; T-0725–T-0727 and I-0376 ✅ Verified, archived. No Sprint is active.)*
 
 *Last Updated: 2026-11-30 (**SP-249 → 🟡 ACTIVE** (user, 2026-11-30: *"Q9: as an overlay.  approved.  Q14: as recommended."*) → [`Sprint-SP-249.md`](Closed/Sprint-SP-249.md); built — ctest 906/906, Mac interop 382/382, iOS 41/41; ⏳ live passes (Mac, iPad, iPhone).)*

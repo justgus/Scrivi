@@ -1,5 +1,9 @@
 # Unverified Tasks
 
+*Last Updated: 2026-11-30 (**T-0728–T-0730 → ✅ Verified** (user, 2026-11-30: *"Steps 1-6 pass on the Mac, iPad and iPhone.  6 shows the glyph only where the folio has grown is correct."*); archived when [SP-250] closes.)*
+
+*Last Updated: 2026-11-30 (**T-0728–T-0730 → 🟠 Implemented - Not Verified** — [SP-250] built (user, 2026-11-30: *"continue with T-0728 and SP-250"*).)*
+
 *Last Updated: 2026-11-30 (**T-0725–T-0727 archived** → `Verified/` — [SP-249] closed (user, 2026-11-30: *"checks 1-4 pass.  SP-249 closure is approved."*).)*
 
 *Last Updated: 2026-11-30 (**T-0725–T-0727 → ✅ Verified** (user, 2026-11-30: *"Steps 1-14 pass on the Mac, iPad and iPhone."*); archived when [SP-249] closes.)*
@@ -233,6 +237,46 @@ Tasks that are **implemented and awaiting user verification** before being archi
 ⚠️ This file must not disagree with [`Task-active.md`](Task-active.md) or
 [`Task-backlog.md`](Task-backlog.md). A Task implemented but unverified belongs **here** — not left
 in the backlog carrying a 🟠 status.
+
+---
+
+## ✅ T-0728 — `[ScriviCore]` EP-061 S5a: the artwork store and its History
+
+**Epic:** [EP-061] · **Status:** ✅ Verified · **Sprint:** [SP-250] (🟡 Active) →
+[`../Sprints/Sprint-SP-250.md`](../Sprints/Sprint-SP-250.md) · **Date Requested:** 2026-11-30 (user, 2026-11-30: *"Plan S5"*)
+
+**What:** `artwork/history.json` (`scrivi.artwork.v1`) and one PNG per entry in the package; additive `scrivi_artwork_commit` / `scrivi_artwork_restore` / `scrivi_artwork_history`; the project summary names the current image; each entry keeps its seed, generator version and its STROKES in stroke order (for SP-251's drawn-in appearance). Only commits create entries; a restore adds one and destroys none; travels in copies and archives (AC-K23, Epic Q4, R3).
+
+**Rulings:** SP-250 round 1 (2026-11-30).
+
+
+**Built:** `keep/ArtworkStore.cpp` — `artwork/history.json` (scrivi.artwork.v1) + `artwork/<entryID>.png`; `scrivi_artwork_history` / `_commit` / `_restore`; `project.json` `artwork` {entryID, image, mode, field, ink} → the summary's `artwork`. **Tests:** `ArtworkCApiTests.cpp` (commit, Another + restore destroys none, refusals change nothing, the archive round trip). ✅ Live passes: Mac, iPad, iPhone (user, 2026-11-30).
+
+---
+
+## ✅ T-0729 — `[ScriviCore]` EP-061 S5a: the character generator and its colour
+
+**Epic:** [EP-061] · **Status:** ✅ Verified · **Sprint:** [SP-250] (🟡 Active) →
+[`../Sprints/Sprint-SP-250.md`](../Sprints/Sprint-SP-250.md) · **Date Requested:** 2026-11-30 (user, 2026-11-30: *"Plan S5"*)
+
+**What:** `scrivi_artwork_generate` — a generated character resembling, never copying, Chinese characters / kanji: brush strokes assembled into components in CJK layouts, emitted IN STROKE ORDER, seeded in the artwork domain and versioned (same output on every platform); the colour farthest (OKLCH) from the colours of the works on this device's Keep and Shelf, readable on parchment and forest green. Opens with a 24-sample study for the user's eye. ✅ Round 3 (2026-11-30): three styles — Mixed, Kanji, Rune — at random or as the writer sets; a real-character check; quiet colours.
+
+**Rulings:** SP-250 rounds 1–2 (2026-11-30).
+
+**Built:** `keep/ArtworkGlyph.cpp`, `scrivi_artwork_generate` {seed, avoid?, style?}: Mixed / Kanji / Rune or random; strokes in stroke order with their outlines; the real-character table; the colour farthest (OKLab) in a quiet band. **Tests:** `ArtworkCApiTests.cpp` (determinism, bounds, colour, styles, real signatures); the three studies. ✅ Live passes: Mac, iPad, iPhone (user, 2026-11-30).
+
+---
+
+## ✅ T-0730 — `[Apple]` EP-061 S5a: the automatic glyph, Another Symbol, drawn on the Folio; the artwork History
+
+**Epic:** [EP-061] · **Status:** ✅ Verified · **Sprint:** [SP-250] (🟡 Active) →
+[`../Sprints/Sprint-SP-250.md`](../Sprints/Sprint-SP-250.md) · **Date Requested:** 2026-11-30 (user, 2026-11-30: *"Plan S5"*)
+
+**What:** A glyph is generated and committed at Begin a Story, at Add a Work, and once for works already on the Keep; Folio Artwork ▸ Another Symbol (commits, one History entry) and History… (Use This Design adds an entry); the art fills the Folio's cells, darker on volumes behind, a slice on the spine; Inkwyn Settings ▸ Keep ▸ Artwork ▸ Style (Any · Mixed · Kanji · Rune — round 3); title tiers readable. Mac, iPad, iPhone.
+
+**Rulings:** SP-250 rounds 1–2 (2026-11-30).
+
+**Built:** `KeepModel` art (`art`, `loadArt`, `giveGlyphs`, `anotherSymbol`, `restoreArtwork`, `ArtworkStyle`); `KeepArtwork.swift` (`GlyphArt` + its PNG, `FolioArtworkMenu`, `ArtworkHistorySheet`, `KeepSettingsView` / Style); the glyph on the Folio's grown cells, the volumes behind darker, the spine's slice; the title at the foot on a scrim (Q7). **Tests:** interop `automaticGlyph`, `anotherSymbolAndRestore`. ✅ Live passes: Mac, iPad, iPhone (user, 2026-11-30).
 
 ---
 

@@ -1,5 +1,11 @@
 # Task Backlog
 
+*Last Updated: 2026-11-30 (**T-0728–T-0730 removed** → `Task-active.md` ([SP-250] activated) (user, 2026-11-30: *"implement SP-250.  Lets do the study."*).)*
+
+*Last Updated: 2026-11-30 (**T-0731 → [SP-251]; T-0732 filed** there; T-0728–T-0730 re-scoped (SP-250 rounds 1–2) (user, 2026-11-30: *"R2-Q1 through R2-Q6 as recommended.  Another consideration is the appearance animation.  It should appear as if it is being drawn.  .25s.  Add this to SP-251.  We may also need another core function to keep the stroke sequence in with the design seed."*).)*
+
+*Last Updated: 2026-11-30 (**T-0728–T-0731 filed** — EP-061 S5 ([SP-250], 🔵 Planning) (user, 2026-11-30: *"Plan S5"*).)*
+
 *Last Updated: 2026-11-30 (**T-0725–T-0727 removed** → `Task-unverified.md` ([SP-249] activated and built) (user, 2026-11-30: *"Q9: as an overlay.  approved.  Q14: as recommended."*).)*
 
 *Last Updated: 2026-11-30 (**T-0725–T-0727 filed** — EP-061 S4 ([SP-249], 🔵 Planning) (user, 2026-11-30: *"Plan S4"*).)*
@@ -663,6 +669,25 @@ wholesale. Prior note follows.)*
 *2026-08-16 (Consistency audit — eight stale rows removed or corrected: T-0386/T-0387/T-0388/T-0407/
 T-0408 (SP-099) and T-0409/T-0411 (SP-103), all ✅ Verified 2026-08-15; and T-0217, carried 🔵 Backlog
 under the superseded SP-057 despite completing in SP-094.)*
+
+## 🔵 T-0731 — `[Apple]` EP-061 S5b: Generated Design and Cover Image
+
+**Epic:** [EP-061] · **Status:** 🔵 Backlog · **Sprint:** [SP-251] (🔵 Planning) →
+[`../Sprints/Sprint-SP-251.md`](../Sprints/Sprint-SP-251.md) · **Date Requested:** 2026-11-30 (user, 2026-11-30: *"Plan S5"*)
+
+**What:** Generated Design — the Manuscript Identity (palette, border, sigil, texture; core describes, app draws); Cover Image — her own image, aspect-fill in the Folio's shape, title band at the foot, copied into the package. Both through Folio Artwork ▸, each change a History entry.
+
+**Rulings:** SP-250 rounds 1–2 (2026-11-30).
+---
+
+## 🔵 T-0732 — `[Apple]` EP-061 S5b: the glyph appears as if being drawn
+
+**Epic:** [EP-061] · **Status:** 🔵 Backlog · **Sprint:** [SP-251] (🔵 Planning) →
+[`../Sprints/Sprint-SP-251.md`](../Sprints/Sprint-SP-251.md) · **Date Requested:** 2026-11-30 (user, 2026-11-30: *"R2-Q1 through R2-Q6 as recommended.  Another consideration is the appearance animation.  It should appear as if it is being drawn.  .25s.  Add this to SP-251.  We may also need another core function to keep the stroke sequence in with the design seed."*)
+
+**What:** the glyph appears stroke by stroke, in its stored stroke order, as if being drawn — 0.25 s in all; Reduce Motion shows it at once. Replays the committed entry's strokes (kept by [SP-250]); a core read of them if the History endpoint does not already return them.
+
+---
 
 ## Unscheduled — EP-059 A7 (filed 2026-08-29 under EP-035, superseded 2026-11-20)
 

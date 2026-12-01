@@ -48,6 +48,10 @@ public:
     void appendStringToArray(std::string_view key, std::string_view value);
     [[nodiscard]] std::vector<std::string> getStringArray(std::string_view key) const;
 
+    // A flat array of numbers (SP-250: a brush stroke's points).
+    void setDoubleArray(std::string_view key, const std::vector<double>& values);
+    [[nodiscard]] std::vector<double> getDoubleArray(std::string_view key) const;
+
     // The document itself as a string array, for a ROOT-LEVEL array like
     // `["a","b"]` — as distinct from `getStringArray(key)`, which reads an array
     // held UNDER a key.

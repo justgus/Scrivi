@@ -515,6 +515,8 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-247** | `[Apple]` **[EP-061] S3a** — the Folio: construction, form and bar, growth and volumes (T-0718–T-0720) | EP-061 | 2026-11-29 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-247.md`](Closed/Sprint-SP-247.md) |
 | **SP-248** | `[Apple]` **[EP-061] S3b** — handling a Folio: scale and Z, rummaging, spatial undo (T-0721–T-0723) | EP-061 | 2026-11-29 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-248.md`](Closed/Sprint-SP-248.md) |
 | **SP-249** | `[Apple]` **[EP-061] S4** — the Shelf and Organize… (T-0725–T-0727) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-249.md`](Closed/Sprint-SP-249.md) |
+| **SP-250** | `[Cross]` **[EP-061] S5a** — the Folio's glyph (T-0728–T-0730) | EP-061 | 2026-11-30 | — | 🟡 **ACTIVE** → [`Sprint-SP-250.md`](Sprint-SP-250.md) |
+| **SP-251** | `[Cross]` **[EP-061] S5b** — Generated Design, Cover Image, the glyph drawn in (T-0731, T-0732) | EP-061 | 2026-11-30 | — | 🔵 **PLANNING** → [`Sprint-SP-251.md`](Sprint-SP-251.md) |
 | **SP-235** | `[Linux]` **[EP-059] B** — the object detail view and its image (T-0697) | EP-059 | 2026-11-22 | 2026-11-22 | ✅ **CLOSED** → [`Closed/Sprint-SP-235.md`](Closed/Sprint-SP-235.md) |
 | **SP-234** | `[Linux]` **[EP-059] A** — the object verbs on a card (T-0696) | EP-059 | 2026-11-22 | 2026-11-22 | ✅ **CLOSED** → [`Closed/Sprint-SP-234.md`](Closed/Sprint-SP-234.md) |
 | **SP-233** | `[Linux]` **[EP-059] A** — the Scene Inspector's card stacks (T-0695, T-0491) | EP-059 | 2026-11-21 | 2026-11-22 | ✅ **CLOSED** → [`Closed/Sprint-SP-233.md`](Closed/Sprint-SP-233.md) |
@@ -557,6 +559,12 @@ by status, read the table.**
 > on neither time. **Do not reintroduce per-status counts here.**
 
 ---
+
+*Last Updated: 2026-11-30 (**SP-250 → 🟡 ACTIVE** (user, 2026-11-30: *"implement SP-250.  Lets do the study."*).)*
+
+*Last Updated: 2026-11-30 (**SP-251 created in 🔵 Planning** — EP-061 S5b, split from SP-250.)*
+
+*Last Updated: 2026-11-30 (**SP-250 created in 🔵 Planning** — EP-061 S5.)*
 
 *Last Updated: 2026-11-30 (**SP-249 → ✅ CLOSED** (user, 2026-11-30: *"checks 1-4 pass.  SP-249 closure is approved."*).)*
 

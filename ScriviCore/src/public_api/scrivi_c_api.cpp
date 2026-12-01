@@ -67,6 +67,8 @@
 #include <sstream>
 #include <string>
 #include "assets/AssetStore.hpp"
+#include "keep/ArtworkGlyph.hpp"
+#include "keep/ArtworkStore.hpp"
 #include "keep/FolioConstruction.hpp"
 #include "keep/KeepOrganize.hpp"
 #include "keep/KeepStore.hpp"
@@ -3990,6 +3992,58 @@ const char* scrivi_folio_construction(const char* inputJson) {
     }
     return heap(okEnvelope(scrivi::keep::folioConstruction(projectID, form, static_cast<std::uint64_t>(words),
                                                            static_cast<std::uint64_t>(bar))));
+  });
+}
+
+const char* scrivi_artwork_generate(const char* inputJson) {
+  return guarded([&]() -> const char* {
+    auto in = scrivi::util::parseJson(S(inputJson));
+    if (!in.ok() || !in.value().isObject()) {
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "inputJson must be a JSON object"));
+    }
+    const std::string seed = in.value().getString("seed");
+    if (seed.empty() || seed.size() > 64) {
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "seed must be a string of 1 to 64 characters"));
+    }
+    return heap(okEnvelope(scrivi::keep::generateGlyph(seed, in.value().getStringArray("avoid"), in.value().getString("style"))));
+  });
+}
+
+const char* scrivi_artwork_history(const char* projectRootPath) {
+    SCRIVI_PROJECT_READ(projectRootPath);
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
+    auto r = scrivi::keep::artworkHistory(*abiServices().fileSystem, S(projectRootPath));
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    return heap(okEnvelope(std::move(r.value())));
+  });
+}
+
+const char* scrivi_artwork_commit(const char* projectRootPath, const char* commitJson, const char* imagePath) {
+    SCRIVI_PROJECT_WRITE(projectRootPath);
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
+    SCRIVI_REQUIRE_PATH(imagePath, "imagePath");
+    auto in = scrivi::util::parseJson(S(commitJson));
+    if (!in.ok() || !in.value().isObject()) {
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "commitJson must be a JSON object"));
+    }
+    auto services = abiServices();
+    auto r = scrivi::keep::commitArtwork(services, S(projectRootPath), in.value().getString("mode"),
+                                         in.value().getSubDoc("design"), S(imagePath));
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    return heap(okEnvelope(std::move(r.value())));
+  });
+}
+
+const char* scrivi_artwork_restore(const char* projectRootPath, const char* entryID) {
+    SCRIVI_PROJECT_WRITE(projectRootPath);
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
+    auto services = abiServices();
+    auto r = scrivi::keep::restoreArtwork(services, S(projectRootPath), S(entryID));
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    return heap(okEnvelope(std::move(r.value())));
   });
 }
 

@@ -110,6 +110,21 @@ void JsonDoc::appendStringToArray(std::string_view key, std::string_view value) 
     impl_->data[k].push_back(std::string(value));
 }
 
+void JsonDoc::setDoubleArray(std::string_view key, const std::vector<double>& values) {
+    impl_->data[std::string(key)] = values;
+}
+
+std::vector<double> JsonDoc::getDoubleArray(std::string_view key) const {
+    std::vector<double> result;
+    auto k = std::string(key);
+    if (impl_->data.contains(k) && impl_->data[k].is_array()) {
+        for (const auto& elem : impl_->data[k]) {
+            if (elem.is_number()) { result.push_back(elem.get<double>()); }
+        }
+    }
+    return result;
+}
+
 std::vector<std::string> JsonDoc::rootStringArray() const {
     std::vector<std::string> result;
     if (impl_->data.is_array()) {
