@@ -628,7 +628,7 @@ public:
     Q_INVOKABLE QVariantMap setWorldEpochOffset(const QString& projectRootPath, const QString& worldID, long long epochOffsetMs);
     Q_INVOKABLE QVariantMap upsertRelationType(const QString& projectRootPath, const QString& relationTypeJson);
 
-    // EP-066 S1 (SP-254, T-0741) — the Keep's 13 endpoints (EP-061; contracts in scrivi.h). No identity needed: the Keep is
+    // EP-066 S1 (SP-254, T-0741) — the Keep's endpoints (13; S2 adds keep_rummage) (EP-061; contracts in scrivi.h). No identity needed: the Keep is
     // device state, and the rest are a closed project or pure. Inputs are the JSON objects scrivi.h documents, as maps.
     QVariantMap keepGet(const QString& appSupportRoot);
     QVariantMap keepApply(const QString& appSupportRoot, const QVariantMap& op);
@@ -637,6 +637,7 @@ public:
     QVariantMap folioConstruction(const QVariantMap& input);
     QVariantMap keepOrganize(const QVariantMap& input);
     QVariantMap keepMakeRoom(const QVariantMap& input);
+    QVariantMap keepRummage(const QVariantMap& input);   // EP-066 SP-255 Q1
     QVariantMap keepGround(const QVariantMap& input);
     QVariantMap keepWeave(const QVariantMap& input);
     QVariantMap artworkGenerate(const QVariantMap& input);

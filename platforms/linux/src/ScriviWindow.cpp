@@ -2,6 +2,10 @@
 #include "AppEnvironment.hpp"
 #include "ScriviWindow.hpp"
 
+#include "KeepModel.hpp"
+#include "LandingWindow.hpp"
+#include <QUndoStack>
+
 #include "ScriviBuildStamp.hpp"
 
 #include <QAction>
@@ -624,10 +628,27 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
     // `validateUserInterfaceItem`).
     QAction* undo = edit->addAction(tr("Undo"));
     undo->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Z));
-    connect(undo, &QAction::triggered, host, [=]() { if (ed() != nullptr) { ed()->undo(); } });
-    editorOnlyActions.append(undo);
     QAction* redo = edit->addAction(tr("Redo"));
     redo->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z));
+    // EP-066 SP-255 Q5 (Epic Q5): in the Keep's window they are the KEEP's — its own stack, named ("Undo Move"), never a
+    // manuscript's.
+    auto* landingHost = w == nullptr ? qobject_cast<LandingWindow*>(host) : nullptr;
+    QUndoStack* keepUndo = landingHost != nullptr ? landingHost->keep()->undoStack() : nullptr;
+    if (keepUndo != nullptr) {
+        undo->setObjectName(QStringLiteral("keepUndoAction"));
+        redo->setObjectName(QStringLiteral("keepRedoAction"));
+        connect(undo, &QAction::triggered, keepUndo, &QUndoStack::undo);
+        connect(redo, &QAction::triggered, keepUndo, &QUndoStack::redo);
+        connect(edit, &QMenu::aboutToShow, host, [=]() {
+            undo->setEnabled(keepUndo->canUndo());
+            undo->setText(keepUndo->canUndo() ? tr("Undo %1").arg(keepUndo->undoText()) : tr("Undo"));
+            redo->setEnabled(keepUndo->canRedo());
+            redo->setText(keepUndo->canRedo() ? tr("Redo %1").arg(keepUndo->redoText()) : tr("Redo"));
+        });
+        connect(edit, &QMenu::aboutToHide, host, [=]() { undo->setEnabled(true); redo->setEnabled(true); });   // the keys
+    } else {
+    connect(undo, &QAction::triggered, host, [=]() { if (ed() != nullptr) { ed()->undo(); } });
+    editorOnlyActions.append(undo);
     connect(redo, &QAction::triggered, host, [=]() { if (ed() != nullptr) { ed()->redo(); } });
     editorOnlyActions.append(redo);
     connect(edit, &QMenu::aboutToShow, host, [=]() {
@@ -642,6 +663,7 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
         undo->setEnabled(editing);
         redo->setEnabled(editing);
     });
+    }
     edit->addSeparator();
 
     QAction* cut = edit->addAction(tr("Cut"));

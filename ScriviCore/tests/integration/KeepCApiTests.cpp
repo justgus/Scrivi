@@ -3,6 +3,7 @@
 // Rulings: docs/Sprints/Sprint-SP-245.md Q1–Q9. Through `scrivi_*`, never the facade ([I-0113]); the summary's read count
 // through `summarizeProject` on a CountingFileSystem, the function the endpoint is a wrapper over.
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -613,4 +614,50 @@ TEST_CASE("Make room: refuses bad input", "[keep][capi]") {
     CHECK(refused(scrivi_keep_make_room(R"({"incoming":{"projectID":"n","width":0,"height":2}})")));
     CHECK(refused(scrivi_keep_make_room(R"({"incoming":{"projectID":"n","width":3,"height":2},
         "works":[{"projectID":"n","x":0,"y":0,"width":1,"height":1}]})")));
+}
+
+// EP-066 SP-255 Q1 (Epic Q2): rummaging's push, in the core — the Mac's rule (SP-248 Q5), so both platforms push alike.
+TEST_CASE("Rummage: each overlapped work is pushed away by a quarter of its shorter side; others and the dragged stay",
+          "[keep][capi]") {
+    // Dragged 200 × 200 at (500, 400): centre (600, 500).
+    const std::string in = R"({"dragged":{"projectID":"d","x":500,"y":400,"width":200,"height":200},"works":[
+        {"projectID":"d","x":500,"y":400,"width":200,"height":200},
+        {"projectID":"right","x":650,"y":400,"width":200,"height":120},
+        {"projectID":"under","x":500,"y":400,"width":200,"height":200},
+        {"projectID":"far","x":50,"y":50,"width":200,"height":150}]})";
+    const JsonDoc r = ok(scrivi_keep_rummage(in.c_str()));
+    CHECK(r.dump() == ok(scrivi_keep_rummage(in.c_str())).dump());   // deterministic
+    REQUIRE(r.arraySize("moves") == 2);   // not the dragged work, not "far"
+    for (std::size_t i = 0; i < 2; ++i) {
+        const auto m = r.arrayItem("moves", i);
+        const std::string id = m.getString("projectID");
+        if (id == "right") {
+            // Its centre (750, 460) from (600, 500): along (150, -40) normalised, by 120 / 4 = 30.
+            const double len = std::hypot(150.0, -40.0);
+            CHECK(m.getDouble("x") == Catch::Approx(650 + 150 / len * 30));
+            CHECK(m.getDouble("y") == Catch::Approx(400 - 40 / len * 30));
+        } else {
+            CHECK(id == "under");   // dead centre: right, by 200 / 4
+            CHECK(m.getDouble("x") == Catch::Approx(550));
+            CHECK(m.getDouble("y") == Catch::Approx(400));
+        }
+    }
+}
+
+TEST_CASE("Rummage: nothing overlapped moves nothing; a pushed work keeps a quarter on the surface; bad input refused",
+          "[keep][capi]") {
+    const JsonDoc none = ok(scrivi_keep_rummage(R"({"dragged":{"projectID":"d","x":0,"y":0,"width":10,"height":10},
+        "works":[{"projectID":"a","x":500,"y":500,"width":10,"height":10}]})"));
+    CHECK(none.arraySize("moves") == 0);
+    // At the right edge of a 400-wide surface, pushed right: held with a quarter of its 100-wide side (25) still on it.
+    const JsonDoc edge = ok(scrivi_keep_rummage(R"({"surface":{"width":400,"height":300},
+        "dragged":{"projectID":"d","x":280,"y":100,"width":100,"height":100},
+        "works":[{"projectID":"a","x":370,"y":100,"width":100,"height":100}]})"));
+    REQUIRE(edge.arraySize("moves") == 1);
+    CHECK(edge.arrayItem("moves", 0).getDouble("x") == Catch::Approx(375));
+    CHECK(refused(scrivi_keep_rummage("[]")));
+    CHECK(refused(scrivi_keep_rummage(R"({"dragged":{"x":0,"y":0,"width":1,"height":1}})")));
+    CHECK(refused(scrivi_keep_rummage(R"({"dragged":{"projectID":"d","x":0,"y":0,"width":0,"height":1}})")));
+    CHECK(refused(scrivi_keep_rummage(R"({"dragged":{"projectID":"d","x":0,"y":0,"width":1,"height":1},
+        "works":[{"projectID":"a","x":0,"y":0,"width":1,"height":1},{"projectID":"a","x":0,"y":0,"width":1,"height":1}]})")));
 }

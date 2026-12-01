@@ -9713,6 +9713,18 @@ struct KeepShellTests {
         _ = ids
     }
 
+    @Test("EP-066 SP-255 Q1: keepRummage is the core's push — dead centre goes right by a quarter of its shorter side; apart stays")
+    func keepRummageBinding() throws {
+        let engine = ScriviEngine()
+        let moves = try engine.keepRummage(
+            dragged: KeepSizedWork(projectID: "d", x: 500, y: 400, width: 200, height: 200),
+            works: [KeepSizedWork(projectID: "under", x: 500, y: 420, width: 200, height: 160),
+                    KeepSizedWork(projectID: "far", x: 0, y: 0, width: 100, height: 100)])
+        #expect(moves.map(\.projectID) == ["under"])
+        #expect(moves.first?.x == 540 && moves.first?.y == 420)
+        #expect(try engine.keepRummage(dragged: KeepSizedWork(projectID: "d", width: 1, height: 1), works: []).isEmpty)
+    }
+
     @Test("T-0722 (Q5): a rummage pushes overlapped Folios aside in X and Y, never in Z, and rides in the drag's single entry")
     func rummage() async throws {
         let (keep, um, ids, dir) = try await undoableKeep(3)

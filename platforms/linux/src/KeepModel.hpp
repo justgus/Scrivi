@@ -7,8 +7,13 @@
 #include <QString>
 #include <QTimer>
 #include <QVariantMap>
+#include <QElapsedTimer>
+
+#include <functional>
+#include <memory>
 
 class ScriviBridge;
+class QUndoStack;
 
 // KeepModel — the Keep's state on Linux (EP-066 S1, SP-254): the works on this device's Keep (`keep.json`, the core's), each
 // work's card (its summary, read without opening it) and its Folio (the core's construction). The Linux counterpart of
@@ -37,6 +42,9 @@ public:
     static constexpr double kCardWidth = 240, kCardHeight = 160;   // a nascent (3:2) Folio
     static constexpr int    kGridWidth = 48, kNascentHeight = 32, kBehindStep = 2;
     static constexpr int    kFrameMs = 33;   // growth, one construction per frame
+    // SP-255 (the Mac's SP-247 Q9, SP-248 Q3, T-0724): the core's scale range; a keyboard nudge; a menu's size step; a glide.
+    static constexpr double kMinScale = 0.25, kMaxScale = 4.0, kNudge = 40, kSizeStep = 1.1;
+    static constexpr int    kGlideMs = 250, kScrollRunEndMs = 500;
 
     // SP-254 Q4: a recents entry whose project could not be read on the first launch has no projectID yet. It is admitted
     // under this prefix + its path, dimmed, and takes its real ID the first time its project can be read.
@@ -47,8 +55,9 @@ public:
     // Reads the Keep (seeding it from the recents on its first launch — SP-254 Q4) and every work's summary and Folio.
     void load();
 
-    // Back to front (S1 shows no Shelf: a shelved work is not on the surface).
+    // Back to front, WHERE THEY ARE SHOWN (mid-glide, between places) — S1 shows no Shelf: a shelved work is not here.
     [[nodiscard]] QList<Work> surfaceWorks() const;
+    [[nodiscard]] Work work(const QString& projectID) const;   // where it IS (not mid-glide); empty if not on the Keep
     [[nodiscard]] Card card(const QString& projectID) const { return cards_.value(projectID); }
     [[nodiscard]] QVariantMap folio(const QString& projectID) const { return folios_.value(projectID); }
     [[nodiscard]] QVariantMap ghost(const QString& projectID) const { return ghosts_.value(projectID); }
@@ -68,7 +77,28 @@ public:
     // Literary Form ▸, Change the Bar…, the suggestion (SP-247 Q6): `literary` is scrivi_set_project_literary's input.
     void setLiterary(const QString& projectID, const QVariantMap& literary);
 
+    // ---- Handling (SP-255; the Mac's KeepModel) ----------------------------------------------------------------------------
+    // A gesture changes the Folios ON SCREEN; `commit` then writes what changed as ONE op = ONE undo entry (SP-248 Q11).
+    void beginDrag(const QString& projectID);                // selected, raised on screen (written with the drag)
+    void dragTo(const QString& projectID, double x, double y);   // within the soft bounds; never glides
+    void endDrag();
+    void rummage(const QString& projectID);                  // a shake: the core pushes the overlapped aside (SP-255 Q1)
+    void scaleLocally(const QString& projectID, double scale);   // about its centre, on screen only
+    void scrollScale(const QString& projectID, double notches);  // Ctrl+wheel: a run is one entry, 0.5 s after the last
+    void revert(const QString& projectID);                   // Adjust Size… cancelled
+    void commit(const QString& name);                        // nothing changed: nothing written
+    void moveBy(const QString& projectID, double dx, double dy);   // keyboard / AT-SPI: one entry, glides
+    void setScale(const QString& projectID, double scale);         // a menu's size: one entry, glides
+    void bringToFront(const QString& projectID);
+    void sendToBack(const QString& projectID);
+    void remove(const QString& projectID);                   // forgets its place only (SP-254 Q7, amended); undoable
+    [[nodiscard]] QUndoStack* undoStack() const { return undo_; }
+
     [[nodiscard]] QString appSupportRoot() const { return appSupportRoot_; }
+
+    // The undo machinery (KeepModel.cpp): an entry's state is shared with the write that fills it.
+    struct EntryState;
+    void replay(const std::shared_ptr<EntryState>& entry);
 
 signals:
     void changed();
@@ -76,15 +106,29 @@ signals:
 
 private:
     struct Refreshed;
-    void apply(const QVariantMap& keep);
+    struct Job {
+        std::function<QVariantMap()> op;                                   // on the UI thread, when it is this job's turn
+        std::function<QVariantMap(ScriviBridge&, const QVariantMap&)> work;   // on a worker
+        std::function<void(const QVariantMap&)> done;                     // on the UI thread
+    };
+    // Every write to keep.json runs off the UI thread, ONE AT A TIME, in the order made — so a later undo waits for the write
+    // that fills it (the Mac's `lastChange` chain).
+    void enqueue(Job job);
+    void runNext();
+    void write(std::function<QVariantMap()> op, std::function<void(bool, const QVariantMap&, const QVariantMap&)> done);
+    void record(const QString& name, const QVariantMap& op);   // writes `op` as one undo entry
+    void place(const QString& projectID, double x, double y);
+    void beginGlide(const QString& except = {});
+    void apply(const QVariantMap& keep, bool glide = false);
     void refresh();
     void finishRefresh(const Refreshed& r);
     void animate(const QString& projectID, const QList<QVariantMap>& frames);
     void advanceFrames();
-    void change(const QVariantMap& op, bool thenRefresh);
+    void change(const QVariantMap& op, bool thenRefresh);   // a write that is not an undo entry
 
     QString                    appSupportRoot_;
-    QList<Work>                works_;
+    QList<Work>                works_;       // what the screen shows (a gesture changes it first)
+    QHash<QString, Work>       committed_;   // what the core holds — what a gesture is written against
     QStringList                shelf_;
     QHash<QString, Card>       cards_;
     QHash<QString, QVariantMap> folios_;
@@ -94,4 +138,13 @@ private:
     QString                    selected_;
     bool                       loaded_ = false;
     int                        refreshGeneration_ = 0;
+    QList<Job>                 jobs_;
+    bool                       writing_ = false;
+    QUndoStack*                undo_ = nullptr;
+    QString                    dragging_;
+    QTimer                     scrollRun_;
+    QString                    scrollTarget_;
+    QHash<QString, Work>       glideFrom_;   // where each Folio was shown when the glide began
+    QElapsedTimer              glideClock_;
+    QTimer                     glideTimer_;
 };

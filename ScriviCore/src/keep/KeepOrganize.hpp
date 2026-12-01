@@ -25,4 +25,12 @@ Result<util::JsonDoc> organize(const util::JsonDoc& input);
 // Output {position:{x, y}, moves:[{projectID, x, y}]} (top-left, Keep units). Refuses a bad size or a repeated projectID.
 Result<util::JsonDoc> makeRoom(const util::JsonDoc& input);
 
+// EP-066 SP-255 Q1 (Epic Q2): RUMMAGING's push, moved here from the Mac's KeepModel so the platforms cannot drift. A shake
+// while dragging (detected by the app — it is input) pushes each work the dragged one overlaps directly away from the dragged
+// work's centre by a quarter of that work's own SHORTER side (a work dead-centre under it goes right) — SP-248 Q5: X and Y,
+// never Z. Each pushed work keeps a quarter of its shorter side on the surface (the drag's soft bounds, K22.1). Pure.
+// Input {surface?:{width,height}, dragged:{projectID, x, y, width, height}, works:[{projectID, x, y, width, height}]}.
+// Output {moves:[{projectID, x, y}]} — OMITTED when nothing is overlapped. The dragged work in `works` is ignored.
+Result<util::JsonDoc> rummage(const util::JsonDoc& input);
+
 }  // namespace scrivi::keep

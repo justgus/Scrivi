@@ -1,6 +1,6 @@
 # EP-066: `[Linux]` **The Linux Keep** — the launch window: the writer's works as Folios, and the four destinations
 
-**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] ✅ Closed 2026-12-01; S2 not yet planned. Drafted 2026-12-01 (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*). Q1–Q10 ruled (user, 2026-12-01: *"Q4:  The recents become the first set of folios in the Keep.  The recent list does not need to exist.  The wording may be construed as an intent to keep a recents list somewhere.  Q1-Q10 as recommended (assuming the above for Q4)."*);
+**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] ✅ Closed 2026-12-01; S2 = [SP-255] 🟡 Active (built 2026-12-01; ⏳ live passes). Drafted 2026-12-01 (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*). Q1–Q10 ruled (user, 2026-12-01: *"Q4:  The recents become the first set of folios in the Keep.  The recent list does not need to exist.  The wording may be construed as an intent to keep a recents list somewhere.  Q1-Q10 as recommended (assuming the above for Q4)."*);
 **Goal:** On Linux, as on the Mac, the first thing a writer sees is the Keep: every work as a Folio whose shape shows its form and
 growth, freely arranged, a Shelf, artwork, the Ground and the Weave — and from it she begins a story, adds one, opens any work, and
 reaches the Hall, the Arcade and the Trunk (placeholders until their own Epics).
@@ -99,11 +99,14 @@ stays in the backlog, user 2026-12-01); [EP-056]'s packaging.
 | Sprint | Scope | Status |
 |---|---|---|
 | [SP-254] | S1 — the binding, the Keep window and destinations, read-only Folios, form and bar (L1–L5) · T-0741–T-0745 | ✅ Closed 2026-12-01 → [`../Sprints/Closed/Sprint-SP-254.md`](../Sprints/Closed/Sprint-SP-254.md) |
+| [SP-255] | S2 — handling a Folio and spatial undo (L6, L9) · T-0746–T-0749 | 🟡 Active, built → [`../Sprints/Sprint-SP-255.md`](../Sprints/Sprint-SP-255.md) |
 
-S2–S5 per Q9, planned in turn.
+S3–S5 per Q9, planned in turn.
 
 ## Scope Notes
 
+- 2026-12-01 — [SP-255] Q1–Q6 ruled as recommended (user, 2026-12-01: *"As recommended"*): ⚠️ Q2's `scrivi_keep_rummage` comes in S2, not S5 (Q9 amended for that endpoint only); the crossing order stays in S5.
+- 2026-12-01 — S2 planned as [SP-255] (user, 2026-12-01: *"Plan S2"*). ⚠️ Its Q1 asks to bring Q2's `scrivi_keep_rummage` forward from S5 (Linux needs the push now).
 - 2026-12-01 — [SP-254] (S1) ✅ closed (user, 2026-12-01: *"Close SP-254"*): L1–L5 met on Linux; the Folio's unwritten cells given their own tone on BOTH platforms (live pass step 4). S2 carries the amended Q7 (remove a dimmed Folio).
 - 2026-12-01 — SP-254 Q1–Q7 ruled (user, 2026-12-01: *"Q4/Q7: I want to make sure that, dimmed Folios are easily removed from the Keep, even when they cannot be found.  Otherwise, Q1-Q7 are accepted as recommended."*). ⚠️ **S2 carries it:** Remove from the Keep works on a dimmed (unreachable) Folio without resolving it — context menu and Delete, one undoable step (L6, L9).
 - 2026-12-01 — 🟡 activated; S1 = [SP-254] planned (user, 2026-12-01: activate EP-066 and plan S1).

@@ -573,15 +573,17 @@ int main(int argc, char** argv)
                              QStringLiteral("&File/Import/Manuscript…"),   // SP-218: it makes a project
                              QStringLiteral("&File/Import/Scrivener Project…"),   // SP-220: so does this
                              QStringLiteral("&File/Import/Archive…"), QStringLiteral("&File/Quit"),
+                             QStringLiteral("&Edit/Undo"), QStringLiteral("&Edit/Redo"),   // EP-066 SP-255 Q5: the Keep's own
                              QStringLiteral("&Edit/Settings…"), QStringLiteral("&Window/The Keep"),   // EP-066 SP-254 Q5
                              QStringLiteral("&Help/About Inkwyn"),
                              QStringLiteral("&Help/Show Log Folder")};
-        check(startLive == q3, QStringLiteral("§7 only New, Open, Import ▸ Manuscript…, Scrivener Project…, Archive…, Quit, Settings…, The Keep, About, Show Log Folder are "
+        check(startLive == q3, QStringLiteral("§7 only New, Open, Import ▸ Manuscript…, Scrivener Project…, Archive…, Quit, the Keep's Undo / Redo, Settings…, The Keep, About, Show Log Folder are "
                                               "live on the start window (%1)").arg(startLive.join(QStringLiteral(", "))));
         QMenu* startEdit = landing.menuBar()->actions().value(1)->menu();
+        // SP-255 Q5: the Keep's Undo — greyed in the open menu while the Keep has nothing to undo; live again for Ctrl+Z after.
         Q_EMIT startEdit->aboutToShow();
+        check(!startEdit->actions().value(0)->isEnabled(), QStringLiteral("§7 opening Edit shows Undo greyed there (nothing to undo)"));
         Q_EMIT startEdit->aboutToHide();
-        check(!startEdit->actions().value(0)->isEnabled(), QStringLiteral("§7 opening Edit leaves Undo greyed there"));
         QAction* quit = landing.menuBar()->actions().value(0)->menu()->actions().constLast();
         // The platform's Quit key (GNOME: Ctrl+Q; offscreen binds none, so Ctrl+Q itself is the live pass's).
         check(quit->text() == QStringLiteral("Quit") && quit->shortcut() == QKeySequence(QKeySequence::Quit),

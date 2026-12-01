@@ -19,6 +19,7 @@
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QToolButton>
+#include <QUndoStack>
 #include <QVBoxLayout>
 
 namespace {
@@ -194,12 +195,17 @@ void LandingWindow::setDestination(Destination d)
 }
 
 // SP-246 Q8 and the Mac's finished menu (KeepView.swift): the Keep's commands, Settings, then the four destinations.
-// Undo/Redo, Organize… and the Shelf join with their Sprints (S2, S3).
+// Organize… and the Shelf join with their Sprint (S3).
 void LandingWindow::buildDestinationMenu()
 {
     QMenu* m = destinationMenu_;
     m->clear();
     if (destination_ == Destination::Keep) {
+        // SP-255 Q5 (the Mac's SP-248 Q4): the Keep's own Undo / Redo, named as the Edit menu names them.
+        QUndoStack* u = keep_->undoStack();
+        m->addAction(u->canUndo() ? tr("Undo %1").arg(u->undoText()) : tr("Undo"), u, &QUndoStack::undo)->setEnabled(u->canUndo());
+        m->addAction(u->canRedo() ? tr("Redo %1").arg(u->redoText()) : tr("Redo"), u, &QUndoStack::redo)->setEnabled(u->canRedo());
+        m->addSeparator();
         m->addAction(tr("Begin a Story…"), this, &LandingWindow::beginStory);
         QMenu* add = m->addMenu(tr("Add a Work"));
         add->addAction(tr("Inkwyn Project…"), this, [this] { openExisting(true); });

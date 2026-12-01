@@ -83,6 +83,10 @@ int main(int argc, char* argv[])
               .value("positions").toList().size() == 1, "keepOrganize places the work");
     check(bridge.keepMakeRoom(m({{"works", QVariantList{}}, {"incoming", sized.at(0)}})).contains("position"),
           "keepMakeRoom gives a position");
+    // SP-255 Q1: rummaging's push — a work dead-centre under the dragged one goes right by a quarter of its shorter side.
+    const QVariantMap pushed = bridge.keepRummage(m({{"dragged", m({{"projectID", "d"}, {"x", 0}, {"y", 0}, {"width", 100}, {"height", 100}})},
+        {"works", QVariantList{m({{"projectID", "u"}, {"x", 0}, {"y", 0}, {"width", 100}, {"height", 100}})}}}));
+    check(pushed.value("moves").toList().value(0).toMap().value("x").toDouble() == 25, "keepRummage pushes aside");
     const QVariantList membership{projectID};
     check(!bridge.keepGround(m({{"membership", membership}})).value("primitives").toList().isEmpty(), "keepGround");
     check(!bridge.keepWeave(m({{"membership", membership}})).value("paths").toList().isEmpty(), "keepWeave");

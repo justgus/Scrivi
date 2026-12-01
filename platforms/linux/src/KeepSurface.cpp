@@ -3,6 +3,7 @@
 #include <QAccessible>
 #include <QAccessibleWidget>
 #include <QActionGroup>
+#include <QApplication>
 #include <QContextMenuEvent>
 #include <QCursor>
 #include <QDialog>
@@ -16,7 +17,11 @@
 #include <QPainterPath>
 #include <QPointer>
 #include <QPushButton>
+#include <QNativeGestureEvent>
+#include <QSlider>
 #include <QSpinBox>
+#include <QUndoStack>
+#include <QWheelEvent>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -245,13 +250,22 @@ public:
     {
         return t == QAccessible::ActionInterface ? static_cast<QAccessibleActionInterface*>(this) : nullptr;
     }
-    QStringList actionNames() const override { return {pressAction(), showMenuAction()}; }
+    QStringList actionNames() const override
+    {
+        return QStringList{pressAction(), showMenuAction()} + (surface_ ? surface_->commandsFor(id_) : QStringList());
+    }
     void doAction(const QString& name) override
     {
         if (!surface_) { return; }
-        surface_->model()->select(id_);
-        if (name == pressAction()) { emit surface_->openRequested(id_); }
-        if (name == showMenuAction()) { surface_->showMenuFor(id_, rect().center()); }
+        if (name == pressAction()) {
+            surface_->model()->select(id_);
+            emit surface_->openRequested(id_);
+        } else if (name == showMenuAction()) {
+            surface_->model()->select(id_);
+            surface_->showMenuFor(id_, rect().center());
+        } else {
+            surface_->perform(id_, name);   // SP-255 Q4: every gesture's command
+        }
     }
     QStringList keyBindingsForAction(const QString&) const override { return {}; }
 
@@ -525,10 +539,156 @@ void KeepSurface::mousePressEvent(QMouseEvent* e)
     const QString id = workAt(e->position());
     if (id.isEmpty()) {
         model_->clearSelection();
-    } else if (e->button() == Qt::LeftButton) {
-        model_->select(id);   // selects and brings forward (SP-246 Q6)
+        announceFocus();
+        return;
     }
+    if (e->button() == Qt::LeftButton) {   // a click or a drag: which, the move decides
+        pressID_ = id;
+        pressAt_ = e->position();
+        const KeepModel::Work w = model_->work(id);
+        pressWork_ = QPointF(w.x, w.y);
+        dragging_ = false;
+    }
+}
+
+void KeepSurface::mouseMoveEvent(QMouseEvent* e)
+{
+    if (pressID_.isEmpty() || !(e->buttons() & Qt::LeftButton)) { return; }
+    if (!dragging_) {
+        if ((e->position() - pressAt_).manhattanLength() < QApplication::startDragDistance()) { return; }
+        dragging_ = true;   // T-0717 (K22.1): a drag repositions; it brings the work forward, as a click does
+        shake_ = {};
+        model_->beginDrag(pressID_);
+    }
+    const QPointF to = pressWork_ + (e->position() - pressAt_) / scale();
+    model_->dragTo(pressID_, to.x(), to.y());
+    if (shake_.feed(e->position(), e->timestamp())) { model_->rummage(pressID_); }   // SP-248 Q5: aside, never Z
+}
+
+void KeepSurface::mouseReleaseEvent(QMouseEvent* e)
+{
+    if (e->button() != Qt::LeftButton || pressID_.isEmpty()) { return; }
+    if (dragging_) {
+        model_->endDrag();   // the drag, its bring-forward and any push: ONE write, one undo entry (SP-248 Q1)
+    } else {
+        model_->select(pressID_);   // selects and brings forward (SP-246 Q6) — never an undo entry
+    }
+    pressID_.clear();
+    dragging_ = false;
     announceFocus();
+}
+
+// SP-255 Q6 (Epic Q6): Ctrl+wheel over a Folio — each notch ×1.1; a touchpad's pixel deltas pro rata.
+void KeepSurface::wheelEvent(QWheelEvent* e)
+{
+    const QString id = workAt(e->position());
+    if (!(e->modifiers() & Qt::ControlModifier) || id.isEmpty()) {
+        e->ignore();
+        return;
+    }
+    const double notches = e->angleDelta().y() / 120.0;
+    if (notches != 0) { model_->scrollScale(id, notches); }
+    e->accept();
+}
+
+bool KeepSurface::event(QEvent* e)
+{
+    // A pinch where Qt delivers one (a touchpad on a local session) — never the only way (Epic Q6).
+    if (e->type() == QEvent::NativeGesture) {
+        auto* g = static_cast<QNativeGestureEvent*>(e);
+        if (g->gestureType() == Qt::ZoomNativeGesture) {
+            if (pinchID_.isEmpty()) { pinchID_ = workAt(g->position()); }
+            if (!pinchID_.isEmpty()) { model_->scaleLocally(pinchID_, model_->work(pinchID_).scale * (1 + g->value())); }
+            return true;
+        }
+        if (g->gestureType() == Qt::EndNativeGesture && !pinchID_.isEmpty()) {
+            pinchID_.clear();
+            model_->commit(tr("Change Size"));
+            return true;
+        }
+    }
+    return QWidget::event(e);
+}
+
+bool KeepSurface::Shake::feed(QPointF p, qint64 ms)
+{
+    const std::optional<QPointF> was = last;
+    last = p;
+    if (!was) { return false; }
+    bool turned = false;
+    const auto step = [&](double d, int& dir) {
+        if (std::abs(d) < 2) { return; }   // smaller steps are jitter
+        const int sign = d > 0 ? 1 : -1;
+        if (dir == -sign) { turned = true; }
+        dir = sign;
+    };
+    step(p.x() - was->x(), dx);
+    step(p.y() - was->y(), dy);
+    if (!turned) { return false; }
+    turns.erase(std::remove_if(turns.begin(), turns.end(), [ms](qint64 t) { return ms - t > 600; }), turns.end());
+    turns.append(ms);
+    if (turns.size() < 3) { return false; }
+    turns.clear();
+    return true;
+}
+
+QStringList KeepSurface::commandsFor(const QString& id) const
+{
+    QStringList c{tr("Move Left"), tr("Move Right"), tr("Move Up"), tr("Move Down"), tr("Make Larger"), tr("Make Smaller"),
+                  tr("Bring to Front"), tr("Send to Back")};
+    if (model_->card(id).state == KeepModel::CardState::Unavailable) { c.append(tr("Remove from the Keep")); }
+    return c;
+}
+
+bool KeepSurface::perform(const QString& id, const QString& command)
+{
+    const KeepModel::Work w = model_->work(id);
+    if (w.projectID.isEmpty() || !commandsFor(id).contains(command)) { return false; }
+    const double n = KeepModel::kNudge;
+    if (command == tr("Move Left")) { model_->moveBy(id, -n, 0); }
+    else if (command == tr("Move Right")) { model_->moveBy(id, n, 0); }
+    else if (command == tr("Move Up")) { model_->moveBy(id, 0, -n); }
+    else if (command == tr("Move Down")) { model_->moveBy(id, 0, n); }
+    else if (command == tr("Make Larger")) { model_->setScale(id, w.scale * KeepModel::kSizeStep); }
+    else if (command == tr("Make Smaller")) { model_->setScale(id, w.scale / KeepModel::kSizeStep); }
+    else if (command == tr("Bring to Front")) { model_->bringToFront(id); }
+    else if (command == tr("Send to Back")) { model_->sendToBack(id); }
+    else if (command == tr("Remove from the Keep")) { model_->remove(id); }
+    return true;
+}
+
+void KeepSurface::adjustSize(const QString& id)
+{
+    const KeepModel::Work w = model_->work(id);
+    if (w.projectID.isEmpty()) { return; }
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr("Adjust Size"));
+    auto* layout = new QVBoxLayout(&dlg);
+    auto* value = new QLabel(&dlg);
+    auto* slider = new QSlider(Qt::Horizontal, &dlg);
+    slider->setRange(int(KeepModel::kMinScale * 100), int(KeepModel::kMaxScale * 100));
+    slider->setValue(int(std::lround(w.scale * 100)));
+    slider->setAccessibleName(tr("Size"));
+    const auto show = [value](int v) { value->setText(tr("%1 %").arg(v)); };
+    show(slider->value());
+    layout->addWidget(value);
+    layout->addWidget(slider);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dlg);
+    buttons->addButton(tr("Done"), QDialogButtonBox::AcceptRole)->setDefault(true);
+    layout->addWidget(buttons);
+    connect(slider, &QSlider::valueChanged, &dlg, [&](int v) { show(v); model_->scaleLocally(id, v / 100.0); });   // live
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    dlg.setMinimumWidth(320);
+    // Beside the Folio, never over it: the writer watches the size change (the Mac's popover, user 2026-11-30).
+    const QRectF r = rectOf(model_->work(id));
+    dlg.adjustSize();
+    dlg.move(mapToGlobal(QPoint(int(r.right()) + 16, int(r.top()))));
+    if (dlg.exec() == QDialog::Accepted) {
+        model_->commit(tr("Change Size"));
+    } else {
+        model_->revert(id);
+    }
 }
 
 void KeepSurface::mouseDoubleClickEvent(QMouseEvent* e)
@@ -591,6 +751,16 @@ void KeepSurface::showMenuFor(const QString& id, const QPoint& globalPos)
         }
     } else {
         menu.addAction(tr("Open Manuscript"), this, [this, id] { emit openRequested(id); });
+    }
+    // SP-247 Q9 (the Mac's order): the Folio's place on the Keep. The menu itself never restacks (K22.3).
+    menu.addSeparator();
+    menu.addAction(tr("Bring to Front"), this, [this, id] { model_->bringToFront(id); });
+    menu.addAction(tr("Send to Back"), this, [this, id] { model_->sendToBack(id); });
+    menu.addAction(tr("Adjust Size…"), this, [this, id] { adjustSize(id); });
+    menu.addAction(tr("Restore Default Size"), this, [this, id] { model_->setScale(id, 1.0); })
+        ->setEnabled(model_->work(id).scale != 1.0);
+    if (card.state == KeepModel::CardState::Unavailable) {   // SP-254 Q7, amended: a dimmed Folio, easily removed
+        menu.addAction(tr("Remove from the Keep"), this, [this, id] { model_->remove(id); });
     }
     menu.exec(globalPos);
 }
@@ -673,6 +843,23 @@ void KeepSurface::focusInEvent(QFocusEvent* e)
 
 void KeepSurface::keyPressEvent(QKeyEvent* e)
 {
+    const QString sel = model_->selectedID();
+    if (!sel.isEmpty() && (e->modifiers() & Qt::ControlModifier)) {   // SP-255 Q4: the drag's and the pinch's commands
+        switch (e->key()) {
+        case Qt::Key_Left: perform(sel, tr("Move Left")); return;
+        case Qt::Key_Right: perform(sel, tr("Move Right")); return;
+        case Qt::Key_Up: perform(sel, tr("Move Up")); return;
+        case Qt::Key_Down: perform(sel, tr("Move Down")); return;
+        case Qt::Key_Equal:
+        case Qt::Key_Plus: perform(sel, tr("Make Larger")); return;
+        case Qt::Key_Minus: perform(sel, tr("Make Smaller")); return;
+        default: break;
+        }
+    }
+    if (!sel.isEmpty() && (e->key() == Qt::Key_Delete || e->key() == Qt::Key_Backspace)) {
+        perform(sel, tr("Remove from the Keep"));   // only a dimmed one offers it (SP-255 Q3)
+        return;
+    }
     switch (e->key()) {
     case Qt::Key_Right:
     case Qt::Key_Down: step(1); return;

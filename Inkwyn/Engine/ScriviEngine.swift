@@ -1039,6 +1039,23 @@ public final class ScriviEngine: @unchecked Sendable {
         return try decodeC(json.withCString { scrivi_keep_make_room($0) })
     }
 
+    /// EP-066 SP-255 Q1 (Epic Q2): rummaging's push, from the core so the Mac and Linux push alike — where each work the dragged
+    /// one overlaps goes (X and Y, never Z; SP-248 Q5). Pure and cheap. Empty when nothing is overlapped.
+    public func keepRummage(dragged: KeepSizedWork, works: [KeepSizedWork]) throws -> [KeepPosition] {
+        struct Input: Encodable { let dragged: KeepSizedWork, works: [KeepSizedWork] }
+        struct Moves: Decodable {
+            let moves: [KeepPosition]
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: K.self)
+                moves = try c.decodeIfPresent([KeepPosition].self, forKey: .moves) ?? []   // OMITTED when nothing moves
+            }
+            private enum K: String, CodingKey { case moves }
+        }
+        let json = String(decoding: try JSONEncoder().encode(Input(dragged: dragged, works: works)), as: UTF8.self)
+        let r: Moves = try decodeC(json.withCString { scrivi_keep_rummage($0) })
+        return r.moves
+    }
+
     /// SP-247 (T-0718): a Folio's cells — pure and cheap, no I/O (K21.10). `bar` must be positive.
     public func folioConstruction(projectID: String, form: String, words: Int, bar: Int) throws -> FolioConstruction {
         struct Input: Encodable { let projectID: String, form: String, words: Int, bar: Int }
@@ -2225,6 +2242,7 @@ public final class ScriviEngine: @unchecked Sendable {
     public func projectSummary(projectRootPath: String) throws -> ProjectSummary { try unavailable() }
     public func keepOrganize(_ input: KeepOrganizeInput) throws -> [KeepPosition] { try unavailable() }
     public func keepMakeRoom(_ input: KeepMakeRoomInput) throws -> KeepMakeRoomResult { try unavailable() }
+    public func keepRummage(dragged: KeepSizedWork, works: [KeepSizedWork]) throws -> [KeepPosition] { try unavailable() }
     public func folioConstruction(projectID: String, form: String, words: Int, bar: Int) throws -> FolioConstruction { try unavailable() }
     @discardableResult public func setProjectLiterary(projectRootPath: String, form: LiteraryForm? = nil, bar: Int? = nil, dismissSuggestion: Bool = false) throws -> ProjectLiterary { try unavailable() }
     public func artworkGenerate(seed: String, avoid: [String], style: String?) throws -> ArtworkDesign { try unavailable() }

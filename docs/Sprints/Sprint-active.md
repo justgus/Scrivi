@@ -1,5 +1,11 @@
 # Active Sprints
 
+*Last Updated: 2026-12-01 (**SP-255 → 🟡 ACTIVE and built** (user, 2026-12-01: *"Implement SP-255"*): T-0746–T-0749 → 🟠; core ctest 935/935, Mac interop 399/399, iOS 41/41, Linux smokes (Docker); ⏳ live passes.)*
+
+*Last Updated: 2026-12-01 (**SP-255 Q1–Q6 ruled as recommended** (user, 2026-12-01: *"As recommended"*); now `[Cross]` (Q1); still 🔵 Planning.)*
+
+*Last Updated: 2026-12-01 (**SP-255 created in 🔵 Planning** → [`Sprint-SP-255.md`](Sprint-SP-255.md) — EP-066 S2, handling a Folio and spatial undo (user, 2026-12-01: *"Plan S2"*); Q1–Q6 to rule. No Sprint is active.)*
+
 *Last Updated: 2026-12-01 (**SP-254 → ✅ CLOSED** (user, 2026-12-01: *"Close SP-254"*) → `Closed/Sprint-SP-254.md`; T-0741–T-0745 ✅ Verified, archived; CI on `b973151` checked after. No Sprint is active.)*
 
 *Last Updated: 2026-12-01 (**SP-254 live pass ✅** on `scrivi-vm` (user, 2026-12-01: *"the push completed.  yes.  step 4 is approved now."*): T-0741–T-0745 → ✅ Verified; ⏳ close.)*

@@ -808,22 +808,20 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     // MARK: — Rummaging (SP-248 Q5, T-0722)
 
     /// SP-248 Q5 (user, 2026-11-30): a shake while dragging, the dragged work's top-left now at `at`, pushes each Folio it
-    /// overlaps aside in X and Y — away from its centre, a quarter of that Folio's size per shake — making room to drop it.
-    /// NEVER a Z change. On screen at once; written with the drag, one undo entry.
+    /// overlaps aside in X and Y — NEVER a Z change. EP-066 SP-255 Q1: WHERE each goes is the core's (`scrivi_keep_rummage`),
+    /// so Linux pushes alike. On screen at once; written with the drag, one undo entry.
     func rummage(projectID: String, at: CGPoint) {
         guard let w = works.first(where: { $0.projectID == projectID }) else { return }
         glide += 1
-        let r = CGRect(origin: at, size: size(of: w))
-        stirWeave(at: CGPoint(x: r.midX, y: r.midY), strength: 1.4)   // T-0739: each shake, another disturbance
-        for o in surfaceWorks where o.projectID != projectID {
-            let s = size(of: o), or = CGRect(x: o.x, y: o.y, width: s.width, height: s.height)
-            guard r.intersects(or) else { continue }
-            var dx = or.midX - r.midX, dy = or.midY - r.midY
-            let d = (dx * dx + dy * dy).squareRoot()
-            if d < 1e-9 { dx = 1; dy = 0 } else { dx /= d; dy /= d }   // dead centre: aside to the right
-            let step = min(s.width, s.height) / 4
-            place(o.projectID, x: o.x + dx * step, y: o.y + dy * step)
+        let size = size(of: w)
+        stirWeave(at: CGPoint(x: at.x + size.width / 2, y: at.y + size.height / 2), strength: 1.4)   // T-0739: each shake, another disturbance
+        let others = surfaceWorks.filter { $0.projectID != projectID }.map { o in
+            let s = self.size(of: o)
+            return KeepSizedWork(projectID: o.projectID, x: o.x, y: o.y, width: s.width, height: s.height)
         }
+        let dragged = KeepSizedWork(projectID: projectID, x: at.x, y: at.y, width: size.width, height: size.height)
+        guard let moves = try? engine.keepRummage(dragged: dragged, works: others) else { return }
+        for m in moves { update(m.projectID) { $0.x = m.x; $0.y = m.y } }
     }
 
     // MARK: — The Shelf (SP-249, T-0725, T-0726)

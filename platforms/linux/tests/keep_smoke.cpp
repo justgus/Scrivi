@@ -7,6 +7,8 @@
 //      cancelling Begin a Story changes nothing (L2, Q3)
 //   §5 form and the bar: notches 2/1/0, the bar, the suggestion (L4)
 //   §6 a placeholder takes its real ID once its project can be read (Q4)
+//   §7 SP-255 (T-0746–T-0749): a click is no undo entry; a drag, a rummage, Ctrl+wheel, a size, Z and Remove from the Keep are
+//      each ONE entry, undone and redone exactly (read back from keep.json); the Keep window's Edit ▸ Undo names it
 //
 //   argv[1] = scratch dir. $XDG_DATA_HOME drives appSupportRoot; offscreen (set by the script).
 
@@ -24,7 +26,11 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMenu>
+#include <QMenuBar>
 #include <QStackedWidget>
+#include <QUndoStack>
+#include <QWheelEvent>
 #include <QTest>
 #include <QTimer>
 
@@ -207,6 +213,129 @@ int main(int argc, char** argv)
           QStringLiteral("§6 the dimmed recents entry becomes its project once it can be read"));
     check(settled(keep, 3) && keep->card(awayID).state == KeepModel::CardState::Ready, QStringLiteral("§6 and is ready"));
 
+    // ── §7 handling and spatial undo (SP-255) ─────────────────────────────────────────────────────────────────────────
+    {
+        QUndoStack* undo = keep->undoStack();
+        // The core's truth: keep.json, read through the bridge, once the queued writes have landed.
+        const auto core = [&](const QString& id) {
+            for (const QVariant& v : bridge.keepGet(appSupport).value("keep").toMap().value("works").toList()) {
+                const QVariantMap w = v.toMap();
+                if (w.value("projectID").toString() == id) {
+                    return QList<double>{w.value("x").toDouble(), w.value("y").toDouble(), w.value("scale", 1.0).toDouble(),
+                                         w.value("z").toDouble()};
+                }
+            }
+            return QList<double>{};
+        };
+        const auto becomes = [&](const QString& id, const QList<double>& want) {
+            return QTest::qWaitFor([&] { return core(id) == want; }, 5000);
+        };
+        undo->clear();
+        // A click selects and brings forward — never an entry (SP-248 Q1).
+        const KeepModel::Work a = workFor(keep, firstID);
+        QTest::mouseClick(surface, Qt::LeftButton, {}, surface->rectOf(a).center().toPoint());
+        QTest::qWait(300);
+        check(undo->count() == 0, QStringLiteral("§7 a click is not an undo entry"));
+
+        // A drag: one entry; undo restores the place (and Z) exactly, redo the drag.
+        const QList<double> before = core(awayID);
+        keep->beginDrag(awayID);
+        keep->dragTo(awayID, 300, 300);
+        keep->endDrag();
+        check(QTest::qWaitFor([&] { return core(awayID).value(0) == 300 && core(awayID).value(1) == 300; }, 5000)
+                  && undo->count() == 1 && undo->undoText() == QStringLiteral("Move"),
+              QStringLiteral("§7 a drag is one entry, \"Move\""));
+        const QList<double> dragged = core(awayID);
+        undo->undo();
+        check(becomes(awayID, before), QStringLiteral("§7 undo restores the drag exactly (place and Z)"));
+        undo->redo();
+        check(becomes(awayID, dragged), QStringLiteral("§7 redo makes it again"));
+
+        // A rummage: the drag onto another Folio, a shake — the other pushed aside, never Z — all one entry.
+        const KeepModel::Work target = workFor(keep, firstID);
+        const QList<double> t0 = core(firstID), d0 = core(awayID);
+        const int entries = undo->index();
+        keep->beginDrag(awayID);
+        keep->dragTo(awayID, target.x, target.y);
+        keep->rummage(awayID);
+        keep->endDrag();
+        QTest::qWait(400);
+        const QList<double> t1 = core(firstID);
+        check(!t1.isEmpty() && (t1[0] != t0[0] || t1[1] != t0[1]) && t1[3] == t0[3],
+              QStringLiteral("§7 a rummage pushes the Folio under it aside in X and Y, never Z"));
+        check(undo->index() == entries + 1, QStringLiteral("§7 the drag and its push: one entry"));
+        undo->undo();
+        check(becomes(firstID, t0) && becomes(awayID, d0), QStringLiteral("§7 one undo puts back both"));
+
+        // Ctrl+wheel: a run of notches is ONE entry, 0.5 s after the last.
+        const QPointF at = surface->rectOf(workFor(keep, firstID)).center();
+        const QString top = surface->workAt(at);   // the wheel sizes the Folio on top there
+        const QList<double> top0 = core(top);
+        const int e0 = undo->index();
+        for (int i = 0; i < 2; ++i) {
+            QWheelEvent wheel(at, surface->mapToGlobal(at), QPoint(), QPoint(0, 120), Qt::NoButton, Qt::ControlModifier,
+                              Qt::NoScrollPhase, false);
+            QApplication::sendEvent(surface, &wheel);
+        }
+        check(QTest::qWaitFor([&] { return std::abs(core(top).value(2) - 1.21 * top0.value(2)) < 1e-9; }, 5000)
+                  && undo->index() == e0 + 1 && undo->undoText() == QStringLiteral("Change Size"),
+              QStringLiteral("§7 two Ctrl+wheel notches: ×1.21, one entry (scale %1, was %2, entries %3→%4 \"%5\", top \"%6\")")
+                  .arg(core(top).value(2)).arg(top0.value(2)).arg(e0).arg(undo->count()).arg(undo->undoText(), top));
+        undo->undo();
+        check(becomes(top, top0), QStringLiteral("§7 undo restores the size and place"));
+
+        // Bring to Front / Send to Back; Restore Default Size.
+        keep->sendToBack(firstID);
+        QTest::qWait(300);
+        double lowest = 1e9;
+        for (const KeepModel::Work& each : keep->surfaceWorks()) { lowest = std::min(lowest, core(each.projectID).value(3)); }
+        check(core(firstID).value(3) == lowest && undo->undoText() == QStringLiteral("Send to Back"), QStringLiteral("§7 Send to Back"));
+        undo->undo();
+        check(becomes(firstID, t0), QStringLiteral("§7 undo restores Z"));
+        keep->setScale(firstID, 2.0);
+        QTest::qWait(300);
+        keep->setScale(firstID, 1.0);
+        QTest::qWait(300);
+        check(core(firstID).value(2) == 1.0, QStringLiteral("§7 Restore Default Size"));
+
+        // AT-SPI: the gestures' commands as actions (SP-255 Q4).
+        QAccessibleInterface* s = QAccessible::queryAccessibleInterface(surface);
+        QAccessibleInterface* f = nullptr;
+        for (int i = 0; s != nullptr && i < s->childCount(); ++i) {
+            if (s->child(i)->text(QAccessible::Name) == QStringLiteral("The First Work")) { f = s->child(i); }
+        }
+        QAccessibleActionInterface* act = f != nullptr ? f->actionInterface() : nullptr;
+        const QList<double> m0 = core(firstID);
+        check(act != nullptr && act->actionNames().contains(QStringLiteral("Move Right")), QStringLiteral("§7 AT-SPI offers Move Right"));
+        if (act != nullptr) { act->doAction(QStringLiteral("Move Right")); }
+        check(QTest::qWaitFor([&] { return core(firstID).value(0) == m0.value(0) + KeepModel::kNudge; }, 5000),
+              QStringLiteral("§7 Move Right moves it 40 units"));
+
+        // Remove from the Keep: a dimmed Folio, never found; Delete; undo brings it back exactly.
+        const QString gone = QStringLiteral("gone-work");
+        keep->admit(gone, scratch + QStringLiteral("/never-here.inkwyn"));
+        check(QTest::qWaitFor([&] { return keep->card(gone).state == KeepModel::CardState::Unavailable; }, 5000),
+              QStringLiteral("§7 a work that cannot be found is dimmed"));
+        check(!surface->commandsFor(firstID).contains(QStringLiteral("Remove from the Keep")),
+              QStringLiteral("§7 an available Folio offers no Remove from the Keep"));
+        const QList<double> g0 = core(gone);
+        keep->select(gone);
+        surface->setFocus();
+        QTest::keyClick(surface, Qt::Key_Delete);
+        check(QTest::qWaitFor([&] { return core(gone).isEmpty(); }, 5000) && workFor(keep, gone).projectID.isEmpty(),
+              QStringLiteral("§7 Delete removes the dimmed Folio"));
+        // The Keep window's Edit ▸ Undo names it, and undoes it.
+        QAction* undoAction = keepWindow.findChild<QAction*>(QStringLiteral("keepUndoAction"));
+        QMenu* edit = keepWindow.menuBar()->actions().value(1)->menu();
+        Q_EMIT edit->aboutToShow();
+        check(undoAction != nullptr && undoAction->text() == QStringLiteral("Undo Remove from the Keep") && undoAction->isEnabled(),
+              QStringLiteral("§7 Edit ▸ Undo is \"Undo Remove from the Keep\" (%1)").arg(undoAction ? undoAction->text() : QString()));
+        Q_EMIT edit->aboutToHide();
+        if (undoAction != nullptr) { undoAction->trigger(); }
+        check(becomes(gone, g0) && QTest::qWaitFor([&] { return !workFor(keep, gone).projectID.isEmpty(); }, 5000),
+              QStringLiteral("§7 undo brings it back exactly where it was"));
+    }
+
     // KEEP_SMOKE_SHOT=<png>: the window as drawn, for a look (not an assertion).
     if (const QByteArray shot = qgetenv("KEEP_SMOKE_SHOT"); !shot.isEmpty()) {
         if (qEnvironmentVariableIsSet("KEEP_SMOKE_DARK")) {   // the Keep reads its scheme from the palette
@@ -220,7 +349,7 @@ int main(int argc, char** argv)
             QApplication::setPalette(dark);
         }
         keep->setLiterary(secondID, {{QStringLiteral("bar"), 6000}});   // half grown: the frontier shows
-        QTest::qWaitFor([&] { return keep->folio(secondID).value(QStringLiteral("bar")).toInt() == 6000; }, 15000);
+        (void)QTest::qWaitFor([&] { return keep->folio(secondID).value(QStringLiteral("bar")).toInt() == 6000; }, 15000);
         keepWindow.resize(1200, 760);
         QTest::qWait(300);
         keepWindow.grab().save(QString::fromLocal8Bit(shot));

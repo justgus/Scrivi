@@ -2275,6 +2275,12 @@ QVariantMap ScriviBridge::keepMakeRoom(const QVariantMap& input)
     return parseEnvelope(envelope.toQString());
 }
 
+QVariantMap ScriviBridge::keepRummage(const QVariantMap& input)
+{
+    const ScriviString envelope(scrivi_keep_rummage(keepJson(input).constData()));
+    return parseEnvelope(envelope.toQString());
+}
+
 QVariantMap ScriviBridge::keepGround(const QVariantMap& input)
 {
     const ScriviString envelope(scrivi_keep_ground(keepJson(input).constData()));

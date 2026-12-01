@@ -322,4 +322,50 @@ Result<util::JsonDoc> makeRoom(const util::JsonDoc& input) {
     return Result<util::JsonDoc>::success(std::move(out));
 }
 
+Result<util::JsonDoc> rummage(const util::JsonDoc& input) {
+    const auto surface = input.getSubDoc("surface");
+    const double surfaceW = surface.getDouble("width", kSurfaceWidth);
+    const double surfaceH = surface.getDouble("height", kSurfaceHeight);
+    if (!(surfaceW > 0) || !(surfaceH > 0) || !std::isfinite(surfaceW) || !std::isfinite(surfaceH)) {
+        return refuse("the surface must have a positive width and height");
+    }
+    const auto valid = [](double x, double y, double w, double h) {
+        return std::isfinite(x) && std::isfinite(y) && w > 0 && h > 0 && std::isfinite(w) && std::isfinite(h);
+    };
+    const auto dragged = input.getSubDoc("dragged");
+    const std::string draggedID = dragged.getString("projectID");
+    const double dx0 = dragged.getDouble("x"), dy0 = dragged.getDouble("y");
+    const double dw = dragged.getDouble("width"), dh = dragged.getDouble("height");
+    if (draggedID.empty()) { return refuse("the dragged work has no projectID"); }
+    if (!valid(dx0, dy0, dw, dh)) { return refuse("the dragged work's position or size is not valid"); }
+    const double dcx = dx0 + dw / 2, dcy = dy0 + dh / 2;
+
+    util::JsonDoc out;
+    std::set<std::string> seen;
+    for (std::size_t i = 0; i < input.arraySize("works"); ++i) {
+        const auto w = input.arrayItem("works", i);
+        const std::string id = w.getString("projectID");
+        const double x = w.getDouble("x"), y = w.getDouble("y"), ww = w.getDouble("width"), wh = w.getDouble("height");
+        if (id.empty()) { return refuse("a work has no projectID"); }
+        if (!seen.insert(id).second) { return refuse("a work is listed twice: " + id); }
+        if (!valid(x, y, ww, wh)) { return refuse("a work's position or size is not valid: " + id); }
+        if (id == draggedID) { continue; }
+        const bool overlaps = x < dx0 + dw && dx0 < x + ww && y < dy0 + dh && dy0 < y + wh;
+        if (!overlaps) { continue; }
+        double ux = (x + ww / 2) - dcx, uy = (y + wh / 2) - dcy;
+        const double d = std::hypot(ux, uy);
+        if (d < 1e-9) { ux = 1; uy = 0; } else { ux /= d; uy /= d; }   // dead centre: aside to the right
+        const double step = std::min(ww, wh) / 4;
+        const double keep = std::min(ww, wh) / 4;   // the soft bounds: this much stays on the surface
+        const double mx = std::clamp(x + ux * step, keep - ww, surfaceW - keep);
+        const double my = std::clamp(y + uy * step, keep - wh, surfaceH - keep);
+        util::JsonDoc m;
+        m.setString("projectID", id);
+        m.setDouble("x", mx);
+        m.setDouble("y", my);
+        out.appendToArray("moves", std::move(m));
+    }
+    return Result<util::JsonDoc>::success(std::move(out));
+}
+
 }  // namespace scrivi::keep

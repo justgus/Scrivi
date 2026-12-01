@@ -1,6 +1,10 @@
 #pragma once
 
+#include <QDateTime>
+#include <QPointF>
 #include <QWidget>
+
+#include <optional>
 
 #include "KeepModel.hpp"
 
@@ -29,6 +33,11 @@ public:
     [[nodiscard]] QString nameOf(const QString& projectID) const;
 
     void showMenuFor(const QString& projectID, const QPoint& globalPos);
+    // Adjust Size… (SP-255 Q6): a slider beside the Folio, live; one entry on Done, Cancel restores.
+    void adjustSize(const QString& projectID);
+    // The gestures' commands, by name — the menu's, the keys' and AT-SPI's (SP-255 Q4). False: not offered for this work.
+    bool perform(const QString& projectID, const QString& command);
+    [[nodiscard]] QStringList commandsFor(const QString& projectID) const;
 
 signals:
     void openRequested(const QString& projectID);
@@ -39,6 +48,10 @@ protected:
     void paintEvent(QPaintEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
+    void wheelEvent(QWheelEvent* event) override;
+    bool event(QEvent* event) override;
     void contextMenuEvent(QContextMenuEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
     bool focusNextPrevChild(bool next) override;
@@ -50,4 +63,19 @@ private:
     void changeBar(const QString& projectID);
 
     KeepModel* model_;
+
+    // A press on a Folio: a click (selects on release) or, past the drag distance, a drag (SP-255 AC2).
+    QString pressID_;
+    QPointF pressAt_;
+    QPointF pressWork_;   // its top-left then, logical units
+    bool    dragging_ = false;
+    QString pinchID_;
+
+    // SP-247 Q10 (the Mac's ShakeDetector): three direction reversals, on either axis, within 0.6 s; steps under 2 px ignored.
+    struct Shake {
+        std::optional<QPointF> last;
+        int dx = 0, dy = 0;
+        QList<qint64> turns;
+        bool feed(QPointF p, qint64 ms);
+    } shake_;
 };

@@ -1,5 +1,7 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-01 (**T-0746–T-0749 → 🟠 Implemented - Not Verified** — [SP-255] built (user, 2026-12-01: *"Implement SP-255"*).)*
+
 *Last Updated: 2026-12-01 (**T-0741–T-0745 archived** → `Verified/` — [SP-254] closed (user, 2026-12-01: *"Close SP-254"*).)*
 
 *Last Updated: 2026-12-01 (**T-0741–T-0745 → ✅ Verified** — [SP-254]'s live pass on `scrivi-vm`, steps 1–10 (user, 2026-12-01: *"the push completed.  yes.  step 4 is approved now."*); archived when [SP-254] closes.)*
@@ -257,6 +259,50 @@
 *Last Updated: 2026-11-01 (**T-0647** filed in SP-200 and implemented → 🟠.)*
 
 Tasks that are **implemented and awaiting user verification** before being archived to `Verified/`.
+
+## 🟠 T-0746 — `[Linux]` EP-066 S2: spatial undo
+
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-255] (🟡 Active) →
+[`../Sprints/Sprint-SP-255.md`](../Sprints/Sprint-SP-255.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: *"Plan S2"*)
+
+**What:** a `QUndoStack` of the core's inverses; Edit ▸ Undo / Redo and the Keep's menu, named (AC1, Q5). Findings, questions and ACs: the Sprint.
+
+**Built:** `KeepModel`: one serial write queue; gestures committed as one op; a `QUndoStack` of the core's inverses (`KeepCommand`); Edit ▸ Undo / Redo in the Keep window and the Keep's menu, named. **Tests:** `keep_smoke` §7. ⏳ the live passes.
+
+---
+
+## 🟠 T-0747 — `[Linux]` EP-066 S2: dragging, rummaging and gliding
+
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-255] (🟡 Active) →
+[`../Sprints/Sprint-SP-255.md`](../Sprints/Sprint-SP-255.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: *"Plan S2"*)
+
+**What:** drag with soft bounds as one write; a shake pushes overlapped Folios aside; moved Folios glide (AC2, Q1, Q2). Findings, questions and ACs: the Sprint.
+
+**Built:** `KeepSurface` drag (select on a click, drag past the drag distance, soft bounds, one write); the shake → `scrivi_keep_rummage` (new, core; the Mac adopts it); glides. **Tests:** ctest `[keep]` rummage ×2, interop `keepRummageBinding` and T-0722's rummage, `keep_smoke` §7, `keep_bridge_smoke`. ⏳ the live passes.
+
+---
+
+## 🟠 T-0748 — `[Linux]` EP-066 S2: size and stacking
+
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-255] (🟡 Active) →
+[`../Sprints/Sprint-SP-255.md`](../Sprints/Sprint-SP-255.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: *"Plan S2"*)
+
+**What:** Ctrl+wheel, Adjust Size…, Restore Default Size, pinch where delivered; Bring to Front / Send to Back; keys and AT-SPI actions (AC3, Q4, Q6). Findings, questions and ACs: the Sprint.
+
+**Built:** Ctrl+wheel (a run = one entry), Adjust Size…, Restore Default Size, pinch where delivered; Bring to Front / Send to Back; Ctrl+arrows / Ctrl+= / Ctrl+−; AT-SPI actions. **Tests:** `keep_smoke` §7. ⏳ the live passes.
+
+---
+
+## 🟠 T-0749 — `[Linux]` EP-066 S2: Remove from the Keep
+
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-255] (🟡 Active) →
+[`../Sprints/Sprint-SP-255.md`](../Sprints/Sprint-SP-255.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: *"Plan S2"*)
+
+**What:** a dimmed Folio removed from its menu or with Delete, never needing its work; undoable (AC4, Q3). Findings, questions and ACs: the Sprint.
+
+**Built:** Remove from the Keep on a dimmed Folio (menu, Delete), by projectID only; undoable. **Tests:** `keep_smoke` §7. ⏳ the live passes.
+
+---
 
 **Claude may mark a Task `Implemented - Not Verified`. Only the user can mark it Verified.**
 

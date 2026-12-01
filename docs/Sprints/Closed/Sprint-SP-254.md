@@ -68,7 +68,7 @@ surface (Epic, *Authority*).
       by keyboard (Tab / arrows, Return opens).
 - [x] **AC5** — [T-0745] notches 2/1/0 and 3:2 → 2:3 as on the Mac for the same work; growth accretes and shreds visibly on return to the
       Keep; further volumes; the Folio's context menu as the Mac's (`KeepView.swift:435–452`) — Literary Form ▸, Change the Bar…, and while there is a suggestion Make It a … / Dismiss the Suggestion — through `scrivi_set_project_literary`.
-- [ ] **AC6** — a headless smoke per Task (wrapped, offscreen, as the others); ctest green on the Mac and on `scrivi-vm`; a live pass on
+- [x] **AC6** — a headless smoke per Task (wrapped, offscreen, as the others); ctest green on the Mac and on `scrivi-vm`; a live pass on
       `scrivi-vm`, including a side-by-side with the Mac for the same works (Epic Q8's fonts); CI green.
 
 ## Progress log
@@ -158,3 +158,4 @@ Build with `platforms/linux/deploy-to-rig.sh` (`SCRIVI_RIG=scrivi-vm`); Help ▸
 9. **Window ▸ The Keep** from a project window brings the Keep back.
 10. **Side by side with the Mac** for the same works: shape, notches, text sizes and fonts (Epic Q8).
 - **2026-12-01** — ✅ **closed** (user, 2026-12-01: *"Close SP-254"*). T-0741–T-0745 archived to `Tasks/Verified/`. AC6: CI on `b973151` (Linux) still running at close — checked after.
+- **2026-12-01** — AC6 ✅ after the close: Scrivi Linux App CI ✅ on `b973151` (run 46715638765), Scrivi Apple CI ✅ (run 46715639018).

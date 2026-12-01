@@ -780,7 +780,12 @@ const char* scrivi_set_project_title(const char* projectRootPath, const char* ti
    keep_make_room (SP-246 Q11): {surface?, works:[{projectID, x, y, width, height}], incoming:{projectID, width, height}}
                    → {position:{x, y}, moves:[{projectID, x, y}]}: the newcomer goes at the centre; each work it overlaps is
                    jostled away from it, never more than a quarter of its size (overlap may remain). WARNING: `moves` is
-                   OMITTED when nothing moves. Apply admit + the moves as ONE batch. */
+                   OMITTED when nothing moves. Apply admit + the moves as ONE batch.
+   keep_rummage (EP-066 SP-255 Q1): {surface?, dragged:{projectID, x, y, width, height}, works:[{projectID, x, y, width,
+                   height}]} → {moves:[{projectID, x, y}]}: each work the dragged one overlaps is pushed straight away from its
+                   centre by a quarter of its own shorter side (dead centre: right), X and Y, NEVER Z (SP-248 Q5), keeping a
+                   quarter of that side on the surface. The app detects the shake; the drag's writes carry the moves (one
+                   undo). WARNING: `moves` is OMITTED when nothing is overlapped. Pure. */
 const char* scrivi_keep_get(const char* appSupportRoot);
 const char* scrivi_keep_apply(const char* appSupportRoot, const char* opJson);
 const char* scrivi_get_project_summary(const char* projectRootPath);
@@ -821,6 +826,7 @@ const char* scrivi_artwork_commit(const char* projectRootPath, const char* commi
 const char* scrivi_artwork_restore(const char* projectRootPath, const char* entryID);
 const char* scrivi_keep_organize(const char* inputJson);
 const char* scrivi_keep_make_room(const char* inputJson);
+const char* scrivi_keep_rummage(const char* inputJson);
 
 const char* scrivi_assign_scene_to_band(const char* projectRootPath, const char* sceneID,
                                          const char* bandID);

@@ -10,6 +10,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSet>
+#include <QUndoStack>
 
 #include <optional>
 
@@ -150,41 +151,85 @@ KeepModel::KeepModel(QString appSupportRoot, QObject* parent)
 {
     frameTimer_.setInterval(kFrameMs);
     connect(&frameTimer_, &QTimer::timeout, this, &KeepModel::advanceFrames);
+    undo_ = new QUndoStack(this);   // Epic Q5: the Keep's own; never a manuscript's; not kept across launches (SP-245 Q2)
+    scrollRun_.setSingleShot(true);
+    scrollRun_.setInterval(kScrollRunEndMs);
+    connect(&scrollRun_, &QTimer::timeout, this, [this] { commit(tr("Change Size")); });
+    glideTimer_.setInterval(16);
+    connect(&glideTimer_, &QTimer::timeout, this, [this] {
+        if (glideClock_.elapsed() >= kGlideMs) {
+            glideTimer_.stop();
+            glideFrom_.clear();
+        }
+        emit changed();
+    });
 }
 
 void KeepModel::load()
 {
     const QString root = appSupportRoot_;
-    offThread<QVariantMap>(this, [root](ScriviBridge& b) {
+    // Behind any write still queued: never read the Keep from under it (the Mac awaits `lastChange`).
+    enqueue({{}, [root](ScriviBridge& b, const QVariantMap&) {
         if (!QFileInfo::exists(QDir(root).filePath(QStringLiteral("keep.json")))) { return seedFromRecents(b, root); }
-        const QVariantMap k = b.keepGet(root).value("keep").toMap();
-        return k;
-    }, [this](QVariantMap keep) {
+        return b.keepGet(root).value("keep").toMap();
+    }, [this](const QVariantMap& keep) {
         apply(keep);
         refresh();
-    });
+    }});
 }
 
-void KeepModel::apply(const QVariantMap& keep)
+// What the core holds becomes what is shown — except a work with a change on screen not yet committed (a drag, a run of
+// Ctrl+wheel), which keeps it, whatever write lands meanwhile (an undo's included: else a size made just after Ctrl+Z was
+// lost — found by keep_smoke §7). `glide`: an undo or redo, which the other Folios glide to (T-0724).
+void KeepModel::apply(const QVariantMap& keep, bool glide)
 {
+    QHash<QString, Work> local;
+    for (const Work& w : works_) {
+        const Work c = committed_.value(w.projectID);
+        if (w.projectID == dragging_ || w.x != c.x || w.y != c.y || w.scale != c.scale || w.z != c.z) { local.insert(w.projectID, w); }
+    }
+    if (glide) { beginGlide(dragging_); }
+    for (const QString& id : local.keys()) { glideFrom_.remove(id); }   // what is in hand never glides
     works_.clear();
+    committed_.clear();
+    bool unread = false;
     for (const QVariant& v : keep.value("works").toList()) {
-        const QVariantMap w = v.toMap();
-        works_.append({w.value("projectID").toString(), w.value("lastPath").toString(), w.value("x").toDouble(),
-                       w.value("y").toDouble(), w.value("scale", 1.0).toDouble(), w.value("z").toDouble()});
+        const QVariantMap m = v.toMap();
+        const Work w{m.value("projectID").toString(), m.value("lastPath").toString(), m.value("x").toDouble(),
+                     m.value("y").toDouble(), m.value("scale", 1.0).toDouble(), m.value("z").toDouble()};
+        committed_.insert(w.projectID, w);
+        works_.append(local.contains(w.projectID) ? local.value(w.projectID) : w);
+        unread = unread || !cards_.contains(w.projectID);
     }
     shelf_ = keep.value("shelf").toStringList();
     emit changed();
+    if (unread && loaded_) { refresh(); }   // an undone Remove: its card is read again
 }
 
 QList<KeepModel::Work> KeepModel::surfaceWorks() const
 {
     QList<Work> out;
-    for (const Work& w : works_) {
-        if (!shelf_.contains(w.projectID)) { out.append(w); }
+    const double t = glideFrom_.isEmpty() ? 1.0 : std::min(1.0, glideClock_.elapsed() / double(kGlideMs));
+    const double e = 1 - std::pow(1 - t, 3);   // ease out — never a bounce (T-0724)
+    for (Work w : works_) {
+        if (shelf_.contains(w.projectID)) { continue; }
+        if (const auto it = glideFrom_.constFind(w.projectID); it != glideFrom_.cend() && t < 1) {
+            w.x = it->x + (w.x - it->x) * e;
+            w.y = it->y + (w.y - it->y) * e;
+            w.scale = it->scale + (w.scale - it->scale) * e;
+        }
+        out.append(w);
     }
     std::stable_sort(out.begin(), out.end(), [](const Work& a, const Work& b) { return a.z < b.z; });
     return out;
+}
+
+KeepModel::Work KeepModel::work(const QString& id) const
+{
+    for (const Work& w : works_) {
+        if (w.projectID == id) { return w; }
+    }
+    return {};
 }
 
 int KeepModel::volumeOffset(const QVariantMap& f)
@@ -260,16 +305,12 @@ void KeepModel::finishRefresh(const Refreshed& r)
 {
     if (r.generation != refreshGeneration_) { return; }   // a newer refresh is on its way
     if (!r.fixes.isEmpty()) {
-        const QString root = appSupportRoot_;
-        const QVariantList fixes = r.fixes;
-        offThread<QVariantMap>(this, [root, fixes](ScriviBridge& b) {
-            QVariantMap keep;
-            for (const QVariant& f : fixes) { keep = b.keepApply(root, f.toMap()).value("keep").toMap(); }
-            return keep;
-        }, [this](QVariantMap keep) {
-            if (!keep.isEmpty()) { apply(keep); }
-            refresh();
-        });
+        // Not undo entries: the placeholder only takes the ID it always had.
+        write([fixes = r.fixes] { return op("batch", {{"ops", fixes}}); },
+              [this](bool ok, const QVariantMap& keep, const QVariantMap&) {
+                  if (ok) { apply(keep); }
+                  refresh();
+              });
     }
     QHash<QString, Seen> seen = readSeen(appSupportRoot_);
     for (auto it = r.cards.begin(); it != r.cards.end(); ++it) { cards_.insert(it.key(), it.value()); }
@@ -310,12 +351,8 @@ void KeepModel::advanceFrames()
 
 void KeepModel::change(const QVariantMap& o, bool thenRefresh)
 {
-    const QString root = appSupportRoot_;
-    offThread<QVariantMap>(this, [root, o](ScriviBridge& b) {
-        const QVariantMap r = b.keepApply(root, o);
-        return b.lastCallFailed() ? QVariantMap{} : r.value("keep").toMap();
-    }, [this, thenRefresh](QVariantMap keep) {
-        if (keep.isEmpty()) {
+    write([o] { return o; }, [this, thenRefresh](bool ok, const QVariantMap& keep, const QVariantMap&) {
+        if (!ok) {
             emit errorRaised(tr("The Keep could not be changed."));
             return;
         }
@@ -324,6 +361,272 @@ void KeepModel::change(const QVariantMap& o, bool thenRefresh)
     });
 }
 
+void KeepModel::enqueue(Job job)
+{
+    jobs_.append(std::move(job));
+    runNext();
+}
+
+void KeepModel::runNext()
+{
+    if (writing_ || jobs_.isEmpty()) { return; }
+    Job job = jobs_.takeFirst();
+    const QVariantMap o = job.op ? job.op() : QVariantMap{};
+    if (job.op && o.isEmpty()) {   // an entry whose write never landed: nothing to apply
+        job.done({});
+        runNext();
+        return;
+    }
+    writing_ = true;
+    offThread<QVariantMap>(this, [work = std::move(job.work), o](ScriviBridge& b) { return work(b, o); },
+                           [this, done = std::move(job.done)](QVariantMap r) {
+                               writing_ = false;
+                               done(r);
+                               runNext();
+                           });
+}
+
+void KeepModel::write(std::function<QVariantMap()> o, std::function<void(bool, const QVariantMap&, const QVariantMap&)> done)
+{
+    const QString root = appSupportRoot_;
+    enqueue({std::move(o), [root](ScriviBridge& b, const QVariantMap& op) {
+        const QVariantMap r = b.keepApply(root, op);
+        return b.lastCallFailed() ? QVariantMap{} : r;
+    }, [done = std::move(done)](const QVariantMap& r) {
+        done(!r.isEmpty(), r.value("keep").toMap(), r.value("inverse").toMap());
+    }});
+}
+
+// ---- Spatial undo (Epic Q5; the Mac's SP-248 T-0723) --------------------------------------------------------------------
+// An entry holds ONE op: after its write lands, the core's inverse (what undoes it); after an undo, that undo's inverse
+// (what redoes it) — and so on. It is registered at once and filled when the write lands; the queue keeps the order.
+
+struct KeepModel::EntryState {
+    QVariantMap op;
+    bool dead = false;   // its write was refused: undo / redo drop it (SP-248 Q2)
+};
+
+namespace {
+class KeepCommand : public QUndoCommand
+{
+public:
+    KeepCommand(KeepModel* m, const QString& name, std::shared_ptr<KeepModel::EntryState> st)
+        : QUndoCommand(name), m_(m), st_(std::move(st)) {}
+    void undo() override { step(); }
+    void redo() override
+    {
+        if (first_) { first_ = false; return; }   // pushed: the change is already made and being written
+        step();
+    }
+
+private:
+    void step()
+    {
+        if (st_->dead) { setObsolete(true); return; }
+        m_->replay(st_);
+    }
+    KeepModel* m_;
+    std::shared_ptr<KeepModel::EntryState> st_;
+    bool first_ = true;
+};
+} // namespace
+
+void KeepModel::record(const QString& name, const QVariantMap& o)
+{
+    auto st = std::make_shared<EntryState>();
+    undo_->push(new KeepCommand(this, name, st));
+    write([o] { return o; }, [this, st](bool ok, const QVariantMap& keep, const QVariantMap& inverse) {
+        if (!ok) {
+            st->dead = true;
+            emit errorRaised(tr("The Keep could not be changed."));
+            return;
+        }
+        st->op = inverse;
+        apply(keep);
+    });
+}
+
+void KeepModel::replay(const std::shared_ptr<EntryState>& st)
+{
+    write([st] { return st->op; }, [this, st](bool ok, const QVariantMap& keep, const QVariantMap& inverse) {
+        if (!ok) {
+            st->dead = true;
+            emit errorRaised(tr("That can no longer be undone."));
+            return;
+        }
+        st->op = inverse;
+        apply(keep, true);
+    });
+}
+
+// ---- Handling ----------------------------------------------------------------------------------------------------------
+
+void KeepModel::beginGlide(const QString& except)
+{
+    QHash<QString, Work> shown;
+    for (const Work& w : surfaceWorks()) {
+        if (w.projectID != except) { shown.insert(w.projectID, w); }
+    }
+    glideFrom_ = shown;
+    glideClock_.start();
+    glideTimer_.start();
+}
+
+// Within the soft bounds: a quarter of the Folio's shorter side stays on the surface (K22.1 — no total loss, no bounce).
+void KeepModel::place(const QString& id, double x, double y)
+{
+    for (Work& w : works_) {
+        if (w.projectID != id) { continue; }
+        const QSizeF s = size(w);
+        const double keep = std::min(s.width(), s.height()) / 4;
+        w.x = std::clamp(x, keep - s.width(), kSurfaceWidth - keep);
+        w.y = std::clamp(y, keep - s.height(), kSurfaceHeight - keep);
+    }
+    emit changed();
+}
+
+void KeepModel::commit(const QString& name)
+{
+    QVariantList ops;
+    for (const Work& w : works_) {
+        if (!committed_.contains(w.projectID)) { continue; }
+        const Work c = committed_.value(w.projectID);
+        if (w.z != c.z) { ops.append(op("restack", {{"projectID", w.projectID}, {"z", w.z}})); }
+        if (w.scale != c.scale) { ops.append(op("scale", {{"projectID", w.projectID}, {"scale", w.scale}})); }
+        if (w.x != c.x || w.y != c.y) { ops.append(op("move", {{"projectID", w.projectID}, {"x", w.x}, {"y", w.y}})); }
+        committed_.insert(w.projectID, w);
+    }
+    if (ops.isEmpty()) { return; }
+    record(name, ops.size() == 1 ? ops.first().toMap() : op("batch", {{"ops", ops}}));
+}
+
+void KeepModel::beginDrag(const QString& id)
+{
+    selected_ = id;
+    dragging_ = id;
+    double top = 0;
+    for (const Work& w : works_) { top = std::max(top, w.z); }
+    for (Work& w : works_) {
+        if (w.projectID == id && w.z < top) { w.z = top + 1; }   // forward on screen; the drag's entry carries it (SP-248 Q1)
+    }
+    emit changed();
+}
+
+void KeepModel::dragTo(const QString& id, double x, double y) { place(id, x, y); }
+
+void KeepModel::endDrag()
+{
+    dragging_.clear();
+    commit(tr("Move"));
+}
+
+void KeepModel::rummage(const QString& id)
+{
+    const Work d = work(id);
+    if (d.projectID.isEmpty()) { return; }
+    const QSizeF ds = size(d);
+    QVariantList others;
+    for (const Work& w : works_) {
+        if (w.projectID == id || shelf_.contains(w.projectID)) { continue; }
+        const QSizeF s = size(w);
+        others.append(QVariantMap{{"projectID", w.projectID}, {"x", w.x}, {"y", w.y}, {"width", s.width()}, {"height", s.height()}});
+    }
+    ScriviBridge b;   // pure, no I/O: on the UI thread, as the Mac
+    const QVariantList moves = b.keepRummage({{"dragged", QVariantMap{{"projectID", id}, {"x", d.x}, {"y", d.y},
+                                                                      {"width", ds.width()}, {"height", ds.height()}}},
+                                              {"works", others}}).value("moves").toList();
+    if (moves.isEmpty()) { return; }
+    beginGlide(id);   // the pushed glide; the dragged follows the pointer
+    for (const QVariant& m : moves) {
+        const QVariantMap mm = m.toMap();
+        for (Work& w : works_) {
+            if (w.projectID == mm.value("projectID").toString()) { w.x = mm.value("x").toDouble(); w.y = mm.value("y").toDouble(); }
+        }
+    }
+    emit changed();
+}
+
+void KeepModel::scaleLocally(const QString& id, double scale)
+{
+    for (Work& w : works_) {
+        if (w.projectID != id) { continue; }
+        const double k = std::clamp(scale, kMinScale, kMaxScale);
+        const QSizeF old = size(w);
+        const QSizeF now = old * (k / w.scale);
+        w.x += (old.width() - now.width()) / 2;   // about its centre
+        w.y += (old.height() - now.height()) / 2;
+        w.scale = k;
+    }
+    emit changed();
+}
+
+void KeepModel::scrollScale(const QString& id, double notches)
+{
+    if (scrollRun_.isActive() && scrollTarget_ != id) { commit(tr("Change Size")); }   // another Folio: its own entry
+    scrollTarget_ = id;
+    scaleLocally(id, work(id).scale * std::pow(kSizeStep, notches));
+    scrollRun_.start();   // SP-248 Q3: a run of notches is one entry, 0.5 s after the last
+}
+
+void KeepModel::revert(const QString& id)
+{
+    for (Work& w : works_) {
+        if (w.projectID == id && committed_.contains(id)) { w = committed_.value(id); }
+    }
+    emit changed();
+}
+
+void KeepModel::moveBy(const QString& id, double dx, double dy)
+{
+    const Work w = work(id);
+    if (w.projectID.isEmpty()) { return; }
+    beginGlide();
+    place(id, w.x + dx, w.y + dy);
+    commit(tr("Move"));
+}
+
+void KeepModel::setScale(const QString& id, double scale)
+{
+    beginGlide();
+    scaleLocally(id, scale);
+    commit(tr("Change Size"));
+}
+
+void KeepModel::bringToFront(const QString& id)
+{
+    double top = 0;
+    for (const Work& w : works_) { top = std::max(top, w.z); }
+    for (Work& w : works_) {
+        if (w.projectID == id) { w.z = top + 1; }
+    }
+    commit(tr("Bring to Front"));
+}
+
+void KeepModel::sendToBack(const QString& id)
+{
+    double bottom = 0;
+    for (const Work& w : works_) { bottom = std::min(bottom, w.z); }
+    for (Work& w : works_) {
+        if (w.projectID == id) { w.z = bottom - 1; }
+    }
+    commit(tr("Send to Back"));
+}
+
+// SP-254 Q7 (amended — user, 2026-12-01: "dimmed Folios are easily removed from the Keep, even when they cannot be found"):
+// forgets the work's place by its projectID; never looks for the work, never touches it on disk. Undo brings it back exactly.
+void KeepModel::remove(const QString& id)
+{
+    if (!committed_.contains(id)) { return; }
+    works_.erase(std::remove_if(works_.begin(), works_.end(), [&](const Work& w) { return w.projectID == id; }), works_.end());
+    committed_.remove(id);
+    cards_.remove(id);
+    folios_.remove(id);
+    ghosts_.remove(id);
+    pendingFrames_.remove(id);
+    if (selected_ == id) { selected_.clear(); }
+    emit changed();
+    record(tr("Remove from the Keep"), op("remove", {{"projectID", id}}));
+}
 void KeepModel::select(const QString& projectID)
 {
     selected_ = projectID;
@@ -335,9 +638,10 @@ void KeepModel::select(const QString& projectID)
     }
     emit changed();
     if (w != nullptr && w->z < top) {
-        for (Work& each : works_) {   // forward at once; the write follows
+        for (Work& each : works_) {   // forward at once; the write follows — selection, never an undo entry (SP-248 Q1)
             if (each.projectID == projectID) { each.z = top + 1; }
         }
+        if (committed_.contains(projectID)) { committed_[projectID].z = top + 1; }
         change(op("restack", {{"projectID", projectID}, {"z", top + 1}}), false);
     }
 }
@@ -364,19 +668,20 @@ void KeepModel::admit(const QString& projectID, const QString& path)
         const QSizeF s = size(w);
         sized.append(QVariantMap{{"projectID", w.projectID}, {"x", w.x}, {"y", w.y}, {"width", s.width()}, {"height", s.height()}});
     }
-    const QString root = appSupportRoot_;
-    offThread<QVariantMap>(this, [root, projectID, path, sized, z](ScriviBridge& b) {
-        const QVariantMap room = b.keepMakeRoom({{"works", sized}, {"incoming", QVariantMap{{"projectID", projectID},
-                                                 {"width", kCardWidth}, {"height", kCardHeight}}}});
-        if (b.lastCallFailed()) { return QVariantMap{}; }
-        const QVariantMap at = room.value("position").toMap();
-        QVariantList ops{op("admit", {{"projectID", projectID}, {"lastPath", path}, {"x", at.value("x")},
-                                      {"y", at.value("y")}, {"z", z + 1}})};
-        for (const QVariant& m : room.value("moves").toList()) { ops.append(op("move", m.toMap())); }
-        const QVariantMap r = b.keepApply(root, op("batch", {{"ops", ops}}));   // one op (SP-246 Q11)
-        return b.lastCallFailed() ? QVariantMap{} : r.value("keep").toMap();
-    }, [this, path](QVariantMap keep) {
-        if (keep.isEmpty()) {
+    ScriviBridge b;   // pure, no I/O (the Mac calls it on the main thread too)
+    const QVariantMap room = b.keepMakeRoom({{"works", sized}, {"incoming", QVariantMap{{"projectID", projectID},
+                                             {"width", kCardWidth}, {"height", kCardHeight}}}});
+    if (b.lastCallFailed()) {
+        emit errorRaised(tr("“%1” could not be added to the Keep.").arg(QFileInfo(path).fileName()));
+        return;
+    }
+    const QVariantMap at = room.value("position").toMap();
+    QVariantList ops{op("admit", {{"projectID", projectID}, {"lastPath", path}, {"x", at.value("x")},
+                                  {"y", at.value("y")}, {"z", z + 1}})};
+    for (const QVariant& m : room.value("moves").toList()) { ops.append(op("move", m.toMap())); }
+    // One op (SP-246 Q11); not an undo entry — admission rides on creating or adding the work (SP-247 Q11).
+    write([o = op("batch", {{"ops", ops}})] { return o; }, [this, path](bool ok, const QVariantMap& keep, const QVariantMap&) {
+        if (!ok) {
             emit errorRaised(tr("“%1” could not be added to the Keep.").arg(QFileInfo(path).fileName()));
             return;
         }
