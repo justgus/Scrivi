@@ -104,7 +104,7 @@ user-approved), ⛔ not from either copy.\*\* ⚠️ **The table is now ONE unbr
 | EP-063 | `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name | 🔵 **Proposed** (backlog) 2026-11-28 | — | — |
 | EP-064 | `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky | 🔵 **Proposed** (backlog) 2026-11-28 | — | — |
 | EP-065 | `[Apple]` **The Trunk** — discovery and dormancy: full-text search across history, the Scriptorium, the Palimpsest, Mosaics | 🔵 **Proposed** (backlog) 2026-11-28 | — | — |
-| EP-066 | `[Linux]` **The Linux Keep** — EP-061's Keep on Linux: Folios, Shelf, Organize, spatial undo, artwork, Ground and Weave; the four-destination shell | 🔵 **DRAFT** 2026-12-01 → [record](Epic-EP-066.md) | — | — |
+| EP-066 | `[Linux]` **The Linux Keep** — EP-061's Keep on Linux: Folios, Shelf, Organize, spatial undo, artwork, Ground and Weave; the four-destination shell | 🟡 **ACTIVE** 2026-12-01 → [record](Epic-EP-066.md) | — | — |
 
 ## Statistics
 
@@ -141,6 +141,8 @@ ruling **R-23(②)**. **To count Epics by status, read the table.**
 > been acted on. **Do not reintroduce per-status counts here.**
 
 ---
+
+*Last Updated: 2026-12-01 (**EP-066 → 🟡 ACTIVE** (user, 2026-12-01: activate EP-066 and plan S1).)*
 
 *Last Updated: 2026-12-01 (**EP-066 created 🔵 Draft** — the Linux Keep (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*).)*
 

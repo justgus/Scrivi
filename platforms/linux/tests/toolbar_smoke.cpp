@@ -219,7 +219,7 @@ int main(int argc, char** argv)
     }
 
     // ── §5 Landing; Close Project ─────────────────────────────────────────────────────────────────────────────────────
-    LandingWindow landing(nullptr, &env);
+    LandingWindow landing(&env, QString());
     auto* landingShowToolbar = landing.findChild<QAction*>(QStringLiteral("showToolbarAction"));
     check(landing.findChild<QToolBar*>() == nullptr && landingShowToolbar != nullptr && !landingShowToolbar->isEnabled(),
           QStringLiteral("§5 the Landing window has no toolbar, and Show Toolbar greyed ([SP-216]: one menu bar)"));

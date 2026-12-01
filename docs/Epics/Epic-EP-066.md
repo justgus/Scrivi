@@ -1,7 +1,6 @@
 # EP-066: `[Linux]` **The Linux Keep** — the launch window: the writer's works as Folios, and the four destinations
 
-**Status:** 🔵 **Draft** 2026-12-01 (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*). Q1–Q10 ruled (user, 2026-12-01: *"Q4:  The recents become the first set of folios in the Keep.  The recent list does not need to exist.  The wording may be construed as an intent to keep a recents list somewhere.  Q1-Q10 as recommended (assuming the above for Q4)."*);
-no Sprint yet.
+**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] 🟡 Active (built 2026-12-01; ⏳ live pass). Drafted 2026-12-01 (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*). Q1–Q10 ruled (user, 2026-12-01: *"Q4:  The recents become the first set of folios in the Keep.  The recent list does not need to exist.  The wording may be construed as an intent to keep a recents list somewhere.  Q1-Q10 as recommended (assuming the above for Q4)."*);
 **Goal:** On Linux, as on the Mac, the first thing a writer sees is the Keep: every work as a Folio whose shape shows its form and
 growth, freely arranged, a Shelf, artwork, the Ground and the Weave — and from it she begins a story, adds one, opens any work, and
 reaches the Hall, the Arcade and the Trunk (placeholders until their own Epics).
@@ -97,9 +96,15 @@ stays in the backlog, user 2026-12-01); [EP-056]'s packaging.
 
 ## Sprints
 
-None yet — Q9 proposes five.
+| Sprint | Scope | Status |
+|---|---|---|
+| [SP-254] | S1 — the binding, the Keep window and destinations, read-only Folios, form and bar (L1–L5) · T-0741–T-0745 | 🟡 Active, built → [`../Sprints/Sprint-SP-254.md`](../Sprints/Sprint-SP-254.md) |
+
+S2–S5 per Q9, planned in turn.
 
 ## Scope Notes
 
+- 2026-12-01 — SP-254 Q1–Q7 ruled (user, 2026-12-01: *"Q4/Q7: I want to make sure that, dimmed Folios are easily removed from the Keep, even when they cannot be found.  Otherwise, Q1-Q7 are accepted as recommended."*). ⚠️ **S2 carries it:** Remove from the Keep works on a dimmed (unreachable) Folio without resolving it — context menu and Delete, one undoable step (L6, L9).
+- 2026-12-01 — 🟡 activated; S1 = [SP-254] planned (user, 2026-12-01: activate EP-066 and plan S1).
 - 2026-12-01 — Q1–Q10 ruled (user, 2026-12-01: *"Q4:  The recents become the first set of folios in the Keep.  The recent list does not need to exist.  The wording may be construed as an intent to keep a recents list somewhere.  Q1-Q10 as recommended (assuming the above for Q4)."*); Q4 amended: no recents list after the first admission.
 - 2026-12-01 — drafted from the closed EP-061 and a read of the Linux app (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*). Q1–Q10 to rule.

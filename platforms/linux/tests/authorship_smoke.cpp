@@ -195,7 +195,7 @@ int main(int argc, char** argv)
         check(editItems.size() >= 2 && editItems.last() == appSettings && editItems.at(editItems.size() - 2)->isSeparator(),
               QStringLiteral("§5 Settings… is last in Edit, below a rule"));
     }
-    LandingWindow landing(nullptr, &env);   // main() builds the app's; this one is the same class
+    LandingWindow landing(&env, QString());   // main() builds the app's; this one is the same class
     QAction* landingSettings = landing.findChild<QAction*>(QStringLiteral("appSettingsAction"));   // [SP-216]: its menu bar's
     check(landingSettings != nullptr && landingSettings->isEnabled()
               && landingSettings->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_Comma),

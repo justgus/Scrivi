@@ -562,7 +562,7 @@ int main(int argc, char** argv)
                     }
                 }
             };
-        LandingWindow landing(nullptr, &env);
+        LandingWindow landing(&env, QString());
         QStringList projectItems, projectLive, startItems, startLive;
         walk(wa->menuBar()->actions(), QString(), true, projectItems, projectLive);
         walk(landing.menuBar()->actions(), QString(), true, startItems, startLive);
@@ -573,9 +573,10 @@ int main(int argc, char** argv)
                              QStringLiteral("&File/Import/Manuscript…"),   // SP-218: it makes a project
                              QStringLiteral("&File/Import/Scrivener Project…"),   // SP-220: so does this
                              QStringLiteral("&File/Import/Archive…"), QStringLiteral("&File/Quit"),
-                             QStringLiteral("&Edit/Settings…"), QStringLiteral("&Help/About Inkwyn"),
+                             QStringLiteral("&Edit/Settings…"), QStringLiteral("&Window/The Keep"),   // EP-066 SP-254 Q5
+                             QStringLiteral("&Help/About Inkwyn"),
                              QStringLiteral("&Help/Show Log Folder")};
-        check(startLive == q3, QStringLiteral("§7 only New, Open, Import ▸ Manuscript…, Scrivener Project…, Archive…, Quit, Settings…, About, Show Log Folder are "
+        check(startLive == q3, QStringLiteral("§7 only New, Open, Import ▸ Manuscript…, Scrivener Project…, Archive…, Quit, Settings…, The Keep, About, Show Log Folder are "
                                               "live on the start window (%1)").arg(startLive.join(QStringLiteral(", "))));
         QMenu* startEdit = landing.menuBar()->actions().value(1)->menu();
         Q_EMIT startEdit->aboutToShow();

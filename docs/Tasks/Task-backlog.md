@@ -1,5 +1,9 @@
 # Task Backlog
 
+*Last Updated: 2026-12-01 (**T-0741–T-0745 removed** → `Task-unverified.md` ([SP-254] built) (user, 2026-12-01: *"Implement SP-254"*).)*
+
+*Last Updated: 2026-12-01 (**T-0741–T-0745 filed** → [SP-254] (EP-066 S1) (user, 2026-12-01: activate EP-066 and plan S1).)*
+
 *Last Updated: 2026-11-30 (**T-0737–T-0739 removed** → `Task-active.md` ([SP-253] activated) (user, 2026-11-30: *"committed and pushed.  Scrivi CI is reporting failures.  Begin SP-253"*).)*
 
 *Last Updated: 2026-11-30 (**T-0733–T-0736, T-0740 removed** → `Task-active.md` ([SP-252] activated) (user, 2026-11-30: *"R2-Q1, R2-Q2 Q10 as recommended.  Begin SP-252"*).)*

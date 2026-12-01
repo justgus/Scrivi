@@ -1,4 +1,4 @@
-# Scrivi — Linux Qt/QML app
+# Scrivi — Linux Qt Widgets app (its QML retired in EP-066 / SP-254)
 #
 # Built only when -DSCRIVI_BUILD_LINUX=ON is passed to the root configure.
 # Links the ScriviCore STATIC target from the parent build (no adapter — direct
@@ -7,13 +7,8 @@
 # Toolchain pin (EP-020 Step-0, 2026-07-13): Ubuntu 24.04 LTS + Qt 6.4 (apt).
 # See platforms/linux/README.md.
 
-# Qt 6.4 is the pinned floor (Ubuntu 24.04 apt). Quick pulls in Qml/Gui/Core.
-# Widgets backs the New Project folder picker: ScriviBridge::chooseFolder uses a
-# Qt Widgets QFileDialog (SP-059 / T-0227) instead of the Qt Quick FolderDialog,
-# which could not select the folder being viewed and needed the extra
-# Qt.labs.folderlistmodel runtime module.
-# QuickWidgets provides QQuickWidget — the SP-061 Widgets-host embeds the landing
-# QML in a QQuickWidget inside a QMainWindow (the shell flip).
+# Qt 6.4 is the pinned floor (Ubuntu 24.04 apt). Widgets is the whole UI: ✅ EP-066 (SP-254 Q2) retired the Landing QML,
+# the app's last, so Quick, QuickWidgets and Qml are no longer needed.
 # ⚠️ Test is needed by package_folder_smoke, which drives a REAL double-click
 # (I-0185) — the pure-function checks all passed while the dialog still descended.
 # ⚠️ Concurrent (I-0193/I-0195, SP-124): world and project reads MUST NOT run on
@@ -24,7 +19,7 @@
 # ⚠️ A QTimer cannot fix that: the UI thread is INSIDE a blocking read(), so no
 # timer fires. Getting the call OFF the thread is what makes a timeout expressible
 # at all -- the async move is the mechanism, not preparation for it.
-find_package(Qt6 6.4 REQUIRED COMPONENTS Quick Widgets QuickWidgets Test Concurrent Svg)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Test Concurrent Svg)
 
 # Qt's AUTOMOC etc. are enabled per-target below via qt_standard_project_setup.
 qt_standard_project_setup(REQUIRES 6.4)
@@ -63,8 +58,6 @@ qt_add_executable(scrivi_linux
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     # SP-061 (EP-022): the Widgets host shell + native editor screen.
@@ -76,6 +69,12 @@ qt_add_executable(scrivi_linux
     # with "undefined reference to ScriviWindow::flushEditor()".
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/KeepModel.cpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
     src/ScriviWindow.cpp
     src/DiagnosticLog.cpp
@@ -189,34 +188,16 @@ qt_add_executable(scrivi_linux
     src/EpochOffsetDialog.hpp
 )
 
-qt_add_qml_module(scrivi_linux
-    URI Scrivi
-    VERSION 1.0
-    # Pin the qrc prefix so the load URL is deterministic across Qt minor
-    # versions (6.4's default is :/<URI>, later versions default to :/qt/qml/).
-    # main.cpp loads qrc:/Scrivi/qml/Landing.qml.
-    RESOURCE_PREFIX /
-    QML_FILES
-        qml/Landing.qml
-        qml/NewProjectDialog.qml
-)
-
 target_link_libraries(scrivi_linux
     PRIVATE
         ScriviCore          # brings scrivi.h via its PUBLIC include dir
-        Qt6::Quick
         Qt6::Widgets        # QFileDialog picker + QMainWindow/QPlainTextEdit shell
-        Qt6::QuickWidgets   # QQuickWidget host for the landing QML (shell flip)
         Qt6::Concurrent     # I-0193: world/project reads off the UI thread
 )
 scrivi_add_bundled_fonts(scrivi_linux)   # [SP-182]
 # [SP-185] T-0612: export the app's symbols, so the diagnostic log's crash backtrace names functions, not only addresses.
 set_property(TARGET scrivi_linux PROPERTY ENABLE_EXPORTS ON)
 
-# The qmltyperegistrar-generated TU (scrivi_linux_qmltyperegistrations.cpp) is
-# emitted at the build-tree root and #includes "ScriviBridge.hpp" by bare name.
-# On Qt 6.4 it doesn't inherit per-file include dirs, so add src/ explicitly so
-# both that generated file and our own sources resolve the header.
 # --- The version ([T-0622]) -----------------------------------------------
 #
 # ✅ `1.0.<commits on HEAD> (<hash>[-dirty])`, read from git on EVERY build by `cmake/ScriviVersion.cmake` into a header
@@ -285,7 +266,7 @@ target_include_directories(scrivi_linux_restore_guard_smoke PRIVATE src)
 target_compile_features(scrivi_linux_restore_guard_smoke PRIVATE cxx_std_23)
 
 # --- Headless persistence smoke (SP-059 / T-0228) -------------------------
-# A console (no-GUI) harness that exercises the same AppSupport + RecentsStore +
+# A console (no-GUI) harness that exercises the same AppSupport + the Keep (recents until EP-066) +
 # ScriviBridge code the app uses, proving identity (AC4) and recents (AC5)
 # persist across a simulated restart. Driven by the persistence_smoke.sh script
 # (two passes against one temp $XDG_DATA_HOME). Does not open a window — but links
@@ -298,8 +279,6 @@ qt_add_executable(scrivi_linux_persistence_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
 )
@@ -308,8 +287,6 @@ target_link_libraries(scrivi_linux_persistence_smoke
     PRIVATE
         ScriviCore
         Qt6::Core
-        Qt6::Qml            # ScriviBridge/RecentsStore headers include
-                            # <qqmlintegration.h> for QML_ELEMENT (no GUI/display)
         Qt6::Widgets        # ScriviBridge references QFileDialog (link-only here)
 )
 
@@ -318,7 +295,7 @@ target_compile_features(scrivi_linux_persistence_smoke PRIVATE cxx_std_23)
 
 # --- Headless full-loop lifecycle smoke (SP-060 / T-0233) -----------------
 # Drives create → open (ready) → close → reopen-recent (and across a restart)
-# through the same ScriviBridge/RecentsStore code the app uses. Driven by
+# through the same ScriviBridge code the app uses (the Keep, recents until EP-066). Driven by
 # lifecycle_smoke.sh. Same link set as the persistence smoke (no window).
 qt_add_executable(scrivi_linux_lifecycle_smoke
     tests/lifecycle_smoke.cpp
@@ -328,8 +305,6 @@ qt_add_executable(scrivi_linux_lifecycle_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
 )
@@ -338,7 +313,6 @@ target_link_libraries(scrivi_linux_lifecycle_smoke
     PRIVATE
         ScriviCore
         Qt6::Core
-        Qt6::Qml
         Qt6::Widgets        # ScriviBridge references QFileDialog (link-only here)
 )
 
@@ -372,7 +346,6 @@ target_link_libraries(scrivi_linux_scene_load_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui            # QTextDocument / QTextCursor (SceneDocument)
-        Qt6::Qml            # ScriviBridge header pulls <qqmlintegration.h>
         Qt6::Widgets        # ScriviBridge references QFileDialog (link-only here)
 )
 
@@ -438,7 +411,6 @@ target_link_libraries(scrivi_linux_escape_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml            # ScriviBridge header pulls <qqmlintegration.h>
         Qt6::Widgets
 )
 
@@ -480,7 +452,6 @@ target_link_libraries(scrivi_linux_presenter_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml            # ScriviBridge header pulls <qqmlintegration.h>
         Qt6::Widgets
 )
 
@@ -523,7 +494,6 @@ target_link_libraries(scrivi_linux_format_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml            # ScriviBridge header pulls <qqmlintegration.h>
         Qt6::Widgets
         Qt6::Test           # QTest key clicks reach QAction shortcuts (sendEvent does not)
 )
@@ -570,7 +540,6 @@ target_link_libraries(scrivi_linux_find_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml            # ScriviBridge header pulls <qqmlintegration.h>
         Qt6::Widgets
         Qt6::Test           # QTest key clicks reach QAction shortcuts (sendEvent does not)
 )
@@ -612,7 +581,6 @@ target_link_libraries(scrivi_linux_accessibility_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml            # ScriviBridge header pulls <qqmlintegration.h>
         Qt6::Widgets
         Qt6::Test
 )
@@ -641,7 +609,6 @@ target_link_libraries(scrivi_linux_scene_save_smoke
     PRIVATE
         ScriviCore
         Qt6::Core
-        Qt6::Qml            # ScriviBridge header pulls <qqmlintegration.h>
         Qt6::Widgets        # ScriviBridge references QFileDialog (link-only here)
 )
 
@@ -674,7 +641,6 @@ target_link_libraries(scrivi_linux_scene_create_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml
         Qt6::Widgets
 )
 
@@ -709,7 +675,6 @@ target_link_libraries(scrivi_linux_scene_delete_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml
         Qt6::Widgets
 )
 
@@ -744,7 +709,6 @@ target_link_libraries(scrivi_linux_scene_rename_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml
         Qt6::Widgets
 )
 
@@ -782,7 +746,6 @@ target_link_libraries(scrivi_linux_scene_reorder_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml
         Qt6::Widgets
 )
 
@@ -817,7 +780,6 @@ target_link_libraries(scrivi_linux_chapter_reorder_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml
         Qt6::Widgets
 )
 
@@ -850,7 +812,6 @@ target_link_libraries(scrivi_linux_scene_merge_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml
         Qt6::Widgets
 )
 
@@ -881,7 +842,6 @@ target_link_libraries(scrivi_linux_timeline_story_time_smoke
     PRIVATE
         ScriviCore
         Qt6::Core
-        Qt6::Qml            # ScriviBridge header pulls <qqmlintegration.h>
         Qt6::Widgets        # ScriviBridge references QFileDialog (link-only here)
 )
 
@@ -913,7 +873,6 @@ target_link_libraries(scrivi_linux_story_structure_smoke
     PRIVATE
         ScriviCore
         Qt6::Core
-        Qt6::Qml            # ScriviBridge header pulls <qqmlintegration.h>
         Qt6::Widgets        # ScriviBridge references QFileDialog (link-only here)
 )
 
@@ -944,12 +903,27 @@ target_link_libraries(scrivi_linux_bridge_parity_smoke
     PRIVATE
         ScriviCore
         Qt6::Core
-        Qt6::Qml            # ScriviBridge header pulls <qqmlintegration.h>
         Qt6::Widgets        # ScriviBridge references QFileDialog (link-only here)
 )
 
 target_include_directories(scrivi_linux_bridge_parity_smoke PRIVATE src)
 target_compile_features(scrivi_linux_bridge_parity_smoke PRIVATE cxx_std_23)
+
+# --- keep_bridge_smoke (EP-066 S1 / SP-254, T-0741) — the Keep's 13 endpoints through the bridge ------------------------
+qt_add_executable(scrivi_linux_keep_bridge_smoke
+    tests/keep_bridge_smoke.cpp
+    src/AppSupport.cpp
+    src/AppSupport.hpp
+    src/AppEnvironment.hpp
+    src/SessionStore.cpp
+    src/SessionStore.hpp
+    src/ProjectWindowManager.hpp
+    src/ScriviBridge.cpp
+    src/ScriviBridge.hpp
+)
+target_link_libraries(scrivi_linux_keep_bridge_smoke PRIVATE ScriviCore Qt6::Core Qt6::Gui Qt6::Widgets)
+target_include_directories(scrivi_linux_keep_bridge_smoke PRIVATE src)
+target_compile_features(scrivi_linux_keep_bridge_smoke PRIVATE cxx_std_23)
 
 # --- range_smoke (EP-053 S2a / SP-187, T-0615) — the range endpoints through the bridge ---------------
 # scrivi_range_read / _paste / _cut reached THROUGH ScriviBridge; the delta decoded into RangeDelta; every write checked
@@ -971,7 +945,6 @@ target_link_libraries(scrivi_linux_range_smoke
     PRIVATE
         ScriviCore
         Qt6::Core
-        Qt6::Qml            # ScriviBridge header pulls <qqmlintegration.h>
         Qt6::Widgets        # ScriviBridge references QFileDialog (link-only here)
 )
 
@@ -1002,7 +975,6 @@ target_link_libraries(scrivi_linux_timeline_events_smoke
     PRIVATE
         ScriviCore
         Qt6::Core
-        Qt6::Qml            # ScriviBridge header pulls <qqmlintegration.h>
         Qt6::Widgets        # ScriviBridge references QFileDialog (link-only here)
 )
 
@@ -1032,28 +1004,6 @@ target_link_libraries(scrivi_linux_timeline_cluster_smoke
 target_include_directories(scrivi_linux_timeline_cluster_smoke PRIVATE src)
 target_compile_features(scrivi_linux_timeline_cluster_smoke PRIVATE cxx_std_23)
 
-# --- Headless quit-path smoke (SP-062 regression fix) ----------------------
-# Guards the shell-flip regression where the landing Quit button did nothing: a
-# QQuickWidget's engine doesn't auto-wire QQmlEngine::quit() to the app, so main.cpp
-# connects it. This asserts that emitting QQmlEngine::quit() exits the app(0).
-# quit_smoke.sh (offscreen platform). Needs QuickWidgets for QQuickWidget.
-qt_add_executable(scrivi_linux_quit_smoke
-    tests/quit_smoke.cpp
-)
-
-target_link_libraries(scrivi_linux_quit_smoke
-    PRIVATE
-        Qt6::Core
-        Qt6::Gui
-        Qt6::Qml
-        Qt6::Quick
-        Qt6::Widgets
-        Qt6::QuickWidgets
-)
-
-target_include_directories(scrivi_linux_quit_smoke PRIVATE src)
-target_compile_features(scrivi_linux_quit_smoke PRIVATE cxx_std_23)
-
 # --- Headless Scene Inspector read-path smoke (SP-125 / T-0480–T-0483) ------
 # The Scene Inspector's read path through ScriviBridge + ObjectKindScope: the
 # kind partition DERIVED from the core and matched kind-for-kind against its own
@@ -1082,7 +1032,6 @@ target_link_libraries(scrivi_linux_scene_inspector_smoke
     PRIVATE
         ScriviCore
         Qt6::Core
-        Qt6::Qml            # ScriviBridge header pulls <qqmlintegration.h>
         Qt6::Widgets        # ScriviBridge references QFileDialog (link-only here)
 )
 
@@ -1104,8 +1053,6 @@ qt_add_executable(scrivi_linux_dumas_world_fixture
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/EditorShell.cpp
@@ -1178,7 +1125,6 @@ target_link_libraries(scrivi_linux_dumas_world_fixture
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml
         Qt6::Widgets
 )
 
@@ -1201,8 +1147,6 @@ qt_add_executable(scrivi_linux_open_progress_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/EditorShell.cpp
@@ -1275,7 +1219,6 @@ target_link_libraries(scrivi_linux_open_progress_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml
         Qt6::Widgets
 )
 
@@ -1294,8 +1237,6 @@ qt_add_executable(scrivi_linux_undo_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/EditorShell.cpp
@@ -1368,7 +1309,6 @@ target_link_libraries(scrivi_linux_undo_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml
         Qt6::Widgets
         Qt6::Test           # QTest key clicks: the real dispatch, ShortcutOverride included
 )
@@ -1388,8 +1328,6 @@ qt_add_executable(scrivi_linux_structured_paste_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/EditorShell.cpp
@@ -1462,7 +1400,6 @@ target_link_libraries(scrivi_linux_structured_paste_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml
         Qt6::Widgets
         Qt6::Test           # QTest key clicks: the real dispatch, ShortcutOverride included
 )
@@ -1481,8 +1418,6 @@ qt_add_executable(scrivi_linux_structural_baseline_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/EditorShell.cpp
@@ -1555,7 +1490,6 @@ target_link_libraries(scrivi_linux_structural_baseline_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml
         Qt6::Widgets
         Qt6::Test           # QTest key clicks: the real dispatch, ShortcutOverride included
 )
@@ -1574,8 +1508,6 @@ qt_add_executable(scrivi_linux_replace_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/EditorShell.cpp
@@ -1648,7 +1580,6 @@ target_link_libraries(scrivi_linux_replace_smoke
         ScriviCore
         Qt6::Core
         Qt6::Gui
-        Qt6::Qml
         Qt6::Widgets
         Qt6::Test           # QTest key clicks: the real dispatch, ShortcutOverride included
 )
@@ -1669,12 +1600,16 @@ qt_add_executable(scrivi_linux_buffers_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/KeepModel.cpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
     src/ScriviWindow.cpp
     src/DiagnosticLog.cpp
@@ -1750,9 +1685,7 @@ qt_add_executable(scrivi_linux_buffers_smoke
 target_link_libraries(scrivi_linux_buffers_smoke
     PRIVATE
         ScriviCore
-        Qt6::Quick
         Qt6::Widgets
-        Qt6::QuickWidgets
         Qt6::Concurrent
         Qt6::Test           # QTest key clicks: the real dispatch, ShortcutOverride included
 )
@@ -1774,12 +1707,16 @@ qt_add_executable(scrivi_linux_background_wait_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/KeepModel.cpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
     src/ScriviWindow.cpp
     src/DiagnosticLog.cpp
@@ -1855,9 +1792,7 @@ qt_add_executable(scrivi_linux_background_wait_smoke
 target_link_libraries(scrivi_linux_background_wait_smoke
     PRIVATE
         ScriviCore
-        Qt6::Quick
         Qt6::Widgets
-        Qt6::QuickWidgets
         Qt6::Concurrent
         Qt6::Test
 )
@@ -1877,12 +1812,16 @@ qt_add_executable(scrivi_linux_settings_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/KeepModel.cpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
     src/ScriviWindow.cpp
     src/DiagnosticLog.cpp
@@ -1958,9 +1897,7 @@ qt_add_executable(scrivi_linux_settings_smoke
 target_link_libraries(scrivi_linux_settings_smoke
     PRIVATE
         ScriviCore
-        Qt6::Quick
         Qt6::Widgets
-        Qt6::QuickWidgets
         Qt6::Concurrent
         Qt6::Test
 )
@@ -1980,12 +1917,16 @@ qt_add_executable(scrivi_linux_authorship_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/KeepModel.cpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
     src/ScriviWindow.cpp
     src/DiagnosticLog.cpp
@@ -2061,9 +2002,7 @@ qt_add_executable(scrivi_linux_authorship_smoke
 target_link_libraries(scrivi_linux_authorship_smoke
     PRIVATE
         ScriviCore
-        Qt6::Quick
         Qt6::Widgets
-        Qt6::QuickWidgets
         Qt6::Concurrent
         Qt6::Test
 )
@@ -2071,6 +2010,110 @@ target_link_libraries(scrivi_linux_authorship_smoke
 target_include_directories(scrivi_linux_authorship_smoke PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
 add_dependencies(scrivi_linux_authorship_smoke scrivi_version)
 target_compile_features(scrivi_linux_authorship_smoke PRIVATE cxx_std_23)
+
+# keep_smoke (EP-066 S1 / SP-254, T-0742–T-0745) — the Keep window: the first admission, Folios and AT-SPI, destinations, what
+# admits, form and the bar. Driven by keep_smoke.sh (offscreen). Built from authorship_smoke's source list.
+qt_add_executable(scrivi_linux_keep_smoke
+    tests/keep_smoke.cpp
+    src/AppSupport.cpp
+    src/AppSupport.hpp
+    src/AppEnvironment.hpp
+    src/SessionStore.cpp
+    src/SessionStore.hpp
+    src/ProjectWindowManager.hpp
+    src/ScriviBridge.cpp
+    src/ScriviBridge.hpp
+    src/AppEnvironment.cpp
+    src/LandingWindow.cpp
+    src/KeepModel.cpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
+    src/LandingWindow.hpp
+    src/ScriviWindow.cpp
+    src/DiagnosticLog.cpp
+    src/DiagnosticLog.hpp
+    src/ProjectSettingsDialog.cpp
+    src/ProjectSettingsDialog.hpp
+    src/ScriviWindow.hpp
+    src/BuffersPalette.cpp
+    src/BuffersPalette.hpp
+    src/EditorShell.cpp
+    src/ManuscriptTypography.cpp
+    src/ManuscriptTypography.hpp
+    src/ProjectPreferences.cpp
+    src/ProjectPreferences.hpp
+    src/HistoryCapture.cpp
+    src/HistoryCapture.hpp
+    src/BufferService.cpp
+    src/BufferService.hpp
+    src/EditorShell.hpp
+    src/ProjectSession.hpp
+    src/OpenProjectRegistry.cpp
+    src/OpenProjectRegistry.hpp
+    src/SceneDocument.cpp
+    src/SceneDocument.hpp
+    src/ManuscriptLayout.cpp
+    src/ManuscriptLayout.hpp
+    src/ManuscriptEditor.cpp
+    src/ManuscriptPresenter.cpp
+    src/ManuscriptPresenter.hpp
+    src/MarkdownAnalysis.hpp
+    src/ManuscriptEditor.hpp
+    src/ManuscriptEscapes.cpp
+    src/ManuscriptEscapes.hpp
+    src/FormatMenu.cpp
+    src/FormatMenu.hpp
+    src/FindBar.cpp
+    src/FindBar.hpp
+    src/ManuscriptFind.cpp
+    src/ManuscriptFind.hpp
+    src/NavigatorTree.cpp
+    src/NavigatorTree.hpp
+    src/SceneInspector.cpp
+    src/ObjectDetailDialog.cpp
+    src/ObjectDetailDialog.hpp
+    src/RelationTypes.cpp
+    src/RelationTypes.hpp
+    src/HistorySection.cpp
+    src/HistorySection.hpp
+    src/SceneInspector.hpp
+    src/ObjectKindScope.cpp
+    src/ObjectKindScope.hpp
+    src/InspectorLayoutStore.cpp
+    src/InspectorLayoutStore.hpp
+    src/WorldsDialog.cpp
+    src/WorldWarningStrip.cpp
+    src/AuthorshipDialogs.cpp
+    src/WorldsDialog.hpp
+    src/WorldStatusText.hpp
+    src/ThemeColours.hpp
+    src/PackageFolderDialog.hpp
+    src/TimelinePanel.cpp
+    src/TimelinePanel.hpp
+    src/TimeDeltaPicker.cpp
+    src/TimeDeltaPicker.hpp
+    src/StoryStructures.cpp
+    src/StoryStructures.hpp
+    src/HistoricalEventDialog.cpp
+    src/HistoricalEventDialog.hpp
+    src/EpochOffsetDialog.cpp
+    src/EpochOffsetDialog.hpp
+)
+
+target_link_libraries(scrivi_linux_keep_smoke
+    PRIVATE
+        ScriviCore
+        Qt6::Widgets
+        Qt6::Concurrent
+        Qt6::Test
+)
+
+target_include_directories(scrivi_linux_keep_smoke PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
+add_dependencies(scrivi_linux_keep_smoke scrivi_version)
+target_compile_features(scrivi_linux_keep_smoke PRIVATE cxx_std_23)
 
 # branch_smoke (EP-026 S3 / SP-204, T-0662) — branching undo: the chooser on Ctrl+Shift+Z, the branch mark in the gutter, a
 # branch written before the window opened, the History section, Undo History settings, the stale-branch purge. A REAL
@@ -2083,12 +2126,16 @@ qt_add_executable(scrivi_linux_branch_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/KeepModel.cpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
     src/ScriviWindow.cpp
     src/DiagnosticLog.cpp
@@ -2164,9 +2211,7 @@ qt_add_executable(scrivi_linux_branch_smoke
 target_link_libraries(scrivi_linux_branch_smoke
     PRIVATE
         ScriviCore
-        Qt6::Quick
         Qt6::Widgets
-        Qt6::QuickWidgets
         Qt6::Concurrent
         Qt6::Test
 )
@@ -2187,12 +2232,16 @@ qt_add_executable(scrivi_linux_indent_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/KeepModel.cpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
     src/ScriviWindow.cpp
     src/DiagnosticLog.cpp
@@ -2268,9 +2317,7 @@ qt_add_executable(scrivi_linux_indent_smoke
 target_link_libraries(scrivi_linux_indent_smoke
     PRIVATE
         ScriviCore
-        Qt6::Quick
         Qt6::Widgets
-        Qt6::QuickWidgets
         Qt6::Concurrent
         Qt6::Test
 )
@@ -2291,12 +2338,16 @@ qt_add_executable(scrivi_linux_chapter_titles_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/KeepModel.cpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
     src/ScriviWindow.cpp
     src/DiagnosticLog.cpp
@@ -2372,9 +2423,7 @@ qt_add_executable(scrivi_linux_chapter_titles_smoke
 target_link_libraries(scrivi_linux_chapter_titles_smoke
     PRIVATE
         ScriviCore
-        Qt6::Quick
         Qt6::Widgets
-        Qt6::QuickWidgets
         Qt6::Concurrent
         Qt6::Test
 )
@@ -2394,12 +2443,16 @@ qt_add_executable(scrivi_linux_navigator_search_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/KeepModel.cpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
     src/ScriviWindow.cpp
     src/DiagnosticLog.cpp
@@ -2475,9 +2528,7 @@ qt_add_executable(scrivi_linux_navigator_search_smoke
 target_link_libraries(scrivi_linux_navigator_search_smoke
     PRIVATE
         ScriviCore
-        Qt6::Quick
         Qt6::Widgets
-        Qt6::QuickWidgets
         Qt6::Concurrent
         Qt6::Test
 )
@@ -2497,12 +2548,16 @@ qt_add_executable(scrivi_linux_world_warning_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/KeepModel.cpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
     src/ScriviWindow.cpp
     src/DiagnosticLog.cpp
@@ -2578,9 +2633,7 @@ qt_add_executable(scrivi_linux_world_warning_smoke
 target_link_libraries(scrivi_linux_world_warning_smoke
     PRIVATE
         ScriviCore
-        Qt6::Quick
         Qt6::Widgets
-        Qt6::QuickWidgets
         Qt6::Concurrent
         Qt6::Test
 )
@@ -2600,12 +2653,16 @@ qt_add_executable(scrivi_linux_toolbar_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/KeepModel.cpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
     src/ScriviWindow.cpp
     src/DiagnosticLog.cpp
@@ -2681,9 +2738,7 @@ qt_add_executable(scrivi_linux_toolbar_smoke
 target_link_libraries(scrivi_linux_toolbar_smoke
     PRIVATE
         ScriviCore
-        Qt6::Quick
         Qt6::Widgets
-        Qt6::QuickWidgets
         Qt6::Concurrent
         Qt6::Test
 )
@@ -2703,12 +2758,16 @@ qt_add_executable(scrivi_linux_inspector_stack_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/KeepModel.cpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
     src/ScriviWindow.cpp
     src/DiagnosticLog.cpp
@@ -2784,9 +2843,7 @@ qt_add_executable(scrivi_linux_inspector_stack_smoke
 target_link_libraries(scrivi_linux_inspector_stack_smoke
     PRIVATE
         ScriviCore
-        Qt6::Quick
         Qt6::Widgets
-        Qt6::QuickWidgets
         Qt6::Concurrent
         Qt6::Test
 )
@@ -2806,12 +2863,16 @@ qt_add_executable(scrivi_linux_inspector_objects_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/KeepModel.cpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
     src/ScriviWindow.cpp
     src/DiagnosticLog.cpp
@@ -2887,9 +2948,7 @@ qt_add_executable(scrivi_linux_inspector_objects_smoke
 target_link_libraries(scrivi_linux_inspector_objects_smoke
     PRIVATE
         ScriviCore
-        Qt6::Quick
         Qt6::Widgets
-        Qt6::QuickWidgets
         Qt6::Concurrent
         Qt6::Test
 )
@@ -2908,12 +2967,16 @@ qt_add_executable(scrivi_linux_object_detail_smoke
     src/SessionStore.cpp
     src/SessionStore.hpp
     src/ProjectWindowManager.hpp
-    src/RecentsStore.cpp
-    src/RecentsStore.hpp
     src/ScriviBridge.cpp
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/KeepModel.cpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
     src/ScriviWindow.cpp
     src/DiagnosticLog.cpp
@@ -2989,9 +3052,7 @@ qt_add_executable(scrivi_linux_object_detail_smoke
 target_link_libraries(scrivi_linux_object_detail_smoke
     PRIVATE
         ScriviCore
-        Qt6::Quick
         Qt6::Widgets
-        Qt6::QuickWidgets
         Qt6::Concurrent
         Qt6::Test
 )
@@ -3025,7 +3086,6 @@ target_link_libraries(scrivi_linux_inspector_fixture
     PRIVATE
         ScriviCore
         Qt6::Core
-        Qt6::Qml
         Qt6::Widgets
 )
 
@@ -3057,7 +3117,6 @@ target_link_libraries(scrivi_linux_inspector_layout_smoke
     PRIVATE
         ScriviCore
         Qt6::Core
-        Qt6::Qml            # ScriviBridge header pulls <qqmlintegration.h>
         Qt6::Widgets        # ScriviBridge references QFileDialog (link-only here)
 )
 

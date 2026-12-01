@@ -98,9 +98,9 @@ LINUX_PATTERN='QFile |QFile\(|QSaveFile |QSaveFile\('
 #   EditorShell.cpp:2560      — timeline EXPORT via QFileDialog (writer-chosen).
 #   EditorShell.cpp:2665      — timeline IMPORT via QFileDialog (writer-chosen).
 #       Mirror Apple's panels above; outside any project package.
-#   RecentsStore.cpp:70, :122 — recents.json under appSupportRoot. NOT a project
-#       package: recents are an app-side concern with no scrivi_* endpoint, and
-#       the store's own header says so.
+#   KeepModel.cpp — keep-seen.json (what the Keep last showed of each work, Apple's `KeepModel.Seen`) and, once, the
+#       retired recents.json (SP-254 Q4: read for the first admission, then deleted) — both under appSupportRoot, NOT
+#       a project package. (RecentsStore.cpp, which kept recents.json, was removed in EP-066.)
 #
 # ⚠️ BY SITE, NOT BY FILE — see the Apple note. EditorShell.cpp is 2,700+ lines and
 # is exactly where [I-0241]'s disk walk lived; a whole-file exemption there would

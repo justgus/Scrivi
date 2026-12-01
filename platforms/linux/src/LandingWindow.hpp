@@ -2,68 +2,91 @@
 
 #include <QMainWindow>
 
-class AppEnvironment;
-class QQuickWidget;
+#include "ScriviBridge.hpp"
 
-// LandingWindow — the Landing screen as its OWN top-level window
-// (EP-043 / SP-146, T-0561, [R-Q3]).
+class AppEnvironment;
+class KeepModel;
+class KeepSurface;
+class QLabel;
+class QMenu;
+class QPushButton;
+class QStackedWidget;
+class QToolButton;
+class QWidget;
+class ShellController;
+
+// LandingWindow — THE KEEP's window (EP-066 S1, SP-254): the launch window, its four destinations, and the one open flow
+// every way of opening a project reaches. ⚠️ Still named for what it replaced; ⛔ `Landing.qml` is retired (Epic Q1) and
+// with it the app's only QML.
 //
-// ## ⚠️ WHY LANDING NEEDED ITS OWN WINDOW
+// ## ⚠️ IT OWNS THE APP-WIDE BRIDGE
+// ✅ The identity bootstrap, the open flow ("Opening this project…", the repair dialog, the errors) and Begin a Story live
+// here — they lived in the QML. ⛔ No second bridge: [I-0232] measured a duplicate open at ~79% of the first.
 //
-// ⛔ BEFORE THIS, Landing was PAGE 0 of a `QStackedWidget` inside the one
-// `ScriviWindow`, and a project was page 1. ✅ That is why a second project had
-// nowhere to go ([I-0178]): the app had exactly one window and it was already
-// showing something.
+// ## ⚠️ WHAT ADMITS A WORK (SP-246 Q4/Q10, SP-254 Q3)
+// ✅ Begin a Story, Add a Work, File ▸ New and the imports ADMIT. ⛔ File ▸ Open and the session restore open WITHOUT
+// admitting: opening a work and putting it in the Keep are different acts.
 //
-// ⚠️ [R-Q3] RULED THE SHAPE: ✅ a SEPARATE Landing window; ⛔ project windows are
-// EDITOR-ONLY. ✅ `File ▸ New` / `File ▸ Open` in a project window RAISE this
-// window and trigger its EXISTING flow — ⚠️ reusing the plumbing, which
-// `ScriviWindow.hpp:88` already argued for, ⛔ rather than reimplementing an open
-// UI per window.
-//
-// ## ⛔ "BOTH PAGES IN EVERY WINDOW" WAS REJECTED, ON MEASUREMENT
-//
-// ⚠️ The obvious alternative — give every window its own landing page — means
-// N QML engines and N `ScriviBridge` instances. ⛔ The app already paid ~79% of an
-// open for ONE duplicate ([I-0232]), ✅ and "which window shows landing" would be
-// ambiguous. ⚠️ So there is exactly ONE Landing window, and it is this.
-//
-// ## ⚠️ IT OWNS THE QML, AND THE CONTEXT PROPERTIES GO WITH IT
-//
-// ✅ `appSupportRoot`, `defaultProjectsFolder` and `shell` are context properties on
-// the landing `QQuickWidget`. ⚠️ They moved here with it — ⛔ `main()` no longer
-// sets them on a widget it also hands to a project window.
-//
-// ## ⛔ CLOSING IT DOES NOT QUIT
-//
-// ⚠️ [R-Q3]'s sibling ruling: ✅ closing the LAST project window SHOWS Landing and
-// NEVER quits implicitly. ⛔ So this window closing must not end the app while a
-// project is still open — ✅ it hides instead, and the app quits only when the
-// writer actually asks.
+// ## ⚠️ ITS LIFECYCLE (SP-254 Q5, as the Mac)
+// ✅ Hidden when a project window finishes loading; shown when the last one closes ([R-Q3]); Window ▸ The Keep brings it
+// back. ⛔ Closing it hides, never quits, while projects are open.
 class LandingWindow : public QMainWindow
 {
     Q_OBJECT
 
 public:
-    // `landing` is the QQuickWidget hosting Landing.qml. ⚠️ Taken as the central
-    // widget, so this window owns it.
-    LandingWindow(QQuickWidget* landing, AppEnvironment* env = nullptr);
+    enum class Destination { Keep, Hall, Arcade, Trunk };
 
-    // ✅ Bring Landing to the front (File ▸ New / File ▸ Open from a project window).
+    LandingWindow(AppEnvironment* env, QString defaultProjectsFolder);
+
+    // main() hands the shell over once both exist: File ▸ New / Open and the imports reach the flows here.
+    void setShell(ShellController* shell);
+
     void raiseToFront();
-
-    // ⚠️ [I-0265] — the first show at launch: at the remembered size (and maximized
-    // state), or the designed 820×560 when nothing is stored.
+    // ⚠️ [I-0265] — the first show at launch: at the remembered size, or the designed 820×560.
     void showRestored();
 
+    [[nodiscard]] KeepModel* keep() const { return keep_; }
+    [[nodiscard]] ScriviBridge* bridge() { return &bridge_; }
+    [[nodiscard]] Destination destination() const { return destination_; }
+    void setDestination(Destination d);
+
+    // Begin a Story… — create, admit, open.
+    void beginStory();
+    // Add a Work ▸ Inkwyn Project… (admit = true) and File ▸ Open (admit = false): pick a package, then open it.
+    void openExisting(bool admit);
+    // The one open flow (was Landing.qml's `openPath`): asynchronous; ready → (admit) → the editor; repair → the dialog.
+    void openPath(const QString& path, bool admit);
+
 protected:
-    // ⛔ Closing Landing must NOT quit the app while projects are open.
     void closeEvent(QCloseEvent* event) override;
+    void showEvent(QShowEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
-    // ⚠️ [I-0265] — record this window's geometry in `session.ini`.
     void recordGeometry();
+    void buildDestinationMenu();
+    void openWork(const QString& projectID);
+    void showError(const QString& message);
+    void layoutOverlays();
 
-    QQuickWidget*   landing_ = nullptr;
-    AppEnvironment* env_     = nullptr;   // NOT owned
+    AppEnvironment*  env_ = nullptr;   // NOT owned
+    ShellController* shell_ = nullptr;   // NOT owned (parented to this window by main())
+    QString          defaultProjectsFolder_;
+    ScriviBridge     bridge_;
+    KeepModel*       keep_ = nullptr;
+    QWidget*         page_ = nullptr;
+    QStackedWidget*  stack_ = nullptr;
+    KeepSurface*     surface_ = nullptr;
+    QLabel*          skeletonGlyph_ = nullptr;
+    QLabel*          skeletonName_ = nullptr;
+    QLabel*          skeletonInvitation_ = nullptr;
+    QToolButton*     destinationButton_ = nullptr;
+    QMenu*           destinationMenu_ = nullptr;
+    QPushButton*     beginButton_ = nullptr;
+    QWidget*         opening_ = nullptr;
+    QLabel*          error_ = nullptr;
+    Destination      destination_ = Destination::Keep;
+    QString          openingPath_;
+    bool             openingAdmits_ = false;
 };

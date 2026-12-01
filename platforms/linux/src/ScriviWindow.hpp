@@ -12,7 +12,6 @@
 class QProgressDialog;
 class AppEnvironment;
 class QAction;
-class QQuickWidget;
 class QStackedWidget;
 class QMenu;
 class QToolBar;
@@ -111,7 +110,7 @@ public:
     // ⚠️ [SP-146] T-0559 — `env` is the app-global owner, constructed in `main()`.
     // ⛔ NOT owned here. ⚠️ nullptr is tolerated so tests can build a window without
     // an app environment; the registry is simply not consulted then.
-    ScriviWindow(QQuickWidget* landing, QString appSupportRoot,
+    ScriviWindow(QWidget* landing, QString appSupportRoot,
                  AppEnvironment* env = nullptr);
 
     // Build (lazily) + show the editor page for `projectPath`. Returns to landing
@@ -201,7 +200,7 @@ private:
     void updateMenuState(bool editorActive);
 
     QStackedWidget*   stack_       = nullptr;
-    QQuickWidget*     landing_     = nullptr;
+    QWidget*          landing_     = nullptr;
     EditorShell*      editor_      = nullptr;
     ShellController*  shell_       = nullptr;   // QML boundary (New Project panel)
     QString           appSupportRoot_;

@@ -1,0 +1,705 @@
+#include "KeepSurface.hpp"
+
+#include <QAccessible>
+#include <QAccessibleWidget>
+#include <QActionGroup>
+#include <QContextMenuEvent>
+#include <QCursor>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFileInfo>
+#include <QLabel>
+#include <QLocale>
+#include <QMenu>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QPainterPath>
+#include <QPointer>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QVBoxLayout>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+namespace {
+
+struct Form { const char* id; const char* name; };
+constexpr std::array<Form, 3> kForms{{{"shortStory", "Short Story"}, {"novella", "Novella"}, {"novel", "Novel"}}};
+
+QString formName(const QString& id)
+{
+    for (const Form& f : kForms) {
+        if (id == QLatin1String(f.id)) { return KeepSurface::tr(f.name); }
+    }
+    return {};
+}
+
+QString words(qint64 n)
+{
+    return n == 1 ? KeepSurface::tr("1 word") : KeepSurface::tr("%1 words").arg(QLocale().toString(n));
+}
+
+QString titleOf(const QVariantMap& s)
+{
+    const QString t = s.value("title").toString();
+    return t.isEmpty() ? KeepSurface::tr("Untitled") : t;
+}
+
+// The first named author (Apple: `ProjectSummary.penName`) — never an unnamed one.
+QString penNameOf(const QVariantMap& s)
+{
+    for (const QVariant& a : s.value("authors").toList()) {
+        const QVariantMap m = a.toMap();
+        if (!m.value("unnamed").toBool()) { return m.value("displayName").toString(); }
+    }
+    return {};
+}
+
+enum class Cell { Filled, Empty, Cut };
+
+// A volume's cell (Apple: `FolioConstruction.Volume.cell`): a complete volume carries no rows — every cell is filled but
+// those inside a notch, the core's 90° V (FolioConstruction.cpp inNotch), restated only to DRAW the cells it omitted.
+Cell cellOf(const QVariantMap& v, int row, int col)
+{
+    if (!v.value("complete").toBool()) {
+        const QStringList rows = v.value("rows").toStringList();
+        if (row >= rows.size() || col >= rows.at(row).size()) { return Cell::Empty; }
+        const QChar ch = rows.at(row).at(col);
+        return ch == u'#' ? Cell::Filled : ch == u' ' ? Cell::Cut : Cell::Empty;
+    }
+    for (const QVariant& n : v.value("notches").toList()) {
+        const int centre = n.toMap().value("centre").toInt(), depth = n.toMap().value("depth").toInt();
+        if (row < depth && std::abs(2 * col + 1 - 2 * centre) < 2 * (depth - row)) { return Cell::Cut; }
+    }
+    return Cell::Filled;
+}
+
+// A whole volume's edge: the rectangle, with each notch's V cut into the top (Apple: `SuggestionGhost.outline`).
+QPainterPath outline(int w, int h, const QVariantList& notches, double c, QPointF at)
+{
+    QList<QVariantMap> ns;
+    for (const QVariant& n : notches) { ns.append(n.toMap()); }
+    std::sort(ns.begin(), ns.end(), [](const QVariantMap& a, const QVariantMap& b) {
+        return a.value("centre").toInt() < b.value("centre").toInt();
+    });
+    QPainterPath p(at);
+    for (const QVariantMap& n : ns) {
+        const int centre = n.value("centre").toInt(), depth = n.value("depth").toInt();
+        p.lineTo(at + QPointF((centre - depth) * c, 0));
+        p.lineTo(at + QPointF(centre * c, depth * c));
+        p.lineTo(at + QPointF((centre + depth) * c, 0));
+    }
+    p.lineTo(at + QPointF(w * c, 0));
+    p.lineTo(at + QPointF(w * c, h * c));
+    p.lineTo(at + QPointF(0, h * c));
+    p.closeSubpath();
+    return p;
+}
+
+// One volume's cells (Apple: `FolioShape.draw`). Its notches are drawn as clean Vs: each cell the core cut is drawn with
+// its row, and the true V is then cut from the whole. `faint` (the primary): the envelope's empty cells show, faintly.
+void drawVolume(QPainter& g, const QVariantMap& v, QPointF o, const QColor& fill, const QColor* faint, const QColor& edge,
+                double edgeWidth, int w, double c)
+{
+    const int rows = v.value("envelopeHeight").toInt();
+    QVector<bool> rowHasFill(rows, false);
+    QVector<Cell> cells(rows * w);
+    for (int r = 0; r < rows; ++r) {
+        for (int col = 0; col < w; ++col) {
+            cells[r * w + col] = cellOf(v, r, col);
+            rowHasFill[r] = rowHasFill[r] || cells[r * w + col] == Cell::Filled;
+        }
+    }
+    const auto state = [&](int r, int col) {
+        const Cell cell = cells[r * w + col];
+        return cell == Cell::Cut ? (rowHasFill[r] ? Cell::Filled : Cell::Empty) : cell;
+    };
+    const auto drawn = [&](int r, int col) {
+        if (r < 0 || r >= rows || col < 0 || col >= w) { return false; }
+        return faint == nullptr ? state(r, col) == Cell::Filled : true;
+    };
+    QPainterPath filled, empty, edges;
+    filled.setFillRule(Qt::WindingFill);   // the cells overlap by a hair: odd-even would punch a grid of holes
+    empty.setFillRule(Qt::WindingFill);
+    for (int r = 0; r < rows; ++r) {
+        for (int col = 0; col < w; ++col) {
+            if (!drawn(r, col) && state(r, col) != Cell::Empty) { continue; }
+            const double x = o.x() + col * c, y = o.y() + r * c;
+            const QRectF rect(x - 0.25, y - 0.25, c + 0.5, c + 0.5);   // a hair over each cell: no seams
+            (state(r, col) == Cell::Filled ? filled : empty).addRect(rect);
+            if (!drawn(r, col)) { continue; }
+            if (!drawn(r - 1, col)) { edges.moveTo(x, y); edges.lineTo(x + c, y); }
+            if (!drawn(r + 1, col)) { edges.moveTo(x, y + c); edges.lineTo(x + c, y + c); }
+            if (!drawn(r, col - 1)) { edges.moveTo(x, y); edges.lineTo(x, y + c); }
+            if (!drawn(r, col + 1)) { edges.moveTo(x + c, y); edges.lineTo(x + c, y + c); }
+        }
+    }
+    QPainterPath keep, vees;
+    keep.addRect(QRectF(o.x() - c, o.y() - c, (w + 2) * c, (rows + 2) * c));
+    for (const QVariant& nv : v.value("notches").toList()) {
+        if (rows == 0 || (faint == nullptr && !rowHasFill[0])) { continue; }
+        const int centre = nv.toMap().value("centre").toInt(), depth = nv.toMap().value("depth").toInt();
+        const QPointF l(o.x() + (centre - depth) * c, o.y()), rt(o.x() + (centre + depth) * c, o.y());
+        const QPointF tip(o.x() + centre * c, o.y() + depth * c);
+        QPainterPath tri(l);
+        tri.lineTo(tip);
+        tri.lineTo(rt);
+        tri.closeSubpath();
+        keep = keep.subtracted(tri);
+        vees.moveTo(l);
+        vees.lineTo(tip);
+        vees.lineTo(rt);
+    }
+    g.save();
+    g.setClipPath(keep, Qt::IntersectClip);
+    g.setPen(Qt::NoPen);
+    if (faint != nullptr) { g.fillPath(empty, *faint); }
+    g.fillPath(filled, fill);
+    g.strokePath(edges, QPen(edge, edgeWidth, Qt::SolidLine, Qt::SquareCap));   // per-cell segments that meet
+    g.restore();
+    g.strokePath(vees, QPen(edge, edgeWidth));
+}
+
+// Text centred in `box`, wrapped to at most `maxLines`; with `shrink`, the size steps down (to 40 %) until it fits — the
+// title always inside its boundary (K24).
+double drawLines(QPainter& g, const QString& text, QFont font, const QColor& colour, QRectF box, int maxLines, bool shrink,
+                 bool measureOnly)
+{
+    const double base = font.pointSizeF();
+    QRectF need;
+    for (double k = 1.0; k >= 0.4; k -= 0.05) {
+        font.setPointSizeF(std::max(1.0, base * k));
+        const QFontMetricsF fm(font);
+        need = fm.boundingRect(QRectF(0, 0, box.width(), 1e6), Qt::TextWordWrap | Qt::AlignHCenter, text);
+        if (!shrink || need.height() <= fm.lineSpacing() * maxLines + 0.5) { break; }
+    }
+    const QFontMetricsF fm(font);
+    const double h = std::min(need.height(), fm.lineSpacing() * maxLines);
+    if (!measureOnly) {
+        g.setFont(font);
+        g.setPen(colour);
+        g.save();
+        g.setClipRect(QRectF(box.x(), box.y(), box.width(), h + 1));
+        g.drawText(QRectF(box.x(), box.y(), box.width(), 1e6), Qt::TextWordWrap | Qt::AlignHCenter, text);
+        g.restore();
+    }
+    return h;
+}
+
+// ---- AT-SPI: each Folio a child of the surface (L13) -------------------------------------------------------------------
+
+class FolioAccessible : public QAccessibleInterface, public QAccessibleActionInterface
+{
+public:
+    FolioAccessible(KeepSurface* s, QString id) : surface_(s), id_(std::move(id)) {}
+
+    bool isValid() const override { return surface_ && index() >= 0; }
+    QObject* object() const override { return nullptr; }
+    QWindow* window() const override { return surface_ ? surface_->window()->windowHandle() : nullptr; }
+    QAccessibleInterface* parent() const override { return QAccessible::queryAccessibleInterface(surface_.data()); }
+    QAccessibleInterface* child(int) const override { return nullptr; }
+    QAccessibleInterface* childAt(int, int) const override { return nullptr; }
+    int childCount() const override { return 0; }
+    int indexOfChild(const QAccessibleInterface*) const override { return -1; }
+    QString text(QAccessible::Text t) const override
+    {
+        if (!surface_) { return {}; }
+        if (t == QAccessible::Name) { return surface_->nameOf(id_); }
+        if (t == QAccessible::Description) {
+            const KeepModel::Card c = surface_->model()->card(id_);
+            if (c.state == KeepModel::CardState::Unavailable) { return KeepSurface::tr("Not available. %1").arg(c.reason); }
+            if (c.state == KeepModel::CardState::Ready) {
+                const QString pen = penNameOf(c.summary);
+                return (pen.isEmpty() ? QString() : pen + QStringLiteral(", ")) + words(c.summary.value("wordCount").toLongLong())
+                     + QStringLiteral(", ") + formName(c.summary.value("form").toString());
+            }
+        }
+        return {};
+    }
+    void setText(QAccessible::Text, const QString&) override {}
+    QRect rect() const override
+    {
+        if (!surface_) { return {}; }
+        for (const KeepModel::Work& w : surface_->model()->surfaceWorks()) {
+            if (w.projectID == id_) {
+                const QRect r = surface_->rectOf(w).toAlignedRect();
+                return QRect(surface_->mapToGlobal(r.topLeft()), r.size());
+            }
+        }
+        return {};
+    }
+    QAccessible::Role role() const override { return QAccessible::Button; }
+    QAccessible::State state() const override
+    {
+        QAccessible::State s;
+        s.focusable = s.selectable = true;
+        const bool selected = surface_ && surface_->model()->selectedID() == id_;
+        s.selected = selected;
+        s.focused = selected && surface_->hasFocus();
+        s.disabled = surface_ && surface_->model()->card(id_).state == KeepModel::CardState::Unavailable;
+        return s;
+    }
+    void* interface_cast(QAccessible::InterfaceType t) override
+    {
+        return t == QAccessible::ActionInterface ? static_cast<QAccessibleActionInterface*>(this) : nullptr;
+    }
+    QStringList actionNames() const override { return {pressAction(), showMenuAction()}; }
+    void doAction(const QString& name) override
+    {
+        if (!surface_) { return; }
+        surface_->model()->select(id_);
+        if (name == pressAction()) { emit surface_->openRequested(id_); }
+        if (name == showMenuAction()) { surface_->showMenuFor(id_, rect().center()); }
+    }
+    QStringList keyBindingsForAction(const QString&) const override { return {}; }
+
+    int index() const
+    {
+        if (!surface_) { return -1; }
+        const QList<KeepModel::Work> ws = surface_->model()->surfaceWorks();
+        for (int i = 0; i < ws.size(); ++i) {
+            if (ws.at(i).projectID == id_) { return i; }
+        }
+        return -1;
+    }
+
+private:
+    QPointer<KeepSurface> surface_;
+    QString id_;
+};
+
+class KeepSurfaceAccessible : public QAccessibleWidget
+{
+public:
+    explicit KeepSurfaceAccessible(KeepSurface* s) : QAccessibleWidget(s, QAccessible::Client, KeepSurface::tr("The Keep")) {}
+    ~KeepSurfaceAccessible() override
+    {
+        for (const QAccessible::Id id : std::as_const(children_)) { QAccessible::deleteAccessibleInterface(id); }
+    }
+    KeepSurface* surface() const { return static_cast<KeepSurface*>(widget()); }
+    int childCount() const override { return int(surface()->model()->surfaceWorks().size()); }
+    QAccessibleInterface* child(int i) const override
+    {
+        const QList<KeepModel::Work> ws = surface()->model()->surfaceWorks();
+        return i >= 0 && i < ws.size() ? folio(ws.at(i).projectID) : nullptr;
+    }
+    int indexOfChild(const QAccessibleInterface* c) const override
+    {
+        const auto* f = dynamic_cast<const FolioAccessible*>(c);
+        return f != nullptr ? f->index() : -1;
+    }
+    QAccessibleInterface* childAt(int x, int y) const override
+    {
+        const QString id = surface()->workAt(surface()->mapFromGlobal(QPoint(x, y)));
+        return id.isEmpty() ? nullptr : folio(id);
+    }
+    QAccessibleInterface* focusChild() const override
+    {
+        const QString id = surface()->model()->selectedID();
+        return id.isEmpty() || !surface()->hasFocus() ? nullptr : folio(id);
+    }
+    QAccessibleInterface* folio(const QString& id) const
+    {
+        if (!children_.contains(id)) {
+            children_.insert(id, QAccessible::registerAccessibleInterface(new FolioAccessible(surface(), id)));
+        }
+        return QAccessible::accessibleInterface(children_.value(id));
+    }
+
+private:
+    mutable QHash<QString, QAccessible::Id> children_;
+};
+
+QAccessibleInterface* keepFactory(const QString& className, QObject* object)
+{
+    if (className == QLatin1String("KeepSurface") && object != nullptr && object->isWidgetType()) {
+        return new KeepSurfaceAccessible(static_cast<KeepSurface*>(object));
+    }
+    return nullptr;
+}
+
+} // namespace
+
+KeepSurface::KeepSurface(KeepModel* model, QWidget* parent) : QWidget(parent), model_(model)
+{
+    static const bool installed = [] { QAccessible::installFactory(keepFactory); return true; }();
+    (void)installed;
+    setFocusPolicy(Qt::StrongFocus);
+    setAccessibleName(tr("The Keep"));
+    connect(model_, &KeepModel::changed, this, qOverload<>(&QWidget::update));
+}
+
+double KeepSurface::scale() const
+{
+    return std::min(width() / KeepModel::kSurfaceWidth, height() / KeepModel::kSurfaceHeight);
+}
+
+QPointF KeepSurface::origin() const
+{
+    const double k = scale();
+    return {(width() - KeepModel::kSurfaceWidth * k) / 2, (height() - KeepModel::kSurfaceHeight * k) / 2};
+}
+
+QRectF KeepSurface::rectOf(const KeepModel::Work& w) const
+{
+    const double k = scale();
+    const QSizeF s = model_->size(w);
+    return {origin() + QPointF(w.x, w.y) * k, s * k};
+}
+
+QString KeepSurface::workAt(const QPointF& p) const
+{
+    const QList<KeepModel::Work> ws = model_->surfaceWorks();
+    for (auto it = ws.rbegin(); it != ws.rend(); ++it) {   // front first
+        if (rectOf(*it).contains(p)) { return it->projectID; }
+    }
+    return {};
+}
+
+QString KeepSurface::nameOf(const QString& id) const
+{
+    const KeepModel::Card c = model_->card(id);
+    if (c.state == KeepModel::CardState::Ready) { return titleOf(c.summary); }
+    for (const KeepModel::Work& w : model_->surfaceWorks()) {
+        if (w.projectID == id) { return QFileInfo(w.lastPath).completeBaseName(); }
+    }
+    return {};
+}
+
+void KeepSurface::paintEvent(QPaintEvent*)
+{
+    QPainter g(this);
+    g.setRenderHint(QPainter::Antialiasing);
+    const bool dark = palette().color(QPalette::Window).lightness() < 128;
+    // The Landing's warm grey with a little depth (user, 2026-11-02: GNOME draws no shadow for Qt's frame on Wayland, so a
+    // window in the system colour could not be told from a project window). The Ground replaces it in S5.
+    QLinearGradient bg(0, 0, 0, height());
+    bg.setColorAt(0, dark ? QColor("#45403b") : QColor("#ece7e0"));
+    bg.setColorAt(1, dark ? QColor("#2e2a27") : QColor("#d8d1c7"));
+    g.fillRect(rect(), bg);
+
+    const QColor paper = dark ? QColor::fromRgbF(0.24, 0.24, 0.24) : QColor::fromRgbF(0.985, 0.972, 0.945);
+    const QColor volumePaper = dark ? QColor::fromRgbF(0.16, 0.16, 0.16) : QColor::fromRgbF(0.87, 0.84, 0.79);
+    QColor secondary = palette().color(QPalette::WindowText);
+    secondary.setAlphaF(0.3);
+    QColor faint = paper;
+    faint.setAlphaF(0.45);
+    const QColor accent = palette().color(QPalette::Highlight);
+    const double k = scale();
+
+    for (const KeepModel::Work& w : model_->surfaceWorks()) {
+        const QRectF r = rectOf(w);
+        const double c = KeepModel::kCardWidth * w.scale * k / KeepModel::kGridWidth;
+        const QVariantMap f = model_->folio(w.projectID);
+        const KeepModel::Card card = model_->card(w.projectID);
+        const bool selected = model_->selectedID() == w.projectID;
+        const QColor edge = selected ? accent : secondary;
+        const double edgeWidth = selected ? 2.5 : 1.0;
+        const int gw = KeepModel::kGridWidth;
+        g.setOpacity(card.state == KeepModel::CardState::Unavailable ? 0.55 : 1.0);
+
+        // SP-247 Q12: the suggested form as a ghost — apart, up and to the left, behind the work.
+        const QVariantMap ghost = model_->ghost(w.projectID);
+        if (!ghost.isEmpty()) {
+            const double lift = KeepModel::kBehindStep * c;
+            const QPainterPath p = outline(gw, ghost.value("envelopeHeight").toInt(), ghost.value("notches").toList(), c,
+                                           r.topLeft() - QPointF(lift, lift));
+            QColor tint = accent;
+            tint.setAlphaF(0.07);
+            g.fillPath(p, tint);
+            tint.setAlphaF(0.55);
+            QPen dash(tint, 1.2);
+            dash.setDashPattern({5 / 1.2, 4 / 1.2});
+            g.strokePath(p, dash);
+        }
+
+        if (f.isEmpty()) {   // not read yet: the nascent envelope
+            const QRectF nascent(r.topLeft(), QSizeF(gw * c, KeepModel::kNascentHeight * c));
+            QColor half = paper;
+            half.setAlphaF(0.5);
+            g.fillRect(nascent, half);
+            g.setPen(QPen(edge, edgeWidth));
+            g.drawRect(nascent);
+        } else {
+            const QVariantMap primary = f.value("primary").toMap();
+            // A soft shadow under the primary (the Mac's `.shadow`).
+            g.fillPath(outline(gw, primary.value("envelopeHeight").toInt(), primary.value("notches").toList(), c,
+                               r.topLeft() + QPointF(0, 2 * k * w.scale)),
+                       QColor(0, 0, 0, 30));
+            // SP-247 Q13/Q15: volumes stand behind, each `behindStep` cells right and down; the hindmost grows. Back to front.
+            const double stepPx = KeepModel::kBehindStep * c;
+            const int retired = f.value("retiredCount").toInt();
+            const bool elided = f.value("elided").toBool();
+            const int hindmost = retired + (f.contains("growing") ? 1 : 0);
+            if (f.contains("growing")) {
+                drawVolume(g, f.value("growing").toMap(), r.topLeft() + QPointF(hindmost * stepPx, hindmost * stepPx),
+                           volumePaper, nullptr, secondary, 1, gw, c);
+            }
+            const int gh = f.value("grid").toMap().value("height").toInt();
+            for (int i = retired; i > 0; --i) {
+                if (elided && i > 3 && i != hindmost) { continue; }
+                const QPainterPath sheet = outline(gw, gh, primary.value("notches").toList(), c,
+                                                   r.topLeft() + QPointF(i * stepPx, i * stepPx));
+                g.fillPath(sheet, volumePaper);
+                g.strokePath(sheet, QPen(secondary, 1));
+            }
+            if (elided) {   // ⋱ down the stack's diagonal
+                for (double t : {3.75, 4.5, 5.25}) {
+                    const QPointF p = r.topLeft() + QPointF(gw * c + t * stepPx, gh * c + t * stepPx);
+                    g.setPen(Qt::NoPen);
+                    g.setBrush(secondary);
+                    g.drawEllipse(p, 0.6 * c, 0.6 * c);
+                }
+            }
+            drawVolume(g, primary, r.topLeft(), paper, &faint, edge, edgeWidth, gw, c);
+        }
+
+        // The writing, in the nascent 3:2 area below any notch: inside the Folio at every stage (K24). Q4's tiers by width.
+        const bool notched = !f.value("primary").toMap().value("notches").toList().isEmpty();
+        const double top = (notched ? 7.2 : 2.4) * c;
+        const QRectF box(r.left() + 3 * c, r.top() + top, (gw - 6) * c, KeepModel::kNascentHeight * c - top - 2.4 * c);
+        const double onScreen = KeepModel::kCardWidth * w.scale * k, pt = k * w.scale;
+        const QColor ink = palette().color(QPalette::Text);
+        QColor quiet = ink;
+        quiet.setAlphaF(0.6);
+        QColor quieter = ink;
+        quieter.setAlphaF(0.4);
+        struct Line { QString text; QFont font; QColor colour; int lines; bool shrink; };
+        QList<Line> lines;
+        QFont ui = font();
+        const auto sized = [&](double size, QFont::Weight weight, bool serif = false) {
+            QFont fnt = ui;
+            if (serif) {
+                fnt.setFamily(QStringLiteral("serif"));
+                fnt.setStyleHint(QFont::Serif);
+            }
+            fnt.setPointSizeF(std::max(1.0, size * pt * 0.75));   // the Mac's points at 96 dpi
+            fnt.setWeight(weight);
+            return fnt;
+        };
+        if (card.state == KeepModel::CardState::Ready) {
+            const QVariantMap& s = card.summary;
+            lines.append({titleOf(s), sized(22, QFont::DemiBold, true), ink, 3, true});
+            if (onScreen >= 100) {
+                const QString pen = penNameOf(s);
+                if (!pen.isEmpty()) { lines.append({pen, sized(14, QFont::Normal), quiet, 1, false}); }
+                lines.append({words(s.value("wordCount").toLongLong()), sized(12, QFont::Normal), quiet, 1, false});
+            }
+            if (onScreen >= 200) {
+                const int ch = s.value("chapterCount").toInt(), sc = s.value("sceneCount").toInt();
+                QStringList parts{ch == 1 ? tr("1 chapter") : tr("%1 chapters").arg(ch),
+                                  sc == 1 ? tr("1 scene") : tr("%1 scenes").arg(sc)};
+                if (f.value("volumeCount").toInt() > 1) { parts.append(tr("%1 volumes").arg(f.value("volumeCount").toInt())); }
+                QString detail = parts.join(QStringLiteral(" · "));
+                const QString next = formName(s.value("suggestion").toString());
+                if (!next.isEmpty()) { detail += QLatin1Char('\n') + tr("could be a %1").arg(next.toLower()); }
+                lines.append({detail, sized(11, QFont::Normal), quieter, 2, true});
+            }
+        } else if (card.state == KeepModel::CardState::Unavailable) {
+            lines.append({QFileInfo(w.lastPath).fileName(), sized(18, QFont::DemiBold), ink, 2, true});
+            lines.append({tr("Not available"), sized(13, QFont::Medium), ink, 1, false});
+            lines.append({card.reason, sized(11, QFont::Normal), quiet, 3, true});
+        } else {
+            lines.append({QStringLiteral("…"), sized(18, QFont::Normal), quiet, 1, false});
+        }
+        const double gap = 5 * pt;
+        double total = -gap;
+        for (const Line& l : lines) { total += gap + drawLines(g, l.text, l.font, l.colour, box, l.lines, l.shrink, true); }
+        double y = box.top() + std::max(0.0, (box.height() - total) / 2);
+        g.save();
+        g.setClipRect(box.adjusted(-1, -1, 1, 1));
+        for (const Line& l : lines) {
+            y += gap + drawLines(g, l.text, l.font, l.colour, QRectF(box.left(), y, box.width(), box.bottom() - y), l.lines,
+                                 l.shrink, false);
+        }
+        g.restore();
+        g.setOpacity(1);
+    }
+}
+
+void KeepSurface::mousePressEvent(QMouseEvent* e)
+{
+    setFocus(Qt::MouseFocusReason);
+    const QString id = workAt(e->position());
+    if (id.isEmpty()) {
+        model_->clearSelection();
+    } else if (e->button() == Qt::LeftButton) {
+        model_->select(id);   // selects and brings forward (SP-246 Q6)
+    }
+    announceFocus();
+}
+
+void KeepSurface::mouseDoubleClickEvent(QMouseEvent* e)
+{
+    const QString id = workAt(e->position());
+    if (!id.isEmpty() && e->button() == Qt::LeftButton) {   // selects first, then opens — never another work
+        model_->select(id);
+        emit openRequested(id);
+    }
+}
+
+void KeepSurface::contextMenuEvent(QContextMenuEvent* e)
+{
+    QString id = e->reason() == QContextMenuEvent::Mouse ? workAt(e->pos()) : model_->selectedID();
+    if (id.isEmpty()) {
+        emit surfaceMenuRequested(e->globalPos());
+        return;
+    }
+    // Opening the menu never restacks (K22.3).
+    QPoint at = e->globalPos();
+    if (e->reason() != QContextMenuEvent::Mouse) {
+        for (const KeepModel::Work& w : model_->surfaceWorks()) {
+            if (w.projectID == id) { at = mapToGlobal(rectOf(w).center().toPoint()); }
+        }
+    }
+    showMenuFor(id, at);
+}
+
+void KeepSurface::showMenuFor(const QString& id, const QPoint& globalPos)
+{
+    QMenu menu(this);
+    const KeepModel::Card card = model_->card(id);
+    if (card.state == KeepModel::CardState::Ready) {
+        const QVariantMap& s = card.summary;
+        const qint64 n = s.value("wordCount").toLongLong(), bar = s.value("bar").toLongLong();
+        QString header = titleOf(s) + QStringLiteral(" — ") + words(n);
+        if (bar > 0 && n > bar) {   // SP-247 Q14: past its bar, how many times over
+            header += QStringLiteral(" — ") + tr("%1 × its bar").arg(QLocale().toString(double(n) / double(bar), 'f', 1));
+        }
+        menu.addAction(header)->setEnabled(false);
+        menu.addAction(tr("Open Manuscript"), this, [this, id] { emit openRequested(id); });
+        menu.addSeparator();
+        QMenu* forms = menu.addMenu(tr("Literary Form"));
+        auto* group = new QActionGroup(forms);
+        for (const Form& f : kForms) {
+            QAction* a = forms->addAction(tr(f.name));
+            a->setCheckable(true);
+            a->setChecked(s.value("form").toString() == QLatin1String(f.id));
+            group->addAction(a);
+            const QString form = QLatin1String(f.id);
+            connect(a, &QAction::triggered, this, [this, id, form] { model_->setLiterary(id, {{"form", form}}); });
+        }
+        menu.addAction(tr("Change the Bar…"), this, [this, id] { changeBar(id); });
+        const QString next = s.value("suggestion").toString();
+        if (!formName(next).isEmpty()) {   // only while there is a suggestion (K21.4–9)
+            menu.addAction(tr("Make It a %1").arg(formName(next)), this,
+                           [this, id, next] { model_->setLiterary(id, {{"form", next}}); });
+            menu.addAction(tr("Dismiss the Suggestion"), this,
+                           [this, id] { model_->setLiterary(id, {{"dismissSuggestion", true}}); });
+        }
+    } else {
+        menu.addAction(tr("Open Manuscript"), this, [this, id] { emit openRequested(id); });
+    }
+    menu.exec(globalPos);
+}
+
+// SP-247 Q6 (Apple: `BarSheet`): the words at which this work has grown into a full form. Its form never changes.
+void KeepSurface::changeBar(const QString& id)
+{
+    const QVariantMap s = model_->card(id).summary;
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr("Change the Bar"));
+    auto* layout = new QVBoxLayout(&dlg);
+    auto* about = new QLabel(tr("The number of words at which “%1” has grown into a full %2. It changes how its Folio grows, "
+                                "never its form.").arg(titleOf(s), formName(s.value("form").toString()).toLower()), &dlg);
+    about->setWordWrap(true);
+    layout->addWidget(about);
+    auto* count = new QSpinBox(&dlg);
+    count->setRange(1, 100'000'000);
+    count->setGroupSeparatorShown(true);
+    count->setValue(s.value("bar").toInt());
+    count->setSuffix(tr(" words"));
+    count->setAccessibleName(tr("Words"));
+    layout->addWidget(count);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dlg);
+    QPushButton* useDefault = buttons->addButton(tr("Use the Default"), QDialogButtonBox::ResetRole);
+    useDefault->setEnabled(!s.value("barIsDefault").toBool());
+    QPushButton* change = buttons->addButton(tr("Change"), QDialogButtonBox::AcceptRole);
+    change->setDefault(true);
+    layout->addWidget(buttons);
+    int bar = -1;
+    connect(useDefault, &QPushButton::clicked, &dlg, [&] { bar = 0; dlg.accept(); });
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, [&] { bar = count->value(); dlg.accept(); });
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    dlg.setMinimumWidth(420);
+    if (dlg.exec() == QDialog::Accepted && bar >= 0) { model_->setLiterary(id, {{"bar", bar}}); }
+}
+
+// Reading order (top to bottom, left to right), for Tab and the arrows.
+void KeepSurface::step(int by)
+{
+    QList<KeepModel::Work> ws = model_->surfaceWorks();
+    std::sort(ws.begin(), ws.end(), [](const KeepModel::Work& a, const KeepModel::Work& b) {
+        return a.y != b.y ? a.y < b.y : a.x < b.x;
+    });
+    if (ws.isEmpty()) { return; }
+    int i = -1;
+    for (int j = 0; j < ws.size(); ++j) {
+        if (ws.at(j).projectID == model_->selectedID()) { i = j; }
+    }
+    i = i < 0 ? (by > 0 ? 0 : int(ws.size()) - 1) : (i + by + int(ws.size())) % int(ws.size());
+    model_->select(ws.at(i).projectID);
+    announceFocus();
+}
+
+bool KeepSurface::focusNextPrevChild(bool next)
+{
+    // Tab walks the Folios; past the last (or before the first) it leaves the Keep.
+    QList<KeepModel::Work> ws = model_->surfaceWorks();
+    std::sort(ws.begin(), ws.end(), [](const KeepModel::Work& a, const KeepModel::Work& b) {
+        return a.y != b.y ? a.y < b.y : a.x < b.x;
+    });
+    if (hasFocus() && !ws.isEmpty()) {
+        const QString edge = next ? ws.last().projectID : ws.first().projectID;
+        if (model_->selectedID() != edge) {
+            step(next ? 1 : -1);
+            return true;
+        }
+    }
+    return QWidget::focusNextPrevChild(next);
+}
+
+void KeepSurface::focusInEvent(QFocusEvent* e)
+{
+    QWidget::focusInEvent(e);
+    // Tabbing in lands on a Folio (the first, or the last going backwards), never on the bare surface.
+    if (model_->selectedID().isEmpty() && (e->reason() == Qt::TabFocusReason || e->reason() == Qt::BacktabFocusReason)) {
+        step(e->reason() == Qt::TabFocusReason ? 1 : -1);
+    }
+    announceFocus();
+}
+
+void KeepSurface::keyPressEvent(QKeyEvent* e)
+{
+    switch (e->key()) {
+    case Qt::Key_Right:
+    case Qt::Key_Down: step(1); return;
+    case Qt::Key_Left:
+    case Qt::Key_Up: step(-1); return;
+    case Qt::Key_F10:
+        if (e->modifiers() & Qt::ShiftModifier) {   // the keyboard's menu key, as Qt's Key_Menu
+            QContextMenuEvent menu(QContextMenuEvent::Keyboard, QPoint(), QCursor::pos());
+            contextMenuEvent(&menu);
+            return;
+        }
+        QWidget::keyPressEvent(e);
+        return;
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+        if (!model_->selectedID().isEmpty()) { emit openRequested(model_->selectedID()); }
+        return;
+    default: QWidget::keyPressEvent(e);
+    }
+}
+
+void KeepSurface::announceFocus()
+{
+    if (QAccessibleInterface* me = QAccessible::queryAccessibleInterface(this)) {
+        if (QAccessibleInterface* child = me->focusChild()) {
+            QAccessibleEvent ev(child, QAccessible::Focus);
+            QAccessible::updateAccessibility(&ev);
+        }
+    }
+}

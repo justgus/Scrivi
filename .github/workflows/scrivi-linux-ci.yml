@@ -257,14 +257,6 @@ jobs:
           platforms/linux/tests/timeline_cluster_smoke.sh \
             ./build/platforms/linux/scrivi_linux_timeline_cluster_smoke
 
-      # Quit-path smoke (SP-062 regression guard): the shell flip broke the landing
-      # Quit button (a QQuickWidget engine doesn't auto-wire QQmlEngine::quit()).
-      # Assert the connection main.cpp adds drives the app to exit. Offscreen.
-      - name: Quit-path smoke test
-        run: |
-          platforms/linux/tests/quit_smoke.sh \
-            ./build/platforms/linux/scrivi_linux_quit_smoke
-
       # Format commands + balanced edits (SP-175 / T-0602, EP-048 S3b): the Format menu's real shortcuts,
       # the pending pair (never scene text, never dirty), balanced cut/copy/paste, across scenes. Offscreen.
       - name: Format commands smoke test
@@ -407,6 +399,18 @@ jobs:
         run: |
           platforms/linux/tests/bridge_parity_smoke.sh \
             ./build/platforms/linux/scrivi_linux_bridge_parity_smoke
+
+      # The Keep's endpoints through the bridge (EP-066 / SP-254, T-0741).
+      - name: Keep binding smoke test
+        run: |
+          platforms/linux/tests/keep_bridge_smoke.sh \
+            ./build/platforms/linux/scrivi_linux_keep_bridge_smoke
+
+      # The Keep window (EP-066 / SP-254, T-0742–T-0745).
+      - name: Keep smoke test
+        run: |
+          platforms/linux/tests/keep_smoke.sh \
+            ./build/platforms/linux/scrivi_linux_keep_smoke
 
       # Linux writes Apple's manuscript format: the shared corpus (EP-049 / SP-160, T-0586).
       - name: Manuscript storage format smoke test

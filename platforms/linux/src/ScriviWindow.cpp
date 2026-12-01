@@ -34,7 +34,6 @@
 #include <QPointer>
 #include <QProgressDialog>
 #include <QPushButton>
-#include <QQuickWidget>
 #include <QSignalBlocker>
 #include <QStackedWidget>
 #include <QTimer>
@@ -418,7 +417,7 @@ void ShellController::runImport(const QString& archivePath, const QString& folde
 
 // ---- ScriviWindow -----------------------------------------------------------
 
-ScriviWindow::ScriviWindow(QQuickWidget* landing, QString appSupportRoot,
+ScriviWindow::ScriviWindow(QWidget* landing, QString appSupportRoot,
                            AppEnvironment* env)
     : landing_(landing), appSupportRoot_(std::move(appSupportRoot)), env_(env)
 {
@@ -436,7 +435,6 @@ ScriviWindow::ScriviWindow(QQuickWidget* landing, QString appSupportRoot,
     // page to stack. ⛔ The first window still receives one, so the single-window
     // path is unchanged until [SP-147] retires it.
     if (landing_ != nullptr) {
-        landing_->setResizeMode(QQuickWidget::SizeRootObjectToView);
         stack_->addWidget(landing_);   // page 0 — landing
     }
     setCentralWidget(stack_);
@@ -941,6 +939,12 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
     // ⚠️ NOT gated on a project being open (deliberately absent from
     // `editorOnlyActions_`): the most likely moment to ask "is this the right
     // build?" is at the landing screen, before opening anything.
+    // EP-066 SP-254 Q5: Window ▸ The Keep — the Keep steps aside while a project is open; this brings it back.
+    QMenu* windowMenu = bar->addMenu(tr("&Window"));
+    QAction* theKeep = windowMenu->addAction(GlyphIcon::icon(QStringLiteral("inkwyn.destination.keep")), tr("The Keep"));
+    theKeep->setObjectName(QStringLiteral("theKeepAction"));
+    connect(theKeep, &QAction::triggered, host, [env]() { if (env != nullptr) { env->showLanding(); } });
+
     QMenu* help = bar->addMenu(tr("&Help"));
     QAction* about = help->addAction(tr("About Inkwyn"));
     connect(about, &QAction::triggered, host, [=]() {

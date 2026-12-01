@@ -517,6 +517,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-249** | `[Apple]` **[EP-061] S4** — the Shelf and Organize… (T-0725–T-0727) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-249.md`](Closed/Sprint-SP-249.md) |
 | **SP-250** | `[Cross]` **[EP-061] S5a** — the Folio's glyph (T-0728–T-0730) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-250.md`](Closed/Sprint-SP-250.md) |
 | **SP-251** | `[Cross]` **[EP-061] S5b** — Generated Design, Cover Image, the glyph drawn in (T-0731, T-0732) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-251.md`](Closed/Sprint-SP-251.md) |
+| **SP-254** | `[Linux]` **[EP-066] S1** — the Keep window and its Folios: binding, destinations, Begin a Story / Add a Work, form and bar (T-0741–T-0745) | EP-066 | 2026-12-01 | — | 🟡 **ACTIVE** → [`Sprint-SP-254.md`](Sprint-SP-254.md) |
 | **SP-252** | `[Cross]` **[EP-061] S6a** — the crossing study, the Ground, the Awakening, Keep Settings (T-0733–T-0736, T-0740) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-252.md`](Closed/Sprint-SP-252.md) |
 | **SP-253** | `[Cross]` **[EP-061] S6b** — the Weave (T-0737–T-0739) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-253.md`](Closed/Sprint-SP-253.md) |
 | **SP-235** | `[Linux]` **[EP-059] B** — the object detail view and its image (T-0697) | EP-059 | 2026-11-22 | 2026-11-22 | ✅ **CLOSED** → [`Closed/Sprint-SP-235.md`](Closed/Sprint-SP-235.md) |
@@ -595,6 +596,10 @@ by status, read the table.**
 *Last Updated: 2026-11-29 (**SP-247 → 🟡 ACTIVE**; **SP-248 created in 🔵 Planning** (SP-247's split).)*
 
 *Last Updated: 2026-11-29 (**SP-247 created in 🔵 Planning** — EP-061 S3.)*
+
+*Last Updated: 2026-12-01 (**SP-254 → 🟡 ACTIVE** (user, 2026-12-01: *"Implement SP-254"*).)*
+
+*Last Updated: 2026-12-01 (**SP-254 created in 🔵 Planning** — EP-066 S1 (user, 2026-12-01: activate EP-066 and plan S1).)*
 
 *Last Updated: 2026-11-29 (**SP-246 → ✅ CLOSED** (user, 2026-11-29: *"We should not hold the tasking as dependent on the CI pass.   I don't want to stop moving forward because the CI step hasn't completed yet."*).)*
 

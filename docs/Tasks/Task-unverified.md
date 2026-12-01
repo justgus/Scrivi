@@ -1,5 +1,7 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-01 (**T-0741–T-0745 → 🟠 Implemented - Not Verified** — [SP-254] built (user, 2026-12-01: *"Implement SP-254"*); ⏳ the live pass on `scrivi-vm`.)*
+
 *Last Updated: 2026-11-30 (**T-0737–T-0739 archived** → `Verified/` — [SP-253] closed (user, 2026-11-30: *"Close SP-253.  Run the Audit Check for EP-061."*).)*
 
 *Last Updated: 2026-11-30 (**T-0737–T-0739 → ✅ Verified** (user, 2026-11-30: *"All steps pass on mac, ipad and iphone."*); archived when [SP-253] closes.)*
@@ -251,6 +253,61 @@
 *Last Updated: 2026-11-01 (**T-0647** filed in SP-200 and implemented → 🟠.)*
 
 Tasks that are **implemented and awaiting user verification** before being archived to `Verified/`.
+
+## 🟠 T-0741 — `[Linux]` EP-066 S1: the Keep binding
+
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-254] (🟡 Active) →
+[`../Sprints/Sprint-SP-254.md`](../Sprints/Sprint-SP-254.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1)
+
+**What:** the Keep binding — every Keep endpoint on `ScriviBridge`, each with a binding test (AC1, SP-254 Q1).
+
+**Built:** `ScriviBridge` binds all 13 Keep endpoints (`keepGet` … `artworkRestore`; no identity needed). **Tests:** `tests/keep_bridge_smoke.cpp` (every endpoint through the bridge, writes read back, a refused op reported), in CI. ctest 933/933 and the Linux smokes green in Docker (Ubuntu 24.04, Qt 6.4); ⏳ the live pass on `scrivi-vm`.
+
+---
+
+## 🟠 T-0742 — `[Linux]` EP-066 S1: the Keep window and the four destinations
+
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-254] (🟡 Active) →
+[`../Sprints/Sprint-SP-254.md`](../Sprints/Sprint-SP-254.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1)
+
+**What:** the Keep window and the four destinations — `LandingWindow` becomes the Keep, `KeepSurface` painted with `QPainter`, `Landing.qml` retired (AC2, Q2, Q5, Q6).
+
+**Built:** `LandingWindow` hosts `KeepSurface` and the destination placeholder; the glyph-menu top-left; Begin a Story at the bottom centre; the open flow, its progress, the repair dialog and errors moved out of the QML; Window ▸ The Keep (`ScriviWindow::buildMenuBar`); hidden when a project window finishes loading (`AppEnvironment::projectWindowLoaded`). Retired: `Landing.qml`, `NewProjectDialog.qml`, `RecentsStore`, Qt Quick/QuickWidgets/Qml, `quit_smoke`. **Tests:** `keep_smoke` §3; `settings_smoke` §7 (Window ▸ The Keep live on the start window). ctest 933/933 and the Linux smokes green in Docker (Ubuntu 24.04, Qt 6.4); ⏳ the live pass on `scrivi-vm`.
+
+---
+
+## 🟠 T-0743 — `[Linux]` EP-066 S1: Begin a Story, Add a Work, and the first admission
+
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-254] (🟡 Active) →
+[`../Sprints/Sprint-SP-254.md`](../Sprints/Sprint-SP-254.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1)
+
+**What:** Begin a Story, Add a Work, and the first admission — from the recents, after which no recents list exists (AC3, Q3, Q4).
+
+**Built:** `BeginStoryDialog` (Title, Slug, Author, Form, Location); Begin a Story, Add a Work ▸ and File ▸ New / the imports admit, File ▸ Open and the restore do not (`LandingWindow::openPath`'s `admit`); admission at the centre through `scrivi_keep_make_room`; the first launch admits `recents.json`'s entries (an unreadable one as `recent:<path>`, dimmed, until it can be read) and deletes it (`KeepModel.cpp` `seedFromRecents`). **Tests:** `keep_smoke` §1, §4, §6; `persistence_smoke` and `lifecycle_smoke` persist and reopen through the Keep. ctest 933/933 and the Linux smokes green in Docker (Ubuntu 24.04, Qt 6.4); ⏳ the live pass on `scrivi-vm`.
+
+---
+
+## 🟠 T-0744 — `[Linux]` EP-066 S1: the Folio, read-only
+
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-254] (🟡 Active) →
+[`../Sprints/Sprint-SP-254.md`](../Sprints/Sprint-SP-254.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1)
+
+**What:** the Folio, read-only — summary off the UI thread, the construction drawn, its text, select / open, unreachable works, AT-SPI and keyboard (AC4, Q7).
+
+**Built:** `KeepModel` (summaries, constructions and growth frames on a worker; growth shown at 33 ms a frame) and `KeepSurface` (the Mac's `FolioShape`: notches, frontier, volumes behind, the writing by tier; click / double-click / context menu; Tab, arrows, Return, Shift+F10; each Folio an AT-SPI child named by its title). **Tests:** `keep_smoke` §2, §5b. ctest 933/933 and the Linux smokes green in Docker (Ubuntu 24.04, Qt 6.4); ⏳ the live pass on `scrivi-vm`.
+
+---
+
+## 🟠 T-0745 — `[Linux]` EP-066 S1: form and the bar
+
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-254] (🟡 Active) →
+[`../Sprints/Sprint-SP-254.md`](../Sprints/Sprint-SP-254.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1)
+
+**What:** form and the bar — notches, growth, volumes, Literary Form ▸ / Change the Bar… / the suggestion (AC5).
+
+**Built:** The Folio's menu: Literary Form ▸, Change the Bar… (Use the Default), Make It a … / Dismiss the Suggestion through `scrivi_set_project_literary`; the suggestion's ghost. **Tests:** `keep_smoke` §5 (notches 2/1/0, the bar), §5b (volumes past the bar). ctest 933/933 and the Linux smokes green in Docker (Ubuntu 24.04, Qt 6.4); ⏳ the live pass on `scrivi-vm`.
+
+---
 
 **Claude may mark a Task `Implemented - Not Verified`. Only the user can mark it Verified.**
 

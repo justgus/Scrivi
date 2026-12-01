@@ -329,6 +329,9 @@ void AppEnvironment::projectWindowActivated(ScriviWindow* window)
 
 void AppEnvironment::projectWindowLoaded(ScriviWindow* window)
 {
+    // EP-066 SP-254 Q5 (as the Mac's Keep, SP-246 Q1): the Keep steps aside once a project is up; it returns when the last
+    // project window closes (`projectWindowClosing`), or from Window ▸ The Keep.
+    if (landing_ != nullptr && window != nullptr) { landing_->hide(); }
     if (window != nullptr && (window->isActiveWindow() || front_ == nullptr)) {
         front_ = nullptr;   // re-point even when it was already front: its buffers are new
         projectWindowActivated(window);

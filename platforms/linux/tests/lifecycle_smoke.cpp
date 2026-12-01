@@ -1,16 +1,16 @@
 // lifecycle_smoke — headless full-loop check for SP-060 (T-0233).
 //
-// Proves the create → open → close → reopen-recent loop the sprint requires,
-// WITHOUT driving the QML GUI. It exercises the same ScriviBridge + RecentsStore
-// code paths the app uses (createProject / openProject / recents), against a temp
+// Proves the create → open → close → reopen-from-the-Keep loop the sprint requires,
+// WITHOUT driving the GUI. It exercises the same ScriviBridge code paths the app uses
+// (createProject / openProject / the Keep — recents until EP-066), against a temp
 // $XDG_DATA_HOME + a temp project directory.
 //
 //   pass 1: bootstrap → createProject → openProject (assert mode=="ready",
-//           projectID matches create, >=1 scene) → addOrUpdate recents →
-//           "close" (drop local state) → reopen from the recents entry (assert
+//           projectID matches create, >=1 scene) → admit to the Keep →
+//           "close" (drop local state) → reopen from the Keep (assert
 //           same projectID, still ready). Prints the projectID.
 //   pass 2 <expectedProjectID>: fresh process (simulated app restart) → the
-//           recents entry persists → reopen it (assert mode ready + same
+//           the Keep's work persists → reopen it (assert mode ready + same
 //           projectID as pass 1). Proves the loop survives a restart.
 //
 // $XDG_DATA_HOME drives appSupportRoot (see AppSupport); the project dir is
@@ -22,7 +22,6 @@
 #include <cstdlib>
 
 #include "AppSupport.hpp"
-#include "RecentsStore.hpp"
 #include "ScriviBridge.hpp"
 
 namespace {
@@ -71,8 +70,12 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    RecentsStore recents;
-    recents.configure(appSupport);
+    // EP-066 (SP-254 Q4): the Keep is the writer's list of works — no recents list exists. Its first work's last path.
+    const auto keptPath = [&] {
+        const QVariantList works =
+            bridge.keepGet(appSupport).value(QStringLiteral("keep")).toMap().value(QStringLiteral("works")).toList();
+        return works.isEmpty() ? QString() : works.first().toMap().value(QStringLiteral("lastPath")).toString();
+    };
 
     if (pass == 1) {
         if (argc < 3) {
@@ -109,43 +112,42 @@ int main(int argc, char* argv[])
         }
         std::fprintf(stderr, "OK: opened ready with %d scene(s)\n", scenes);
 
-        // --- record in recents, then "close" (drop local state) ---
-        recents.addOrUpdate(projectPath, QLatin1String(kTitle));
+        // --- admit to the Keep, then "close" (drop local state) ---
+        bridge.keepApply(appSupport, {{QStringLiteral("op"), QStringLiteral("admit")}, {QStringLiteral("projectID"), createID},
+                                      {QStringLiteral("lastPath"), projectPath}, {QStringLiteral("x"), 0}, {QStringLiteral("y"), 0}});
 
-        // --- reopen from the recents entry (same process) ---
-        if (recents.entries().isEmpty()) {
-            std::fprintf(stderr, "FAIL: recents empty after open\n");
+        // --- reopen from the Keep (same process) ---
+        const QString keptWork = keptPath();
+        if (keptWork.isEmpty()) {
+            std::fprintf(stderr, "FAIL: the Keep empty after admit\n");
             return 1;
         }
-        const QString recentPath =
-            recents.entries().first().toMap().value(QStringLiteral("path")).toString();
-        if (assertReopen(bridge, appSupport, recentPath, createID) != 0) {
+        if (assertReopen(bridge, appSupport, keptWork, createID) != 0) {
             return 1;
         }
-        std::fprintf(stderr, "OK: reopened from recents\n");
+        std::fprintf(stderr, "OK: reopened from the Keep\n");
 
         // Emit the projectID so pass 2 can compare across a restart.
         std::printf("%s\n", createID.toUtf8().constData());
         return 0;
     }
 
-    // pass 2 — simulated restart: the recents entry must persist and reopen ready.
+    // pass 2 — simulated restart: the Keep's work must persist and reopen ready.
     if (argc < 3) {
         std::fprintf(stderr, "pass 2 needs the expected projectID argument\n");
         return 2;
     }
     const QString expectedID = QString::fromUtf8(argv[2]);
 
-    if (recents.entries().isEmpty()) {
-        std::fprintf(stderr, "FAIL: recents did not persist across restart\n");
+    const QString keptWork = keptPath();
+    if (keptWork.isEmpty()) {
+        std::fprintf(stderr, "FAIL: the Keep did not persist across restart\n");
         return 1;
     }
-    const QString recentPath =
-        recents.entries().first().toMap().value(QStringLiteral("path")).toString();
-    if (assertReopen(bridge, appSupport, recentPath, expectedID) != 0) {
+    if (assertReopen(bridge, appSupport, keptWork, expectedID) != 0) {
         return 1;
     }
-    std::fprintf(stderr, "OK: reopened recent after restart (%s)\n",
+    std::fprintf(stderr, "OK: reopened from the Keep after restart (%s)\n",
                  expectedID.toUtf8().constData());
     return 0;
 }

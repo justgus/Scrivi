@@ -2225,6 +2225,93 @@ MarkdownAnalysis ScriviBridge::analyzeMarkdown(const QString& block)
     return a;
 }
 
+// ---------------------------------------------------------------------------
+// EP-066 S1 (SP-254, T-0741) — the Keep.
+// ---------------------------------------------------------------------------
+static QByteArray keepJson(const QVariantMap& m)
+{
+    return QJsonDocument(QJsonObject::fromVariantMap(m)).toJson(QJsonDocument::Compact);
+}
+
+QVariantMap ScriviBridge::keepGet(const QString& appSupportRoot)
+{
+    const ScriviString envelope(scrivi_keep_get(appSupportRoot.toUtf8().constData()));
+    return parseEnvelope(envelope.toQString());
+}
+
+QVariantMap ScriviBridge::keepApply(const QString& appSupportRoot, const QVariantMap& op)
+{
+    const ScriviString envelope(scrivi_keep_apply(appSupportRoot.toUtf8().constData(), keepJson(op).constData()));
+    return parseEnvelope(envelope.toQString());
+}
+
+QVariantMap ScriviBridge::getProjectSummary(const QString& projectRootPath)
+{
+    const ScriviString envelope(scrivi_get_project_summary(projectRootPath.toUtf8().constData()));
+    return parseEnvelope(envelope.toQString());
+}
+
+QVariantMap ScriviBridge::setProjectLiterary(const QString& projectRootPath, const QVariantMap& literary)
+{
+    const ScriviString envelope(scrivi_set_project_literary(projectRootPath.toUtf8().constData(), keepJson(literary).constData()));
+    return parseEnvelope(envelope.toQString());
+}
+
+QVariantMap ScriviBridge::folioConstruction(const QVariantMap& input)
+{
+    const ScriviString envelope(scrivi_folio_construction(keepJson(input).constData()));
+    return parseEnvelope(envelope.toQString());
+}
+
+QVariantMap ScriviBridge::keepOrganize(const QVariantMap& input)
+{
+    const ScriviString envelope(scrivi_keep_organize(keepJson(input).constData()));
+    return parseEnvelope(envelope.toQString());
+}
+
+QVariantMap ScriviBridge::keepMakeRoom(const QVariantMap& input)
+{
+    const ScriviString envelope(scrivi_keep_make_room(keepJson(input).constData()));
+    return parseEnvelope(envelope.toQString());
+}
+
+QVariantMap ScriviBridge::keepGround(const QVariantMap& input)
+{
+    const ScriviString envelope(scrivi_keep_ground(keepJson(input).constData()));
+    return parseEnvelope(envelope.toQString());
+}
+
+QVariantMap ScriviBridge::keepWeave(const QVariantMap& input)
+{
+    const ScriviString envelope(scrivi_keep_weave(keepJson(input).constData()));
+    return parseEnvelope(envelope.toQString());
+}
+
+QVariantMap ScriviBridge::artworkGenerate(const QVariantMap& input)
+{
+    const ScriviString envelope(scrivi_artwork_generate(keepJson(input).constData()));
+    return parseEnvelope(envelope.toQString());
+}
+
+QVariantMap ScriviBridge::artworkHistory(const QString& projectRootPath)
+{
+    const ScriviString envelope(scrivi_artwork_history(projectRootPath.toUtf8().constData()));
+    return parseEnvelope(envelope.toQString());
+}
+
+QVariantMap ScriviBridge::artworkCommit(const QString& projectRootPath, const QVariantMap& commit, const QString& imagePath)
+{
+    const ScriviString envelope(scrivi_artwork_commit(projectRootPath.toUtf8().constData(), keepJson(commit).constData(),
+                                                      imagePath.toUtf8().constData()));
+    return parseEnvelope(envelope.toQString());
+}
+
+QVariantMap ScriviBridge::artworkRestore(const QString& projectRootPath, const QString& entryID)
+{
+    const ScriviString envelope(scrivi_artwork_restore(projectRootPath.toUtf8().constData(), entryID.toUtf8().constData()));
+    return parseEnvelope(envelope.toQString());
+}
+
 QVariantMap ScriviBridge::parseEnvelope(const QString& json)
 {
     // Cleared on entry and set on every failure path below, so lastCallFailed()

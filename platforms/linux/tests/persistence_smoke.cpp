@@ -6,16 +6,16 @@
 //   1. Identity persistence (AC4): ScriviBridge::bootstrap resolves a local
 //      identity under appSupportRoot; a second run resolves the SAME identityID
 //      (i.e. it was persisted, not recreated) and reports createdNew=false.
-//   2. Recents persistence (AC5): RecentsStore writes recents.json under
-//      appSupportRoot; a fresh RecentsStore configured against the same root
-//      reads the entry back.
+//   2. The writer's list of works persists (AC5): since EP-066 (SP-254 Q4) that is the
+//      Keep — keep.json under appSupportRoot, read back by a fresh process. (It was
+//      RecentsStore's recents.json; no recents list exists any more.)
 //
 // The harness takes one argument — the pass number:
-//   pass 1: bootstrap identity, add a recents entry, print the identityID.
-//   pass 2: bootstrap again, load recents; assert identity matches pass 1's
-//           (passed as argv[2]) and the recents entry is present.
+//   pass 1: bootstrap identity, admit a work to the Keep, print the identityID.
+//   pass 2: bootstrap again, read the Keep; assert identity matches pass 1's
+//           (passed as argv[2]) and the work is on it.
 //
-// It exercises the exact same AppSupport + RecentsStore + ScriviBridge code the
+// It exercises the exact same AppSupport + ScriviBridge code the
 // GUI uses. appSupportRoot is driven by $XDG_DATA_HOME (see AppSupport), so CI
 // points both passes at the same temp dir. No display, no Xvfb.
 
@@ -25,12 +25,11 @@
 #include <cstdlib>
 
 #include "AppSupport.hpp"
-#include "RecentsStore.hpp"
 #include "ScriviBridge.hpp"
 
 namespace {
 constexpr auto kTestPath  = "/tmp/scrivi-smoke/demo.inkwyn";
-constexpr auto kTestTitle = "Smoke Project";
+constexpr auto kTestWork  = "smoke-work";
 } // namespace
 
 int main(int argc, char* argv[])
@@ -53,11 +52,11 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    RecentsStore recents;
-    recents.configure(root);
-
     if (pass == 1) {
-        recents.addOrUpdate(QLatin1String(kTestPath), QLatin1String(kTestTitle));
+        bridge.keepApply(root, {{QStringLiteral("op"), QStringLiteral("admit")},
+                                {QStringLiteral("projectID"), QLatin1String(kTestWork)},
+                                {QStringLiteral("lastPath"), QLatin1String(kTestPath)},
+                                {QStringLiteral("x"), 0}, {QStringLiteral("y"), 0}});
         // Emit the identityID on stdout so pass 2 can compare against it.
         std::printf("%s\n", bridge.identityID().toUtf8().constData());
         return 0;
@@ -81,18 +80,20 @@ int main(int argc, char* argv[])
     }
 
     bool foundRecent = false;
-    for (const QVariant& v : recents.entries()) {
-        if (v.toMap().value(QStringLiteral("path")).toString()
+    const QVariantList works =
+        bridge.keepGet(root).value(QStringLiteral("keep")).toMap().value(QStringLiteral("works")).toList();
+    for (const QVariant& v : works) {
+        if (v.toMap().value(QStringLiteral("lastPath")).toString()
             == QLatin1String(kTestPath)) {
             foundRecent = true;
             break;
         }
     }
     if (!foundRecent) {
-        std::fprintf(stderr, "FAIL: recents entry not persisted\n");
+        std::fprintf(stderr, "FAIL: the Keep's work not persisted\n");
         rc = 1;
     } else {
-        std::fprintf(stderr, "OK: recents entry persisted\n");
+        std::fprintf(stderr, "OK: the Keep's work persisted\n");
     }
 
     return rc;

@@ -1,5 +1,7 @@
 # Active Epics
 
+*Last Updated: 2026-12-01 (**EP-066 → 🟡 ACTIVE** (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] 🔵 Planning.)*
+
 *Last Updated: 2026-12-01 (**EP-066 created 🔵 Draft** — the Linux Keep (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*).)*
 
 *Last Updated: 2026-11-30 (**EP-061 → ✅ CLOSED** (user, 2026-11-30: *"Fix F-1 to F-7.  Execute I-359.  I am going AFK, so you have the authorization to access github.  Commit and push until you get a green CI.  When the CI is green, close EP-061."*) → `Closed/Epic-EP-061.md`.)*
@@ -241,7 +243,7 @@
 
 ## EP-066: `[Linux]` **The Linux Keep** — the launch window: the writer's works as Folios, and the four destinations
 
-**Status:** 🔵 **Draft** 2026-12-01 (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*). ⚠️ **The full record is [`Epic-EP-066.md`](Epic-EP-066.md)** — goal, L1–L14 (EP-061's
+**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] 🟡 Active, built (⏳ live pass). ⚠️ **The full record is [`Epic-EP-066.md`](Epic-EP-066.md)** — goal, L1–L14 (EP-061's
 criteria on Linux), Q1–Q10 ruled 2026-12-01 (Q4 amended: the recents become the first Folios, and no recents list remains), five proposed Sprints. Reference: the closed Apple Keep, [EP-061].
 
 ---

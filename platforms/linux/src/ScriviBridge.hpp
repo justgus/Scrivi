@@ -11,11 +11,10 @@
 #include <memory>
 #include <optional>
 #include <utility>
-#include <qqmlintegration.h>
 
 #include "MarkdownAnalysis.hpp"
 
-// ScriviBridge — the QML ↔ ScriviCore C ABI boundary for the Linux app.
+// ScriviBridge — the UI ↔ ScriviCore C ABI boundary for the Linux app.
 //
 // This is the Qt analogue of ScriviEngine.swift on Apple: it calls the plain-C
 // scrivi_* functions (scrivi.h), parses the {"ok":...}/{"error":...} JSON
@@ -28,7 +27,6 @@
 class ScriviBridge : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
 
     // Launch-bootstrap identity (SP-059 / T-0225). Populated by bootstrap();
     // read by createProject() and exposed to QML for display. `ready` flips true
@@ -629,6 +627,22 @@ public:
     Q_INVOKABLE QVariantMap setTimelineEpochOffset(const QString& projectRootPath, const QString& worldID, const QString& timelineID, long long epochOffsetMs);
     Q_INVOKABLE QVariantMap setWorldEpochOffset(const QString& projectRootPath, const QString& worldID, long long epochOffsetMs);
     Q_INVOKABLE QVariantMap upsertRelationType(const QString& projectRootPath, const QString& relationTypeJson);
+
+    // EP-066 S1 (SP-254, T-0741) — the Keep's 13 endpoints (EP-061; contracts in scrivi.h). No identity needed: the Keep is
+    // device state, and the rest are a closed project or pure. Inputs are the JSON objects scrivi.h documents, as maps.
+    QVariantMap keepGet(const QString& appSupportRoot);
+    QVariantMap keepApply(const QString& appSupportRoot, const QVariantMap& op);
+    QVariantMap getProjectSummary(const QString& projectRootPath);
+    QVariantMap setProjectLiterary(const QString& projectRootPath, const QVariantMap& literary);
+    QVariantMap folioConstruction(const QVariantMap& input);
+    QVariantMap keepOrganize(const QVariantMap& input);
+    QVariantMap keepMakeRoom(const QVariantMap& input);
+    QVariantMap keepGround(const QVariantMap& input);
+    QVariantMap keepWeave(const QVariantMap& input);
+    QVariantMap artworkGenerate(const QVariantMap& input);
+    QVariantMap artworkHistory(const QString& projectRootPath);
+    QVariantMap artworkCommit(const QString& projectRootPath, const QVariantMap& commit, const QString& imagePath);
+    QVariantMap artworkRestore(const QString& projectRootPath, const QString& entryID);
 
     // EP-048 L3 (SP-166) — `scrivi_analyze_markdown`: what one Markdown block is, in UTF-16 offsets.
     // ✅ STATIC: the endpoint is stateless (no project), and the manuscript presenter calls it per block

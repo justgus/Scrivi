@@ -1,5 +1,11 @@
 # Active Sprints
 
+*Last Updated: 2026-12-01 (**SP-254 → 🟡 ACTIVE and built** (user, 2026-12-01: *"Implement SP-254"*): T-0741–T-0745 → 🟠; ctest 933/933, Linux smokes green (Docker); ⏳ the live pass on `scrivi-vm`.)*
+
+*Last Updated: 2026-12-01 (**SP-254 Q1–Q7 ruled** (user, 2026-12-01: *"Q4/Q7: I want to make sure that, dimmed Folios are easily removed from the Keep, even when they cannot be found.  Otherwise, Q1-Q7 are accepted as recommended."*); still 🔵 Planning.)*
+
+*Last Updated: 2026-12-01 (**SP-254 created in 🔵 Planning** → [`Sprint-SP-254.md`](Sprint-SP-254.md) — EP-066 S1, the Linux Keep window and its Folios (user, 2026-12-01: activate EP-066 and plan S1); Q1–Q7 to rule. No Sprint is active.)*
+
 *Last Updated: 2026-11-30 (**SP-253 → ✅ CLOSED** (user, 2026-11-30: *"Close SP-253.  Run the Audit Check for EP-061."*) → `Closed/Sprint-SP-253.md`; T-0737–T-0739 ✅ Verified, archived. No Sprint is active.)*
 
 *Last Updated: 2026-11-30 (**SP-253 live passes ✅** (user, 2026-11-30: *"All steps pass on mac, ipad and iphone."*): T-0737–T-0739 → ✅ Verified; ⏳ close.)*

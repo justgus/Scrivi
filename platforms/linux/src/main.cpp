@@ -7,10 +7,6 @@
 #include <cstdio>
 #include <QDir>
 #include <QFileInfo>
-#include <QQmlContext>
-#include <QQmlEngine>
-#include <QQuickWidget>
-#include <QUrl>
 
 #include "ScriviBuildStamp.hpp"
 
@@ -19,26 +15,13 @@
 #include "LandingWindow.hpp"
 #include "GlyphIcon.hpp"
 #include "ManuscriptAccessibility.hpp"
-#include "RecentsStore.hpp"
 #include "ScriviWindow.hpp"
 
 // Scrivi Linux app entry point.
 //
-// SP-061 (EP-022, T-0234) flips the app from a QQmlApplicationEngine loading a
-// top-level QML ApplicationWindow to a Qt Widgets host: a QApplication + a native
-// QMainWindow (ScriviWindow) whose central widget stacks the landing QML — hosted
-// in a QQuickWidget — over the native EditorShell. This is forced by EP-022's
-// QPlainTextEdit editor choice: on the pinned Qt 6.4 a QWidget can't embed cleanly
-// inside a QML window, so QML lives inside Widgets, not the reverse.
-//
-// The QML module (URI "Scrivi") still registers ScriviBridge and RecentsStore as
-// QML elements via QML_ELEMENT, so Landing.qml instantiates them directly. The QML
-// requests the landing→editor swap through the "shell" context property
-// (ShellController), replacing the old placeholder ProjectWindow push.
-//
-// appSupportRoot (SP-059 / T-0223) is resolved here and injected as a context
-// property so QML passes the same stable path into every scrivi_* call and the
-// recents store — no path logic in QML.
+// SP-061 (EP-022, T-0234) flipped the app to a Qt Widgets host. ✅ EP-066 (SP-254) retired its last QML, the Landing:
+// the launch window is now the Keep (LandingWindow), all Widgets. It owns the app-wide ScriviBridge and the open flow;
+// project windows reach it through the shell controller.
 // ⚠️ Build stamp — so a human can tell WHICH BUILD they are running.
 //
 // ⚠️ This exists because a real question had no answer: with the app pushed to a
@@ -134,38 +117,10 @@ int main(int argc, char* argv[])
         defaultProjectsFolder = QStringLiteral("/projects");
     }
 
-    // The landing QML, hosted in a QQuickWidget instead of a top-level window.
-    auto* landing = new QQuickWidget;
-    landing->rootContext()->setContextProperty(QStringLiteral("appSupportRoot"),
-                                               appSupportRoot);
-    landing->rootContext()->setContextProperty(QStringLiteral("defaultProjectsFolder"),
-                                               defaultProjectsFolder);
-
-    // ⚠️ [SP-146] T-0561 ([R-Q3]) — LANDING IS ITS OWN WINDOW NOW.
-    //
-    // ⛔ IT USED TO BE PAGE 0 OF A `QStackedWidget` inside the ONE `ScriviWindow`,
-    // with a project as page 1 — ✅ which is exactly why a second project had
-    // nowhere to go ([I-0178]).
-    // ✅ Project windows are created ON DEMAND by
-    // `AppEnvironment::openProjectWindow()`, each editor-only, each its own
-    // top-level window.
-    auto* landingWindow = new LandingWindow(landing, &env);
+    // ⚠️ [SP-146] T-0561 ([R-Q3]) — the launch window is its OWN window; project windows are created ON DEMAND by
+    // `AppEnvironment::openProjectWindow()`, each editor-only. ✅ EP-066 (SP-254): that window is the Keep.
+    auto* landingWindow = new LandingWindow(&env, defaultProjectsFolder);
     env.setLandingWindow(landingWindow);
-
-    // The landing's Quit button calls Qt.quit(), which emits QQmlEngine::quit().
-    // Under the old QQmlApplicationEngine bootstrap that signal was auto-wired to
-    // QCoreApplication::quit(); a QQuickWidget's engine is NOT, so we connect it
-    // ourselves (both quit() and the exit(int) variant), or the Quit button does
-    // nothing ("Signal QQmlEngine::quit() emitted, but no receivers connected").
-    // ⛔ [I-0257] — THE LANDING QUIT BUTTON GOES THROUGH THE SAME EXPLICIT PATH.
-    // ⚠️ The user reported Landing's Quit as working, ✅ and it usually does —
-    // ⛔ but only because Landing is typically the LAST window, so `quit()`'s
-    // failure to close anything is invisible. ⚠️ With two projects open it has the
-    // identical defect. ✅ One quit path for the whole app.
-    QObject::connect(landing->engine(), &QQmlEngine::quit,
-                     &app, [&env] { env.quitApplication(); });
-    QObject::connect(landing->engine(), &QQmlEngine::exit,
-                     &app, [](int code) { QApplication::exit(code); });
 
     // Flush pending editor edits on every quit path (T-0239): the landing Quit
     // button's Qt.quit() reaches QApplication::quit() (above) → aboutToQuit fires
@@ -181,24 +136,17 @@ int main(int argc, char* argv[])
     QObject::connect(&app, &QCoreApplication::aboutToQuit,
                      &app, [&env] { env.flushAllWindows(); });
 
-    // ShellController is the QML → shell boundary for the landing→editor swap.
+    // ShellController is the Keep → editor boundary (it was the QML's, before EP-066).
     // ⚠️ [SP-146] T-0561 — parented to the LANDING window (it is the QML's host),
     // ⛔ no longer to a project window. ✅ `env` carries R3 and window creation:
     // `openEditor` is the single funnel every open flow reaches.
     auto* shell = new ShellController(/*window=*/nullptr, appSupportRoot, &env);
     shell->setParent(landingWindow);
-    landing->rootContext()->setContextProperty(QStringLiteral("shell"), shell);
+    landingWindow->setShell(shell);
     // ⚠️ [SP-146] T-0561 — each PROJECT window is given the shell controller when
     // it is created (`AppEnvironment::openProjectWindow`), so `File ▸ New`/`Open`
-    // from any window can drive the landing QML's flow.
+    // from any window can drive the Keep's flow.
     env.setShellController(shell);
-
-    // QQuickWidget can't loadFromModule on Qt 6.4; load the module's Landing.qml
-    // by its qrc URL (CMake pins RESOURCE_PREFIX "/" → qrc:/<URI>/<QML_FILES path>).
-    landing->setSource(QUrl(QStringLiteral("qrc:/Scrivi/qml/Landing.qml")));
-    if (landing->status() == QQuickWidget::Error) {
-        return -1;
-    }
 
     // ⚠️ [SP-146] T-0561 — the app starts on LANDING, with no project window.
     // ✅ Each project window registers itself when its project finishes loading
