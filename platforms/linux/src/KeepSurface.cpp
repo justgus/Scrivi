@@ -380,12 +380,14 @@ void KeepSurface::paintEvent(QPaintEvent*)
     bg.setColorAt(1, dark ? QColor("#2e2a27") : QColor("#d8d1c7"));
     g.fillRect(rect(), bg);
 
-    const QColor paper = dark ? QColor::fromRgbF(0.24, 0.24, 0.24) : QColor::fromRgbF(0.985, 0.972, 0.945);
+    // SP-254 step 4 (user, 2026-12-01: "stronger contrast on both platforms" — mostly in Dark Mode): the envelope's unwritten
+    // cells in a tone of their own, not the paper made faint (~9 levels from it, and in Dark Mode the paper was darker than the
+    // Keep's grey), so growth shows. The same tones as the Mac's FolioShape.
+    const QColor paper = dark ? QColor::fromRgbF(0.32, 0.32, 0.32) : QColor::fromRgbF(0.985, 0.972, 0.945);
+    const QColor faint = dark ? QColor::fromRgbF(0.17, 0.17, 0.17, 0.6) : QColor::fromRgbF(0.86, 0.83, 0.78, 0.6);
     const QColor volumePaper = dark ? QColor::fromRgbF(0.16, 0.16, 0.16) : QColor::fromRgbF(0.87, 0.84, 0.79);
     QColor secondary = palette().color(QPalette::WindowText);
     secondary.setAlphaF(0.3);
-    QColor faint = paper;
-    faint.setAlphaF(0.45);
     const QColor accent = palette().color(QPalette::Highlight);
     const double k = scale();
 
@@ -417,9 +419,7 @@ void KeepSurface::paintEvent(QPaintEvent*)
 
         if (f.isEmpty()) {   // not read yet: the nascent envelope
             const QRectF nascent(r.topLeft(), QSizeF(gw * c, KeepModel::kNascentHeight * c));
-            QColor half = paper;
-            half.setAlphaF(0.5);
-            g.fillRect(nascent, half);
+            g.fillRect(nascent, faint);
             g.setPen(QPen(edge, edgeWidth));
             g.drawRect(nascent);
         } else {

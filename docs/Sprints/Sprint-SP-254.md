@@ -106,6 +106,32 @@ surface (Epic, *Authority*).
        `shortcut:` comment in `KeepModel.cpp`.
     4. The CI and Docker images still install the QML packages; nothing uses them now. Left for [EP-056]'s packaging.
     5. The ABI gap audit is a 2026-08-24 snapshot and is not edited (as SP-245 found).
+- **2026-12-01** — **on `scrivi-vm`** (user, 2026-12-01: *"I pulled and built on the VM.  "Inkwyn (Linux) 1.0.467 (c8e7f39), Qt 6.10.2" .  You can conduct your tests and then give the Live Pass steps."*):
+  ctest **933/933** (`-j6`), Linux smokes **51/51**. **Over a real AT-SPI bus** (own D-Bus session and Xvfb, the real app): each
+  Folio is a `button` child of the Keep, named by its title, described (*"Not available. It is not where it was — its drive may
+  be away."*), not ENABLED when dimmed, with the actions Press and ShowMenu; the destination control reads *"The Keep menu"*.
+  ⚠️ **Pre-existing, not this Sprint's — filed as [I-0380]:** `accessibility_atspi.sh` (the manuscript over AT-SPI; not in CI) fails — it expects a
+  chapter end to read as an empty line, but since SP-184's live pass (`1228d3b`, 2026-11-06) it reads *"End of chapter"*.
+  The VM's `recents.json` (19 entries) was copied to `~/recents-backup-2026-12-01.json` before the first launch, so step 1 can
+  be repeated.
+- **2026-12-01** — **live pass on `scrivi-vm`:** steps 1–3 and 5–10 ✅; step 4 ⚠️ (user, 2026-12-01: *"1. passed.  2. passed.  3. passed.
+  4. passed?  The folios do not appear to be growing visibly.  No pixelation is shown on any available work.  5. passes.  6. passes.
+  7. passes.  8. passes.  9. passes.  10. passes."*). **Investigated** (a copy of the VM's profile, the real app under Xvfb, a
+  screenshot): the frontier IS drawn — *The River of Time* (153 of a 200-word bar) shows its ragged foot — but the grown cells (paper,
+  ≈ 251/248/241) and the faint empty ones (paper at 45 % over the Keep's warm grey, ≈ 242/238/231) differ by about 9 levels: next to
+  invisible. Two further reasons growth is hard to see: a paragraph against a novel's 50,000-word bar fills about 0.2 % of the
+  Folio (a handful of cells), and the Mac's Folios show growth mostly through the glyph, drawn only where the Folio has grown
+  (SP-250) — Linux has no artwork until S4. ⏳ To rule (below the steps).
+- **2026-12-01** — **step 4 ruled: stronger contrast, both platforms** (user, 2026-12-01: *"I think stronger contrast on both
+  platforms.  Keeping in mind that, while you are testing in Light Mode, I am primarily testing in Dark Mode."*). Built: the
+  envelope's unwritten cells take a tone of their own — Light (0.86, 0.83, 0.78) at 60 %, Dark white 0.17 at 60 % — not the paper at
+  45 %; and the Dark paper rises from white 0.24 to 0.32 (on Linux it had been DARKER than the top of the Keep's grey). Grown vs
+  unwritten: ~9 levels → ~25–45, both modes. Mac `KeepView.swift` (`FolioShape`, and `SpineView`'s paper to match); Linux
+  `KeepSurface.cpp`. Checked by render on Linux in both modes (a half-grown Folio's frontier now plain). Linux Keep smokes green;
+  Mac tests ✅ (`** TEST SUCCEEDED **`), iOS 41/41. ⚠️ The Mac and iOS builds first failed before compiling: `build/`,
+  `build-iphonesimulator/` and `build-iphoneos/` held CMake caches made when the repo was `…/Xcode-Projects/Scrivi`; each was
+  MOVED aside (`*.stale-Scrivi-path`, not deleted) and regenerated. `build-coretests/`, `build-tests/` and `build-sp186-mac/`
+  still point at the old path (no Xcode phase uses them). ⏳ Step 4 again, on the Mac and `scrivi-vm`, in Dark Mode.
 
 ## Live pass — `scrivi-vm` (⏳)
 

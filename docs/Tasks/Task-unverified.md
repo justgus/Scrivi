@@ -294,7 +294,7 @@ Tasks that are **implemented and awaiting user verification** before being archi
 
 **What:** the Folio, read-only — summary off the UI thread, the construction drawn, its text, select / open, unreachable works, AT-SPI and keyboard (AC4, Q7).
 
-**Built:** `KeepModel` (summaries, constructions and growth frames on a worker; growth shown at 33 ms a frame) and `KeepSurface` (the Mac's `FolioShape`: notches, frontier, volumes behind, the writing by tier; click / double-click / context menu; Tab, arrows, Return, Shift+F10; each Folio an AT-SPI child named by its title). **Tests:** `keep_smoke` §2, §5b. ctest 933/933 and the Linux smokes green in Docker (Ubuntu 24.04, Qt 6.4); ⏳ the live pass on `scrivi-vm`.
+**Built:** `KeepModel` (summaries, constructions and growth frames on a worker; growth shown at 33 ms a frame) and `KeepSurface` (the Mac's `FolioShape`: notches, frontier, volumes behind, the writing by tier; click / double-click / context menu; Tab, arrows, Return, Shift+F10; each Folio an AT-SPI child named by its title). **Tests:** `keep_smoke` §2, §5b. **Live-pass step 4 (2026-12-01):** growth was drawn but next to invisible; the unwritten cells now take their own tone and the Dark paper is lighter — on the Mac too (SP-254 progress log). ctest 933/933 and the Linux smokes green in Docker (Ubuntu 24.04, Qt 6.4); ⏳ the live pass on `scrivi-vm`.
 
 ---
 

@@ -209,6 +209,18 @@ int main(int argc, char** argv)
 
     // KEEP_SMOKE_SHOT=<png>: the window as drawn, for a look (not an assertion).
     if (const QByteArray shot = qgetenv("KEEP_SMOKE_SHOT"); !shot.isEmpty()) {
+        if (qEnvironmentVariableIsSet("KEEP_SMOKE_DARK")) {   // the Keep reads its scheme from the palette
+            QPalette dark;
+            dark.setColor(QPalette::Window, QColor(0x2d, 0x2d, 0x2d));
+            dark.setColor(QPalette::WindowText, Qt::white);
+            dark.setColor(QPalette::Text, Qt::white);
+            dark.setColor(QPalette::Base, QColor(0x1e, 0x1e, 0x1e));
+            dark.setColor(QPalette::Button, QColor(0x3a, 0x3a, 0x3a));
+            dark.setColor(QPalette::ButtonText, Qt::white);
+            QApplication::setPalette(dark);
+        }
+        keep->setLiterary(secondID, {{QStringLiteral("bar"), 6000}});   // half grown: the frontier shows
+        QTest::qWaitFor([&] { return keep->folio(secondID).value(QStringLiteral("bar")).toInt() == 6000; }, 15000);
         keepWindow.resize(1200, 760);
         QTest::qWait(300);
         keepWindow.grab().save(QString::fromLocal8Bit(shot));

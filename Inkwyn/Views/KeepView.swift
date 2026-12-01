@@ -499,13 +499,16 @@ private struct FolioShape: View {
             let w = folio?.grid.width ?? KeepModel.gridWidth
             let c = size.width / Double(w + KeepModel.volumeOffset(folio))
             let dark = scheme == .dark
-            let paper = dark ? Color(white: 0.24) : Color(red: 0.985, green: 0.972, blue: 0.945)
+            let paper = dark ? Color(white: 0.32) : Color(red: 0.985, green: 0.972, blue: 0.945)
+            // SP-254 step 4 (user, 2026-12-01: "stronger contrast on both platforms" — mostly in Dark Mode): the envelope's
+            // unwritten cells in a tone of their own, not the paper made faint (which was ~9 levels from it), so growth shows.
+            let unwritten = dark ? Color(white: 0.17).opacity(0.6) : Color(red: 0.86, green: 0.83, blue: 0.78).opacity(0.6)
             let volumePaper = art?.fieldDark ?? (dark ? Color(white: 0.16) : Color(red: 0.87, green: 0.84, blue: 0.79))
             let edge = selected ? Color.accentColor : Color.secondary.opacity(0.45)
             let edgeWidth = selected ? 2.5 : 1.0
             guard let f = folio else {   // not read yet: the nascent envelope
                 let r = Path(CGRect(x: 0, y: 0, width: Double(w) * c, height: Double(KeepModel.nascentHeight) * c))
-                ctx.fill(r, with: .color(paper.opacity(0.5)))
+                ctx.fill(r, with: .color(unwritten))
                 ctx.stroke(r, with: .color(edge), lineWidth: edgeWidth)
                 return
             }
@@ -534,7 +537,7 @@ private struct FolioShape: View {
                 }
             }
             let field = drawIn.flatMap { Color(hex: $0.design.colour.field) } ?? art?.field ?? paper
-            draw(f.primary, offset: 0, fill: field, faint: paper.opacity(0.45), edge: edge, edgeWidth: edgeWidth,
+            draw(f.primary, offset: 0, fill: field, faint: unwritten, edge: edge, edgeWidth: edgeWidth,
                  w: w, c: c, paint: painter(f.primary, w: w, c: c), in: &ctx)
         }
     }
@@ -892,7 +895,7 @@ private struct SpineView: View {
             let bands = min(max(volumes - 1, 0), 6), bandStep = w * 0.16
             let foot = Double(bands) * bandStep + w * 0.25
             let shape = Self.outline(w: w, h: h, notches: notches, depth: depth)
-            let paper = scheme == .dark ? Color(white: 0.24) : Color(red: 0.985, green: 0.972, blue: 0.945)
+            let paper = scheme == .dark ? Color(white: 0.32) : Color(red: 0.985, green: 0.972, blue: 0.945)   // as FolioShape
             ZStack(alignment: .topLeading) {
                 shape.fill(art?.field ?? paper)
                 if let art {   // the glyph's centre, as tall as the spine — clipped to its shape
