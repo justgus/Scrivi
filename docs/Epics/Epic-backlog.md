@@ -1,5 +1,7 @@
 # Epic Backlog
 
+*Last Updated: 2026-12-01 (EP-056: the Linux Keep is [EP-066] (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*).)*
+
 *Last Updated: 2026-11-28 (**EP-056 waits for the Linux Keep, Hall, Arcade and Trunk** (user, 2026-11-28: *"The .deb waits for the Linux versions too."*).)*
 
 *Last Updated: 2026-11-28 (**EP-063 the Hall, EP-064 the Arcade, EP-065 the Trunk created 🔵 Proposed** — built out, not skeletons; [SP-228] waits for them and [EP-061] (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*).)*
@@ -107,7 +109,7 @@ compaction); what the stale-branch purge becomes; the defaults for new and exist
 
 **Status:** 🔵 **Draft** — created 2026-10-24. No Sprint assigned.
 ⏸ **Waits for the Linux versions of the four Revision 0.4 Epics** — the Keep ([EP-061]), the Hall ([EP-063]), the Arcade
-([EP-064]), the Trunk ([EP-065]) — each its own `[Linux]` Epic after the Apple one (R4); not yet created (user, 2026-11-28: *"The .deb waits for the Linux versions too."*).
+([EP-064]), the Trunk ([EP-065]) — each its own `[Linux]` Epic after the Apple one (R4); the Keep's is [EP-066] (🔵 Draft 2026-12-01), the others not yet created (user, 2026-11-28: *"The .deb waits for the Linux versions too."*).
 **Codebase:** `[Linux]` (`platforms/linux/`): CMake install rules and the packaging.
 **Goal:** an alpha tester on Ubuntu installs Scrivi from a `.deb`, finds it in the app launcher, opens projects by
 double-click, updates to a newer alpha without losing anything, and can uninstall it cleanly.
