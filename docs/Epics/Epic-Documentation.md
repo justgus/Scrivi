@@ -99,7 +99,7 @@ user-approved), ⛔ not from either copy.\*\* ⚠️ **The table is now ONE unbr
 | EP-057 | `[Linux]` **Linux Rig Verification** — standing; every Linux live pass waiting for the rig, one Task each, so no Sprint is held open on the rig | 🟡 **ACTIVE** 2026-11-02 (standing, never completes) | — |
 | EP-059 | `[Linux]` **Linux catches up with the Mac** — every capability gap from the 2026-11-20 review (G1–G9): objects, detail sheet, relationships and sources (EP-035/036/037 carried in), world creation and warnings, untitled-scene titles, Go To, Navigator search | ✅ **CLOSED** 2026-11-23 (user-approved) → [record](Closed/Epic-EP-059.md) | 2026-11-20 | 2026-11-23 |
 | EP-060 | `[Cross]` **Inkwyn Look and Feel** — the Inkwyn app icon and the Inkwyn glyph set (47 glyphs, from SVG) in place of Scrivi art and generic SF Symbols / Qt icons; a Sprint per platform | ✅ **CLOSED** 2026-11-24 (user-approved) → [record](Closed/Epic-EP-060.md) | 2026-11-24 | 2026-11-24 |
-| EP-061 | `[Apple]` **The Keep** — the launch panel from Revision 0.4: Folios (form, growth, artwork), Shelf, Organize, spatial undo, Ground and Weave; the four-destination shell (the Hall, Arcade and Trunk: EP-063–EP-065) | 🟡 **ACTIVE** 2026-11-29 → [record](Epic-EP-061.md) | 2026-11-29 | — |
+| EP-061 | `[Apple]` **The Keep** — the launch panel from Revision 0.4: Folios (form, growth, artwork), Shelf, Organize, spatial undo, Ground and Weave; the four-destination shell (the Hall, Arcade and Trunk: EP-063–EP-065) | ✅ **CLOSED** 2026-11-30 (user-approved) → [`Closed/Epic-EP-061.md`](Closed/Epic-EP-061.md) | 2026-11-29 | 2026-11-30 |
 | EP-062 | `[ScriviCore]` **History Retention** — trace a project from its first word to its final edit: revisit the 20,000-event cap and the branch purges, with the load cost | 🔵 **Proposed** (backlog) 2026-11-28 | — | — |
 | EP-063 | `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name | 🔵 **Proposed** (backlog) 2026-11-28 | — | — |
 | EP-064 | `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky | 🔵 **Proposed** (backlog) 2026-11-28 | — | — |
@@ -140,6 +140,8 @@ ruling **R-23(②)**. **To count Epics by status, read the table.**
 > been acted on. **Do not reintroduce per-status counts here.**
 
 ---
+
+*Last Updated: 2026-11-30 (**EP-061 → ✅ CLOSED** (user, 2026-11-30: *"Fix F-1 to F-7.  Execute I-359.  I am going AFK, so you have the authorization to access github.  Commit and push until you get a green CI.  When the CI is green, close EP-061."*) → `Closed/Epic-EP-061.md`.)*
 
 *Last Updated: 2026-11-29 (**EP-061 → 🟡 ACTIVE**; S1 = [SP-245].)*
 

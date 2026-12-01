@@ -1,19 +1,21 @@
-# EP-061: `[Apple]` **The Keep** — the launch panel: the writer's works as Folios, and the four destinations
+# Epic EP-061 — CLOSED
 
-**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] (✅ Closed 2026-11-29); S2 = [SP-246] (✅ Closed 2026-11-29); S3 = [SP-247] (✅ Closed 2026-11-30) + [SP-248] (✅ Closed 2026-11-30); S4 = [SP-249] (✅ Closed 2026-11-30); S5 = [SP-250] (✅ Closed 2026-11-30) + [SP-251] (✅ Closed 2026-11-30); S6 = [SP-252] (✅ Closed 2026-11-30) + [SP-253] (✅ Closed 2026-11-30). Created 2026-11-28 (user: *"Q1-Q8 as recommended, draft the Keep Epic."*).
+## EP-061: `[Apple]` **The Keep** — the launch panel: the writer's works as Folios, and the four destinations
+
+**Status:** ✅ **CLOSED** 2026-11-30 (user, 2026-11-30: *"Fix F-1 to F-7.  Execute I-359.  I am going AFK, so you have the authorization to access github.  Commit and push until you get a green CI.  When the CI is green, close EP-061."*). Active 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] (✅ Closed 2026-11-29); S2 = [SP-246] (✅ Closed 2026-11-29); S3 = [SP-247] (✅ Closed 2026-11-30) + [SP-248] (✅ Closed 2026-11-30); S4 = [SP-249] (✅ Closed 2026-11-30); S5 = [SP-250] (✅ Closed 2026-11-30) + [SP-251] (✅ Closed 2026-11-30); S6 = [SP-252] (✅ Closed 2026-11-30) + [SP-253] (✅ Closed 2026-11-30). Created 2026-11-28 (user: *"Q1-Q8 as recommended, draft the Keep Epic."*).
 **Goal:** The first thing a writer sees is the Keep: every work she is writing, as a Folio whose shape shows its form and how
 far it has grown, freely arranged, with a Shelf to rest works on and artwork she chooses when she is ready. From it she
 begins a story, adds an existing one, opens any work in the Manuscript View, and reaches the Hall, the Arcade and the Trunk
 (skeletons in this Epic). It is beautiful, quiet, and never in the way of writing.
 **Date Created:** 2026-11-28
 **Target Close Date:** — ([SP-228]'s TestFlight archive waits for it, Q-E1)
-**Actual Close Date:** —
+**Actual Close Date:** 2026-11-30
 
 ## Authority and rulings
 
 - **Design:** `docs/Inkwyn_Revision_0.4/` — the Experience Design Architecture §1–3, §7; Interaction Specifications §1–2, §6;
   the Decision Register; the Tunables; Acceptance Criteria §1–2. The spec's AC IDs are cited as `AC-Kxx` / `AC-Sxx`.
-- **Integration inventory:** [`../Scrivi_Keep_Integration_Inventory_v0_1.md`](../Scrivi_Keep_Integration_Inventory_v0_1.md)
+- **Integration inventory:** [`../Scrivi_Keep_Integration_Inventory_v0_1.md`](../../Scrivi_Keep_Integration_Inventory_v0_1.md)
   — what exists, what is missing, and rulings R1–R5 and Q1–Q8 (user, 2026-11-28), in short:
   - **R1** existing contracts unchanged; new additive `scrivi_*` endpoints and schema fields allowed. **R3** form, bar and
     artwork travel in the project; position, scale, Z and Shelf slot stay on the device. **R4** Apple first, Linux adopts
@@ -67,8 +69,9 @@ Mac, iPad and iPhone unless a criterion says otherwise.
       Adjust Size… / Place on Shelf beside drag, pinch and rummage ([SP-248], [SP-249]); Reduce Motion shows final states — glide,
       Shelf morph, glyph draw-in, Awakening, Ground and Weave ([SP-248]–[SP-253]); nothing drawn while hidden ([SP-252] T-0736);
       input never waits — the Awakening ends on a click, drag or key ([SP-252] T-0740); VoiceOver names the artwork ([SP-250] AC7).
-- [ ] **AC14 — Tests and CI.** Boundary tests through `scrivi_*` for every new endpoint (ctest), interop and iOS tests for the
+- [x] **AC14 — Tests and CI.** Boundary tests through `scrivi_*` for every new endpoint (ctest), interop and iOS tests for the
       Keep model, live passes on Mac, iPad and iPhone; CI green.
+      ✅ Every Sprint's ctest, Mac interop and iOS runs and live passes; CI green on `11b1a77`: ScriviCore CI run 46564819036 (4/4 jobs, sanitizers included), Scrivi Linux App CI run 46564819124 (2/2, the I-0359 ASan indent smoke included); Scrivi Apple CI green on the SP-253 push (run 46563632406; path-filtered on `11b1a77`).
 
 ## Sprints (S1–S6 created)
 
@@ -136,3 +139,5 @@ Bibliography and Arcade Worlds; the history-retention revisit (R2, its own Epic)
 - 2026-11-30 — S6b [SP-253] 🟡 Active (user, 2026-11-30: *"committed and pushed.  Scrivi CI is reporting failures.  Begin SP-253"*); Q1–Q8 to rule.
 - 2026-11-30 — S6b [SP-253] live passes ✅ (user, 2026-11-30: *"All steps pass on mac, ipad and iphone."*); T-0737–T-0739 ✅ Verified. **AC11 met** ([SP-252] + [SP-253]); **AC12 met** (startup [SP-246], Keep Settings [SP-252] + [SP-253]).
 - 2026-11-30 — S6b [SP-253] ✅ Closed (user, 2026-11-30: *"Close SP-253.  Run the Audit Check for EP-061."*); T-0737–T-0739 archived. Every planned Sprint of EP-061 is closed; Audit Check run before the Epic close.
+- 2026-11-30 — Audit Check run ([`Audit-Check-20261130-EP061.md`](../../Audits/Audit-Check-20261130-EP061.md)): F-1–F-7, ruled "fix" (user, 2026-11-30: *"Fix F-1 to F-7.  Execute I-359.  I am going AFK, so you have the authorization to access github.  Commit and push until you get a green CI.  When the CI is green, close EP-061."*). AC1, AC2, AC7, AC8 ticked on their Sprints' evidence; AC13 on the Sprint evidence; [I-0359] fixed in the core (🟠 Resolved - Not Verified) and CI's configure retries its downloads; then **AC14 met** — CI green on `11b1a77`: ScriviCore CI run 46564819036 (4/4 jobs, sanitizers included), Scrivi Linux App CI run 46564819124 (2/2, the I-0359 ASan indent smoke included); Scrivi Apple CI green on the SP-253 push (run 46563632406; path-filtered on `11b1a77`).
+- 2026-11-30 — ✅ **CLOSED** (user, 2026-11-30: *"Fix F-1 to F-7.  Execute I-359.  I am going AFK, so you have the authorization to access github.  Commit and push until you get a green CI.  When the CI is green, close EP-061."*). AC1–AC14 met. Carried out: the Birth ceremony (O-04, open past this Epic — SP-252 Q10 (b)); [I-0377] in the Issue backlog; [I-0359] awaits the user's verification; the Linux Keep (its own Epic, R4); the Hall, Arcade, Trunk ([EP-063]–[EP-065]); [SP-228] waits for those.

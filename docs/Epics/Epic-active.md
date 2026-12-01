@@ -1,5 +1,7 @@
 # Active Epics
 
+*Last Updated: 2026-11-30 (**EP-061 → ✅ CLOSED** (user, 2026-11-30: *"Fix F-1 to F-7.  Execute I-359.  I am going AFK, so you have the authorization to access github.  Commit and push until you get a green CI.  When the CI is green, close EP-061."*) → `Closed/Epic-EP-061.md`.)*
+
 *Last Updated: 2026-11-29 (**EP-061 → 🟡 ACTIVE** (user, 2026-11-29: *"Activate EP-061.  Plan S1"*); S1 = [SP-245] 🔵 Planning.)*
 
 *Last Updated: 2026-11-28 (**EP-061 created 🔵 Draft** — The Keep (user, 2026-11-28: *"Q1-Q8 as recommended, draft the Keep Epic."*) → [`Epic-EP-061.md`](Epic-EP-061.md).)*
@@ -234,14 +236,6 @@
 *Last Updated: 2026-11-06 (**EP-054 planned**: Q1–Q9 ruled as recommended; S1 = [SP-205], S2 = [SP-206] created in 🔵 Planning (user: *"You may complete the planning for EP-054."*).)*
 
 *Last Updated: 2026-11-06 (**EP-048 → ✅ CLOSED** (user, 2026-11-06: *"F1–F5 as recommended, close EP-048."*) → `Closed/Epic-EP-048.md`.)*
-
-## EP-061: `[Apple]` **The Keep** — the launch panel: the writer's works as Folios, and the four destinations
-
-**Status:** 🟡 **Active** 2026-11-29 (user, 2026-11-29: *"Activate EP-061.  Plan S1"*). S1 = [SP-245] (✅ Closed 2026-11-29); S2 = [SP-246] (✅ Closed 2026-11-29); S3 = [SP-247] (✅ Closed 2026-11-30) + [SP-248] (✅ Closed 2026-11-30); S4 = [SP-249] (✅ Closed 2026-11-30); S5 = [SP-250] (✅ Closed 2026-11-30) + [SP-251] (✅ Closed 2026-11-30); S6 = [SP-252] (✅ Closed 2026-11-30) + [SP-253] (✅ Closed 2026-11-30). ⚠️ **The full record is [`Epic-EP-061.md`](Epic-EP-061.md)** —
-goal, AC1–AC14, six proposed Sprints, Q-E1–Q-E3 (ruled). The Hall, Arcade and Trunk: [EP-063]–[EP-065] (backlog); [SP-228] waits for all four. Design: `docs/Inkwyn_Revision_0.4/`; inventory and rulings:
-[`../Scrivi_Keep_Integration_Inventory_v0_1.md`](../Scrivi_Keep_Integration_Inventory_v0_1.md).
-
----
 
 ## EP-057: `[Linux]` **Linux Rig Verification** — every Linux live pass waiting for the rig, held here and nowhere else
 

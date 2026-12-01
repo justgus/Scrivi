@@ -103,10 +103,11 @@ Tunables §1–2; destination glyph sketches `studies/later_interface_studies.ht
       Left / Right / Up / Down for VoiceOver. Spatial undo of a drag stays S3 (Epic AC9).
 - [x] **AC5** — the Keep's main thread never waits on a summary read; the Keep opens (and, on the Mac, reopens) with 30
       admitted works in under a second (measured, recorded; Q1's fallback if not).
-- [ ] **AC6** — tests: ctest boundary tests for `scrivi_keep_make_room` (Q11); interop tests for the bindings and admission
+- [x] **AC6** — tests: ctest boundary tests for `scrivi_keep_make_room` (Q11); interop tests for the bindings and admission
       (Begin, Add, cancel, open-without-admit, seed — through `ScriviEngine`, against `scrivi_*`); iOS tests for the Keep model;
       the existing landing tests moved, not deleted; ctest, Mac interop and iOS tests green; live passes on the Mac, iPad and
       iPhone; CI green.
+      ✅ Ticked 2026-11-30 (EP-061 Audit Check F-2): the tests and live passes at the close; CI green once [I-0359] was fixed — CI green on `11b1a77`: ScriviCore CI run 46564819036 (4/4 jobs, sanitizers included), Scrivi Linux App CI run 46564819124 (2/2, the I-0359 ASan indent smoke included); Scrivi Apple CI green on the SP-253 push (run 46563632406; path-filtered on `11b1a77`).
 
 ## Progress log
 
