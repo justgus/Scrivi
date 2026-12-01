@@ -20,6 +20,7 @@
 #include <QNativeGestureEvent>
 #include <QSlider>
 #include <QSpinBox>
+#include <QTimer>
 #include <QUndoStack>
 #include <QWheelEvent>
 #include <QVBoxLayout>
@@ -838,7 +839,10 @@ void KeepSurface::focusInEvent(QFocusEvent* e)
     if (model_->selectedID().isEmpty() && (e->reason() == Qt::TabFocusReason || e->reason() == Qt::BacktabFocusReason)) {
         step(e->reason() == Qt::TabFocusReason ? 1 : -1);
     }
-    announceFocus();
+    // ⚠️ AFTER Qt's own focus event for the surface, which it sends once this handler returns: else Orca's focus ends on the
+    // surface whenever focus comes back (its Actions list closing), and Orca+Shift+A offers only "Set the focus" (SP-255 live
+    // pass, user 2026-12-01; keep_atspi.sh).
+    QTimer::singleShot(0, this, &KeepSurface::announceFocus);
 }
 
 void KeepSurface::keyPressEvent(QKeyEvent* e)

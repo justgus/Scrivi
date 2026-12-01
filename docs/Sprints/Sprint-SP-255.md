@@ -96,6 +96,19 @@ exact inverse; Q1 decides whether one small core endpoint comes now.
     same shape** (`works = state.works`): ⌘Z then ⌥-scroll at once may lose the size there too — not reproduced on the Mac; noted,
     not changed here.
   - ⚠️ Reduce Motion (Epic Q3) still S5: the glide always runs (as the growth).
+- **2026-12-01** — live pass round 1 on `scrivi-vm` (user, 2026-12-01: *"1. passes.  2. passes.  3.  I don't actually have a mouse so I can't test this one.  I don't know how to transfer the trackpad gestures to the VM through UTM.  Adjst Size works fine.  Restore Default Size passes as well.  4. passes.  5. You need to provide info in the test on how to start and test the Orca.  Otherwise I can't do it.  The assumption shouild be that I do not know anything about the test step \"As if I was a twelve year old\".  6. passes.  7. passes.  8. passes."*): 1, 2 (VM and Mac), 4, 6, 7, 8 ✅; 3 — Adjust Size… and Restore
+  Default Size ✅, Ctrl+wheel not tried (no mouse); 5 — not run: the step assumed the writer knows Orca. Both rewritten below, step by
+  step (Orca 50 on the VM: its actions list is Orca+Shift+A — `orca/action_presenter.py`; the Orca key on a Mac keyboard has to be
+  Caps Lock, since there is no Insert).
+- **2026-12-01** — round 2 (user, 2026-12-01: *"3 passes. 5 passes.  In Step 5.6 Shift-CapsLock-A showed the action menu. and pressing Return executed the selected action.  So the step passed.  But then typing Shift-CapsLock-A again did not bring up the Inkwyn ACtion menu.  Instead all I got was \"Set the Focus\".  I have to click in the Keep or tab to get the action list to reappear.  But the Keep's selection never actually changes until I do that.  All the other Step 5 steps pass."*): 3 ✅ (Ctrl + a two-finger slide), 5 ✅ — ⚠️ but after an action from Orca's list, the next
+  Orca+Shift+A offered only *"Set the focus"* until the writer clicked or tabbed. **Cause, reproduced over a real AT-SPI bus:**
+  when the window became active again, Qt announced focus on the Keep SURFACE after the Folio's announcement, so Orca's focus ended
+  on the surface, whose only action is Qt's SetFocus. **Fixed** (`KeepSurface::focusInEvent`): the selected Folio is announced one
+  event-loop turn later, after Qt's. **New test `tests/keep_atspi.sh`** (as `accessibility_atspi.sh`: its own D-Bus, Xvfb and
+  app-support; not in CI — it needs at-spi): moves the X input focus away and back with libX11 through ctypes (Xvfb has no window
+  manager), and checks the last focus event names the Folio. It FAILED on `a10886b` exactly as the writer saw (last focus *"The
+  Keep"*, a filler) and passes with the fix (built in a scratch copy on `scrivi-vm`, since removed). Keep smokes green (Docker).
+  ⏳ Step 5.6 again on a build with the fix.
 
 ## Live pass — `scrivi-vm` (⏳), and the Mac (⏳)
 
@@ -106,8 +119,31 @@ exact inverse; Q1 decides whether one small core endpoint comes now.
    changing which is in front. Let go; one Undo puts both back. **On the Mac too** — the push now comes from the core.
 3. **Size:** Ctrl+wheel over a Folio grows / shrinks it about its centre; a run of notches is one *Undo Change Size*. Adjust Size…:
    the slider beside the Folio, live; Done keeps it, Cancel restores it. Restore Default Size (greyed at 100 %).
+   **Without a mouse (the Mac's trackpad, through UTM):** UTM sends a two-finger slide on the trackpad to Linux as a mouse wheel.
+   1. Point at a Folio.  2. Hold the **control** key (bottom-left, NOT ⌘).  3. Keeping it held, put two fingers on the trackpad and
+   slide them up: the Folio grows; slide down: it shrinks.  4. Let go, wait a second, then open **Edit**: it reads *Undo Change
+   Size* — one entry for the whole slide. If nothing at all happens, UTM is not passing the slide through; say so (`keep_smoke` §7
+   tests it).
 4. **Stacking:** Bring to Front / Send to Back from the Folio's menu; the menu itself never changes which is in front.
-5. **Keys:** select a Folio; Ctrl+arrows move it, Ctrl+= / Ctrl+− size it, each one Undo. Orca offers the same as actions.
+5. **Keys:** select a Folio; Ctrl+arrows move it, Ctrl+= / Ctrl+− size it, each one Undo.
+   **Orca (the screen reader) — every step:**
+   1. *Start Orca with its settings.* Open **Terminal** (⌘ on your Mac keyboard is Linux's "Super" key: press it, type
+      `terminal`, press Return). In Terminal type `orca -s` and press Return. Orca starts and its **Preferences** window opens.
+   2. *Give Orca a key you have.* Orca uses an "Orca key"; on a Mac keyboard it must be **Caps Lock**. In the Preferences window, on
+      the **General** tab, set **Keyboard Layout** to **Laptop**. Press **Apply**, then **OK**. From now on "Orca+" means: hold
+      Caps Lock and press the other key.
+   3. *Listen.* If the VM has sound, Orca now talks as you move around. If it is silent, carry on — the next part shows on screen.
+   4. *Reach a Folio.* If Inkwyn was already open, quit it (**File ▸ Quit**) and start it again, so it starts with Orca running.
+      Click the Keep's window title so it is in front, then click an EMPTY part of the Keep. Press **Tab** until a
+      Folio has a blue border. Orca should say its title, "button", then its pen name, words and form.
+   5. *See its actions.* Press **Orca+Shift+A** (hold Caps Lock and Shift, press A). A small **Actions** list appears. It must list
+      Press, ShowMenu, Move Left, Move Right, Move Up, Move Down, Make Larger, Make Smaller, Bring to Front, Send to Back — and, on a
+      dimmed Folio only, Remove from the Keep.
+   6. *Use one.* With the arrow keys pick **Move Right** and press **Return**: the Folio moves a little to the right. Open **Edit**:
+      it reads *Undo Move*. Undo it.
+   6b. *Again, straight away.* Press **Orca+Shift+A** again WITHOUT clicking or pressing Tab: the same Folio's Actions list must
+      appear again (not *"Set the focus"*).
+   7. *Turn Orca off.* Press **Orca+Q** (hold Caps Lock, press Q), or in Terminal press **control+C**.
 6. **Remove from the Keep:** on a dimmed Folio — its menu, or select it and press Delete. It goes; Undo brings it back exactly where it
    was. An available Folio offers neither.
 7. **The Keep's menu:** Undo / Redo at its top, named as in Edit; greyed when there is nothing.
