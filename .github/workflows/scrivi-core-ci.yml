@@ -47,11 +47,16 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libssl-dev
 
+      # FetchContent downloads the dependencies from GitHub here. Those downloads failed on four pushes (HTTP 618, 2026-11-30 —
+      # EP-061 Audit Check F-3): a transient outage must not fail the build, so configure is retried, a pause between tries.
       - name: Configure
-        run: >
-          cmake -S . -B build
-          -DSCRIVI_BUILD_TESTS=ON
-          -DSCRIVI_ENABLE_SANITIZERS=${{ matrix.sanitizers }}
+        shell: bash
+        run: |
+          for try in 1 2 3; do
+            cmake -S . -B build -DSCRIVI_BUILD_TESTS=ON -DSCRIVI_ENABLE_SANITIZERS=${{ matrix.sanitizers }} && exit 0
+            echo "configure failed (try $try); retrying in 30 s"; sleep 30
+          done
+          exit 1
 
       - name: Build
         # A bare --parallel is an unbounded `make -j`: all ~270 sanitized compiles at once thrash a 3-core runner (I-0358).

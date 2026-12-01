@@ -9,7 +9,7 @@ created: 2026-11-30
 
 # SP-250 — `[Cross]` [EP-061] S5a: the Folio's glyph
 
-**Status:** 🟡 **ACTIVE** 2026-11-30 (user, 2026-11-30: *"implement SP-250.  Lets do the study."*) — Q1–Q12 and R2-Q1–R2-Q6 ruled; ✅ **CLOSED** 2026-11-30 (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*). Planned 2026-11-30 (user: *"Plan S5"*).
+**Status:** ✅ **CLOSED** 2026-11-30 (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*). Active 2026-11-30 (user, 2026-11-30: *"implement SP-250.  Lets do the study."*) — Q1–Q12 and R2-Q1–R2-Q6 ruled. Planned 2026-11-30 (user: *"Plan S5"*).
 **Epic:** [EP-061] → [`../Epics/Epic-EP-061.md`](../Epics/Epic-EP-061.md) — S5. Closes **AC10** (artwork: Generated / Glyph / Cover;
 candidate batches, commit or cancel; an artwork History that restores by adding an entry; a committed design survives a generator
 change; artwork travels with the project — AC-K23).
@@ -117,14 +117,16 @@ artwork is stored as a rendered image, plus its inputs); **R3** (artwork travels
 
 ## Acceptance criteria
 
-- [ ] **AC1 (T-0729/T-0730):** every work has a generated character — new, added, and already on the Keep; it resembles CJK but is
+- [x] **AC1 (T-0729/T-0730):** every work has a generated character — new, added, and already on the Keep; it resembles CJK but is
       generated; its colour is the farthest from this device's works and reads on both appearances.
-- [ ] **AC2 (T-0730):** Another Symbol replaces it at once and adds exactly one History entry; the strokes are stored in stroke order.
-- [ ] **AC3 (T-0728):** the History lists every commit across modes; Use This Design adds a new entry and destroys none.
-- [ ] **AC4 (T-0728/T-0729):** a committed design is drawn the same after the generator version changes (test).
-- [ ] **AC5 (T-0728):** artwork travels with the project: a copied package and an exported/imported archive show the same art.
-- [ ] **AC6 (T-0730):** the art fills the Folio's cells, behind volumes darker; the title stays readable; the spine shows the art.
-- [ ] **AC7:** Mac, iPad and iPhone; VoiceOver names the artwork and Another Symbol; Reduce Motion respected.
+- [x] **AC2 (T-0730):** Another Symbol replaces it at once and adds exactly one History entry; the strokes are stored in stroke order.
+- [x] **AC3 (T-0728):** the History lists every commit across modes; Use This Design adds a new entry and destroys none.
+- [x] **AC4 (T-0728/T-0729):** a committed design is drawn the same after the generator version changes (test).
+- [x] **AC5 (T-0728):** artwork travels with the project: a copied package and an exported/imported archive show the same art.
+- [x] **AC6 (T-0730):** the art fills the Folio's cells, behind volumes darker; the title stays readable; the spine shows the art.
+- [x] **AC7:** Mac, iPad and iPhone; VoiceOver names the artwork and Another Symbol; Reduce Motion respected.
+
+✅ Ticked 2026-11-30 (EP-061 Audit Check F-2): T-0728–T-0730, I-0378, I-0379 ✅ Verified; live passes (steps 1–6) on the Mac, iPad, iPhone.
 
 ## Progress log
 

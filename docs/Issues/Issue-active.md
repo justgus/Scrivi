@@ -1,5 +1,7 @@
 # Active Issues
 
+*Last Updated: 2026-11-30 — **I-0359 → here** from the backlog, fixed → 🟠 **Resolved - Not Verified** (user, 2026-11-30: *"Fix F-1 to F-7.  Execute I-359.  I am going AFK, so you have the authorization to access github.  Commit and push until you get a green CI.  When the CI is green, close EP-061."*).*
+
 *Last Updated: 2026-11-30 — **I-0378, I-0379 archived** → `Verified/Issue-verified-0371-0380.md` with [SP-250]'s close (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*).*
 
 *Last Updated: 2026-11-30 — **I-0378, I-0379 → ✅ Verified** (user, 2026-11-30: *"Steps 1-3 pass on the Mac, iPad and iPhone."*); archived when [SP-250] closes.*
@@ -72,6 +74,7 @@ Issues awaiting **user verification**. An Issue leaves this file only when the u
 | -- | ----- | -------- | ------ | ------ |
 | **I-0242** | `[Linux]` ⛔ **THE WRITER'S CARD STACK IS IGNORED — Linux ENUMERATES KINDS instead of honouring the chosen stack, and DROPS any card that is empty.** ⚠️ **FOUND BY THE USER on the real rig, 2026-09-21**, during [SP-142]'s live pass on `the-stairs-of-tintagael` — ⛔ **not by any test.** ✅ **USER RULING (2026-09-21), and it is the whole specification:** ⚠️ ***"The writer chooses which Card elements to display and in what order they appear. Therefore, if the writer chooses to display an empty card in the stack, then it should be displayed with an appropriate 'No Objects to Display' message. Apple already does this. Linux must as well."*** ⚠️ **REPORTED AS 'Factions is missing'; ⛔ THAT IS THE SYMPTOM, NOT THE DEFECT.** ✅ **Linux CAN render factions** — it derives kinds from `ObjectKindScope`/`kAllStorableKinds` and hardcodes nothing (the standing rule WAS followed). ⛔ **THE DEFECT IS THAT IT NEVER ASKS WHAT THE WRITER CHOSE.** ✅ **`SceneInspector.cpp:551` lists the CORE's kinds and `:577` skips any with no entries in this scene** (*"a kind with nothing in this scene is simply not a row"*) — ⚠️ **so the stack is DERIVED FROM DATA, while Apple's is DECLARED BY THE WRITER.** ⚠️ **APPLE IS THE REFERENCE AND IT IS EXPLICIT:** `ObjectCard.swift:450` renders *"No <kind> in this scene yet."* with the comment ⚠️ ***"§2: empty is a normal state, not an error."*** ⛔ **THE ROOT CAUSE IS A DANGLING READ.** ✅ **`inspector-layout.json` HOLDS the answer — `defaultStacks` and per-scene `scenes` — and [T-0537] just proved Linux ROUND-TRIPS both LOSSLESSLY.** ⚠️ **But `InspectorLayoutStore` exposes ONLY `selectedTab`: ⛔ ZERO reads of `defaultStacks` or `scenes` anywhere in `platforms/linux/`.** ✅ **So Linux has been faithfully PRESERVING a document it does not consult** — ⚠️ **`project_capability_without_surface` in its exact form: a dangling read with no reader.** ⚠️ **CONSEQUENCE BEYOND THE MISSING CARD: ORDER IS ALSO WRONG.** ⛔ **Linux emits kinds in the CORE's order; the writer's chosen order is in `defaultStacks` and is ignored** — ✅ **the user's ruling names order explicitly.** ⚠️ **AND IT BLOCKS THE STACK PICKER ([EP-036] AC4b): a '+' menu that adds a card to a stack nothing reads would change nothing on screen.** ⛔ **That picker had NO Task number; ⚠️ an earlier draft of this row cited `T-0543`, which is now [SP-134]'s — ✅ corrected 2026-09-22.** | **Medium** | ⛔ **UNASSIGNED** — ⚠️ **candidate for [EP-036]; ✅ it is the PREREQUISITE for T-0543, so they should sequence together** | 🔵 **Open** |
 |  **I-0244** | `[Linux]` ⚠️ **THE LINUX APP HAS NONE OF [EP-040]'s EDITOR SHELL, AND NOTHING TRACKS THE GAP.** ⚠️ **RAISED 2026-09-22 from the user's own observation during [SP-135]'s live pass:** ⚠️ ***"I did not toggle the panels on Linux or any of the more recent UI changes because many of them have not been made on Linux yet."*** ✅ **MEASURED THE SAME DAY, not asserted:** ⛔ **Linux has ZERO `QToolBar`/`addToolBar` in `platforms/linux/src/`** · ⛔ **ZERO navigator-visibility state** · ⚠️ **Apple now has a `.toolbar` with 3 `ControlGroup`s and SIX `safeAreaBar`s.** ⚠️ **THIS IS NOT A DEFECT IN EITHER PLATFORM.** ✅ **[EP-040] is scoped `[Apple]` DELIBERATELY** — ⛔ **but four Sprints of shell work ([SP-134] toolbar · [SP-135] bars · [SP-136] inspector column · [SP-137] detail sheet) have no Linux counterpart, and NO Epic, Sprint or Issue records that.** ⚠️ **`feedback_linux_adopts_apple_shape` is the standing rule: *Apple is the reference for architecture; a shape change on Apple must be made the same way on Linux in the SAME work.*** ⛔ **That has not happened, and the divergence is now FOUR SPRINTS DEEP AND GROWING.** ✅ **WHAT THE APPLE WORK ALREADY PROVED, and Linux will re-earn without it:** ⚠️ **[I-0203]'s root cause was that bars were STACK SIBLINGS** — ✅ **Linux's `EditorShell` uses the same layout idiom** — ⚠️ **and the Navigator was unrecoverable because NOTHING OWNED ITS VISIBILITY STATE.** ⛔ **Linux's pane visibility is SESSION-SCOPED ONLY (SP-078/T-0320), which is the same class of gap.** ⚠️ **IT IS NOT [EP-043]'s EITHER:** ✅ **that Epic is the SESSION (multi-window, restore, geometry)** — ⛔ **this is the SHELL (toolbar, bars, panes).** ✅ **They are adjacent and both wait on the same `EditorShell` rework, which is an argument for SEQUENCING them together, not for merging them.** ⚠️ **NOT URGENT AND NOT A REGRESSION** — ✅ **Linux works as it did** — ⛔ **but an untracked divergence is how a port silently falls behind, which is exactly what the Porting Outline exists to prevent.** ---- ⚠️ **A PERFORMANCE EXPECTATION IS INHERITED FROM [I-0213]** (⚠️ *`[Apple]` chapter create froze the app ~2.7 s on a 1,174-scene manuscript; now `~305–400 ms` of work*) **AND IS RECORDED HERE SO LINUX DOES NOT RE-DISCOVER IT AS A DEFECT.** ✅ **[I-0213] was VERIFIED on Apple 2026-09-24 with `createChapter WORK=396.7 ms` on 1,179 scenes, ⚠️ measured DELIBERATELY from a USB mount as a WORST-CASE FLOOR.** ⚠️ **The user named what follows:** *"On Linux it will be even worse because it has to also come through this computer's operating system."* ✅ **SO A LINUX FIGURE WORSE THAN `396.7 ms` ON THE SAME FIXTURE IS ANTICIPATED — ⛔ NOT a regression against [I-0213], and NOT a new Issue on its own.** ⛔ **NOTHING HAS BEEN MEASURED ON LINUX YET; ✅ this is an EXPECTATION TO TEST AGAINST, not a claim about the rig.** ⚠️ **When the Linux editor shell is built, the structural ops MUST be timed with the SAME `[SCRIVI-STRUCT]`-style instrumentation** — ✅ **[I-0213] proved the cost was UNATTRIBUTABLE until each op reported its own number, and that three code-read diagnoses were wrong before it did.** | **Low** | ✅ **2026-11-21: its TOOLBAR gap → [EP-059] F1 / [SP-232] — ✅ built and verified 2026-11-21** (user, 2026-11-21: *"I'd like to scan the Epic for any tasks that involve creating a menu bar of buttons across the top like macOS and iOS have.  If missing, I'd like to make sure its added to the Epic as a new Sprint and AC."*); the bars and pane-state gaps stay here. Earlier: ⛔ **UNASSIGNED — awaiting its OWN Epic.** ✅ **SCOPE RULED 2026-09-26 ([EP-043] [R-Q5], user-approved): it becomes its OWN `[Linux]` Epic, SEQUENCED AFTER [EP-043]** — ⛔ **NOT ACs inside it.** ⚠️ **THIS ROW PREVIOUSLY SAID *"sequenced WITH or after"*; ✅ it is AFTER, and [EP-043]'s record now says the same** — ⛔ **the two records disagreed and no longer do.** ✅ **WHY NOT FOLDED IN: this Issue is FOUR Apple Sprints deep ([SP-134]–[SP-137]), and folding it into a SESSION Epic would repeat the [EP-035] AC1 collapse [I-0178] cites.** ✅ **THE COLLISION IS ALREADY HANDLED: [SP-145] carries a NAMED CARVE-OUT** — ⚠️ **its extraction takes `inspectorVisible_` + `timelineVisible_` onto the session object** (⛔ **per-project state, not per-widget**), ✅ **so this Epic will NOT have to re-open `EditorShell` for pane state.** ⚠️ **Of this Issue's THREE measured gaps, ONLY pane-visibility overlapped, and that is the carve-out** | 🔵 **Open**  |
+| **I-0359** | `[Linux]` **Heap corruption at exit: the indent smoke printed `indent-ok`, then died (`malloc_consolidate(): unaligned fastbin chunk detected`)** — Linux App CI x86_64 + Qt 6.4, **2 of 2 on `1aaffb3`**; clean on arm64 (scrivi-vm, Docker Qt 6.4) | High | — | 🟠 **Resolved - Not Verified** |
 
 
 *Last Updated: 2026-11-24 — **I-0358 → ✅ Verified and archived** → `Verified/Issue-verified-0351-0360.md` (user, 2026-11-24: *"I-0358: Verified."*).*
@@ -274,6 +277,76 @@ scoped **together with I-0131 and I-0132**, which are the same underlying questi
 
 
 
+
+---
+
+## I-0359: `[Linux]` Heap corruption at exit in the indent smoke (CI, once)
+
+**Status:** 🟠 **Resolved - Not Verified** 2026-11-30 — fixed in the core (user, 2026-11-30: *"Fix F-1 to F-7.  Execute I-359.  I am going AFK, so you have the authorization to access github.  Commit and push until you get a green CI.  When the CI is green, close EP-061."*).
+
+**Found:** 2026-11-12, Linux App CI `ubuntu-24.04 (Qt 6.4)` on `1aaffb3` ("SP-213 live pass"), step *Indent smoke test*.
+`platforms/linux/tests/indent_smoke.cpp` printed `indent-ok` — every check passed — and the process then died: glibc printed
+`malloc_consolidate(): unaligned fastbin chunk detected` (17:09:34.18) and the script failed on the harness's exit status.
+**Heap memory was overwritten**; glibc noticed at a later free.
+
+**What the timing says:** the harness's stdout is a pipe (fully buffered), and an `abort()` does not flush it, yet
+`indent-ok` reached the log. So `main` had returned and stdio had been flushed before the abort: **a thread still running
+after `main`** (or a destructor that runs after stdio's cleanup) touched freed memory. The last work before it was §5: an
+80-scene project opened, 11 keystrokes, `env.quitApplication()`, one `processEvents()`, return.
+Candidates, not yet tested: the core's write-queue thread (`WriteQueue.cpp`, joined in a static's destructor while other
+statics may already be gone); `DiagnosticLog`'s watchdog `g_watchdog` (a global `std::thread`); `InspectorLayoutStore`'s
+`QThreadPool` of writes; an `AsyncCall` (`QtConcurrent::run`) still running at quit.
+
+**Not reproduced:** scrivi-vm (arm64, Qt 6.x), the same source: 8 plain runs, 5 under AddressSanitizer + UBSan, 24 more four
+at a time under load — all clean. Not seen in the previous 12 Linux App CI runs. The SP-213 change touched no thread (only
+the Export Manuscript… prompt).
+
+**Re-run (attempt 2, 17:39):** ⛔ **failed the same way** — `indent-ok`, then a non-zero exit (no glibc message this time,
+so the damage lands differently). **2 of 2 on `1aaffb3`; the indent smoke passed on `c979b63`** (SP-212), so something in
+`c979b63..1aaffb3` exposes it on x86_64. That range touches no Linux thread or the indent path: the SP-212 byline and SP-213
+ePub in the core, `EditorShell::exportManuscript`, the bridge smoke, the core CI file — so the likeliest reading is a
+latent memory error that a changed binary layout now trips, not a defect in the new code.
+**Also clean:** scrivi-vm with CI's `SCRIVI_VERIFY_SCENE_TEXT=1` (3 runs); Docker `ubuntu:24.04` + Qt 6.4 on arm64 (the CI's
+OS and Qt, not its CPU), 4 runs. **Only x86_64 CI fails.**
+
+**Next:** the harness's exit status (abort 134 / segfault 139 / its own 1) printed by `indent_smoke.sh`; then the Linux smokes under ASan on **x86_64 with Qt
+6.4** (the CI image, or the Docker image), where it happened; failing that, TSan on the quit path.
+
+**2026-11-12 — diagnostics written (user: *"diagnostic steps will go on main"*), not yet pushed:**
+`indent_smoke.sh` now prints the harness's exit status and signal (`FAIL: harness exited 134 (SIGABRT)`; checked on scrivi-vm
+against a fake abort, a fake failed check and a pass). ⚠️ **TEMPORARY** CI job `indent-asan` in `scrivi-linux-ci.yml`: the
+indent smoke built with `SCRIVI_ENABLE_SANITIZERS=ON` (ASan + UBSan, leaks off) on `ubuntu-24.04` x86_64, run three times
+(capped at 150 min: under ASan with `SCRIVI_VERIFY_SCENE_TEXT` one run took over 15 min in Docker on arm64).
+Remove it when I-0359 is resolved.
+
+**2026-11-12 — first CI with the diagnostics (`577610b`, run 43320997652): ✅ clean everywhere.** `indent-asan` (x86_64,
+Qt 6.4, ASan + UBSan on every target, `SCRIVI_VERIFY_SCENE_TEXT=1`) passed **5 of 5**, ~26 s each (the 15-min Docker figure
+was arm64 only); the plain *Indent smoke test* passed too. So `577610b` does not reproduce it on x86_64 either: with the
+2 of 2 on `1aaffb3`, it is intermittent or layout-dependent, and ASan has not caught it yet. **`51e608b` (run 43356759680, with SP-214): clean again** — `indent-asan` 3 of 3, the plain
+indent smoke and the settings smoke (its §5 PDF included) passed. Next: watch the following runs.
+
+**2026-11-29 — ⛔ CAUGHT by `indent-asan` on `ba837f9` (run 46315902636, [SP-246]'s push): a heap-use-after-free AT EXIT,
+with both stacks.** The **write-queue thread** (`WriteQueue::loop`, `WriteQueue.cpp:207`) was running a queued
+`scrivi_enqueue_save_scenes` → `scrivi_history_note_scene_persisted` (`scrivi_c_api.cpp:5004`) → `ProjectCallGuard` →
+`projectLockEntry` (`ProjectLock.cpp:70`), and read the lock registry's hash table **after the main thread's `exit()` had run
+`~ProjectLockRegistry` (`ProjectLock.cpp:23`)**. The entry was allocated by `scrivi_create_project` in `indent_smoke.cpp:83`.
+So the first candidate above is the cause: **a static is destroyed while the write queue still has work** — the smoke's §5 quits
+with keystrokes still queued. SP-246 touched no Linux or write-queue code; the change only moved the binary. ⚠️ **On a real
+quit this is a crash after `main` with writes still queued** — whether those writes reach disk first is the question the fix must
+answer (drain the queue before statics die, and make the registry outlive every thread).
+
+**2026-11-30 — ✅ FIXED in the core (🟠 Resolved - Not Verified).** Both halves of the 2026-11-29 note:
+- **The registry outlives every thread.** `ProjectLock.cpp` `registry()` and, in `scrivi_c_api.cpp`, `singleton()`,
+  `historyRegistry()`, `projectIndexRegistry()`, `registrySceneLocator()` — every static a queued job reaches — are NEVER destroyed
+  (`*new T`), so a job still landing during `exit()` cannot touch freed memory, whatever the teardown order. None of their
+  destructors did work.
+- **Queued writes land before the process ends.** The registry registers an exit handler, `drainAtExit`, that waits for every
+  project's queue — up to 10 s each, and never on a held queue (an unreachable volume must not block the exit).
+- **Test:** ctest `[I-0359]` — a forked child queues a save behind a held disk lock and calls `exit(0)`; it exits cleanly AND the
+  save is on disk. ✅ Mutation-checked in a copy of the core: without the drain the save is lost and the test fails.
+  ctest 928/928.
+- **CI:** the `indent-asan` job (TEMPORARY, below) is the regression check on x86_64; remove it once this is verified.
+- ⚠️ **Not verified by the user** — mark Verified only on the user's word.
 
 ---
 

@@ -11,6 +11,7 @@
 #include <new>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 #if !defined(_WIN32)
 #include <pthread.h>
@@ -26,6 +27,7 @@ struct ProjectLockRegistry {
 };
 
 ProjectLockRegistry& registry();
+void drainAtExit();
 
 #if !defined(_WIN32)
 // EP-052 (T-0624): a forked child (the [I-0299] tests end a session that way) gets fresh locks and queues with no writer
@@ -41,12 +43,28 @@ void resetAfterForkInChild() {
 }
 #endif
 
+// [I-0359]: at exit, every project's queued writes land before the process ends — bounded, and never waiting on a held queue
+// (an unreachable volume: its writes cannot land, and they must not block the exit).
+void drainAtExit() {
+    std::vector<ProjectLockEntry*> entries;
+    {
+        std::lock_guard<std::mutex> lock(registry().mutex);
+        for (auto& [root, entry] : registry().byRoot) entries.push_back(entry.get());
+    }
+    for (auto* e : entries) e->queue.waitFor(0, std::chrono::seconds(10));
+}
+
+// ⚠️ [I-0359]: NEVER DESTROYED. A writer thread can still be landing a queued job while `exit()` runs static destructors, and that
+// job reaches this registry (and the history, index and core statics in scrivi_c_api.cpp, likewise never destroyed). Destroying
+// it freed the map under the running job (heap-use-after-free, caught by CI's ASan job twice). The drain lands the writes first.
 ProjectLockRegistry& registry() {
-    static ProjectLockRegistry r = [] {
+    static ProjectLockRegistry& r = *[] {
+        auto* reg = new ProjectLockRegistry();
 #if !defined(_WIN32)
         ::pthread_atfork(nullptr, nullptr, resetAfterForkInChild);
 #endif
-        return ProjectLockRegistry{};
+        std::atexit(drainAtExit);
+        return reg;
     }();
     return r;
 }

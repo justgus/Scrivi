@@ -40,6 +40,10 @@ created: 2026-11-30
   automatic glyph) — not each time the Keep opens. A glyph and a Generated Design draw stroke by stroke in 0.25 s; a cover simply
   appears. Reduce Motion: appears.
 
+## Acceptance criteria
+
+This Sprint carried no criteria list of its own: its Tasks' acceptance and its live-pass steps were the criteria — T-0731, T-0732 ✅ Verified on the Mac, iPad and iPhone (recorded 2026-11-30, EP-061 Audit Check F-2).
+
 ## Progress log
 
 - **2026-11-30 — created in Planning** (SP-250 R2-Q6) (user, 2026-11-30: *"R2-Q1 through R2-Q6 as recommended.  Another consideration is the appearance animation.  It should appear as if it is being drawn.  .25s.  Add this to SP-251.  We may also need another core function to keep the stroke sequence in with the design seed."*). T-0731 moved here; T-0732 filed.

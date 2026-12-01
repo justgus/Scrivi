@@ -118,7 +118,7 @@ never used). **This is not a filing defect** — do not re-open it as one.
 | 35 | I-0341 – I-0350 | [`Issue-verified-0341-0350.md`](Verified/Issue-verified-0341-0350.md) | 8 |
 | 36 | I-0351 – I-0360 | [`Issue-verified-0351-0360.md`](Verified/Issue-verified-0351-0360.md) | 4 |
 | 37 | I-0361 – I-0370 | [`Issue-verified-0361-0370.md`](Verified/Issue-verified-0361-0370.md) | 7 |
-| 38 | I-0371 – I-0380 | [`Issue-verified-0371-0380.md`](Verified/Issue-verified-0371-0380.md) | 4 |
+| 38 | I-0371 – I-0380 | [`Issue-verified-0371-0380.md`](Verified/Issue-verified-0371-0380.md) | 7 |
 
 ⚠️ **Rows 15 onward added 2026-09-30 ([SP-148] Audit Check A6)** — the table had stopped at batch 14. ✅ Each count is re-derived from the file (distinct IDs in its table rows ∪ `## I-0` sections), ⛔ never copied.
 
@@ -178,6 +178,8 @@ stands as a marker.**
 ---
 
 *Last Updated: 2026-11-24 — **[SP-244] closed** (user, 2026-11-24: *"close SP-244"*): I-0284, I-0323, I-0353, I-0366, I-0369, I-0370, I-0374 archived; batches 29 → 10, 33 → 10, 36 → 4, 37 → 7, 38 → 4 (counted from table rows).*
+
+*Last Updated: 2026-11-30 — batch 38's count corrected 4 → 7 (EP-061 Audit Check F-6).*
 
 *Last Updated: 2026-11-24 — **I-0375 filed and closed Unreproducible** (I-0323's cause; user-directed).*
 

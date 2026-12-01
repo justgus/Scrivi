@@ -1,5 +1,7 @@
 # Issue Backlog
 
+*Last Updated: 2026-11-30 — **I-0359 → `Issue-active.md`**, fixed and 🟠 Resolved - Not Verified (user, 2026-11-30: *"Fix F-1 to F-7.  Execute I-359.  I am going AFK, so you have the authorization to access github.  Commit and push until you get a green CI.  When the CI is green, close EP-061."*).*
+
 *Last Updated: 2026-11-30 — **I-0377 filed here** ([SP-249]'s iPad and iPhone live pass) (user, 2026-11-30: *"This, I think, should be lifted to an actual Issue.  and we should, at some point, deal with it."*); not assigned.*
 
 *Last Updated: 2026-11-22 — **I-0370 filed here** ([SP-236] Q4) (user, 2026-11-22: *"Q1-Q6 as recommended, implement SP-236"*); not assigned.*
@@ -65,7 +67,6 @@ Issues listed here are open and documented but not currently assigned to a Sprin
 | **I-0367** | `[Apple]` **The object cards restate the kinds: `ObjectCardKind.all` names all ten, each with its relation type** (the standing rule) → [details](#i-0367) | Low | — |
 | **I-0361** | `[Linux]` **The timeline's zoom buttons ◎ (`U+25CE`) and − (`U+2212`) are drawn from fallback fonts (DejaVu Sans, Noto Sans Bengali), costing ~23 ms and ~4 ms at their first layout on scrivi-vm** ([SP-217] Q2). → [details](#i-0361) | Low | — |
 | **I-0360** | `[Linux]` **`structural_baseline_smoke` failed once on its I-0348 check — after a structural edit the caret was far off screen (y=−53207, window 0–375) and the window showed scene 40 of 40 — then passed 3 of 3** (Docker Qt 6.4.2 arm64, [SP-216]'s checks, not that Sprint's code). → [details](#i-0360) | Low | — |
-| **I-0359** | `[Linux]` **Heap corruption at exit: the indent smoke printed `indent-ok`, then died (`malloc_consolidate(): unaligned fastbin chunk detected`)** — Linux App CI x86_64 + Qt 6.4, **2 of 2 on `1aaffb3`**; clean on arm64 (scrivi-vm, Docker Qt 6.4) | High | — |
 | **I-0356** | `[Apple]` **The visionOS target does not build: `EditorView.swift` uses `.inspector(isPresented:)` and `.inspectorColumnWidth`, which visionOS does not have** | Medium | — |
 | **I-0355** | `[ScriviCore]` **Two unrelated ctest cases failed once under `ctest --parallel 8` on macOS, passing on re-run; 41 test files name temp folders only by `steady_clock`** | Low | — |
 | **I-0354** | `[Cross]` **Two folders holding the same project (same project ID) collide on one machine: reopen-at-launch, window position, Spotlight and the Linux session are stored under the ID, not the folder** | Medium | — |
@@ -200,60 +201,6 @@ and the layout it waits on.
 
 ---
 
-## I-0359: `[Linux]` Heap corruption at exit in the indent smoke (CI, once)
-
-**Found:** 2026-11-12, Linux App CI `ubuntu-24.04 (Qt 6.4)` on `1aaffb3` ("SP-213 live pass"), step *Indent smoke test*.
-`platforms/linux/tests/indent_smoke.cpp` printed `indent-ok` — every check passed — and the process then died: glibc printed
-`malloc_consolidate(): unaligned fastbin chunk detected` (17:09:34.18) and the script failed on the harness's exit status.
-**Heap memory was overwritten**; glibc noticed at a later free.
-
-**What the timing says:** the harness's stdout is a pipe (fully buffered), and an `abort()` does not flush it, yet
-`indent-ok` reached the log. So `main` had returned and stdio had been flushed before the abort: **a thread still running
-after `main`** (or a destructor that runs after stdio's cleanup) touched freed memory. The last work before it was §5: an
-80-scene project opened, 11 keystrokes, `env.quitApplication()`, one `processEvents()`, return.
-Candidates, not yet tested: the core's write-queue thread (`WriteQueue.cpp`, joined in a static's destructor while other
-statics may already be gone); `DiagnosticLog`'s watchdog `g_watchdog` (a global `std::thread`); `InspectorLayoutStore`'s
-`QThreadPool` of writes; an `AsyncCall` (`QtConcurrent::run`) still running at quit.
-
-**Not reproduced:** scrivi-vm (arm64, Qt 6.x), the same source: 8 plain runs, 5 under AddressSanitizer + UBSan, 24 more four
-at a time under load — all clean. Not seen in the previous 12 Linux App CI runs. The SP-213 change touched no thread (only
-the Export Manuscript… prompt).
-
-**Re-run (attempt 2, 17:39):** ⛔ **failed the same way** — `indent-ok`, then a non-zero exit (no glibc message this time,
-so the damage lands differently). **2 of 2 on `1aaffb3`; the indent smoke passed on `c979b63`** (SP-212), so something in
-`c979b63..1aaffb3` exposes it on x86_64. That range touches no Linux thread or the indent path: the SP-212 byline and SP-213
-ePub in the core, `EditorShell::exportManuscript`, the bridge smoke, the core CI file — so the likeliest reading is a
-latent memory error that a changed binary layout now trips, not a defect in the new code.
-**Also clean:** scrivi-vm with CI's `SCRIVI_VERIFY_SCENE_TEXT=1` (3 runs); Docker `ubuntu:24.04` + Qt 6.4 on arm64 (the CI's
-OS and Qt, not its CPU), 4 runs. **Only x86_64 CI fails.**
-
-**Next:** the harness's exit status (abort 134 / segfault 139 / its own 1) printed by `indent_smoke.sh`; then the Linux smokes under ASan on **x86_64 with Qt
-6.4** (the CI image, or the Docker image), where it happened; failing that, TSan on the quit path.
-
-**2026-11-12 — diagnostics written (user: *"diagnostic steps will go on main"*), not yet pushed:**
-`indent_smoke.sh` now prints the harness's exit status and signal (`FAIL: harness exited 134 (SIGABRT)`; checked on scrivi-vm
-against a fake abort, a fake failed check and a pass). ⚠️ **TEMPORARY** CI job `indent-asan` in `scrivi-linux-ci.yml`: the
-indent smoke built with `SCRIVI_ENABLE_SANITIZERS=ON` (ASan + UBSan, leaks off) on `ubuntu-24.04` x86_64, run three times
-(capped at 150 min: under ASan with `SCRIVI_VERIFY_SCENE_TEXT` one run took over 15 min in Docker on arm64).
-Remove it when I-0359 is resolved.
-
-**2026-11-12 — first CI with the diagnostics (`577610b`, run 43320997652): ✅ clean everywhere.** `indent-asan` (x86_64,
-Qt 6.4, ASan + UBSan on every target, `SCRIVI_VERIFY_SCENE_TEXT=1`) passed **5 of 5**, ~26 s each (the 15-min Docker figure
-was arm64 only); the plain *Indent smoke test* passed too. So `577610b` does not reproduce it on x86_64 either: with the
-2 of 2 on `1aaffb3`, it is intermittent or layout-dependent, and ASan has not caught it yet. **`51e608b` (run 43356759680, with SP-214): clean again** — `indent-asan` 3 of 3, the plain
-indent smoke and the settings smoke (its §5 PDF included) passed. Next: watch the following runs.
-
-**2026-11-29 — ⛔ CAUGHT by `indent-asan` on `ba837f9` (run 46315902636, [SP-246]'s push): a heap-use-after-free AT EXIT,
-with both stacks.** The **write-queue thread** (`WriteQueue::loop`, `WriteQueue.cpp:207`) was running a queued
-`scrivi_enqueue_save_scenes` → `scrivi_history_note_scene_persisted` (`scrivi_c_api.cpp:5004`) → `ProjectCallGuard` →
-`projectLockEntry` (`ProjectLock.cpp:70`), and read the lock registry's hash table **after the main thread's `exit()` had run
-`~ProjectLockRegistry` (`ProjectLock.cpp:23`)**. The entry was allocated by `scrivi_create_project` in `indent_smoke.cpp:83`.
-So the first candidate above is the cause: **a static is destroyed while the write queue still has work** — the smoke's §5 quits
-with keystrokes still queued. SP-246 touched no Linux or write-queue code; the change only moved the binary. ⚠️ **On a real
-quit this is a crash after `main` with writes still queued** — whether those writes reach disk first is the question the fix must
-answer (drain the queue before statics die, and make the registry outlive every thread).
-
----
 
 ## I-0356: `[Apple]` The visionOS target does not build — `.inspector` is unavailable there
 

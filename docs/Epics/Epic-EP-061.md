@@ -29,12 +29,12 @@ begins a story, adds an existing one, opens any work in the Manuscript View, and
 
 Mac, iPad and iPhone unless a criterion says otherwise.
 
-- [ ] **AC1 — Destinations.** The current destination's glyph opens a menu of all four (Keep, Hall, Arcade, Trunk), the current
+- [x] **AC1 — Destinations.** The current destination's glyph opens a menu of all four (Keep, Hall, Arcade, Trunk), the current
       one marked; choosing another navigates; no permanent strip (AC-S01). The Hall, Arcade and Trunk are skeletons per Q6.
-      Destination glyphs are provisional (D-06).
-- [ ] **AC2 — The Keep is the launch panel.** It replaces today's landing on every Apple platform; Begin a Story creates and
+      Destination glyphs are provisional (D-06). ✅ [SP-246] AC1, T-0712 (Audit Check F-1, 2026-11-30).
+- [x] **AC2 — The Keep is the launch panel.** It replaces today's landing on every Apple platform; Begin a Story creates and
       admits a work; Add a Work… opens or imports one (Open, Manuscript, Scrivener, Archive); cancelling leaves the Keep
-      unchanged. The first launch admits the device's known projects (Q8). No disk scan (UX-04).
+      unchanged. The first launch admits the device's known projects (Q8). No disk scan (UX-04). ✅ [SP-246] AC2, AC3, T-0713, T-0714 (F-1).
 - [x] **AC3 — A Folio for every work, without opening it.** Title (always within its boundary), pen name, word count and, at
       larger scales, chapters and scenes — read through one cheap core call per project (Q3), measured by file reads
       (AC-K22).
@@ -46,9 +46,10 @@ Mac, iPad and iPhone unless a criterion says otherwise.
 - [x] **AC6 — Manipulation.** Select brings forward; double-click opens the Manuscript View; secondary click / long press opens
       the context menu without changing Z; drag (soft bounds, no bounce); per-Folio scale (pinch / modifier-scroll, Adjust
       Size…, Restore Default Size); Bring to Front / Send to Back; rummage (AC-K02–K04, AC-K16).
-- [ ] **AC7 — Shelf.** Left or right, collapsed tab / overlay that does not reflow; drag-in commits only on drop; last-in
+- [x] **AC7 — Shelf.** Left or right, collapsed tab / overlay that does not reflow; drag-in commits only on drop; last-in
       first; manual order; retrieval restores the prior scale; growth while shelved reconciles on retrieval (AC-K18, K19, K21).
-- [ ] **AC8 — Organize….** Order / group / spacing; an organic compact arrangement from actual bounds; one undo (AC-K17).
+      ✅ [SP-249] T-0725, T-0726; [I-0376] (F-1).
+- [x] **AC8 — Organize….** Order / group / spacing; an organic compact arrangement from actual bounds; one undo (AC-K17). ✅ [SP-249] T-0727; strewn, not rows: T-0716 (F-1).
 - [x] **AC9 — Spatial undo.** Every deliberate Keep operation is one undoable, redoable transaction, separate from manuscript
       History (AC-K20). ✅ [SP-248] — every operation that exists; the Shelf's transfer and reorder register with it when S4 builds them.
 - [x] **AC10 — Artwork.** Generated / Glyph / Cover; candidate batches, commit or cancel; an artwork History that restores by
@@ -60,8 +61,12 @@ Mac, iPad and iPhone unless a criterion says otherwise.
 - [x] **AC12 — Startup and Settings.** Resume previous workspace (default) / previous destination / always the Keep; a Keep
       Settings section (Ground, Weave, responsiveness, complexity, rest, Shelf side) with its own Restore Defaults
       (AC-S06, S07).
-- [ ] **AC13 — Accessibility and motion.** Every gesture has a command; keyboard reachable; reduced motion shows final states;
+- [x] **AC13 — Accessibility and motion.** Every gesture has a command; keyboard reachable; reduced motion shows final states;
       rendering stops while hidden; input never waits for an animation (AC-S02, S04, S08).
+      ✅ Met across the Sprints (Audit Check F-3): a command for each gesture — the context menu's Bring to Front / Send to Back /
+      Adjust Size… / Place on Shelf beside drag, pinch and rummage ([SP-248], [SP-249]); Reduce Motion shows final states — glide,
+      Shelf morph, glyph draw-in, Awakening, Ground and Weave ([SP-248]–[SP-253]); nothing drawn while hidden ([SP-252] T-0736);
+      input never waits — the Awakening ends on a click, drag or key ([SP-252] T-0740); VoiceOver names the artwork ([SP-250] AC7).
 - [ ] **AC14 — Tests and CI.** Boundary tests through `scrivi_*` for every new endpoint (ctest), interop and iOS tests for the
       Keep model, live passes on Mac, iPad and iPhone; CI green.
 

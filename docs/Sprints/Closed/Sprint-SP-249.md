@@ -9,7 +9,7 @@ created: 2026-11-30
 
 # SP-249 — `[Apple]` [EP-061] S4: the Shelf and Organize…
 
-**Status:** 🟡 **ACTIVE** 2026-11-30 (user, 2026-11-30: *"Q9: as an overlay.  approved.  Q14: as recommended."*) — Q1–Q14 ruled; built; ⏳ live passes (Mac, iPad, iPhone). Created and planned 2026-11-30 (user: *"Plan S4"*).
+**Status:** ✅ **CLOSED** 2026-11-30 (user, 2026-11-30: *"checks 1-4 pass.  SP-249 closure is approved."*). Active 2026-11-30 (user, 2026-11-30: *"Q9: as an overlay.  approved.  Q14: as recommended."*) — Q1–Q14 ruled. Created and planned 2026-11-30 (user: *"Plan S4"*).
 **Epic:** [EP-061] → [`../Epics/Epic-EP-061.md`](../Epics/Epic-EP-061.md) — S4. Closes **AC7** (Shelf) and **AC8** (Organize…), and
 brings the Shelf's transfer and reorder into **AC9**'s undo.
 **Carries:** [T-0725] the Shelf · [T-0726] dragging to, from and within the Shelf · [T-0727] Organize… with its options.
@@ -94,16 +94,18 @@ across**. A shelved work can be **opened** (to examine or read it) before it is 
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0725] the Shelf on either side, never hidden: spines, the most recent 4 across collapsed, 10 across expanded,
+- [x] **AC1** — [T-0725] the Shelf on either side, never hidden: spines, the most recent 4 across collapsed, 10 across expanded,
       expanding over the Keep without reflow; Place on Shelf front-first; Return to the Keep restores the old place and scale; Open
       Manuscript from a spine; Arrange by… (incl. Date Shelved) and title search; growth while shelved reconciled visibly on return
       (AC-K19, AC-K21).
-- [ ] **AC2** — [T-0726] drag in commits only on drop, anywhere on the expanded Shelf; a cancelled drag changes no membership; drag
+- [x] **AC2** — [T-0726] drag in commits only on drop, anywhere on the expanded Shelf; a cancelled drag changes no membership; drag
       out and reorder; the Folio morphs into a spine and back; Reduce Motion shows final states (AC-K18, AC-K19, AC13).
-- [ ] **AC3** — [T-0727] Organize… with order / group / spacing, one undo, choices remembered (AC-K17).
-- [ ] **AC4** — every Shelf transfer and reorder undoes and redoes exactly (position, Z, scale, slot) as one entry (AC-K20).
-- [ ] **AC5** — tests (ctest for `shelvedAt`; interop and iOS: the Shelf ops and their undo, the Organize input); Mac interop and iOS green; live passes
+- [x] **AC3** — [T-0727] Organize… with order / group / spacing, one undo, choices remembered (AC-K17).
+- [x] **AC4** — every Shelf transfer and reorder undoes and redoes exactly (position, Z, scale, slot) as one entry (AC-K20).
+- [x] **AC5** — tests (ctest for `shelvedAt`; interop and iOS: the Shelf ops and their undo, the Organize input); Mac interop and iOS green; live passes
       on the Mac, iPad and iPhone. CI checked after the close.
+
+✅ Ticked 2026-11-30 (EP-061 Audit Check F-2): T-0725–T-0727 ✅ Verified and the live passes (checks 1–4) passed at the close.
 
 ## Progress log
 

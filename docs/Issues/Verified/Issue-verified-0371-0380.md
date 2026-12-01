@@ -64,3 +64,30 @@ meant for the spine.
 **Fix:** `KeepModel.spines` — a shelved work's current construction, set in `refreshSummaries` — drives the spine (`KeepView.swift:720`);
 the held Folio still reconciles on its return. Test: `growthHeldWhileShelved` changes the form on the Shelf.
 **Verified:** 2026-11-30, Mac, iPad, iPhone (user, 2026-11-30: *"checks 1-4 pass."*).
+
+---
+
+## I-0378: `[Apple]` iPad: the Folio's title spilled out of its scrim as the Folio was resized
+
+**Found:** 2026-11-30, [SP-250]'s live pass (user, 2026-11-30: *"On the iPad the text in the title area doesn't quite track with the
+rounded rectangle that is supposed to contain it.  when you change the size of the folio it \"jumps around\" sometimes putting the title
+outside the box entirely."*).
+**Cause:** the scrim was a FIXED box (9 rows) while its writing was not — a three-line title plus the pen-name, word and chapter tiers
+outgrew it, and each tier appearing at a size threshold made it jump.
+**Fix:** the scrim hugs its writing and stands on the Folio's foot, growing upward; on a glyph the title takes two lines and the
+chapter/scene tier is left out (`KeepView.swift`, `WorkCard` `info(width:compact:)`).
+**Verified:** 2026-11-30, Mac, iPad, iPhone (user, 2026-11-30: *"Steps 1-3 pass on the Mac, iPad and iPhone."*).
+*(Entry written 2026-11-30 from [SP-250]'s closed record — EP-061 Audit Check F-4: the row had been archived without it.)*
+
+---
+
+## I-0379: `[Apple]` Mac: no glyph was drawn on any Folio, though each was committed
+
+**Found:** 2026-11-30, [SP-250]'s live pass (user, 2026-11-30: *"On the mac, the glyphs do not render as all."*). The History, the
+512 × 512 PNG and `project.json` were all right on disk.
+**Cause (inferred, not reproduced):** `GlyphArt.load` made a LAZILY decoded image inside the project's security scope; it read the
+file at draw time, after the scope had closed — the Mac's projects are outside the sandbox. The tests' projects are inside the
+container, so they could not see it.
+**Fix:** the image is decoded at once (`kCGImageSourceShouldCacheImmediately`, `KeepArtwork.swift` `GlyphArt.load`).
+**Verified:** 2026-11-30, Mac, iPad, iPhone (user, 2026-11-30: *"Steps 1-3 pass on the Mac, iPad and iPhone."*).
+*(Entry written 2026-11-30 from [SP-250]'s closed record — EP-061 Audit Check F-4: the row had been archived without it.)*

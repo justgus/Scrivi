@@ -178,7 +178,7 @@ private:
 };
 
 static RegistrySceneLocator& registrySceneLocator() {
-    static RegistrySceneLocator l;
+    static RegistrySceneLocator& l = *new RegistrySceneLocator();   // [I-0359]: never destroyed — a queued write may outlive main
     return l;
 }
 
@@ -204,7 +204,7 @@ struct CoreSingleton {
 };
 
 CoreSingleton& singleton() {
-    static CoreSingleton s;
+    static CoreSingleton& s = *new CoreSingleton();   // [I-0359]: never destroyed — a queued write may outlive main
     return s;
 }
 
@@ -396,7 +396,7 @@ struct HistoryRegistry {
 };
 
 static HistoryRegistry& historyRegistry() {
-    static HistoryRegistry r;
+    static HistoryRegistry& r = *new HistoryRegistry();   // [I-0359]: never destroyed — a queued write may outlive main
     return r;
 }
 
@@ -430,7 +430,7 @@ struct ProjectIndexRegistry {
 };
 
 static ProjectIndexRegistry& projectIndexRegistry() {
-    static ProjectIndexRegistry r;
+    static ProjectIndexRegistry& r = *new ProjectIndexRegistry();   // [I-0359]: never destroyed — a queued write may outlive main
     return r;
 }
 

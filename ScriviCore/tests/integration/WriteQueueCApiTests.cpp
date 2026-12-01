@@ -20,6 +20,8 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include <cstdlib>
+#include <sys/wait.h>
 #include <unistd.h>
 
 namespace fs = std::filesystem;
@@ -523,4 +525,29 @@ TEST_CASE("EP-052 queue: stress — saves and captures on one thread, reads and 
         }
         CHECK(p.onDisk(p.scenes[i]) == "Round " + std::to_string(last) + ".");
     }
+}
+
+// [I-0359]: a process that EXITS with writes still queued. CI's ASan job caught the writer thread landing a queued save while
+// `exit()` destroyed the project-lock registry under it (heap-use-after-free). ✅ Now the core's registries are never destroyed,
+// and an exit handler lands every queued write first — so the child below exits cleanly AND its last save is on disk, though the
+// save was still waiting (on a held disk lock) when `exit()` was called.
+TEST_CASE("I-0359: exiting with a write still queued lands it, and the process exits cleanly", "[write-queue][capi][I-0359]") {
+    QueueProject p(1);
+    const Scene& s = p.scenes[0];
+    const pid_t child = fork();
+    REQUIRE(child >= 0);
+    if (child == 0) {   // ⚠️ no Catch2 in the child
+        DiskHold hold(p.r());   // the save cannot land until this lets go…
+        quiet(scrivi_enqueue_save_scenes(p.r(), p.saves({{&s, "Written as the process ended."}}).c_str()));
+        std::thread([&hold] {   // …which it does after the exit has begun
+            std::this_thread::sleep_for(std::chrono::milliseconds(300));
+            hold.go = true;
+        }).detach();
+        std::exit(0);   // static destructors and exit handlers run, as at a real quit
+    }
+    int status = 0;
+    REQUIRE(waitpid(child, &status, 0) == child);
+    CHECK(WIFEXITED(status));
+    CHECK(WEXITSTATUS(status) == 0);
+    CHECK(p.onDisk(s) == "Written as the process ended.");
 }

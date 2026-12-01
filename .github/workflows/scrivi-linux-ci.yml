@@ -83,8 +83,16 @@ jobs:
 
       # ⚠️ Debug, as every build is until Scrivi reaches its release state (user, 2026-10-17). Debug is -O0: about 4x
       # slower than Release on CPU-bound work (measured 2026-10-12), so no smoke asserts a tight time.
+      # FetchContent downloads the dependencies from GitHub here. Those downloads failed on four pushes (HTTP 618, 2026-11-30 —
+      # EP-061 Audit Check F-3): a transient outage must not fail the build, so configure is retried, a pause between tries.
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DSCRIVI_BUILD_LINUX=ON -DSCRIVI_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Debug
+        shell: bash
+        run: |
+          for try in 1 2 3; do
+            cmake -S . -B build -G Ninja -DSCRIVI_BUILD_LINUX=ON -DSCRIVI_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Debug && exit 0
+            echo "configure failed (try $try); retrying in 30 s"; sleep 30
+          done
+          exit 1
 
       - name: Build
         run: cmake --build build --parallel
@@ -493,9 +501,14 @@ jobs:
             qml6-module-qtquick-layouts qml6-module-qtquick-window \
             qml6-module-qtqml-workerscript qml6-module-qtqml-models libgl1-mesa-dev
       - name: Configure
-        run: >
-          cmake -S . -B build -G Ninja -DSCRIVI_BUILD_LINUX=ON -DSCRIVI_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Debug
-          -DSCRIVI_ENABLE_SANITIZERS=ON
+        shell: bash
+        run: |
+          for try in 1 2 3; do   # retried as above (transient dependency downloads)
+            cmake -S . -B build -G Ninja -DSCRIVI_BUILD_LINUX=ON -DSCRIVI_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Debug \
+              -DSCRIVI_ENABLE_SANITIZERS=ON && exit 0
+            echo "configure failed (try $try); retrying in 30 s"; sleep 30
+          done
+          exit 1
       - name: Build
         run: cmake --build build --parallel --target scrivi_linux_indent_smoke
       # ⚠️ ASan + SCRIVI_VERIFY_SCENE_TEXT is slow: one run took over 15 min in Docker (arm64), so three, and a cap.

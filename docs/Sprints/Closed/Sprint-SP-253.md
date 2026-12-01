@@ -41,6 +41,10 @@ Weave's part of the Awakening ([T-0740], built in SP-252, gains the threads here
 
 - **Q1–Q8 — as recommended.**
 
+## Acceptance criteria
+
+This Sprint carried no criteria list of its own: its Tasks' acceptance and its live-pass steps were the criteria — T-0737–T-0739 ✅ Verified on the Mac, iPad and iPhone (recorded 2026-11-30, EP-061 Audit Check F-2).
+
 ## Progress log
 
 - **2026-11-30 — created in Planning** (SP-252 Q1) (user, 2026-11-30: *"Q1-Q11 as recommended, excluding Q10.  I need to know exactly what you mean by stand in animation.  I do want animation as the view loads.  That is explicitly specified in the Awakening\"."*). T-0737–T-0739 moved here.
