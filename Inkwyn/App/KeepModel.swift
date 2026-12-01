@@ -305,6 +305,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         growth[id]?.cancel()
         guard frames.count > 1, !Self.reduceMotion else { folios[id] = frames.last; growth[id] = nil; return }
         folios[id] = frames[0]   // at once: never a blank Folio while the first frame waits
+        if let c = centre(of: id) { stirWeave(at: c, strength: 0.8) }   // T-0739: growth, a pulse
         growth[id] = Task { [weak self] in
             for f in frames.dropFirst() {
                 try? await Task.sleep(for: Self.frameInterval)
@@ -360,6 +361,23 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     nonisolated static let groundActivityKey = "scrivi.keep.ground.activity.v1"
     nonisolated static let restKey = "scrivi.keep.rest.v1"
 
+    /// SP-253 (T-0738, K20): the Weave's network for the same membership, its own seed; the one before it while it recomposes —
+    /// with the Ground, on the same change and the same clock.
+    private(set) var weave: KeepWeave?
+    private(set) var previousWeave: KeepWeave?
+    nonisolated static let weaveDensityKey = "scrivi.keep.weave.density.v1"
+    nonisolated static let weaveActivityKey = "scrivi.keep.weave.activity.v1"
+
+    /// Q2: the iPhone one step sparser by default; the setting overrides it.
+    var weaveDensity: String {
+        if let d = defaults.string(forKey: Self.weaveDensityKey), !d.isEmpty { return d }
+        #if os(iOS)
+        return UIDevice.current.userInterfaceIdiom == .phone ? "sparse" : "normal"
+        #else
+        return "normal"
+        #endif
+    }
+
     /// Q11: the iPhone one step simpler by default; the setting overrides it.
     var groundComplexity: String {
         if let c = defaults.string(forKey: Self.groundComplexityKey), !c.isEmpty { return c }
@@ -370,16 +388,18 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         #endif
     }
 
-    /// Recomputes the Ground when the presented membership or the complexity changes. A Shelf drag that is cancelled never
-    /// changes the membership, so it never recomposes (AC-K06).
+    /// Recomputes the Ground and the Weave when the presented membership, the complexity or the density changes. A Shelf drag
+    /// that is cancelled never changes the membership, so it never recomposes (AC-K06).
     func refreshGround() {
-        let members = surfaceWorks.map(\.projectID).sorted(), complexity = groundComplexity
-        let key = members.joined(separator: "\n") + "|" + complexity
+        let members = surfaceWorks.map(\.projectID).sorted(), complexity = groundComplexity, density = weaveDensity
+        let key = members.joined(separator: "\n") + "|" + complexity + "|" + density
         guard key != groundKey else { return }
         groundKey = key
-        guard let next = try? engine.keepGround(membership: members, complexity: complexity) else { return }
+        guard let next = try? engine.keepGround(membership: members, complexity: complexity),
+              let nextWeave = try? engine.keepWeave(membership: members, density: density) else { return }
         if let current = ground {   // a change: the old turns into the new
             previousGround = current
+            previousWeave = weave
             groundChangedAt = Date()
             groundRecomposing = true
             Task { [weak self] in
@@ -387,9 +407,90 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
                 guard let self, let at = self.groundChangedAt, Date().timeIntervalSince(at) >= Self.groundRecomposeDuration else { return }
                 self.groundRecomposing = false
                 self.previousGround = nil
+                self.previousWeave = nil
             }
         }
         ground = next
+        weave = nextWeave
+    }
+
+    // MARK: — The Weave answers the hand (SP-253, T-0739)
+
+    /// K20 / Q6: a touch on the Keep the Weave answers — in logical surface units. A selection, a rummage's shake or a work's
+    /// growth is a passing disturbance (`held` false); a drag holds one under the Folio as it travels, relaxed smoothly on release.
+    /// Never moves a Folio; never takes a click. Not ambient motion: it shows at Rest; Reduce Motion and Responsiveness Off: none.
+    struct WeaveTouch: Sendable, Equatable {
+        var at: CGPoint
+        var start: Date
+        var strength: Double
+        var held: Bool
+        var released: Date?
+        /// 0…1 at `now`: a passing touch rises in 0.12 s and fades by 1.6 s; a held one stays until released, then relaxes over
+        /// 0.8 s — monotone both ways, so nothing springs back (TU-07: no rebound).
+        func envelope(_ now: Date) -> Double {
+            let age = now.timeIntervalSince(start)
+            guard age >= 0 else { return 0 }
+            let rise = min(age / 0.12, 1)
+            if held || released != nil {
+                guard let r = released else { return rise }
+                let t = min(max(now.timeIntervalSince(r) / Self.relax, 0), 1)
+                return rise * (1 - t * t * (3 - 2 * t))
+            }
+            let fade = min(max((age - 1.2) / 0.4, 0), 1)
+            return rise * exp(-max(age - 0.12, 0) / 0.45) * (1 - fade * fade * (3 - 2 * fade))
+        }
+        func ended(_ now: Date) -> Bool {
+            if held { return false }
+            if let r = released { return now.timeIntervalSince(r) >= Self.relax }
+            return now.timeIntervalSince(start) >= Self.span
+        }
+        nonisolated static let span = 1.6, relax = 0.8
+    }
+    private(set) var weaveTouches: [WeaveTouch] = []
+    nonisolated static let weaveResponsivenessKey = "scrivi.keep.weave.responsiveness.v1"
+
+    private var weaveResponds: Bool {
+        !Self.reduceMotion && defaults.string(forKey: Self.weaveResponsivenessKey) != WeaveResponsiveness.off.rawValue
+    }
+
+    private func centre(of projectID: String) -> CGPoint? {
+        guard let w = works.first(where: { $0.projectID == projectID }) else { return nil }
+        let s = size(of: w)
+        return CGPoint(x: w.x + s.width / 2, y: w.y + s.height / 2)
+    }
+
+    /// A passing disturbance at `at` (surface units).
+    func stirWeave(at: CGPoint, strength: Double = 1) {
+        guard weaveResponds else { return }
+        let now = Date()
+        weaveTouches.removeAll { $0.ended(now) }
+        weaveTouches.append(WeaveTouch(at: at, start: now, strength: strength, held: false))
+        settleWeave(after: WeaveTouch.span)
+    }
+
+    /// A drag's disturbance: travels with the dragged Folio's centre (surface units).
+    func holdWeave(at: CGPoint) {
+        guard weaveResponds else { return }
+        if let i = weaveTouches.firstIndex(where: { $0.held }) { weaveTouches[i].at = at; return }
+        weaveTouches.append(WeaveTouch(at: at, start: Date(), strength: 1, held: true))
+    }
+
+    /// Release: the held disturbance relaxes smoothly where it is.
+    func releaseWeave() {
+        guard let i = weaveTouches.firstIndex(where: { $0.held }) else { return }
+        weaveTouches[i].held = false
+        weaveTouches[i].released = Date()
+        settleWeave(after: WeaveTouch.relax)
+    }
+
+    /// Drops what has ended — the Weave's layer may pause again once nothing stirs it.
+    private func settleWeave(after: Double) {
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(after + 0.05))
+            guard let self else { return }
+            let now = Date()
+            if self.weaveTouches.contains(where: { $0.ended(now) }) { self.weaveTouches.removeAll { $0.ended(now) } }
+        }
     }
 
     // MARK: — The Awakening (SP-252, T-0740)
@@ -401,6 +502,8 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     private(set) var arriving: Set<String> = []
     private var awakened = false
     nonisolated static let awakeningDuration = 2.0, groundDrawDuration = 1.6
+    /// The Weave's part (SP-253, R2-Q2): its threads trace from `weaveDrawStart` to `groundDrawDuration`; the nodes bloom last.
+    nonisolated static let weaveDrawStart = 0.4
     #if os(macOS)
     private var awakeningKeys: Any?
     #endif
@@ -665,6 +768,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     func select(projectID: String) {
         endAwakening()   // any click ends the Awakening there (R2-Q2)
         selectedID = projectID
+        if let c = centre(of: projectID) { stirWeave(at: c) }   // T-0739: a selection, a small disturbance
         let top = works.map(\.z).max() ?? 0
         guard let w = works.first(where: { $0.projectID == projectID }), w.z < top else { return }
         change(.restack(projectID: projectID, z: top + 1))
@@ -692,6 +796,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     func beginDrag(projectID: String) {
         endAwakening()
         selectedID = projectID
+        if let c = centre(of: projectID) { holdWeave(at: c) }   // T-0739: the drag's disturbance, travelling with it
         let top = works.map(\.z).max() ?? 0
         if let w = works.first(where: { $0.projectID == projectID }), w.z < top { update(projectID) { $0.z = top + 1 } }
     }
@@ -709,6 +814,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         guard let w = works.first(where: { $0.projectID == projectID }) else { return }
         glide += 1
         let r = CGRect(origin: at, size: size(of: w))
+        stirWeave(at: CGPoint(x: r.midX, y: r.midY), strength: 1.4)   // T-0739: each shake, another disturbance
         for o in surfaceWorks where o.projectID != projectID {
             let s = size(of: o), or = CGRect(x: o.x, y: o.y, width: s.width, height: s.height)
             guard r.intersects(or) else { continue }

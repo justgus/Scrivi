@@ -1,6 +1,7 @@
 // EP-061 S5a (SP-250): the Folio's artwork through the C ABI — the generated character and its colour (T-0729).
 // Rulings: docs/Sprints/Sprint-SP-250.md (Q2, Q9, Q10, R2-Q1, R2-Q3). Through `scrivi_*`, never the facade ([I-0113]).
 
+#include <array>
 #include <catch2/catch_test_macros.hpp>
 
 #include "scrivi/scrivi.h"
@@ -350,6 +351,124 @@ TEST_CASE("Ground: some rings carry a short run of outer ticks and an outer arc 
 
 TEST_CASE("Ground: an unknown complexity is refused", "[keep][ground]") {
     const char* raw = scrivi_keep_ground(R"({"membership":[],"complexity":"baroque"})");
+    auto d = scrivi::util::parseJson(raw);
+    scrivi_free(raw);
+    CHECK_FALSE(d.value().getBool("ok"));
+}
+
+// EP-061 S6b (SP-253, T-0737): the Weave's network through the C ABI.
+namespace {
+std::string weaveOf(const std::string& membership, const std::string& density = "normal") {
+    const std::string in = R"({"membership":[)" + membership + R"(],"density":")" + density + R"("})";
+    return ok(scrivi_keep_weave(in.c_str())).dump(0);
+}
+}  // namespace
+
+TEST_CASE("Weave: the same membership gives the same network, whatever the order or repeats; its own seed", "[keep][weave]") {
+    const std::string abc = weaveOf(R"("a","b","c")");
+    CHECK(weaveOf(R"("c","a","b")") == abc);
+    CHECK(weaveOf(R"("b","c","a","a")") == abc);
+    CHECK(weaveOf(R"("a","b")") != abc);
+    CHECK(weaveOf(R"("a","b","c")", "dense") != abc);
+}
+
+TEST_CASE("Weave: density sets the paths, never the number of works; the empty Keep is fuller (Q2)", "[keep][weave]") {
+    auto count = [](const std::string& w) { return scrivi::util::parseJson(w).value().arraySize("paths"); };
+    CHECK(count(weaveOf(R"("a")", "sparse")) <= 4);
+    CHECK(count(weaveOf(R"("a")", "normal")) >= 5);
+    CHECK(count(weaveOf(R"("a")", "normal")) <= 7);
+    CHECK(count(weaveOf(R"("a","b","c","d","e","f","g","h")", "normal")) <= 7);   // eight works, still Normal's paths
+    CHECK(count(weaveOf(R"("a")", "dense")) >= 8);
+    CHECK(scrivi::util::parseJson(weaveOf("")).value().getBool("empty"));
+    CHECK(count(weaveOf("")) >= 7);
+}
+
+TEST_CASE("Weave: mostly loops; runs orthogonal or 45°; nodes only where paths join; subtle motion (K20, Q1, Q4)", "[keep][weave]") {
+    int loops = 0, open = 0, termini = 0, offscreen = 0, bridges = 0, nodes = 0;
+    for (int i = 0; i < 40; ++i) {
+        auto parsed = scrivi::util::parseJson(weaveOf("\"w" + std::to_string(i) + "\""));
+        const auto& w = parsed.value();
+        std::vector<std::vector<double>> pts;
+        for (std::size_t k = 0; k < w.arraySize("paths"); ++k) {
+            const auto p = w.arrayItem("paths", k);
+            const auto xy = p.getDoubleArray("points");
+            pts.push_back(xy);
+            REQUIRE(xy.size() >= 4);
+            const std::string kind = p.getString("kind");
+            (p.getBool("closed") ? loops : open)++;
+            CHECK(p.getBool("closed") == (kind == "loop"));
+            termini += kind == "terminus"; offscreen += kind == "offscreen"; bridges += kind == "bridge";
+            for (double v : xy) { CHECK(v >= -0.126); CHECK(v <= 1.126); }   // at most one cell beyond the edge
+            if (kind == "offscreen") {
+                const double x = xy[xy.size() - 2], y = xy.back();
+                CHECK((x < 0 || x > 1 || y < 0 || y > 1));
+            }
+            for (std::size_t j = 2; j + 1 < xy.size(); j += 2) {   // each step: orthogonal, 45°, or a chord of a rounded turn
+                const double dx = std::fabs(xy[j] - xy[j - 2]), dy = std::fabs(xy[j + 1] - xy[j - 1]);
+                const bool lattice = dx < 1e-6 || dy < 1e-6 || std::fabs(dx - dy) < 1e-6;
+                CHECK((lattice || (dx < 0.126 && dy < 0.126)));
+            }
+        }
+        for (std::size_t k = 0; k < w.arraySize("nodes"); ++k) {   // a node lies ON every path it joins
+            ++nodes;
+            const auto n = w.arrayItem("nodes", k);
+            const auto joined = n.getDoubleArray("paths");
+            CHECK(joined.size() >= 2);
+            for (double idx : joined) {
+                const auto& xy = pts[std::size_t(idx)];
+                bool on = false;
+                for (std::size_t j = 0; j + 1 < xy.size(); j += 2)
+                    on = on || (std::fabs(xy[j] - n.getDouble("x")) < 1e-4 && std::fabs(xy[j + 1] - n.getDouble("y")) < 1e-4);
+                CHECK(on);
+            }
+        }
+        double sum = 0;
+        for (std::size_t k = 0; k < w.arraySize("motion"); ++k) {
+            const auto m = w.arrayItem("motion", k);
+            sum += std::hypot(m.getDouble("ax"), m.getDouble("ay"));
+        }
+        CHECK(sum <= 0.0121);   // a tether of 1.2 % at most
+    }
+    CHECK(loops > open);   // closed loops predominate
+    CHECK(termini > 0);
+    CHECK(offscreen > 0);
+    CHECK(bridges > 0);
+    CHECK(nodes >= 40);
+}
+
+TEST_CASE("Weave: loops interlace — most cross another loop (user, 2026-11-30: \"More overlap between loops\")", "[keep][weave]") {
+    auto crosses = [](const std::vector<double>& a, const std::vector<double>& b) {
+        auto seg = [](const std::vector<double>& p, std::size_t i) {   // closed: segment i, wrapping
+            const std::size_t n = p.size() / 2, j = (i + 1) % n;
+            return std::array<double, 4>{p[2 * i], p[2 * i + 1], p[2 * j], p[2 * j + 1]};
+        };
+        for (std::size_t i = 0; i < a.size() / 2; ++i)
+            for (std::size_t j = 0; j < b.size() / 2; ++j) {
+                const auto s = seg(a, i), t = seg(b, j);
+                const double rx = s[2] - s[0], ry = s[3] - s[1], qx = t[2] - t[0], qy = t[3] - t[1], den = rx * qy - ry * qx;
+                if (std::fabs(den) < 1e-9) continue;
+                const double u = ((t[0] - s[0]) * qy - (t[1] - s[1]) * qx) / den, v = ((t[0] - s[0]) * ry - (t[1] - s[1]) * rx) / den;
+                if (u > 0 && u < 1 && v > 0 && v < 1) return true;
+            }
+        return false;
+    };
+    int loops = 0, crossing = 0;
+    for (int i = 0; i < 40; ++i) {
+        auto parsed = scrivi::util::parseJson(weaveOf("\"x" + std::to_string(i) + "\""));
+        std::vector<std::vector<double>> ls;
+        for (std::size_t k = 0; k < parsed.value().arraySize("paths"); ++k)
+            if (parsed.value().arrayItem("paths", k).getBool("closed")) ls.push_back(parsed.value().arrayItem("paths", k).getDoubleArray("points"));
+        for (std::size_t a = 0; a < ls.size(); ++a) {
+            ++loops;
+            for (std::size_t b = 0; b < ls.size(); ++b)
+                if (a != b && crosses(ls[a], ls[b])) { ++crossing; break; }
+        }
+    }
+    CHECK(crossing * 10 >= loops * 7);   // at least 70 % of loops cross another
+}
+
+TEST_CASE("Weave: an unknown density is refused", "[keep][weave]") {
+    const char* raw = scrivi_keep_weave(R"({"membership":[],"density":"baroque"})");
     auto d = scrivi::util::parseJson(raw);
     scrivi_free(raw);
     CHECK_FALSE(d.value().getBool("ok"));

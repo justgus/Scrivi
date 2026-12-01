@@ -121,6 +121,7 @@ private struct SkeletonSurface: View {
 private struct KeepSurface: View {
     @Environment(AppEnvironment.self) private var env
     @AppStorage(KeepModel.groundComplexityKey) private var groundComplexity = ""   // "" — the device's default (Q11)
+    @AppStorage(KeepModel.weaveDensityKey) private var weaveDensity = ""   // "" — the device's default (SP-253 Q2)
     @Environment(\.undoManager) private var undoManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let actions: DestinationActions
@@ -137,7 +138,9 @@ private struct KeepSurface: View {
             let oy = (geo.size.height - KeepModel.surfaceHeight * k) / 2
             let left = keep.shelfSide == "left"
             ZStack(alignment: left ? .topLeading : .topTrailing) {
-                GroundLayer()   // SP-252 (T-0735): beneath everything, the whole window, never answering a tap
+                // SP-252 (T-0735): beneath everything, the whole window, never answering a tap. SP-253: where the surface lies in
+                // it, so the Weave answers a touch where the Folio is.
+                GroundLayer(surface: CGAffineTransform(a: k, b: 0, c: 0, d: k, tx: ox, ty: oy))
                 ZStack(alignment: .topLeading) {
                     Color.clear.contentShape(Rectangle())
                         .onTapGesture { keep.endAwakening(); keep.selectedID = nil; keep.shelfExpanded = false }
@@ -177,6 +180,7 @@ private struct KeepSurface: View {
             .onChange(of: keep.loaded) { keep.refreshGround(); keep.awaken(reduceMotion: reduceMotion) }   // T-0740: once read
             .onChange(of: keep.surfaceWorks.map(\.projectID)) { keep.refreshGround() }
             .onChange(of: groundComplexity) { keep.refreshGround() }
+            .onChange(of: weaveDensity) { keep.refreshGround() }
         }
         .overlay(alignment: .bottom) {
             // §3.7: Begin a Story, persistent, near the bottom.
@@ -308,6 +312,9 @@ private struct WorkCard: View {
                     keep.beginDrag(projectID: work.projectID); shake = ShakeDetector(); keep.draggingFolio = work.projectID
                 }
                 drag = v.translation
+                let size = keep.size(of: work)   // T-0739: the Weave's disturbance travels under the dragged Folio's centre
+                keep.holdWeave(at: CGPoint(x: work.x + size.width / 2 + v.translation.width / surfaceK,
+                                           y: work.y + size.height / 2 + v.translation.height / surfaceK))
                 keep.dragOverShelf(at: v.location)   // SP-249 Q14: over the Shelf it opens and shows the gap
                 if shake.feed(CGPoint(x: v.translation.width, y: v.translation.height), at: v.time) {
                     keep.rummage(projectID: work.projectID, at: CGPoint(x: work.x + v.translation.width / surfaceK,
@@ -323,6 +330,7 @@ private struct WorkCard: View {
                 }
                 drag = .zero
                 keep.draggingFolio = nil
+                keep.releaseWeave()
                 keep.endShelfDrag()
             })
         // SP-247 Q9: a pinch scales about the centre, live; one entry when it ends (SP-248 Q3).

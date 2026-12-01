@@ -1,5 +1,11 @@
 # Unverified Tasks
 
+*Last Updated: 2026-11-30 (**T-0737–T-0739 archived** → `Verified/` — [SP-253] closed (user, 2026-11-30: *"Close SP-253.  Run the Audit Check for EP-061."*).)*
+
+*Last Updated: 2026-11-30 (**T-0737–T-0739 → ✅ Verified** (user, 2026-11-30: *"All steps pass on mac, ipad and iphone."*); archived when [SP-253] closes.)*
+
+*Last Updated: 2026-11-30 (**T-0737–T-0739 → 🟠 Implemented - Not Verified** — [SP-253] built (user, 2026-11-30: *"continue with T-0739"*).)*
+
 *Last Updated: 2026-11-30 (**T-0733–T-0736, T-0740 archived** → `Verified/` — [SP-252] closed (user, 2026-11-30: *"Close SP-252"*).)*
 
 *Last Updated: 2026-11-30 (**T-0733–T-0736, T-0740 → ✅ Verified** (user, 2026-11-30: *"All steps pass on mac, ipad and iphone."*); archived when [SP-252] closes.)*
@@ -251,6 +257,8 @@ Tasks that are **implemented and awaiting user verification** before being archi
 ⚠️ This file must not disagree with [`Task-active.md`](Task-active.md) or
 [`Task-backlog.md`](Task-backlog.md). A Task implemented but unverified belongs **here** — not left
 in the backlog carrying a 🟠 status.
+
+---
 
 ---
 

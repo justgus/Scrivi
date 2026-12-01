@@ -1,5 +1,9 @@
 # Active Tasks
 
+*Last Updated: 2026-11-30 (**T-0737–T-0739 removed** → `Task-unverified.md` ([SP-253] built) (user, 2026-11-30: *"continue with T-0739"*).)*
+
+*Last Updated: 2026-11-30 (**T-0737–T-0739 → active** with [SP-253]'s activation (user, 2026-11-30: *"committed and pushed.  Scrivi CI is reporting failures.  Begin SP-253"*).)*
+
 *Last Updated: 2026-11-30 (**T-0733–T-0736, T-0740 removed** → `Task-unverified.md` ([SP-252] built) (user, 2026-11-30: *"continue with T-0736 and T-0740"*).)*
 
 *Last Updated: 2026-11-30 (**T-0733–T-0736, T-0740 → active** with [SP-252]'s activation (user, 2026-11-30: *"R2-Q1, R2-Q2 Q10 as recommended.  Begin SP-252"*).)*

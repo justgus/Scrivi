@@ -156,35 +156,63 @@ enum GroundClock {
 /// The Ground under the Keep's Folios (T-0735): drawn at a low rate, paused whenever nothing would move — the app inactive, at
 /// Rest, Activity Still, Reduce Motion (Q9, AC13) — except while it recomposes. Never answers a tap (VIS-04).
 struct GroundLayer: View {
+    /// Where the Keep's logical surface lies in this layer (SP-253: so the Weave answers a touch where the Folio is).
+    var surface: CGAffineTransform = .identity
     @Environment(AppEnvironment.self) private var env
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(KeepModel.groundProminenceKey) private var prominence = GroundStyle.Prominence.normal.rawValue
     @AppStorage(KeepModel.groundActivityKey) private var activity = GroundActivity.calm.rawValue
+    @AppStorage(KeepModel.weaveActivityKey) private var weaveActivity = GroundActivity.calm.rawValue
+    @AppStorage(KeepModel.weaveResponsivenessKey) private var responsiveness = WeaveResponsiveness.gentle.rawValue
     @AppStorage(KeepModel.restKey) private var resting = false
     @State private var windowVisible = true
 
     var body: some View {
         let keep = env.keep
-        let still = reduceMotion || resting || activity == GroundActivity.still.rawValue
+        // SP-253: the Weave is drawn in the same canvas, above the Ground (VIS-03) — still only when both are.
+        let still = reduceMotion || resting || (activity == GroundActivity.still.rawValue && weaveActivity == GroundActivity.still.rawValue)
+        let calm = !(reduceMotion || resting)
         let awakening = keep.awakeningStart != nil
         // AC13 / S04: nothing drawn while not seen — the app inactive or, on the Mac, this window hidden or covered.
-        let paused = scenePhase != .active || !windowVisible || (still && !keep.groundRecomposing && !awakening)
+        // T-0739: the hand's disturbance is not ambient motion — it plays at Rest too, until it has settled.
+        let stirred = !keep.weaveTouches.isEmpty
+        let paused = scenePhase != .active || !windowVisible || (still && !keep.groundRecomposing && !awakening && !stirred)
         TimelineView(.animation(minimumInterval: 1.0 / 20, paused: paused)) { timeline in
             Canvas { ctx, size in
                 guard let ground = keep.ground else { return }
                 var style = GroundStyle(prominence: GroundStyle.Prominence(rawValue: prominence) ?? .normal, dark: scheme == .dark)
-                style.activity = still ? 0 : (GroundActivity(rawValue: activity) ?? .calm).scale
-                let t = GroundClock.time(timeline.date)
+                style.activity = calm ? (GroundActivity(rawValue: activity) ?? .calm).scale : 0
+                let weaveScale = calm ? (GroundActivity(rawValue: weaveActivity) ?? .calm).scale : 0
+                let t = GroundClock.time(timeline.date), dark = scheme == .dark
+                let amplitude = reduceMotion ? 0 : (WeaveResponsiveness(rawValue: responsiveness) ?? .gentle).amplitude
+                let touches = amplitude == 0 ? [] : keep.weaveTouches.map { touch in
+                    (at: touch.at.applying(surface), amount: touch.envelope(timeline.date) * touch.strength * amplitude)
+                }
+                let reach = keep.cardWidth * surface.a
                 if let start = keep.awakeningStart {
                     let a = min(1, timeline.date.timeIntervalSince(start) / KeepModel.groundDrawDuration)
                     GroundRenderer.draw(ground, time: t, style: style, size: size, awakening: a, in: &ctx)
+                    // R2-Q2: the threads trace after the Ground has begun; the nodes bloom last.
+                    let e = timeline.date.timeIntervalSince(start)
+                    if let w = keep.weave {
+                        let drawn = min(max((e - KeepModel.weaveDrawStart) / (KeepModel.groundDrawDuration - KeepModel.weaveDrawStart), 0), 1)
+                        let bloom = min(max((e - KeepModel.groundDrawDuration) / (KeepModel.awakeningDuration - KeepModel.groundDrawDuration), 0), 1)
+                        WeaveRenderer.draw(w, time: t, activity: weaveScale, dark: dark, size: size, drawn: drawn, bloom: bloom, in: &ctx)
+                    }
                 } else if let old = keep.previousGround, let at = keep.groundChangedAt, !reduceMotion {
                     let progress = min(1, timeline.date.timeIntervalSince(at) / KeepModel.groundRecomposeDuration)
                     GroundRenderer.draw(from: old, to: ground, progress: progress, time: t, style: style, size: size, in: &ctx)
+                    // Q5: the topology changes only with the works — the old Weave fades as the new one comes.
+                    let q = progress * progress * (3 - 2 * progress)
+                    if let w = keep.previousWeave { WeaveRenderer.draw(w, time: t, activity: weaveScale, dark: dark, size: size, opacity: 1 - q, in: &ctx) }
+                    if let w = keep.weave { WeaveRenderer.draw(w, time: t, activity: weaveScale, dark: dark, size: size, opacity: q, in: &ctx) }
                 } else {
                     GroundRenderer.draw(ground, time: t, style: style, size: size, in: &ctx)
+                    if let w = keep.weave {
+                        WeaveRenderer.draw(w, time: t, activity: weaveScale, dark: dark, size: size, touches: touches, reach: reach, in: &ctx)
+                    }
                 }
             }
         }

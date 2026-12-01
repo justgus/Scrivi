@@ -518,7 +518,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-250** | `[Cross]` **[EP-061] S5a** — the Folio's glyph (T-0728–T-0730) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-250.md`](Closed/Sprint-SP-250.md) |
 | **SP-251** | `[Cross]` **[EP-061] S5b** — Generated Design, Cover Image, the glyph drawn in (T-0731, T-0732) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-251.md`](Closed/Sprint-SP-251.md) |
 | **SP-252** | `[Cross]` **[EP-061] S6a** — the crossing study, the Ground, the Awakening, Keep Settings (T-0733–T-0736, T-0740) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-252.md`](Closed/Sprint-SP-252.md) |
-| **SP-253** | `[Cross]` **[EP-061] S6b** — the Weave (T-0737–T-0739) | EP-061 | 2026-11-30 | — | 🔵 **PLANNING** → [`Sprint-SP-253.md`](Sprint-SP-253.md) |
+| **SP-253** | `[Cross]` **[EP-061] S6b** — the Weave (T-0737–T-0739) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-253.md`](Closed/Sprint-SP-253.md) |
 | **SP-235** | `[Linux]` **[EP-059] B** — the object detail view and its image (T-0697) | EP-059 | 2026-11-22 | 2026-11-22 | ✅ **CLOSED** → [`Closed/Sprint-SP-235.md`](Closed/Sprint-SP-235.md) |
 | **SP-234** | `[Linux]` **[EP-059] A** — the object verbs on a card (T-0696) | EP-059 | 2026-11-22 | 2026-11-22 | ✅ **CLOSED** → [`Closed/Sprint-SP-234.md`](Closed/Sprint-SP-234.md) |
 | **SP-233** | `[Linux]` **[EP-059] A** — the Scene Inspector's card stacks (T-0695, T-0491) | EP-059 | 2026-11-21 | 2026-11-22 | ✅ **CLOSED** → [`Closed/Sprint-SP-233.md`](Closed/Sprint-SP-233.md) |
@@ -561,6 +561,10 @@ by status, read the table.**
 > on neither time. **Do not reintroduce per-status counts here.**
 
 ---
+
+*Last Updated: 2026-11-30 (**SP-253 → ✅ CLOSED** (user, 2026-11-30: *"Close SP-253.  Run the Audit Check for EP-061."*).)*
+
+*Last Updated: 2026-11-30 (**SP-253 → 🟡 ACTIVE** (user, 2026-11-30: *"committed and pushed.  Scrivi CI is reporting failures.  Begin SP-253"*).)*
 
 *Last Updated: 2026-11-30 (**SP-252 → ✅ CLOSED** (user, 2026-11-30: *"Close SP-252"*).)*
 

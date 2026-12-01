@@ -1,5 +1,7 @@
 # Sprint Backlog
 
+*Last Updated: 2026-11-30 (**SP-253 removed** — activated (user, 2026-11-30: *"committed and pushed.  Scrivi CI is reporting failures.  Begin SP-253"*).)*
+
 *Last Updated: 2026-11-30 (**SP-252 removed** — activated (user, 2026-11-30: *"R2-Q1, R2-Q2 Q10 as recommended.  Begin SP-252"*).)*
 
 *Last Updated: 2026-11-30 (**SP-253 created in 🔵 Planning** — EP-061 S6b, the Weave, split from SP-252 (user, 2026-11-30: *"Q1-Q11 as recommended, excluding Q10.  I need to know exactly what you mean by stand in animation.  I do want animation as the view loads.  That is explicitly specified in the Awakening\"."*) → [`Sprint-SP-253.md`](Sprint-SP-253.md).)*
@@ -210,7 +212,6 @@ Sprints listed here are in 🔵 Planning status — defined and ready to activat
 
 | Sprint | Title | Epic | Doc |
 | ------ | ----- | ---- | --- |
-| **SP-253** | `[Cross]` **[EP-061] S6b** — the Weave (T-0737–T-0739) | EP-061 | [`Sprint-SP-253.md`](Sprint-SP-253.md) |
 | **SP-228** | `[Apple]` **[EP-055] S8** — TestFlight for iPad, iPhone and the Mac (T-0690) | EP-055 | [`Sprint-SP-228.md`](Sprint-SP-228.md) |
 
 ---

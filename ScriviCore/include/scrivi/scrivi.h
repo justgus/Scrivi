@@ -810,6 +810,12 @@ const char* scrivi_artwork_generate(const char* inputJson);
    same base (AC-K05); the empty Keep its own, richer one (Q6). x, y are fractions of the surface; r and lengths fractions of its
    SHORTER side (a circle stays a circle). Pure, no I/O. Kinds and their fields: see keep/KeepGround.hpp. */
 const char* scrivi_keep_ground(const char* inputJson);
+/* EP-061 S6b (SP-253, T-0737): the Keep's Weave — elevated threads in orthogonal and 45° runs, mostly loops (K20).
+   keep_weave {membership:[projectID…] — as keep_ground (never the Shelf; order and repeats ignored), density?: "sparse" |
+   "normal" (default) | "dense"} → {empty, paths:[{points:[x0, y0, …], closed, kind}], nodes:[{x, y, paths:[index…]}],
+   motion:[{ax, ay, kx, ky, period, phase}]}. Its own seed domain. A node is only where paths join, never a crossing; the
+   caller finds crossings. x, y fractions of a square on the surface's LONGER side, centred (a path may run 1/8 beyond it). Pure, no I/O. See keep/KeepWeave.hpp. */
+const char* scrivi_keep_weave(const char* inputJson);
 const char* scrivi_artwork_history(const char* projectRootPath);
 const char* scrivi_artwork_commit(const char* projectRootPath, const char* commitJson, const char* imagePath);
 const char* scrivi_artwork_restore(const char* projectRootPath, const char* entryID);

@@ -10099,23 +10099,86 @@ struct KeepShellTests {
         print("[STUDY-ground-motion.gif] " + (data as Data).base64EncodedString())
     }
 
+    @Test("T-0737/T-0738: the Weave study — three memberships × three densities over the Ground, light and dark; a full-size Keep; a time-lapse",
+          .enabled(if: ProcessInfo.processInfo.environment["SCRIVI_STUDY"] != nil)) @MainActor
+    func weaveStudy() throws {
+        let engine = ScriviEngine()
+        let memberships: [(String, [String])] = [("the empty Keep", []), ("three works", ["w-a", "w-b", "w-c"]),
+                                                 ("eight works", (0..<8).map { "w-\($0)" })]
+        let densities = ["sparse", "normal", "dense"]
+        func view(_ w: KeepWeave, _ g: KeepGround, dark: Bool, t: Double, size: CGSize) -> some View {
+            Canvas { ctx, size in
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(dark ? Color(red: 0.12, green: 0.23, blue: 0.17) : Color(red: 0.96, green: 0.94, blue: 0.89)))
+                GroundRenderer.draw(g, time: t, style: GroundStyle(prominence: .normal, dark: dark), size: size, in: &ctx)
+                let rest = WeaveRenderer.layout(w, size: size, time: 0, activity: 0)
+                let now = WeaveRenderer.layout(w, size: size, time: t)
+                var style = WeaveStyle(); style.thread = WeaveStyle.teal(dark: dark); style.junction = WeaveStyle.magenta(dark: dark)
+                WeaveRenderer.draw(now.threads, nodes: now.nodes, style: style, base: WeaveRenderer.crossings(rest.threads), in: &ctx)
+            }.frame(width: size.width, height: size.height).clipped()
+        }
+        let panel = CGSize(width: 400, height: 250)
+        for dark in [false, true] {
+            let sheet = VStack(alignment: .leading, spacing: 12) {
+                ForEach(0..<3, id: \.self) { mi in
+                    HStack(spacing: 12) {
+                        ForEach(0..<3, id: \.self) { di in
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("\(memberships[mi].0), \(densities[di])").font(.system(size: 11)).foregroundStyle(dark ? .white : .black)
+                                view(try! engine.keepWeave(membership: memberships[mi].1, density: densities[di]),
+                                     try! engine.keepGround(membership: memberships[mi].1, complexity: "balanced"), dark: dark, t: 0, size: panel)
+                            }
+                        }
+                    }
+                }
+            }.padding(16).background(dark ? Color(white: 0.1) : .white).fixedSize()
+            let r = ImageRenderer(content: sheet); r.scale = 2
+            let cg = try #require(r.cgImage)
+            print("[STUDY-weave-\(dark ? "dark" : "light").png] " + (try #require(GlyphArt.pngData(cg))).base64EncodedString())
+            // The Keep at a real window's size (three works, normal).
+            let full = ImageRenderer(content: view(try engine.keepWeave(membership: memberships[1].1, density: "normal"),
+                                                   try engine.keepGround(membership: memberships[1].1, complexity: "balanced"),
+                                                   dark: dark, t: 0, size: CGSize(width: 1200, height: 760)))
+            full.scale = 2
+            let fullCG = try #require(full.cgImage)
+            print("[STUDY-weave-full-\(dark ? "dark" : "light").png] " + (try #require(GlyphArt.pngData(fullCG))).base64EncodedString())
+        }
+        // Two minutes in five seconds — a TIME-LAPSE, 24× real speed.
+        let w = try engine.keepWeave(membership: memberships[1].1, density: "normal")
+        let g = try engine.keepGround(membership: memberships[1].1, complexity: "balanced")
+        let data = NSMutableData(), frames = 50
+        let dest = try #require(CGImageDestinationCreateWithData(data, "com.compuserve.gif" as CFString, frames, nil))
+        CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+        for f in 0..<frames {
+            let r = ImageRenderer(content: view(w, g, dark: false, t: Double(f) * 2.4, size: CGSize(width: 800, height: 500))); r.scale = 1
+            let frame = try #require(r.cgImage)
+            CGImageDestinationAddImage(dest, frame, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.1]] as CFDictionary)
+        }
+        #expect(CGImageDestinationFinalize(dest))
+        print("[STUDY-weave-motion.gif] " + (data as Data).base64EncodedString())
+    }
+
     @Test("T-0735 (K19, AC-K05/K06): the Ground follows the presented works — the Shelf is not membership; a change recomposes; the same works, the same Ground")
     func groundFollowsMembership() async throws {
         let (keep, um, ids, dir) = try await undoableKeep(3)
         defer { withExtendedLifetime((um, dir)) {} }
         keep.refreshGround()
         let three = try #require(keep.ground)
+        let threeWeave = try #require(keep.weave)   // SP-253 (T-0738): the Weave follows the same membership
         #expect(!three.empty && keep.previousGround == nil, "the first Ground arrives; it does not recompose")
         keep.dragOverShelf(at: CGPoint(x: 99_999, y: 10)); keep.endShelfDrag(); keep.refreshGround()
         #expect(keep.ground == three && !keep.groundRecomposing, "a cancelled Shelf drag changes nothing (AC-K06)")
+        #expect(keep.weave == threeWeave)
         keep.placeOnShelf(projectID: ids[0])
         keep.refreshGround()
         #expect(keep.ground != three && keep.previousGround == three && keep.groundRecomposing, "shelving recomposes")
+        #expect(keep.weave != threeWeave && keep.previousWeave == threeWeave, "the Weave recomposes with it")
         keep.returnToKeep(projectID: ids[0])
         keep.refreshGround()
         #expect(keep.ground == three, "the same works give the same Ground (AC-K05)")
+        #expect(keep.weave == threeWeave, "and the same Weave")
         try await Task.sleep(for: .seconds(KeepModel.groundRecomposeDuration + 0.3))
         #expect(!keep.groundRecomposing && keep.previousGround == nil, "then it rests as the new Ground")
+        #expect(keep.previousWeave == nil)
     }
 
     @Test("T-0740 (R2-Q1/Q2): the Awakening — once per launch, after the Keep is read; the Folios arrive; a click ends it; it ends itself")
@@ -10152,6 +10215,62 @@ struct KeepShellTests {
         quiet.refreshGround()
         quiet.awaken(reduceMotion: true)
         #expect(quiet.awakeningStart == nil && quiet.arriving.isEmpty, "the finished Keep at once")
+    }
+
+    @Test("T-0739 (Q6): the Weave answers the hand — a selection passes, a drag holds and relaxes on release; Off answers nothing")
+    func weaveAnswersTheHand() async throws {
+        let (keep, um, ids, dir) = try await undoableKeep(2)
+        defer { withExtendedLifetime((um, dir)) {} }
+        let placed = keep.works.map { [$0.x, $0.y] }
+        keep.select(projectID: ids[0])
+        #expect(keep.weaveTouches.count == 1 && keep.weaveTouches[0].held == false, "a selection: one passing disturbance")
+        keep.beginDrag(projectID: ids[1])
+        let held = try #require(keep.weaveTouches.first { $0.held })
+        keep.holdWeave(at: CGPoint(x: held.at.x + 200, y: held.at.y))
+        #expect(keep.weaveTouches.filter(\.held).count == 1, "the drag's disturbance travels; it is not repeated")
+        #expect(keep.weaveTouches.first { $0.held }?.at.x == held.at.x + 200)
+        keep.releaseWeave()
+        #expect(keep.weaveTouches.allSatisfy { !$0.held }, "released: relaxing")
+        try await Task.sleep(for: .seconds(KeepModel.WeaveTouch.span + 0.3))
+        #expect(keep.weaveTouches.isEmpty, "settled: nothing left to draw, the layer may pause")
+        #expect(keep.works.map { [$0.x, $0.y] } == placed, "the Weave never moves a Folio")
+
+        UserDefaults.standard.set(WeaveResponsiveness.off.rawValue, forKey: KeepModel.weaveResponsivenessKey)
+        defer { UserDefaults.standard.removeObject(forKey: KeepModel.weaveResponsivenessKey) }
+        keep.select(projectID: ids[1])
+        keep.beginDrag(projectID: ids[0])
+        #expect(keep.weaveTouches.isEmpty, "Responsiveness Off: no disturbance at all")
+    }
+
+    @Test("T-0739 (TU-07): a disturbance never springs back — it rises, then only falls; released, it relaxes monotonically")
+    func weaveTouchNeverRebounds() {
+        let t0 = Date(timeIntervalSinceReferenceDate: 1000)
+        let passing = KeepModel.WeaveTouch(at: .zero, start: t0, strength: 1, held: false)
+        let samples = stride(from: 0.0, through: 1.7, by: 0.01).map { passing.envelope(t0.addingTimeInterval($0)) }
+        let peak = samples.firstIndex(of: samples.max()!)!
+        #expect(zip(samples[..<peak], samples[1...peak]).allSatisfy { $0 <= $1 }, "rising to its peak")
+        #expect(zip(samples[peak...], samples[(peak + 1)...]).allSatisfy { $0 >= $1 }, "then only falling")
+        #expect(samples.last == 0 && passing.ended(t0.addingTimeInterval(1.6)))
+        var drag = KeepModel.WeaveTouch(at: .zero, start: t0, strength: 1, held: true)
+        #expect(drag.envelope(t0.addingTimeInterval(5)) == 1 && !drag.ended(t0.addingTimeInterval(60)), "held while the drag lasts")
+        drag.held = false; drag.released = t0.addingTimeInterval(5)
+        let relax = stride(from: 5.0, through: 5.9, by: 0.01).map { drag.envelope(t0.addingTimeInterval($0)) }
+        #expect(zip(relax, relax.dropFirst()).allSatisfy { $0 >= $1 } && relax.last == 0, "relaxes smoothly to nothing")
+    }
+
+    @Test("T-0739: the field pushes threads away from the touch — nothing at the touch, nothing far off; joined nodes carry a share")
+    func weaveFieldShape() {
+        let src = [(at: CGPoint(x: 100, y: 100), amount: 10.0)]
+        #expect(WeaveRenderer.field(CGPoint(x: 100, y: 100), src, 50) == .zero)
+        let near = WeaveRenderer.field(CGPoint(x: 135, y: 100), src, 50)
+        #expect(near.dx > 5 && abs(near.dy) < 1e-9, "away from the touch")
+        #expect(hypot(near.dx, near.dy) <= 10.01, "never more than the amount")
+        let far = WeaveRenderer.field(CGPoint(x: 400, y: 100), src, 50)
+        #expect(hypot(far.dx, far.dy) < 0.01)
+        // Two nodes on path 0: one beside the touch, one far along it — the far one carries a share; a node on another path none.
+        let shared = WeaveRenderer.propagated(src, nodes: [CGPoint(x: 110, y: 100), CGPoint(x: 600, y: 100), CGPoint(x: 900, y: 900)],
+                                              joins: [[0, 1], [0, 2], [3, 4]], reach: 50)
+        #expect(shared.count == 2 && shared[1].at == CGPoint(x: 600, y: 100) && shared[1].amount == 4)
     }
 
     @Test("T-0735 (Q5): the Ground's clock rests half a minute in every four, and is otherwise real time")

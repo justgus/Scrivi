@@ -877,9 +877,9 @@ archive files reconstructed after the fact from secondary sources.
 | T-0734 | `[ScriviCore]` EP-061 S6: the Ground's base | ✅ SP-252 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0734.md`](Verified/Task-verified-0734.md) |
 | T-0735 | `[Apple]` EP-061 S6: the Ground drawn, alive and recomposing | ✅ SP-252 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0735.md`](Verified/Task-verified-0735.md) |
 | T-0736 | `[Apple]` EP-061 S6: Keep Settings, and rendering only while seen | ✅ SP-252 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0736.md`](Verified/Task-verified-0736.md) |
-| T-0737 | `[ScriviCore]` EP-061 S6: the Weave's network | 🔵 SP-253 | **EP-061** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
-| T-0738 | `[Apple]` EP-061 S6: the Weave drawn, over and under | 🔵 SP-253 | **EP-061** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
-| T-0739 | `[Apple]` EP-061 S6: the Weave answers the writer's hand | 🔵 SP-253 | **EP-061** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
+| T-0737 | `[ScriviCore]` EP-061 S6: the Weave's network | ✅ SP-253 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0737.md`](Verified/Task-verified-0737.md) |
+| T-0738 | `[Apple]` EP-061 S6: the Weave drawn, over and under | ✅ SP-253 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0738.md`](Verified/Task-verified-0738.md) |
+| T-0739 | `[Apple]` EP-061 S6: the Weave answers the writer's hand | ✅ SP-253 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0739.md`](Verified/Task-verified-0739.md) |
 | T-0740 | `[Apple]` EP-061 S6: the Awakening | ✅ SP-252 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0740.md`](Verified/Task-verified-0740.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
@@ -941,6 +941,12 @@ archive files reconstructed after the fact from secondary sources.
 *Last Updated: 2026-11-30 (**T-0728–T-0730 → 🟠 Implemented - Not Verified** ([SP-250] built).)*
 
 *Last Updated: 2026-11-30 (**T-0728–T-0730 → 🟡 Active** ([SP-250] activated).)*
+
+*Last Updated: 2026-11-30 (**T-0737–T-0739 → ✅ Verified**, archived ([SP-253] closed).)*
+
+*Last Updated: 2026-11-30 (**T-0737–T-0739 → 🟠 Implemented - Not Verified** ([SP-253] built).)*
+
+*Last Updated: 2026-11-30 (**T-0737–T-0739 → 🟡 Active** ([SP-253] activated).)*
 
 *Last Updated: 2026-11-30 (**T-0733–T-0736, T-0740 → ✅ Verified**, archived ([SP-252] closed).)*
 

@@ -186,14 +186,16 @@ struct CoverSheet: View {
 }
 
 /// Inkwyn Settings ▸ Keep (S6 adds the Ground and the Weave here).
-/// SP-252 Q8 (T-0736, AC12): Inkwyn Settings ▸ Keep — the Ground, Rest, the Shelf's side and the glyph style; the Weave's
-/// settings join in S6b. Each change shows at once (Interaction §S06). Restore Keep Defaults resets THIS section only — never
+/// SP-252 Q8 (T-0736, AC12): Inkwyn Settings ▸ Keep — the Ground, the Weave (SP-253), Rest, the Shelf's side and the glyph style. Each change shows at once (Interaction §S06). Restore Keep Defaults resets THIS section only — never
 /// artwork, arrangement or History (AC-S07).
 struct KeepSettingsView: View {
     @Environment(AppEnvironment.self) private var env
     @AppStorage(KeepModel.groundActivityKey) private var activity = GroundActivity.calm.rawValue
     @AppStorage(KeepModel.groundProminenceKey) private var prominence = GroundStyle.Prominence.normal.rawValue
     @AppStorage(KeepModel.groundComplexityKey) private var complexity = ""   // "" — the device's default (Q11)
+    @AppStorage(KeepModel.weaveActivityKey) private var weaveActivity = GroundActivity.calm.rawValue
+    @AppStorage(KeepModel.weaveDensityKey) private var density = ""   // "" — the device's default (Q2)
+    @AppStorage(KeepModel.weaveResponsivenessKey) private var responsiveness = WeaveResponsiveness.gentle.rawValue
     @AppStorage(KeepModel.restKey) private var resting = false
     @AppStorage(KeepModel.artworkStyleKey) private var glyphStyle = ArtworkStyle.any.rawValue
 
@@ -211,8 +213,21 @@ struct KeepSettingsView: View {
                                                         set: { complexity = $0 })) {
                     ForEach(["simple", "balanced", "rich"], id: \.self) { Text($0.capitalized).tag($0) }
                 }
+            }
+            Section("Weave") {   // SP-253 Q8
+                Picker("Activity", selection: $weaveActivity) {
+                    ForEach(GroundActivity.allCases) { Text($0.name).tag($0.rawValue) }
+                }
+                Picker("Density", selection: Binding(get: { density.isEmpty ? keep.weaveDensity : density }, set: { density = $0 })) {
+                    ForEach(WeaveDensity.allCases) { Text($0.name).tag($0.rawValue) }
+                }
+                Picker("Responsiveness", selection: $responsiveness) {   // Q6: how far it answers the hand
+                    ForEach(WeaveResponsiveness.allCases) { Text($0.name).tag($0.rawValue) }
+                }
+            }
+            Section {
                 Toggle("Rest", isOn: $resting)
-                Text("Rest stills the Ground's ambient motion. A change to the works on the Keep still shows.")
+                Text("Rest stills the Ground's and the Weave's ambient motion. A change to the works on the Keep still shows.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Shelf") {
@@ -227,6 +242,9 @@ struct KeepSettingsView: View {
                     activity = GroundActivity.calm.rawValue
                     prominence = GroundStyle.Prominence.normal.rawValue
                     complexity = ""
+                    weaveActivity = GroundActivity.calm.rawValue
+                    density = ""
+                    responsiveness = WeaveResponsiveness.gentle.rawValue
                     resting = false
                     glyphStyle = ArtworkStyle.any.rawValue
                     keep.setShelfSide("right")

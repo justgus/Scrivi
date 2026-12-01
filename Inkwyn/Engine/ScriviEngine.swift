@@ -1054,6 +1054,13 @@ public final class ScriviEngine: @unchecked Sendable {
         return try decodeC(json.withCString { scrivi_keep_ground($0) })
     }
 
+    /// SP-253 (T-0737): the Weave's network for the works presented on the Keep (never the Shelf) — pure and cheap, no I/O.
+    public func keepWeave(membership: [String], density: String) throws -> KeepWeave {
+        struct Input: Encodable { let membership: [String], density: String }
+        let json = String(decoding: try JSONEncoder().encode(Input(membership: membership, density: density)), as: UTF8.self)
+        return try decodeC(json.withCString { scrivi_keep_weave($0) })
+    }
+
     /// SP-250 (T-0729): a generated character and its colour — `style` "mixed" | "kanji" | "rune", or nil for one at random;
     /// `avoid`: the field colours of the works already on this device's Keep and Shelf. Pure and cheap, no I/O.
     public func artworkGenerate(seed: String, avoid: [String], style: String?) throws -> ArtworkDesign {
@@ -2222,6 +2229,7 @@ public final class ScriviEngine: @unchecked Sendable {
     @discardableResult public func setProjectLiterary(projectRootPath: String, form: LiteraryForm? = nil, bar: Int? = nil, dismissSuggestion: Bool = false) throws -> ProjectLiterary { try unavailable() }
     public func artworkGenerate(seed: String, avoid: [String], style: String?) throws -> ArtworkDesign { try unavailable() }
     public func keepGround(membership: [String], complexity: String) throws -> KeepGround { try unavailable() }
+    public func keepWeave(membership: [String], density: String) throws -> KeepWeave { try unavailable() }
     public func artworkHistory(projectRootPath: String) throws -> ArtworkHistory { try unavailable() }
     @discardableResult public func artworkCommit(projectRootPath: String, mode: String, design: ArtworkDesign, imagePath: String) throws -> ArtworkCommit { try unavailable() }
     @discardableResult public func artworkRestore(projectRootPath: String, entryID: String) throws -> ArtworkCommit { try unavailable() }
@@ -2776,6 +2784,26 @@ public struct KeepGround: Decodable, Sendable, Equatable {
         links = try c.decodeIfPresent([Link].self, forKey: .links) ?? []   // OMITTED when none
     }
     private enum K: String, CodingKey { case empty, primitives, links }
+}
+
+/// SP-253 (T-0737): `scrivi_keep_weave` — the Weave's paths (x, y pairs, fractions of a square on the surface's longer side,
+/// centred), its nodes (only where paths join) and its slow displacement field.
+public struct KeepWeave: Decodable, Sendable, Equatable {
+    public struct Path: Decodable, Sendable, Equatable { public let points: [Double]; public let closed: Bool; public let kind: String }
+    public struct Node: Decodable, Sendable, Equatable { public let x: Double, y: Double; public let paths: [Double] }
+    public struct Wave: Decodable, Sendable, Equatable { public let ax: Double, ay: Double, kx: Double, ky: Double, period: Double, phase: Double }
+    public let empty: Bool
+    public let paths: [Path]
+    public let nodes: [Node]
+    public let motion: [Wave]
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        empty = try c.decodeIfPresent(Bool.self, forKey: .empty) ?? false
+        paths = try c.decodeIfPresent([Path].self, forKey: .paths) ?? []
+        nodes = try c.decodeIfPresent([Node].self, forKey: .nodes) ?? []   // OMITTED when none
+        motion = try c.decodeIfPresent([Wave].self, forKey: .motion) ?? []
+    }
+    private enum K: String, CodingKey { case empty, paths, nodes, motion }
 }
 
 /// SP-250 (T-0728): the work's current artwork, as `project.json` names it. `image` is relative to the package.

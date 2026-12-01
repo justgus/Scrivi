@@ -1,5 +1,13 @@
 # Active Sprints
 
+*Last Updated: 2026-11-30 (**SP-253 → ✅ CLOSED** (user, 2026-11-30: *"Close SP-253.  Run the Audit Check for EP-061."*) → `Closed/Sprint-SP-253.md`; T-0737–T-0739 ✅ Verified, archived. No Sprint is active.)*
+
+*Last Updated: 2026-11-30 (**SP-253 live passes ✅** (user, 2026-11-30: *"All steps pass on mac, ipad and iphone."*): T-0737–T-0739 → ✅ Verified; ⏳ close.)*
+
+*Last Updated: 2026-11-30 (**SP-253 built** (user, 2026-11-30: *"continue with T-0739"*): T-0737–T-0739 → 🟠; ctest 927/927, Mac 398/398, iOS 41/41; ⏳ live passes.)*
+
+*Last Updated: 2026-11-30 (**SP-253 → 🟡 ACTIVE** (user, 2026-11-30: *"committed and pushed.  Scrivi CI is reporting failures.  Begin SP-253"*) → [`Sprint-SP-253.md`](Sprint-SP-253.md); Q1–Q8 to rule.)*
+
 *Last Updated: 2026-11-30 (**SP-252 → ✅ CLOSED** (user, 2026-11-30: *"Close SP-252"*) → `Closed/Sprint-SP-252.md`; T-0733–T-0736, T-0740 ✅ Verified, archived. No Sprint is active.)*
 
 *Last Updated: 2026-11-30 (**SP-252 live passes ✅** (user, 2026-11-30: *"All steps pass on mac, ipad and iphone."*): T-0733–T-0736, T-0740 → ✅ Verified; AC1–AC5 met; ⏳ close.)*

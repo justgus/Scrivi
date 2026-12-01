@@ -121,10 +121,13 @@ enum WeaveRenderer {
     /// Draws the Weave: its shadow on the Ground; each thread, cut where it passes under; the upper threads' local shadows on the
     /// lower ones; then the junction nodes.
     /// `base`: the crossings of the Weave at rest (`crossings(restingThreads)`), so the order holds while it moves.
+    /// The Awakening (SP-253, R2-Q2): `drawn` 0…1 traces each thread from its start; `bloom` 0…1 grows the nodes, last.
     static func draw(_ threads: [WeaveThread], nodes: [CGPoint], style: WeaveStyle, base: [Crossing]? = nil,
-                     in ctx: inout GraphicsContext) {
-        let paths = threads.map(path)
-        let crossings = crossings(threads, base: base)
+                     drawn: Double = 1, bloom: Double = 1, in ctx: inout GraphicsContext) {
+        guard drawn > 0 else { return }
+        let paths = threads.map { drawn < 1 ? path($0).trimmedPath(from: 0, to: drawn) : path($0) }
+        // A thread meeting another AT a node is joined there, not crossing it (K20: nodes only where paths connect).
+        let crossings = crossings(threads, base: base).filter { c in !nodes.contains { hypot($0.x - c.point.x, $0.y - c.point.y) < 1 } }
         let stroke = StrokeStyle(lineWidth: style.threadWidth, lineCap: .round, lineJoin: .round)
         let reach = style.threadWidth * 2.5   // how far along the upper thread the cut and the shadow run
         let bounds = CGRect(x: -10_000, y: -10_000, width: 20_000, height: 20_000)
@@ -135,7 +138,7 @@ enum WeaveRenderer {
                 g.addFilter(.blur(radius: style.groundShadowOffset))
                 g.translateBy(x: style.groundShadowOffset, y: style.groundShadowOffset * 1.3)
                 for p in paths { g.stroke(p, with: .color(.black.opacity(style.groundShadowOpacity)), style: stroke) }
-                for n in nodes { g.fill(circle(n, style.nodeRadius), with: .color(.black.opacity(style.groundShadowOpacity))) }
+                for n in nodes where bloom > 0 { g.fill(circle(n, style.nodeRadius * bloom), with: .color(.black.opacity(style.groundShadowOpacity))) }
             }
         }
         // 2. Each thread, cut where it passes under (the upper's stroke widened by the gap, near the crossing only).
@@ -154,7 +157,7 @@ enum WeaveRenderer {
             }
         }
         // 3. Each upper thread's shadow on the lower — on the lower thread only, and never in the cut.
-        if style.shadowOpacity > 0 {
+        if style.shadowOpacity > 0 && drawn >= 1 {
             for c in crossings {
                 ctx.drawLayer { g in
                     g.clip(to: local(c.point, c.lowerDirection, reach * 2).strokedPath(stroke))
@@ -168,9 +171,9 @@ enum WeaveRenderer {
             }
         }
         // 4. The junctions: where paths truly connect.
-        for n in nodes {
-            ctx.fill(circle(n, style.nodeRadius), with: .color(style.junction))
-            ctx.stroke(circle(n, style.nodeRadius), with: .color(.black.opacity(0.25)), lineWidth: 0.75)
+        for n in nodes where bloom > 0 {
+            ctx.fill(circle(n, style.nodeRadius * bloom), with: .color(style.junction))
+            ctx.stroke(circle(n, style.nodeRadius * bloom), with: .color(.black.opacity(0.25)), lineWidth: 0.75)
         }
     }
 
@@ -214,4 +217,100 @@ enum WeaveRenderer {
     }
 
     private static func circle(_ c: CGPoint, _ r: Double) -> Path { Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)) }
+}
+
+// SP-253 (T-0737/T-0738): the core's Weave placed on a surface and moved by its field.
+extension WeaveRenderer {
+    /// The threads and nodes in points at `time`. The core's x, y are fractions of a square on the surface's LONGER side, centred
+    /// (so a 45° run stays 45°); `activity` scales the motion (Still 0, Calm 1, Lively more). Points at the same place move
+    /// together, so a node stays joined.
+    /// `push` (T-0739): a displacement in points for a point already placed — the hand's disturbance.
+    static func layout(_ w: KeepWeave, size: CGSize, time: Double, activity: Double = 1,
+                       push: ((CGPoint) -> CGVector)? = nil) -> (threads: [WeaveThread], nodes: [CGPoint]) {
+        let side = max(size.width, size.height)
+        let ox = (size.width - side) / 2, oy = (size.height - side) / 2
+        func place(_ x: Double, _ y: Double) -> CGPoint {
+            var dx = 0.0, dy = 0.0
+            for m in w.motion {
+                let s = sin(m.kx * x + m.ky * y + 2 * .pi * time / m.period + m.phase) * activity
+                dx += m.ax * s; dy += m.ay * s
+            }
+            let q = CGPoint(x: ox + (x + dx) * side, y: oy + (y + dy) * side)
+            guard let push else { return q }
+            let d = push(q)
+            return CGPoint(x: q.x + d.dx, y: q.y + d.dy)
+        }
+        let threads = w.paths.map { p in
+            WeaveThread(points: stride(from: 0, to: p.points.count - 1, by: 2).map { place(p.points[$0], p.points[$0 + 1]) }, closed: p.closed)
+        }
+        return (threads, w.nodes.map { place($0.x, $0.y) })
+    }
+}
+
+extension WeaveRenderer {
+    /// The Keep's Weave at `time` (T-0738): moved by its field, its crossings ordered from the Weave at rest so they never flip
+    /// (K20); `opacity` fades it during a recomposition.
+    /// `touches` (T-0739): where the hand disturbs it, in points, each with how far it pushes now (points); `reach` how far a
+    /// disturbance spreads — about a Folio. Each thread bulges away from a touch, smoothly, nothing within it springing back
+    /// (the amounts come from `KeepModel.WeaveTouch.envelope`); a node near a touch carries a weaker share along the paths it
+    /// joins to their other nodes (K20: connected junction propagation, not incidental crossings).
+    static func draw(_ w: KeepWeave, time: Double, activity: Double, dark: Bool, size: CGSize, opacity: Double = 1,
+                     drawn: Double = 1, bloom: Double = 1, touches: [(at: CGPoint, amount: Double)] = [], reach: Double = 200,
+                     in ctx: inout GraphicsContext) {
+        guard opacity > 0.01 else { return }
+        let rest = layout(w, size: size, time: 0, activity: 0)
+        let sources = touches.isEmpty ? [] : propagated(touches, nodes: rest.nodes, joins: w.nodes.map { Set($0.paths.map(Int.init)) }, reach: reach)
+        let push: ((CGPoint) -> CGVector)? = sources.isEmpty ? nil : { p in field(p, sources, reach) }
+        let now = activity == 0 && push == nil ? rest : layout(w, size: size, time: time, activity: activity, push: push)
+        var style = WeaveStyle()
+        style.thread = WeaveStyle.teal(dark: dark)
+        style.junction = WeaveStyle.magenta(dark: dark)
+        ctx.drawLayer { g in
+            g.opacity = opacity
+            draw(now.threads, nodes: now.nodes, style: style, base: crossings(rest.threads), drawn: drawn, bloom: bloom, in: &g)
+        }
+    }
+}
+
+/// Settings ▸ Keep ▸ Weave Density (SP-253 Q2): never the number of works.
+enum WeaveDensity: String, CaseIterable, Identifiable, Sendable {
+    case sparse, normal, dense
+    var id: String { rawValue }
+    var name: String { rawValue.capitalized }
+}
+
+// T-0739: the hand's disturbance as a field.
+extension WeaveRenderer {
+    /// Away from each source, strongest at ~0.7 of `reach`, nothing at the source itself and nothing far off — smooth everywhere.
+    static func field(_ p: CGPoint, _ sources: [(at: CGPoint, amount: Double)], _ reach: Double) -> CGVector {
+        var d = CGVector.zero
+        for s in sources where s.amount > 0.01 {
+            let vx = (p.x - s.at.x) / reach, vy = (p.y - s.at.y) / reach, f = s.amount * exp(-(vx * vx + vy * vy)) * 1.65
+            d.dx += vx * f; d.dy += vy * f
+        }
+        return d
+    }
+
+    /// The touches, plus a share (0.4) at every node joined — by a path — to a node within reach of a touch.
+    static func propagated(_ touches: [(at: CGPoint, amount: Double)], nodes: [CGPoint], joins: [Set<Int>],
+                           reach: Double) -> [(at: CGPoint, amount: Double)] {
+        var out = touches
+        for t in touches {
+            let near = nodes.indices.filter { hypot(nodes[$0].x - t.at.x, nodes[$0].y - t.at.y) < reach }
+            let paths = near.reduce(into: Set<Int>()) { $0.formUnion(joins[$1]) }
+            for i in nodes.indices where !near.contains(i) && !joins[i].isDisjoint(with: paths) {
+                out.append((nodes[i], t.amount * 0.4))
+            }
+        }
+        return out
+    }
+}
+
+/// Settings ▸ Keep ▸ Weave Responsiveness (SP-253 Q6): how far the Weave answers the hand.
+enum WeaveResponsiveness: String, CaseIterable, Identifiable, Sendable {
+    case off, gentle, lively
+    var id: String { rawValue }
+    var name: String { rawValue.capitalized }
+    /// The push at a touch's peak, in points.
+    var amplitude: Double { switch self { case .off: 0; case .gentle: 5; case .lively: 11 } }
 }
