@@ -348,9 +348,16 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         let entryID: String
         let image: CGImage
         let field: Color, fieldDark: Color, ink: Color
+        /// "glyph" | "design" | "cover" — a cover fills the Folio, cut at its `focus` (SP-251 D3).
+        var mode = "glyph"
+        var focus = CGPoint(x: 0.5, y: 0.5)
         static func == (a: Art, b: Art) -> Bool { a.entryID == b.entryID }   // an entry's image never changes
     }
     private(set) var art: [String: Art] = [:]
+    /// T-0732 (D4): a design arriving on a Folio — drawn stroke by stroke for `drawInDuration` from `start`, then its image.
+    struct DrawIn { let design: ArtworkDesign; let start: Date }
+    private(set) var drawingIn: [String: DrawIn] = [:]
+    nonisolated static let drawInDuration = 0.25
     /// Works given an automatic glyph (or tried) this session — a failure is not retried in a loop.
     private var glyphTried: Set<String> = []
     nonisolated static let artworkStyleKey = "scrivi.keep.artworkStyle.v1"
@@ -378,7 +385,8 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         for (id, a, img) in loaded {
             let field = Color(hex: a.field) ?? .gray
             art[id] = Art(entryID: a.entryID, image: img, field: field,
-                          fieldDark: Self.darker(a.field) ?? field, ink: Color(hex: a.ink) ?? .black)
+                          fieldDark: Self.darker(a.field) ?? field, ink: Color(hex: a.ink) ?? .black, mode: a.mode,
+                          focus: a.focus.map { CGPoint(x: $0.x, y: $0.y) } ?? CGPoint(x: 0.5, y: 0.5))
         }
     }
 
@@ -398,15 +406,59 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         guard !bare.isEmpty else { return }
         for w in bare {
             glyphTried.insert(w.projectID)
-            await commitGlyph(w)
+            await commitGenerated(w, design: false)
         }
         await refreshSummaries()
     }
 
-    /// R2-Q2 / R2-Q5: Another Symbol — a new glyph, committed at once as a new History entry (the one replaced is kept there).
+    /// The mode a work's artwork is in ("glyph" when it has none).
+    func artworkMode(_ work: KeepWork) -> String {
+        if case .ready(let s) = cards[work.projectID], let m = s.artwork?.mode { m } else { "glyph" }
+    }
+
+    /// R2-Q2 / R2-Q5 / D2: Another Symbol — a new one in the mode it is in (from a cover, a glyph), committed at once as a new
+    /// History entry; the one replaced is kept there.
     func anotherSymbol(_ work: KeepWork) async {
-        await commitGlyph(work)
+        await commitGenerated(work, design: artworkMode(work) == "design")
         await refreshSummaries()
+    }
+
+    /// D2: Folio Artwork ▸ Glyph / Generated Design — a new one in that mode.
+    func newArtwork(_ work: KeepWork, design: Bool) async {
+        await commitGenerated(work, design: design)
+        await refreshSummaries()
+    }
+
+    /// D3: Use This Cover — the writer's image (already ≤ 1600 px), its focus and its average colour, as a new entry.
+    func commitCover(_ work: KeepWork, image: CGImage, focus: CGPoint) async {
+        let colour = Self.averageColour(image)
+        let raw: [String: Any] = ["style": "cover", "focus": ["x": focus.x, "y": focus.y],
+                                  "colour": ["field": colour.field, "ink": colour.ink]]
+        do {
+            let design = try JSONDecoder().decode(ArtworkDesign.self, from: JSONSerialization.data(withJSONObject: raw))
+            guard let png = GlyphArt.pngData(image) else { throw ScriviError(code: -1, message: "The cover could not be read.") }
+            try await commit(work, mode: "cover", design: design, png: png)
+        } catch {
+            self.error = artFailure(work, error)
+        }
+        await refreshSummaries()
+    }
+
+    /// The image's average colour as the field (the volumes, the spine and the next work's unique colour use it), and an ink
+    /// that reads on it.
+    nonisolated static func averageColour(_ image: CGImage) -> (field: String, ink: String) {
+        var px = [UInt8](repeating: 0, count: 4)
+        let ok = px.withUnsafeMutableBytes { buf -> Bool in
+            guard let ctx = CGContext(data: buf.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            ctx.interpolationQuality = .medium
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return true
+        }
+        guard ok else { return ("#808080", "#f4f1ea") }
+        let lum = (0.2126 * Double(px[0]) + 0.7152 * Double(px[1]) + 0.0722 * Double(px[2])) / 255
+        return (String(format: "#%02x%02x%02x", px[0], px[1], px[2]), lum > 0.55 ? "#1e1e1e" : "#f4f1ea")
     }
 
     /// K24: Use This Design — a new entry copying an earlier one; nothing is lost.
@@ -416,28 +468,51 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
             Result { try Self.withProjectPath(of: work) { try engine.artworkRestore(projectRootPath: $0, entryID: entryID) } }
         }.value
         if case .failure(let e) = r { error = artFailure(work, e); return }
+        // D4: the restored design draws itself in, as a new one does.
+        if let h = try? await Task.detached(operation: { try Self.withProjectPath(of: work) { try engine.artworkHistory(projectRootPath: $0) } }).value,
+           let e = h.entries.last, e.mode != "cover" {
+            drawIn(work.projectID, e.design)
+        }
         await refreshSummaries()
     }
 
-    /// Generates a glyph in the writer's style (Any: the core chooses), draws it, and commits the drawing with its design.
-    private func commitGlyph(_ work: KeepWork) async {
+    /// Generates a glyph in the writer's style (Any: the core chooses) or a Generated Design, draws it, and commits the drawing
+    /// with its design.
+    private func commitGenerated(_ work: KeepWork, design wantsDesign: Bool) async {
         let style = ArtworkStyle(rawValue: defaults.string(forKey: Self.artworkStyleKey) ?? "") ?? .any
         let seed = String(format: "%016llx", UInt64.random(in: .min ... .max))   // never the projectID (K24)
         let own: String? = if case .ready(let s) = cards[work.projectID] { s.artwork?.field } else { nil }
         let others = takenColours.filter { $0 != own }   // unique among the OTHER works
-        let engine = engine
         do {
-            let design = try engine.artworkGenerate(seed: seed, avoid: others, style: style.coreValue)
+            let design = try engine.artworkGenerate(seed: seed, avoid: others, style: wantsDesign ? "design" : style.coreValue)
             guard let png = GlyphArt.png(design) else { throw ScriviError(code: -1, message: "The glyph could not be drawn.") }
-            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("inkwyn-glyph-\(seed).png")
-            try png.write(to: tmp)   // boundary-ok: a temp file outside any package; scrivi_artwork_commit copies it in
-            defer { try? FileManager.default.removeItem(at: tmp) }
-            let path = tmp.path(percentEncoded: false)
-            try await Task.detached {
-                _ = try Self.withProjectPath(of: work) { try engine.artworkCommit(projectRootPath: $0, mode: "glyph", design: design, imagePath: path) }
-            }.value
+            try await commit(work, mode: wantsDesign ? "design" : "glyph", design: design, png: png)
+            drawIn(work.projectID, design)
         } catch {
             self.error = artFailure(work, error)
+        }
+    }
+
+    /// Hands the drawn image to the core through a temporary file, which the core copies into the package.
+    private func commit(_ work: KeepWork, mode: String, design: ArtworkDesign, png: Data) async throws {
+        let engine = engine
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("inkwyn-art-\(UUID().uuidString).png")
+        try png.write(to: tmp)   // boundary-ok: a temp file outside any package; scrivi_artwork_commit copies it in
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let path = tmp.path(percentEncoded: false)
+        try await Task.detached {
+            _ = try Self.withProjectPath(of: work) { try engine.artworkCommit(projectRootPath: $0, mode: mode, design: design, imagePath: path) }
+        }.value
+    }
+
+    /// T-0732: the design draws itself in on its Folio, then gives way to its image. Reduce Motion: it simply appears.
+    private func drawIn(_ id: String, _ design: ArtworkDesign) {
+        guard !Self.reduceMotion, !design.strokes.isEmpty else { return }
+        let start = Date()
+        drawingIn[id] = DrawIn(design: design, start: start)
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.drawInDuration + 0.05))
+            if self?.drawingIn[id]?.start == start { self?.drawingIn[id] = nil }
         }
     }
 

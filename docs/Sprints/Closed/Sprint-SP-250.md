@@ -1,14 +1,15 @@
 ---
 sprint: SP-250
 epic: EP-061
-status: Active
+status: Closed
+closed: 2026-11-30
 platform: Apple
 created: 2026-11-30
 ---
 
 # SP-250 — `[Cross]` [EP-061] S5a: the Folio's glyph
 
-**Status:** 🟡 **ACTIVE** 2026-11-30 (user, 2026-11-30: *"implement SP-250.  Lets do the study."*) — Q1–Q12 and R2-Q1–R2-Q6 ruled; built; ✅ live passes (Mac, iPad, iPhone); ⏳ close approval. Planned 2026-11-30 (user: *"Plan S5"*).
+**Status:** 🟡 **ACTIVE** 2026-11-30 (user, 2026-11-30: *"implement SP-250.  Lets do the study."*) — Q1–Q12 and R2-Q1–R2-Q6 ruled; ✅ **CLOSED** 2026-11-30 (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*). Planned 2026-11-30 (user: *"Plan S5"*).
 **Epic:** [EP-061] → [`../Epics/Epic-EP-061.md`](../Epics/Epic-EP-061.md) — S5. Closes **AC10** (artwork: Generated / Glyph / Cover;
 candidate batches, commit or cancel; an artwork History that restores by adding an entry; a committed design survives a generator
 change; artwork travels with the project — AC-K23).
@@ -160,3 +161,4 @@ artwork is stored as a rendered image, plus its inputs); **R3** (artwork travels
   Mac 384/384 and iOS 41/41, no restarts.
 - **2026-11-30 — re-check passed** (user, 2026-11-30: *"Steps 1-3 pass on the Mac, iPad and iPhone."*): I-0378, I-0379 ✅ Verified.
 - **2026-11-30 — live pass complete** (user, 2026-11-30: *"Steps 1-6 pass on the Mac, iPad and iPhone.  6 shows the glyph only where the folio has grown is correct."*): T-0728–T-0730 ✅ Verified. **Ruled:** the glyph shows only where the Folio has grown (K24) — correct as built.
+- **2026-11-30 — ✅ CLOSED** (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*). T-0728–T-0730 and I-0378, I-0379 ✅ Verified, archived.

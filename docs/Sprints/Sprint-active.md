@@ -1,8 +1,14 @@
 # Active Sprints
 
+*Last Updated: 2026-11-30 (**SP-251 built** (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*): T-0731, T-0732 → 🟠; ctest 916/916, Mac 387/387, iOS 41/41; ⏳ live passes.)*
+
+*Last Updated: 2026-11-30 (**SP-251 → 🟡 ACTIVE** (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*) → [`Sprint-SP-251.md`](Sprint-SP-251.md); defaults D1–D4 taken.)*
+
+*Last Updated: 2026-11-30 (**SP-250 → ✅ CLOSED** (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*) → `Closed/Sprint-SP-250.md`; T-0728–T-0730, I-0378, I-0379 ✅ Verified, archived.)*
+
 *Last Updated: 2026-11-30 (**SP-250 built** (user, 2026-11-30: *"continue with T-0728 and SP-250"*): T-0728–T-0730 → 🟠; ctest 915/915, Mac 384/384, iOS 41/41; ⏳ live passes.)*
 
-*Last Updated: 2026-11-30 (**SP-250 → 🟡 ACTIVE** (user, 2026-11-30: *"implement SP-250.  Lets do the study."*) → [`Sprint-SP-250.md`](Sprint-SP-250.md); step 0, the glyph study, ⏸ for the user's eye.)*
+*Last Updated: 2026-11-30 (**SP-250 → 🟡 ACTIVE** (user, 2026-11-30: *"implement SP-250.  Lets do the study."*) → [`Sprint-SP-250.md`](Closed/Sprint-SP-250.md); step 0, the glyph study, ⏸ for the user's eye.)*
 
 *Last Updated: 2026-11-30 (**SP-249 → ✅ CLOSED** (user, 2026-11-30: *"checks 1-4 pass.  SP-249 closure is approved."*) → `Closed/Sprint-SP-249.md`; T-0725–T-0727 and I-0376 ✅ Verified, archived. No Sprint is active.)*
 

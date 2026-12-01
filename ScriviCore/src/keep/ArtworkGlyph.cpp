@@ -45,6 +45,7 @@ struct Stroke {
     Pt bend{};                  // P / N / T: the control point of the curve
     bool curve = false;
     bool needle = false;        // S: ends in a fine point rather than a pressed stop
+    bool accent = false;        // a Generated Design's border: drawn in the accent colour, finer (SP-251 D1)
 };
 
 struct Rng {   // the generator's random source, and the style it draws in
@@ -546,6 +547,7 @@ void emit(const Stroke& s, double weight, util::JsonDoc& out) {
 
     util::JsonDoc j;
     j.setString("kind", kindName(s.kind));
+    if (s.accent) j.setString("tone", "accent");
     j.setDoubleArray("path", path);
     j.setDoubleArray("outline", outline);
     out.appendToArray("strokes", std::move(j));
@@ -614,6 +616,8 @@ util::JsonDoc colour(const std::string& seed, const std::vector<std::string>& av
     util::JsonDoc d;
     d.setString("field", hex(labToRgb(lch(L, C, H))));
     d.setString("ink", hex(labToRgb(ink)));
+    // A Generated Design's border (SP-251 D1): the hue turned away, lighter or deeper than the field — quiet, never loud.
+    d.setString("accent", hex(labToRgb(lch(L >= 0.6 ? L - 0.2 : L + 0.18, std::min(C, 0.07), std::fmod(H + 40, 360)))));
     d.setDouble("l", r4(L));
     d.setDouble("c", r4(C));
     d.setDouble("h", r4(H));
@@ -674,6 +678,71 @@ void rune(Rng& r, Out& o, std::string& layout) {
     for (auto& br : branches) o.push_back(std::move(br.s));
 }
 
+// --- a Generated Design (SP-251, T-0731 — D1): a Manuscript Identity --------------------------------------------------------
+//
+// A border in the accent colour (a ruled frame, a double frame, corner flourishes or a ring of dots), then a sigil in ink, mirror-
+// symmetric about the vertical: a stave, paired branches, and perhaps a ring, a lozenge or a crossing bar. Straight, even cuts —
+// geometric, never figurative (VIS-02). Order: the border, then the sigil, so the drawn-in appearance frames first.
+void design(Rng& r, Out& o, std::string& layout) {
+    const auto line = [](std::vector<Pt> pts, bool accent = false) {
+        Stroke s{Kind::R, std::move(pts)};
+        s.accent = accent;
+        return s;
+    };
+    const auto frame = [&](double m) {
+        return line({{m, m}, {1 - m, m}, {1 - m, 1 - m}, {m, 1 - m}, {m, m}}, true);
+    };
+    switch (r.pick(4)) {
+        case 0: layout = "frame"; o.push_back(frame(0.07)); break;
+        case 1: layout = "double"; o.push_back(frame(0.05)); o.push_back(frame(0.1)); break;
+        case 2: {
+            layout = "corners";
+            const double m = 0.07, l = r.range(0.14, 0.22);
+            for (const auto& [x, y, dx, dy] : std::array<std::array<double, 4>, 4>{{{m, m, 1, 1}, {1 - m, m, -1, 1},
+                                                                                    {1 - m, 1 - m, -1, -1}, {m, 1 - m, 1, -1}}}) {
+                o.push_back(line({{x + dx * l, y}, {x, y}, {x, y + dy * l}}, true));
+                o.push_back(line({{x + dx * 0.05, y + dy * 0.05}, {x + dx * 0.1, y + dy * 0.1}}, true));
+            }
+            break;
+        }
+        default: {
+            layout = "dots";
+            const int n = 12 + 4 * r.pick(3);
+            for (int i = 0; i < n; ++i) {
+                const double a = 2 * kPi * i / n;
+                Stroke d = dStroke({0.5 + 0.42 * std::cos(a) - 0.01, 0.5 + 0.42 * std::sin(a) - 0.015}, 0.022);
+                d.accent = true;
+                o.push_back(d);
+            }
+        }
+    }
+    // The sigil. (No ring: a ring round a stave with falling branches is ☮ — and no ankh either.)
+    const double top = r.range(0.22, 0.28), bottom = 1 - r.range(0.22, 0.28);
+    o.push_back(line({{0.5, top}, {0.5, bottom}}));
+    const int extra = r.pick(3);   // 0 a lozenge, 1 a base bar, 2 nothing
+    // A lozenge holds the middle, so the branches go only to the ends of the stave (they would cross it otherwise).
+    const int pairs = extra == 0 ? 1 + r.pick(2) : 1 + r.pick(3);
+    bool used[4] = {};
+    const double fall = r.chance(0.5) ? 0.08 : -0.08;   // one direction for every pair, or neighbours cross
+    for (int i = 0, tries = 0; i < pairs && tries < 20; ++tries) {
+        const int slot = r.pick(4);
+        if (used[slot] || (extra == 0 && slot != 0 && slot != 3)) continue;
+        used[slot] = true;
+        ++i;
+        const double y = top + (bottom - top) * (0.15 + 0.22 * slot), reach = r.range(0.12, 0.2);
+        o.push_back(line({{0.5, y}, {0.5 - reach, y + fall}}));
+        o.push_back(line({{0.5, y}, {0.5 + reach, y + fall}}));
+    }
+    if (extra == 0) {
+        layout += "+lozenge";
+        const double h = r.range(0.1, 0.13), w = r.range(0.1, 0.14);
+        o.push_back(line({{0.5, 0.5 - h}, {0.5 + w, 0.5}, {0.5, 0.5 + h}, {0.5 - w, 0.5}, {0.5, 0.5 - h}}));
+    } else if (extra == 1) {   // a base: the stave stands on it, clear of every branch
+        layout += "+base";
+        o.push_back(line({{0.5 - r.range(0.1, 0.16), bottom}, {0.5 + r.range(0.1, 0.16), bottom}}));
+    }
+}
+
 // Real characters the components can assemble, by layout signature (a component's label: kou0 口, kou1 日, kou2 目, kout 田,
 // cross1 十, cross2 干, cross2c 土 工 士, cross3c 王, moon2 月, person0 人, person1 大, roofd 宀, …). A character matching
 // one is drawn again (SP-250: resembling, never copying). Hand-listed from the commonest; not every real character —
@@ -711,7 +780,7 @@ bool isReal(std::string layout) {
 util::JsonDoc generateGlyph(const std::string& seed, const std::vector<std::string>& avoidColours, const std::string& requested) {
     // R3: the writer's choice, or one of the three at random (from its own seed domain).
     std::string style = requested;
-    if (style != "mixed" && style != "kanji" && style != "rune") {
+    if (style != "mixed" && style != "kanji" && style != "rune" && style != "design") {
         static constexpr std::array<const char*, 3> kStyles{"mixed", "kanji", "rune"};
         SplitMix64 pick{seedFor("artwork.style", seed)};
         style = kStyles[pick.below(kStyles.size())];
@@ -722,6 +791,8 @@ util::JsonDoc generateGlyph(const std::string& seed, const std::vector<std::stri
     std::string layout;
     if (style == "rune") {
         rune(r, strokes, layout);
+    } else if (style == "design") {
+        design(r, strokes, layout);
     } else {
         const std::size_t least = r.kanji ? 7 : 4, most = 16;
         for (int attempt = 0; attempt < 48; ++attempt) {   // a character of `least` … `most` strokes that is not a real one
@@ -733,14 +804,14 @@ util::JsonDoc generateGlyph(const std::string& seed, const std::vector<std::stri
         }
     }
     // One weight for the whole character, lighter as it grows busier — as a brush is. A rune is cut evenly.
-    const double weight = style == "rune" ? 0.07 : std::clamp(0.085 - 0.0025 * static_cast<double>(strokes.size()), 0.045, 0.075);
+    const double weight = style == "rune" ? 0.07 : style == "design" ? 0.05 : std::clamp(0.085 - 0.0025 * static_cast<double>(strokes.size()), 0.045, 0.075);
 
     util::JsonDoc out;
     out.setInt("version", kGlyphGeneratorVersion);
     out.setString("seed", seed);
     out.setString("style", style);
     out.setString("layout", layout);
-    for (const auto& s : strokes) emit(s, weight, out);
+    for (const auto& s : strokes) emit(s, s.accent ? weight * 0.6 : weight, out);
     out.setSubDoc("colour", colour(seed, avoidColours));
     return out;
 }

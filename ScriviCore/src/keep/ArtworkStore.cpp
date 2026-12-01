@@ -50,6 +50,7 @@ Result<void> pointProjectAt(FileSystem& fs, const std::string& root, const util:
     a.setString("mode", entry.getString("mode"));
     a.setString("field", colour.getString("field"));
     a.setString("ink", colour.getString("ink"));
+    if (entry.getSubDoc("design").contains("focus")) a.setSubDoc("focus", entry.getSubDoc("design").getSubDoc("focus"));   // a cover's (SP-251)
     doc.setSubDoc("artwork", std::move(a));
     return fs.atomicWriteTextFile(path, doc.dump(2));
 }

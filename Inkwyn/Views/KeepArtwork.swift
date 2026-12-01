@@ -1,6 +1,9 @@
 import SwiftUI
 import ImageIO
 import UniformTypeIdentifiers
+#if os(iOS)
+import PhotosUI
+#endif
 
 // EP-061 S5a (SP-250, T-0730): the Folio's generated glyph — drawn from the core's design, committed as an image, shown on the
 // Folio, its volumes and its spine; Another Symbol and the History.
@@ -12,10 +15,17 @@ struct GlyphArt: View {
     var body: some View {
         Canvas { ctx, size in
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: design.colour.field) ?? .gray))
-            let ink = Color(hex: design.colour.ink) ?? .black
-            for stroke in design.strokes {
-                ctx.fill(Self.path(stroke.outline, in: size), with: .color(ink))
-            }
+            Self.drawStrokes(design, upTo: design.strokes.count, in: CGRect(origin: .zero, size: size), &ctx)
+        }
+    }
+
+    /// The first `count` strokes, in ink (a design's border in its accent) — the drawn-in appearance draws them one by one.
+    static func drawStrokes(_ design: ArtworkDesign, upTo count: Int, in rect: CGRect, _ ctx: inout GraphicsContext) {
+        let ink = Color(hex: design.colour.ink) ?? .black
+        let accent = design.colour.accent.flatMap { Color(hex: $0) } ?? ink
+        for stroke in design.strokes.prefix(count) {
+            ctx.fill(path(stroke.outline, in: rect.size).offsetBy(dx: rect.minX, dy: rect.minY),
+                     with: .color(stroke.tone == "accent" ? accent : ink))
         }
     }
 
@@ -34,10 +44,23 @@ struct GlyphArt: View {
         let renderer = ImageRenderer(content: GlyphArt(design: design).frame(width: side, height: side))
         renderer.scale = 1
         guard let image = renderer.cgImage else { return nil }
+        return pngData(image)
+    }
+
+    static func pngData(_ image: CGImage) -> Data? {
         let data = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
         CGImageDestinationAddImage(dest, image, nil)
         return CGImageDestinationFinalize(dest) ? data as Data : nil
+    }
+
+    /// D3: the writer's chosen image, no larger than 1600 px on its long side, decoded now (the file is the writer's, outside
+    /// any package; its security scope is held only while this runs).
+    nonisolated static func cover(from source: CGImageSource) -> CGImage? {
+        CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                                        kCGImageSourceCreateThumbnailWithTransform: true,
+                                                        kCGImageSourceShouldCacheImmediately: true,
+                                                        kCGImageSourceThumbnailMaxPixelSize: 1600] as CFDictionary)
     }
 
     /// A committed image from the package, for drawing — DECODED NOW. Called inside the project's security scope
@@ -50,16 +73,115 @@ struct GlyphArt: View {
 }
 
 /// R2-Q5: Folio Artwork ▸ — on a Folio's menu and a spine's.
+/// SP-251 D2: Another Symbol (the mode it is in) · Glyph · Generated Design · Cover Image… · History… — the mode it is in is
+/// not offered.
 struct FolioArtworkMenu: View {
     let work: KeepWork
     @Binding var history: Bool
+    @Binding var cover: Bool
     @Environment(AppEnvironment.self) private var env
 
     var body: some View {
+        let keep = env.keep, mode = keep.artworkMode(work)
         Menu("Folio Artwork") {
-            Button("Another Symbol") { Task { await env.keep.anotherSymbol(work) } }
+            Button("Another Symbol") { Task { await keep.anotherSymbol(work) } }
+            if mode != "glyph" { Button("Glyph") { Task { await keep.newArtwork(work, design: false) } } }
+            if mode != "design" { Button("Generated Design") { Task { await keep.newArtwork(work, design: true) } } }
+            Button("Cover Image…") { cover = true }
+            Divider()
             Button("History…") { history = true }
         }
+    }
+}
+
+/// SP-251 D3: the writer's own image — chosen, shown in the Folio's mature (2:3) shape, dragged to place what is cut, then used
+/// (a new History entry) or cancelled (nothing changes).
+struct CoverSheet: View {
+    let work: KeepWork
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.dismiss) private var dismiss
+    @State private var image: CGImage?
+    @State private var focus = CGPoint(x: 0.5, y: 0.5)
+    @State private var dragFrom: CGPoint?
+    @State private var importing = false
+    #if os(iOS)
+    @State private var photo: PhotosPickerItem?
+    #endif
+    private static let frame = CGSize(width: 200, height: 300)
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Text("Cover Image").font(.title2).fontWeight(.semibold)
+            preview
+            Text(image == nil ? "Choose an image. It fills the Folio and is never stretched." : "Drag to choose what the Folio shows.")
+                .font(.caption).foregroundStyle(.secondary)
+            HStack {
+                Button("Choose from Files…") { importing = true }
+                #if os(iOS)
+                PhotosPicker("Choose from Photos", selection: $photo, matching: .images)
+                #endif
+            }
+            HStack {
+                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Spacer()
+                Button("Use This Cover") {
+                    guard let image else { return }
+                    let keep = env.keep, work = work, focus = focus
+                    Task { await keep.commitCover(work, image: image, focus: focus) }
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(image == nil)
+            }
+        }
+        .padding(20)
+        .frame(minWidth: 300)
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.image]) { result in
+            guard case .success(let url) = result else { return }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            if let src = CGImageSourceCreateWithURL(url as CFURL, nil) { use(GlyphArt.cover(from: src)) }
+        }
+        #if os(iOS)
+        .onChange(of: photo) { _, item in
+            Task {
+                if let data = try? await item?.loadTransferable(type: Data.self),
+                   let src = CGImageSourceCreateWithData(data as CFData, nil) { use(GlyphArt.cover(from: src)) }
+            }
+        }
+        #endif
+    }
+
+    private func use(_ chosen: CGImage?) {
+        image = chosen
+        focus = CGPoint(x: 0.5, y: 0.5)
+    }
+
+    @ViewBuilder private var preview: some View {
+        let f = Self.frame
+        ZStack {
+            Rectangle().fill(Color.secondary.opacity(0.12))
+            if let image {
+                let k = max(f.width / Double(image.width), f.height / Double(image.height))
+                let dw = Double(image.width) * k, dh = Double(image.height) * k
+                Image(decorative: image, scale: 1).resizable()
+                    .frame(width: dw, height: dh)
+                    .offset(x: (f.width - dw) * focus.x + (dw - f.width) / 2, y: (f.height - dh) * focus.y + (dh - f.height) / 2)
+                    .gesture(DragGesture()
+                        .onChanged { v in
+                            let from = dragFrom ?? focus
+                            dragFrom = from
+                            let ox = max(dw - f.width, 1), oy = max(dh - f.height, 1)
+                            focus = CGPoint(x: min(max(from.x - v.translation.width / ox, 0), 1),
+                                            y: min(max(from.y - v.translation.height / oy, 0), 1))
+                        }
+                        .onEnded { _ in dragFrom = nil })
+            }
+        }
+        .frame(width: f.width, height: f.height)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.5)))
+        .accessibilityLabel(image == nil ? "No cover chosen" : "The cover, as the Folio shows it")
     }
 }
 

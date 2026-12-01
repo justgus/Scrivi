@@ -1,5 +1,9 @@
 # Active Tasks
 
+*Last Updated: 2026-11-30 (**T-0731, T-0732 removed** → `Task-unverified.md` ([SP-251] built) (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*).)*
+
+*Last Updated: 2026-11-30 (**T-0731, T-0732 → active** with [SP-251]'s activation (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*).)*
+
 *Last Updated: 2026-11-30 (**T-0728–T-0730 removed** → `Task-unverified.md` ([SP-250] built) (user, 2026-11-30: *"continue with T-0728 and SP-250"*).)*
 
 *Last Updated: 2026-11-30 (**T-0728–T-0730 → active** with [SP-250]'s activation (user, 2026-11-30: *"implement SP-250.  Lets do the study."*).)*

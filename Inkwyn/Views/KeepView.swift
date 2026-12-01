@@ -237,6 +237,7 @@ private struct WorkCard: View {
     @State private var changingBar = false
     @State private var adjustingSize = false
     @State private var artworkHistory = false
+    @State private var choosingCover = false
     private static let nudge = 40.0   // logical units moved by each keyboard / VoiceOver Move command
     // Q4 (TU-14): the information tiers, by the Folio's width on screen.
     private static let detailTier = 100.0, fullTier = 200.0
@@ -252,8 +253,17 @@ private struct WorkCard: View {
                     .offset(x: -SuggestionGhost.lift * cell, y: -SuggestionGhost.lift * cell)
                     .allowsHitTesting(false)
             }
-            FolioShape(folio: folio, selected: selected, art: art)
-                .shadow(color: .black.opacity(0.18), radius: 6 * k, y: 2 * k)
+            Group {
+                if let d = keep.drawingIn[work.projectID] {   // T-0732: drawn in, stroke by stroke
+                    TimelineView(.animation) { t in
+                        FolioShape(folio: folio, selected: selected, art: art,
+                                   drawIn: (d.design, min(1, t.date.timeIntervalSince(d.start) / KeepModel.drawInDuration)))
+                    }
+                } else {
+                    FolioShape(folio: folio, selected: selected, art: art)
+                }
+            }
+            .shadow(color: .black.opacity(0.18), radius: 6 * k, y: 2 * k)
             if art != nil, let f = folio {
                 // SP-250 Q7: with its glyph, the writing sits at the Folio's foot on a soft scrim, the glyph above it.
                 // The scrim HUGS its writing (a fixed box let a three-line title and the tiers spill out of it as the size
@@ -323,6 +333,7 @@ private struct WorkCard: View {
         .onTapGesture { keep.select(projectID: work.projectID) }
         .contextMenu { menu }   // opening the menu never restacks (K22.3)
         .sheet(isPresented: $artworkHistory) { ArtworkHistorySheet(work: work) }
+        .sheet(isPresented: $choosingCover) { CoverSheet(work: work) }
         .accessibilityAction(named: "Another Symbol") { Task { await keep.anotherSymbol(work) } }
         .sheet(isPresented: $changingBar) {
             if case .ready(let s) = card {
@@ -416,7 +427,7 @@ private struct WorkCard: View {
                 }
             }
             Button("Change the Bar…") { changingBar = true }
-            FolioArtworkMenu(work: work, history: $artworkHistory)
+            FolioArtworkMenu(work: work, history: $artworkHistory, cover: $choosingCover)
             if let next = LiteraryForm(rawValue: s.suggestion) {   // only while there is a suggestion (K21.4–9)
                 Button("Make It a \(next.name)") { Task { await keep.setLiterary(work, form: next) } }
                 Button("Dismiss the Suggestion") { Task { await keep.setLiterary(work, dismissSuggestion: true) } }
@@ -459,6 +470,8 @@ private struct FolioShape: View {
     let folio: FolioConstruction?
     let selected: Bool
     var art: KeepModel.Art? = nil   // SP-250: the committed glyph; nil — the paper Folio
+    /// T-0732: a design drawing itself in, and how far (0…1) — drawn stroke by stroke in place of its image.
+    var drawIn: (design: ArtworkDesign, progress: Double)? = nil
     /// Rows at the Folio's foot kept for the title's scrim; the glyph sits in the rows above (Q7).
     static let scrimRows = 11
     @Environment(\.colorScheme) private var scheme
@@ -502,22 +515,42 @@ private struct FolioShape: View {
                              with: .color(Color.secondary.opacity(0.8)))
                 }
             }
-            draw(f.primary, offset: 0, fill: art?.field ?? paper, faint: paper.opacity(0.45), edge: edge, edgeWidth: edgeWidth,
-                 w: w, c: c, glyph: art.map { glyphRect($0, f.primary, w: w, c: c) }, in: &ctx)
+            let field = drawIn.flatMap { Color(hex: $0.design.colour.field) } ?? art?.field ?? paper
+            draw(f.primary, offset: 0, fill: field, faint: paper.opacity(0.45), edge: edge, edgeWidth: edgeWidth,
+                 w: w, c: c, paint: painter(f.primary, w: w, c: c), in: &ctx)
         }
     }
 
+    /// What fills the Folio's grown cells over its field: a design drawing itself in, a cover cut at its focus, or the
+    /// committed glyph or design in its square.
+    private func painter(_ v: FolioConstruction.Volume, w: Int, c: Double) -> ((inout GraphicsContext) -> Void)? {
+        let square = glyphSquare(v, w: w, c: c)
+        if let d = drawIn {
+            let shown = Int((d.progress * Double(d.design.strokes.count)).rounded(.up))
+            return { GlyphArt.drawStrokes(d.design, upTo: shown, in: square, &$0) }
+        }
+        guard let a = art else { return nil }
+        if a.mode == "cover" {   // D3: the whole Folio, aspect-fill, the overflow cut at the focus — never stretched
+            let fw = Double(w) * c, fh = Double(v.envelopeHeight) * c
+            let iw = Double(a.image.width), ih = Double(a.image.height)
+            let k = max(fw / iw, fh / ih), dw = iw * k, dh = ih * k
+            let rect = CGRect(x: -(dw - fw) * a.focus.x, y: -(dh - fh) * a.focus.y, width: dw, height: dh)
+            return { $0.draw(Image(decorative: a.image, scale: 1), in: rect) }
+        }
+        return { $0.draw(Image(decorative: a.image, scale: 1), in: square) }
+    }
+
     /// The glyph's square: centred across the Folio, in the rows between any notch and the title's scrim at the foot (Q7).
-    private func glyphRect(_ a: KeepModel.Art, _ v: FolioConstruction.Volume, w: Int, c: Double) -> (CGImage, CGRect) {
+    private func glyphSquare(_ v: FolioConstruction.Volume, w: Int, c: Double) -> CGRect {
         let top = v.notches.isEmpty ? 2.0 : Double(v.notches.map(\.depth).max() ?? 0) + 1
         let side = max(min(Double(w) - 4, Double(v.envelopeHeight) - top - Double(Self.scrimRows)), 8) * c
-        return (a.image, CGRect(x: (Double(w) * c - side) / 2, y: top * c, width: side, height: side))
+        return CGRect(x: (Double(w) * c - side) / 2, y: top * c, width: side, height: side)
     }
 
     /// One volume's cells. Its notches are drawn as clean Vs: they never grow (K21.2), so they are not pixels — each cell the
     /// core cut is drawn with its row, and the true V is then cut from the whole.
     private func draw(_ v: FolioConstruction.Volume, offset o: Double, fill: Color, faint: Color?, edge: Color, edgeWidth: Double,
-                      w: Int, c: Double, glyph: (CGImage, CGRect)? = nil, in ctx: inout GraphicsContext) {
+                      w: Int, c: Double, paint: ((inout GraphicsContext) -> Void)? = nil, in ctx: inout GraphicsContext) {
         let rows = v.envelopeHeight
         var rowHasFill = [Bool](repeating: false, count: rows)
         for r in 0..<rows { rowHasFill[r] = (0..<w).contains { v.cell(row: r, col: $0) == .filled } }
@@ -557,10 +590,11 @@ private struct FolioShape: View {
             layer.clip(to: cut, style: FillStyle(eoFill: true))
             if let faint { layer.fill(empty, with: .color(faint)) }
             layer.fill(filled, with: .color(fill))
-            if let (image, rect) = glyph {   // the committed glyph, only where the Folio has grown (K24: revealed progressively)
+            if let paint {   // the artwork, only where the Folio has grown (K24: revealed progressively)
                 layer.drawLayer { g in
                     g.clip(to: filled)
-                    g.draw(Image(decorative: image, scale: 1), in: rect.offsetBy(dx: o, dy: o))
+                    g.translateBy(x: o, y: o)
+                    paint(&g)
                 }
             }
             layer.stroke(outline, with: .color(edge), lineWidth: edgeWidth)
@@ -649,6 +683,7 @@ private struct ShelfView: View {
     @State private var descending = false
     @State private var barWork: KeepWork?
     @State private var historyWork: KeepWork?
+    @State private var coverWork: KeepWork?
     static let collapsedColumns = 4, expandedColumns = 10
     static let pad = 6.0, plank = 3.0, rowGap = 6.0, header = 30.0
 
@@ -691,6 +726,7 @@ private struct ShelfView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Shelf")
         .sheet(item: $historyWork) { w in ArtworkHistorySheet(work: w) }
+        .sheet(item: $coverWork) { w in CoverSheet(work: w) }
         .sheet(item: $barWork) { w in
             if case .ready(let s) = keep.cards[w.projectID] {
                 BarSheet(summary: s) { bar in Task { await keep.setLiterary(w, bar: bar) } }
@@ -800,7 +836,8 @@ private struct ShelfView: View {
                 }
             }
             Button("Change the Bar…") { barWork = w }
-            FolioArtworkMenu(work: w, history: Binding(get: { historyWork != nil }, set: { historyWork = $0 ? w : nil }))
+            FolioArtworkMenu(work: w, history: Binding(get: { historyWork != nil }, set: { historyWork = $0 ? w : nil }),
+                             cover: Binding(get: { coverWork != nil }, set: { coverWork = $0 ? w : nil }))
         }
     }
 

@@ -10082,6 +10082,61 @@ struct KeepShellTests {
         for path in made.values { #expect(try engine.artworkHistory(projectRootPath: path).entries.count == 1) }
     }
 
+    @Test("T-0731 (D1, D2): Generated Design — a new entry in design mode; Another Symbol stays in it; Glyph goes back")
+    func generatedDesign() async throws {
+        let (keep, made, engine, dir) = try await artKeep(1, style: "kanji")
+        defer { withExtendedLifetime(dir) {} }
+        let (id, path) = try #require(made.first)
+        let work = try #require(keep.works.first { $0.projectID == id })
+        await keep.newArtwork(work, design: true)
+        var h = try engine.artworkHistory(projectRootPath: path)
+        #expect(h.entries.last?.mode == "design" && h.entries.last?.design.style == "design")
+        #expect(h.entries.last?.design.strokes.contains { $0.tone == "accent" } == true, "the border, in the accent")
+        #expect(keep.artworkMode(work) == "design")
+        await keep.anotherSymbol(work)
+        h = try engine.artworkHistory(projectRootPath: path)
+        #expect(h.entries.count == 3 && h.entries.last?.mode == "design", "Another Symbol keeps the mode it is in")
+        await keep.newArtwork(work, design: false)
+        h = try engine.artworkHistory(projectRootPath: path)
+        #expect(h.entries.last?.mode == "glyph" && h.entries.last?.design.style == "kanji")
+    }
+
+    @Test("T-0731 (D3): Cover Image — stored with its focus and its average colour; drawn as a cover; Another Symbol leaves it for a glyph")
+    func coverImage() async throws {
+        let (keep, made, engine, dir) = try await artKeep(1, style: "rune")
+        defer { withExtendedLifetime(dir) {} }
+        let (id, path) = try #require(made.first)
+        let work = try #require(keep.works.first { $0.projectID == id })
+        let ctx = try #require(CGContext(data: nil, width: 300, height: 200, bitsPerComponent: 8, bytesPerRow: 0,
+                                         space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.setFillColor(CGColor(srgbRed: 0.8, green: 0.1, blue: 0.1, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: 300, height: 200))
+        let image = try #require(ctx.makeImage())
+        await keep.commitCover(work, image: image, focus: CGPoint(x: 0.25, y: 0.5))
+        let h = try engine.artworkHistory(projectRootPath: path)
+        #expect(h.entries.last?.mode == "cover")
+        let ref = try #require(try engine.projectSummary(projectRootPath: path).artwork)
+        #expect(ref.mode == "cover" && ref.focus == ArtworkRef.Focus(x: 0.25, y: 0.5))
+        #expect(ref.field == "#cc1a1a", "its average colour is the field")
+        #expect(keep.art[id]?.mode == "cover" && keep.art[id]?.image.width == 300)
+        #expect(keep.drawingIn[id] == nil, "a cover simply appears")
+        await keep.anotherSymbol(work)
+        #expect(keep.artworkMode(work) == "glyph", "from a cover, Another Symbol makes a glyph")
+    }
+
+    @Test("T-0732 (D4): a new symbol draws itself in for 0.25 s, then gives way to its image")
+    func drawnIn() async throws {
+        let (keep, made, _, dir) = try await artKeep(1, style: "mixed")
+        defer { withExtendedLifetime(dir) {} }
+        let id = try #require(made.keys.first)
+        let work = try #require(keep.works.first { $0.projectID == id })
+        await keep.anotherSymbol(work)
+        let d = try #require(keep.drawingIn[id], "drawing in")
+        #expect(!d.design.strokes.isEmpty)
+        try await Task.sleep(for: .milliseconds(450))
+        #expect(keep.drawingIn[id] == nil, "then its committed image")
+    }
+
     @Test("T-0730 (R2-Q2, K24): Another Symbol adds an entry at once; Use This Design adds another, and none is lost")
     func anotherSymbolAndRestore() async throws {
         let (keep, made, engine, dir) = try await artKeep(1, style: "any")

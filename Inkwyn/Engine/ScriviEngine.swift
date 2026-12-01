@@ -2737,23 +2737,27 @@ public struct ProjectSummary: Decodable, Sendable, Equatable {
 /// SP-250 (T-0728): the work's current artwork, as `project.json` names it. `image` is relative to the package.
 public struct ArtworkRef: Decodable, Sendable, Equatable {
     public let entryID: String, image: String, mode: String, field: String, ink: String
+    /// SP-251 (D3): a cover's focus — where its overflow is cut, 0…1 each way; nil for a glyph or a design.
+    public let focus: Focus?
+    public struct Focus: Codable, Sendable, Equatable { public let x: Double, y: Double }
 }
 
 /// SP-250 (T-0729): `scrivi_artwork_generate`'s design — strokes in stroke order on a unit square (y down), each `outline` the
 /// filled brush shape as x,y pairs. `raw` is the design as the core wrote it, handed back unchanged on commit.
 public struct ArtworkDesign: Decodable, Sendable {
-    public struct Stroke: Decodable, Sendable { public let kind: String; public let outline: [Double] }
-    public struct Colour: Decodable, Sendable { public let field: String, ink: String }
+    /// `tone` "accent": a Generated Design's border (SP-251 D1), drawn in the accent colour.
+    public struct Stroke: Decodable, Sendable { public let kind: String; public let outline: [Double]; public let tone: String? }
+    public struct Colour: Decodable, Sendable { public let field: String, ink: String; public let accent: String? }
     public let seed: String, style: String, layout: String
     public let strokes: [Stroke]
     public let colour: Colour
     public let raw: JSONValue
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
-        seed = try c.decode(String.self, forKey: .seed)
+        seed = try c.decodeIfPresent(String.self, forKey: .seed) ?? ""                 // a cover has none
         style = try c.decodeIfPresent(String.self, forKey: .style) ?? ""
         layout = try c.decodeIfPresent(String.self, forKey: .layout) ?? ""
-        strokes = try c.decode([Stroke].self, forKey: .strokes)
+        strokes = try c.decodeIfPresent([Stroke].self, forKey: .strokes) ?? []
         colour = try c.decode(Colour.self, forKey: .colour)
         raw = try JSONValue(from: decoder)
     }

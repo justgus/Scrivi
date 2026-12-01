@@ -221,6 +221,29 @@ TEST_CASE("Artwork: each style when asked; never a listed real character (R3)", 
     CHECK(seen == std::set<std::string>{"mixed", "kanji", "rune"});
 }
 
+TEST_CASE("Artwork: a Generated Design — the accent border first, then the sigil; never chosen at random (SP-251 D1)", "[keep][artwork]") {
+    for (int i = 0; i < 80; ++i) {
+        auto parsed = scrivi::util::parseJson(generate("design-" + std::to_string(i) + R"(","style":"design)"));
+        const auto& g = parsed.value();
+        CHECK(g.getString("style") == "design");
+        CHECK(g.getSubDoc("colour").getString("accent").size() == 7);
+        const auto n = g.arraySize("strokes");
+        REQUIRE(n >= 2);
+        bool sigil = false;
+        for (std::size_t k = 0; k < n; ++k) {
+            const auto st = g.arrayItem("strokes", k);
+            const bool accent = st.getString("tone") == "accent";
+            if (!accent) sigil = true;
+            CHECK_FALSE((sigil && accent));   // no border stroke after the sigil has begun
+            for (double v : st.getDoubleArray("outline")) { CHECK(v > -0.02); CHECK(v < 1.02); }
+        }
+        CHECK(sigil);
+    }
+    for (int i = 0; i < 60; ++i) {   // unasked, a glyph style — a design is only ever asked for
+        CHECK(scrivi::util::parseJson(generate("unasked-" + std::to_string(i))).value().getString("style") != "design");
+    }
+}
+
 TEST_CASE("Artwork: a seed is required", "[keep][artwork]") {
     const char* raw = scrivi_artwork_generate(R"({"seed":""})");
     auto d = scrivi::util::parseJson(raw);

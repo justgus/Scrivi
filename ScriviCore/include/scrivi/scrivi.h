@@ -788,8 +788,9 @@ const char* scrivi_set_project_literary(const char* projectRootPath, const char*
 const char* scrivi_folio_construction(const char* inputJson);
 /* EP-061 S5a (SP-250, T-0729): the Folio's generated character — resembling Chinese characters / kanji, never copying one.
    artwork_generate {seed (1–64 chars; the app's own random value, never the projectID — K24), avoid?:["#rrggbb", …] (the
-   colours of the works on this device's Keep and Shelf), style? ("kanji" | "rune" — the SP-250 studies; the ruled one stays)} → {version, seed, layout, strokes:[{kind, path:[x,y,w,…],
-   outline:[x,y,…]}], colour:{field, ink, l, c, h}}. Strokes are IN STROKE ORDER; unit square, y down; `path` is the brush's
+   colours of the works on this device's Keep and Shelf), style? ("mixed" | "kanji" | "rune" — a glyph, one of the three at random
+   when omitted; "design" — a Generated Design (SP-251): an accent border, then a symmetric sigil)} → {version, seed, layout, strokes:[{kind, path:[x,y,w,…],
+   outline:[x,y,…], tone?: "accent"}], colour:{field, ink, accent, l, c, h}}. Strokes are IN STROKE ORDER; unit square, y down; `path` is the brush's
    centre line with its width at each point, `outline` the filled shape. The same (seed, version) gives the same character on
    every platform; the colour is the one farthest (OKLab) from every colour in `avoid`. */
 const char* scrivi_artwork_generate(const char* inputJson);
@@ -800,7 +801,7 @@ const char* scrivi_artwork_generate(const char* inputJson);
    artwork_commit {mode (glyph | design | cover), design (what artwork_generate returned)} + imagePath (the rendered appearance,
                      copied in) → {current, entry}: a NEW entry, made current. The image is what is drawn from then on (Q10).
    artwork_restore entryID → {current, entry}: a NEW entry copying that one (restoredFrom); nothing is removed (K24).
-   Each commit / restore also sets project.json's `artwork` {entryID, image, mode, field, ink}, which
+   Each commit / restore also sets project.json's `artwork` {entryID, image, mode, field, ink, focus? (a cover's)}, which
    scrivi_get_project_summary returns as `artwork` (absent when the work has none). */
 const char* scrivi_artwork_history(const char* projectRootPath);
 const char* scrivi_artwork_commit(const char* projectRootPath, const char* commitJson, const char* imagePath);
