@@ -1,5 +1,7 @@
 #include "KeepSurface.hpp"
 
+#include "KeepArtwork.hpp"
+#include "KeepArtworkMenu.hpp"
 #include "KeepShelf.hpp"
 
 #include <QAccessible>
@@ -30,6 +32,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <functional>
+#include <optional>
 
 namespace {
 
@@ -109,7 +113,7 @@ QPainterPath outline(int w, int h, const QVariantList& notches, double c, QPoint
 // One volume's cells (Apple: `FolioShape.draw`). Its notches are drawn as clean Vs: each cell the core cut is drawn with
 // its row, and the true V is then cut from the whole. `faint` (the primary): the envelope's empty cells show, faintly.
 void drawVolume(QPainter& g, const QVariantMap& v, QPointF o, const QColor& fill, const QColor* faint, const QColor& edge,
-                double edgeWidth, int w, double c)
+                double edgeWidth, int w, double c, const std::function<void(QPainter&)>& paint = {})
 {
     const int rows = v.value("envelopeHeight").toInt();
     QVector<bool> rowHasFill(rows, false);
@@ -165,6 +169,13 @@ void drawVolume(QPainter& g, const QVariantMap& v, QPointF o, const QColor& fill
     g.setPen(Qt::NoPen);
     if (faint != nullptr) { g.fillPath(empty, *faint); }
     g.fillPath(filled, fill);
+    if (paint) {   // SP-257: the artwork, only where the Folio has grown (K24: revealed progressively)
+        g.save();
+        g.setClipPath(filled, Qt::IntersectClip);
+        g.translate(o);
+        paint(g);
+        g.restore();
+    }
     g.strokePath(edges, QPen(edge, edgeWidth, Qt::SolidLine, Qt::SquareCap));   // per-cell segments that meet
     g.restore();
     g.strokePath(vees, QPen(edge, edgeWidth));
@@ -172,6 +183,47 @@ void drawVolume(QPainter& g, const QVariantMap& v, QPointF o, const QColor& fill
 
 // Text centred in `box`, wrapped to at most `maxLines`; with `shrink`, the size steps down (to 40 %) until it fits — the
 // title always inside its boundary (K24).
+// SP-257 (the Mac's FolioShape.glyphSquare): the glyph's square — centred across the Folio, in the rows between any notch and
+// the title's scrim at the foot (SP-250 Q7).
+constexpr int kScrimRows = 11;
+QRectF glyphSquare(const QVariantMap& v, int w, double c)
+{
+    int deepest = 0;
+    const QVariantList notches = v.value("notches").toList();
+    for (const QVariant& n : notches) { deepest = std::max(deepest, n.toMap().value("depth").toInt()); }
+    const double top = notches.isEmpty() ? 2.0 : deepest + 1.0;
+    const double side = std::max(std::min(double(w) - 4, v.value("envelopeHeight").toInt() - top - kScrimRows), 8.0) * c;
+    return {(w * c - side) / 2, top * c, side, side};
+}
+
+// What fills the Folio's grown cells over its field: a design drawing itself in, a cover cut at its focus, or the committed
+// glyph or design in its square (the Mac's FolioShape.painter). Coordinates from the volume's top-left.
+std::function<void(QPainter&)> artPainter(const QVariantMap& v, int w, double c, const std::optional<KeepModel::Art>& art,
+                                          const std::optional<KeepModel::DrawIn>& drawIn)
+{
+    const QRectF square = glyphSquare(v, w, c);
+    if (drawIn) {
+        const int count = drawIn->design.value("strokes").toList().size();
+        const int shown = int(std::ceil(drawIn->progress * count));
+        return [design = drawIn->design, square, shown](QPainter& g) { KeepArtwork::drawStrokes(g, design, square, shown); };
+    }
+    if (!art) { return {}; }
+    if (art->mode == QLatin1String("cover")) {   // D3: the whole Folio, aspect-fill, the overflow cut at the focus — never stretched
+        const double fw = w * c, fh = v.value("envelopeHeight").toInt() * c;
+        const double iw = art->image.width(), ih = art->image.height();
+        const double k = std::max(fw / iw, fh / ih), dw = iw * k, dh = ih * k;
+        const QRectF rect(-(dw - fw) * art->focus.x(), -(dh - fh) * art->focus.y(), dw, dh);
+        return [image = art->image, rect](QPainter& g) {
+            g.setRenderHint(QPainter::SmoothPixmapTransform);
+            g.drawImage(rect, image);
+        };
+    }
+    return [image = art->image, square](QPainter& g) {
+        g.setRenderHint(QPainter::SmoothPixmapTransform);
+        g.drawImage(square, image);
+    };
+}
+
 double drawLines(QPainter& g, const QString& text, QFont font, const QColor& colour, QRectF box, int maxLines, bool shrink,
                  bool measureOnly)
 {
@@ -220,8 +272,10 @@ public:
             if (c.state == KeepModel::CardState::Unavailable) { return KeepSurface::tr("Not available. %1").arg(c.reason); }
             if (c.state == KeepModel::CardState::Ready) {
                 const QString pen = penNameOf(c.summary);
+                const QString art = KeepArtworkMenu::describe(surface_->model(), id_);   // SP-257 Q7
                 return (pen.isEmpty() ? QString() : pen + QStringLiteral(", ")) + words(c.summary.value("wordCount").toLongLong())
-                     + QStringLiteral(", ") + formName(c.summary.value("form").toString());
+                     + QStringLiteral(", ") + formName(c.summary.value("form").toString())
+                     + (art.isEmpty() ? QString() : QStringLiteral(", ") + art);
             }
         }
         return {};
@@ -412,7 +466,11 @@ void KeepSurface::paintWork(QPainter& g, KeepModel::Work w, QPointF shift) const
     // Keep's grey), so growth shows. The same tones as the Mac's FolioShape.
     const QColor paper = dark ? QColor::fromRgbF(0.32, 0.32, 0.32) : QColor::fromRgbF(0.985, 0.972, 0.945);
     const QColor faint = dark ? QColor::fromRgbF(0.17, 0.17, 0.17, 0.6) : QColor::fromRgbF(0.86, 0.83, 0.78, 0.6);
-    const QColor volumePaper = dark ? QColor::fromRgbF(0.16, 0.16, 0.16) : QColor::fromRgbF(0.87, 0.84, 0.79);
+    // SP-257 (the Mac's SP-250 Q7): with art, the field fills the grown cells and the volumes behind take it, darker.
+    const std::optional<KeepModel::Art> art = model_->art(w.projectID);
+    const std::optional<KeepModel::DrawIn> drawIn = model_->drawingIn(w.projectID);
+    const QColor volumePaper = art ? art->fieldDark
+                                   : dark ? QColor::fromRgbF(0.16, 0.16, 0.16) : QColor::fromRgbF(0.87, 0.84, 0.79);
     QColor secondary = palette().color(QPalette::WindowText);
     secondary.setAlphaF(0.3);
     const QColor accent = palette().color(QPalette::Highlight);
@@ -480,13 +538,18 @@ void KeepSurface::paintWork(QPainter& g, KeepModel::Work w, QPointF shift) const
                 g.drawEllipse(p, 0.6 * c, 0.6 * c);
             }
         }
-        drawVolume(g, primary, r.topLeft(), paper, &faint, edge, edgeWidth, gw, c);
+        QColor field = art ? art->field : paper;
+        if (drawIn) { field = QColor(drawIn->design.value("colour").toMap().value("field").toString()); }
+        drawVolume(g, primary, r.topLeft(), field, &faint, edge, edgeWidth, gw, c, artPainter(primary, gw, c, art, drawIn));
     }
 
     // The writing, in the nascent 3:2 area below any notch: inside the Folio at every stage (K24). Q4's tiers by width.
+    // With art (SP-250 Q7), it sits at the Folio's foot on a scrim that HUGS it — a two-line title, no chapter/scene tier.
     const bool notched = !f.value("primary").toMap().value("notches").toList().isEmpty();
+    const bool compact = art.has_value() && !f.isEmpty();
     const double top = (notched ? 7.2 : 2.4) * c;
-    const QRectF box(r.left() + 3 * c, r.top() + top, (gw - 6) * c, KeepModel::kNascentHeight * c - top - 2.4 * c);
+    QRectF box(r.left() + 3 * c, r.top() + top, (gw - 6) * c, KeepModel::kNascentHeight * c - top - 2.4 * c);
+    if (compact) { box = QRectF(r.left() + 3.5 * c, r.top(), (gw - 7) * c, f.value("primary").toMap().value("envelopeHeight").toInt() * c); }
     const double onScreen = KeepModel::kCardWidth * w.scale * k, pt = k * w.scale;
     const QColor ink = palette().color(QPalette::Text);
     QColor quiet = ink;
@@ -508,13 +571,13 @@ void KeepSurface::paintWork(QPainter& g, KeepModel::Work w, QPointF shift) const
     };
     if (card.state == KeepModel::CardState::Ready) {
         const QVariantMap& s = card.summary;
-        lines.append({titleOf(s), sized(22, QFont::DemiBold, true), ink, 3, true});
+        lines.append({titleOf(s), sized(22, QFont::DemiBold, true), ink, compact ? 2 : 3, true});
         if (onScreen >= 100) {
             const QString pen = penNameOf(s);
             if (!pen.isEmpty()) { lines.append({pen, sized(14, QFont::Normal), quiet, 1, false}); }
             lines.append({words(s.value("wordCount").toLongLong()), sized(12, QFont::Normal), quiet, 1, false});
         }
-        if (onScreen >= 200) {
+        if (!compact && onScreen >= 200) {
             const int ch = s.value("chapterCount").toInt(), sc = s.value("sceneCount").toInt();
             QStringList parts{ch == 1 ? tr("1 chapter") : tr("%1 chapters").arg(ch),
                               sc == 1 ? tr("1 scene") : tr("%1 scenes").arg(sc)};
@@ -535,6 +598,16 @@ void KeepSurface::paintWork(QPainter& g, KeepModel::Work w, QPointF shift) const
     double total = -gap;
     for (const Line& l : lines) { total += gap + drawLines(g, l.text, l.font, l.colour, box, l.lines, l.shrink, true); }
     double y = box.top() + std::max(0.0, (box.height() - total) / 2);
+    if (compact) {   // the scrim stands on the Folio's foot (a cell above it) and grows upward with its writing
+        const double padV = 0.8 * c;
+        const double bottom = box.bottom() - c - padV;
+        y = bottom - total - gap;
+        box = QRectF(box.left(), y + gap - padV / 2, box.width(), total + padV);
+        QColor scrim = dark ? QColor::fromRgbF(0.16, 0.16, 0.16, 0.86) : QColor::fromRgbF(0.98, 0.97, 0.95, 0.86);
+        QPainterPath sp;
+        sp.addRoundedRect(QRectF(r.left() + 2 * c, y + gap - padV, (gw - 4) * c, total + 2 * padV), 1.2 * c, 1.2 * c);
+        g.fillPath(sp, scrim);
+    }
     g.save();
     g.setClipRect(box.adjusted(-1, -1, 1, 1));
     for (const Line& l : lines) {
@@ -705,6 +778,7 @@ QStringList KeepSurface::commandsFor(const QString& id) const
     QStringList c{tr("Place on Shelf"), tr("Move Left"), tr("Move Right"), tr("Move Up"), tr("Move Down"), tr("Make Larger"), tr("Make Smaller"),
                   tr("Bring to Front"), tr("Send to Back")};
     if (model_->card(id).state == KeepModel::CardState::Unavailable) { c.append(tr("Remove from the Keep")); }
+    if (model_->card(id).state == KeepModel::CardState::Ready) { c.append(tr("Another Symbol")); }   // SP-257 Q3
     return c;
 }
 
@@ -723,6 +797,7 @@ bool KeepSurface::perform(const QString& id, const QString& command)
     else if (command == tr("Send to Back")) { model_->sendToBack(id); }
     else if (command == tr("Remove from the Keep")) { model_->remove(id); }
     else if (command == tr("Place on Shelf")) { model_->placeOnShelf(id); }
+    else if (command == tr("Another Symbol")) { model_->anotherSymbol(id); }
     return true;
 }
 
@@ -811,6 +886,7 @@ void KeepSurface::showMenuFor(const QString& id, const QPoint& globalPos)
             connect(a, &QAction::triggered, this, [this, id, form] { model_->setLiterary(id, {{"form", form}}); });
         }
         menu.addAction(tr("Change the Bar…"), this, [this, id] { changeBar(id); });
+        KeepArtworkMenu::add(&menu, model_, id, this);   // SP-257 Q3, after Change the Bar… as the Mac's
         const QString next = s.value("suggestion").toString();
         if (!formName(next).isEmpty()) {   // only while there is a suggestion (K21.4–9)
             menu.addAction(tr("Make It a %1").arg(formName(next)), this,

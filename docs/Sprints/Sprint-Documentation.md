@@ -517,6 +517,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-249** | `[Apple]` **[EP-061] S4** — the Shelf and Organize… (T-0725–T-0727) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-249.md`](Closed/Sprint-SP-249.md) |
 | **SP-250** | `[Cross]` **[EP-061] S5a** — the Folio's glyph (T-0728–T-0730) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-250.md`](Closed/Sprint-SP-250.md) |
 | **SP-251** | `[Cross]` **[EP-061] S5b** — Generated Design, Cover Image, the glyph drawn in (T-0731, T-0732) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-251.md`](Closed/Sprint-SP-251.md) |
+| **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | — | 🟡 **ACTIVE** → [`Sprint-SP-257.md`](Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |
 | **SP-254** | `[Linux]` **[EP-066] S1** — the Keep window and its Folios: binding, destinations, Begin a Story / Add a Work, form and bar (T-0741–T-0745) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-254.md`](Closed/Sprint-SP-254.md) |
@@ -598,6 +599,10 @@ by status, read the table.**
 *Last Updated: 2026-11-29 (**SP-247 → 🟡 ACTIVE**; **SP-248 created in 🔵 Planning** (SP-247's split).)*
 
 *Last Updated: 2026-11-29 (**SP-247 created in 🔵 Planning** — EP-061 S3.)*
+
+*Last Updated: 2026-12-02 (**SP-257 → 🟡 ACTIVE** (user, 2026-12-02: *"Implement SP-257"*).)*
+
+*Last Updated: 2026-12-02 (**SP-257 created in 🔵 Planning** — EP-066 S4 (user, 2026-12-02: *"Plan S4"*).)*
 
 *Last Updated: 2026-12-02 (**SP-256 → ✅ CLOSED** (user, 2026-12-02: *"Close SP-256"*).)*
 

@@ -1,5 +1,7 @@
 #include "KeepShelf.hpp"
 
+#include "KeepArtworkMenu.hpp"
+
 #include "KeepSurface.hpp"
 
 #include <QAccessible>
@@ -87,7 +89,9 @@ public:
             const KeepModel::Card c = shelf_->model()->card(id_);
             if (c.state == KeepModel::CardState::Ready) {
                 const qint64 n = c.summary.value("wordCount").toLongLong();
-                return KeepShelf::tr("On the Shelf, %1 words").arg(QLocale().toString(n));
+                const QString art = KeepArtworkMenu::describe(shelf_->model(), id_);   // SP-257 Q7
+                return KeepShelf::tr("On the Shelf, %1 words").arg(QLocale().toString(n))
+                     + (art.isEmpty() ? QString() : QStringLiteral(", ") + art);
             }
             return KeepShelf::tr("On the Shelf");
         }
@@ -385,7 +389,18 @@ void KeepShelf::drawSpine(QPainter& g, const QString& id, const QRectF& r, doubl
     g.save();
     g.setOpacity(fade * (model_->card(id).state == KeepModel::CardState::Unavailable ? 0.55 : 1.0));
     const QPainterPath shape = spineOutline(r, notches, depth);
-    g.fillPath(shape, paper);
+    const std::optional<KeepModel::Art> art = model_->art(id);
+    g.fillPath(shape, art ? art->field : paper);
+    if (art) {   // SP-250 Q11: the art's centre, as tall as the spine, clipped to its shape; a scrim so the title reads down it
+        g.save();
+        g.setClipPath(shape, Qt::IntersectClip);
+        g.setRenderHint(QPainter::SmoothPixmapTransform);
+        const double iw = art->image.width(), ih = art->image.height();
+        const double k = std::max(h / iw, h / ih);   // scaledToFill into an h × h square centred on the spine
+        g.drawImage(QRectF(r.center().x() - iw * k / 2, r.center().y() - ih * k / 2, iw * k, ih * k), art->image);
+        g.restore();
+        g.fillPath(shape, dark ? QColor::fromRgbF(0.16, 0.16, 0.16, 0.55) : QColor::fromRgbF(0.98, 0.97, 0.95, 0.55));
+    }
     g.strokePath(shape, QPen(secondary, 0.75));
     for (int i = 0; i < bands; ++i) {   // the volumes behind, as bands at the foot
         const double y = r.bottom() - w * 0.2 - i * bandStep;
@@ -584,13 +599,16 @@ void KeepShelf::showMenuFor(const QString& id, const QPoint& global)
             connect(a, &QAction::triggered, this, [this, id, f = f] { model_->setLiterary(id, {{"form", f}}); });
         }
         menu.addAction(tr("Change the Bar…"), this, [this, id] { surface_->changeBar(id); });
+        KeepArtworkMenu::add(&menu, model_, id, this);   // SP-257 Q3: on a spine's menu too
     }
     menu.exec(global);
 }
 
-QStringList KeepShelf::commandsFor(const QString&) const
+QStringList KeepShelf::commandsFor(const QString& id) const
 {
-    return {tr("Open Manuscript"), tr("Return to the Keep"), tr("Move Up"), tr("Move Down")};
+    QStringList c{tr("Open Manuscript"), tr("Return to the Keep"), tr("Move Up"), tr("Move Down")};
+    if (model_->card(id).state == KeepModel::CardState::Ready) { c.append(tr("Another Symbol")); }   // SP-257 Q3
+    return c;
 }
 
 bool KeepShelf::perform(const QString& id, const QString& command)
@@ -601,6 +619,7 @@ bool KeepShelf::perform(const QString& id, const QString& command)
     else if (command == tr("Return to the Keep")) { model_->returnToKeep(id); }
     else if (command == tr("Move Up")) { model_->reorderShelf(id, i - 1); }
     else if (command == tr("Move Down")) { model_->reorderShelf(id, i + 1); }
+    else if (command == tr("Another Symbol")) { model_->anotherSymbol(id); }
     else { return false; }
     return true;
 }

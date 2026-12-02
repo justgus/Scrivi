@@ -1,5 +1,9 @@
 # Task Backlog
 
+*Last Updated: 2026-12-02 (**T-0754–T-0757 removed** → `Task-active.md` ([SP-257] activated) (user, 2026-12-02: *"Implement SP-257"*).)*
+
+*Last Updated: 2026-12-02 (**T-0754–T-0757 filed** → [SP-257] (EP-066 S4) (user, 2026-12-02: *"Plan S4"*).)*
+
 *Last Updated: 2026-12-01 (**T-0750–T-0753 removed** → `Task-unverified.md` ([SP-256] built) (user, 2026-12-01: *"Implement SP-256"*).)*
 
 *Last Updated: 2026-12-01 (**T-0750–T-0753 filed** → [SP-256] (EP-066 S3) (user, 2026-12-01: *"Plan S3"*).)*

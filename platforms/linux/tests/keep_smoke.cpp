@@ -11,6 +11,9 @@
 //      each ONE entry, undone and redone exactly (read back from keep.json); the Keep window's Edit ▸ Undo names it
 //   §9 SP-256 (T-0750–T-0752): onto and off the Shelf by menu and by drag (a cancelled drag changes nothing), reorder, Arrange
 //      by…, growth held while shelved, Organize… (one entry, its choices remembered), the side, a spine's AT-SPI actions
+//   §10 SP-257 (T-0754–T-0757): every available work gets a glyph; Another Symbol, a mode change, a cover
+//      and Use This Design each add ONE History entry and never touch Edit ▸ Undo; a new glyph draws in; the style from
+//      keep-preferences.json; the art on screen; AT-SPI names it and offers Another Symbol
 //
 //   argv[1] = scratch dir. $XDG_DATA_HOME drives appSupportRoot; offscreen (set by the script).
 
@@ -496,6 +499,113 @@ int main(int argc, char** argv)
         bridge.keepApply(appSupport, {{"op", "batch"}, {"ops", gone}});
         keep->load();
         (void)QTest::qWaitFor([&] { return keep->surfaceWorks().size() < 33; }, 5000);
+    }
+
+    // ── §10 Folio artwork (SP-257) ───────────────────────────────────────────────────────────────────────────────────
+    {
+        QUndoStack* undo = keep->undoStack();
+        const auto entries = [&](const QString& path) { return bridge.artworkHistory(path).value("entries").toList(); };
+        const auto artID = [&](const QString& id) { const auto a = keep->art(id); return a ? a->entryID : QString(); };
+        check(QTest::qWaitFor([&] { return entries(first).size() >= 1 && !artID(firstID).isEmpty(); }, 15000),
+              QStringLiteral("§10 a work on the Keep is given a glyph automatically, and its Folio shows it"));
+        check(QTest::qWaitFor([&] { return entries(second).size() >= 1 && !artID(secondID).isEmpty(); }, 15000),
+              QStringLiteral("§10 an added work is given one too"));
+        check(keep->artworkMode(firstID) == QStringLiteral("glyph"), QStringLiteral("§10 the automatic art is a glyph"));
+        check(keep->art(firstID) && keep->art(secondID) && keep->art(firstID)->field != keep->art(secondID)->field,
+              QStringLiteral("§10 two works, two colours"));
+
+        // Another Symbol: one History entry at once, the new one drawn in, Edit ▸ Undo untouched (SP-250 Q6).
+        const int u0 = undo->count(), u1 = undo->index();
+        const qsizetype n0 = entries(first).size();
+        const QString was = artID(firstID);
+        keep->anotherSymbol(firstID);
+        check(QTest::qWaitFor([&] { return keep->drawingIn(firstID).has_value(); }, 10000),
+              QStringLiteral("§10 a new glyph draws itself in"));
+        check(QTest::qWaitFor([&] { return !keep->drawingIn(firstID).has_value(); }, 2000),
+              QStringLiteral("§10 and gives way to its image"));
+        check(entries(first).size() == n0 + 1 && artID(firstID) != was && !artID(firstID).isEmpty(),
+              QStringLiteral("§10 Another Symbol: exactly one History entry, shown at once (%1 → %2)").arg(n0).arg(entries(first).size()));
+        check(undo->count() == u0 && undo->index() == u1, QStringLiteral("§10 Another Symbol is not on Edit ▸ Undo"));
+
+        // Generated Design, then Another Symbol stays in that mode.
+        keep->newArtwork(firstID, true);
+        check(QTest::qWaitFor([&] { return keep->artworkMode(firstID) == QStringLiteral("design") && entries(first).size() == n0 + 2; }, 10000),
+              QStringLiteral("§10 Generated Design: one entry, in that mode"));
+        keep->anotherSymbol(firstID);
+        check(QTest::qWaitFor([&] { return entries(first).size() == n0 + 3; }, 10000) && entries(first).last().toMap().value("mode") == "design",
+              QStringLiteral("§10 Another Symbol keeps the mode it is in"));
+
+        // The style from keep-preferences.json (Q2), the rest of the file kept.
+        {
+            const QString prefs = QDir(appSupport).filePath(QStringLiteral("keep-preferences.json"));
+            QJsonObject all = QJsonDocument::fromJson(readAll(prefs)).object();
+            all.insert("artworkStyle", "rune");
+            QFile f(prefs);
+            f.open(QIODevice::WriteOnly);
+            f.write(QJsonDocument(all).toJson());
+            f.close();
+            keep->newArtwork(firstID, false);
+            check(QTest::qWaitFor([&] { return entries(first).size() == n0 + 4; }, 10000)
+                      && entries(first).last().toMap().value("design").toMap().value("style") == "rune",
+                  QStringLiteral("§10 a new glyph takes the style in keep-preferences.json"));
+            check(QTest::qWaitFor([&] { return keep->art(firstID) && keep->art(firstID)->style == QStringLiteral("rune"); }, 5000),
+                  QStringLiteral("§10 the Folio knows its glyph's style"));
+        }
+
+        // A cover: its average colour the field, its focus kept, one entry.
+        {
+            QImage cover(1600, 400, QImage::Format_RGB32);
+            cover.fill(QColor(200, 40, 40));
+            keep->commitCover(firstID, cover, {0.25, 0.5});
+            check(QTest::qWaitFor([&] { return keep->artworkMode(firstID) == QStringLiteral("cover") && entries(first).size() == n0 + 5; }, 10000),
+                  QStringLiteral("§10 Use This Cover: one entry, a cover"));
+            const auto a = keep->art(firstID);
+            check(a && a->mode == QStringLiteral("cover") && a->field == QColor(200, 40, 40) && qFuzzyCompare(a->focus.x(), 0.25),
+                  QStringLiteral("§10 the cover's field is its average colour and its focus is kept (%1)").arg(a ? a->field.name() : QString()));
+            check(KeepModel::averageColour(cover).second == QStringLiteral("#f4f1ea"), QStringLiteral("§10 a light ink on a dark cover"));
+        }
+
+        // Use This Design: a new entry copying the first; nothing destroyed.
+        const QVariantList h = entries(first);
+        const QString firstEntry = h.first().toMap().value("entryID").toString();
+        bool restored = false;
+        keep->restoreArtwork(firstID, firstEntry, [&] { restored = true; });
+        check(QTest::qWaitFor([&] { return restored && keep->artworkMode(firstID) == QStringLiteral("glyph"); }, 10000)
+                  && entries(first).size() == h.size() + 1 && entries(first).last().toMap().value("restoredFrom") == firstEntry,
+              QStringLiteral("§10 Use This Design adds an entry copying the old one and destroys none"));
+        QVariantMap read;
+        QHash<QString, QImage> images;
+        keep->readArtworkHistory(firstID, [&](QVariantMap hist, QHash<QString, QImage> imgs) { read = hist; images = imgs; });
+        check(QTest::qWaitFor([&] { return !read.isEmpty(); }, 5000) && images.size() == read.value("entries").toList().size(),
+              QStringLiteral("§10 the History reads every entry with its image"));
+        check(undo->count() == u0 && undo->index() == u1, QStringLiteral("§10 none of it is on Edit ▸ Undo"));
+
+        // On screen: the grown cells of a Folio take the art's field (the Second has words since §5b; a work with none shows
+        // only its unwritten envelope — the art is revealed as it grows, K24).
+        if (keep->shelf().contains(secondID)) { keep->returnToKeep(secondID); }
+        (void)QTest::qWaitFor([&] { return !keep->drawingIn(secondID).has_value() && !keep->shelf().contains(secondID); }, 3000);
+        surface->update();
+        QTest::qWait(100);
+        const QImage shot = surface->grab().toImage();
+        const QColor field = keep->art(secondID)->field;
+        bool seen = false;
+        for (int y = 0; y < shot.height() && !seen; y += 2)
+            for (int x = 0; x < shot.width() && !seen; x += 2) seen = shot.pixelColor(x, y) == field;
+        check(seen, QStringLiteral("§10 the Folio is drawn in its art's field (%1)").arg(field.name()));
+
+        // AT-SPI: the art named; Another Symbol an action.
+        QAccessibleInterface* s = QAccessible::queryAccessibleInterface(surface);
+        QAccessibleInterface* f = nullptr;
+        for (int i = 0; s != nullptr && i < s->childCount(); ++i) {
+            if (s->child(i)->text(QAccessible::Name) == QStringLiteral("The First Work")) { f = s->child(i); }
+        }
+        check(f != nullptr && f->text(QAccessible::Description).endsWith(QStringLiteral("glyph")),
+              QStringLiteral("§10 AT-SPI names the art (%1)").arg(f ? f->text(QAccessible::Description) : QString()));
+        QAccessibleActionInterface* act = f != nullptr ? f->actionInterface() : nullptr;
+        check(act != nullptr && act->actionNames().contains(QStringLiteral("Another Symbol")), QStringLiteral("§10 AT-SPI offers Another Symbol"));
+        const qsizetype n1 = entries(first).size();
+        if (act != nullptr) { act->doAction(QStringLiteral("Another Symbol")); }
+        check(QTest::qWaitFor([&] { return entries(first).size() == n1 + 1; }, 10000), QStringLiteral("§10 AT-SPI's Another Symbol adds one entry"));
     }
 
     // KEEP_SMOKE_SHOT=<png>: the window as drawn, for a look (not an assertion).

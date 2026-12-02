@@ -10538,6 +10538,21 @@ struct KeepShellTests {
         #expect(third.entries.last?.design.seed == third.entries.first?.design.seed, "the old design, as a new entry")
         #expect(keep.art[id]?.entryID == third.current)
     }
+
+    // MARK: SP-257 — the Linux render study (T-0754, Q1): the Mac's half. Runs only when asked: TEST_RUNNER_SCRIVI_STUDY=1;
+    // prints each committed image as base64, beside Linux's `scrivi_linux_artwork_study` from the same seeds.
+
+    @Test("T-0754: the artwork render study — the study seeds as the Mac commits them",
+          .enabled(if: ProcessInfo.processInfo.environment["SCRIVI_STUDY"] != nil)) @MainActor
+    func artworkStudy() throws {
+        let engine = ScriviEngine()
+        for (style, count) in [("mixed", 8), ("kanji", 8), ("rune", 8), ("design", 6)] {
+            for n in 0..<count {
+                let design = try engine.artworkGenerate(seed: "study-\(style)-\(n)", avoid: [], style: style)
+                print("[STUDY-mac-\(style)-\(n).png] " + (try #require(GlyphArt.png(design))).base64EncodedString())
+            }
+        }
+    }
 }
 
 

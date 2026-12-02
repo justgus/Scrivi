@@ -75,6 +75,10 @@ qt_add_executable(scrivi_linux
     src/KeepSurface.hpp
     src/KeepShelf.cpp
     src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -914,6 +918,8 @@ target_compile_features(scrivi_linux_bridge_parity_smoke PRIVATE cxx_std_23)
 # --- keep_bridge_smoke (EP-066 S1 / SP-254, T-0741) — the Keep's 13 endpoints through the bridge ------------------------
 qt_add_executable(scrivi_linux_keep_bridge_smoke
     tests/keep_bridge_smoke.cpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
     src/AppSupport.cpp
     src/AppSupport.hpp
     src/AppEnvironment.hpp
@@ -926,6 +932,25 @@ qt_add_executable(scrivi_linux_keep_bridge_smoke
 target_link_libraries(scrivi_linux_keep_bridge_smoke PRIVATE ScriviCore Qt6::Core Qt6::Gui Qt6::Widgets)
 target_include_directories(scrivi_linux_keep_bridge_smoke PRIVATE src)
 target_compile_features(scrivi_linux_keep_bridge_smoke PRIVATE cxx_std_23)
+
+# --- artwork_study (EP-066 S4 / SP-257, T-0754, Q1) — on demand, not a test: the study seeds drawn by KeepArtwork into
+# <out>/linux-<name>.png, to sit beside the Mac's (ScriviInteropTests' artworkStudy). Run: scrivi_linux_artwork_study <out>.
+qt_add_executable(scrivi_linux_artwork_study
+    tests/artwork_study.cpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/AppSupport.cpp
+    src/AppSupport.hpp
+    src/AppEnvironment.hpp
+    src/SessionStore.cpp
+    src/SessionStore.hpp
+    src/ProjectWindowManager.hpp
+    src/ScriviBridge.cpp
+    src/ScriviBridge.hpp
+)
+target_link_libraries(scrivi_linux_artwork_study PRIVATE ScriviCore Qt6::Core Qt6::Gui Qt6::Widgets)
+target_include_directories(scrivi_linux_artwork_study PRIVATE src)
+target_compile_features(scrivi_linux_artwork_study PRIVATE cxx_std_23)
 
 # --- range_smoke (EP-053 S2a / SP-187, T-0615) — the range endpoints through the bridge ---------------
 # scrivi_range_read / _paste / _cut reached THROUGH ScriviBridge; the delta decoded into RangeDelta; every write checked
@@ -1612,6 +1637,10 @@ qt_add_executable(scrivi_linux_buffers_smoke
     src/KeepSurface.hpp
     src/KeepShelf.cpp
     src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -1721,6 +1750,10 @@ qt_add_executable(scrivi_linux_background_wait_smoke
     src/KeepSurface.hpp
     src/KeepShelf.cpp
     src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -1828,6 +1861,10 @@ qt_add_executable(scrivi_linux_settings_smoke
     src/KeepSurface.hpp
     src/KeepShelf.cpp
     src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -1935,6 +1972,10 @@ qt_add_executable(scrivi_linux_authorship_smoke
     src/KeepSurface.hpp
     src/KeepShelf.cpp
     src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2041,6 +2082,10 @@ qt_add_executable(scrivi_linux_keep_smoke
     src/KeepSurface.hpp
     src/KeepShelf.cpp
     src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2148,6 +2193,10 @@ qt_add_executable(scrivi_linux_branch_smoke
     src/KeepSurface.hpp
     src/KeepShelf.cpp
     src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2256,6 +2305,10 @@ qt_add_executable(scrivi_linux_indent_smoke
     src/KeepSurface.hpp
     src/KeepShelf.cpp
     src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2364,6 +2417,10 @@ qt_add_executable(scrivi_linux_chapter_titles_smoke
     src/KeepSurface.hpp
     src/KeepShelf.cpp
     src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2471,6 +2528,10 @@ qt_add_executable(scrivi_linux_navigator_search_smoke
     src/KeepSurface.hpp
     src/KeepShelf.cpp
     src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2578,6 +2639,10 @@ qt_add_executable(scrivi_linux_world_warning_smoke
     src/KeepSurface.hpp
     src/KeepShelf.cpp
     src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2685,6 +2750,10 @@ qt_add_executable(scrivi_linux_toolbar_smoke
     src/KeepSurface.hpp
     src/KeepShelf.cpp
     src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2792,6 +2861,10 @@ qt_add_executable(scrivi_linux_inspector_stack_smoke
     src/KeepSurface.hpp
     src/KeepShelf.cpp
     src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2899,6 +2972,10 @@ qt_add_executable(scrivi_linux_inspector_objects_smoke
     src/KeepSurface.hpp
     src/KeepShelf.cpp
     src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -3005,6 +3082,10 @@ qt_add_executable(scrivi_linux_object_detail_smoke
     src/KeepSurface.hpp
     src/KeepShelf.cpp
     src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp

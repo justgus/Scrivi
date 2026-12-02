@@ -1,6 +1,7 @@
 #include "KeepModel.hpp"
 
 #include "AsyncCall.hpp"
+#include "KeepArtwork.hpp"
 #include "ScriviBridge.hpp"
 
 #include <QDir>
@@ -9,6 +10,8 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRandomGenerator>
+#include <QUuid>
 #include <QSet>
 #include <QUndoStack>
 
@@ -157,6 +160,15 @@ KeepModel::KeepModel(QString appSupportRoot, QObject* parent)
     scrollRun_.setSingleShot(true);
     scrollRun_.setInterval(kScrollRunEndMs);
     connect(&scrollRun_, &QTimer::timeout, this, [this] { commit(tr("Change Size")); });
+    drawTimer_.setInterval(16);
+    connect(&drawTimer_, &QTimer::timeout, this, [this] {
+        // The strokes for kDrawInMs, then the committed image (already in art_: a commit hands it straight over).
+        for (auto it = drawing_.begin(); it != drawing_.end();) {
+            it = it->clock.elapsed() >= kDrawInMs + 50 ? drawing_.erase(it) : std::next(it);
+        }
+        if (drawing_.isEmpty()) { drawTimer_.stop(); }
+        emit changed();
+    });
     glideTimer_.setInterval(16);
     connect(&glideTimer_, &QTimer::timeout, this, [this] {
         if (glideClock_.elapsed() >= kGlideMs) {
@@ -349,6 +361,8 @@ void KeepModel::finishRefresh(const Refreshed& r)
     writeSeen(appSupportRoot_, seen);
     loaded_ = true;
     emit changed();
+    loadArt();
+    giveGlyphs();
 }
 
 // shortcut: growth always animates; Reduce Motion (GNOME's enable-animations + Settings ▸ Keep, Epic Q3) arrives with
@@ -900,4 +914,272 @@ void KeepModel::setLiterary(const QString& projectID, const QVariantMap& literar
         if (!ok) { emit errorRaised(tr("“%1” could not be changed.").arg(QFileInfo(path).fileName())); }
         refresh();
     });
+}
+
+// ---- Artwork (SP-257; the Mac's KeepModel Artwork section, SP-250 / SP-251) ----------------------------------------------
+
+namespace {
+
+// A committed entry as its Folio draws it: its image (read now, off the UI thread) and its design's colours.
+std::optional<KeepModel::Art> artOf(const QVariantMap& entry, const QString& root)
+{
+    // boundary-ok: the committed image the core wrote into the package (`artwork/<entryID>.png`), read to be drawn — the
+    // Mac's GlyphArt.load; the core has no image call and the summary names the file.
+    const QImage image(QDir(root).filePath(entry.value("image").toString()));
+    if (image.isNull()) { return std::nullopt; }
+    const QVariantMap design = entry.value("design").toMap();
+    const QVariantMap colour = design.value("colour").toMap();
+    const QVariantMap focus = design.value("focus").toMap();
+    KeepModel::Art a;
+    a.entryID = entry.value("entryID").toString();
+    a.image = image;
+    a.field = QColor(colour.value("field").toString());
+    if (!a.field.isValid()) { a.field = Qt::gray; }
+    a.fieldDark = QColor::fromRgbF(a.field.redF() * KeepModel::kFieldDarken, a.field.greenF() * KeepModel::kFieldDarken,
+                                   a.field.blueF() * KeepModel::kFieldDarken);
+    a.ink = QColor(colour.value("ink").toString());
+    a.mode = entry.value("mode").toString();
+    a.style = design.value("style").toString();
+    if (!focus.isEmpty()) { a.focus = {focus.value("x").toDouble(), focus.value("y").toDouble()}; }
+    return a;
+}
+
+// The summary's `artwork` ({entryID, image, mode, field, ink, focus?}) as an entry artOf reads.
+QVariantMap entryOfSummary(const QVariantMap& a)
+{
+    QVariantMap design{{"colour", QVariantMap{{"field", a.value("field")}, {"ink", a.value("ink")}}}};
+    if (a.contains("focus")) { design.insert("focus", a.value("focus")); }
+    return {{"entryID", a.value("entryID")}, {"image", a.value("image")}, {"mode", a.value("mode")}, {"design", design}};
+}
+
+// The message of the last failed call on this worker's bridge.
+struct Failure {
+    QString message;
+    explicit Failure(ScriviBridge& b)
+    {
+        QObject::connect(&b, &ScriviBridge::errorOccurred, [this](int, const QString& m) { message = m; });
+    }
+};
+
+// Hands the drawn image to the core through a temporary file, which the core copies into the package.
+QVariantMap commitImage(ScriviBridge& b, const QString& root, const QString& mode, const QVariantMap& design, const QImage& image)
+{
+    const QString tmp = QDir::temp().filePath(QStringLiteral("inkwyn-art-%1.png").arg(QUuid::createUuid().toString(QUuid::WithoutBraces)));
+    if (!image.save(tmp, "PNG")) { return {}; }   // boundary-ok: a temp file outside any package; scrivi_artwork_commit copies it in
+    const QVariantMap r = b.artworkCommit(root, {{"mode", mode}, {"design", design}}, tmp);
+    QDir().remove(tmp);
+    return b.lastCallFailed() ? QVariantMap{} : r;
+}
+
+struct ArtDone {
+    QString id, error;
+    std::optional<KeepModel::Art> art;
+    QVariantMap drawIn;   // the design to draw in, if any
+};
+
+}   // namespace
+
+std::optional<KeepModel::Art> KeepModel::art(const QString& id) const
+{
+    return art_.contains(id) ? std::optional(art_.value(id)) : std::nullopt;
+}
+
+std::optional<KeepModel::DrawIn> KeepModel::drawingIn(const QString& id) const
+{
+    const auto it = drawing_.constFind(id);
+    if (it == drawing_.constEnd()) { return std::nullopt; }
+    return DrawIn{it->design, std::min(1.0, double(it->clock.elapsed()) / kDrawInMs)};
+}
+
+QString KeepModel::artworkMode(const QString& id) const
+{
+    const QString m = cards_.value(id).summary.value("artwork").toMap().value("mode").toString();
+    return m.isEmpty() ? QStringLiteral("glyph") : m;
+}
+
+QStringList KeepModel::takenColours(const QString& except) const
+{
+    QStringList taken;
+    for (auto it = cards_.begin(); it != cards_.end(); ++it) {
+        const QString f = it->summary.value("artwork").toMap().value("field").toString();
+        if (it.key() != except && !f.isEmpty()) { taken.append(f); }
+    }
+    return taken;
+}
+
+QString KeepModel::artworkStyle() const
+{
+    QFile f(preferencesPath());   // boundary-ok: this device's Keep preferences under appSupportRoot (SP-257 Q2)
+    if (!f.open(QIODevice::ReadOnly)) { return {}; }
+    const QString style = QJsonDocument::fromJson(f.readAll()).object().value("artworkStyle").toString();
+    return (style == "mixed" || style == "kanji" || style == "rune") ? style : QString();   // Any: the core chooses
+}
+
+void KeepModel::loadArt()
+{
+    QList<QPair<QString, QVariantMap>> wanted;   // (projectID, entry)
+    QHash<QString, QString> roots;
+    for (const Work& w : works_) {
+        const Card c = cards_.value(w.projectID);
+        const QVariantMap a = c.summary.value("artwork").toMap();
+        const QString entryID = a.value("entryID").toString();
+        if (c.state != CardState::Ready || entryID.isEmpty() || artLoading_.contains(entryID)) { continue; }
+        if (art_.contains(w.projectID) && art_.value(w.projectID).entryID == entryID) { continue; }
+        artLoading_.insert(entryID);
+        wanted.append({w.projectID, entryOfSummary(a)});
+        roots.insert(w.projectID, w.lastPath);
+    }
+    if (wanted.isEmpty()) { return; }
+    offThread<QList<ArtDone>>(this, [wanted, roots](ScriviBridge& b) {
+        QList<ArtDone> out;
+        for (const auto& [id, entry] : wanted) {
+            // The summary names the image and its colours; the History holds the whole design (its style, for AT-SPI).
+            QVariantMap full = entry;
+            for (const QVariant& e : b.artworkHistory(roots.value(id)).value("entries").toList()) {
+                if (e.toMap().value("entryID") == entry.value("entryID")) { full = e.toMap(); }
+            }
+            out.append({id, {}, artOf(full, roots.value(id)), {}});
+        }
+        return out;
+    }, [this, wanted](QList<ArtDone> loaded) {
+        for (const auto& [id, entry] : wanted) { artLoading_.remove(entry.value("entryID").toString()); }
+        for (const ArtDone& d : loaded) {
+            if (d.art) { art_.insert(d.id, *d.art); }
+        }
+        emit changed();
+    });
+}
+
+// Q6 / R2-Q4: every available work on the Keep or the Shelf has art — a new one, one just added, and (once) one admitted
+// before this build. Art made elsewhere (the Mac) is shown, never replaced; a dimmed work cannot be written and is skipped.
+void KeepModel::giveGlyphs()
+{
+    QStringList bare;
+    for (const Work& w : works_) {
+        const Card c = cards_.value(w.projectID);
+        if (glyphTried_.contains(w.projectID) || c.state != CardState::Ready || c.summary.contains("artwork")) { continue; }
+        glyphTried_.insert(w.projectID);
+        bare.append(w.projectID);
+    }
+    if (!bare.isEmpty()) { commitGenerated(bare, false); }
+}
+
+void KeepModel::anotherSymbol(const QString& id) { commitGenerated({id}, artworkMode(id) == "design"); }
+
+void KeepModel::newArtwork(const QString& id, bool design) { commitGenerated({id}, design); }
+
+// Generates a glyph in the writer's style (Any: the core chooses) or a Generated Design, draws it, and commits the drawing
+// with its design — one History entry each. The colour is the farthest from the OTHER works' (R2-Q3).
+void KeepModel::commitGenerated(const QStringList& ids, bool design)
+{
+    const QString style = design ? QStringLiteral("design") : artworkStyle();
+    QList<std::tuple<QString, QString, QStringList>> targets;   // id, project root, colours to avoid
+    for (const QString& id : ids) {
+        for (const Work& w : works_) {
+            if (w.projectID == id) { targets.append({id, w.lastPath, takenColours(id)}); }
+        }
+    }
+    offThread<QList<ArtDone>>(this, [targets, style, design](ScriviBridge& b) {
+        Failure failure(b);
+        QList<ArtDone> out;
+        QStringList given;   // a batch's earlier colours count as taken too
+        for (const auto& [id, root, avoid] : targets) {
+            QVariantList avoidList;
+            for (const QString& c : avoid + given) { avoidList.append(c); }
+            QVariantMap input{{"seed", QString::asprintf("%016llx", static_cast<unsigned long long>(QRandomGenerator::global()->generate64()))},
+                              {"avoid", avoidList}};   // a fresh random seed, never the projectID (K24)
+            if (!style.isEmpty()) { input.insert("style", style); }
+            const QVariantMap d = b.artworkGenerate(input);
+            const QVariantMap r = d.value("strokes").toList().isEmpty() ? QVariantMap{}
+                                : commitImage(b, root, design ? "design" : "glyph", d, KeepArtwork::render(d));
+            if (r.isEmpty()) {
+                out.append({id, failure.message.isEmpty() ? tr("The glyph could not be drawn.") : failure.message, {}, {}});
+                continue;
+            }
+            given.append(d.value("colour").toMap().value("field").toString());
+            out.append({id, {}, artOf(r.value("entry").toMap(), root), d});
+        }
+        return out;
+    }, [this](QList<ArtDone> done) {
+        for (const ArtDone& d : done) {
+            if (!d.error.isEmpty()) {
+                emit errorRaised(tr("The artwork of “%1” could not be changed: %2").arg(QFileInfo(work(d.id).lastPath).fileName(), d.error));
+                continue;
+            }
+            if (d.art) { art_.insert(d.id, *d.art); }
+            startDrawIn(d.id, d.drawIn);
+        }
+        refresh();
+    });
+}
+
+// SP-251 D3: Use This Cover — the writer's image (≤ 1600 px), its focus and its average colour, as a new entry.
+void KeepModel::commitCover(const QString& id, const QImage& image, QPointF focus)
+{
+    const auto [field, ink] = averageColour(image);
+    const QVariantMap design{{"style", "cover"}, {"focus", QVariantMap{{"x", focus.x()}, {"y", focus.y()}}},
+                             {"colour", QVariantMap{{"field", field}, {"ink", ink}}}};
+    const QString root = work(id).lastPath;
+    offThread<ArtDone>(this, [id, root, design, image](ScriviBridge& b) {
+        Failure failure(b);
+        const QVariantMap r = commitImage(b, root, "cover", design, image);
+        if (r.isEmpty()) { return ArtDone{id, failure.message.isEmpty() ? tr("The cover could not be read.") : failure.message, {}, {}}; }
+        return ArtDone{id, {}, artOf(r.value("entry").toMap(), root), {}};
+    }, [this](ArtDone d) {
+        if (!d.error.isEmpty()) { emit errorRaised(tr("The artwork of “%1” could not be changed: %2").arg(QFileInfo(work(d.id).lastPath).fileName(), d.error)); }
+        if (d.art) { art_.insert(d.id, *d.art); }   // a cover simply appears (D4)
+        refresh();
+    });
+}
+
+// K24: Use This Design — a new entry copying an earlier one; nothing is lost. It draws itself in, as a new one does (D4).
+void KeepModel::restoreArtwork(const QString& id, const QString& entryID, std::function<void()> done)
+{
+    const QString root = work(id).lastPath;
+    offThread<ArtDone>(this, [id, root, entryID](ScriviBridge& b) {
+        Failure failure(b);
+        const QVariantMap r = b.artworkRestore(root, entryID);
+        if (b.lastCallFailed()) { return ArtDone{id, failure.message, {}, {}}; }
+        const QVariantMap entry = r.value("entry").toMap();
+        return ArtDone{id, {}, artOf(entry, root), entry.value("mode") == "cover" ? QVariantMap{} : entry.value("design").toMap()};
+    }, [this, done = std::move(done)](ArtDone d) {
+        if (!d.error.isEmpty()) { emit errorRaised(tr("The artwork of “%1” could not be changed: %2").arg(QFileInfo(work(d.id).lastPath).fileName(), d.error)); }
+        if (d.art) { art_.insert(d.id, *d.art); }
+        startDrawIn(d.id, d.drawIn);
+        refresh();
+        if (done) { done(); }
+    });
+}
+
+void KeepModel::readArtworkHistory(const QString& id, std::function<void(QVariantMap, QHash<QString, QImage>)> done)
+{
+    struct Read { QVariantMap history; QHash<QString, QImage> images; };
+    const QString root = work(id).lastPath;
+    offThread<Read>(this, [root](ScriviBridge& b) {
+        Read r;
+        r.history = b.artworkHistory(root);
+        for (const QVariant& e : r.history.value("entries").toList()) {
+            if (const auto a = artOf(e.toMap(), root)) { r.images.insert(a->entryID, a->image); }
+        }
+        return r;
+    }, [done = std::move(done)](Read r) { done(r.history, r.images); });
+}
+
+// T-0757 (D4): the design draws itself in on its Folio, then gives way to its image.
+// shortcut: always runs; Reduce Motion (Epic Q3) arrives with Settings in S5 — then it simply appears.
+void KeepModel::startDrawIn(const QString& id, const QVariantMap& design)
+{
+    if (design.value("strokes").toList().isEmpty()) { return; }
+    Drawing d{design, {}};
+    d.clock.start();
+    drawing_.insert(id, d);
+    drawTimer_.start();
+}
+
+std::pair<QString, QString> KeepModel::averageColour(const QImage& image)
+{
+    if (image.isNull()) { return {QStringLiteral("#808080"), QStringLiteral("#f4f1ea")}; }
+    const QColor c = image.convertToFormat(QImage::Format_RGB32).scaled(1, 1, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).pixelColor(0, 0);
+    const double lum = (0.2126 * c.red() + 0.7152 * c.green() + 0.0722 * c.blue()) / 255;
+    return {c.name(QColor::HexRgb), lum > 0.55 ? QStringLiteral("#1e1e1e") : QStringLiteral("#f4f1ea")};
 }

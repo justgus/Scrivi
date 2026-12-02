@@ -13,6 +13,7 @@
 #include <cstdio>
 
 #include "AppSupport.hpp"
+#include "KeepArtwork.hpp"
 #include "ScriviBridge.hpp"
 
 namespace {
@@ -92,6 +93,18 @@ int main(int argc, char* argv[])
     check(!bridge.keepWeave(m({{"membership", membership}})).value("paths").toList().isEmpty(), "keepWeave");
     const QVariantMap design = bridge.artworkGenerate(m({{"seed", "keep-smoke"}}));
     check(!design.value("strokes").toList().isEmpty(), "artworkGenerate draws strokes");
+    // SP-257 T-0754: KeepArtwork draws it as the Mac's GlyphArt — the field behind, the strokes in ink.
+    {
+        const QImage art = KeepArtwork::render(design, 128);
+        const QVariantMap colour = design.value("colour").toMap();
+        check(art.size() == QSize(128, 128), "KeepArtwork renders the square asked for");
+        check(art.pixelColor(0, 0) == QColor(colour.value("field").toString()), "KeepArtwork: the field fills the square");
+        bool inked = false;
+        const QColor ink(colour.value("ink").toString());
+        for (int y = 0; y < art.height() && !inked; ++y)
+            for (int x = 0; x < art.width() && !inked; ++x) inked = art.pixelColor(x, y) == ink;
+        check(inked, "KeepArtwork: the strokes are drawn in ink");
+    }
 
     // artwork_commit / _history / _restore — the image is the caller's; any PNG serves the binding.
     const QString png = QDir::temp().filePath(QStringLiteral("keep_bridge_smoke.png"));

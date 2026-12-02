@@ -1,5 +1,9 @@
 # Active Tasks
 
+*Last Updated: 2026-12-02 (**T-0754–T-0757** built → `Task-unverified.md` (user, 2026-12-02: *"Implement SP-257"*).)*
+
+*Last Updated: 2026-12-02 (**T-0754–T-0757** active with [SP-257]'s activation (user, 2026-12-02: *"Implement SP-257"*); T-0754 opens with the render study.)*
+
 *Last Updated: 2026-12-01 (**T-0750–T-0753** active with [SP-256]'s activation and built the same day → `Task-unverified.md` (user, 2026-12-01: *"Implement SP-256"*).)*
 
 *Last Updated: 2026-12-01 (**T-0746–T-0749** active with [SP-255]'s activation and built the same day → `Task-unverified.md` (user, 2026-12-01: *"Implement SP-255"*).)*
@@ -195,4 +199,3 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
-

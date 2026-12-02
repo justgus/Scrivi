@@ -1,6 +1,9 @@
 #pragma once
 
+#include <QColor>
 #include <QHash>
+#include <QImage>
+#include <QSet>
 #include <QList>
 #include <QObject>
 #include <QSizeF>
@@ -121,6 +124,36 @@ public:
     void organize(const OrganizeOptions& options);           // one undo entry; never shelves or resizes
     [[nodiscard]] QUndoStack* undoStack() const { return undo_; }
 
+    // ---- Artwork (SP-257; the Mac's SP-250 / SP-251) ----------------------------------------------------------------------
+    // A work's committed appearance, as its Folio draws it: the image the core keeps and its colours (the volumes behind take
+    // the field, darker). What is drawn is ALWAYS the committed image (SP-250 Q10) — never a re-render.
+    struct Art {
+        QString entryID;
+        QImage  image;
+        QColor  field, fieldDark, ink;
+        QString mode = QStringLiteral("glyph");   // "glyph" | "design" | "cover"
+        QString style;                            // a glyph's: "mixed" | "kanji" | "rune" (for AT-SPI, SP-257 Q7)
+        QPointF focus{0.5, 0.5};                  // a cover's, where it is cut (SP-251 D3)
+    };
+    [[nodiscard]] std::optional<Art> art(const QString& projectID) const;
+    [[nodiscard]] QString artworkMode(const QString& projectID) const;   // "glyph" when it has none
+    // T-0757 (SP-251 D4): a design arriving on a Folio is drawn stroke by stroke for kDrawInMs, then its image.
+    static constexpr int kDrawInMs = 250;
+    struct DrawIn { QVariantMap design; double progress = 0; };   // progress 0–1
+    [[nodiscard]] std::optional<DrawIn> drawingIn(const QString& projectID) const;
+    // Folio Artwork ▸ (SP-251 D2): each commits at once and adds ONE History entry; none is on the Keep's undo (SP-250 Q6).
+    void anotherSymbol(const QString& projectID);                    // the mode it is in (from a cover, a glyph)
+    void newArtwork(const QString& projectID, bool design);          // Glyph / Generated Design
+    void commitCover(const QString& projectID, const QImage& image, QPointF focus);   // ≤ 1600 px already (Q4)
+    // Use This Design: a new entry; `done` once it is written (the History reads itself again).
+    void restoreArtwork(const QString& projectID, const QString& entryID, std::function<void()> done = {});
+    // The History, oldest first (scrivi_artwork_history), read off the UI thread; `images` keyed by entryID.
+    void readArtworkHistory(const QString& projectID, std::function<void(QVariantMap history, QHash<QString, QImage> images)> done);
+    static constexpr int kMaxCover = 1600;
+    // The image's average colour as the field, and an ink that reads on it (the Mac's `averageColour`).
+    [[nodiscard]] static std::pair<QString, QString> averageColour(const QImage& image);
+    static constexpr double kFieldDarken = 0.72;   // a volume behind takes its field ×0.72 (SP-250 Q7)
+
     [[nodiscard]] QString appSupportRoot() const { return appSupportRoot_; }
 
     // The undo machinery (KeepModel.cpp): an entry's state is shared with the write that fills it.
@@ -155,6 +188,12 @@ private:
     void animate(const QString& projectID, const QList<QVariantMap>& frames);
     void advanceFrames();
     void change(const QVariantMap& op, bool thenRefresh);   // a write that is not an undo entry
+    void loadArt();
+    void giveGlyphs();
+    void commitGenerated(const QStringList& projectIDs, bool design);
+    void startDrawIn(const QString& projectID, const QVariantMap& design);
+    [[nodiscard]] QStringList takenColours(const QString& except) const;
+    [[nodiscard]] QString artworkStyle() const;   // keep-preferences.json's artworkStyle; "" = Any (SP-257 Q2)
 
     QString                    appSupportRoot_;
     QList<Work>                works_;       // what the screen shows (a gesture changes it first)
@@ -180,4 +219,10 @@ private:
     QHash<QString, Work>       glideFrom_;   // where each Folio was shown when the glide began
     QElapsedTimer              glideClock_;
     QTimer                     glideTimer_;
+    QHash<QString, Art>        art_;
+    QSet<QString>              artLoading_;   // entryIDs being read
+    QSet<QString>              glyphTried_;   // given an automatic glyph (or tried) this session — a failure is not retried
+    struct Drawing { QVariantMap design; QElapsedTimer clock; };
+    QHash<QString, Drawing>    drawing_;
+    QTimer                     drawTimer_;
 };
