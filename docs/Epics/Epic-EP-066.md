@@ -1,6 +1,6 @@
 # EP-066: `[Linux]` **The Linux Keep** — the launch window: the writer's works as Folios, and the four destinations
 
-**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] ✅ Closed 2026-12-01; S2 = [SP-255] ✅ Closed 2026-12-01; S3 = [SP-256] ✅ Closed 2026-12-02; S4 = [SP-257] ✅ Closed 2026-12-02; S5a = [SP-258] ✅ Closed 2026-12-02; S5b = [SP-259] 🟡 Active — built, ⏳ live pass. Drafted 2026-12-01 (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*). Q1–Q10 ruled (user, 2026-12-01: *"Q4:  The recents become the first set of folios in the Keep.  The recent list does not need to exist.  The wording may be construed as an intent to keep a recents list somewhere.  Q1-Q10 as recommended (assuming the above for Q4)."*);
+**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] ✅ Closed 2026-12-01; S2 = [SP-255] ✅ Closed 2026-12-01; S3 = [SP-256] ✅ Closed 2026-12-02; S4 = [SP-257] ✅ Closed 2026-12-02; S5a = [SP-258] ✅ Closed 2026-12-02; S5b = [SP-259] ✅ Closed 2026-12-02. Drafted 2026-12-01 (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*). Q1–Q10 ruled (user, 2026-12-01: *"Q4:  The recents become the first set of folios in the Keep.  The recent list does not need to exist.  The wording may be construed as an intent to keep a recents list somewhere.  Q1-Q10 as recommended (assuming the above for Q4)."*);
 **Goal:** On Linux, as on the Mac, the first thing a writer sees is the Keep: every work as a Folio whose shape shows its form and
 growth, freely arranged, a Shelf, artwork, the Ground and the Weave — and from it she begins a story, adds one, opens any work, and
 reaches the Hall, the Arcade and the Trunk (placeholders until their own Epics).
@@ -103,12 +103,13 @@ stays in the backlog, user 2026-12-01); [EP-056]'s packaging.
 | [SP-256] | S3 — the Shelf and Organize… (L7, L8) · T-0750–T-0753 | ✅ Closed 2026-12-02 → [`../Sprints/Closed/Sprint-SP-256.md`](../Sprints/Closed/Sprint-SP-256.md) |
 | [SP-257] | S4 — Folio artwork (L10) · T-0754–T-0757 | ✅ Closed 2026-12-02 → [`../Sprints/Closed/Sprint-SP-257.md`](../Sprints/Closed/Sprint-SP-257.md) |
 | [SP-258] | S5a — the Ground, the Awakening, Settings ▸ Keep, Reduce Motion (L11 Ground, L12, L13) · T-0758–T-0761 | ✅ Closed 2026-12-02 → [`../Sprints/Closed/Sprint-SP-258.md`](../Sprints/Closed/Sprint-SP-258.md) |
-| [SP-259] | S5b — the Weave, and `scrivi_keep_weave_crossings` with the Mac adopting it (L11 Weave, L12, L13) · T-0762–T-0765 | 🟡 Active — built, ⏳ live pass → [`../Sprints/Sprint-SP-259.md`](../Sprints/Sprint-SP-259.md) |
+| [SP-259] | S5b — the Weave, and `scrivi_keep_weave_crossings` with the Mac adopting it (L11 Weave, L12, L13) · T-0762–T-0765 | ✅ Closed 2026-12-02 → [`../Sprints/Closed/Sprint-SP-259.md`](../Sprints/Closed/Sprint-SP-259.md) |
 
 S5 is two Sprints ([SP-258] Q1, ruled — Q9 amended to six): S5a ([SP-258]), then S5b (the Weave and the crossing endpoint), planned after it.
 
 ## Scope Notes
 
+- 2026-12-02 — [SP-259] (S5b) ✅ closed (user, 2026-12-02: *"Close SP-259"*): the Weave on Linux (L11 Weave), its crossing order in the core with the Mac adopting it (Epic Q2), L12 and L13 for the Weave. Live pass ✅ (user, 2026-12-02: *"Live pass done"*). ctest 940/940; ⏳ CI on the next push.
 - 2026-12-02 — [SP-259] Q1–Q10 ruled as recommended (user, 2026-12-02: *"As recommended"*).
 - 2026-12-02 — S5b planned as [SP-259] (user, 2026-12-02: *"Plan S5b"*): the Epic's one remaining core change (Q2's crossing order, the Mac adopting it in the same Sprint) and the Weave on Linux. Q1–Q10 to rule. After it, every L has its Sprint: the Audit Check before the Epic close.
 - 2026-12-02 — [SP-258] (S5a) ✅ closed (user, 2026-12-02: *"Close SP-258"*): L12 and the Ground half of L11 met on Linux, L13 finished; the render study matched the Mac (mean difference 0.195/255). Live pass ✅ steps 1–11 (user, 2026-12-02: *"committed pulled and built. steps 1-11 pass."*). Linux CI (Qt 6.4) fixed at close — `QTimeZone::UTC` and SP-257's §9 drag flake. S5b (the Weave) is next to plan.

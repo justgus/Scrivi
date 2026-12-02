@@ -1,12 +1,14 @@
 # Active Sprints
 
+*Last Updated: 2026-12-02 (**SP-259 → ✅ CLOSED** (user, 2026-12-02: *"Close SP-259"*) → `Closed/Sprint-SP-259.md`; T-0762–T-0765 ✅ Verified, archived. No Sprint is active.)*
+
 *Last Updated: 2026-12-02 (**SP-259 built** — T-0762–T-0765 → 🟠; ⏳ the live pass.)*
 
 *Last Updated: 2026-12-02 (**SP-259 → 🟡 ACTIVE** (user, 2026-12-02: *"Implement SP-259"*): T-0762–T-0765 → 🟡; the core endpoint first.)*
 
 *Last Updated: 2026-12-02 (**SP-259 Q1–Q10 ruled as recommended** (user, 2026-12-02: *"As recommended"*); still 🔵 Planning.)*
 
-*Last Updated: 2026-12-02 (**SP-259 created in 🔵 Planning** → [`Sprint-SP-259.md`](Sprint-SP-259.md) — EP-066 S5b, the Weave and `scrivi_keep_weave_crossings` (user, 2026-12-02: *"Plan S5b"*); Q1–Q10 to rule. No Sprint is active.)*
+*Last Updated: 2026-12-02 (**SP-259 created in 🔵 Planning** → [`Sprint-SP-259.md`](Closed/Sprint-SP-259.md) — EP-066 S5b, the Weave and `scrivi_keep_weave_crossings` (user, 2026-12-02: *"Plan S5b"*); Q1–Q10 to rule. No Sprint is active.)*
 
 *Last Updated: 2026-12-02 (**SP-258 → ✅ CLOSED** (user, 2026-12-02: *"Close SP-258"*) → `Closed/Sprint-SP-258.md`; T-0758–T-0761 ✅ Verified, archived; Linux CI fixed at close (Qt 6.4), ⏳ next push. No Sprint is active.)*
 
