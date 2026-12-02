@@ -221,7 +221,7 @@ QColor ink(const Style& style, bool empty)
 
 double secondsSinceReference()
 {
-    static const QDateTime reference(QDate(2001, 1, 1), QTime(0, 0), QTimeZone::UTC);
+    static const QDateTime reference(QDate(2001, 1, 1), QTime(0, 0), Qt::UTC);   // Qt 6.4 (CI): QTimeZone::UTC is 6.5+
     return reference.msecsTo(QDateTime::currentDateTimeUtc()) / 1000.0;
 }
 

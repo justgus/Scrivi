@@ -1,15 +1,15 @@
 ---
 sprint: SP-258
 epic: EP-066
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-02
 ---
 
 # SP-258 — `[Linux]` [EP-066] S5a: the Ground, the Awakening, Settings ▸ Keep, Reduce Motion
 
-**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"Implement SP-258"*) — **built, ⏳ live pass** (T-0758–T-0761 → 🟠). Planned 2026-12-02 (user, 2026-12-02: *"Plan S5"*). Q1–Q10 ruled as recommended (user, 2026-12-02: *"As recommended"*).
-**Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../Epics/Epic-EP-066.md) — S5a of S5 — split in two by Q1 (ruled), so Epic Q9 is now six Sprints. This half
+**Status:** ✅ **CLOSED** 2026-12-02 (user, 2026-12-02: *"Close SP-258"*) — AC1–AC5 met; the live pass ✅ steps 1–11 on `scrivi-vm` (user, 2026-12-02: *"committed pulled and built. steps 1-11 pass."*). AC6: ⚠️ **CI fixed at close, ⏳ to confirm on your next push:** Linux CI (Qt 6.4) failed on `f201b65` — `QTimeZone::UTC` is Qt 6.5+ (`KeepGround.cpp:224` → `Qt::UTC`) — and on SP-257's `e466b87` — `keep_smoke` §9's drop onto the Shelf released the instant the Shelf began to open (the drag now pauses until it is open; 3/3 on `scrivi-vm`). Apple CI ✅ on both. Activated 2026-12-02 (user: *"Implement SP-258"*). Planned 2026-12-02 (user, 2026-12-02: *"Plan S5"*). Q1–Q10 ruled as recommended (user, 2026-12-02: *"As recommended"*).
+**Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../../Epics/Epic-EP-066.md) — S5a of S5 — split in two by Q1 (ruled), so Epic Q9 is now six Sprints. This half
 closes **L12** and the Ground half of **L11**, and finishes **L13** (Reduce Motion; nothing drawn while unseen). Feeds L14.
 **Carries:** [T-0758] the Ground: the render study, drawn, alive, recomposing · [T-0759] the Awakening · [T-0760] Settings ▸ Keep
 and At startup · [T-0761] Reduce Motion and drawing only while seen.
@@ -135,8 +135,10 @@ Weave drawn over the Ground, its answer to the hand, and its part of the Awakeni
     passed after. §9's like-shaped drag was left as it is.
   - ⚠️ **Not run since the last changes:** the full ctest, CI, the Mac interop suite (only the gated `groundParity()` study was
     added and run). Renders at real size in Dark Mode were not looked at — the live pass is the check.
+- **2026-12-02** — ✅ live pass steps 1–11 on `scrivi-vm` (user, 2026-12-02: *"committed pulled and built. steps 1-11 pass."*).
+- **2026-12-02** — ✅ **closed** (user, 2026-12-02: *"Close SP-258"*). ⚠️ **CI fixed at close, ⏳ to confirm on your next push:** Linux CI (Qt 6.4) failed on `f201b65` — `QTimeZone::UTC` is Qt 6.5+ (`KeepGround.cpp:224` → `Qt::UTC`) — and on SP-257's `e466b87` — `keep_smoke` §9's drop onto the Shelf released the instant the Shelf began to open (the drag now pauses until it is open; 3/3 on `scrivi-vm`). Apple CI ✅ on both.
 
-## Live pass — `scrivi-vm` — light, then Dark Mode
+## Live pass — `scrivi-vm` (✅ 1–11, 2026-12-02) — light, then Dark Mode
 
 Pull, build and start Inkwyn from the Desktop icon, as before. Have at least three works on the Keep.
 

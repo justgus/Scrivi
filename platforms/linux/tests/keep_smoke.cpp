@@ -406,7 +406,14 @@ int main(int argc, char** argv)
             QTest::mouseMove(surface, from + QPoint(20, 0));
             QTest::mouseMove(surface, surface->mapFromGlobal(global));
             if (back) { QTest::mouseMove(surface, from + QPoint(30, 10)); }
-            QTest::mouseRelease(surface, Qt::LeftButton, {}, surface->mapFromGlobal(back ? surface->mapToGlobal(from + QPoint(30, 10)) : global));
+            QPoint drop = global;
+            if (!back) {   // CI (Qt 6.4) flake: released the instant the Shelf began to open. Pause as a hand does, then drop on it as laid out now.
+                QTest::qWaitFor([&] { return keep->shelfExpanded(); }, 2000);
+                QTest::qWait(300);
+                drop = shelf->mapToGlobal(shelf->rect().center());
+                QTest::mouseMove(surface, surface->mapFromGlobal(drop));
+            }
+            QTest::mouseRelease(surface, Qt::LeftButton, {}, surface->mapFromGlobal(back ? surface->mapToGlobal(from + QPoint(30, 10)) : drop));
         };
         const QPoint shelfMiddle = shelf->mapToGlobal(shelf->rect().center());
         dragTo(secondID, shelfMiddle, true);

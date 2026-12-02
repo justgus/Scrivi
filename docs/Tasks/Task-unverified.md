@@ -1,5 +1,7 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-02 (**T-0758–T-0761 → ✅ Verified**, archived to `Verified/` (SP-258 closed).)*
+
 *Last Updated: 2026-12-02 (**T-0758–T-0761 → 🟠** from `Task-active.md` (SP-258).)*
 
 *Last Updated: 2026-12-02 (**T-0754–T-0757 archived** → `Verified/` — [SP-257] closed (user, 2026-12-02: *"Close SP-257"*).)*
@@ -287,42 +289,6 @@ Tasks that are **implemented and awaiting user verification** before being archi
 ⚠️ This file must not disagree with [`Task-active.md`](Task-active.md) or
 [`Task-backlog.md`](Task-backlog.md). A Task implemented but unverified belongs **here** — not left
 in the backlog carrying a 🟠 status.
-
----
-
-## 🟠 T-0758 — `[Linux]` EP-066 S5a: the Ground: the render study, drawn, alive, recomposing
-
-**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified (2026-12-02) · **Sprint:** [SP-258] (🟡 Active) →
-[`../Sprints/Sprint-SP-258.md`](../Sprints/Sprint-SP-258.md) · **Date Requested:** 2026-12-02 (user, 2026-12-02: *"Plan S5"*)
-
-**What:** the Mac's Ground under the Folios — a render study for your eye first; its clock, rest and Activity; recomposing over 1.2 s when the works on the Keep change (AC1, AC2, Q2–Q4). Built and tested: the Sprint's progress log; ⏳ its live pass.
-
----
-
-## 🟠 T-0759 — `[Linux]` EP-066 S5a: the Awakening
-
-**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified (2026-12-02) · **Sprint:** [SP-258] (🟡 Active) →
-[`../Sprints/Sprint-SP-258.md`](../Sprints/Sprint-SP-258.md) · **Date Requested:** 2026-12-02 (user, 2026-12-02: *"Plan S5"*)
-
-**What:** the Keep's first presentation in each launch: the Ground's lines sweep in and the Folios arrive, about 2 s; a click, a drag or a key ends it (AC3, Q5). Built and tested: the Sprint's progress log; ⏳ its live pass.
-
----
-
-## 🟠 T-0760 — `[Linux]` EP-066 S5a: Settings ▸ Keep and At startup
-
-**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified (2026-12-02) · **Sprint:** [SP-258] (🟡 Active) →
-[`../Sprints/Sprint-SP-258.md`](../Sprints/Sprint-SP-258.md) · **Date Requested:** 2026-12-02 (user, 2026-12-02: *"Plan S5"*)
-
-**What:** a Keep tab (Ground, Rest, Reduce Motion, Shelf side, Glyph Style, Restore Keep Defaults) and a General tab (At startup) in Edit ▸ Settings…; the destination remembered (AC4, Q7, Q8). Built and tested: the Sprint's progress log; ⏳ its live pass.
-
----
-
-## 🟠 T-0761 — `[Linux]` EP-066 S5a: Reduce Motion and drawing only while seen
-
-**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified (2026-12-02) · **Sprint:** [SP-258] (🟡 Active) →
-[`../Sprints/Sprint-SP-258.md`](../Sprints/Sprint-SP-258.md) · **Date Requested:** 2026-12-02 (user, 2026-12-02: *"Plan S5"*)
-
-**What:** GNOME's enable-animations or the setting stills every Keep animation; no Ground frame while the Keep is unseen or nothing moves (AC5, Q6, Q9). Built and tested: the Sprint's progress log; ⏳ its live pass.
 
 ---
 
