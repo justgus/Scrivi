@@ -8,7 +8,7 @@ created: 2026-12-02
 
 # SP-259 — `[Linux]` [EP-066] S5b: the Weave, and its crossing order in the core
 
-**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"Implement SP-259"*) — **built, ⏳ live pass** (T-0762–T-0765 → 🟠). The study passed (user, 2026-12-02: *"Study passes, continue"*). Planned 2026-12-02 (user: *"Plan S5b"*); Q1–Q10 ruled as recommended (user, 2026-12-02: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"Implement SP-259"*) — **built, ✅ live pass passed (2026-12-02), ⏳ close** (T-0762–T-0765 → 🟠). The study passed (user, 2026-12-02: *"Study passes, continue"*). Planned 2026-12-02 (user: *"Plan S5b"*); Q1–Q10 ruled as recommended (user, 2026-12-02: *"As recommended"*).
 **Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../Epics/Epic-EP-066.md) — S5b, the last of six (Epic Q9 as amended by [SP-258] Q1).
 Closes the Weave half of **L11**, and with it **L11**; adds the Weave to **L12** (Settings) and **L13** (Reduce Motion, nothing drawn
 while unseen). Feeds L14. ⚠️ After this Sprint every EP-066 criterion has its Sprint: the Epic's Audit Check comes next.
@@ -150,6 +150,8 @@ model, `WeaveTouch`), `Inkwyn/Views/KeepGround.swift` (the drawing loop), `Inkwy
     touch ignoring Reduce Motion (⚠️ only when BOTH of its guards go — `weaveResponds` and the amplitude, as the Mac has both).
     ⚠️ The Awakening's thread and bloom windows are not checked in the smoke (it plays once per launch, at §11's start).
   - **The full ctest on `scrivi-vm`: 940/940 passed** (build clean). ⏳ CI on your push.
+
+- **2026-12-02** — ✅ **the live pass passed** (user, 2026-12-02: *"Live pass done"*). ⏳ the close, on your word.
 
 ## Live pass — `scrivi-vm` — light, then Dark Mode; then the Mac
 
