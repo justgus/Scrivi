@@ -1,14 +1,14 @@
 ---
 sprint: SP-256
 epic: EP-066
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-01
 ---
 
 # SP-256 — `[Linux]` [EP-066] S3: the Shelf and Organize…
 
-**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: *"Implement SP-256"*) — **built**; ⏳ the live pass on `scrivi-vm`. Planned 2026-12-01 (user: *"Plan S3"*); Q1–Q7 ruled as recommended (user, 2026-12-01: *"As recommended"*).
+**Status:** ✅ **CLOSED** 2026-12-02 (user, 2026-12-02: *"Close SP-256"*) — AC1–AC5 met; AC5 with one deviation accepted at close: `keep_atspi.sh` not extended to spines (its fixture holds one work), the spines' AT-SPI checked in-process (`keep_smoke` §9). CI on `112c1d6`: Apple ✅, Linux App ✅. Live pass ✅ (user, 2026-12-02: *"committed pulled and built. live pass passes all 11 steps."*). Activated 2026-12-01 (user: *"Implement SP-256"*). Planned 2026-12-01 (user: *"Plan S3"*); Q1–Q7 ruled as recommended (user, 2026-12-01: *"As recommended"*).
 **Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../Epics/Epic-EP-066.md) — S3 of 5 (Epic Q9). Closes **L7** and **L8**; brings the
 Shelf's moves into **L9**'s undo; feeds L13, L14.
 **Carries:** [T-0750] the Shelf · [T-0751] onto, off and along the Shelf · [T-0752] Organize… · [T-0753] the Mac's undo race (Q7).
@@ -52,16 +52,16 @@ each with its exact inverse; `keep_organize` exists. One new painted widget (the
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0750] the Shelf on either side (Shelf ▸ On the Left / On the Right), never hidden; spines with title, notches,
+- [x] **AC1** — [T-0750] the Shelf on either side (Shelf ▸ On the Left / On the Right), never hidden; spines with title, notches,
       volume bands and pen name; 4 across collapsed with the count, 10 expanded; search and Arrange by…; Open Manuscript from a spine
       (it stays on the Shelf); a shelved work's growth held, then shown on return (AC-K21).
-- [ ] **AC2** — [T-0751] Place on Shelf (menu → the front; drag → where dropped; a cancelled drag changes nothing), Return to the Keep
+- [x] **AC2** — [T-0751] Place on Shelf (menu → the front; drag → where dropped; a cancelled drag changes nothing), Return to the Keep
       (menu → where it was, in front; drag → there), reorder within; the morph both ways; each ONE undo entry, undone and redone
       exactly (place, Z, scale, slot).
-- [ ] **AC3** — [T-0752] Organize… with order / direction / group / spacing, one undo entry, choices remembered (Q5); never shelves or
+- [x] **AC3** — [T-0752] Organize… with order / direction / group / spacing, one undo entry, choices remembered (Q5); never shelves or
       resizes; clear of the Shelf's strip.
-- [ ] **AC4** — [T-0753] the Mac's race tested; fixed if it reproduces.
-- [ ] **AC5** — the Shelf's keys and AT-SPI (Q6); `keep_smoke` extended (and `keep_atspi.sh` for a spine's actions); ctest green; Mac
+- [x] **AC4** — [T-0753] the Mac's race tested; fixed if it reproduces.
+- [x] **AC5** — the Shelf's keys and AT-SPI (Q6); `keep_smoke` extended (and `keep_atspi.sh` for a spine's actions); ctest green; Mac
       interop green (Q7); a live pass on `scrivi-vm` in Dark Mode; CI green.
 
 ## Progress log
@@ -93,8 +93,10 @@ each with its exact inverse; `keep_organize` exists. One new painted widget (the
     spines' AT-SPI is checked in-process (§9).
   - **Linux suite (Docker):** ctest **935/935**, smokes **51/51**; then a click on the Keep now closes the open Shelf (SP-249 Q1) — §9 checks it; the Keep smokes rerun green.
   - ⚠️ Reduce Motion still S5: the morph always runs.
+- **2026-12-02** — live pass ✅ on `112c1d6`, all 11 steps (user, 2026-12-02: *"committed pulled and built. live pass passes all 11 steps."*): T-0750–T-0753 → ✅ Verified; AC1–AC4 ticked. CI on `112c1d6`: Apple ✅, Linux App ✅ (ScriviCore CI not triggered — no core change). ⚠️ AC5 for the close: `keep_atspi.sh` was not extended to spines (checked in-process, `keep_smoke` §9).
+- **2026-12-02** — ✅ **closed** (user, 2026-12-02: *"Close SP-256"*). T-0750–T-0753 archived to `Tasks/Verified/`. AC5 ticked with the `keep_atspi.sh` deviation above.
 
-## Live pass — `scrivi-vm` (⏳) — Dark Mode
+## Live pass — `scrivi-vm` (✅ 2026-12-02) — Dark Mode
 
 1. **The Shelf at rest.** On the right edge of the Keep, below the Keep's menu: a narrow column with a number (how many works are on
    it) at the top. It is there even when empty.

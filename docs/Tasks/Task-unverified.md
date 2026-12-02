@@ -1,5 +1,9 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-02 (**T-0750–T-0753 archived** → `Verified/` — [SP-256] closed (user, 2026-12-02: *"Close SP-256"*).)*
+
+*Last Updated: 2026-12-02 (**T-0750–T-0753 → ✅ Verified** — [SP-256]'s live pass (user, 2026-12-02: *"committed pulled and built. live pass passes all 11 steps."*); archived when [SP-256] closes.)*
+
 *Last Updated: 2026-12-01 (**T-0750–T-0753 → 🟠 Implemented - Not Verified** — [SP-256] built (user, 2026-12-01: *"Implement SP-256"*).)*
 
 *Last Updated: 2026-12-01 (**T-0746–T-0749 archived** → `Verified/` — [SP-255] closed (user, 2026-12-01: *"Close SP-255"*).)*
@@ -265,50 +269,6 @@
 *Last Updated: 2026-11-01 (**T-0647** filed in SP-200 and implemented → 🟠.)*
 
 Tasks that are **implemented and awaiting user verification** before being archived to `Verified/`.
-
-## 🟠 T-0750 — `[Linux]` EP-066 S3: the Shelf
-
-**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-256] (🟡 Active) →
-[`../Sprints/Sprint-SP-256.md`](../Sprints/Sprint-SP-256.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: *"Plan S3"*)
-
-**What:** spines over the Keep's edge, collapsed and expanded, search, Arrange by…, the side; growth held while shelved (AC1, Q1, Q4). Findings, questions and ACs: the Sprint.
-
-**Built:** `KeepShelf` (painted spines, collapsed / expanded, search, Arrange by…, the side); growth held while shelved. **Tests:** `keep_smoke` §9. ⏳ the live pass.
-
----
-
-## 🟠 T-0751 — `[Linux]` EP-066 S3: onto, off and along the Shelf
-
-**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-256] (🟡 Active) →
-[`../Sprints/Sprint-SP-256.md`](../Sprints/Sprint-SP-256.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: *"Plan S3"*)
-
-**What:** Place on Shelf, Return to the Keep, reorder — by menu and by drag, with the morph; each one undo entry (AC2, Q2, Q3). Findings, questions and ACs: the Sprint.
-
-**Built:** Place on Shelf, Return to the Keep, reorder — menu, drag (a cancelled drag changes nothing), keys, AT-SPI; the morph; a dragged Folio above the Shelf. **Tests:** `keep_smoke` §9. ⏳ the live pass.
-
----
-
-## 🟠 T-0752 — `[Linux]` EP-066 S3: Organize…
-
-**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-256] (🟡 Active) →
-[`../Sprints/Sprint-SP-256.md`](../Sprints/Sprint-SP-256.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: *"Plan S3"*)
-
-**What:** order, direction, group, spacing; one undo entry; choices remembered on the device (AC3, Q5). Findings, questions and ACs: the Sprint.
-
-**Built:** Organize… dialog; one entry; clear of the Shelf's strip; choices in `keep-preferences.json`. **Tests:** `keep_smoke` §9 (a crowded Keep). ⏳ the live pass.
-
----
-
-## 🟠 T-0753 — `[Apple]` EP-066 S3: the Mac's Keep undo race
-
-**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-256] (🟡 Active) →
-[`../Sprints/Sprint-SP-256.md`](../Sprints/Sprint-SP-256.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: *"Plan S3"*)
-
-**What:** test whether an undo landing during an ⌥-scroll run drops the unsaved size; fix it if so (AC4, Q7). Findings, questions and ACs: the Sprint.
-
-**Built:** The race reproduced (`undoDuringScrollRun`, both expectations failed); `KeepModel.apply` keeps a work's change in hand. Interop 400/400, iOS 41/41. ⏳ the live pass.
-
----
 
 **Claude may mark a Task `Implemented - Not Verified`. Only the user can mark it Verified.**
 

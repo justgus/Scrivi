@@ -1,10 +1,14 @@
 # Active Sprints
 
+*Last Updated: 2026-12-02 (**SP-256 → ✅ CLOSED** (user, 2026-12-02: *"Close SP-256"*) → `Closed/Sprint-SP-256.md`; T-0750–T-0753 ✅ Verified, archived; CI green on `112c1d6`. No Sprint is active.)*
+
+*Last Updated: 2026-12-02 (**SP-256 live pass ✅** (user, 2026-12-02: *"committed pulled and built. live pass passes all 11 steps."*): T-0750–T-0753 → ✅ Verified; CI green on `112c1d6`; ⏳ close.)*
+
 *Last Updated: 2026-12-01 (**SP-256 → 🟡 ACTIVE and built** (user, 2026-12-01: *"Implement SP-256"*): T-0750–T-0753 → 🟠; Mac interop 400/400, iOS 41/41, Linux (Docker); ⏳ the live pass.)*
 
 *Last Updated: 2026-12-01 (**SP-256 Q1–Q7 ruled as recommended** (user, 2026-12-01: *"As recommended"*); still 🔵 Planning.)*
 
-*Last Updated: 2026-12-01 (**SP-256 created in 🔵 Planning** → [`Sprint-SP-256.md`](Sprint-SP-256.md) — EP-066 S3, the Shelf and Organize… (user, 2026-12-01: *"Plan S3"*); Q1–Q7 to rule. No Sprint is active.)*
+*Last Updated: 2026-12-01 (**SP-256 created in 🔵 Planning** → [`Sprint-SP-256.md`](Closed/Sprint-SP-256.md) — EP-066 S3, the Shelf and Organize… (user, 2026-12-01: *"Plan S3"*); Q1–Q7 to rule. No Sprint is active.)*
 
 *Last Updated: 2026-12-01 (**SP-255 → ✅ CLOSED** (user, 2026-12-01: *"Close SP-255"*) → `Closed/Sprint-SP-255.md`; T-0746–T-0749 ✅ Verified, archived; CI on `c9da8ef` checked after. No Sprint is active.)*
 
