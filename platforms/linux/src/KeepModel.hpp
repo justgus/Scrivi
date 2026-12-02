@@ -12,8 +12,11 @@
 #include <QVariantMap>
 #include <QElapsedTimer>
 #include <QPointF>
+#include <QJsonObject>
 
 #include <optional>
+
+#include "KeepGround.hpp"
 
 #include <functional>
 #include <memory>
@@ -154,6 +157,34 @@ public:
     [[nodiscard]] static std::pair<QString, QString> averageColour(const QImage& image);
     static constexpr double kFieldDarken = 0.72;   // a volume behind takes its field ×0.72 (SP-250 Q7)
 
+    // ---- Settings ▸ Keep and At startup (SP-258 Q7, Q8): this device's keep-preferences.json ---------------------------------
+    // groundActivity · groundProminence · groundComplexity · rest · reduceMotion · artworkStyle · startup · destination.
+    [[nodiscard]] QVariant preference(const QString& key, const QVariant& fallback = {}) const;
+    void setPreference(const QString& key, const QVariant& value);   // shown at once
+    void restoreKeepDefaults();   // Settings ▸ Keep only — never artwork, arrangement, History, startup (AC-S07)
+    [[nodiscard]] QString startupBehavior() const;   // "resumeWorkspace" (default) | "previousDestination" | "keep"
+
+    // ---- Reduce Motion (SP-258 Q6): GNOME's enable-animations, or Settings ▸ Keep's switch — either stills every Keep animation.
+    [[nodiscard]] bool reduceMotion() const;
+    void readSystemMotion();   // asks gsettings, off the UI thread; at launch and whenever the app becomes active
+
+    // ---- The Ground (SP-258, T-0758; the Mac's SP-252) ------------------------------------------------------------------
+    static constexpr int kGroundFrameMs = 50, kGroundRecomposeMs = 1200;
+    [[nodiscard]] QVariantMap ground() const { return ground_; }     // scrivi_keep_ground for the works ON the Keep
+    [[nodiscard]] QVariantMap previousGround() const { return previousGround_; }
+    // While the works on the Keep have just changed: how far the old Ground has turned into the new (0–1).
+    [[nodiscard]] std::optional<double> groundChange() const;
+    [[nodiscard]] KeepGround::Style groundStyle(bool dark) const;
+    // Something on the Ground moves: its ambient motion is on, or it is recomposing, or the Awakening is playing (Q9).
+    [[nodiscard]] bool groundMoves() const;
+
+    // ---- The Awakening (SP-258, T-0759; R2-Q1, R2-Q2) --------------------------------------------------------------------
+    static constexpr int kAwakeningMs = 2000, kGroundDrawMs = 1600;
+    void awaken();          // once per launch, when the Keep is read, its Ground made and it is seen
+    void endAwakening();    // where it is: everything shown at once
+    [[nodiscard]] std::optional<double> awakeningMs() const;   // time into it, while it plays
+    [[nodiscard]] double arrival(const QString& projectID) const;   // a Folio's arrival, 0–1 (1 once arrived or none)
+
     [[nodiscard]] QString appSupportRoot() const { return appSupportRoot_; }
 
     // The undo machinery (KeepModel.cpp): an entry's state is shared with the write that fills it.
@@ -166,8 +197,12 @@ signals:
     // Emitted BEFORE a work goes onto (or off) the Shelf, so the window can capture where it is coming from (SP-256 Q3).
     void shelfTransfer(const QString& projectID, bool toShelf);
 
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;   // a key or a click anywhere ends the Awakening
+
 private:
     struct Refreshed;
+    void refreshGround();
     [[nodiscard]] QString preferencesPath() const;
     struct Job {
         std::function<QVariantMap()> op;                                   // on the UI thread, when it is this job's turn
@@ -225,4 +260,14 @@ private:
     struct Drawing { QVariantMap design; QElapsedTimer clock; };
     QHash<QString, Drawing>    drawing_;
     QTimer                     drawTimer_;
+    QJsonObject                prefs_;   // keep-preferences.json as last read or written
+    bool                       systemReducesMotion_ = false;
+    QVariantMap                ground_, previousGround_;
+    QElapsedTimer              groundChanged_;
+    QString                    groundKey_;
+    int                        groundGeneration_ = 0;
+    bool                       awakened_ = false;
+    QElapsedTimer              awakening_;
+    QHash<QString, int>        arrivalOrder_;
+    double                     arrivalStep_ = 0;
 };

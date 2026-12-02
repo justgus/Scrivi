@@ -27,6 +27,7 @@
 #include <QTimer>
 #include <QUndoStack>
 #include <QWheelEvent>
+#include <QWindow>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -400,6 +401,45 @@ KeepSurface::KeepSurface(KeepModel* model, QWidget* parent) : QWidget(parent), m
     setFocusPolicy(Qt::StrongFocus);
     setAccessibleName(tr("The Keep"));
     connect(model_, &KeepModel::changed, this, qOverload<>(&QWidget::update));
+    groundTimer_.setInterval(KeepModel::kGroundFrameMs);
+    connect(&groundTimer_, &QTimer::timeout, this, [this] {
+        update();
+        updateGround();   // a recomposition or the Awakening ends by itself
+    });
+    connect(model_, &KeepModel::changed, this, &KeepSurface::updateGround);
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, &KeepSurface::updateGround);
+}
+
+void KeepSurface::showEvent(QShowEvent* e)
+{
+    QWidget::showEvent(e);
+    if (!watchingWindow_ && window()->windowHandle() != nullptr) {   // minimized or hidden: no frames (AC13)
+        watchingWindow_ = true;
+        connect(window()->windowHandle(), &QWindow::visibilityChanged, this, &KeepSurface::updateGround);
+    }
+    updateGround();
+}
+
+void KeepSurface::hideEvent(QHideEvent* e)
+{
+    QWidget::hideEvent(e);
+    updateGround();
+}
+
+// SP-258 Q9: frames only when the Keep can be seen — its window shown, exposed and not minimized, the app active, the Keep
+// (not another destination) showing — and something on the Ground moves.
+void KeepSurface::updateGround()
+{
+    const QWindow* win = window()->windowHandle();
+    const bool seen = isVisible() && win != nullptr && win->isExposed() && win->visibility() != QWindow::Minimized
+                      && QGuiApplication::applicationState() == Qt::ApplicationActive;
+    if (seen) { model_->awaken(); }   // R2-Q1: the Keep's first presentation in this launch
+    const bool run = seen && model_->groundMoves();
+    if (run && !groundTimer_.isActive()) { groundTimer_.start(); }
+    if (!run && groundTimer_.isActive()) {
+        groundTimer_.stop();
+        update();   // the last state, drawn still
+    }
 }
 
 double KeepSurface::scale() const
@@ -451,9 +491,36 @@ void KeepSurface::paintEvent(QPaintEvent*)
     bg.setColorAt(1, dark ? QColor("#2e2a27") : QColor("#d8d1c7"));
     g.fillRect(rect(), bg);
 
+    // SP-258 (T-0758, T-0759): the Ground over the backdrop, under the Folios; never taking input (VIS-04).
+    if (const QVariantMap ground = model_->ground(); !ground.isEmpty()) {
+        const KeepGround::Style style = model_->groundStyle(dark);
+        const double t = KeepGround::clockNow();
+        if (const std::optional<double> ms = model_->awakeningMs()) {
+            KeepGround::draw(g, ground, t, style, size(), std::min(1.0, *ms / KeepModel::kGroundDrawMs));
+        } else if (const std::optional<double> p = model_->groundChange()) {
+            KeepGround::drawChange(g, model_->previousGround(), ground, *p, t, style, size());
+        } else {
+            KeepGround::draw(g, ground, t, style, size());
+        }
+    }
+
     const QString floating = floating_ != nullptr && floating_->isVisible() ? dragged_ : QString();
     for (const KeepModel::Work& w : model_->surfaceWorks()) {
-        if (w.projectID != floating) { paintWork(g, w, {}); }   // a Folio in hand is drawn above the Shelf instead
+        if (w.projectID == floating) { continue; }   // a Folio in hand is drawn above the Shelf instead
+        const double a = model_->arrival(w.projectID);
+        if (a >= 1) {
+            paintWork(g, w, {});
+            continue;
+        }
+        // R2-Q2: arriving with the Awakening — faded up, settling from slightly smaller.
+        const QPointF c = rectOf(w).center();
+        g.save();
+        g.setOpacity(a);
+        g.translate(c);
+        g.scale(0.92 + 0.08 * a, 0.92 + 0.08 * a);
+        g.translate(-c);
+        paintWork(g, w, {});
+        g.restore();
     }
 }
 
@@ -485,7 +552,8 @@ void KeepSurface::paintWork(QPainter& g, KeepModel::Work w, QPointF shift) const
     const QColor edge = selected ? accent : secondary;
     const double edgeWidth = selected ? 2.5 : 1.0;
     const int gw = KeepModel::kGridWidth;
-    g.setOpacity(card.state == KeepModel::CardState::Unavailable ? 0.55 : 1.0);
+    const double opacity = g.opacity();   // the Awakening's, while a Folio arrives
+    g.setOpacity(opacity * (card.state == KeepModel::CardState::Unavailable ? 0.55 : 1.0));
 
     // SP-247 Q12: the suggested form as a ghost — apart, up and to the left, behind the work.
     const QVariantMap ghost = model_->ghost(w.projectID);
@@ -615,7 +683,7 @@ void KeepSurface::paintWork(QPainter& g, KeepModel::Work w, QPointF shift) const
                              l.shrink, false);
     }
     g.restore();
-    g.setOpacity(1);
+    g.setOpacity(opacity);
 }
 
 void KeepSurface::mousePressEvent(QMouseEvent* e)

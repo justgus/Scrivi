@@ -3,6 +3,7 @@
 #include <QDateTime>
 #include <QPointF>
 #include <QPainter>
+#include <QTimer>
 #include <QWidget>
 
 #include <optional>
@@ -34,6 +35,8 @@ public:
     [[nodiscard]] KeepModel* model() const { return model_; }
     // The name AT-SPI and the menu use for a work.
     [[nodiscard]] QString nameOf(const QString& projectID) const;
+    // SP-258 Q9: the Ground draws (20 fps) only while the Keep is seen and something on it moves.
+    [[nodiscard]] bool groundRunning() const { return groundTimer_.isActive(); }
 
     void showMenuFor(const QString& projectID, const QPoint& globalPos);
     // Adjust Size… (SP-255 Q6): a slider beside the Folio, live; one entry on Done, Cancel restores.
@@ -65,7 +68,13 @@ protected:
     bool focusNextPrevChild(bool next) override;
     void focusInEvent(QFocusEvent* event) override;
 
+    void showEvent(QShowEvent* event) override;
+    void hideEvent(QHideEvent* event) override;
+
 private:
+    void updateGround();   // starts or stops the Ground's frames; plays the Awakening at the first sight
+    QTimer groundTimer_;
+    bool   watchingWindow_ = false;
     void step(int by);
     void announceFocus();
 

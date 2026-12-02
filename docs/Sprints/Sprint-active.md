@@ -1,5 +1,13 @@
 # Active Sprints
 
+*Last Updated: 2026-12-02 (**SP-258 built** — T-0758–T-0761 → 🟠; ⏳ the live pass.)*
+
+*Last Updated: 2026-12-02 (**SP-258 → 🟡 ACTIVE** (user, 2026-12-02: *"Implement SP-258"*): T-0758–T-0761 → 🟡; the render study first.)*
+
+*Last Updated: 2026-12-02 (**SP-258 Q1–Q10 ruled as recommended** (user, 2026-12-02: *"As recommended"*); S5 split, S5b to plan after; still 🔵 Planning.)*
+
+*Last Updated: 2026-12-02 (**SP-258 created in 🔵 Planning** → [`Sprint-SP-258.md`](Sprint-SP-258.md) — EP-066 S5a, the Ground, the Awakening, Settings ▸ Keep, Reduce Motion (user, 2026-12-02: *"Plan S5"*); Q1–Q10 to rule (Q1 splits S5 in two). No Sprint is active.)*
+
 *Last Updated: 2026-12-02 (**SP-257 → ✅ CLOSED** (user, 2026-12-02: *"Close SP-257"*) → `Closed/Sprint-SP-257.md`; T-0754–T-0757 and I-0381, I-0382 ✅ Verified, archived; CI on `e466b87`: Apple ✅, Linux running. No Sprint is active.)*
 
 *Last Updated: 2026-12-02 (**SP-257 live pass ✅** steps 1–11 (user, 2026-12-02: *"Live PAss Steps 1-9 all pass."*; *"committed pulled and built. steps 10-11 pass."*): T-0754–T-0757, I-0381, I-0382 → ✅ Verified; ⏳ close.)*

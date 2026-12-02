@@ -4,7 +4,11 @@
 #include "KeepArtwork.hpp"
 #include "ScriviBridge.hpp"
 
+#include <QCoreApplication>
 #include <QDir>
+#include <QGuiApplication>
+#include <QKeyEvent>
+#include <QProcess>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -156,6 +160,14 @@ KeepModel::KeepModel(QString appSupportRoot, QObject* parent)
 {
     frameTimer_.setInterval(kFrameMs);
     connect(&frameTimer_, &QTimer::timeout, this, &KeepModel::advanceFrames);
+    {
+        QFile f(preferencesPath());   // boundary-ok: this device's Keep preferences under appSupportRoot (SP-258 Q7)
+        if (f.open(QIODevice::ReadOnly)) { prefs_ = QJsonDocument::fromJson(f.readAll()).object(); }
+    }
+    readSystemMotion();
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (state == Qt::ApplicationActive) { readSystemMotion(); }   // GNOME's switch may have changed meanwhile
+    });
     undo_ = new QUndoStack(this);   // Epic Q5: the Keep's own; never a manuscript's; not kept across launches (SP-245 Q2)
     scrollRun_.setSingleShot(true);
     scrollRun_.setInterval(kScrollRunEndMs);
@@ -227,6 +239,7 @@ void KeepModel::apply(const QVariantMap& keep, bool glide)
     bool returned = false;   // AC-K21: a work back from the Shelf (an undo included) shows the growth it made while away
     for (const QString& id : wasShelved) { returned = returned || (!shelf_.contains(id) && committed_.contains(id)); }
     if ((unread || returned) && loaded_) { refresh(); }   // an undone Remove: its card is read again
+    refreshGround();
 }
 
 QList<KeepModel::Work> KeepModel::surfaceWorks() const
@@ -365,12 +378,11 @@ void KeepModel::finishRefresh(const Refreshed& r)
     giveGlyphs();
 }
 
-// shortcut: growth always animates; Reduce Motion (GNOME's enable-animations + Settings ▸ Keep, Epic Q3) arrives with
-// Settings in S5 — until then a large change takes at most 1.5 s.
+// Growth shows frame by frame (a large change takes at most 1.5 s); under Reduce Motion, its final state at once (SP-258 Q6).
 void KeepModel::animate(const QString& id, const QList<QVariantMap>& frames)
 {
-    folios_.insert(id, frames.first());   // at once: never a blank Folio while the first frame waits
-    if (frames.size() > 1) {
+    folios_.insert(id, reduceMotion() ? frames.last() : frames.first());   // never a blank Folio while the first frame waits
+    if (frames.size() > 1 && !reduceMotion()) {
         pendingFrames_.insert(id, frames.mid(1));
         if (!frameTimer_.isActive()) { frameTimer_.start(); }
     } else {
@@ -502,6 +514,7 @@ void KeepModel::replay(const std::shared_ptr<EntryState>& st)
 
 void KeepModel::beginGlide(const QString& except)
 {
+    if (reduceMotion()) { return; }   // SP-258 Q6: each lands where it goes
     QHash<QString, Work> shown;
     for (const Work& w : surfaceWorks()) {
         if (w.projectID != except) { shown.insert(w.projectID, w); }
@@ -795,6 +808,7 @@ void KeepModel::organize(const OrganizeOptions& o)
         if (f.open(QIODevice::ReadOnly)) { all = QJsonDocument::fromJson(f.readAll()).object(); f.close(); }
         all.insert("organize", QJsonObject{{"order", o.order}, {"group", o.group}, {"spacing", o.spacing}, {"descending", o.descending}});
         if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) { f.write(QJsonDocument(all).toJson()); }
+        prefs_ = all;
     }
     QVariantList sized;
     for (const Work& w : surfaceWorks()) {
@@ -1009,7 +1023,7 @@ QStringList KeepModel::takenColours(const QString& except) const
 
 QString KeepModel::artworkStyle() const
 {
-    QFile f(preferencesPath());   // boundary-ok: this device's Keep preferences under appSupportRoot (SP-257 Q2)
+    QFile f(preferencesPath());   // boundary-ok: this device's Keep preferences (SP-257 Q2); set in Settings ▸ Keep (SP-258)
     if (!f.open(QIODevice::ReadOnly)) { return {}; }
     const QString style = QJsonDocument::fromJson(f.readAll()).object().value("artworkStyle").toString();
     return (style == "mixed" || style == "kanji" || style == "rune") ? style : QString();   // Any: the core chooses
@@ -1165,11 +1179,10 @@ void KeepModel::readArtworkHistory(const QString& id, std::function<void(QVarian
     }, [done = std::move(done)](Read r) { done(r.history, r.images); });
 }
 
-// T-0757 (D4): the design draws itself in on its Folio, then gives way to its image.
-// shortcut: always runs; Reduce Motion (Epic Q3) arrives with Settings in S5 — then it simply appears.
+// T-0757 (D4): the design draws itself in on its Folio, then gives way to its image; under Reduce Motion it simply appears.
 void KeepModel::startDrawIn(const QString& id, const QVariantMap& design)
 {
-    if (design.value("strokes").toList().isEmpty()) { return; }
+    if (design.value("strokes").toList().isEmpty() || reduceMotion()) { return; }
     Drawing d{design, {}};
     d.clock.start();
     drawing_.insert(id, d);
@@ -1183,3 +1196,151 @@ std::pair<QString, QString> KeepModel::averageColour(const QImage& image)
     const double lum = (0.2126 * c.red() + 0.7152 * c.green() + 0.0722 * c.blue()) / 255;
     return {c.name(QColor::HexRgb), lum > 0.55 ? QStringLiteral("#1e1e1e") : QStringLiteral("#f4f1ea")};
 }
+
+// ---- Settings ▸ Keep and At startup (SP-258 Q7, Q8) ----------------------------------------------------------------------
+
+QVariant KeepModel::preference(const QString& key, const QVariant& fallback) const
+{
+    return prefs_.contains(key) ? prefs_.value(key).toVariant() : fallback;
+}
+
+void KeepModel::setPreference(const QString& key, const QVariant& value)
+{
+    QFile f(preferencesPath());   // boundary-ok: this device's Keep preferences under appSupportRoot (SP-258 Q7)
+    QJsonObject all;   // read again: Organize… writes this file too
+    if (f.open(QIODevice::ReadOnly)) { all = QJsonDocument::fromJson(f.readAll()).object(); f.close(); }
+    if (value.isValid()) { all.insert(key, QJsonValue::fromVariant(value)); } else { all.remove(key); }
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) { f.write(QJsonDocument(all).toJson()); }
+    prefs_ = all;
+    if (key == QLatin1String("groundComplexity")) { refreshGround(); }
+    emit changed();
+}
+
+void KeepModel::restoreKeepDefaults()
+{
+    for (const char* key : {"groundActivity", "groundProminence", "groundComplexity", "rest", "reduceMotion", "artworkStyle"}) {
+        setPreference(QString::fromLatin1(key), {});
+    }
+    setShelfSide(QStringLiteral("right"));
+}
+
+QString KeepModel::startupBehavior() const
+{
+    const QString s = preference(QStringLiteral("startup")).toString();
+    return s == QLatin1String("previousDestination") || s == QLatin1String("keep") ? s : QStringLiteral("resumeWorkspace");
+}
+
+// ---- Reduce Motion (SP-258 Q6) ---------------------------------------------------------------------------------------------
+
+bool KeepModel::reduceMotion() const { return systemReducesMotion_ || preference(QStringLiteral("reduceMotion")).toBool(); }
+
+void KeepModel::readSystemMotion()
+{
+    auto* p = new QProcess(this);
+    connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus) {
+        const bool reduce = code == 0 && p->readAllStandardOutput().trimmed() == "false";
+        p->deleteLater();
+        if (reduce != systemReducesMotion_) {
+            systemReducesMotion_ = reduce;
+            emit changed();
+        }
+    });
+    connect(p, &QProcess::errorOccurred, p, &QObject::deleteLater);   // no gsettings: animations stay on
+    p->start(QStringLiteral("gsettings"), {QStringLiteral("get"), QStringLiteral("org.gnome.desktop.interface"),
+                                           QStringLiteral("enable-animations")});
+}
+
+// ---- The Ground (SP-258, T-0758) -------------------------------------------------------------------------------------------
+
+// The base for the works ON the Keep (never the Shelf), made again when they or the complexity change (SP-252 Q2, Q4).
+void KeepModel::refreshGround()
+{
+    QStringList members;
+    for (const Work& w : works_) {
+        if (!shelf_.contains(w.projectID)) { members.append(w.projectID); }
+    }
+    members.sort();
+    const QString complexity = preference(QStringLiteral("groundComplexity"), QStringLiteral("balanced")).toString();
+    const QString key = members.join(u'\n') + u'|' + complexity;
+    if (key == groundKey_) { return; }
+    groundKey_ = key;
+    const int generation = ++groundGeneration_;
+    offThread<QVariantMap>(this, [members, complexity](ScriviBridge& b) {
+        return b.keepGround({{"membership", members}, {"complexity", complexity}});
+    }, [this, generation](QVariantMap next) {
+        if (generation != groundGeneration_ || !next.contains(QStringLiteral("primitives"))) { return; }
+        if (!ground_.isEmpty() && !reduceMotion()) {   // the old turns into the new (Q4); under Reduce Motion it simply appears
+            previousGround_ = ground_;
+            groundChanged_.start();
+        }
+        ground_ = next;
+        emit changed();
+    });
+}
+
+std::optional<double> KeepModel::groundChange() const
+{
+    if (previousGround_.isEmpty() || !groundChanged_.isValid() || reduceMotion()) { return std::nullopt; }
+    const double p = groundChanged_.elapsed() / double(kGroundRecomposeMs);
+    return p < 1 ? std::optional<double>(p) : std::nullopt;
+}
+
+KeepGround::Style KeepModel::groundStyle(bool dark) const
+{
+    const bool still = reduceMotion() || preference(QStringLiteral("rest")).toBool();
+    return {KeepGround::prominenceOpacity(preference(QStringLiteral("groundProminence")).toString()), dark,
+            still ? 0.0 : KeepGround::activityScale(preference(QStringLiteral("groundActivity")).toString())};
+}
+
+bool KeepModel::groundMoves() const
+{
+    if (ground_.isEmpty()) { return false; }
+    return groundStyle(false).activity > 0 || groundChange().has_value() || awakeningMs().has_value();
+}
+
+// ---- The Awakening (SP-258, T-0759) ----------------------------------------------------------------------------------------
+
+void KeepModel::awaken()
+{
+    if (awakened_ || !loaded_ || ground_.isEmpty()) { return; }
+    awakened_ = true;
+    if (reduceMotion()) { return; }   // the finished Keep at once
+    arrivalOrder_.clear();
+    const QList<Work> shown = surfaceWorks();   // back to front, as they stand
+    for (int i = 0; i < shown.size(); ++i) { arrivalOrder_.insert(shown[i].projectID, i); }
+    arrivalStep_ = shown.isEmpty() ? 0 : std::min(0.09, 1.1 / shown.size());
+    awakening_.start();
+    qApp->installEventFilter(this);
+    emit changed();
+}
+
+void KeepModel::endAwakening()
+{
+    if (!awakening_.isValid()) { return; }
+    awakening_.invalidate();
+    qApp->removeEventFilter(this);
+    emit changed();
+}
+
+std::optional<double> KeepModel::awakeningMs() const
+{
+    if (!awakening_.isValid() || awakening_.elapsed() >= kAwakeningMs) { return std::nullopt; }
+    return double(awakening_.elapsed());
+}
+
+// R2-Q2: each Folio fades up and settles, staggered back to front — 0.35 s in, then one every ≤ 0.09 s, each over 0.5 s.
+double KeepModel::arrival(const QString& projectID) const
+{
+    const std::optional<double> ms = awakeningMs();
+    if (!ms || !arrivalOrder_.contains(projectID)) { return 1; }
+    const double x = std::clamp((*ms / 1000 - (0.35 + arrivalOrder_.value(projectID) * arrivalStep_)) / 0.5, 0.0, 1.0);
+    return 1 - (1 - x) * (1 - x);   // ease out
+}
+
+bool KeepModel::eventFilter(QObject* watched, QEvent* event)
+{
+    const QEvent::Type t = event->type();
+    if (t == QEvent::KeyPress || t == QEvent::MouseButtonPress) { endAwakening(); }   // works at once, and ends it there
+    return QObject::eventFilter(watched, event);
+}
+

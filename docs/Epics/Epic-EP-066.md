@@ -1,6 +1,6 @@
 # EP-066: `[Linux]` **The Linux Keep** — the launch window: the writer's works as Folios, and the four destinations
 
-**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] ✅ Closed 2026-12-01; S2 = [SP-255] ✅ Closed 2026-12-01; S3 = [SP-256] ✅ Closed 2026-12-02; S4 = [SP-257] ✅ Closed 2026-12-02. Drafted 2026-12-01 (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*). Q1–Q10 ruled (user, 2026-12-01: *"Q4:  The recents become the first set of folios in the Keep.  The recent list does not need to exist.  The wording may be construed as an intent to keep a recents list somewhere.  Q1-Q10 as recommended (assuming the above for Q4)."*);
+**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] ✅ Closed 2026-12-01; S2 = [SP-255] ✅ Closed 2026-12-01; S3 = [SP-256] ✅ Closed 2026-12-02; S4 = [SP-257] ✅ Closed 2026-12-02; S5a = [SP-258] 🟡 Active — built, ⏳ live pass. Drafted 2026-12-01 (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*). Q1–Q10 ruled (user, 2026-12-01: *"Q4:  The recents become the first set of folios in the Keep.  The recent list does not need to exist.  The wording may be construed as an intent to keep a recents list somewhere.  Q1-Q10 as recommended (assuming the above for Q4)."*);
 **Goal:** On Linux, as on the Mac, the first thing a writer sees is the Keep: every work as a Folio whose shape shows its form and
 growth, freely arranged, a Shelf, artwork, the Ground and the Weave — and from it she begins a story, adds one, opens any work, and
 reaches the Hall, the Arcade and the Trunk (placeholders until their own Epics).
@@ -102,11 +102,14 @@ stays in the backlog, user 2026-12-01); [EP-056]'s packaging.
 | [SP-255] | S2 — handling a Folio and spatial undo (L6, L9) · T-0746–T-0749 | ✅ Closed 2026-12-01 → [`../Sprints/Closed/Sprint-SP-255.md`](../Sprints/Closed/Sprint-SP-255.md) |
 | [SP-256] | S3 — the Shelf and Organize… (L7, L8) · T-0750–T-0753 | ✅ Closed 2026-12-02 → [`../Sprints/Closed/Sprint-SP-256.md`](../Sprints/Closed/Sprint-SP-256.md) |
 | [SP-257] | S4 — Folio artwork (L10) · T-0754–T-0757 | ✅ Closed 2026-12-02 → [`../Sprints/Closed/Sprint-SP-257.md`](../Sprints/Closed/Sprint-SP-257.md) |
+| [SP-258] | S5a — the Ground, the Awakening, Settings ▸ Keep, Reduce Motion (L11 Ground, L12, L13) · T-0758–T-0761 | 🟡 Active — built, ⏳ live pass → [`../Sprints/Sprint-SP-258.md`](../Sprints/Sprint-SP-258.md) |
 
-S5 per Q9, planned in turn; S5 next.
+S5 is two Sprints ([SP-258] Q1, ruled — Q9 amended to six): S5a ([SP-258]), then S5b (the Weave and the crossing endpoint), planned after it.
 
 ## Scope Notes
 
+- 2026-12-02 — [SP-258] Q1–Q10 ruled as recommended (user, 2026-12-02: *"As recommended"*): ⚠️ **Q9 amended** — S5 splits into S5a ([SP-258]) and S5b (the Weave, `scrivi_keep_weave_crossings` with the Mac adopting it); six Sprints in all.
+- 2026-12-02 — S5 planned as [SP-258] (user, 2026-12-02: *"Plan S5"*). Its Q1 proposes two Sprints, as the Mac did: S5a here; S5b the Weave, with `scrivi_keep_weave_crossings` in the core and the Mac adopting it (Epic Q2). ⚠️ If ruled, Epic Q9 becomes six Sprints.
 - 2026-12-02 — [SP-257] (S4) ✅ closed (user, 2026-12-02: *"Close SP-257"*): L10 met on Linux; the render study matched the Mac (mean difference 0.01/255). Two Shelf defects found after its live pass and fixed in it: [I-0381] (Linux) and [I-0382] (Apple: Mac, iPad, iPhone).
 - 2026-12-02 — [SP-257] (S4) live pass ✅, steps 1–11 (user, 2026-12-02: *"Live PAss Steps 1-9 all pass."*; *"committed pulled and built. steps 10-11 pass."*).
 - 2026-12-02 — [SP-257] Q1–Q8 ruled as recommended (user, 2026-12-02: *"As recommended"*).

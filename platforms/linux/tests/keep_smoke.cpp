@@ -11,6 +11,9 @@
 //      each ONE entry, undone and redone exactly (read back from keep.json); the Keep window's Edit ▸ Undo names it
 //   §9 SP-256 (T-0750–T-0752): onto and off the Shelf by menu and by drag (a cancelled drag changes nothing), reorder, Arrange
 //      by…, growth held while shelved, Organize… (one entry, its choices remembered), the side, a spine's AT-SPI actions
+//   §11 SP-258 (T-0758–T-0761): the Awakening ends on a key; the Ground is the core's for the works on the Keep, recomposes
+//       when they change (not on a cancelled drag); Settings ▸ Keep and General, each shown at once and kept, Restore Keep
+//       Defaults; the destination and At startup; Reduce Motion; frames only while the Keep is seen and something moves
 //   §10 SP-257 (T-0754–T-0757): every available work gets a glyph; Another Symbol, a mode change, a cover
 //      and Use This Design each add ONE History entry and never touch Edit ▸ Undo; a new glyph draws in; the style from
 //      keep-preferences.json; the art on screen; AT-SPI names it and offers Another Symbol
@@ -19,6 +22,8 @@
 
 #include "AppEnvironment.hpp"
 #include "AppSupport.hpp"
+#include "AuthorshipDialogs.hpp"
+#include "KeepSettings.hpp"
 #include "KeepModel.hpp"
 #include "KeepShelf.hpp"
 #include "KeepSurface.hpp"
@@ -26,8 +31,14 @@
 #include "ScriviBridge.hpp"
 
 #include <QAccessible>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QPushButton>
+#include <QRadioButton>
+#include <QTabWidget>
 #include <QApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -113,6 +124,16 @@ int main(int argc, char** argv)
     env.setLandingWindow(&keepWindow);
     keepWindow.show();
     KeepModel* keep = keepWindow.keep();
+    {   // §11 (SP-258 R2-Q1): the Keep's first sight in this launch plays the Awakening; a key ends it there.
+        keepWindow.activateWindow();
+        (void)QTest::qWaitForWindowActive(&keepWindow);
+        const bool played = QTest::qWaitFor([&] { return keep->awakeningMs().has_value(); }, 15000);
+        const bool arriving = played && keep->arrival(keep->surfaceWorks().value(0).projectID) < 1;
+        QTest::keyClick(&keepWindow, Qt::Key_Shift);
+        check(played && arriving, QStringLiteral("§11 the Awakening plays at the first sight, the Folios arriving"));
+        check(!keep->awakeningMs() && keep->arrival(keep->surfaceWorks().value(0).projectID) == 1,
+              QStringLiteral("§11 a key ends the Awakening at once"));
+    }
     check(settled(keep, 2), QStringLiteral("§1 both recents admitted (%1 works)").arg(keep->surfaceWorks().size()));
     check(QFile::exists(QDir(appSupport).filePath(QStringLiteral("keep.json"))), QStringLiteral("§1 keep.json written"));
     check(!QFile::exists(recents.fileName()), QStringLiteral("§1 recents.json gone: no recents list remains"));
@@ -618,6 +639,206 @@ int main(int argc, char** argv)
         const qsizetype n1 = entries(first).size();
         if (act != nullptr) { act->doAction(QStringLiteral("Another Symbol")); }
         check(QTest::qWaitFor([&] { return entries(first).size() == n1 + 1; }, 10000), QStringLiteral("§10 AT-SPI's Another Symbol adds one entry"));
+    }
+
+    // ── §11 SP-258: the Ground, Settings ▸ Keep and General, At startup, Reduce Motion, frames only while seen ────────────────
+    {
+        keepWindow.activateWindow();
+        (void)QTest::qWaitForWindowActive(&keepWindow);
+        auto* surface = keepWindow.findChild<KeepSurface*>();
+        auto* shelf = keepWindow.findChild<KeepShelf*>();
+        const QString prefsPath = QDir(appSupport).filePath(QStringLiteral("keep-preferences.json"));
+        const auto prefs = [&] {
+            QFile f(prefsPath);
+            return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject{};
+        };
+        const auto members = [&] {
+            QStringList m;
+            for (const KeepModel::Work& w : keep->surfaceWorks()) { m.append(w.projectID); }
+            m.sort();
+            return m;
+        };
+        const auto expected = [&](const QString& complexity) {
+            return bridge.keepGround({{"membership", members()}, {"complexity", complexity}});
+        };
+        if (keep->shelf().contains(secondID)) {
+            keep->returnToKeep(secondID);
+            (void)QTest::qWaitFor([&] { return !keep->shelf().contains(secondID); }, 5000);
+        }
+        check(QTest::qWaitFor([&] { return !keep->ground().isEmpty() && keep->ground() == expected(QStringLiteral("balanced")); }, 5000),
+              QStringLiteral("§11 the Ground is the core's for the works on the Keep (Balanced)"));
+        check(QTest::qWaitFor([&] { return surface->groundRunning(); }, 3000),
+              QStringLiteral("§11 the Ground draws while the Keep is seen and it moves (Calm)"));
+
+        // A change to the works on the Keep recomposes it; a drag that only passes over the Shelf does not.
+        (void)QTest::qWaitFor([&] { return !keep->groundChange(); }, 3000);   // any earlier change finished
+        const QVariantMap before = keep->ground();
+        surface->activateWindow();
+        const QPoint from = surface->rectOf(workFor(keep, secondID)).center().toPoint();
+        QTest::mousePress(surface, Qt::LeftButton, {}, from);
+        QTest::mouseMove(surface, from + QPoint(20, 0));
+        QTest::mouseMove(surface, surface->mapFromGlobal(shelf->mapToGlobal(shelf->rect().center())));
+        const QPoint away(surface->width() / 5, surface->height() / 2);   // well clear of the open Shelf, which is wider
+        QTest::mouseMove(surface, away);
+        QTest::mouseRelease(surface, Qt::LeftButton, {}, away);
+        QTest::qWait(300);
+        check(keep->ground() == before && !keep->groundChange(),
+              QStringLiteral("§11 a drag that leaves the Shelf again changes no Ground (same %1, changing %2, shelf %3)")
+                  .arg(keep->ground() == before).arg(keep->groundChange().has_value()).arg(keep->shelf().join(',')));
+        keep->placeOnShelf(secondID);
+        check(QTest::qWaitFor([&] { return keep->groundChange().has_value(); }, 5000), QStringLiteral("§11 shelving a work recomposes the Ground"));
+        check(QTest::qWaitFor([&] { return !members().contains(secondID) && keep->ground() == expected(QStringLiteral("balanced")); }, 5000),
+              QStringLiteral("§11 … into the Ground of the works left on the Keep"));
+        check(QTest::qWaitFor([&] { return !keep->groundChange(); }, 3000), QStringLiteral("§11 the recomposition ends (1.2 s)"));
+        keep->returnToKeep(secondID);
+        check(QTest::qWaitFor([&] { return members().contains(secondID) && keep->ground() == expected(QStringLiteral("balanced")); }, 5000),
+              QStringLiteral("§11 returning it recomposes it again"));
+
+        // Settings…: General, Pen Names, Keep — each change kept and shown at once.
+        SettingsDialog dlg(&keepWindow);
+        KeepSettings::addTabs(dlg.tabs(), keep);
+        check(dlg.tabs()->count() == 3 && dlg.tabs()->tabText(0) == QStringLiteral("General") && dlg.tabs()->tabText(2) == QStringLiteral("Keep"),
+              QStringLiteral("§11 Settings…: General, Pen Names, Keep"));
+        auto* pane = dlg.findChild<QWidget*>(QStringLiteral("keepSettings"));
+        const auto combo = [&](const QString& value) -> QComboBox* {
+            for (QComboBox* c : pane->findChildren<QComboBox*>()) {
+                if (c->findData(value) >= 0) { return c; }
+            }
+            return nullptr;
+        };
+        const auto tick = [&](const QString& text) -> QCheckBox* {
+            for (QCheckBox* c : pane->findChildren<QCheckBox*>()) {
+                if (c->text() == text) { return c; }
+            }
+            return nullptr;
+        };
+        QComboBox* activity = combo(QStringLiteral("lively"));
+        QComboBox* prominence = combo(QStringLiteral("strong"));
+        QComboBox* complexity = combo(QStringLiteral("rich"));
+        QComboBox* side = combo(QStringLiteral("left"));
+        QComboBox* glyph = combo(QStringLiteral("kanji"));
+        QCheckBox* rest = tick(QStringLiteral("Rest"));
+        QCheckBox* reduce = tick(QStringLiteral("Reduce Motion"));
+        check(activity && prominence && complexity && side && glyph && rest && reduce, QStringLiteral("§11 the Keep tab has every control"));
+        if (activity && prominence && complexity && side && glyph && rest && reduce) {
+            activity->setCurrentIndex(activity->findData(QStringLiteral("still")));
+            check(QTest::qWaitFor([&] { return !surface->groundRunning(); }, 2000) && prefs().value("groundActivity").toString() == QStringLiteral("still"),
+                  QStringLiteral("§11 Activity Still: kept, and no frames"));
+            const auto shot = [&] { QCoreApplication::processEvents(); return surface->grab().toImage(); };
+            const QImage still1 = shot(), still2 = shot();
+            prominence->setCurrentIndex(prominence->findData(QStringLiteral("strong")));
+            const QImage strong = shot();
+            check(still1 == still2 && strong != still1 && prefs().value("groundProminence").toString() == QStringLiteral("strong"),
+                  QStringLiteral("§11 the Ground is drawn, still when Still, and Prominence shows at once"));
+            activity->setCurrentIndex(activity->findData(QStringLiteral("calm")));
+            check(QTest::qWaitFor([&] { return surface->groundRunning(); }, 2000), QStringLiteral("§11 Calm again: it moves"));
+            complexity->setCurrentIndex(complexity->findData(QStringLiteral("rich")));
+            check(QTest::qWaitFor([&] { return keep->ground() == expected(QStringLiteral("rich")); }, 5000)
+                      && prefs().value("groundComplexity").toString() == QStringLiteral("rich"),
+                  QStringLiteral("§11 Complexity Rich: kept, and the core's Rich Ground shown"));
+            rest->setChecked(true);
+            check(QTest::qWaitFor([&] { return !surface->groundRunning(); }, 2000) && prefs().value("rest").toBool(),
+                  QStringLiteral("§11 Rest: kept, and no frames"));
+            rest->setChecked(false);
+            reduce->setChecked(true);
+            check(QTest::qWaitFor([&] { return !surface->groundRunning(); }, 2000) && keep->reduceMotion(),
+                  QStringLiteral("§11 Reduce Motion: kept, and no frames"));
+
+            // Reduce Motion: a glide, a drawn-in, a growth — each its final state at once.
+            const double x0 = keep->work(firstID).x;
+            keep->moveBy(firstID, 40, 0);
+            bool between = false;
+            QElapsedTimer clock;
+            clock.start();
+            while (clock.elapsed() < 600) {
+                const double x = workFor(keep, firstID).x;
+                between = between || (x != x0 && x != x0 + 40);
+                QTest::qWait(5);
+            }
+            check(!between && keep->work(firstID).x == x0 + 40, QStringLiteral("§11 Reduce Motion: a move lands without gliding"));
+            const QString art0 = keep->art(firstID) ? keep->art(firstID)->entryID : QString();
+            keep->anotherSymbol(firstID);
+            bool drew = false;
+            clock.restart();
+            while (clock.elapsed() < 8000 && (keep->art(firstID) ? keep->art(firstID)->entryID : QString()) == art0) {
+                drew = drew || keep->drawingIn(firstID).has_value();
+                QTest::qWait(5);
+            }
+            drew = drew || keep->drawingIn(firstID).has_value();   // set in the same step as the new art
+            check(!drew && keep->art(firstID) && keep->art(firstID)->entryID != art0,
+                  QStringLiteral("§11 Reduce Motion: a new glyph simply appears"));
+            const QVariantMap folio0 = keep->folio(secondID);
+            const int bar0 = folio0.value(QStringLiteral("bar")).toInt();
+            keep->setLiterary(secondID, {{QStringLiteral("bar"), bar0 == 3000 ? 9000 : 3000}});
+            QList<QVariantMap> seenFolios{folio0};
+            clock.restart();
+            while (clock.elapsed() < 4000) {
+                if (keep->folio(secondID) != seenFolios.last()) { seenFolios.append(keep->folio(secondID)); }
+                QTest::qWait(5);
+            }
+            check(seenFolios.size() == 2, QStringLiteral("§11 Reduce Motion: growth shows its final state at once (%1 states)").arg(seenFolios.size()));
+            reduce->setChecked(false);
+            check(QTest::qWaitFor([&] { return surface->groundRunning(); }, 2000), QStringLiteral("§11 Reduce Motion off: it moves again"));
+
+            // Restore Keep Defaults: this tab only.
+            glyph->setCurrentIndex(glyph->findData(QStringLiteral("kanji")));
+            side->setCurrentIndex(side->findData(QStringLiteral("left")));
+            check(QTest::qWaitFor([&] { return keep->shelfSide() == QStringLiteral("left"); }, 5000) && keep->preference("artworkStyle").toString() == QStringLiteral("kanji"),
+                  QStringLiteral("§11 the Shelf's side and Glyph Style from the Keep tab"));
+            keep->setPreference(QStringLiteral("startup"), QStringLiteral("previousDestination"));
+            const QJsonObject organize = prefs().value("organize").toObject();
+            pane->findChild<QPushButton*>(QStringLiteral("restoreKeepDefaults"))->click();
+            const QJsonObject after = prefs();
+            bool cleared = true;
+            for (const char* k : {"groundActivity", "groundProminence", "groundComplexity", "rest", "reduceMotion", "artworkStyle"}) {
+                cleared = cleared && !after.contains(QLatin1String(k));
+            }
+            check(cleared && after.value("startup").toString() == QStringLiteral("previousDestination") && after.value("organize").toObject() == organize,
+                  QStringLiteral("§11 Restore Keep Defaults resets only the Keep tab"));
+            check(QTest::qWaitFor([&] { return keep->shelfSide() == QStringLiteral("right"); }, 5000)
+                      && complexity->currentData().toString() == QStringLiteral("balanced") && glyph->currentData().toString() == QStringLiteral("any")
+                      && QTest::qWaitFor([&] { return keep->ground() == expected(QStringLiteral("balanced")); }, 5000),
+                  QStringLiteral("§11 … and the tab and the Keep show the defaults"));
+        }
+
+        // Frames only while seen: another destination, a hidden window.
+        keepWindow.setDestination(LandingWindow::Destination::Hall);
+        check(QTest::qWaitFor([&] { return !surface->groundRunning(); }, 2000) && prefs().value("destination").toString() == QStringLiteral("hall"),
+              QStringLiteral("§11 on the Hall: no Ground frames, and the destination is remembered"));
+        keepWindow.setDestination(LandingWindow::Destination::Keep);
+        check(QTest::qWaitFor([&] { return surface->groundRunning(); }, 2000), QStringLiteral("§11 back on the Keep: it moves"));
+        keepWindow.hide();
+        check(QTest::qWaitFor([&] { return !surface->groundRunning(); }, 2000), QStringLiteral("§11 a hidden window draws nothing"));
+        keepWindow.show();
+        keepWindow.activateWindow();
+        (void)QTest::qWaitForWindowActive(&keepWindow);
+        check(QTest::qWaitFor([&] { return surface->groundRunning(); }, 3000), QStringLiteral("§11 shown again: it moves"));
+
+        // At startup (the General tab).
+        auto* general = dlg.findChild<QWidget*>(QStringLiteral("generalSettings"));
+        auto* onlyKeep = general ? general->findChild<QRadioButton*>(QStringLiteral("keep")) : nullptr;
+        auto* previous = general ? general->findChild<QRadioButton*>(QStringLiteral("previousDestination")) : nullptr;
+        auto* resume = general ? general->findChild<QRadioButton*>(QStringLiteral("resumeWorkspace")) : nullptr;
+        check(onlyKeep && previous && resume && resume->isChecked(), QStringLiteral("§11 the General tab shows At startup's choice (Resume, when it was opened)"));
+        if (onlyKeep && previous && resume) {
+            keep->setPreference(QStringLiteral("destination"), QStringLiteral("arcade"));
+            {
+                LandingWindow again(&env, scratch);
+                check(again.destination() == LandingWindow::Destination::Arcade,
+                      QStringLiteral("§11 Return to previous destination opens where the writer left off"));
+            }
+            keep->setPreference(QStringLiteral("destination"), QStringLiteral("arcade"));
+            onlyKeep->click();
+            check(keep->startupBehavior() == QStringLiteral("keep") && prefs().value("startup").toString() == QStringLiteral("keep"),
+                  QStringLiteral("§11 Always begin in the Keep: kept"));
+            {
+                LandingWindow again(&env, scratch);
+                check(again.destination() == LandingWindow::Destination::Keep, QStringLiteral("§11 … and the Keep it is"));
+            }
+            resume->click();
+            check(keep->startupBehavior() == QStringLiteral("resumeWorkspace"), QStringLiteral("§11 Resume previous workspace: kept"));
+        }
+        keep->setPreference(QStringLiteral("destination"), QStringLiteral("keep"));
     }
 
     // KEEP_SMOKE_SHOT=<png>: the window as drawn, for a look (not an assertion).

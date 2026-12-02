@@ -8,6 +8,7 @@
 
 class ScriviBridge;
 class QComboBox;
+class QTabWidget;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -22,6 +23,10 @@ class SettingsDialog : public QDialog {
     Q_OBJECT
 public:
     explicit SettingsDialog(QWidget* parent = nullptr);
+    [[nodiscard]] QTabWidget* tabs() const { return tabs_; }   // SP-258: the Keep window adds General and Keep
+
+private:
+    QTabWidget* tabs_ = nullptr;
 };
 
 // The pen-name menu: the names this writer writes under, and the default New Project and the questions offer.

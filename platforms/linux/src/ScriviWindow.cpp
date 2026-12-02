@@ -3,6 +3,7 @@
 #include "ScriviWindow.hpp"
 
 #include "KeepModel.hpp"
+#include "KeepSettings.hpp"
 #include "LandingWindow.hpp"
 #include <QUndoStack>
 
@@ -733,6 +734,8 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
     appSettings->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Comma));
     connect(appSettings, &QAction::triggered, host, [=]() {
         SettingsDialog dlg(host);
+        // SP-258 (T-0760): General (At startup) and Keep — the Keep's model keeps them, wherever Settings… is chosen.
+        if (env != nullptr && env->landingWindow() != nullptr) { KeepSettings::addTabs(dlg.tabs(), env->landingWindow()->keep()); }
         dlg.exec();
     });
 

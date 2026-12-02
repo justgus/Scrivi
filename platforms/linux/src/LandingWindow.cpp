@@ -144,7 +144,16 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     error_->setStyleSheet(QStringLiteral("color: #c0392b"));
     error_->hide();
 
-    setDestination(Destination::Keep);
+    // SP-258 Q8 (the Mac's StartupBehavior): Resume and Return to previous destination open where the writer left off;
+    // Always begin in the Keep, the Keep.
+    Destination start = Destination::Keep;
+    if (keep_->startupBehavior() != QLatin1String("keep")) {
+        const QString saved = keep_->preference(QStringLiteral("destination")).toString();
+        for (int i = 0; i < 4; ++i) {
+            if (saved == QLatin1String(kDestinations[i].key)) { start = static_cast<Destination>(i); }
+        }
+    }
+    setDestination(start);
     ScriviWindow::buildMenuBar(this, nullptr, env_);
 
     // Exactly ONE of these per `openProjectAsync` (AsyncCall guarantees it), so each clears `openingPath_`.
@@ -198,6 +207,7 @@ void LandingWindow::setShell(ShellController* shell)
 void LandingWindow::setDestination(Destination d)
 {
     destination_ = d;
+    keep_->setPreference(QStringLiteral("destination"), QString::fromLatin1(info(d).key));   // SP-258 Q8: remembered
     destinationButton_->setIcon(GlyphIcon::icon(glyphName(d)));
     destinationButton_->setText(tr(info(d).name));
     destinationButton_->setAccessibleName(tr("%1 menu").arg(tr(info(d).name)));
@@ -328,7 +338,7 @@ void LandingWindow::organize()
 
 namespace {
 // SP-256 Q3: the Folio ↔ spine travel — the shape moves between the two rects, its proportions turning from one to the other,
-// 0.25 s ease out (the glide's curve). shortcut: always runs; Reduce Motion (Epic Q3) arrives with Settings in S5.
+// 0.25 s ease out (the glide's curve). Not under Reduce Motion (SP-258 Q6).
 class Morph : public QWidget
 {
 public:
@@ -371,7 +381,7 @@ private:
 void LandingWindow::morph(const QString& id, bool toShelf)
 {
     const KeepModel::Work w = keep_->work(id);
-    if (w.projectID.isEmpty() || shelf_ == nullptr) { return; }
+    if (w.projectID.isEmpty() || shelf_ == nullptr || keep_->reduceMotion()) { return; }   // SP-258 Q6: it simply arrives
     // Where it comes from, now — before the model moves it.
     QRectF from;
     if (toShelf) {

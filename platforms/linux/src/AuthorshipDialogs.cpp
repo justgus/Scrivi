@@ -62,6 +62,7 @@ SettingsDialog::SettingsDialog(QWidget* parent) : QDialog(parent)
     resize(460, 380);
     auto* layout = new QVBoxLayout(this);
     auto* tabs = new QTabWidget(this);
+    tabs_ = tabs;
     tabs->addTab(new PenNamesPane(tabs), tr("Pen Names"));
     layout->addWidget(tabs);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);

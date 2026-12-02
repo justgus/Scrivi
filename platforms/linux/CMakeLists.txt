@@ -70,6 +70,10 @@ qt_add_executable(scrivi_linux
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
     src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
@@ -939,6 +943,8 @@ qt_add_executable(scrivi_linux_artwork_study
     tests/artwork_study.cpp
     src/KeepArtwork.cpp
     src/KeepArtwork.hpp
+    src/KeepGround.cpp
+    src/KeepGround.hpp
     src/AppSupport.cpp
     src/AppSupport.hpp
     src/AppEnvironment.hpp
@@ -1632,6 +1638,10 @@ qt_add_executable(scrivi_linux_buffers_smoke
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
     src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
@@ -1745,6 +1755,10 @@ qt_add_executable(scrivi_linux_background_wait_smoke
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
     src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
@@ -1856,6 +1870,10 @@ qt_add_executable(scrivi_linux_settings_smoke
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
     src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
@@ -1967,6 +1985,10 @@ qt_add_executable(scrivi_linux_authorship_smoke
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
     src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
@@ -2077,6 +2099,10 @@ qt_add_executable(scrivi_linux_keep_smoke
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
     src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
@@ -2188,6 +2214,10 @@ qt_add_executable(scrivi_linux_branch_smoke
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
     src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
@@ -2300,6 +2330,10 @@ qt_add_executable(scrivi_linux_indent_smoke
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
     src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
@@ -2412,6 +2446,10 @@ qt_add_executable(scrivi_linux_chapter_titles_smoke
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
     src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
@@ -2523,6 +2561,10 @@ qt_add_executable(scrivi_linux_navigator_search_smoke
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
     src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
@@ -2634,6 +2676,10 @@ qt_add_executable(scrivi_linux_world_warning_smoke
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
     src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
@@ -2745,6 +2791,10 @@ qt_add_executable(scrivi_linux_toolbar_smoke
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
     src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
@@ -2856,6 +2906,10 @@ qt_add_executable(scrivi_linux_inspector_stack_smoke
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
     src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
@@ -2967,6 +3021,10 @@ qt_add_executable(scrivi_linux_inspector_objects_smoke
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
     src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
@@ -3077,6 +3135,10 @@ qt_add_executable(scrivi_linux_object_detail_smoke
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
     src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
