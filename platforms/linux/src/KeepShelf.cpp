@@ -432,8 +432,7 @@ void KeepShelf::drawSpine(QPainter& g, const QString& id, const QRectF& r, doubl
     }
     g.restore();
     if (id == selected_ && hasFocus()) {
-        g.setPen(QPen(palette().color(QPalette::Highlight), 2));
-        g.drawPath(shape);
+        g.strokePath(shape, QPen(palette().color(QPalette::Highlight), 2));   // stroked only: drawPath also filled it with the Shelf's brush
     }
 }
 

@@ -442,6 +442,18 @@ int main(int argc, char** argv)
         QTest::keyClick(surface, Qt::Key_S, Qt::ControlModifier | Qt::ShiftModifier);
         check(keep->shelfExpanded() && shelf->hasFocus() && shelf->selectedID() == firstID,
               QStringLiteral("§9 Ctrl+Shift+S opens the Shelf and focuses its first spine"));
+        {   // The selected spine reads: its border is drawn round it, never over it (the Shelf's brush once filled it).
+            (void)QTest::qWaitFor([&] { return keep->art(firstID).has_value(); }, 5000);
+            QTest::qWait(400);   // the Shelf's opening settles
+            const QPoint c = shelf->spineRect(firstID).value_or(QRectF()).center().toPoint();
+            const QColor on = shelf->grab().toImage().pixelColor(c);
+            shelf->clearFocus();   // the border is drawn only with the keyboard there
+            QTest::qWait(50);
+            const QColor off = shelf->grab().toImage().pixelColor(c);
+            const int diff = std::abs(on.red() - off.red()) + std::abs(on.green() - off.green()) + std::abs(on.blue() - off.blue());
+            check(!c.isNull() && diff <= 6, QStringLiteral("§9 a selected spine is not washed out (%1 vs %2)").arg(on.name(), off.name()));
+            shelf->setFocus();
+        }
         QTest::mouseClick(surface, Qt::LeftButton, {}, QPoint(5, surface->height() - 5));   // a click on the bare Keep
         check(!keep->shelfExpanded(), QStringLiteral("§9 a click on the Keep closes the open Shelf"));
         shelf->focusShelf();

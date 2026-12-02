@@ -8,7 +8,7 @@ created: 2026-12-02
 
 # SP-257 — `[Linux]` [EP-066] S4: Folio artwork
 
-**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"Implement SP-257"*) — the render study ✅ (user, 2026-12-02: *"Study passes, continue"*); **built**; ⏳ the live pass on `scrivi-vm`. Planned 2026-12-02 (user: *"Plan S4"*); Q1–Q8 ruled as recommended (user, 2026-12-02: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"Implement SP-257"*) — the render study ✅ (user, 2026-12-02: *"Study passes, continue"*); **built**; the live pass ✅ steps 1–9 (user, 2026-12-02: *"Live PAss Steps 1-9 all pass."*); [I-0381] and [I-0382] folded in, ⏳ steps 10–11. Planned 2026-12-02 (user: *"Plan S4"*); Q1–Q8 ruled as recommended (user, 2026-12-02: *"As recommended"*).
 **Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../Epics/Epic-EP-066.md) — S4 of 5 (Epic Q9). Closes **L10**; feeds L13, L14.
 **Carries:** [T-0754] the render study and the art on a Folio · [T-0755] the automatic glyph, Folio Artwork ▸ and the History ·
 [T-0756] Cover Image… · [T-0757] the glyph drawn in.
@@ -132,7 +132,7 @@ the current `artwork`. Nothing on Linux reads it yet.
     smokes **51/51**; rendered in light and Dark Mode. `check-package-boundary.sh` clean (the image read and the temp file
     marked `boundary-ok`). Mac: only the on-demand `artworkStudy` test added (it ran green); the full interop suite was not rerun.
 
-## Live pass — `scrivi-vm` (⏳) — Dark Mode and light
+## Live pass — `scrivi-vm` (✅ 1–9, 2026-12-02; ⏳ 10–11) — Dark Mode and light
 
 Pull, build and start Inkwyn from the Desktop icon, as before.
 
@@ -158,3 +158,10 @@ Pull, build and start Inkwyn from the Desktop icon, as before.
    Folio has a blue border: Orca reads its title, pen name, words, form — and then what its art is (e.g. *Kanji glyph*). Press
    **Orca+Shift+A**: the list includes **Another Symbol**; choose it and press Return: a new symbol draws in. On a spine
    (Ctrl+Shift+S, then the arrows) the same.
+10. **[I-0381] A selected spine reads (Linux, light and Dark).** Put a work on the Shelf. Click its spine: a blue border goes round
+    it, and its art and title look exactly as they did before you clicked — nothing pale laid over them.
+11. **[I-0382] The right book comes off the Shelf (Mac, then iPad, then iPhone).** Put at least four works on the Shelf so their
+    spines stand side by side. Press on the SECOND spine from the left, near its middle, and drag it out onto the Keep: that work
+    — the one you pressed — is the one that comes off. Put it back and do the same with the spine at the right end, then the left
+    end. Each time, the book under your pointer (or finger) is the one you get.
+

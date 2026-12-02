@@ -815,6 +815,7 @@ private struct ShelfView: View {
                       volumes: keep.spines[w.projectID]?.volumeCount ?? keep.folios[w.projectID]?.volumeCount ?? 1,
                       art: keep.art[w.projectID])
                 .frame(width: spine.width, height: spine.height)
+                .contentShape(Rectangle())   // its own slot only: the art's square and the turned title overflow it, and clipShape never clips a hit
                 .opacity(matches ? 1 : 0.25)
                 .matchedGeometryEffect(id: w.projectID, in: morph)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(KeepSurface.space)) } action: { keep.spineFrames[w.projectID] = $0 }
