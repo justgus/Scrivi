@@ -1,5 +1,7 @@
 # Active Tasks
 
+*Last Updated: 2026-12-01 (**T-0750–T-0753** active with [SP-256]'s activation and built the same day → `Task-unverified.md` (user, 2026-12-01: *"Implement SP-256"*).)*
+
 *Last Updated: 2026-12-01 (**T-0746–T-0749** active with [SP-255]'s activation and built the same day → `Task-unverified.md` (user, 2026-12-01: *"Implement SP-255"*).)*
 
 *Last Updated: 2026-12-01 (**T-0741–T-0745** active with [SP-254]'s activation and built the same day → `Task-unverified.md` (user, 2026-12-01: *"Implement SP-254"*).)*

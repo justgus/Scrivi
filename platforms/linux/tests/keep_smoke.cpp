@@ -9,12 +9,15 @@
 //   §6 a placeholder takes its real ID once its project can be read (Q4)
 //   §7 SP-255 (T-0746–T-0749): a click is no undo entry; a drag, a rummage, Ctrl+wheel, a size, Z and Remove from the Keep are
 //      each ONE entry, undone and redone exactly (read back from keep.json); the Keep window's Edit ▸ Undo names it
+//   §9 SP-256 (T-0750–T-0752): onto and off the Shelf by menu and by drag (a cancelled drag changes nothing), reorder, Arrange
+//      by…, growth held while shelved, Organize… (one entry, its choices remembered), the side, a spine's AT-SPI actions
 //
 //   argv[1] = scratch dir. $XDG_DATA_HOME drives appSupportRoot; offscreen (set by the script).
 
 #include "AppEnvironment.hpp"
 #include "AppSupport.hpp"
 #include "KeepModel.hpp"
+#include "KeepShelf.hpp"
 #include "KeepSurface.hpp"
 #include "LandingWindow.hpp"
 #include "ScriviBridge.hpp"
@@ -336,6 +339,165 @@ int main(int argc, char** argv)
               QStringLiteral("§7 undo brings it back exactly where it was"));
     }
 
+    // ── §9 the Shelf and Organize… (SP-256) ───────────────────────────────────────────────────────────────────────────
+    {
+        QUndoStack* undo = keep->undoStack();
+        auto* shelf = keepWindow.findChild<KeepShelf*>();
+        check(shelf != nullptr && shelf->isVisible(), QStringLiteral("§9 the Shelf is there, never hidden"));
+        const auto coreKeep = [&] { return bridge.keepGet(appSupport).value("keep").toMap(); };
+        const auto coreShelf = [&] { return coreKeep().value("shelf").toStringList(); };
+        const auto placeOf = [&](const QString& id) {
+            for (const QVariant& v : coreKeep().value("works").toList()) {
+                const QVariantMap w = v.toMap();
+                if (w.value("projectID").toString() == id) {
+                    return QList<double>{w.value("x").toDouble(), w.value("y").toDouble(), w.value("scale", 1.0).toDouble()};
+                }
+            }
+            return QList<double>{};
+        };
+        const auto waitShelf = [&](const QStringList& want) {
+            return QTest::qWaitFor([&] { return coreShelf() == want; }, 5000);
+        };
+
+        // Place on Shelf (the menu's): the front; off the Keep; one entry; undo puts it back exactly.
+        const QList<double> p0 = placeOf(firstID);
+        keep->placeOnShelf(firstID);
+        check(waitShelf({firstID}) && workFor(keep, firstID).projectID.isEmpty() && undo->undoText() == QStringLiteral("Place on Shelf"),
+              QStringLiteral("§9 Place on Shelf: on the Shelf, off the Keep, one entry"));
+        undo->undo();
+        check(waitShelf({}) && placeOf(firstID) == p0, QStringLiteral("§9 undo returns it exactly"));
+        undo->redo();
+        check(waitShelf({firstID}), QStringLiteral("§9 redo shelves it again"));
+
+        // Return to the Keep: where it was, at its old scale, in front.
+        keep->returnToKeep(firstID);
+        check(waitShelf({}) && placeOf(firstID) == p0 && undo->undoText() == QStringLiteral("Return to the Keep"),
+              QStringLiteral("§9 Return to the Keep: where it was, one entry"));
+
+        // By drag: a Folio dragged onto the Shelf lands there; a drag that only passes over it changes nothing.
+        surface->activateWindow();
+        const auto dragTo = [&](const QString& id, const QPoint& global, bool back) {
+            const QPoint from = surface->rectOf(workFor(keep, id)).center().toPoint();
+            QTest::mousePress(surface, Qt::LeftButton, {}, from);
+            QTest::mouseMove(surface, from + QPoint(20, 0));
+            QTest::mouseMove(surface, surface->mapFromGlobal(global));
+            if (back) { QTest::mouseMove(surface, from + QPoint(30, 10)); }
+            QTest::mouseRelease(surface, Qt::LeftButton, {}, surface->mapFromGlobal(back ? surface->mapToGlobal(from + QPoint(30, 10)) : global));
+        };
+        const QPoint shelfMiddle = shelf->mapToGlobal(shelf->rect().center());
+        dragTo(secondID, shelfMiddle, true);
+        QTest::qWait(400);
+        check(coreShelf().isEmpty() && !keep->shelfExpanded(), QStringLiteral("§9 a drag that leaves the Shelf again changes nothing, and it closes"));
+        dragTo(secondID, shelfMiddle, false);
+        check(waitShelf({secondID}), QStringLiteral("§9 a Folio dropped on the Shelf goes onto it (%1)").arg(coreShelf().join(',')));
+
+        // Growth held while shelved (AC-K21): a change while it is there shows on its spine at once, on its Folio only on return.
+        const int heldBar = keep->folio(secondID).value("bar").toInt();
+        keep->setLiterary(secondID, {{"bar", 9000}});
+        check(QTest::qWaitFor([&] { return keep->spine(secondID).value("bar").toInt() == 9000; }, 5000)
+                  && keep->folio(secondID).value("bar").toInt() == heldBar,
+              QStringLiteral("§9 shelved: the spine shows the change, the Folio waits"));
+        keep->returnToKeep(secondID);
+        check(QTest::qWaitFor([&] { return keep->folio(secondID).value("bar").toInt() == 9000; }, 5000),
+              QStringLiteral("§9 back on the Keep, its Folio catches up"));
+
+        // Reorder and Arrange by… — each one entry.
+        keep->placeOnShelf(firstID);
+        keep->placeOnShelf(secondID);   // the front: [second, first]
+        check(waitShelf({secondID, firstID}), QStringLiteral("§9 the newest at the front"));
+        keep->reorderShelf(secondID, 1);
+        check(waitShelf({firstID, secondID}) && undo->undoText() == QStringLiteral("Reorder the Shelf"), QStringLiteral("§9 reorder"));
+        undo->undo();
+        check(waitShelf({secondID, firstID}), QStringLiteral("§9 undo restores the order"));
+        keep->arrangeShelf(KeepModel::ShelfOrder::Title, false);   // "Second" < "The First Work"
+        check(waitShelf({secondID, firstID}), QStringLiteral("§9 Arrange by Title (already in order: no entry needed)"));
+        keep->arrangeShelf(KeepModel::ShelfOrder::Title, true);
+        check(waitShelf({firstID, secondID}) && undo->undoText() == QStringLiteral("Arrange the Shelf"),
+              QStringLiteral("§9 Arrange by Title, descending: one entry"));
+
+        // A spine's AT-SPI actions.
+        QAccessibleInterface* sa = QAccessible::queryAccessibleInterface(shelf);
+        QAccessibleInterface* spine = nullptr;
+        for (int i = 0; sa != nullptr && i < sa->childCount(); ++i) {
+            if (sa->child(i)->text(QAccessible::Name) == QStringLiteral("Second")) { spine = sa->child(i); }
+        }
+        QAccessibleActionInterface* sact = spine != nullptr ? spine->actionInterface() : nullptr;
+        check(sact != nullptr && sact->actionNames().contains(QStringLiteral("Return to the Keep"))
+                  && sact->actionNames().contains(QStringLiteral("Move Up")),
+              QStringLiteral("§9 a spine offers Return to the Keep and Move Up to AT-SPI"));
+        if (sact != nullptr) { sact->doAction(QStringLiteral("Return to the Keep")); }
+        check(waitShelf({firstID}), QStringLiteral("§9 AT-SPI's Return to the Keep returns it"));
+        keep->returnToKeep(firstID);
+        check(waitShelf({}), QStringLiteral("§9 the Shelf empty again"));
+
+        // Ctrl+Shift+S: the Shelf opens with the keyboard there.
+        keep->placeOnShelf(firstID);
+        (void)waitShelf({firstID});
+        keepWindow.activateWindow();
+        (void)QTest::qWaitForWindowActive(&keepWindow);
+        surface->setFocus();
+        QTest::keyClick(surface, Qt::Key_S, Qt::ControlModifier | Qt::ShiftModifier);
+        check(keep->shelfExpanded() && shelf->hasFocus() && shelf->selectedID() == firstID,
+              QStringLiteral("§9 Ctrl+Shift+S opens the Shelf and focuses its first spine"));
+        QTest::mouseClick(surface, Qt::LeftButton, {}, QPoint(5, surface->height() - 5));   // a click on the bare Keep
+        check(!keep->shelfExpanded(), QStringLiteral("§9 a click on the Keep closes the open Shelf"));
+        shelf->focusShelf();
+        QTest::keyClick(shelf, Qt::Key_Escape);
+        check(!keep->shelfExpanded() && surface->hasFocus(), QStringLiteral("§9 Escape gives the keyboard back to the Keep"));
+        keep->returnToKeep(firstID);
+        (void)waitShelf({});
+
+        // The side: a preference, not an undo entry.
+        const int entries = undo->index();
+        keep->setShelfSide(QStringLiteral("left"));
+        check(QTest::qWaitFor([&] { return coreKeep().value("shelfSide").toString() == QStringLiteral("left")
+                                         && shelf->x() < keepWindow.width() / 2; }, 5000)
+                  && undo->index() == entries,
+              QStringLiteral("§9 the Shelf on the left; not an undo entry (side %1, x %2 of %3, entries %4→%5)")
+                  .arg(coreKeep().value("shelfSide").toString()).arg(shelf->x()).arg(keepWindow.width()).arg(entries).arg(undo->index()));
+        keep->setShelfSide(QStringLiteral("right"));
+
+        // Organize…: one entry; its choices remembered; clear of the Shelf's strip.
+        KeepModel::OrganizeOptions o;
+        o.order = QStringLiteral("title");
+        o.spacing = QStringLiteral("spacious");
+        const int e0 = undo->index();
+        keep->organize(o);
+        check(QTest::qWaitFor([&] { return undo->index() == e0 + 1; }, 5000) && undo->undoText() == QStringLiteral("Organize"),
+              QStringLiteral("§9 Organize… is one entry"));
+        check(keep->organizeOptions().order == QStringLiteral("title") && keep->organizeOptions().spacing == QStringLiteral("spacious"),
+              QStringLiteral("§9 Organize's choices are remembered"));
+        bool clear = true;
+        for (const KeepModel::Work& w : keep->surfaceWorks()) {
+            clear = clear && keep->work(w.projectID).x + keep->size(keep->work(w.projectID)).width() <= KeepModel::kSurfaceWidth - KeepModel::kShelfReserve + 1;
+        }
+        check(clear, QStringLiteral("§9 Organize keeps clear of the Shelf's strip"));
+        check(coreShelf().isEmpty(), QStringLiteral("§9 Organize never shelves"));
+        // With the Shelf on the left, every Folio lands right of its strip — on a crowded Keep (30 stand-ins), so the strew
+        // reaches the edges.
+        QVariantList crowd, gone;
+        for (int i = 0; i < 30; ++i) {
+            const QString id = QStringLiteral("crowd-%1").arg(i);
+            crowd.append(QVariantMap{{"op", "admit"}, {"projectID", id}, {"lastPath", scratch + "/none-" + id}, {"x", 10 * i}, {"y", 10 * i}});
+            gone.append(QVariantMap{{"op", "remove"}, {"projectID", id}});
+        }
+        bridge.keepApply(appSupport, {{"op", "batch"}, {"ops", crowd}});
+        keep->load();
+        (void)QTest::qWaitFor([&] { return keep->surfaceWorks().size() >= 33; }, 5000);
+        keep->setShelfSide(QStringLiteral("left"));
+        const int e1 = undo->index();
+        keep->organize(o);
+        (void)QTest::qWaitFor([&] { return undo->index() == e1 + 1; }, 5000);
+        bool rightOfStrip = true;
+        for (const KeepModel::Work& w : keep->surfaceWorks()) { rightOfStrip = rightOfStrip && keep->work(w.projectID).x >= KeepModel::kShelfReserve - 1; }
+        check(rightOfStrip, QStringLiteral("§9 with the Shelf on the left, Organize keeps every Folio right of its strip"));
+        keep->setShelfSide(QStringLiteral("right"));
+        QTest::qWait(300);
+        bridge.keepApply(appSupport, {{"op", "batch"}, {"ops", gone}});
+        keep->load();
+        (void)QTest::qWaitFor([&] { return keep->surfaceWorks().size() < 33; }, 5000);
+    }
+
     // KEEP_SMOKE_SHOT=<png>: the window as drawn, for a look (not an assertion).
     if (const QByteArray shot = qgetenv("KEEP_SMOKE_SHOT"); !shot.isEmpty()) {
         if (qEnvironmentVariableIsSet("KEEP_SMOKE_DARK")) {   // the Keep reads its scheme from the palette
@@ -351,8 +513,13 @@ int main(int argc, char** argv)
         keep->setLiterary(secondID, {{QStringLiteral("bar"), 6000}});   // half grown: the frontier shows
         (void)QTest::qWaitFor([&] { return keep->folio(secondID).value(QStringLiteral("bar")).toInt() == 6000; }, 15000);
         keepWindow.resize(1200, 760);
-        QTest::qWait(300);
+        keep->placeOnShelf(firstID);
+        keep->placeOnShelf(awayID);
+        QTest::qWait(600);
         keepWindow.grab().save(QString::fromLocal8Bit(shot));
+        keep->setShelfExpanded(true);   // and open: KEEP_SMOKE_SHOT with "-open" before .png
+        QTest::qWait(300);
+        keepWindow.grab().save(QString::fromLocal8Bit(shot).replace(QStringLiteral(".png"), QStringLiteral("-open.png")));
     }
     if (failures == 0) { std::printf("keep-ok\n"); }
     return failures == 0 ? 0 : 1;

@@ -243,7 +243,7 @@
 
 ## EP-066: `[Linux]` **The Linux Keep** — the launch window: the writer's works as Folios, and the four destinations
 
-**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] ✅ Closed 2026-12-01; S2 = [SP-255] 🟡 Active, built (⏳ live passes). ⚠️ **The full record is [`Epic-EP-066.md`](Epic-EP-066.md)** — goal, L1–L14 (EP-061's
+**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] ✅ Closed 2026-12-01; S2 = [SP-255] ✅ Closed 2026-12-01; S3 = [SP-256] 🟡 Active, built (⏳ live pass). ⚠️ **The full record is [`Epic-EP-066.md`](Epic-EP-066.md)** — goal, L1–L14 (EP-061's
 criteria on Linux), Q1–Q10 ruled 2026-12-01 (Q4 amended: the recents become the first Folios, and no recents list remains), five proposed Sprints. Reference: the closed Apple Keep, [EP-061].
 
 ---

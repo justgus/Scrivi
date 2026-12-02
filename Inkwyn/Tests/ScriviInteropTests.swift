@@ -9725,6 +9725,21 @@ struct KeepShellTests {
         #expect(try engine.keepRummage(dragged: KeepSizedWork(projectID: "d", width: 1, height: 1), works: []).isEmpty)
     }
 
+    @Test("T-0753 (SP-256 Q7): an undo landing during an ⌥-scroll run keeps the size in hand — it is written when the run ends")
+    func undoDuringScrollRun() async throws {
+        let (keep, um, ids, dir) = try await undoableKeep(2)
+        defer { withExtendedLifetime(dir) {} }   // its Dir deletes the folder when released
+        keep.move(projectID: ids[1], x: 900, y: 600)   // an entry to undo
+        await keep.load()
+        keep.scroll(projectID: ids[0], notches: 1)      // ×1.1, in hand: written 0.5 s after the last notch
+        um.undo()                                        // its write lands while the run is still open
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(keep.works.first { $0.projectID == ids[0] }?.scale == 1.1, "still shown at ×1.1 after the undo landed")
+        await keep.scrollRun?.value
+        await keep.load()
+        #expect(keep.works.first { $0.projectID == ids[0] }?.scale == 1.1, "and written when the run ended")
+    }
+
     @Test("T-0722 (Q5): a rummage pushes overlapped Folios aside in X and Y, never in Z, and rides in the drag's single entry")
     func rummage() async throws {
         let (keep, um, ids, dir) = try await undoableKeep(3)

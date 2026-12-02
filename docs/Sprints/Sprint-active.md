@@ -1,10 +1,20 @@
 # Active Sprints
 
+*Last Updated: 2026-12-01 (**SP-256 → 🟡 ACTIVE and built** (user, 2026-12-01: *"Implement SP-256"*): T-0750–T-0753 → 🟠; Mac interop 400/400, iOS 41/41, Linux (Docker); ⏳ the live pass.)*
+
+*Last Updated: 2026-12-01 (**SP-256 Q1–Q7 ruled as recommended** (user, 2026-12-01: *"As recommended"*); still 🔵 Planning.)*
+
+*Last Updated: 2026-12-01 (**SP-256 created in 🔵 Planning** → [`Sprint-SP-256.md`](Sprint-SP-256.md) — EP-066 S3, the Shelf and Organize… (user, 2026-12-01: *"Plan S3"*); Q1–Q7 to rule. No Sprint is active.)*
+
+*Last Updated: 2026-12-01 (**SP-255 → ✅ CLOSED** (user, 2026-12-01: *"Close SP-255"*) → `Closed/Sprint-SP-255.md`; T-0746–T-0749 ✅ Verified, archived; CI on `c9da8ef` checked after. No Sprint is active.)*
+
+*Last Updated: 2026-12-01 (**SP-255 live passes ✅** (user, 2026-12-01: *"committed pulled and built. 5.6b passes."*): T-0746–T-0749 → ✅ Verified; ⏳ close.)*
+
 *Last Updated: 2026-12-01 (**SP-255 → 🟡 ACTIVE and built** (user, 2026-12-01: *"Implement SP-255"*): T-0746–T-0749 → 🟠; core ctest 935/935, Mac interop 399/399, iOS 41/41, Linux smokes (Docker); ⏳ live passes.)*
 
 *Last Updated: 2026-12-01 (**SP-255 Q1–Q6 ruled as recommended** (user, 2026-12-01: *"As recommended"*); now `[Cross]` (Q1); still 🔵 Planning.)*
 
-*Last Updated: 2026-12-01 (**SP-255 created in 🔵 Planning** → [`Sprint-SP-255.md`](Sprint-SP-255.md) — EP-066 S2, handling a Folio and spatial undo (user, 2026-12-01: *"Plan S2"*); Q1–Q6 to rule. No Sprint is active.)*
+*Last Updated: 2026-12-01 (**SP-255 created in 🔵 Planning** → [`Sprint-SP-255.md`](Closed/Sprint-SP-255.md) — EP-066 S2, handling a Folio and spatial undo (user, 2026-12-01: *"Plan S2"*); Q1–Q6 to rule. No Sprint is active.)*
 
 *Last Updated: 2026-12-01 (**SP-254 → ✅ CLOSED** (user, 2026-12-01: *"Close SP-254"*) → `Closed/Sprint-SP-254.md`; T-0741–T-0745 ✅ Verified, archived; CI on `b973151` checked after. No Sprint is active.)*
 

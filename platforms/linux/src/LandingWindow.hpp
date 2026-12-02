@@ -6,6 +6,7 @@
 
 class AppEnvironment;
 class KeepModel;
+class KeepShelf;
 class KeepSurface;
 class QLabel;
 class QMenu;
@@ -69,6 +70,8 @@ private:
     void openWork(const QString& projectID);
     void showError(const QString& message);
     void layoutOverlays();
+    void organize();                                         // Organize… (SP-249 Q7)
+    void morph(const QString& projectID, bool toShelf);      // SP-256 Q3: the Folio ↔ spine travel
 
     AppEnvironment*  env_ = nullptr;   // NOT owned
     ShellController* shell_ = nullptr;   // NOT owned (parented to this window by main())
@@ -78,6 +81,7 @@ private:
     QWidget*         page_ = nullptr;
     QStackedWidget*  stack_ = nullptr;
     KeepSurface*     surface_ = nullptr;
+    KeepShelf*       shelf_ = nullptr;
     QLabel*          skeletonGlyph_ = nullptr;
     QLabel*          skeletonName_ = nullptr;
     QLabel*          skeletonInvitation_ = nullptr;

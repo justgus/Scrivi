@@ -143,6 +143,8 @@ struct KeepModel::Refreshed {
     QHash<QString, Card> cards;
     QHash<QString, QList<QVariantMap>> frames;
     QHash<QString, QVariantMap> ghosts;
+    QHash<QString, QVariantMap> spines;   // a shelved work's construction NOW, for its spine
+    QSet<QString> held;                   // shelved works whose Folio waits, as last seen, for their return (AC-K21)
     QVariantList fixes;   // placeholder works whose project can now be read: replaced by the real ID
 };
 
@@ -196,14 +198,23 @@ void KeepModel::apply(const QVariantMap& keep, bool glide)
     for (const QVariant& v : keep.value("works").toList()) {
         const QVariantMap m = v.toMap();
         const Work w{m.value("projectID").toString(), m.value("lastPath").toString(), m.value("x").toDouble(),
-                     m.value("y").toDouble(), m.value("scale", 1.0).toDouble(), m.value("z").toDouble()};
+                     m.value("y").toDouble(), m.value("scale", 1.0).toDouble(), m.value("z").toDouble(),
+                     m.value("shelvedAt").toString()};
         committed_.insert(w.projectID, w);
         works_.append(local.contains(w.projectID) ? local.value(w.projectID) : w);
         unread = unread || !cards_.contains(w.projectID);
     }
-    shelf_ = keep.value("shelf").toStringList();
+    const QStringList wasShelved = shelf_;
+    // While later writes are queued, this result is older than what the screen shows: the Shelf keeps its order (else a spine
+    // returned a moment ago flickered back until its write landed — found by keep_smoke §9). The last write brings it in line.
+    if (jobs_.isEmpty()) {
+        shelf_ = keep.value("shelf").toStringList();
+        shelfSide_ = keep.value("shelfSide", QStringLiteral("right")).toString();
+    }
     emit changed();
-    if (unread && loaded_) { refresh(); }   // an undone Remove: its card is read again
+    bool returned = false;   // AC-K21: a work back from the Shelf (an undo included) shows the growth it made while away
+    for (const QString& id : wasShelved) { returned = returned || (!shelf_.contains(id) && committed_.contains(id)); }
+    if ((unread || returned) && loaded_) { refresh(); }   // an undone Remove: its card is read again
 }
 
 QList<KeepModel::Work> KeepModel::surfaceWorks() const
@@ -260,8 +271,9 @@ void KeepModel::refresh()
     QHash<QString, Seen> from = readSeen(appSupportRoot_);
     for (auto it = folios_.begin(); it != folios_.end(); ++it) { from.insert(it.key(), seenOf(*it)); }   // on screen wins
     const QList<Work> works = works_;
+    const QStringList shelved = shelf_;
     const int generation = ++refreshGeneration_;
-    offThread<Refreshed>(this, [works, from, generation](ScriviBridge& b) {
+    offThread<Refreshed>(this, [works, from, shelved, generation](ScriviBridge& b) {
         Refreshed r;
         r.generation = generation;
         QSet<QString> admitted;
@@ -289,6 +301,14 @@ void KeepModel::refresh()
             } else {
                 card = {CardState::Ready, s, {}};
                 const Seen to{s.value("wordCount").toLongLong(), s.value("bar").toLongLong(), s.value("form").toString()};
+                // AC-K21: a shelved Folio keeps what the writer last saw; it reconciles — visibly — when it returns.
+                if (shelved.contains(id) && from.contains(id)) {
+                    r.held.insert(id);
+                    r.frames.insert(id, {construction(b, id, from.value(id))});
+                    r.spines.insert(id, construction(b, id, to));
+                    r.cards.insert(w.projectID, card);
+                    continue;
+                }
                 r.frames.insert(id, growthFrames(b, id, from.contains(id) ? std::optional(from.value(id)) : std::nullopt, to));
                 const QString suggestion = s.value("suggestion").toString();
                 if (!suggestion.isEmpty()) {   // SP-247 Q12: the suggested form's mature Folio, drawn apart as a ghost
@@ -316,8 +336,13 @@ void KeepModel::finishRefresh(const Refreshed& r)
     for (auto it = r.cards.begin(); it != r.cards.end(); ++it) { cards_.insert(it.key(), it.value()); }
     for (const Work& w : works_) { ghosts_.remove(w.projectID); }
     for (auto it = r.ghosts.begin(); it != r.ghosts.end(); ++it) { ghosts_.insert(it.key(), it.value()); }
+    spines_ = r.spines;
     for (auto it = r.frames.begin(); it != r.frames.end(); ++it) {
         if (it->isEmpty()) { continue; }
+        if (r.held.contains(it.key())) {   // held: the state last seen, not remembered anew
+            if (!folios_.contains(it.key())) { folios_.insert(it.key(), it->last()); }
+            continue;
+        }
         seen.insert(it.key(), seenOf(it->last()));
         animate(it.key(), *it);
     }
@@ -485,7 +510,7 @@ void KeepModel::place(const QString& id, double x, double y)
     emit changed();
 }
 
-void KeepModel::commit(const QString& name)
+void KeepModel::commit(const QString& name, const QVariantList& extra)
 {
     QVariantList ops;
     for (const Work& w : works_) {
@@ -496,6 +521,7 @@ void KeepModel::commit(const QString& name)
         if (w.x != c.x || w.y != c.y) { ops.append(op("move", {{"projectID", w.projectID}, {"x", w.x}, {"y", w.y}})); }
         committed_.insert(w.projectID, w);
     }
+    ops += extra;   // a gesture's own op — onto or off the Shelf — rides with what it changed on the way
     if (ops.isEmpty()) { return; }
     record(name, ops.size() == 1 ? ops.first().toMap() : op("batch", {{"ops", ops}}));
 }
@@ -627,6 +653,177 @@ void KeepModel::remove(const QString& id)
     emit changed();
     record(tr("Remove from the Keep"), op("remove", {{"projectID", id}}));
 }
+// ---- The Shelf (SP-256; the Mac's SP-249) ------------------------------------------------------------------------------
+
+void KeepModel::setShelfExpanded(bool open)
+{
+    if (open == shelfExpanded_) { return; }
+    shelfExpanded_ = open;
+    emit changed();
+}
+
+// SP-249 Q2: onto the Shelf at `index` (0 = the front). From a drag, the dragged Folio's own move is dropped (it goes to the
+// Shelf, not there) and any pushes on the way ride in the entry.
+void KeepModel::placeOnShelf(const QString& id, int index)
+{
+    if (!committed_.contains(id) || shelf_.contains(id)) { return; }
+    emit shelfTransfer(id, true);   // before the dragged place is reverted: the morph starts where the Folio is shown
+    revert(id);
+    dragging_.clear();
+    if (selected_ == id) { selected_.clear(); }
+    const int at = std::clamp(index, 0, int(shelf_.size()));
+    shelf_.insert(at, id);
+    commit(tr("Place on Shelf"), {op("shelve", {{"projectID", id}, {"index", at}})});
+    emit changed();
+}
+
+// SP-249 Q3: back onto the Keep, in front, at its old scale — where it was, or with its top-left at `at`.
+void KeepModel::returnToKeep(const QString& id, std::optional<QPointF> at)
+{
+    if (!shelf_.contains(id)) { return; }
+    emit shelfTransfer(id, false);
+    shelf_.removeAll(id);
+    double top = 0;
+    for (const Work& w : works_) { top = std::max(top, w.z); }
+    for (Work& w : works_) {
+        if (w.projectID == id) { w.z = top + 1; }
+    }
+    if (at) { place(id, at->x(), at->y()); }
+    selected_ = id;
+    commit(tr("Return to the Keep"), {op("unshelve", {{"projectID", id}})});
+    emit changed();
+    refresh();   // AC-K21: what it grew while away shows now (the summaries do not wait on keep.json)
+}
+
+void KeepModel::reorderShelf(const QString& id, int index)
+{
+    const int from = int(shelf_.indexOf(id));
+    if (from < 0) { return; }
+    const int to = std::clamp(index, 0, int(shelf_.size()) - 1);
+    if (to == from) { return; }
+    shelf_.move(from, to);
+    emit changed();
+    record(tr("Reorder the Shelf"), op("reorderShelf", {{"projectID", id}, {"index", to}}));
+}
+
+void KeepModel::arrangeShelf(ShelfOrder order, bool descending)
+{
+    QList<QPair<QString, QString>> known;
+    QStringList unread;
+    for (const QString& id : shelf_) {
+        const Card c = cards_.value(id);
+        if (c.state != CardState::Ready) { unread.append(id); continue; }
+        const QVariantMap& s = c.summary;
+        QString key;
+        switch (order) {
+        case ShelfOrder::Title: key = s.value("title").toString(); break;
+        case ShelfOrder::LastModified: key = s.value("modifiedAt").toString(); break;
+        case ShelfOrder::DateShelved: key = work(id).shelvedAt; break;
+        case ShelfOrder::Extent: key = QStringLiteral("%1").arg(s.value("wordCount").toLongLong(), 12, 10, QLatin1Char('0')); break;
+        case ShelfOrder::Form: {
+            const QString f = s.value("form").toString();
+            key = QString::number(f == QLatin1String("shortStory") ? 0 : f == QLatin1String("novella") ? 1 : 2);
+            break;
+        }
+        case ShelfOrder::PenName:
+            for (const QVariant& a : s.value("authors").toList()) {
+                if (!a.toMap().value("unnamed").toBool()) { key = a.toMap().value("displayName").toString(); break; }
+            }
+            break;
+        }
+        known.append({id, key});
+    }
+    std::stable_sort(known.begin(), known.end(), [descending](const auto& a, const auto& b) {
+        const int c = QString::localeAwareCompare(a.second, b.second);
+        return descending ? c > 0 : c < 0;
+    });
+    QStringList target;
+    for (const auto& k : known) { target.append(k.first); }
+    target += unread;   // unread works last
+    if (target == shelf_) { return; }
+    shelf_ = target;
+    emit changed();
+    QVariantList ops;
+    for (int i = 0; i < target.size(); ++i) { ops.append(op("reorderShelf", {{"projectID", target.at(i)}, {"index", i}})); }
+    record(tr("Arrange the Shelf"), op("batch", {{"ops", ops}}));
+}
+
+void KeepModel::setShelfSide(const QString& side)
+{
+    if (side == shelfSide_) { return; }
+    shelfSide_ = side;
+    emit changed();
+    change(op("setShelfSide", {{"side", side}}), false);
+}
+
+// ---- Organize… (SP-249 Q7) -----------------------------------------------------------------------------------------------
+
+QString KeepModel::preferencesPath() const { return QDir(appSupportRoot_).filePath(QStringLiteral("keep-preferences.json")); }
+
+KeepModel::OrganizeOptions KeepModel::organizeOptions() const
+{
+    QFile f(preferencesPath());   // boundary-ok: this device's Keep preferences under appSupportRoot (SP-256 Q5)
+    OrganizeOptions o;
+    if (!f.open(QIODevice::ReadOnly)) { return o; }
+    const QJsonObject j = QJsonDocument::fromJson(f.readAll()).object().value("organize").toObject();
+    o.order = j.value("order").toString(o.order);
+    o.group = j.value("group").toString(o.group);
+    o.spacing = j.value("spacing").toString(o.spacing);
+    o.descending = j.value("descending").toBool(false);
+    return o;
+}
+
+void KeepModel::organize(const OrganizeOptions& o)
+{
+    {   // remember the choices (SP-256 Q5): this file is S5's Keep Settings too, so the rest of it is kept
+        QFile f(preferencesPath());   // boundary-ok: this device's Keep preferences under appSupportRoot
+        QJsonObject all;
+        if (f.open(QIODevice::ReadOnly)) { all = QJsonDocument::fromJson(f.readAll()).object(); f.close(); }
+        all.insert("organize", QJsonObject{{"order", o.order}, {"group", o.group}, {"spacing", o.spacing}, {"descending", o.descending}});
+        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) { f.write(QJsonDocument(all).toJson()); }
+    }
+    QVariantList sized;
+    for (const Work& w : surfaceWorks()) {
+        const QSizeF size = this->size(work(w.projectID));
+        QVariantMap m{{"projectID", w.projectID}, {"width", size.width()}, {"height", size.height()}};
+        const Card c = cards_.value(w.projectID);
+        if (c.state == CardState::Ready) {   // what Organize… orders and groups by (an unreadable work has none)
+            const QVariantMap& s = c.summary;
+            m.insert("title", s.value("title"));
+            m.insert("created", s.value("createdAt"));
+            m.insert("lastModified", s.value("modifiedAt"));
+            m.insert("form", s.value("form"));
+            m.insert("extent", s.value("wordCount").toDouble());
+            for (const QVariant& a : s.value("authors").toList()) {
+                if (!a.toMap().value("unnamed").toBool()) { m.insert("penName", a.toMap().value("displayName")); break; }
+            }
+        }
+        sized.append(m);
+    }
+    if (sized.isEmpty()) { return; }
+    ScriviBridge b;   // pure
+    // SP-249 Q9: clear of the Shelf's strip, which lies over the Keep's edge.
+    const QVariantList positions = b.keepOrganize({{"order", o.order}, {"descending", o.descending}, {"group", o.group},
+                                                   {"spacing", o.spacing}, {"works", sized},
+                                                   {"surface", QVariantMap{{"width", kSurfaceWidth - kShelfReserve},
+                                                                           {"height", kSurfaceHeight}}}})
+                                       .value("positions").toList();
+    if (b.lastCallFailed() || positions.isEmpty()) {
+        emit errorRaised(tr("The Keep could not be organized."));
+        return;
+    }
+    const double dx = shelfSide_ == QLatin1String("left") ? kShelfReserve : 0;
+    beginGlide();
+    for (const QVariant& v : positions) {
+        const QVariantMap p = v.toMap();
+        for (Work& w : works_) {
+            if (w.projectID == p.value("projectID").toString()) { w.x = p.value("x").toDouble() + dx; w.y = p.value("y").toDouble(); }
+        }
+    }
+    emit changed();
+    commit(tr("Organize"));
+}
+
 void KeepModel::select(const QString& projectID)
 {
     selected_ = projectID;

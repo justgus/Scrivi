@@ -73,6 +73,8 @@ qt_add_executable(scrivi_linux
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -1608,6 +1610,8 @@ qt_add_executable(scrivi_linux_buffers_smoke
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -1715,6 +1719,8 @@ qt_add_executable(scrivi_linux_background_wait_smoke
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -1820,6 +1826,8 @@ qt_add_executable(scrivi_linux_settings_smoke
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -1925,6 +1933,8 @@ qt_add_executable(scrivi_linux_authorship_smoke
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2029,6 +2039,8 @@ qt_add_executable(scrivi_linux_keep_smoke
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2134,6 +2146,8 @@ qt_add_executable(scrivi_linux_branch_smoke
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2240,6 +2254,8 @@ qt_add_executable(scrivi_linux_indent_smoke
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2346,6 +2362,8 @@ qt_add_executable(scrivi_linux_chapter_titles_smoke
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2451,6 +2469,8 @@ qt_add_executable(scrivi_linux_navigator_search_smoke
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2556,6 +2576,8 @@ qt_add_executable(scrivi_linux_world_warning_smoke
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2661,6 +2683,8 @@ qt_add_executable(scrivi_linux_toolbar_smoke
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2766,6 +2790,8 @@ qt_add_executable(scrivi_linux_inspector_stack_smoke
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2871,6 +2897,8 @@ qt_add_executable(scrivi_linux_inspector_objects_smoke
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp
@@ -2975,6 +3003,8 @@ qt_add_executable(scrivi_linux_object_detail_smoke
     src/KeepModel.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
     src/BeginStoryDialog.cpp
     src/BeginStoryDialog.hpp
     src/LandingWindow.hpp

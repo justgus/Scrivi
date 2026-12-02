@@ -2,6 +2,7 @@
 
 #include <QDateTime>
 #include <QPointF>
+#include <QPainter>
 #include <QWidget>
 
 #include <optional>
@@ -14,6 +15,8 @@
 //
 // Every gesture has a command (L13): Tab / Shift+Tab / arrows choose a Folio, Return opens it, the Menu key or Shift+F10
 // opens its menu. Each Folio is a child of this widget to AT-SPI (KeepSurfaceAccessible), named by its title.
+class KeepShelf;
+
 class KeepSurface : public QWidget
 {
     Q_OBJECT
@@ -35,6 +38,11 @@ public:
     void showMenuFor(const QString& projectID, const QPoint& globalPos);
     // Adjust Size… (SP-255 Q6): a slider beside the Folio, live; one entry on Done, Cancel restores.
     void adjustSize(const QString& projectID);
+    void changeBar(const QString& projectID);   // also the Shelf's (a shelved work's menu)
+    // SP-256: the Shelf over this surface's edge — a Folio dragged onto it goes onto the Shelf (Q2).
+    void setShelf(KeepShelf* shelf) { shelf_ = shelf; }
+    // One work's Folio, `shift` from its place on the Keep.
+    void paintWork(QPainter& g, KeepModel::Work w, QPointF shift) const;
     // The gestures' commands, by name — the menu's, the keys' and AT-SPI's (SP-255 Q4). False: not offered for this work.
     bool perform(const QString& projectID, const QString& command);
     [[nodiscard]] QStringList commandsFor(const QString& projectID) const;
@@ -60,9 +68,13 @@ protected:
 private:
     void step(int by);
     void announceFocus();
-    void changeBar(const QString& projectID);
 
     KeepModel* model_;
+    KeepShelf* shelf_ = nullptr;
+    // A Folio in hand is drawn above the Shelf, on its own layer in the window (the Mac: never under the Shelf).
+    QWidget*   floating_ = nullptr;
+    QString    dragged_;
+    void floatFolio(const QString& projectID);
 
     // A press on a Folio: a click (selects on release) or, past the drag distance, a drag (SP-255 AC2).
     QString pressID_;

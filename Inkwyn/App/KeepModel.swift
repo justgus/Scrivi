@@ -1121,8 +1121,13 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         return task
     }
 
+    /// What the core holds becomes what is shown — except a work with a change on screen not yet committed (an ⌥-scroll run, a
+    /// drag's bring-forward), which keeps it whatever write lands meanwhile. T-0753 (SP-256 Q7): an undo landing mid-run threw
+    /// the size away (found on Linux in SP-255, reproduced here by `undoDuringScrollRun`).
     private func apply(_ state: KeepState) {
-        works = state.works
+        let inHand = Dictionary(works.filter { w in committed[w.projectID].map { $0 != w } ?? false }.map { ($0.projectID, $0) },
+                                uniquingKeysWith: { a, _ in a })
+        works = state.works.map { inHand[$0.projectID] ?? $0 }
         shelf = state.shelf
         shelfSide = state.shelfSide
         committed = Dictionary(uniqueKeysWithValues: state.works.map { ($0.projectID, $0) })

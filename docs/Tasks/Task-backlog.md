@@ -1,5 +1,9 @@
 # Task Backlog
 
+*Last Updated: 2026-12-01 (**T-0750–T-0753 removed** → `Task-unverified.md` ([SP-256] built) (user, 2026-12-01: *"Implement SP-256"*).)*
+
+*Last Updated: 2026-12-01 (**T-0750–T-0753 filed** → [SP-256] (EP-066 S3) (user, 2026-12-01: *"Plan S3"*).)*
+
 *Last Updated: 2026-12-01 (**T-0746–T-0749 removed** → `Task-unverified.md` ([SP-255] built) (user, 2026-12-01: *"Implement SP-255"*).)*
 
 *Last Updated: 2026-12-01 (**T-0746–T-0749 filed** → [SP-255] (EP-066 S2) (user, 2026-12-01: *"Plan S2"*).)*

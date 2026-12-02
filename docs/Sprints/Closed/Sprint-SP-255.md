@@ -1,14 +1,14 @@
 ---
 sprint: SP-255
 epic: EP-066
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-01
 ---
 
 # SP-255 — `[Cross]` [EP-066] S2: handling a Folio, and spatial undo
 
-**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: *"Implement SP-255"*) — **built**; ⏳ live passes (`scrivi-vm`; the Mac's rummage). Planned 2026-12-01 (user: *"Plan S2"*); Q1–Q6 ruled as recommended (user, 2026-12-01: *"As recommended"*). `[Cross]` by Q1: the rummage push moves into the core and the Mac adopts it.
+**Status:** ✅ **CLOSED** 2026-12-01 (user, 2026-12-01: *"Close SP-255"*) — AC1–AC4 met; AC5's CI checked after the close (Apple ✅ and Linux ✅ on `a10886b`; ScriviCore's only miss there was a macOS job GitHub never started; Linux on `c9da8ef` running at close). Live passes ✅ (user, 2026-12-01: *"committed pulled and built. 5.6b passes."*). Activated 2026-12-01 (user: *"Implement SP-255"*). Planned 2026-12-01 (user: *"Plan S2"*); Q1–Q6 ruled as recommended (user, 2026-12-01: *"As recommended"*). `[Cross]` by Q1: the rummage push moves into the core and the Mac adopts it.
 **Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../Epics/Epic-EP-066.md) — S2 of 5 (Epic Q9). Closes **L6** and **L9**; feeds L13, L14.
 **Carries:** [T-0746] spatial undo · [T-0747] dragging, rummaging and gliding · [T-0748] size and stacking · [T-0749] Remove from
 the Keep.
@@ -52,16 +52,16 @@ exact inverse; Q1 decides whether one small core endpoint comes now.
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0746] drag, size, Bring to Front / Send to Back, rummage and Remove from the Keep each undo and redo EXACTLY (place, Z,
+- [x] **AC1** — [T-0746] drag, size, Bring to Front / Send to Back, rummage and Remove from the Keep each undo and redo EXACTLY (place, Z,
       scale) as one entry, from Edit ▸ Undo / Redo (Ctrl+Z / Ctrl+Shift+Z) and the Keep's menu, named; a click's bring-forward is not an
       entry (SP-248 Q1); a refused entry says so, changes nothing and is dropped; a manuscript's Undo is untouched.
-- [ ] **AC2** — [T-0747] a drag moves the Folio under the pointer, brings it forward, keeps a quarter of it on the surface, and is one
+- [x] **AC2** — [T-0747] a drag moves the Folio under the pointer, brings it forward, keeps a quarter of it on the surface, and is one
       write; a shake while dragging pushes the Folios it overlaps aside in X and Y, never Z, in the same entry; Folios the Keep moves
       glide (Q2).
-- [ ] **AC3** — [T-0748] Ctrl+wheel, Adjust Size…, Restore Default Size and (where delivered) a pinch scale the Folio about its centre,
+- [x] **AC3** — [T-0748] Ctrl+wheel, Adjust Size…, Restore Default Size and (where delivered) a pinch scale the Folio about its centre,
       0.25–4×, persisted, neighbours and Z unchanged; Bring to Front / Send to Back; the context menu never restacks; Q4's keys and
       AT-SPI actions.
-- [ ] **AC4** — [T-0749] a dimmed Folio is removed from its menu or with Delete, without its work being found; undo brings it back
+- [x] **AC4** — [T-0749] a dimmed Folio is removed from its menu or with Delete, without its work being found; undo brings it back
       exactly; an available Folio offers neither.
 - [ ] **AC5** — a smoke for each (offscreen, wrapped, in CI); ctest green; Mac interop green if Q1 changes the Mac; a live pass on
       `scrivi-vm` (and the Mac's rummage, if Q1); CI green.
@@ -109,8 +109,12 @@ exact inverse; Q1 decides whether one small core endpoint comes now.
   manager), and checks the last focus event names the Folio. It FAILED on `a10886b` exactly as the writer saw (last focus *"The
   Keep"*, a filler) and passes with the fix (built in a scratch copy on `scrivi-vm`, since removed). Keep smokes green (Docker).
   ⏳ Step 5.6 again on a build with the fix.
+- **2026-12-01** — 5.6b ✅ on `c9da8ef` (user, 2026-12-01: *"committed pulled and built. 5.6b passes."*): the live passes complete; T-0746–T-0749 → ✅ Verified; AC1–AC4 ticked.
+  CI: on `a10886b` Apple ✅, Linux ✅; ScriviCore ✗ ONLY because GitHub never started its plain `macos-latest` job (*"not acquired by
+  Runner of type hosted even after multiple attempts"* — macOS runner capacity) — its other three jobs ✅, `macos-latest
+  (sanitizers)` among them (the core's tests on macOS). Linux on `c9da8ef` running at the time of writing. AC5 waits on CI.
 
-## Live pass — `scrivi-vm` (⏳), and the Mac (⏳)
+## Live pass — `scrivi-vm` (✅ 2026-12-01), and the Mac (✅ step 2)
 
 1. **Click and drag:** a click selects and brings a Folio forward; Edit ▸ Undo stays greyed (a click is not an entry). Drag a Folio:
    it follows the pointer and comes forward; it cannot be lost off the edge (a quarter stays on). Edit ▸ Undo reads *Undo Move* and
@@ -149,3 +153,4 @@ exact inverse; Q1 decides whether one small core endpoint comes now.
 7. **The Keep's menu:** Undo / Redo at its top, named as in Edit; greyed when there is nothing.
 8. **Apart from the manuscript:** open a project, type, close it — the Keep's Undo is untouched; a manuscript's Ctrl+Z never moves a
    Folio.
+- **2026-12-01** — ✅ **closed** (user, 2026-12-01: *"Close SP-255"*). T-0746–T-0749 archived to `Tasks/Verified/`. AC5: CI on `c9da8ef` checked after.

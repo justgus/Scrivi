@@ -4,20 +4,31 @@
 #include "BeginStoryDialog.hpp"
 #include "GlyphIcon.hpp"
 #include "KeepModel.hpp"
+#include "KeepShelf.hpp"
 #include "KeepSurface.hpp"
 #include "ScriviWindow.hpp"
 
 #include <QAction>
 #include <QApplication>
 #include <QCloseEvent>
+#include <QComboBox>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QPainter>
+#include <QPainterPath>
+#include <QRadioButton>
+#include <QShortcut>
+#include <QVariantAnimation>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
 #include <QMessageBox>
+#include <QActionGroup>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QStackedWidget>
+#include <QTimer>
 #include <QToolButton>
 #include <QUndoStack>
 #include <QVBoxLayout>
@@ -64,6 +75,14 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
         destinationMenu_->exec(at);
     });
     stack_->addWidget(surface_);
+    // SP-256 Q1 (SP-249 Q9): the Shelf over the Keep's edge, never hidden.
+    shelf_ = new KeepShelf(keep_, surface_, page_);
+    surface_->setShelf(shelf_);
+    connect(shelf_, &KeepShelf::openRequested, this, &LandingWindow::openWork);
+    connect(keep_, &KeepModel::shelfTransfer, this, &LandingWindow::morph);
+    // SP-256 Q6: Ctrl+Shift+S opens the Shelf and takes the keyboard there; Escape gives it back to the Keep.
+    auto* toShelf = new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S), this);
+    connect(toShelf, &QShortcut::activated, this, [this] { if (destination_ == Destination::Keep) { shelf_->focusShelf(); } });
 
     // SP-246 Q3: a destination not built yet — its glyph, its name, its invitation, an empty surface. No buttons.
     auto* skeleton = new QWidget(stack_);
@@ -186,6 +205,7 @@ void LandingWindow::setDestination(Destination d)
     const bool keep = d == Destination::Keep;
     stack_->setCurrentIndex(keep ? 0 : 1);
     beginButton_->setVisible(keep);
+    if (shelf_ != nullptr) { shelf_->setVisible(keep); }
     if (!keep) {
         skeletonGlyph_->setPixmap(GlyphIcon::icon(glyphName(d)).pixmap(64, 64));
         skeletonName_->setText(tr(info(d).name));
@@ -212,6 +232,19 @@ void LandingWindow::buildDestinationMenu()
         add->addAction(tr("External Document…"), this, [this] { if (shell_ != nullptr) { shell_->importNewManuscript(false); } });
         add->addAction(tr("Scrivener Project…"), this, [this] { if (shell_ != nullptr) { shell_->importNewManuscript(true); } });
         add->addAction(tr("Archive…"), this, [this] { if (shell_ != nullptr) { shell_->importArchive(QString()); } });
+        m->addAction(tr("Organize…"), this, &LandingWindow::organize);   // SP-249 Q7: its options; one undo entry
+        QMenu* shelf = m->addMenu(tr("Shelf"));   // SP-249 Q5: never hidden — expanded or collapsed, left or right
+        shelf->addAction(keep_->shelfExpanded() ? tr("Collapse") : tr("Expand"), this,
+                         [this] { keep_->setShelfExpanded(!keep_->shelfExpanded()); });
+        shelf->addSeparator();
+        auto* sides = new QActionGroup(shelf);
+        for (const auto& [side, name] : {std::pair{QStringLiteral("left"), tr("On the Left")},
+                                         std::pair{QStringLiteral("right"), tr("On the Right")}}) {
+            QAction* a = shelf->addAction(name, this, [this, side = side] { keep_->setShelfSide(side); });
+            a->setCheckable(true);
+            a->setChecked(keep_->shelfSide() == side);
+            sides->addAction(a);
+        }
     }
     m->addAction(tr("Inkwyn Settings…"), this, [this] {
         if (auto* a = findChild<QAction*>(QStringLiteral("appSettingsAction"))) { a->trigger(); }
@@ -237,6 +270,7 @@ void LandingWindow::layoutOverlays()
     stack_->setGeometry(page_->rect());
     destinationButton_->move(16, 16);
     destinationButton_->raise();
+    if (shelf_ != nullptr) { shelf_->place(QRect(0, 64, s.width(), s.height() - 64)); }   // clear of the destination menu
     beginButton_->adjustSize();
     beginButton_->move((s.width() - beginButton_->width()) / 2, s.height() - beginButton_->height() - 24);
     beginButton_->raise();
@@ -245,6 +279,119 @@ void LandingWindow::layoutOverlays()
     opening_->raise();
     error_->setGeometry((s.width() - w) / 2, 64 + opening_->sizeHint().height(), w, error_->heightForWidth(w) + 8);
     error_->raise();
+}
+
+// SP-249 Q7 (the Mac's OrganizeSheet): order, direction, group, spacing — one undo entry; the choices remembered (SP-256 Q5).
+void LandingWindow::organize()
+{
+    KeepModel::OrganizeOptions o = keep_->organizeOptions();
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr("Organize"));
+    auto* form = new QFormLayout(&dlg);
+    const auto combo = [&](const QList<QPair<QString, QString>>& items, const QString& current) {
+        auto* c = new QComboBox(&dlg);
+        for (const auto& [value, name] : items) { c->addItem(name, value); }
+        c->setCurrentIndex(std::max(0, c->findData(current)));
+        return c;
+    };
+    QComboBox* order = combo({{"none", tr("None")}, {"title", tr("Title")}, {"lastModified", tr("Last Modified")},
+                              {"created", tr("Created")}, {"extent", tr("Extent (words)")}}, o.order);
+    auto* ascending = new QRadioButton(tr("Ascending"), &dlg);
+    auto* descending = new QRadioButton(tr("Descending"), &dlg);
+    (o.descending ? descending : ascending)->setChecked(true);
+    auto* direction = new QWidget(&dlg);
+    auto* dl = new QHBoxLayout(direction);
+    dl->setContentsMargins(0, 0, 0, 0);
+    dl->addWidget(ascending);
+    dl->addWidget(descending);
+    QComboBox* group = combo({{"none", tr("None")}, {"form", tr("Form")}, {"penName", tr("Pen Name")}}, o.group);
+    QComboBox* spacing = combo({{"compact", tr("Compact")}, {"balanced", tr("Balanced")}, {"spacious", tr("Spacious")}}, o.spacing);
+    form->addRow(tr("Order:"), order);
+    form->addRow(tr("Direction:"), direction);
+    form->addRow(tr("Group:"), group);
+    form->addRow(tr("Spacing:"), spacing);
+    const auto directionFollows = [&] { direction->setEnabled(order->currentData().toString() != QLatin1String("none")); };
+    connect(order, &QComboBox::currentIndexChanged, &dlg, directionFollows);
+    directionFollows();
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dlg);
+    buttons->addButton(tr("Organize"), QDialogButtonBox::AcceptRole)->setDefault(true);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    if (dlg.exec() != QDialog::Accepted) { return; }
+    o.order = order->currentData().toString();
+    o.descending = descending->isChecked();
+    o.group = group->currentData().toString();
+    o.spacing = spacing->currentData().toString();
+    keep_->organize(o);
+}
+
+namespace {
+// SP-256 Q3: the Folio ↔ spine travel — the shape moves between the two rects, its proportions turning from one to the other,
+// 0.25 s ease out (the glide's curve). shortcut: always runs; Reduce Motion (Epic Q3) arrives with Settings in S5.
+class Morph : public QWidget
+{
+public:
+    Morph(QWidget* parent, QRectF from, QRectF to) : QWidget(parent), from_(from), to_(to)
+    {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setGeometry(parent->rect());
+        auto* a = new QVariantAnimation(this);
+        a->setDuration(KeepModel::kGlideMs);
+        a->setStartValue(0.0);
+        a->setEndValue(1.0);
+        a->setEasingCurve(QEasingCurve::OutCubic);
+        connect(a, &QVariantAnimation::valueChanged, this, [this](const QVariant& v) { t_ = v.toDouble(); update(); });
+        connect(a, &QVariantAnimation::finished, this, &QObject::deleteLater);
+        show();
+        raise();
+        a->start();
+    }
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        const auto mix = [this](double a, double b) { return a + (b - a) * t_; };
+        const QRectF r(mix(from_.x(), to_.x()), mix(from_.y(), to_.y()), mix(from_.width(), to_.width()),
+                       mix(from_.height(), to_.height()));
+        const bool dark = palette().color(QPalette::Window).lightness() < 128;
+        QPainter g(this);
+        g.setRenderHint(QPainter::Antialiasing);
+        QColor edge = palette().color(QPalette::WindowText);
+        edge.setAlphaF(0.5);
+        g.setPen(QPen(edge, 1));
+        g.setBrush(dark ? QColor::fromRgbF(0.32, 0.32, 0.32) : QColor::fromRgbF(0.985, 0.972, 0.945));
+        g.drawRoundedRect(r, 2, 2);
+    }
+private:
+    QRectF from_, to_;
+    double t_ = 0;
+};
+} // namespace
+
+void LandingWindow::morph(const QString& id, bool toShelf)
+{
+    const KeepModel::Work w = keep_->work(id);
+    if (w.projectID.isEmpty() || shelf_ == nullptr) { return; }
+    // Where it comes from, now — before the model moves it.
+    QRectF from;
+    if (toShelf) {
+        from = QRectF(surface_->mapTo(page_, surface_->rectOf(w).topLeft().toPoint()), surface_->rectOf(w).size());
+    } else {
+        const auto r = shelf_->spineRect(id);
+        from = r ? QRectF(shelf_->mapTo(page_, r->topLeft().toPoint()), r->size()) : QRectF(shelf_->geometry().topLeft(), QSizeF(8, 40));
+    }
+    // Where it goes, once the Keep and the Shelf have taken the change.
+    QTimer::singleShot(0, this, [this, id, toShelf, from] {
+        QRectF to;
+        if (toShelf) {
+            const auto r = shelf_->spineRect(id);
+            to = r ? QRectF(shelf_->mapTo(page_, r->topLeft().toPoint()), r->size()) : QRectF(shelf_->geometry().topLeft(), QSizeF(8, 40));
+        } else {
+            const QRectF r = surface_->rectOf(keep_->work(id));
+            to = QRectF(surface_->mapTo(page_, r.topLeft().toPoint()), r.size());
+        }
+        new Morph(page_, from, to);
+    });
 }
 
 void LandingWindow::showError(const QString& message)
@@ -284,9 +431,8 @@ void LandingWindow::openPath(const QString& path, bool admit)
 
 void LandingWindow::openWork(const QString& projectID)
 {
-    for (const KeepModel::Work& w : keep_->surfaceWorks()) {
-        if (w.projectID == projectID) { openPath(w.lastPath, false); }
-    }
+    const KeepModel::Work w = keep_->work(projectID);   // on the Keep or on the Shelf (it stays there — SP-249 Q13)
+    if (!w.projectID.isEmpty()) { openPath(w.lastPath, false); }
 }
 
 void LandingWindow::showEvent(QShowEvent* event)

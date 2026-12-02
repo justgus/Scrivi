@@ -1,5 +1,11 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-01 (**T-0750–T-0753 → 🟠 Implemented - Not Verified** — [SP-256] built (user, 2026-12-01: *"Implement SP-256"*).)*
+
+*Last Updated: 2026-12-01 (**T-0746–T-0749 archived** → `Verified/` — [SP-255] closed (user, 2026-12-01: *"Close SP-255"*).)*
+
+*Last Updated: 2026-12-01 (**T-0746–T-0749 → ✅ Verified** — [SP-255]'s live passes (user, 2026-12-01: *"committed pulled and built. 5.6b passes."*); archived when [SP-255] closes.)*
+
 *Last Updated: 2026-12-01 (**T-0746–T-0749 → 🟠 Implemented - Not Verified** — [SP-255] built (user, 2026-12-01: *"Implement SP-255"*).)*
 
 *Last Updated: 2026-12-01 (**T-0741–T-0745 archived** → `Verified/` — [SP-254] closed (user, 2026-12-01: *"Close SP-254"*).)*
@@ -260,47 +266,47 @@
 
 Tasks that are **implemented and awaiting user verification** before being archived to `Verified/`.
 
-## 🟠 T-0746 — `[Linux]` EP-066 S2: spatial undo
+## 🟠 T-0750 — `[Linux]` EP-066 S3: the Shelf
 
-**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-255] (🟡 Active) →
-[`../Sprints/Sprint-SP-255.md`](../Sprints/Sprint-SP-255.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: *"Plan S2"*)
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-256] (🟡 Active) →
+[`../Sprints/Sprint-SP-256.md`](../Sprints/Sprint-SP-256.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: *"Plan S3"*)
 
-**What:** a `QUndoStack` of the core's inverses; Edit ▸ Undo / Redo and the Keep's menu, named (AC1, Q5). Findings, questions and ACs: the Sprint.
+**What:** spines over the Keep's edge, collapsed and expanded, search, Arrange by…, the side; growth held while shelved (AC1, Q1, Q4). Findings, questions and ACs: the Sprint.
 
-**Built:** `KeepModel`: one serial write queue; gestures committed as one op; a `QUndoStack` of the core's inverses (`KeepCommand`); Edit ▸ Undo / Redo in the Keep window and the Keep's menu, named. **Tests:** `keep_smoke` §7. ⏳ the live passes.
-
----
-
-## 🟠 T-0747 — `[Linux]` EP-066 S2: dragging, rummaging and gliding
-
-**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-255] (🟡 Active) →
-[`../Sprints/Sprint-SP-255.md`](../Sprints/Sprint-SP-255.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: *"Plan S2"*)
-
-**What:** drag with soft bounds as one write; a shake pushes overlapped Folios aside; moved Folios glide (AC2, Q1, Q2). Findings, questions and ACs: the Sprint.
-
-**Built:** `KeepSurface` drag (select on a click, drag past the drag distance, soft bounds, one write); the shake → `scrivi_keep_rummage` (new, core; the Mac adopts it); glides. **Tests:** ctest `[keep]` rummage ×2, interop `keepRummageBinding` and T-0722's rummage, `keep_smoke` §7, `keep_bridge_smoke`. ⏳ the live passes.
+**Built:** `KeepShelf` (painted spines, collapsed / expanded, search, Arrange by…, the side); growth held while shelved. **Tests:** `keep_smoke` §9. ⏳ the live pass.
 
 ---
 
-## 🟠 T-0748 — `[Linux]` EP-066 S2: size and stacking
+## 🟠 T-0751 — `[Linux]` EP-066 S3: onto, off and along the Shelf
 
-**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-255] (🟡 Active) →
-[`../Sprints/Sprint-SP-255.md`](../Sprints/Sprint-SP-255.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: *"Plan S2"*)
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-256] (🟡 Active) →
+[`../Sprints/Sprint-SP-256.md`](../Sprints/Sprint-SP-256.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: *"Plan S3"*)
 
-**What:** Ctrl+wheel, Adjust Size…, Restore Default Size, pinch where delivered; Bring to Front / Send to Back; keys and AT-SPI actions (AC3, Q4, Q6). Findings, questions and ACs: the Sprint.
+**What:** Place on Shelf, Return to the Keep, reorder — by menu and by drag, with the morph; each one undo entry (AC2, Q2, Q3). Findings, questions and ACs: the Sprint.
 
-**Built:** Ctrl+wheel (a run = one entry), Adjust Size…, Restore Default Size, pinch where delivered; Bring to Front / Send to Back; Ctrl+arrows / Ctrl+= / Ctrl+−; AT-SPI actions. **Tests:** `keep_smoke` §7. ⏳ the live passes.
+**Built:** Place on Shelf, Return to the Keep, reorder — menu, drag (a cancelled drag changes nothing), keys, AT-SPI; the morph; a dragged Folio above the Shelf. **Tests:** `keep_smoke` §9. ⏳ the live pass.
 
 ---
 
-## 🟠 T-0749 — `[Linux]` EP-066 S2: Remove from the Keep
+## 🟠 T-0752 — `[Linux]` EP-066 S3: Organize…
 
-**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-255] (🟡 Active) →
-[`../Sprints/Sprint-SP-255.md`](../Sprints/Sprint-SP-255.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: *"Plan S2"*)
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-256] (🟡 Active) →
+[`../Sprints/Sprint-SP-256.md`](../Sprints/Sprint-SP-256.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: *"Plan S3"*)
 
-**What:** a dimmed Folio removed from its menu or with Delete, never needing its work; undoable (AC4, Q3). Findings, questions and ACs: the Sprint.
+**What:** order, direction, group, spacing; one undo entry; choices remembered on the device (AC3, Q5). Findings, questions and ACs: the Sprint.
 
-**Built:** Remove from the Keep on a dimmed Folio (menu, Delete), by projectID only; undoable. **Tests:** `keep_smoke` §7. ⏳ the live passes.
+**Built:** Organize… dialog; one entry; clear of the Shelf's strip; choices in `keep-preferences.json`. **Tests:** `keep_smoke` §9 (a crowded Keep). ⏳ the live pass.
+
+---
+
+## 🟠 T-0753 — `[Apple]` EP-066 S3: the Mac's Keep undo race
+
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-256] (🟡 Active) →
+[`../Sprints/Sprint-SP-256.md`](../Sprints/Sprint-SP-256.md) · **Date Requested:** 2026-12-01 (user, 2026-12-01: *"Plan S3"*)
+
+**What:** test whether an undo landing during an ⌥-scroll run drops the unsaved size; fix it if so (AC4, Q7). Findings, questions and ACs: the Sprint.
+
+**Built:** The race reproduced (`undoDuringScrollRun`, both expectations failed); `KeepModel.apply` keeps a work's change in hand. Interop 400/400, iOS 41/41. ⏳ the live pass.
 
 ---
 

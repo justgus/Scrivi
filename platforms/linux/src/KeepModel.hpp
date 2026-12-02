@@ -8,6 +8,9 @@
 #include <QTimer>
 #include <QVariantMap>
 #include <QElapsedTimer>
+#include <QPointF>
+
+#include <optional>
 
 #include <functional>
 #include <memory>
@@ -29,6 +32,7 @@ public:
         QString projectID;
         QString lastPath;
         double  x = 0, y = 0, scale = 1, z = 0;
+        QString shelvedAt;   // ISO 8601, only while shelved (SP-249 Q11)
     };
     enum class CardState { Loading, Ready, Unavailable };
     struct Card {
@@ -45,6 +49,7 @@ public:
     // SP-255 (the Mac's SP-247 Q9, SP-248 Q3, T-0724): the core's scale range; a keyboard nudge; a menu's size step; a glide.
     static constexpr double kMinScale = 0.25, kMaxScale = 4.0, kNudge = 40, kSizeStep = 1.1;
     static constexpr int    kGlideMs = 250, kScrollRunEndMs = 500;
+    static constexpr double kShelfReserve = 128;   // SP-249 Q9: the logical width the collapsed Shelf may cover — Organize keeps clear
 
     // SP-254 Q4: a recents entry whose project could not be read on the first launch has no projectID yet. It is admitted
     // under this prefix + its path, dimmed, and takes its real ID the first time its project can be read.
@@ -86,12 +91,34 @@ public:
     void scaleLocally(const QString& projectID, double scale);   // about its centre, on screen only
     void scrollScale(const QString& projectID, double notches);  // Ctrl+wheel: a run is one entry, 0.5 s after the last
     void revert(const QString& projectID);                   // Adjust Size… cancelled
-    void commit(const QString& name);                        // nothing changed: nothing written
+    void commit(const QString& name, const QVariantList& extra = {});   // nothing changed: nothing written; `extra` rides along
     void moveBy(const QString& projectID, double dx, double dy);   // keyboard / AT-SPI: one entry, glides
     void setScale(const QString& projectID, double scale);         // a menu's size: one entry, glides
     void bringToFront(const QString& projectID);
     void sendToBack(const QString& projectID);
     void remove(const QString& projectID);                   // forgets its place only (SP-254 Q7, amended); undoable
+
+    // ---- The Shelf (SP-256; the Mac's SP-249) ------------------------------------------------------------------------------
+    [[nodiscard]] QStringList shelf() const { return shelf_; }          // front first
+    [[nodiscard]] QString shelfSide() const { return shelfSide_; }      // "left" | "right"
+    [[nodiscard]] bool shelfExpanded() const { return shelfExpanded_; }
+    void setShelfExpanded(bool open);
+    void placeOnShelf(const QString& projectID, int index = 0);       // its Keep place and scale stay for its return
+    void returnToKeep(const QString& projectID, std::optional<QPointF> at = std::nullopt);   // in front; `at`: its new top-left
+    void reorderShelf(const QString& projectID, int index);
+    enum class ShelfOrder { Title, LastModified, DateShelved, Extent, Form, PenName };
+    void arrangeShelf(ShelfOrder order, bool descending);              // rewrites the order — one entry (SP-249 Q11)
+    void setShelfSide(const QString& side);                            // a preference, not an undo entry (Q5)
+    // A shelved work's CURRENT construction, for its spine (a form changed on the Shelf shows there at once).
+    [[nodiscard]] QVariantMap spine(const QString& projectID) const { return spines_.value(projectID); }
+
+    // ---- Organize… (SP-249 Q7) ---------------------------------------------------------------------------------------------
+    struct OrganizeOptions {
+        QString order = QStringLiteral("none"), group = QStringLiteral("none"), spacing = QStringLiteral("balanced");
+        bool descending = false;
+    };
+    [[nodiscard]] OrganizeOptions organizeOptions() const;   // remembered on this device (SP-256 Q5)
+    void organize(const OrganizeOptions& options);           // one undo entry; never shelves or resizes
     [[nodiscard]] QUndoStack* undoStack() const { return undo_; }
 
     [[nodiscard]] QString appSupportRoot() const { return appSupportRoot_; }
@@ -103,9 +130,12 @@ public:
 signals:
     void changed();
     void errorRaised(const QString& message);
+    // Emitted BEFORE a work goes onto (or off) the Shelf, so the window can capture where it is coming from (SP-256 Q3).
+    void shelfTransfer(const QString& projectID, bool toShelf);
 
 private:
     struct Refreshed;
+    [[nodiscard]] QString preferencesPath() const;
     struct Job {
         std::function<QVariantMap()> op;                                   // on the UI thread, when it is this job's turn
         std::function<QVariantMap(ScriviBridge&, const QVariantMap&)> work;   // on a worker
@@ -130,6 +160,9 @@ private:
     QList<Work>                works_;       // what the screen shows (a gesture changes it first)
     QHash<QString, Work>       committed_;   // what the core holds — what a gesture is written against
     QStringList                shelf_;
+    QString                    shelfSide_ = QStringLiteral("right");
+    bool                       shelfExpanded_ = false;
+    QHash<QString, QVariantMap> spines_;
     QHash<QString, Card>       cards_;
     QHash<QString, QVariantMap> folios_;
     QHash<QString, QVariantMap> ghosts_;
