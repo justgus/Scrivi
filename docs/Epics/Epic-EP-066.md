@@ -1,6 +1,6 @@
 # EP-066: `[Linux]` **The Linux Keep** — the launch window: the writer's works as Folios, and the four destinations
 
-**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] ✅ Closed 2026-12-01; S2 = [SP-255] ✅ Closed 2026-12-01; S3 = [SP-256] ✅ Closed 2026-12-02; S4 = [SP-257] 🟡 Active (built 2026-12-02; ⏳ live pass). Drafted 2026-12-01 (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*). Q1–Q10 ruled (user, 2026-12-01: *"Q4:  The recents become the first set of folios in the Keep.  The recent list does not need to exist.  The wording may be construed as an intent to keep a recents list somewhere.  Q1-Q10 as recommended (assuming the above for Q4)."*);
+**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] ✅ Closed 2026-12-01; S2 = [SP-255] ✅ Closed 2026-12-01; S3 = [SP-256] ✅ Closed 2026-12-02; S4 = [SP-257] ✅ Closed 2026-12-02. Drafted 2026-12-01 (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*). Q1–Q10 ruled (user, 2026-12-01: *"Q4:  The recents become the first set of folios in the Keep.  The recent list does not need to exist.  The wording may be construed as an intent to keep a recents list somewhere.  Q1-Q10 as recommended (assuming the above for Q4)."*);
 **Goal:** On Linux, as on the Mac, the first thing a writer sees is the Keep: every work as a Folio whose shape shows its form and
 growth, freely arranged, a Shelf, artwork, the Ground and the Weave — and from it she begins a story, adds one, opens any work, and
 reaches the Hall, the Arcade and the Trunk (placeholders until their own Epics).
@@ -101,12 +101,14 @@ stays in the backlog, user 2026-12-01); [EP-056]'s packaging.
 | [SP-254] | S1 — the binding, the Keep window and destinations, read-only Folios, form and bar (L1–L5) · T-0741–T-0745 | ✅ Closed 2026-12-01 → [`../Sprints/Closed/Sprint-SP-254.md`](../Sprints/Closed/Sprint-SP-254.md) |
 | [SP-255] | S2 — handling a Folio and spatial undo (L6, L9) · T-0746–T-0749 | ✅ Closed 2026-12-01 → [`../Sprints/Closed/Sprint-SP-255.md`](../Sprints/Closed/Sprint-SP-255.md) |
 | [SP-256] | S3 — the Shelf and Organize… (L7, L8) · T-0750–T-0753 | ✅ Closed 2026-12-02 → [`../Sprints/Closed/Sprint-SP-256.md`](../Sprints/Closed/Sprint-SP-256.md) |
-| [SP-257] | S4 — Folio artwork (L10) · T-0754–T-0757 | 🟡 Active, built → [`../Sprints/Sprint-SP-257.md`](../Sprints/Sprint-SP-257.md) |
+| [SP-257] | S4 — Folio artwork (L10) · T-0754–T-0757 | ✅ Closed 2026-12-02 → [`../Sprints/Closed/Sprint-SP-257.md`](../Sprints/Closed/Sprint-SP-257.md) |
 
-S5 per Q9, planned in turn.
+S5 per Q9, planned in turn; S5 next.
 
 ## Scope Notes
 
+- 2026-12-02 — [SP-257] (S4) ✅ closed (user, 2026-12-02: *"Close SP-257"*): L10 met on Linux; the render study matched the Mac (mean difference 0.01/255). Two Shelf defects found after its live pass and fixed in it: [I-0381] (Linux) and [I-0382] (Apple: Mac, iPad, iPhone).
+- 2026-12-02 — [SP-257] (S4) live pass ✅, steps 1–11 (user, 2026-12-02: *"Live PAss Steps 1-9 all pass."*; *"committed pulled and built. steps 10-11 pass."*).
 - 2026-12-02 — [SP-257] Q1–Q8 ruled as recommended (user, 2026-12-02: *"As recommended"*).
 - 2026-12-02 — S4 planned as [SP-257] (user, 2026-12-02: *"Plan S4"*); no core change (the artwork endpoints were bound in S1). It opens with the render study (Epic Q7).
 - 2026-12-02 — [SP-256] (S3) ✅ closed (user, 2026-12-02: *"Close SP-256"*): L7 and L8 met on Linux; the Mac's undo race (found in S2) reproduced and fixed. ⚠️ `keep_atspi.sh` still covers Folios only; spines are checked in-process.

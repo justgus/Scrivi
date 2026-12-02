@@ -1,12 +1,16 @@
 # Active Sprints
 
+*Last Updated: 2026-12-02 (**SP-257 → ✅ CLOSED** (user, 2026-12-02: *"Close SP-257"*) → `Closed/Sprint-SP-257.md`; T-0754–T-0757 and I-0381, I-0382 ✅ Verified, archived; CI on `e466b87`: Apple ✅, Linux running. No Sprint is active.)*
+
+*Last Updated: 2026-12-02 (**SP-257 live pass ✅** steps 1–11 (user, 2026-12-02: *"Live PAss Steps 1-9 all pass."*; *"committed pulled and built. steps 10-11 pass."*): T-0754–T-0757, I-0381, I-0382 → ✅ Verified; ⏳ close.)*
+
 *Last Updated: 2026-12-02 (**SP-257 built** (user, 2026-12-02: *"Implement SP-257"*): the render study ✅ (user: *"Study passes, continue"*); T-0754–T-0757 → 🟠; Linux ctest 935/935, smokes 51/51 (`scrivi-vm`); ⏳ the live pass.)*
 
 *Last Updated: 2026-12-02 (**SP-257 → 🟡 ACTIVE** (user, 2026-12-02: *"Implement SP-257"*): T-0754–T-0757 → 🟡; the render study first.)*
 
 *Last Updated: 2026-12-02 (**SP-257 Q1–Q8 ruled as recommended** (user, 2026-12-02: *"As recommended"*); still 🔵 Planning.)*
 
-*Last Updated: 2026-12-02 (**SP-257 created in 🔵 Planning** → [`Sprint-SP-257.md`](Sprint-SP-257.md) — EP-066 S4, Folio artwork (user, 2026-12-02: *"Plan S4"*); Q1–Q8 to rule. No Sprint is active.)*
+*Last Updated: 2026-12-02 (**SP-257 created in 🔵 Planning** → [`Sprint-SP-257.md`](Closed/Sprint-SP-257.md) — EP-066 S4, Folio artwork (user, 2026-12-02: *"Plan S4"*); Q1–Q8 to rule. No Sprint is active.)*
 
 *Last Updated: 2026-12-02 (**SP-256 → ✅ CLOSED** (user, 2026-12-02: *"Close SP-256"*) → `Closed/Sprint-SP-256.md`; T-0750–T-0753 ✅ Verified, archived; CI green on `112c1d6`. No Sprint is active.)*
 

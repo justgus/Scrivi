@@ -1,5 +1,9 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-02 (**T-0754–T-0757 archived** → `Verified/` — [SP-257] closed (user, 2026-12-02: *"Close SP-257"*).)*
+
+*Last Updated: 2026-12-02 (**T-0754–T-0757 → ✅ Verified** — [SP-257]'s live pass (user, 2026-12-02: *"Live PAss Steps 1-9 all pass."*; *"committed pulled and built. steps 10-11 pass."*); archived when [SP-257] closes.)*
+
 *Last Updated: 2026-12-02 (**T-0754–T-0757 → 🟠 Implemented - Not Verified** — [SP-257] built (user, 2026-12-02: *"Implement SP-257"*).)*
 
 *Last Updated: 2026-12-02 (**T-0750–T-0753 archived** → `Verified/` — [SP-256] closed (user, 2026-12-02: *"Close SP-256"*).)*
@@ -272,49 +276,9 @@
 
 Tasks that are **implemented and awaiting user verification** before being archived to `Verified/`.
 
-## 🟠 T-0754 — `[Linux]` EP-066 S4: the render study and the art on a Folio
 
-**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-257] (🟡 Active) →
-[`../Sprints/Sprint-SP-257.md`](../Sprints/Sprint-SP-257.md) · **Date Requested:** 2026-12-02 (user, 2026-12-02: *"Plan S4"*)
 
-**What:** the Linux renderer and a side-by-side study with the Mac (⏸ your eye); the committed PNG drawn on the Folio's grown cells, its volumes and its spine, under a title scrim (AC1, Q1, Q8). Findings, questions and ACs: the Sprint.
 
-**Built:** `KeepArtwork` (the Mac's `GlyphArt` in `QPainter`, non-zero fill), proved by the render study (30 designs; mean difference 0.01/255; ✅ user). `KeepModel` loads each committed PNG off the UI thread; `paintWork` fills the grown cells with the art (field, then the glyph in its square, or a cover cut at its focus), the volumes take the field ×0.72, the title sits on a scrim at the foot; `drawSpine` takes a centre slice under a scrim. **Tests:** `keep_bridge_smoke` (the renderer), `keep_smoke` §10 (the field on screen). ⏳ the live pass.
-
----
-
-## 🟠 T-0755 — `[Linux]` EP-066 S4: the automatic glyph, Folio Artwork ▸ and the History
-
-**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-257] (🟡 Active) →
-[`../Sprints/Sprint-SP-257.md`](../Sprints/Sprint-SP-257.md) · **Date Requested:** 2026-12-02 (user, 2026-12-02: *"Plan S4"*)
-
-**What:** a glyph for every available work; Another Symbol · Glyph · Generated Design · History… on the Folio and the spine; Use This Design; the style from `keep-preferences.json`; AT-SPI (AC2, AC5, Q2, Q3, Q6, Q7). Findings, questions and ACs: the Sprint.
-
-**Built:** `KeepModel::giveGlyphs` (every available work, once per session) and `commitGenerated` (a random seed; colours of the other works avoided; the style from `keep-preferences.json`); `KeepArtworkMenu` — Folio Artwork ▸ on a Folio's and a spine's menu, the History dialog (newest first, Use This Design); AT-SPI: the art named in a Folio's and a spine's description, *Another Symbol* an action. Not on Edit ▸ Undo. **Tests:** `keep_smoke` §10. ⏳ the live pass.
-
----
-
-## 🟠 T-0756 — `[Linux]` EP-066 S4: Cover Image…
-
-**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-257] (🟡 Active) →
-[`../Sprints/Sprint-SP-257.md`](../Sprints/Sprint-SP-257.md) · **Date Requested:** 2026-12-02 (user, 2026-12-02: *"Plan S4"*)
-
-**What:** choose, place the focus, Use This Cover or Cancel; ≤ 1600 px, oriented; its average colour the field (AC3, Q4). Findings, questions and ACs: the Sprint.
-
-**Built:** The Cover Image dialog (`KeepArtworkMenu::chooseCover`): `QFileDialog`, `QImageReader` with auto-transform, ≤ 1600 px, a 200 × 300 preview dragged for the focus, Use This Cover / Cancel; `KeepModel::commitCover` with the average colour as the field. **Tests:** `keep_smoke` §10 (the commit; the dialog itself at the live pass). ⏳ the live pass.
-
----
-
-## 🟠 T-0757 — `[Linux]` EP-066 S4: the glyph drawn in
-
-**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified · **Sprint:** [SP-257] (🟡 Active) →
-[`../Sprints/Sprint-SP-257.md`](../Sprints/Sprint-SP-257.md) · **Date Requested:** 2026-12-02 (user, 2026-12-02: *"Plan S4"*)
-
-**What:** a new glyph or design draws its strokes in 0.25 s, then its image; a cover appears (AC4, Q5). Findings, questions and ACs: the Sprint.
-
-**Built:** `KeepModel::startDrawIn`: the new design's strokes one by one over 0.25 s (`artPainter`), then its image, which a commit hands straight over (no flicker); a cover simply appears. ⚠️ Reduce Motion is S5 (a `shortcut:` comment). **Tests:** `keep_smoke` §10 (mutation: drawn-in disabled → §10 fails). ⏳ the live pass.
-
----
 
 **Claude may mark a Task `Implemented - Not Verified`. Only the user can mark it Verified.**
 

@@ -1,15 +1,15 @@
 ---
 sprint: SP-257
 epic: EP-066
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-02
 ---
 
 # SP-257 — `[Linux]` [EP-066] S4: Folio artwork
 
-**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"Implement SP-257"*) — the render study ✅ (user, 2026-12-02: *"Study passes, continue"*); **built**; the live pass ✅ steps 1–9 (user, 2026-12-02: *"Live PAss Steps 1-9 all pass."*); [I-0381] and [I-0382] folded in, ⏳ steps 10–11. Planned 2026-12-02 (user: *"Plan S4"*); Q1–Q8 ruled as recommended (user, 2026-12-02: *"As recommended"*).
-**Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../Epics/Epic-EP-066.md) — S4 of 5 (Epic Q9). Closes **L10**; feeds L13, L14.
+**Status:** ✅ **CLOSED** 2026-12-02 (user, 2026-12-02: *"Close SP-257"*) — AC1–AC5 met; the live pass ✅ steps 1–11 on `scrivi-vm` (user, 2026-12-02: *"Live PAss Steps 1-9 all pass."*; *"committed pulled and built. steps 10-11 pass."*), with [I-0381] (Linux: a selected spine washed out) and [I-0382] (Apple: a spine dragged picked up the wrong book) found after step 9, fixed and verified in it. CI on `e466b87`: Apple ✅, Linux ⏳ running at close. Planned 2026-12-02 (user: *"Plan S4"*); Q1–Q8 ruled as recommended (user, 2026-12-02: *"As recommended"*).
+**Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../../Epics/Epic-EP-066.md) — S4 of 5 (Epic Q9). Closes **L10**; feeds L13, L14.
 **Carries:** [T-0754] the render study and the art on a Folio · [T-0755] the automatic glyph, Folio Artwork ▸ and the History ·
 [T-0756] Cover Image… · [T-0757] the glyph drawn in.
 **Reference:** the closed Apple Sprints [SP-250] (Q1–Q12, R2-Q1–R2-Q6, round 3) and [SP-251] (D1–D4), as built after their
@@ -67,17 +67,17 @@ the current `artwork`. Nothing on Linux reads it yet.
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0754] the render study, ruled by your eye before T-0755 (Q1). The art is drawn from the committed PNG on the
+- [x] **AC1** — [T-0754] the render study, ruled by your eye before T-0755 (Q1). The art is drawn from the committed PNG on the
       Folio's grown cells, on its volumes (darker) and on its spine, with the title readable on its scrim (Q8). A work given art on
       the Mac shows the same art on Linux.
-- [ ] **AC2** — [T-0755] every available work has art: a new work, an added work, and works already on the Keep or the Shelf (Q6).
+- [x] **AC2** — [T-0755] every available work has art: a new work, an added work, and works already on the Keep or the Shelf (Q6).
       The colour is the farthest from the others'. Folio Artwork ▸ on the Folio and the spine (Q3). Each change adds exactly one
       History entry, and Edit ▸ Undo is unchanged. History… lists every entry, newest first, and **Use This Design** adds one entry
       and destroys none. The style comes from `keep-preferences.json` (Q2).
-- [ ] **AC3** — [T-0756] Cover Image…: choose, place the focus, Use This Cover (one entry) or Cancel (nothing changes). The image is
+- [x] **AC3** — [T-0756] Cover Image…: choose, place the focus, Use This Cover (one entry) or Cancel (nothing changes). The image is
       never stretched, is oriented correctly and is ≤ 1600 px. Its average colour is the field (Q4).
-- [ ] **AC4** — [T-0757] a new glyph or design draws in over 0.25 s, and a cover appears (Q5). Input never waits for it.
-- [ ] **AC5** — AT-SPI names the art, and *Another Symbol* is an action (Q7). `keep_smoke` is extended (offscreen, wrapped) to
+- [x] **AC4** — [T-0757] a new glyph or design draws in over 0.25 s, and a cover appears (Q5). Input never waits for it.
+- [x] **AC5** — AT-SPI names the art, and *Another Symbol* is an action (Q7). `keep_smoke` is extended (offscreen, wrapped) to
       cover the automatic glyph, Another Symbol, a mode change, a cover, Use This Design, the History count, and that Undo is
       untouched. ctest is green. There is a live pass on `scrivi-vm` in Dark Mode and light. CI is green.
 
@@ -132,7 +132,7 @@ the current `artwork`. Nothing on Linux reads it yet.
     smokes **51/51**; rendered in light and Dark Mode. `check-package-boundary.sh` clean (the image read and the temp file
     marked `boundary-ok`). Mac: only the on-demand `artworkStudy` test added (it ran green); the full interop suite was not rerun.
 
-## Live pass — `scrivi-vm` (✅ 1–9, 2026-12-02; ⏳ 10–11) — Dark Mode and light
+## Live pass — `scrivi-vm` (✅ 1–11, 2026-12-02) — Dark Mode and light
 
 Pull, build and start Inkwyn from the Desktop icon, as before.
 
