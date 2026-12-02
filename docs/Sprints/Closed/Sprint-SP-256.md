@@ -9,7 +9,7 @@ created: 2026-12-01
 # SP-256 — `[Linux]` [EP-066] S3: the Shelf and Organize…
 
 **Status:** ✅ **CLOSED** 2026-12-02 (user, 2026-12-02: *"Close SP-256"*) — AC1–AC5 met; AC5 with one deviation accepted at close: `keep_atspi.sh` not extended to spines (its fixture holds one work), the spines' AT-SPI checked in-process (`keep_smoke` §9). CI on `112c1d6`: Apple ✅, Linux App ✅. Live pass ✅ (user, 2026-12-02: *"committed pulled and built. live pass passes all 11 steps."*). Activated 2026-12-01 (user: *"Implement SP-256"*). Planned 2026-12-01 (user: *"Plan S3"*); Q1–Q7 ruled as recommended (user, 2026-12-01: *"As recommended"*).
-**Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../Epics/Epic-EP-066.md) — S3 of 5 (Epic Q9). Closes **L7** and **L8**; brings the
+**Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../../Epics/Closed/Epic-EP-066.md) — S3 of 5 (Epic Q9). Closes **L7** and **L8**; brings the
 Shelf's moves into **L9**'s undo; feeds L13, L14.
 **Carries:** [T-0750] the Shelf · [T-0751] onto, off and along the Shelf · [T-0752] Organize… · [T-0753] the Mac's undo race (Q7).
 **Reference:** the closed Apple Sprint [SP-249] (Q1–Q14, as ruled and as built after its live passes) — Linux mirrors its FINISHED

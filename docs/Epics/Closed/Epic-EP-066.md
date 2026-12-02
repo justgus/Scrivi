@@ -1,21 +1,23 @@
-# EP-066: `[Linux]` **The Linux Keep** — the launch window: the writer's works as Folios, and the four destinations
+# Epic EP-066 — CLOSED
 
-**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] ✅ Closed 2026-12-01; S2 = [SP-255] ✅ Closed 2026-12-01; S3 = [SP-256] ✅ Closed 2026-12-02; S4 = [SP-257] ✅ Closed 2026-12-02; S5a = [SP-258] ✅ Closed 2026-12-02; S5b = [SP-259] ✅ Closed 2026-12-02. Drafted 2026-12-01 (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*). Q1–Q10 ruled (user, 2026-12-01: *"Q4:  The recents become the first set of folios in the Keep.  The recent list does not need to exist.  The wording may be construed as an intent to keep a recents list somewhere.  Q1-Q10 as recommended (assuming the above for Q4)."*);
+## EP-066: `[Linux]` **The Linux Keep** — the launch window: the writer's works as Folios, and the four destinations
+
+**Status:** ✅ **CLOSED** 2026-12-02 (user, 2026-12-02: *"Close EP-066"*). Complete 2026-12-02 (user, 2026-12-02: *"Fix both, complete"*) — all six Sprints closed, L1–L14 met; Audit Check F1 (criteria unticked) and F2 (CI ⏳ in SP-258/SP-259) fixed; CI ✅ green on `0f0d352` (runs 46990773445 Linux App, 46990773496 ScriviCore, 46990773530 Apple). Was 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] ✅ Closed 2026-12-01; S2 = [SP-255] ✅ Closed 2026-12-01; S3 = [SP-256] ✅ Closed 2026-12-02; S4 = [SP-257] ✅ Closed 2026-12-02; S5a = [SP-258] ✅ Closed 2026-12-02; S5b = [SP-259] ✅ Closed 2026-12-02. Drafted 2026-12-01 (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*). Q1–Q10 ruled (user, 2026-12-01: *"Q4:  The recents become the first set of folios in the Keep.  The recent list does not need to exist.  The wording may be construed as an intent to keep a recents list somewhere.  Q1-Q10 as recommended (assuming the above for Q4)."*);
 **Goal:** On Linux, as on the Mac, the first thing a writer sees is the Keep: every work as a Folio whose shape shows its form and
 growth, freely arranged, a Shelf, artwork, the Ground and the Weave — and from it she begins a story, adds one, opens any work, and
 reaches the Hall, the Arcade and the Trunk (placeholders until their own Epics).
 **Date Created:** 2026-12-01
 **Target Close Date:** —
-**Actual Close Date:** —
+**Actual Close Date:** 2026-12-02
 
 ## Authority and rulings
 
-- **The reference is the finished Apple Keep, [EP-061]** ([`Closed/Epic-EP-061.md`](Closed/Epic-EP-061.md)) and every ruling in its
+- **The reference is the finished Apple Keep, [EP-061]** ([`Closed/Epic-EP-061.md`](Epic-EP-061.md)) and every ruling in its
   Sprints [SP-245]–[SP-253]. ⚠️ **Linux adopts Apple's shape**; it differs only where that is right on Linux (the Ubuntu desktop, the
   mouse and keyboard, no pinch through every input path). Mirror the FINISHED surface, never a placeholder Apple replaced.
 - **Design:** `docs/Inkwyn_Revision_0.4/`; rulings carried from EP-061: existing contracts unchanged, new ADDITIVE `scrivi_*` allowed (R1);
   Apple first, Linux after (R4) — this is that "after".
-- **Porting order:** [`../Scrivi_Platform_Porting_Outline_v0_1.md`](../Scrivi_Platform_Porting_Outline_v0_1.md) — ABI binding → data
+- **Porting order:** [`../Scrivi_Platform_Porting_Outline_v0_1.md`](../../Scrivi_Platform_Porting_Outline_v0_1.md) — ABI binding → data
   models → read-only surfaces → editing → navigation.
 - **Verification:** live passes on `scrivi-vm` count; any pass that needs the rig (x86_64, GPU) is held under [EP-057] and never holds a
   Sprint open.
@@ -36,35 +38,35 @@ reaches the Hall, the Arcade and the Trunk (placeholders until their own Epics).
 
 Each mirrors EP-061's criterion of the same number, on Linux (Ubuntu 26.04, Qt 6.4+).
 
-- [ ] **L1 — Destinations.** The destination glyph opens a menu of the four (Keep, Hall, Arcade, Trunk), the current one marked; the
-      Hall, Arcade and Trunk show the placeholder (name, invitation, empty surface), as on the Mac.
-- [ ] **L2 — The Keep is the launch window.** It replaces `Landing.qml`; Begin a Story creates and admits; Add a Work… opens or imports
+- [x] **L1 — Destinations.** The destination glyph opens a menu of the four (Keep, Hall, Arcade, Trunk), the current one marked; the
+      Hall, Arcade and Trunk show the placeholder (name, invitation, empty surface), as on the Mac. ✅ SP-254.
+- [x] **L2 — The Keep is the launch window.** It replaces `Landing.qml`; Begin a Story creates and admits; Add a Work… opens or imports
       (Open, Manuscript, Scrivener, Archive); cancelling changes nothing. The first launch admits the recents as the first Folios,
-      placed by Organize — and from then on **there is no recents list**: the Keep is the writer's list of works (Q4). No disk scan.
-- [ ] **L3 — A Folio for every work**, without opening it: title within its boundary, pen name, word count, and at larger scales
-      chapters and scenes — one `scrivi_get_project_summary` per work, never on the UI thread.
-- [ ] **L4 — Form and the bar:** chosen by the writer (notches 2/1/0, nascent 3:2 → mature 2:3), suggestions dismissible, Change the Bar….
-- [ ] **L5 — Growth:** the same frontier as the Mac for the same work (the core's construction); accretes and shreds visibly; further volumes.
-- [ ] **L6 — Manipulation:** select brings forward; double-click opens the manuscript window; context menu (no Z change); drag with soft
+      placed by Organize — and from then on **there is no recents list**: the Keep is the writer's list of works (Q4). No disk scan. ✅ SP-254.
+- [x] **L3 — A Folio for every work**, without opening it: title within its boundary, pen name, word count, and at larger scales
+      chapters and scenes — one `scrivi_get_project_summary` per work, never on the UI thread. ✅ SP-254.
+- [x] **L4 — Form and the bar:** chosen by the writer (notches 2/1/0, nascent 3:2 → mature 2:3), suggestions dismissible, Change the Bar…. ✅ SP-254.
+- [x] **L5 — Growth:** the same frontier as the Mac for the same work (the core's construction); accretes and shreds visibly; further volumes. ✅ SP-254.
+- [x] **L6 — Manipulation:** select brings forward; double-click opens the manuscript window; context menu (no Z change); drag with soft
       bounds; per-Folio scale (Ctrl+wheel, Adjust Size…, Restore Default Size — ⛔ never gesture-only); Bring to Front / Send to Back;
-      rummage (a shake while dragging pushes neighbours aside in X and Y, never Z).
-- [ ] **L7 — Shelf:** left or right, spines over the Keep's edge, never hidden; drag in commits only on drop; the Folio morphs to a spine
-      and back; Arrange by…, title search; growth while shelved reconciles on return.
-- [ ] **L8 — Organize…:** order / group / spacing, strewn not rows, one undo, choices remembered.
-- [ ] **L9 — Spatial undo:** every deliberate Keep operation one undoable, redoable step (Edit ▸ Undo, Ctrl+Z), separate from the
-      manuscript's history.
-- [ ] **L10 — Artwork:** generated automatically; Another Symbol; Generated Design; Cover Image; the artwork History (Use This Design adds
+      rummage (a shake while dragging pushes neighbours aside in X and Y, never Z). ✅ SP-255.
+- [x] **L7 — Shelf:** left or right, spines over the Keep's edge, never hidden; drag in commits only on drop; the Folio morphs to a spine
+      and back; Arrange by…, title search; growth while shelved reconciles on return. ✅ SP-256.
+- [x] **L8 — Organize…:** order / group / spacing, strewn not rows, one undo, choices remembered. ✅ SP-256.
+- [x] **L9 — Spatial undo:** every deliberate Keep operation one undoable, redoable step (Edit ▸ Undo, Ctrl+Z), separate from the
+      manuscript's history. ✅ SP-255.
+- [x] **L10 — Artwork:** generated automatically; Another Symbol; Generated Design; Cover Image; the artwork History (Use This Design adds
       an entry); the glyph drawn in (0.25 s). ⚠️ The committed image is the same file format as the Mac's, so a project carried between
-      them shows the same art.
-- [ ] **L11 — Ground and Weave:** the membership-seeded Ground and the elevated Weave with the signed-off crossing, ambient and responsive
-      (selection, drag, rummage, release, growth); the Awakening at the first presentation in each launch.
-- [ ] **L12 — Startup and Settings:** Resume previous workspace (default) / previous destination / always the Keep; Settings ▸ Keep —
+      them shows the same art. ✅ SP-257.
+- [x] **L11 — Ground and Weave:** the membership-seeded Ground and the elevated Weave with the signed-off crossing, ambient and responsive
+      (selection, drag, rummage, release, growth); the Awakening at the first presentation in each launch. ✅ SP-258 (Ground), SP-259 (Weave).
+- [x] **L12 — Startup and Settings:** Resume previous workspace (default) / previous destination / always the Keep; Settings ▸ Keep —
       Ground (Activity, Prominence, Complexity), Weave (Activity, Density, Responsiveness), Rest, Shelf side, Glyph Style, Restore Keep
-      Defaults (this section only).
-- [ ] **L13 — Accessibility and motion:** every gesture has a command; keyboard reachable; Folios named to assistive technology (AT-SPI);
-      reduced motion shows final states (Q3); nothing drawn while the window is hidden or minimized; input never waits for an animation.
-- [ ] **L14 — Tests and CI:** a `ScriviBridge` binding test for every Keep endpoint; a headless smoke per Sprint (wrapped, offscreen, as
-      the others); live passes on `scrivi-vm`; CI green.
+      Defaults (this section only). ✅ SP-258, SP-259.
+- [x] **L13 — Accessibility and motion:** every gesture has a command; keyboard reachable; Folios named to assistive technology (AT-SPI);
+      reduced motion shows final states (Q3); nothing drawn while the window is hidden or minimized; input never waits for an animation. ✅ SP-258, SP-259.
+- [x] **L14 — Tests and CI:** a `ScriviBridge` binding test for every Keep endpoint; a headless smoke per Sprint (wrapped, offscreen, as
+      the others); live passes on `scrivi-vm`; CI green. ✅ SP-254–SP-259; CI ✅ green on `0f0d352` (runs 46990773445 Linux App, 46990773496 ScriviCore, 46990773530 Apple).
 
 ## Questions to rule
 
@@ -98,17 +100,19 @@ stays in the backlog, user 2026-12-01); [EP-056]'s packaging.
 
 | Sprint | Scope | Status |
 |---|---|---|
-| [SP-254] | S1 — the binding, the Keep window and destinations, read-only Folios, form and bar (L1–L5) · T-0741–T-0745 | ✅ Closed 2026-12-01 → [`../Sprints/Closed/Sprint-SP-254.md`](../Sprints/Closed/Sprint-SP-254.md) |
-| [SP-255] | S2 — handling a Folio and spatial undo (L6, L9) · T-0746–T-0749 | ✅ Closed 2026-12-01 → [`../Sprints/Closed/Sprint-SP-255.md`](../Sprints/Closed/Sprint-SP-255.md) |
-| [SP-256] | S3 — the Shelf and Organize… (L7, L8) · T-0750–T-0753 | ✅ Closed 2026-12-02 → [`../Sprints/Closed/Sprint-SP-256.md`](../Sprints/Closed/Sprint-SP-256.md) |
-| [SP-257] | S4 — Folio artwork (L10) · T-0754–T-0757 | ✅ Closed 2026-12-02 → [`../Sprints/Closed/Sprint-SP-257.md`](../Sprints/Closed/Sprint-SP-257.md) |
-| [SP-258] | S5a — the Ground, the Awakening, Settings ▸ Keep, Reduce Motion (L11 Ground, L12, L13) · T-0758–T-0761 | ✅ Closed 2026-12-02 → [`../Sprints/Closed/Sprint-SP-258.md`](../Sprints/Closed/Sprint-SP-258.md) |
-| [SP-259] | S5b — the Weave, and `scrivi_keep_weave_crossings` with the Mac adopting it (L11 Weave, L12, L13) · T-0762–T-0765 | ✅ Closed 2026-12-02 → [`../Sprints/Closed/Sprint-SP-259.md`](../Sprints/Closed/Sprint-SP-259.md) |
+| [SP-254] | S1 — the binding, the Keep window and destinations, read-only Folios, form and bar (L1–L5) · T-0741–T-0745 | ✅ Closed 2026-12-01 → [`../Sprints/Closed/Sprint-SP-254.md`](../../Sprints/Closed/Sprint-SP-254.md) |
+| [SP-255] | S2 — handling a Folio and spatial undo (L6, L9) · T-0746–T-0749 | ✅ Closed 2026-12-01 → [`../Sprints/Closed/Sprint-SP-255.md`](../../Sprints/Closed/Sprint-SP-255.md) |
+| [SP-256] | S3 — the Shelf and Organize… (L7, L8) · T-0750–T-0753 | ✅ Closed 2026-12-02 → [`../Sprints/Closed/Sprint-SP-256.md`](../../Sprints/Closed/Sprint-SP-256.md) |
+| [SP-257] | S4 — Folio artwork (L10) · T-0754–T-0757 | ✅ Closed 2026-12-02 → [`../Sprints/Closed/Sprint-SP-257.md`](../../Sprints/Closed/Sprint-SP-257.md) |
+| [SP-258] | S5a — the Ground, the Awakening, Settings ▸ Keep, Reduce Motion (L11 Ground, L12, L13) · T-0758–T-0761 | ✅ Closed 2026-12-02 → [`../Sprints/Closed/Sprint-SP-258.md`](../../Sprints/Closed/Sprint-SP-258.md) |
+| [SP-259] | S5b — the Weave, and `scrivi_keep_weave_crossings` with the Mac adopting it (L11 Weave, L12, L13) · T-0762–T-0765 | ✅ Closed 2026-12-02 → [`../Sprints/Closed/Sprint-SP-259.md`](../../Sprints/Closed/Sprint-SP-259.md) |
 
 S5 is two Sprints ([SP-258] Q1, ruled — Q9 amended to six): S5a ([SP-258]), then S5b (the Weave and the crossing endpoint), planned after it.
 
 ## Scope Notes
 
+- 2026-12-02 — ✅ **CLOSED** (user, 2026-12-02: *"Close EP-066"*) → `Closed/Epic-EP-066.md`.
+- 2026-12-02 — 🟠 **COMPLETE** (user, 2026-12-02: *"Fix both, complete"*). Audit Check: F1 L1–L14 unticked though every Sprint closed — ticked, each citing its Sprint; F2 SP-258/SP-259 still said CI ⏳ — CI ✅ green on `0f0d352` (runs 46990773445 Linux App, 46990773496 ScriviCore, 46990773530 Apple), recorded. Nothing systemic; no Audit recommended.
 - 2026-12-02 — [SP-259] (S5b) ✅ closed (user, 2026-12-02: *"Close SP-259"*): the Weave on Linux (L11 Weave), its crossing order in the core with the Mac adopting it (Epic Q2), L12 and L13 for the Weave. Live pass ✅ (user, 2026-12-02: *"Live pass done"*). ctest 940/940; ⏳ CI on the next push.
 - 2026-12-02 — [SP-259] Q1–Q10 ruled as recommended (user, 2026-12-02: *"As recommended"*).
 - 2026-12-02 — S5b planned as [SP-259] (user, 2026-12-02: *"Plan S5b"*): the Epic's one remaining core change (Q2's crossing order, the Mac adopting it in the same Sprint) and the Weave on Linux. Q1–Q10 to rule. After it, every L has its Sprint: the Audit Check before the Epic close.

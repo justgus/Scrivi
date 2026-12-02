@@ -8,8 +8,8 @@ created: 2026-12-02
 
 # SP-259 — `[Linux]` [EP-066] S5b: the Weave, and its crossing order in the core
 
-**Status:** ✅ **CLOSED** 2026-12-02 (user, 2026-12-02: *"Close SP-259"*) — T-0762–T-0765 ✅ Verified; the live pass ✅ on `scrivi-vm`, light and Dark Mode, and the Mac (user, 2026-12-02: *"Live pass done"*); ctest 940/940 on `scrivi-vm`. ⏳ CI on your next push. The study passed (user, 2026-12-02: *"Study passes, continue"*). Planned 2026-12-02 (user: *"Plan S5b"*); Q1–Q10 ruled as recommended (user, 2026-12-02: *"As recommended"*).
-**Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../../Epics/Epic-EP-066.md) — S5b, the last of six (Epic Q9 as amended by [SP-258] Q1).
+**Status:** ✅ **CLOSED** 2026-12-02 (user, 2026-12-02: *"Close SP-259"*) — T-0762–T-0765 ✅ Verified; the live pass ✅ on `scrivi-vm`, light and Dark Mode, and the Mac (user, 2026-12-02: *"Live pass done"*); ctest 940/940 on `scrivi-vm`. ✅ CI ✅ green on `0f0d352` (runs 46990773445 Linux App, 46990773496 ScriviCore, 46990773530 Apple) (recorded at EP-066's Audit Check, F2). The study passed (user, 2026-12-02: *"Study passes, continue"*). Planned 2026-12-02 (user: *"Plan S5b"*); Q1–Q10 ruled as recommended (user, 2026-12-02: *"As recommended"*).
+**Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../../Epics/Closed/Epic-EP-066.md) — S5b, the last of six (Epic Q9 as amended by [SP-258] Q1).
 Closes the Weave half of **L11**, and with it **L11**; adds the Weave to **L12** (Settings) and **L13** (Reduce Motion, nothing drawn
 while unseen). Feeds L14. ⚠️ After this Sprint every EP-066 criterion has its Sprint: the Epic's Audit Check comes next.
 **Carries:** [T-0762] `scrivi_keep_weave_crossings`, and the Mac adopting it · [T-0763] the Weave drawn on Linux: the study, motion,
@@ -149,7 +149,7 @@ model, `WeaveTouch`), `Inkwyn/Views/KeepGround.swift` (the drawing loop), `Inkwy
     clears the Weave's keys. **Passes on `scrivi-vm`.** Mutations, each failing §12: the gate ignoring a touch (two checks); a
     touch ignoring Reduce Motion (⚠️ only when BOTH of its guards go — `weaveResponds` and the amplitude, as the Mac has both).
     ⚠️ The Awakening's thread and bloom windows are not checked in the smoke (it plays once per launch, at §11's start).
-  - **The full ctest on `scrivi-vm`: 940/940 passed** (build clean). ⏳ CI on your push.
+  - **The full ctest on `scrivi-vm`: 940/940 passed** (build clean). ✅ CI ✅ green on `0f0d352` (runs 46990773445 Linux App, 46990773496 ScriviCore, 46990773530 Apple).
 
 - **2026-12-02** — ✅ **the live pass passed** (user, 2026-12-02: *"Live pass done"*). ✅ **Closed** (user, 2026-12-02: *"Close SP-259"*).
 

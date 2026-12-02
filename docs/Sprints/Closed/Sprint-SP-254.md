@@ -9,7 +9,7 @@ created: 2026-12-01
 # SP-254 — `[Linux]` [EP-066] S1: the Keep window and its Folios
 
 **Status:** ✅ **CLOSED** 2026-12-01 (user, 2026-12-01: *"Close SP-254"*) — AC1–AC5 met; AC6's CI was still running at close (Linux ✅ and Apple ✅ on `c8e7f39`, the SP-254 code; Apple ✅ on `b973151`) and is checked after. Live pass ✅ on `scrivi-vm` (user, 2026-12-01: *"the push completed.  yes.  step 4 is approved now."*). Activated 2026-12-01 (user: *"Implement SP-254"*). Q1–Q7 ruled (user, 2026-12-01: *"Q4/Q7: I want to make sure that, dimmed Folios are easily removed from the Keep, even when they cannot be found.  Otherwise, Q1-Q7 are accepted as recommended."*); Q4/Q7 amended (below). Created with EP-066's activation (user, 2026-12-01: activate EP-066 and plan S1).
-**Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../Epics/Epic-EP-066.md) — S1 of 5 (Epic Q9). Closes **L1**, **L2**, **L3**, **L4**,
+**Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../../Epics/Closed/Epic-EP-066.md) — S1 of 5 (Epic Q9). Closes **L1**, **L2**, **L3**, **L4**,
 **L5**; feeds L13, L14.
 **Carries:** [T-0741] the Keep binding · [T-0742] the Keep window and the destinations · [T-0743] Begin a Story, Add a Work and the
 first admission · [T-0744] the Folio, read-only · [T-0745] form and the bar.

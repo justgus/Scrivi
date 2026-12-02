@@ -9,7 +9,7 @@ created: 2026-12-01
 # SP-255 — `[Cross]` [EP-066] S2: handling a Folio, and spatial undo
 
 **Status:** ✅ **CLOSED** 2026-12-01 (user, 2026-12-01: *"Close SP-255"*) — AC1–AC4 met; AC5's CI checked after the close (Apple ✅ and Linux ✅ on `a10886b`; ScriviCore's only miss there was a macOS job GitHub never started; Linux on `c9da8ef` running at close). Live passes ✅ (user, 2026-12-01: *"committed pulled and built. 5.6b passes."*). Activated 2026-12-01 (user: *"Implement SP-255"*). Planned 2026-12-01 (user: *"Plan S2"*); Q1–Q6 ruled as recommended (user, 2026-12-01: *"As recommended"*). `[Cross]` by Q1: the rummage push moves into the core and the Mac adopts it.
-**Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../Epics/Epic-EP-066.md) — S2 of 5 (Epic Q9). Closes **L6** and **L9**; feeds L13, L14.
+**Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../../Epics/Closed/Epic-EP-066.md) — S2 of 5 (Epic Q9). Closes **L6** and **L9**; feeds L13, L14.
 **Carries:** [T-0746] spatial undo · [T-0747] dragging, rummaging and gliding · [T-0748] size and stacking · [T-0749] Remove from
 the Keep.
 **Reference:** the closed Apple Sprints [SP-247] (Q9–Q11) and [SP-248] (Q1–Q5, T-0721–T-0724) — Linux mirrors their FINISHED surface.

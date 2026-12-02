@@ -9,7 +9,7 @@ created: 2026-12-02
 # SP-257 — `[Linux]` [EP-066] S4: Folio artwork
 
 **Status:** ✅ **CLOSED** 2026-12-02 (user, 2026-12-02: *"Close SP-257"*) — AC1–AC5 met; the live pass ✅ steps 1–11 on `scrivi-vm` (user, 2026-12-02: *"Live PAss Steps 1-9 all pass."*; *"committed pulled and built. steps 10-11 pass."*), with [I-0381] (Linux: a selected spine washed out) and [I-0382] (Apple: a spine dragged picked up the wrong book) found after step 9, fixed and verified in it. CI on `e466b87`: Apple ✅, Linux ⏳ running at close. Planned 2026-12-02 (user: *"Plan S4"*); Q1–Q8 ruled as recommended (user, 2026-12-02: *"As recommended"*).
-**Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../../Epics/Epic-EP-066.md) — S4 of 5 (Epic Q9). Closes **L10**; feeds L13, L14.
+**Epic:** [EP-066] → [`../Epics/Epic-EP-066.md`](../../Epics/Closed/Epic-EP-066.md) — S4 of 5 (Epic Q9). Closes **L10**; feeds L13, L14.
 **Carries:** [T-0754] the render study and the art on a Folio · [T-0755] the automatic glyph, Folio Artwork ▸ and the History ·
 [T-0756] Cover Image… · [T-0757] the glyph drawn in.
 **Reference:** the closed Apple Sprints [SP-250] (Q1–Q12, R2-Q1–R2-Q6, round 3) and [SP-251] (D1–D4), as built after their

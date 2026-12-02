@@ -1,5 +1,9 @@
 # Active Epics
 
+*Last Updated: 2026-12-02 (**EP-066 → ✅ CLOSED** (user, 2026-12-02: *"Close EP-066"*) → `Closed/Epic-EP-066.md`.)*
+
+*Last Updated: 2026-12-02 (**EP-066 → 🟠 COMPLETE** (user, 2026-12-02: *"Fix both, complete"*) — all six Sprints closed, L1–L14 met; Audit Check F1, F2 fixed. Close awaits approval.)*
+
 *Last Updated: 2026-12-01 (**EP-066 → 🟡 ACTIVE** (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] 🔵 Planning.)*
 
 *Last Updated: 2026-12-01 (**EP-066 created 🔵 Draft** — the Linux Keep (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*).)*
@@ -240,13 +244,6 @@
 *Last Updated: 2026-11-06 (**EP-054 planned**: Q1–Q9 ruled as recommended; S1 = [SP-205], S2 = [SP-206] created in 🔵 Planning (user: *"You may complete the planning for EP-054."*).)*
 
 *Last Updated: 2026-11-06 (**EP-048 → ✅ CLOSED** (user, 2026-11-06: *"F1–F5 as recommended, close EP-048."*) → `Closed/Epic-EP-048.md`.)*
-
-## EP-066: `[Linux]` **The Linux Keep** — the launch window: the writer's works as Folios, and the four destinations
-
-**Status:** 🟡 **ACTIVE** 2026-12-01 (user, 2026-12-01: activate EP-066 and plan S1); S1 = [SP-254] ✅ Closed 2026-12-01; S2 = [SP-255] ✅ Closed 2026-12-01; S3 = [SP-256] ✅ Closed 2026-12-02; S4 = [SP-257] ✅ Closed 2026-12-02; S5a = [SP-258] ✅ Closed 2026-12-02; S5b = [SP-259] ✅ Closed 2026-12-02. ⚠️ **The full record is [`Epic-EP-066.md`](Epic-EP-066.md)** — goal, L1–L14 (EP-061's
-criteria on Linux), Q1–Q10 ruled 2026-12-01 (Q4 amended: the recents become the first Folios, and no recents list remains), five proposed Sprints. Reference: the closed Apple Keep, [EP-061].
-
----
 
 ## EP-057: `[Linux]` **Linux Rig Verification** — every Linux live pass waiting for the rig, held here and nowhere else
 
