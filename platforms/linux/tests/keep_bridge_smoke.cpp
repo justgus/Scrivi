@@ -91,6 +91,9 @@ int main(int argc, char* argv[])
     const QVariantList membership{projectID};
     check(!bridge.keepGround(m({{"membership", membership}})).value("primitives").toList().isEmpty(), "keepGround");
     check(!bridge.keepWeave(m({{"membership", membership}})).value("paths").toList().isEmpty(), "keepWeave");
+    const QVariantMap crossed = bridge.keepWeaveCrossings(m({{"threads", QVariantList{
+        m({{"points", QVariantList{0, 10, 100, 10}}, {"closed", false}}), m({{"points", QVariantList{50, 0, 50, 20}}, {"closed", false}})}}}));
+    check(crossed.value("crossings").toList().size() == 1, "keepWeaveCrossings");   // SP-259 T-0762
     const QVariantMap design = bridge.artworkGenerate(m({{"seed", "keep-smoke"}}));
     check(!design.value("strokes").toList().isEmpty(), "artworkGenerate draws strokes");
     // SP-257 T-0754: KeepArtwork draws it as the Mac's GlyphArt — the field behind, the strokes in ink.

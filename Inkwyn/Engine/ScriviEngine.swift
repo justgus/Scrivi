@@ -1078,6 +1078,18 @@ public final class ScriviEngine: @unchecked Sendable {
         return try decodeC(json.withCString { scrivi_keep_weave($0) })
     }
 
+    /// EP-066 SP-259 (T-0762, Epic Q2): the Weave's crossings and their over/under order — the core's, so the Mac and Linux weave
+    /// alike. `base`: the crossings at REST (asked without `nodes`, so each has its counterpart); then a moving crossing keeps its
+    /// order (K20). Crossings within 1 point of a node are joins, dropped. Pure and cheap: called per frame, so static.
+    public static func keepWeaveCrossings(threads: [KeepWeaveThread], nodes: [Double] = [],
+                                          base: [KeepWeaveCrossing]? = nil) throws -> [KeepWeaveCrossing] {
+        struct Input: Encodable { let threads: [KeepWeaveThread], nodes: [Double], base: [KeepWeaveCrossing]? }
+        struct Output: Decodable { let crossings: [KeepWeaveCrossing] }
+        let json = String(decoding: try JSONEncoder().encode(Input(threads: threads, nodes: nodes, base: base)), as: UTF8.self)
+        let r: Output = try decodeC(json.withCString { scrivi_keep_weave_crossings($0) })
+        return r.crossings
+    }
+
     /// SP-250 (T-0729): a generated character and its colour — `style` "mixed" | "kanji" | "rune", or nil for one at random;
     /// `avoid`: the field colours of the works already on this device's Keep and Shelf. Pure and cheap, no I/O.
     public func artworkGenerate(seed: String, avoid: [String], style: String?) throws -> ArtworkDesign {
@@ -2822,6 +2834,22 @@ public struct KeepWeave: Decodable, Sendable, Equatable {
         motion = try c.decodeIfPresent([Wave].self, forKey: .motion) ?? []
     }
     private enum K: String, CodingKey { case empty, paths, nodes, motion }
+}
+
+/// SP-259 (T-0762): one thread for `keepWeaveCrossings` — x, y pairs in points.
+public struct KeepWeaveThread: Encodable, Sendable {
+    public let points: [Double]
+    public let closed: Bool
+    public init(points: [Double], closed: Bool) { self.points = points; self.closed = closed }
+}
+
+/// SP-259 (T-0762): a crossing — where, which thread passes over, each one's direction there, and its place along the
+/// lower-numbered thread (its identity as things move).
+public struct KeepWeaveCrossing: Codable, Sendable, Equatable {
+    public let x: Double, y: Double
+    public let upper: Int, lower: Int
+    public let upperDirection: [Double], lowerDirection: [Double]
+    public let along: Double
 }
 
 /// SP-250 (T-0728): the work's current artwork, as `project.json` names it. `image` is relative to the package.

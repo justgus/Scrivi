@@ -1,5 +1,7 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-02 (**T-0762–T-0765 → 🟠** from `Task-active.md` (SP-259).)*
+
 *Last Updated: 2026-12-02 (**T-0758–T-0761 → ✅ Verified**, archived to `Verified/` (SP-258 closed).)*
 
 *Last Updated: 2026-12-02 (**T-0758–T-0761 → 🟠** from `Task-active.md` (SP-258).)*
@@ -289,6 +291,50 @@ Tasks that are **implemented and awaiting user verification** before being archi
 ⚠️ This file must not disagree with [`Task-active.md`](Task-active.md) or
 [`Task-backlog.md`](Task-backlog.md). A Task implemented but unverified belongs **here** — not left
 in the backlog carrying a 🟠 status.
+
+---
+
+## 🟠 T-0762 — `[Cross]` EP-066 S5b: `scrivi_keep_weave_crossings`, and the Mac adopting it
+
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified (2026-12-02) · **Sprint:** [SP-259] (🟡 Active) →
+[`../Sprints/Sprint-SP-259.md`](../Sprints/Sprint-SP-259.md) · **Date Requested:** 2026-12-02 (user, 2026-12-02: *"Plan S5b"*)
+
+**What:** the Weave's over-under crossing order moved from Swift into the core as one pure endpoint; the Mac takes its crossings from it, proven equal first, and its Swift order is deleted (AC1, AC2, Q1–Q3). Findings, questions and ACs: the Sprint.
+
+**Built:** `scrivi_keep_weave_crossings` (`ScriviCore/src/keep/KeepWeave.cpp`, `-ffp-contract=off`), its tests in `ArtworkCApiTests.cpp`; `ScriviBridge::keepWeaveCrossings`; the Mac's `WeaveRenderer.crossings` calls it (765 frames, 10,995 crossings equal to the old Swift first); Swift order deleted; Mac suite 403/403. ⏳ the live pass.
+
+---
+
+## 🟠 T-0763 — `[Linux]` EP-066 S5b: the Weave drawn: the render study, motion, recomposition, the Awakening
+
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified (2026-12-02) · **Sprint:** [SP-259] (🟡 Active) →
+[`../Sprints/Sprint-SP-259.md`](../Sprints/Sprint-SP-259.md) · **Date Requested:** 2026-12-02 (user, 2026-12-02: *"Plan S5b"*)
+
+**What:** the Mac's Weave over the Ground — a render study for your eye first; its motion on the Ground's clock, its recomposition and its part of the Awakening (AC3, AC4, Q4, Q5, Q8, Q9). Findings, questions and ACs: the Sprint.
+
+**Built:** `platforms/linux/src/KeepWeave.{hpp,cpp}`; the Weave in `KeepModel` / `KeepSurface` — motion, recomposition, the Awakening, the frame gate. The render study passed (mean |Δ| 0.43/255). ⏳ the live pass.
+
+---
+
+## 🟠 T-0764 — `[Linux]` EP-066 S5b: the Weave answers the hand
+
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified (2026-12-02) · **Sprint:** [SP-259] (🟡 Active) →
+[`../Sprints/Sprint-SP-259.md`](../Sprints/Sprint-SP-259.md) · **Date Requested:** 2026-12-02 (user, 2026-12-02: *"Plan S5b"*)
+
+**What:** selection, a drag, a rummage and growth disturb nearby threads, carried along joined paths, settling without rebound; at Rest too; none under Off or Reduce Motion (AC5, Q6). Findings, questions and ACs: the Sprint.
+
+**Built:** `KeepModel::WeaveTouch`, `stirWeave` / `holdWeave` / `releaseWeave` on selection, drag, rummage and growth; `KeepWeave::field` / `propagated`. `keep_smoke` §12. ⏳ the live pass.
+
+---
+
+## 🟠 T-0765 — `[Linux]` EP-066 S5b: Settings ▸ Keep ▸ Weave
+
+**Epic:** [EP-066] · **Status:** 🟠 Implemented - Not Verified (2026-12-02) · **Sprint:** [SP-259] (🟡 Active) →
+[`../Sprints/Sprint-SP-259.md`](../Sprints/Sprint-SP-259.md) · **Date Requested:** 2026-12-02 (user, 2026-12-02: *"Plan S5b"*)
+
+**What:** a Weave group in the Keep tab — Activity, Density, Responsiveness — each shown at once, remembered, reset by Restore Keep Defaults (AC6, Q7). Findings, questions and ACs: the Sprint.
+
+**Built:** the Weave group in `KeepSettings.cpp`; Restore Keep Defaults clears it. `keep_smoke` §12. ⏳ the live pass.
 
 ---
 

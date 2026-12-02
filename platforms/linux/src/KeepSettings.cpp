@@ -106,10 +106,27 @@ QWidget* keepPane(KeepModel* keep, QWidget* parent)
                       QStringLiteral("balanced"), ground, *reloads));
     layout->addWidget(ground);
 
+    // SP-259 Q7: the Weave — its motion, how many threads (never the number of works), how far it answers the hand.
+    auto* weave = new QGroupBox(QObject::tr("Weave"), pane);
+    weave->setObjectName(QStringLiteral("weaveSettings"));
+    auto* wf = new QFormLayout(weave);
+    wf->addRow(QObject::tr("Activity:"), choice(keep, QStringLiteral("weaveActivity"), activity, QStringLiteral("calm"), weave, *reloads));
+    wf->addRow(QObject::tr("Density:"),
+               choice(keep, QStringLiteral("weaveDensity"),
+                      {{QStringLiteral("sparse"), QObject::tr("Sparse")}, {QStringLiteral("normal"), QObject::tr("Normal")},
+                       {QStringLiteral("dense"), QObject::tr("Dense")}},
+                      QStringLiteral("normal"), weave, *reloads));
+    wf->addRow(QObject::tr("Responsiveness:"),
+               choice(keep, QStringLiteral("weaveResponsiveness"),
+                      {{QStringLiteral("off"), QObject::tr("Off")}, {QStringLiteral("gentle"), QObject::tr("Gentle")},
+                       {QStringLiteral("lively"), QObject::tr("Lively")}},
+                      QStringLiteral("gentle"), weave, *reloads));
+    layout->addWidget(weave);
+
     auto* motion = new QGroupBox(QObject::tr("Motion"), pane);
     auto* mv = new QVBoxLayout(motion);
     mv->addWidget(toggle(keep, QStringLiteral("rest"), QObject::tr("Rest"), motion, *reloads));
-    mv->addWidget(caption(QObject::tr("Rest stills the Ground's ambient motion. A change to the works on the Keep still shows."), motion));
+    mv->addWidget(caption(QObject::tr("Rest stills the Ground's and the Weave's ambient motion. A change to the works on the Keep still shows."), motion));
     mv->addWidget(toggle(keep, QStringLiteral("reduceMotion"), QObject::tr("Reduce Motion"), motion, *reloads));
     mv->addWidget(caption(QObject::tr("Shows every change at once, without animating. Also on when the desktop's animations are "
                                       "turned off."), motion));

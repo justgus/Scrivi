@@ -8,11 +8,14 @@
 #include "util/Json.hpp"
 
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <unistd.h>
+#include <algorithm>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -472,4 +475,167 @@ TEST_CASE("Weave: an unknown density is refused", "[keep][weave]") {
     auto d = scrivi::util::parseJson(raw);
     scrivi_free(raw);
     CHECK_FALSE(d.value().getBool("ok"));
+}
+
+// EP-066 S5b (SP-259, T-0762): the Weave's crossings and their over/under order, now the core's (Epic Q2).
+namespace {
+JsonDoc crossingsOf(const std::string& in) { return ok(scrivi_keep_weave_crossings(in.c_str())); }
+// The upper thread of the crossing nearest (x, y).
+int upperAt(const JsonDoc& r, double x, double y) {
+    int best = -1; double d = 1e18;
+    for (std::size_t i = 0; i < r.arraySize("crossings"); ++i) {
+        const auto c = r.arrayItem("crossings", i);
+        const double e = std::hypot(c.getDouble("x") - x, c.getDouble("y") - y);
+        if (e < d) { d = e; best = c.getInt("upper"); }
+    }
+    return best;
+}
+}  // namespace
+
+TEST_CASE("Weave crossings: along a thread they alternate over and under (the Celtic rule)", "[keep][weave]") {
+    // A line crossed by three posts: over, under, over along it.
+    const JsonDoc r = crossingsOf(R"({"threads":[{"points":[0,10,100,10],"closed":false},
+        {"points":[20,0,20,20],"closed":false},{"points":[50,0,50,20],"closed":false},{"points":[80,0,80,20],"closed":false}]})");
+    REQUIRE(r.arraySize("crossings") == 3);
+    CHECK(upperAt(r, 20, 10) == 0);
+    CHECK(upperAt(r, 50, 10) == 2);
+    CHECK(upperAt(r, 80, 10) == 0);
+    const auto c = r.arrayItem("crossings", 0);
+    CHECK(c.getDoubleArray("upperDirection").size() == 2);
+    CHECK(c.getDouble("along") > 0);
+}
+
+TEST_CASE("Weave crossings: a moving crossing keeps its base's order by SEQUENCE, not nearness (K20)", "[keep][weave]") {
+    // At rest a zigzag crossed the line at x 14 and 22; moved 5 to 19 and 27. The base nearest 19 is the one at 22 — the study's
+    // swap. The order follows the sequence: the first now takes the first base's, the second the second's. The base here is the
+    // opposite of what a fresh order would give, so following it is visible.
+    const std::string threads = R"("threads":[{"points":[0,0,100,0],"closed":false},{"points":[15,-10,23,10,31,-10],"closed":false}])";
+    const JsonDoc fresh = crossingsOf("{" + threads + "}");
+    CHECK(upperAt(fresh, 19, 0) == 0);
+    CHECK(upperAt(fresh, 27, 0) == 1);
+    const JsonDoc kept = crossingsOf("{" + threads + R"(,"base":[{"upper":1,"lower":0,"along":0.14},{"upper":0,"lower":1,"along":0.22}]})");
+    CHECK(upperAt(kept, 19, 0) == 1);
+    CHECK(upperAt(kept, 27, 0) == 0);
+    // A pair that now crosses more often than at rest has no counterparts: ordered afresh.
+    const JsonDoc afresh = crossingsOf("{" + threads + R"(,"base":[{"upper":1,"lower":0,"along":0.14}]})");
+    CHECK(afresh.dump(0) == fresh.dump(0));
+}
+
+TEST_CASE("Weave crossings: one at a node is a join, not a crossing; the same input, the same answer", "[keep][weave]") {
+    const std::string in = R"({"threads":[{"points":[0,10,100,10],"closed":false},{"points":[20,0,20,20],"closed":false},
+        {"points":[50,0,50,20],"closed":false}],"nodes":[50,10.5]})";
+    const JsonDoc r = crossingsOf(in);
+    REQUIRE(r.arraySize("crossings") == 1);
+    CHECK(r.arrayItem("crossings", 0).getDouble("x") == 20);
+    CHECK(crossingsOf(in).dump(0) == r.dump(0));
+    CHECK(crossingsOf(R"({"threads":[]})").arraySize("crossings") == 0);
+    CHECK(crossingsOf(R"({"threads":[]})").dump(0).find("crossings") != std::string::npos);   // present, empty
+}
+
+namespace {
+// Flips over 50 frames of the Weave for `membership` at Lively: with the base (as the app calls it), or each frame ordered afresh.
+int weaveFlips(const std::string& membership, const std::string& density, bool withBase) {
+    const JsonDoc w = ok(scrivi_keep_weave(("{\"membership\":[" + membership + "],\"density\":\"" + density + "\"}").c_str()));
+    // Placed as the Mac's layout: a 900-unit square; moved by the field at Lively (2.5).
+    const auto threadsAt = [&](double t) {
+        std::string s = R"({"threads":[)";
+        for (std::size_t i = 0; i < w.arraySize("paths"); ++i) {
+            const auto p = w.arrayItem("paths", i);
+            const auto pts = p.getDoubleArray("points");
+            s += (i ? "," : "") + std::string(R"({"points":[)");
+            for (std::size_t k = 0; k + 1 < pts.size(); k += 2) {
+                double dx = 0, dy = 0;
+                for (std::size_t m = 0; m < w.arraySize("motion"); ++m) {
+                    const auto f = w.arrayItem("motion", m);
+                    const double v = std::sin(f.getDouble("kx") * pts[k] + f.getDouble("ky") * pts[k + 1]
+                                              + 2 * 3.141592653589793 * t / f.getDouble("period") + f.getDouble("phase")) * 2.5;
+                    dx += f.getDouble("ax") * v; dy += f.getDouble("ay") * v;
+                }
+                s += (k ? "," : "") + std::to_string((pts[k] + dx) * 900) + "," + std::to_string((pts[k + 1] + dy) * 900);
+            }
+            s += R"(],"closed":)" + std::string(p.getBool("closed") ? "true" : "false") + "}";
+        }
+        return s + "]";
+    };
+    const JsonDoc rest = crossingsOf(threadsAt(0) + "}");
+    REQUIRE(rest.arraySize("crossings") > 4);
+    std::string base = R"(,"base":[)";
+    for (std::size_t i = 0; i < rest.arraySize("crossings"); ++i) base += (i ? "," : "") + rest.arrayItem("crossings", i).dump(0);
+    base += "]}";
+    // Per pair of threads, the sequence of upper threads along the lower-numbered one — at rest, and in every frame up to a
+    // rotation (a loop's start passed): never a different pattern.
+    const auto patterns = [](const JsonDoc& r) {
+        std::map<std::pair<int, int>, std::vector<std::pair<double, int>>> m;
+        for (std::size_t i = 0; i < r.arraySize("crossings"); ++i) {
+            const auto c = r.arrayItem("crossings", i);
+            const int u = c.getInt("upper"), l = c.getInt("lower");
+            m[{std::min(u, l), std::max(u, l)}].push_back({c.getDouble("along"), u});
+        }
+        std::map<std::pair<int, int>, std::vector<int>> out;
+        for (auto& [k, v] : m) { std::sort(v.begin(), v.end()); for (const auto& e : v) out[k].push_back(e.second); }
+        return out;
+    };
+    const auto atRest = patterns(rest);
+    int flips = 0;
+    for (int f = 1; f <= 50; ++f) {
+        for (const auto& [pair, seq] : patterns(crossingsOf(threadsAt(f * 0.8) + (withBase ? base : std::string("}"))))) {
+            const auto it = atRest.find(pair);
+            if (it == atRest.end() || it->second.size() != seq.size()) continue;   // a new crossing: ordered afresh
+            bool rotation = false;
+            for (std::size_t r = 0; r < seq.size() && !rotation; ++r) {
+                bool same = true;
+                for (std::size_t i = 0; i < seq.size(); ++i) same = same && seq[i] == it->second[(i + r) % seq.size()];
+                rotation = same;
+            }
+            if (!rotation) ++flips;
+        }
+    }
+    return flips;
+}
+}  // namespace
+
+TEST_CASE("Weave crossings: the Keep's own Weave, moving for 50 frames, never flips an order (K20)", "[keep][weave]") {
+    // Ordered afresh each frame, this Weave flips (the study's finding); with the base, never.
+    // (Two that flip often afresh: 99 and 170 flips of their pair patterns over the 50 frames.)
+    for (const auto& [m, d] : {std::pair{R"("w12")", "normal"}, std::pair{R"("w6")", "dense"}}) {
+        CHECK(weaveFlips(m, d, false) > 0);
+        CHECK(weaveFlips(m, d, true) == 0);
+    }
+}
+
+TEST_CASE("Weave crossings: malformed input is refused", "[keep][weave]") {
+    const auto refusedBy = [](const char* in) {
+        const char* raw = scrivi_keep_weave_crossings(in);
+        auto d = scrivi::util::parseJson(raw);
+        scrivi_free(raw);
+        return !d.value().getBool("ok");
+    };
+    CHECK(refusedBy("[]"));
+    CHECK(refusedBy(R"({"threads":[{"points":[0,0,1],"closed":false}]})"));
+    CHECK(refusedBy(R"({"threads":[],"nodes":[1]})"));
+    CHECK(refusedBy(R"({"threads":[{"points":[0,0,1,1],"closed":false}],"base":[{"upper":3,"lower":0,"along":0}]})"));
+}
+
+// SP-259 Q2's budget, on demand (`ScriviCoreTests "[.timing]"`): one call per frame, the base included, at Dense.
+TEST_CASE("Weave crossings: the time of one frame's call at Dense", "[.timing][keep][weave]") {
+    const JsonDoc w = ok(scrivi_keep_weave(R"({"membership":[],"density":"dense"})"));   // the empty Keep: the fullest
+    std::string in = R"({"threads":[)";
+    for (std::size_t i = 0; i < w.arraySize("paths"); ++i) {
+        const auto p = w.arrayItem("paths", i);
+        const auto pts = p.getDoubleArray("points");
+        in += (i ? "," : "") + std::string(R"({"points":[)");
+        for (std::size_t k = 0; k < pts.size(); ++k) in += (k ? "," : "") + std::to_string(pts[k] * 1200);
+        in += R"(],"closed":)" + std::string(p.getBool("closed") ? "true" : "false") + "}";
+    }
+    in += "]";
+    const JsonDoc rest = crossingsOf(in + "}");
+    std::string base = R"(,"base":[)";
+    for (std::size_t i = 0; i < rest.arraySize("crossings"); ++i) base += (i ? "," : "") + rest.arrayItem("crossings", i).dump(0);
+    const std::string frame = in + base + "]}";
+    const auto start = std::chrono::steady_clock::now();
+    for (int i = 0; i < 100; ++i) scrivi_free(scrivi_keep_weave_crossings(frame.c_str()));
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / 100;
+    WARN("paths " << w.arraySize("paths") << ", crossings " << rest.arraySize("crossings") << ", input " << frame.size()
+                  << " bytes: " << ms << " ms per call");
+    CHECK(ms <= 2.0);
 }

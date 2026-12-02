@@ -14,6 +14,9 @@
 //   §11 SP-258 (T-0758–T-0761): the Awakening ends on a key; the Ground is the core's for the works on the Keep, recomposes
 //       when they change (not on a cancelled drag); Settings ▸ Keep and General, each shown at once and kept, Restore Keep
 //       Defaults; the destination and At startup; Reduce Motion; frames only while the Keep is seen and something moves
+//   §12 SP-259 (T-0762–T-0765): the Weave is the core's for the works on the Keep, at the Density chosen, and drawn; still only
+//       when both it and the Ground are; a selection stirs it, at Rest too, and it settles; a drag holds a touch and lets it
+//       go; Responsiveness Off and Reduce Motion stir nothing; Settings ▸ Keep ▸ Weave kept; Restore Keep Defaults clears it
 //   §10 SP-257 (T-0754–T-0757): every available work gets a glyph; Another Symbol, a mode change, a cover
 //      and Use This Design each add ONE History entry and never touch Edit ▸ Undo; a new glyph draws in; the style from
 //      keep-preferences.json; the art on screen; AT-SPI names it and offers Another Symbol
@@ -728,6 +731,8 @@ int main(int argc, char** argv)
         QCheckBox* reduce = tick(QStringLiteral("Reduce Motion"));
         check(activity && prominence && complexity && side && glyph && rest && reduce, QStringLiteral("§11 the Keep tab has every control"));
         if (activity && prominence && complexity && side && glyph && rest && reduce) {
+            keep->setPreference(QStringLiteral("weaveActivity"), QStringLiteral("still"));   // SP-259: still only when both are
+            (void)QTest::qWaitFor([&] { return keep->weaveTouches().isEmpty(); }, 3000);   // and no touch still settling
             activity->setCurrentIndex(activity->findData(QStringLiteral("still")));
             check(QTest::qWaitFor([&] { return !surface->groundRunning(); }, 2000) && prefs().value("groundActivity").toString() == QStringLiteral("still"),
                   QStringLiteral("§11 Activity Still: kept, and no frames"));
@@ -738,6 +743,7 @@ int main(int argc, char** argv)
             check(still1 == still2 && strong != still1 && prefs().value("groundProminence").toString() == QStringLiteral("strong"),
                   QStringLiteral("§11 the Ground is drawn, still when Still, and Prominence shows at once"));
             activity->setCurrentIndex(activity->findData(QStringLiteral("calm")));
+            keep->setPreference(QStringLiteral("weaveActivity"), {});
             check(QTest::qWaitFor([&] { return surface->groundRunning(); }, 2000), QStringLiteral("§11 Calm again: it moves"));
             complexity->setCurrentIndex(complexity->findData(QStringLiteral("rich")));
             check(QTest::qWaitFor([&] { return keep->ground() == expected(QStringLiteral("rich")); }, 5000)
@@ -806,6 +812,84 @@ int main(int argc, char** argv)
                       && complexity->currentData().toString() == QStringLiteral("balanced") && glyph->currentData().toString() == QStringLiteral("any")
                       && QTest::qWaitFor([&] { return keep->ground() == expected(QStringLiteral("balanced")); }, 5000),
                   QStringLiteral("§11 … and the tab and the Keep show the defaults"));
+        }
+
+        // ── §12 SP-259: the Weave ─────────────────────────────────────────────────────────────────────────────────────────
+        {
+            const auto expectedWeave = [&](const QString& density) {
+                return bridge.keepWeave({{"membership", members()}, {"density", density}});
+            };
+            check(QTest::qWaitFor([&] { return !keep->weave().isEmpty() && keep->weave() == expectedWeave(QStringLiteral("normal")); }, 5000),
+                  QStringLiteral("§12 the Weave is the core's for the works on the Keep (Normal)"));
+            auto* weavePane = dlg.findChild<QWidget*>(QStringLiteral("weaveSettings"));
+            const auto weaveCombo = [&](const QString& value) -> QComboBox* {
+                for (QComboBox* c : weavePane ? weavePane->findChildren<QComboBox*>() : QList<QComboBox*>{}) {
+                    if (c->findData(value) >= 0) { return c; }
+                }
+                return nullptr;
+            };
+            QComboBox* wActivity = weaveCombo(QStringLiteral("lively"));
+            QComboBox* density = weaveCombo(QStringLiteral("dense"));
+            QComboBox* responds = weaveCombo(QStringLiteral("off"));
+            check(wActivity && density && responds, QStringLiteral("§12 the Keep tab has the Weave's Activity, Density and Responsiveness"));
+            if (wActivity && density && responds) {
+                // Still only when both are; the Weave alone keeps it moving.
+                keep->setPreference(QStringLiteral("groundActivity"), QStringLiteral("still"));
+                wActivity->setCurrentIndex(wActivity->findData(QStringLiteral("still")));
+                (void)QTest::qWaitFor([&] { return keep->weaveTouches().isEmpty(); }, 3000);
+                check(QTest::qWaitFor([&] { return !surface->groundRunning(); }, 2000) && prefs().value("weaveActivity").toString() == QStringLiteral("still"),
+                      QStringLiteral("§12 Ground and Weave Still: kept, and no frames"));
+                const auto shot = [&] { QCoreApplication::processEvents(); return surface->grab().toImage(); };
+                const QImage normal = shot();
+                density->setCurrentIndex(density->findData(QStringLiteral("dense")));
+                check(QTest::qWaitFor([&] { return keep->weave() == expectedWeave(QStringLiteral("dense")); }, 5000)
+                          && prefs().value("weaveDensity").toString() == QStringLiteral("dense") && shot() != normal,
+                      QStringLiteral("§12 Density Dense: kept, the core asked again, and drawn at once"));
+                wActivity->setCurrentIndex(wActivity->findData(QStringLiteral("calm")));
+                check(QTest::qWaitFor([&] { return surface->groundRunning(); }, 2000), QStringLiteral("§12 the Weave at Calm moves with the Ground Still"));
+                wActivity->setCurrentIndex(wActivity->findData(QStringLiteral("still")));
+                (void)QTest::qWaitFor([&] { return !surface->groundRunning(); }, 2000);
+
+                // The hand (Q6): a selection stirs it — at Rest too — and it settles by itself.
+                keep->setPreference(QStringLiteral("rest"), true);
+                keep->select(firstID);
+                check(!keep->weaveTouches().isEmpty() && QTest::qWaitFor([&] { return surface->groundRunning(); }, 1000),
+                      QStringLiteral("§12 a selection stirs the Weave, at Rest too, and it draws"));
+                check(QTest::qWaitFor([&] { return keep->weaveTouches().isEmpty() && !surface->groundRunning(); }, 3000),
+                      QStringLiteral("§12 … and it settles by itself (1.6 s), the frames stopping"));
+                // A drag holds a touch that travels with the Folio, let go on release.
+                surface->activateWindow();
+                const QPoint at = surface->rectOf(workFor(keep, firstID)).center().toPoint();
+                QTest::mousePress(surface, Qt::LeftButton, {}, at);
+                QTest::mouseMove(surface, at + QPoint(20, 0));
+                QTest::mouseMove(surface, at + QPoint(40, 10));
+                const bool held = keep->weaveTouches().size() == 1 && surface->groundRunning();
+                QTest::qWait(400);
+                const bool stays = !keep->weaveTouches().isEmpty();   // held: no fading while the hand is on it
+                QTest::mouseRelease(surface, Qt::LeftButton, {}, at + QPoint(40, 10));
+                check(held && stays && QTest::qWaitFor([&] { return keep->weaveTouches().isEmpty(); }, 2000),
+                      QStringLiteral("§12 a drag holds a touch under the Folio, let go on release"));
+                keep->undoStack()->undo();   // the drag's move
+                // Off, and Reduce Motion: nothing stirs.
+                responds->setCurrentIndex(responds->findData(QStringLiteral("off")));
+                keep->select(secondID);
+                check(keep->weaveTouches().isEmpty() && prefs().value("weaveResponsiveness").toString() == QStringLiteral("off"),
+                      QStringLiteral("§12 Responsiveness Off: kept, and a selection stirs nothing"));
+                responds->setCurrentIndex(responds->findData(QStringLiteral("lively")));
+                keep->setPreference(QStringLiteral("reduceMotion"), true);
+                keep->select(firstID);
+                check(keep->weaveTouches().isEmpty(), QStringLiteral("§12 Reduce Motion: a selection stirs nothing"));
+                keep->setPreference(QStringLiteral("reduceMotion"), {});
+                keep->setPreference(QStringLiteral("rest"), {});
+
+                pane->findChild<QPushButton*>(QStringLiteral("restoreKeepDefaults"))->click();
+                const QJsonObject after = prefs();
+                check(!after.contains("weaveActivity") && !after.contains("weaveDensity") && !after.contains("weaveResponsiveness")
+                          && density->currentData().toString() == QStringLiteral("normal")
+                          && responds->currentData().toString() == QStringLiteral("gentle")
+                          && QTest::qWaitFor([&] { return keep->weave() == expectedWeave(QStringLiteral("normal")); }, 5000),
+                      QStringLiteral("§12 Restore Keep Defaults clears the Weave's settings, and the Keep shows them"));
+            }
         }
 
         // Frames only while seen: another destination, a hidden window.

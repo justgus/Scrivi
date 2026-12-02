@@ -2293,6 +2293,12 @@ QVariantMap ScriviBridge::keepWeave(const QVariantMap& input)
     return parseEnvelope(envelope.toQString());
 }
 
+QVariantMap ScriviBridge::keepWeaveCrossings(const QVariantMap& input)
+{
+    const ScriviString envelope(scrivi_keep_weave_crossings(keepJson(input).constData()));
+    return parseEnvelope(envelope.toQString());
+}
+
 QVariantMap ScriviBridge::artworkGenerate(const QVariantMap& input)
 {
     const ScriviString envelope(scrivi_artwork_generate(keepJson(input).constData()));

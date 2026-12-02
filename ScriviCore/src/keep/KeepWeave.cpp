@@ -7,6 +7,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -301,6 +302,161 @@ Result<util::JsonDoc> weave(const util::JsonDoc& input) {
         w.setDouble("period", r4(rng.range(60, 180)));
         w.setDouble("phase", r4(rng.range(0, kTau)));
         out.appendToArray("motion", std::move(w));
+    }
+    return R::success(std::move(out));
+}
+
+// --- T-0762: the crossings and their order (a straight port of the Mac's `WeaveRenderer.crossings`, SP-253) -------------------
+
+namespace {
+
+struct XThread { std::vector<Pt> points; bool closed = false; };
+struct Hit { Pt point; int a, b; double ta, tb; Pt da, db; };
+struct BaseCrossing { int upper, lower; double along; };
+
+std::vector<std::pair<Pt, Pt>> segments(const XThread& t) {
+    std::vector<std::pair<Pt, Pt>> s;
+    for (std::size_t i = 0; i + 1 < t.points.size(); ++i) s.emplace_back(t.points[i], t.points[i + 1]);
+    if (t.closed && t.points.size() > 1) s.emplace_back(t.points.back(), t.points.front());
+    return s;
+}
+
+Pt direction(const std::pair<Pt, Pt>& s) {
+    const double dx = s.second.x - s.first.x, dy = s.second.y - s.first.y, l = std::max(std::hypot(dx, dy), 1e-9);
+    return {dx / l, dy / l};
+}
+
+// Segment p→p2 against q→q2: the point and each one's fraction, half-open [0, 1) so a shared vertex counts once.
+bool intersect(Pt p, Pt p2, Pt q, Pt q2, Pt& at, double& u, double& v) {
+    const double rx = p2.x - p.x, ry = p2.y - p.y, sx = q2.x - q.x, sy = q2.y - q.y;
+    const double den = rx * sy - ry * sx;
+    if (std::fabs(den) <= 1e-9) return false;
+    u = ((q.x - p.x) * sy - (q.y - p.y) * sx) / den;
+    v = ((q.x - p.x) * ry - (q.y - p.y) * rx) / den;
+    if (!(u >= 0 && u < 1 && v >= 0 && v < 1)) return false;
+    at = {p.x + u * rx, p.y + u * ry};
+    return true;
+}
+
+double position(const Hit& h, int thread) { return h.a == thread ? h.ta : h.tb; }
+
+}  // namespace
+
+Result<util::JsonDoc> weaveCrossings(const util::JsonDoc& input) {
+    using R = Result<util::JsonDoc>;
+    const auto refuse = [](std::string m) { return R::failure({.code = ErrorCode::invalidArgument, .message = std::move(m)}); };
+    if (!input.isObject()) return refuse("input must be a JSON object");
+    std::vector<XThread> threads;
+    for (std::size_t i = 0; i < input.arraySize("threads"); ++i) {
+        const auto t = input.arrayItem("threads", i);
+        const auto flat = t.getDoubleArray("points");
+        if (flat.size() % 2 != 0) return refuse("a thread's points must be x, y pairs");
+        XThread x{.closed = t.getBool("closed")};
+        for (std::size_t k = 0; k < flat.size(); k += 2) {
+            if (!std::isfinite(flat[k]) || !std::isfinite(flat[k + 1])) return refuse("a thread's point is not a number");
+            x.points.push_back({flat[k], flat[k + 1]});
+        }
+        threads.push_back(std::move(x));
+    }
+    const auto nodeFlat = input.getDoubleArray("nodes");
+    if (nodeFlat.size() % 2 != 0) return refuse("nodes must be x, y pairs");
+    std::vector<BaseCrossing> base;
+    const bool hasBase = input.arraySize("base") > 0;
+    for (std::size_t i = 0; i < input.arraySize("base"); ++i) {
+        const auto b = input.arrayItem("base", i);
+        const int up = b.getInt("upper", -1), lo = b.getInt("lower", -1);
+        if (up < 0 || lo < 0 || up >= int(threads.size()) || lo >= int(threads.size())) return refuse("a base crossing names no thread");
+        base.push_back({up, lo, b.getDouble("along")});
+    }
+
+    // Every crossing: each pair of segments, a thread against itself too (not its neighbours, nor a loop's last against its first).
+    std::vector<Hit> hits;
+    std::vector<std::vector<std::pair<Pt, Pt>>> segs;
+    for (const auto& t : threads) segs.push_back(segments(t));
+    const int n = int(threads.size());
+    for (int a = 0; a < n; ++a) {
+        for (int b = a; b < n; ++b) {
+            for (std::size_t i = 0; i < segs[a].size(); ++i) {
+                for (std::size_t j = 0; j < segs[b].size(); ++j) {
+                    if (a == b && (j <= i + 1 || (threads[a].closed && i == 0 && j == segs[a].size() - 1))) continue;
+                    Pt at{}; double u = 0, v = 0;
+                    if (!intersect(segs[a][i].first, segs[a][i].second, segs[b][j].first, segs[b][j].second, at, u, v)) continue;
+                    hits.push_back({at, a, b, double(i) + u, double(j) + v, direction(segs[a][i]), direction(segs[b][j])});
+                }
+            }
+        }
+    }
+    // Alternate along each thread in turn (the Celtic rule), keeping what an earlier thread set.
+    std::vector<int> over(hits.size(), -1);   // 1: hit.a passes over hit.b
+    for (int t = 0; t < n; ++t) {
+        std::vector<std::tuple<double, std::size_t, bool>> along;
+        for (std::size_t k = 0; k < hits.size(); ++k) {
+            if (hits[k].a == t) along.emplace_back(hits[k].ta, k, true);
+            if (hits[k].b == t) along.emplace_back(hits[k].tb, k, false);
+        }
+        std::stable_sort(along.begin(), along.end(), [](const auto& l, const auto& r) { return std::get<0>(l) < std::get<0>(r); });
+        bool next = true;   // t's state at its next crossing: over
+        for (const auto& [_, k, isA] : along) {
+            if (over[k] >= 0) { const bool o = over[k] == 1; next = !(isA ? o : !o); }
+            else { over[k] = (isA ? next : !next) ? 1 : 0; next = !next; }
+        }
+    }
+    // K20: a moving crossing keeps its base counterpart's order — matched by sequence along the lower-numbered thread.
+    std::map<std::size_t, int> inherited;   // hit → the upper thread its base counterpart had
+    if (hasBase) {
+        std::set<std::pair<int, int>> pairs;
+        for (const auto& h : hits) pairs.insert({std::min(h.a, h.b), std::max(h.a, h.b)});
+        for (const auto& pair : pairs) {
+            const int m = pair.first;
+            const double length = double(segs[m].size());
+            std::vector<std::size_t> now;
+            for (std::size_t k = 0; k < hits.size(); ++k) {
+                if (std::min(hits[k].a, hits[k].b) == pair.first && std::max(hits[k].a, hits[k].b) == pair.second) now.push_back(k);
+            }
+            std::stable_sort(now.begin(), now.end(), [&](std::size_t l, std::size_t r) { return position(hits[l], m) < position(hits[r], m); });
+            std::vector<BaseCrossing> was;
+            for (const auto& b : base) {
+                if (std::min(b.upper, b.lower) == pair.first && std::max(b.upper, b.lower) == pair.second) was.push_back(b);
+            }
+            std::stable_sort(was.begin(), was.end(), [](const auto& l, const auto& r) { return l.along < r.along; });
+            if (now.size() != was.size() || now.empty()) continue;
+            const bool closed = threads[m].closed;
+            const auto cost = [&](std::size_t r) {
+                double sum = 0;
+                for (std::size_t i = 0; i < now.size(); ++i) {
+                    const double d = std::fabs(position(hits[now[i]], m) - was[(i + r) % was.size()].along);
+                    sum += closed ? std::min(d, length - d) : d;
+                }
+                return sum;
+            };
+            std::size_t best = 0;   // the rotation that moves the crossings least (a loop's start may have been passed)
+            if (closed) {
+                for (std::size_t r = 1; r < now.size(); ++r) if (cost(r) < cost(best)) best = r;
+            }
+            for (std::size_t i = 0; i < now.size(); ++i) inherited[now[i]] = was[(i + best) % was.size()].upper;
+        }
+    }
+    util::JsonDoc out;
+    out.setDoubleArray("crossings", {});   // present even when there are none
+    for (std::size_t k = 0; k < hits.size(); ++k) {
+        const Hit& h = hits[k];
+        bool aOver = over[k] != 0;   // -1 (never set) reads as over, as the Mac's `?? true`
+        if (const auto it = inherited.find(k); it != inherited.end()) aOver = it->second == h.a;
+        bool atNode = false;
+        for (std::size_t q = 0; q + 1 < nodeFlat.size(); q += 2) {
+            if (std::hypot(nodeFlat[q] - h.point.x, nodeFlat[q + 1] - h.point.y) < 1) { atNode = true; break; }
+        }
+        if (atNode) continue;
+        util::JsonDoc c;
+        c.setDouble("x", h.point.x);
+        c.setDouble("y", h.point.y);
+        c.setInt("upper", aOver ? h.a : h.b);
+        c.setInt("lower", aOver ? h.b : h.a);
+        const Pt ud = aOver ? h.da : h.db, ld = aOver ? h.db : h.da;
+        c.setDoubleArray("upperDirection", {ud.x, ud.y});
+        c.setDoubleArray("lowerDirection", {ld.x, ld.y});
+        c.setDouble("along", position(h, std::min(h.a, h.b)));
+        out.appendToArray("crossings", std::move(c));
     }
     return R::success(std::move(out));
 }

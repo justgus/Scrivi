@@ -15,7 +15,10 @@
 #include <QPainter>
 
 #include "KeepArtwork.hpp"
+#include <QElapsedTimer>
+
 #include "KeepGround.hpp"
+#include "KeepWeave.hpp"
 #include "ScriviBridge.hpp"
 
 int main(int argc, char* argv[])
@@ -28,6 +31,75 @@ int main(int argc, char* argv[])
     const QDir out(QString::fromUtf8(argv[1]));
     QDir().mkpath(out.path());
     ScriviBridge bridge;
+    // EP-066 S5b (SP-259, T-0763, Q4): `weave` draws the Weave study — weave-<membership>-<density>-<light|dark>-t<time>.png, the
+    // Weave over the Balanced Ground on the Mac study's backdrop (beside ScriviInteropTests' weaveParity), keep-weave-<light|dark>.png
+    // over the Linux Keep's own, and the time of one frame's crossing call through ScriviBridge at Dense (Q2).
+    if (argc > 2 && QByteArray(argv[2]) == "weave") {
+        const QList<QPair<QString, QStringList>> memberships{
+            {"empty", {}}, {"three", {"w-a", "w-b", "w-c"}}, {"eight", {"w-0", "w-1", "w-2", "w-3", "w-4", "w-5", "w-6", "w-7"}}};
+        int written = 0;
+        for (const auto& [name, members] : memberships) {
+            const QVariantMap ground = bridge.keepGround({{"membership", members}, {"complexity", "balanced"}});
+            for (const QString density : {"sparse", "normal", "dense"}) {
+                const QVariantMap weave = bridge.keepWeave({{"membership", members}, {"density", density}});
+                if (!weave.contains("paths")) {
+                    std::fprintf(stderr, "FAIL: no weave for %s %s\n", qPrintable(name), qPrintable(density));
+                    return 1;
+                }
+                for (const bool dark : {false, true}) {
+                    for (const int t : {0, 100}) {
+                        QImage img(800, 500, QImage::Format_RGB32);
+                        img.fill(dark ? QColor::fromRgbF(0.12, 0.23, 0.17) : QColor::fromRgbF(0.96, 0.94, 0.89));
+                        QPainter g(&img);
+                        KeepGround::draw(g, ground, t, {.opacity = 0.34, .dark = dark}, img.size());
+                        KeepWeave::draw(g, bridge, weave, KeepWeave::restCrossings(bridge, weave, img.size()), t, 1, dark, img.size());
+                        g.end();
+                        img.save(out.filePath(QStringLiteral("weave-%1-%2-%3-t%4.png").arg(name, density, dark ? "dark" : "light").arg(t)));
+                        ++written;
+                    }
+                }
+                if (name == QLatin1String("eight") && density == QLatin1String("normal")) {
+                    for (const bool dark : {false, true}) {
+                        QImage img(1200, 800, QImage::Format_RGB32);
+                        QPainter g(&img);
+                        QLinearGradient bg(0, 0, 0, img.height());
+                        bg.setColorAt(0, dark ? QColor("#45403b") : QColor("#ece7e0"));
+                        bg.setColorAt(1, dark ? QColor("#2e2a27") : QColor("#d8d1c7"));
+                        g.fillRect(img.rect(), bg);
+                        KeepGround::draw(g, ground, 0, {.opacity = 0.34, .dark = dark}, img.size());
+                        KeepWeave::draw(g, bridge, weave, KeepWeave::restCrossings(bridge, weave, img.size()), 0, 1, dark, img.size());
+                        g.end();
+                        img.save(out.filePath(QStringLiteral("keep-weave-%1.png").arg(dark ? "dark" : "light")));
+                    }
+                }
+            }
+        }
+        // Q2: one frame's call — the threads placed, through ScriviBridge, the base included — at Dense on the fullest Weave.
+        const QVariantMap dense = bridge.keepWeave({{"membership", QStringList{}}, {"density", "dense"}});
+        const QSizeF big(1600, 1000);
+        const QVariantList base = KeepWeave::restCrossings(bridge, dense, big);
+        QImage scratch(big.toSize(), QImage::Format_RGB32);
+        QElapsedTimer clock;
+        clock.start();
+        for (int i = 0; i < 100; ++i) {
+            QPainter g(&scratch);
+            KeepWeave::draw(g, bridge, dense, base, i * 0.8, 2.5, false, big);
+        }
+        const double drawMs = clock.nsecsElapsed() / 1e6 / 100;
+        clock.restart();
+        for (int i = 0; i < 100; ++i) {
+            QVariantList threads;
+            for (const auto& th : KeepWeave::layout(dense, big, i * 0.8, 2.5).threads) {
+                QVariantList pts;
+                for (const QPointF& q : th.points) { pts << q.x() << q.y(); }
+                threads << QVariantMap{{"points", pts}, {"closed", th.closed}};
+            }
+            (void)bridge.keepWeaveCrossings({{"threads", threads}, {"base", base}});
+        }
+        std::printf("wrote %d to %s; at Dense (%lld crossings): the crossing call %.3f ms, a whole Weave frame %.3f ms\n", written,
+                    qPrintable(out.path()), static_cast<long long>(base.size()), clock.nsecsElapsed() / 1e6 / 100, drawMs);
+        return 0;
+    }
     if (argc > 2 && QByteArray(argv[2]) == "ground") {
         const QList<QPair<QString, QStringList>> memberships{
             {"empty", {}}, {"three", {"w-a", "w-b", "w-c"}}, {"eight", {"w-0", "w-1", "w-2", "w-3", "w-4", "w-5", "w-6", "w-7"}}};

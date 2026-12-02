@@ -194,6 +194,12 @@ endif()
 if(NOT MSVC)
     set_source_files_properties(src/util/Json.cpp PROPERTIES COMPILE_OPTIONS "-O2")
 endif()
+# EP-066 SP-259 (T-0762): the Weave's crossings are found to the last bit alike on every platform — a crossing ON a thread's
+# vertex (the lattice makes them common) is counted by whichever segment the rounding favours. ARM compilers fuse a*b+c into
+# one FMA by default (Clang "on", GCC "fast"); Swift and x86 do not. ⚠️ No fusing here, so the Mac, Linux and CI find the same.
+if(NOT MSVC)
+    set_source_files_properties(src/keep/KeepWeave.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+endif()
 
 target_link_libraries(ScriviCore
     PRIVATE

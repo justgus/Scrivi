@@ -10554,6 +10554,33 @@ struct KeepShellTests {
         }
     }
 
+    @Test("T-0763: the Weave render study — each Weave over the Balanced Ground as the Mac draws it, to sit beside Linux's",
+          .enabled(if: ProcessInfo.processInfo.environment["SCRIVI_STUDY"] != nil)) @MainActor
+    func weaveParity() throws {
+        let engine = ScriviEngine()
+        let memberships: [(String, [String])] = [("empty", []), ("three", ["w-a", "w-b", "w-c"]), ("eight", (0..<8).map { "w-\($0)" })]
+        for (name, members) in memberships {
+            let g = try engine.keepGround(membership: members, complexity: "balanced")
+            for density in ["sparse", "normal", "dense"] {
+                let w = try engine.keepWeave(membership: members, density: density)
+                for dark in [false, true] {
+                    for t in [0.0, 100.0] {
+                        let view = Canvas { ctx, size in
+                            ctx.fill(Path(CGRect(origin: .zero, size: size)),
+                                     with: .color(dark ? Color(red: 0.12, green: 0.23, blue: 0.17) : Color(red: 0.96, green: 0.94, blue: 0.89)))
+                            GroundRenderer.draw(g, time: t, style: GroundStyle(prominence: .normal, dark: dark), size: size, in: &ctx)
+                            WeaveRenderer.draw(w, time: t, activity: 1, dark: dark, size: size, in: &ctx)
+                        }.frame(width: 800, height: 500)
+                        let r = ImageRenderer(content: view); r.scale = 1
+                        let cg = try #require(r.cgImage)
+                        print("[STUDY-weave-\(name)-\(density)-\(dark ? "dark" : "light")-t\(Int(t)).png] "
+                              + (try #require(GlyphArt.pngData(cg))).base64EncodedString())
+                    }
+                }
+            }
+        }
+    }
+
     @Test("T-0758: the Ground render study — each Ground as the Mac draws it, to sit beside Linux's",
           .enabled(if: ProcessInfo.processInfo.environment["SCRIVI_STUDY"] != nil)) @MainActor
     func groundParity() throws {

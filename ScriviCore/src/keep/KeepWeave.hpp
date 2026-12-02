@@ -21,4 +21,15 @@ namespace scrivi::keep {
 // at the same place move together: a node stays joined, and the whole Weave sways within a tether of ≤ 1.2 % (Q4).
 Result<util::JsonDoc> weave(const util::JsonDoc& input);
 
+// EP-066 S5b (SP-259, T-0762, Epic Q2): the Weave's crossings and their over/under ORDER — moved here from the Mac's Swift so every
+// platform draws the over-under the user signed off (K20, SP-252 Q7) from one place.
+// Input {threads:[{points:[x0, y0, …], closed}], nodes?:[x0, y0, …], base?:[crossing…]} in any one unit (the caller's points).
+// Output {crossings:[{x, y, upper, lower, upperDirection:[dx, dy], lowerDirection:[dx, dy], along}]} — `upper`/`lower` thread
+// indices; `along` the crossing's place on the lower-numbered of its two threads (segment index + fraction).
+// The order: along each thread in turn, crossings alternate over and under, keeping any order an earlier thread set. With `base`
+// (the crossings of the Weave AT REST) a moving crossing keeps the order of the base crossing it came from, matched by SEQUENCE
+// along the thread (rotated on a loop, the rotation that moves them least) — never by nearness; one with no counterpart is ordered
+// afresh. A crossing within 1 unit of a node is a join, not a crossing: dropped after ordering. Pure, no I/O.
+Result<util::JsonDoc> weaveCrossings(const util::JsonDoc& input);
+
 }  // namespace scrivi::keep

@@ -4073,6 +4073,18 @@ const char* scrivi_keep_weave(const char* inputJson) {
   });
 }
 
+const char* scrivi_keep_weave_crossings(const char* inputJson) {
+  return guarded([&]() -> const char* {
+    auto in = scrivi::util::parseJson(S(inputJson));
+    if (!in.ok() || !in.value().isObject()) {
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "inputJson must be a JSON object"));
+    }
+    auto r = scrivi::keep::weaveCrossings(in.value());
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    return heap(okEnvelope(std::move(r.value())));
+  });
+}
+
 const char* scrivi_keep_organize(const char* inputJson) {
   return guarded([&]() -> const char* {
     auto in = scrivi::util::parseJson(S(inputJson));

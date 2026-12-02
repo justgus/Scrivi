@@ -17,6 +17,7 @@
 #include <optional>
 
 #include "KeepGround.hpp"
+#include "KeepWeave.hpp"
 
 #include <functional>
 #include <memory>
@@ -158,7 +159,8 @@ public:
     static constexpr double kFieldDarken = 0.72;   // a volume behind takes its field ×0.72 (SP-250 Q7)
 
     // ---- Settings ▸ Keep and At startup (SP-258 Q7, Q8): this device's keep-preferences.json ---------------------------------
-    // groundActivity · groundProminence · groundComplexity · rest · reduceMotion · artworkStyle · startup · destination.
+    // groundActivity · groundProminence · groundComplexity · weaveActivity · weaveDensity · weaveResponsiveness (SP-259 Q7) · rest ·
+    // reduceMotion · artworkStyle · startup · destination.
     [[nodiscard]] QVariant preference(const QString& key, const QVariant& fallback = {}) const;
     void setPreference(const QString& key, const QVariant& value);   // shown at once
     void restoreKeepDefaults();   // Settings ▸ Keep only — never artwork, arrangement, History, startup (AC-S07)
@@ -175,11 +177,26 @@ public:
     // While the works on the Keep have just changed: how far the old Ground has turned into the new (0–1).
     [[nodiscard]] std::optional<double> groundChange() const;
     [[nodiscard]] KeepGround::Style groundStyle(bool dark) const;
-    // Something on the Ground moves: its ambient motion is on, or it is recomposing, or the Awakening is playing (Q9).
+    // Something on the Ground or the Weave moves: ambient motion is on, or it is recomposing, or the Awakening is playing, or a
+    // touch on the Weave has not settled (SP-258 Q9, SP-259 Q9).
     [[nodiscard]] bool groundMoves() const;
+
+    // ---- The Weave (SP-259, T-0763/T-0764; the Mac's SP-253) -----------------------------------------------------------------
+    [[nodiscard]] QVariantMap weave() const { return weave_; }       // scrivi_keep_weave for the same works, at Weave Density
+    [[nodiscard]] QVariantMap previousWeave() const { return previousWeave_; }   // fading out while the Ground recomposes
+    [[nodiscard]] double weaveActivity() const;   // 0 at Rest or under Reduce Motion; else Still 0 · Calm 1 · Lively 2.5
+    // The hand (Q6): a passing disturbance (selection 1, a rummage's shake 1.4, growth 0.8) or one held under a dragged Folio,
+    // relaxed on release; in surface units. Not ambient: it shows at Rest; none under Reduce Motion or Responsiveness Off.
+    static constexpr double kTouchSpan = 1.6, kTouchRelax = 0.8;
+    void stirWeave(QPointF at, double strength = 1);
+    void holdWeave(QPointF at);
+    void releaseWeave();
+    // The touches now, each with how far it pushes (Responsiveness: Off 0 · Gentle 5 · Lively 11 px), at = surface units.
+    [[nodiscard]] QList<KeepWeave::Touch> weaveTouches() const;
 
     // ---- The Awakening (SP-258, T-0759; R2-Q1, R2-Q2) --------------------------------------------------------------------
     static constexpr int kAwakeningMs = 2000, kGroundDrawMs = 1600;
+    static constexpr int kWeaveDrawStartMs = 400;   // SP-259 Q8: the Weave's threads trace from here to kGroundDrawMs; nodes bloom last
     void awaken();          // once per launch, when the Keep is read, its Ground made and it is seen
     void endAwakening();    // where it is: everything shown at once
     [[nodiscard]] std::optional<double> awakeningMs() const;   // time into it, while it plays
@@ -263,6 +280,19 @@ private:
     QJsonObject                prefs_;   // keep-preferences.json as last read or written
     bool                       systemReducesMotion_ = false;
     QVariantMap                ground_, previousGround_;
+    QVariantMap                weave_, previousWeave_;
+    struct WeaveTouch {
+        QPointF at;
+        double start = 0, strength = 1;
+        bool held = false;
+        double released = -1;   // seconds on touchClock_, once a held touch is let go
+        [[nodiscard]] double envelope(double now) const;
+        [[nodiscard]] bool ended(double now) const;
+    };
+    mutable QList<WeaveTouch>  touches_;
+    QElapsedTimer              touchClock_;
+    [[nodiscard]] bool weaveResponds() const;
+    [[nodiscard]] QPointF centreOf(const QString& projectID) const;
     QElapsedTimer              groundChanged_;
     QString                    groundKey_;
     int                        groundGeneration_ = 0;

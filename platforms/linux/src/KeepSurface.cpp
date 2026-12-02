@@ -479,6 +479,15 @@ QString KeepSurface::nameOf(const QString& id) const
     return {};
 }
 
+const QVariantList& KeepSurface::weaveBase(const QVariantMap& weave, int slot)
+{
+    WeaveBase& b = weaveBase_[slot];
+    if (!b.weave.isSharedWith(weave) || b.size != size()) {
+        b = {weave, size(), KeepWeave::restCrossings(weaveBridge_, weave, size())};
+    }
+    return b.crossings;
+}
+
 void KeepSurface::paintEvent(QPaintEvent*)
 {
     QPainter g(this);
@@ -501,6 +510,28 @@ void KeepSurface::paintEvent(QPaintEvent*)
             KeepGround::drawChange(g, model_->previousGround(), ground, *p, t, style, size());
         } else {
             KeepGround::draw(g, ground, t, style, size());
+        }
+        // SP-259 (T-0763): the Weave above the Ground and under the Folios (VIS-03), never taking input; still only when both are.
+        if (const QVariantMap weave = model_->weave(); !weave.isEmpty()) {
+            const double activity = model_->weaveActivity();
+            if (const std::optional<double> ms = model_->awakeningMs()) {
+                // R2-Q2: the threads trace after the Ground has begun; the nodes bloom last.
+                const double drawn = std::clamp((*ms - KeepModel::kWeaveDrawStartMs) / double(KeepModel::kGroundDrawMs - KeepModel::kWeaveDrawStartMs), 0.0, 1.0);
+                const double bloom = std::clamp((*ms - KeepModel::kGroundDrawMs) / double(KeepModel::kAwakeningMs - KeepModel::kGroundDrawMs), 0.0, 1.0);
+                KeepWeave::draw(g, weaveBridge_, weave, weaveBase(weave, 0), t, activity, dark, size(), 1, drawn, bloom);
+            } else if (const std::optional<double> p = model_->groundChange()) {
+                const double q = *p * *p * (3 - 2 * *p);   // SP-253 Q5: the old Weave fades as the new one comes
+                if (const QVariantMap old = model_->previousWeave(); !old.isEmpty()) {
+                    KeepWeave::draw(g, weaveBridge_, old, weaveBase(old, 1), t, activity, dark, size(), 1 - q);
+                }
+                KeepWeave::draw(g, weaveBridge_, weave, weaveBase(weave, 0), t, activity, dark, size(), q);
+            } else {
+                const double k = scale();
+                QList<KeepWeave::Touch> touches = model_->weaveTouches();
+                for (KeepWeave::Touch& touch : touches) { touch.at = origin() + touch.at * k; }
+                KeepWeave::draw(g, weaveBridge_, weave, weaveBase(weave, 0), t, activity, dark, size(), 1, 1, 1, touches,
+                                KeepModel::kCardWidth * k);   // a disturbance spreads about a Folio's width
+            }
         }
     }
 
@@ -717,6 +748,8 @@ void KeepSurface::mouseMoveEvent(QMouseEvent* e)
     }
     const QPointF to = pressWork_ + (e->position() - pressAt_) / scale();
     model_->dragTo(pressID_, to.x(), to.y());
+    model_->holdWeave(to + QPointF(model_->size(model_->work(pressID_)).width() / 2,
+                                   model_->size(model_->work(pressID_)).height() / 2));   // SP-259 Q6: travelling with it
     floatFolio(pressID_);
     if (shelf_ != nullptr) { shelf_->dragOver(e->globalPosition().toPoint()); }   // SP-249 Q14: it opens, a gap shows
     if (shake_.feed(e->position(), e->timestamp())) { model_->rummage(pressID_); }   // SP-248 Q5: aside, never Z
@@ -726,6 +759,7 @@ void KeepSurface::mouseReleaseEvent(QMouseEvent* e)
 {
     if (e->button() != Qt::LeftButton || pressID_.isEmpty()) { return; }
     if (dragging_) {
+        model_->releaseWeave();   // relaxed smoothly, never springing back
         const std::optional<int> slot = shelf_ != nullptr ? shelf_->dragOver(e->globalPosition().toPoint()) : std::nullopt;
         if (slot) {
             model_->placeOnShelf(pressID_, *slot);   // dropped on the Shelf: there, and nothing else of the drag moves (Q2)

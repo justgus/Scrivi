@@ -9,6 +9,7 @@
 #include <optional>
 
 #include "KeepModel.hpp"
+#include "ScriviBridge.hpp"
 
 // KeepSurface — the Keep, painted (EP-066 Q1): the core's 1600 × 1000 logical surface fitted to the widget (finite, never
 // scrolling — K01), each work's Folio drawn from its construction with its writing inside (SP-247), hit-tested here.
@@ -74,6 +75,12 @@ protected:
 private:
     void updateGround();   // starts or stops the Ground's frames; plays the Awakening at the first sight
     QTimer groundTimer_;
+    // SP-259 (T-0763): the Weave's crossings are the core's, asked each frame (pure, ~0.6 ms); those AT REST are kept per Weave
+    // and size (Q2) — the current Weave's and, while it fades out, the previous one's.
+    ScriviBridge weaveBridge_;
+    struct WeaveBase { QVariantMap weave; QSize size; QVariantList crossings; };
+    WeaveBase weaveBase_[2];
+    [[nodiscard]] const QVariantList& weaveBase(const QVariantMap& weave, int slot);
     bool   watchingWindow_ = false;
     void step(int by);
     void announceFocus();

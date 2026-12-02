@@ -383,6 +383,7 @@ void KeepModel::animate(const QString& id, const QList<QVariantMap>& frames)
 {
     folios_.insert(id, reduceMotion() ? frames.last() : frames.first());   // never a blank Folio while the first frame waits
     if (frames.size() > 1 && !reduceMotion()) {
+        stirWeave(centreOf(id), 0.8);   // SP-259 Q6: growth, a pulse
         pendingFrames_.insert(id, frames.mid(1));
         if (!frameTimer_.isActive()) { frameTimer_.start(); }
     } else {
@@ -577,6 +578,7 @@ void KeepModel::rummage(const QString& id)
 {
     const Work d = work(id);
     if (d.projectID.isEmpty()) { return; }
+    stirWeave(centreOf(id), 1.4);   // SP-259 Q6: each shake, another disturbance
     const QSizeF ds = size(d);
     QVariantList others;
     for (const Work& w : works_) {
@@ -855,6 +857,7 @@ void KeepModel::organize(const OrganizeOptions& o)
 void KeepModel::select(const QString& projectID)
 {
     selected_ = projectID;
+    stirWeave(centreOf(projectID));   // SP-259 Q6: a selection, a small disturbance
     double top = 0;
     const Work* w = nullptr;
     for (const Work& each : works_) {
@@ -1212,13 +1215,14 @@ void KeepModel::setPreference(const QString& key, const QVariant& value)
     if (value.isValid()) { all.insert(key, QJsonValue::fromVariant(value)); } else { all.remove(key); }
     if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) { f.write(QJsonDocument(all).toJson()); }
     prefs_ = all;
-    if (key == QLatin1String("groundComplexity")) { refreshGround(); }
+    if (key == QLatin1String("groundComplexity") || key == QLatin1String("weaveDensity")) { refreshGround(); }   // the core again
     emit changed();
 }
 
 void KeepModel::restoreKeepDefaults()
 {
-    for (const char* key : {"groundActivity", "groundProminence", "groundComplexity", "rest", "reduceMotion", "artworkStyle"}) {
+    for (const char* key : {"groundActivity", "groundProminence", "groundComplexity", "weaveActivity", "weaveDensity",
+                            "weaveResponsiveness", "rest", "reduceMotion", "artworkStyle"}) {
         setPreference(QString::fromLatin1(key), {});
     }
     setShelfSide(QStringLiteral("right"));
@@ -1261,19 +1265,27 @@ void KeepModel::refreshGround()
     }
     members.sort();
     const QString complexity = preference(QStringLiteral("groundComplexity"), QStringLiteral("balanced")).toString();
-    const QString key = members.join(u'\n') + u'|' + complexity;
+    const QString density = preference(QStringLiteral("weaveDensity"), QStringLiteral("normal")).toString();
+    const QString key = members.join(u'\n') + u'|' + complexity + u'|' + density;
     if (key == groundKey_) { return; }
     groundKey_ = key;
     const int generation = ++groundGeneration_;
-    offThread<QVariantMap>(this, [members, complexity](ScriviBridge& b) {
-        return b.keepGround({{"membership", members}, {"complexity", complexity}});
-    }, [this, generation](QVariantMap next) {
-        if (generation != groundGeneration_ || !next.contains(QStringLiteral("primitives"))) { return; }
+    // SP-259: the Weave for the same works, its own seed — on the same change and the same clock as the Ground.
+    offThread<QVariantMap>(this, [members, complexity, density](ScriviBridge& b) {
+        return QVariantMap{{"ground", b.keepGround({{"membership", members}, {"complexity", complexity}})},
+                           {"weave", b.keepWeave({{"membership", members}, {"density", density}})}};
+    }, [this, generation](QVariantMap both) {
+        const QVariantMap next = both.value("ground").toMap(), nextWeave = both.value("weave").toMap();
+        if (generation != groundGeneration_ || !next.contains(QStringLiteral("primitives")) || !nextWeave.contains(QStringLiteral("paths"))) {
+            return;
+        }
         if (!ground_.isEmpty() && !reduceMotion()) {   // the old turns into the new (Q4); under Reduce Motion it simply appears
             previousGround_ = ground_;
+            previousWeave_ = weave_;   // SP-253 Q5: the old Weave fades as the new one comes
             groundChanged_.start();
         }
         ground_ = next;
+        weave_ = nextWeave;
         emit changed();
     });
 }
@@ -1295,7 +1307,93 @@ KeepGround::Style KeepModel::groundStyle(bool dark) const
 bool KeepModel::groundMoves() const
 {
     if (ground_.isEmpty()) { return false; }
-    return groundStyle(false).activity > 0 || groundChange().has_value() || awakeningMs().has_value();
+    return groundStyle(false).activity > 0 || (!weave_.isEmpty() && weaveActivity() > 0) || groundChange().has_value()
+           || awakeningMs().has_value() || !weaveTouches().isEmpty();
+}
+
+double KeepModel::weaveActivity() const
+{
+    if (reduceMotion() || preference(QStringLiteral("rest")).toBool()) { return 0; }
+    return KeepGround::activityScale(preference(QStringLiteral("weaveActivity")).toString());
+}
+
+// ---- The Weave answers the hand (SP-259 T-0764; the Mac's KeepModel.WeaveTouch, T-0739) ----------------------------------
+
+// 0…1: a passing touch rises in 0.12 s and fades by 1.6 s; a held one stays until released, then relaxes over 0.8 s — monotone
+// both ways, so nothing springs back (TU-07).
+double KeepModel::WeaveTouch::envelope(double now) const
+{
+    const double age = now - start;
+    if (age < 0) { return 0; }
+    const double rise = std::min(age / 0.12, 1.0);
+    if (held || released >= 0) {
+        if (released < 0) { return rise; }
+        const double t = std::clamp((now - released) / kTouchRelax, 0.0, 1.0);
+        return rise * (1 - t * t * (3 - 2 * t));
+    }
+    const double fade = std::clamp((age - 1.2) / 0.4, 0.0, 1.0);
+    return rise * std::exp(-std::max(age - 0.12, 0.0) / 0.45) * (1 - fade * fade * (3 - 2 * fade));
+}
+
+bool KeepModel::WeaveTouch::ended(double now) const
+{
+    if (held) { return false; }
+    if (released >= 0) { return now - released >= kTouchRelax; }
+    return now - start >= kTouchSpan;
+}
+
+bool KeepModel::weaveResponds() const
+{
+    return !reduceMotion() && preference(QStringLiteral("weaveResponsiveness"), QStringLiteral("gentle")).toString() != QLatin1String("off");
+}
+
+QPointF KeepModel::centreOf(const QString& projectID) const
+{
+    for (const Work& w : works_) {
+        if (w.projectID == projectID) { const QSizeF s = size(w); return {w.x + s.width() / 2, w.y + s.height() / 2}; }
+    }
+    return {qQNaN(), qQNaN()};
+}
+
+void KeepModel::stirWeave(QPointF at, double strength)
+{
+    if (!weaveResponds() || std::isnan(at.x())) { return; }
+    if (!touchClock_.isValid()) { touchClock_.start(); }
+    const double now = touchClock_.elapsed() / 1000.0;
+    touches_.removeIf([now](const WeaveTouch& t) { return t.ended(now); });
+    touches_.append({.at = at, .start = now, .strength = strength});
+    emit changed();   // the frame gate wakes
+}
+
+void KeepModel::holdWeave(QPointF at)
+{
+    if (!weaveResponds() || std::isnan(at.x())) { return; }
+    if (!touchClock_.isValid()) { touchClock_.start(); }
+    for (WeaveTouch& t : touches_) {
+        if (t.held) { t.at = at; return; }
+    }
+    touches_.append({.at = at, .start = touchClock_.elapsed() / 1000.0, .held = true});
+    emit changed();
+}
+
+void KeepModel::releaseWeave()
+{
+    for (WeaveTouch& t : touches_) {
+        if (t.held) { t.held = false; t.released = touchClock_.elapsed() / 1000.0; }
+    }
+}
+
+QList<KeepWeave::Touch> KeepModel::weaveTouches() const
+{
+    if (touches_.isEmpty() || !touchClock_.isValid()) { return {}; }
+    const double now = touchClock_.elapsed() / 1000.0;
+    touches_.removeIf([now](const WeaveTouch& t) { return t.ended(now); });   // what has ended: the frames may pause again
+    const QString r = preference(QStringLiteral("weaveResponsiveness"), QStringLiteral("gentle")).toString();
+    const double amplitude = reduceMotion() || r == QLatin1String("off") ? 0 : r == QLatin1String("lively") ? 11 : 5;
+    QList<KeepWeave::Touch> out;
+    if (amplitude == 0) { touches_.clear(); return out; }
+    for (const WeaveTouch& t : touches_) { out.append({t.at, t.envelope(now) * t.strength * amplitude}); }
+    return out;
 }
 
 // ---- The Awakening (SP-258, T-0759) ----------------------------------------------------------------------------------------

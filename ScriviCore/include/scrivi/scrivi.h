@@ -819,8 +819,14 @@ const char* scrivi_keep_ground(const char* inputJson);
    keep_weave {membership:[projectID…] — as keep_ground (never the Shelf; order and repeats ignored), density?: "sparse" |
    "normal" (default) | "dense"} → {empty, paths:[{points:[x0, y0, …], closed, kind}], nodes:[{x, y, paths:[index…]}],
    motion:[{ax, ay, kx, ky, period, phase}]}. Its own seed domain. A node is only where paths join, never a crossing; the
-   caller finds crossings. x, y fractions of a square on the surface's LONGER side, centred (a path may run 1/8 beyond it). Pure, no I/O. See keep/KeepWeave.hpp. */
+   crossings are keep_weave_crossings'. x, y fractions of a square on the surface's LONGER side, centred (a path may run 1/8 beyond it). Pure, no I/O. See keep/KeepWeave.hpp. */
 const char* scrivi_keep_weave(const char* inputJson);
+/* EP-066 S5b (SP-259, T-0762): the Weave's crossings and their over/under order (K20) — one place for every platform.
+   keep_weave_crossings {threads:[{points:[x0, y0, …], closed}], nodes?:[x0, y0, …], base?:[crossing…]} →
+   {crossings:[{x, y, upper, lower, upperDirection:[dx, dy], lowerDirection:[dx, dy], along}]}, in the caller's unit. Without
+   `base`: the order at rest. With it (the crossings at rest): each moving crossing keeps its counterpart's order, matched by
+   sequence along the thread. Crossings within 1 unit of a node are joins, dropped. Pure, no I/O. See keep/KeepWeave.hpp. */
+const char* scrivi_keep_weave_crossings(const char* inputJson);
 const char* scrivi_artwork_history(const char* projectRootPath);
 const char* scrivi_artwork_commit(const char* projectRootPath, const char* commitJson, const char* imagePath);
 const char* scrivi_artwork_restore(const char* projectRootPath, const char* entryID);

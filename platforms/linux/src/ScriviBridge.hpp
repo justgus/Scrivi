@@ -640,6 +640,7 @@ public:
     QVariantMap keepRummage(const QVariantMap& input);   // EP-066 SP-255 Q1
     QVariantMap keepGround(const QVariantMap& input);
     QVariantMap keepWeave(const QVariantMap& input);
+    QVariantMap keepWeaveCrossings(const QVariantMap& input);   // EP-066 SP-259 T-0762: the over/under order (pure; per frame)
     QVariantMap artworkGenerate(const QVariantMap& input);
     QVariantMap artworkHistory(const QString& projectRootPath);
     QVariantMap artworkCommit(const QString& projectRootPath, const QVariantMap& commit, const QString& imagePath);

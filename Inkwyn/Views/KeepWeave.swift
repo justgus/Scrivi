@@ -41,80 +41,23 @@ enum WeaveRenderer {
         var along = 0.0
     }
 
-    private struct Hit { let point: CGPoint; let a: Int, b: Int; let ta: Double, tb: Double; let da: CGVector, db: CGVector }
-
-    /// Every crossing, each given an order: along each thread, crossings alternate over and under — the Celtic rule — taking
-    /// threads in turn and keeping any order an earlier thread already set.
+    /// Every crossing, each given an order — the CORE's (`scrivi_keep_weave_crossings`, SP-259 T-0762, Epic Q2), so the Mac and
+    /// Linux weave alike: along each thread, crossings alternate over and under (the Celtic rule).
     ///
-    /// ⚠️ K20 (*stable local ordering while geometry moves*): the order is decided ONCE, on the `base` — the Weave at rest — and a
-    /// moving crossing keeps the order of the base crossing it came from. Recomputing it from the moving geometry flipped it in
-    /// 13 of 50 frames in the study (a crossing sliding past a loop's start re-parities an odd loop). "Came from" is NOT the
-    /// nearest: two crossings of the same threads 8 pt apart, moved 5 pt, swapped partners. It is their SEQUENCE along the thread,
-    /// which smooth motion keeps (rotated, on a loop, when one passes its start). Only a crossing with no counterpart — the two
-    /// threads now cross more often than at rest — is ordered afresh.
-    static func crossings(_ threads: [WeaveThread], base: [Crossing]? = nil) -> [Crossing] {
-        var hits: [Hit] = []
-        let segs = threads.map(segments)
-        for a in threads.indices {
-            for b in threads.indices where b >= a {
-                for (i, sa) in segs[a].enumerated() {
-                    for (j, sb) in segs[b].enumerated() {
-                        if a == b && (j <= i + 1 || (threads[a].closed && i == 0 && j == segs[a].count - 1)) { continue }
-                        guard let (p, u, v) = intersect(sa.0, sa.1, sb.0, sb.1) else { continue }
-                        hits.append(Hit(point: p, a: a, b: b, ta: Double(i) + u, tb: Double(j) + v,
-                                        da: direction(sa), db: direction(sb)))
-                    }
-                }
-            }
-        }
-        // Alternate along each thread in turn.
-        var over = [Bool?](repeating: nil, count: hits.count)   // true: hit.a passes over hit.b
-        for t in threads.indices {
-            var along: [(Double, Int, Bool)] = []   // (position on t, hit, t is hit.a)
-            for (k, h) in hits.enumerated() {
-                if h.a == t { along.append((h.ta, k, true)) }
-                if h.b == t { along.append((h.tb, k, false)) }
-            }
-            along.sort { $0.0 < $1.0 }
-            var next = true   // t's state at its next crossing: over
-            for (_, k, isA) in along {
-                if let o = over[k] { next = !(isA ? o : !o) } else { over[k] = isA ? next : !next; next.toggle() }
-            }
-        }
-        var inherited: [Int: Int] = [:]   // hit → the upper thread its base counterpart had
-        if let base {
-            let pairs = Set(hits.map { [min($0.a, $0.b), max($0.a, $0.b)] })
-            for pair in pairs {
-                let m = pair[0], length = Double(segs[m].count)
-                let now = hits.indices.filter { [min(hits[$0].a, hits[$0].b), max(hits[$0].a, hits[$0].b)] == pair }
-                    .sorted { position(hits[$0], on: m) < position(hits[$1], on: m) }
-                let was = base.filter { [min($0.upper, $0.lower), max($0.upper, $0.lower)] == pair }.sorted { $0.along < $1.along }
-                guard now.count == was.count, !now.isEmpty else { continue }
-                // The rotation of the sequence that moves the crossings least (a loop's start may have been passed).
-                let rotations = threads[m].closed ? Array(0..<now.count) : [0]
-                let best = rotations.min { r1, r2 in
-                    cost(now, was, r1, m, length, threads[m].closed, hits) < cost(now, was, r2, m, length, threads[m].closed, hits)
-                } ?? 0
-                for (i, k) in now.enumerated() { inherited[k] = was[(i + best) % was.count].upper }
-            }
-        }
-        return hits.enumerated().map { k, h in
-            var aOver = over[k] ?? true
-            if let upper = inherited[k] { aOver = upper == h.a }
-            return Crossing(point: h.point, upper: aOver ? h.a : h.b, lower: aOver ? h.b : h.a,
-                            upperDirection: aOver ? h.da : h.db, lowerDirection: aOver ? h.db : h.da,
-                            along: position(h, on: min(h.a, h.b)))
-        }
-    }
-
-    private static func position(_ h: Hit, on thread: Int) -> Double { h.a == thread ? h.ta : h.tb }
-
-    /// How far the crossings move if the i-th now is the (i + r)-th at rest — measured along the thread, round a loop.
-    private static func cost(_ now: [Int], _ was: [Crossing], _ r: Int, _ m: Int, _ length: Double, _ closed: Bool,
-                             _ hits: [Hit]) -> Double {
-        now.enumerated().reduce(0) { sum, e in
-            let d = abs(position(hits[e.element], on: m) - was[(e.offset + r) % was.count].along)
-            return sum + (closed ? min(d, length - d) : d)
+    /// ⚠️ K20 (*stable local ordering while geometry moves*): the order is decided ONCE, on the `base` — the Weave at rest, asked
+    /// without nodes — and a moving crossing keeps the order of the base crossing it came from, by its SEQUENCE along the thread.
+    /// Crossings within a point of one of `nodes` are joins (K20: nodes only where paths connect), dropped.
+    static func crossings(_ threads: [WeaveThread], nodes: [CGPoint] = [], base: [Crossing]? = nil) -> [Crossing] {
+        let input = threads.map { KeepWeaveThread(points: $0.points.flatMap { [Double($0.x), Double($0.y)] }, closed: $0.closed) }
+        let was = base?.map { KeepWeaveCrossing(x: $0.point.x, y: $0.point.y, upper: $0.upper, lower: $0.lower,
+                                                upperDirection: [$0.upperDirection.dx, $0.upperDirection.dy],
+                                                lowerDirection: [$0.lowerDirection.dx, $0.lowerDirection.dy], along: $0.along) }
+        // The core refuses only malformed geometry, which these never are; nothing drawn crossed rather than a wrong order.
+        let found = (try? ScriviEngine.keepWeaveCrossings(threads: input, nodes: nodes.flatMap { [Double($0.x), Double($0.y)] }, base: was)) ?? []
+        return found.map { c in
+            Crossing(point: CGPoint(x: c.x, y: c.y), upper: c.upper, lower: c.lower,
+                     upperDirection: CGVector(dx: c.upperDirection.first ?? 0, dy: c.upperDirection.last ?? 0),
+                     lowerDirection: CGVector(dx: c.lowerDirection.first ?? 0, dy: c.lowerDirection.last ?? 0), along: c.along)
         }
     }
 
@@ -127,7 +70,7 @@ enum WeaveRenderer {
         guard drawn > 0 else { return }
         let paths = threads.map { drawn < 1 ? path($0).trimmedPath(from: 0, to: drawn) : path($0) }
         // A thread meeting another AT a node is joined there, not crossing it (K20: nodes only where paths connect).
-        let crossings = crossings(threads, base: base).filter { c in !nodes.contains { hypot($0.x - c.point.x, $0.y - c.point.y) < 1 } }
+        let crossings = crossings(threads, nodes: nodes, base: base)
         let stroke = StrokeStyle(lineWidth: style.threadWidth, lineCap: .round, lineJoin: .round)
         let reach = style.threadWidth * 2.5   // how far along the upper thread the cut and the shadow run
         let bounds = CGRect(x: -10_000, y: -10_000, width: 20_000, height: 20_000)
@@ -186,27 +129,6 @@ enum WeaveRenderer {
         for q in t.points.dropFirst() { p.addLine(to: q) }
         if t.closed { p.closeSubpath() }
         return p
-    }
-
-    private static func segments(_ t: WeaveThread) -> [(CGPoint, CGPoint)] {
-        var s = zip(t.points, t.points.dropFirst()).map { ($0, $1) }
-        if t.closed, let a = t.points.last, let b = t.points.first { s.append((a, b)) }
-        return s
-    }
-
-    private static func direction(_ s: (CGPoint, CGPoint)) -> CGVector {
-        let dx = s.1.x - s.0.x, dy = s.1.y - s.0.y, l = max(hypot(dx, dy), 1e-9)
-        return CGVector(dx: dx / l, dy: dy / l)
-    }
-
-    private static func intersect(_ p: CGPoint, _ p2: CGPoint, _ q: CGPoint, _ q2: CGPoint) -> (CGPoint, Double, Double)? {
-        let r = CGVector(dx: p2.x - p.x, dy: p2.y - p.y), s = CGVector(dx: q2.x - q.x, dy: q2.y - q.y)
-        let den = r.dx * s.dy - r.dy * s.dx
-        guard abs(den) > 1e-9 else { return nil }
-        let u = ((q.x - p.x) * s.dy - (q.y - p.y) * s.dx) / den
-        let v = ((q.x - p.x) * r.dy - (q.y - p.y) * r.dx) / den
-        guard u >= 0, u < 1, v >= 0, v < 1 else { return nil }
-        return (CGPoint(x: p.x + u * r.dx, y: p.y + u * r.dy), u, v)
     }
 
     private static func local(_ at: CGPoint, _ d: CGVector, _ half: Double) -> Path {

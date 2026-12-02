@@ -1,5 +1,9 @@
 # Active Tasks
 
+*Last Updated: 2026-12-02 (**T-0762–T-0765 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
+
+*Last Updated: 2026-12-02 (**T-0762–T-0765** active with [SP-259]'s activation (user, 2026-12-02: *"Implement SP-259"*); T-0762, the core endpoint, first.)*
+
 *Last Updated: 2026-12-02 (**T-0758–T-0761 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
 
 *Last Updated: 2026-12-02 (**T-0758–T-0761** active with [SP-258]'s activation (user, 2026-12-02: *"Implement SP-258"*); T-0758 opens with the render study.)*
