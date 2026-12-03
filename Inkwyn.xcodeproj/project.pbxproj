@@ -36,7 +36,6 @@
 		C034_BF /* SceneInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C034 /* SceneInspectorView.swift */; };
 		C035_BF /* TimelineStripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C035 /* TimelineStripView.swift */; };
 		C036_BF /* SpotlightDonor.swift in Sources */ = {isa = PBXBuildFile; fileRef = C036 /* SpotlightDonor.swift */; };
-		C2A8_BF /* KeepModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A8 /* KeepModel.swift */; };
 		C037_BF /* ProjectBookmarkStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C037 /* ProjectBookmarkStore.swift */; };
 		C038_BF /* ScriviURL.swift in Sources */ = {isa = PBXBuildFile; fileRef = C038 /* ScriviURL.swift */; };
 		C050_BF /* ProjectSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C050 /* ProjectSession.swift */; };
@@ -81,11 +80,14 @@
 		C2A4_BF /* ManuscriptPresentedMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A4 /* ManuscriptPresentedMap.swift */; };
 		C2A5_BF /* ProjectArchiveFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A5 /* ProjectArchiveFlow.swift */; };
 		C2A6_BF /* ManuscriptPDF.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A6 /* ManuscriptPDF.swift */; };
+		C2A7_BF /* Glyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A7 /* Glyph.swift */; };
+		C2A8_BF /* KeepModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A8 /* KeepModel.swift */; };
 		C2A9_BF /* KeepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A9 /* KeepView.swift */; };
 		C2F1_BF /* KeepArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F1 /* KeepArtwork.swift */; };
 		C2F2_BF /* KeepWeave.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F2 /* KeepWeave.swift */; };
 		C2F3_BF /* KeepGround.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F3 /* KeepGround.swift */; };
-		C2A7_BF /* Glyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A7 /* Glyph.swift */; };
+		C3H1_BF /* HallModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3H1 /* HallModel.swift */; };
+		C3H2_BF /* HallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3H2 /* HallView.swift */; };
 		CORPUS_BF /* manuscript_format_corpus.json in Resources */ = {isa = PBXBuildFile; fileRef = CORPUS_REF /* manuscript_format_corpus.json */; };
 		C_CITE_BF /* Citation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B022 /* Citation.swift */; };
 		C_EAPICK_BF /* ExistingAssetPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B020 /* ExistingAssetPicker.swift */; };
@@ -115,7 +117,6 @@
 		D034_BF /* SceneInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C034 /* SceneInspectorView.swift */; };
 		D035_BF /* TimelineStripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C035 /* TimelineStripView.swift */; };
 		D036_BF /* SpotlightDonor.swift in Sources */ = {isa = PBXBuildFile; fileRef = C036 /* SpotlightDonor.swift */; };
-		D2A8_BF /* KeepModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A8 /* KeepModel.swift */; };
 		D037_BF /* ProjectBookmarkStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C037 /* ProjectBookmarkStore.swift */; };
 		D038_BF /* ScriviURL.swift in Sources */ = {isa = PBXBuildFile; fileRef = C038 /* ScriviURL.swift */; };
 		D050_BF /* ProjectSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C050 /* ProjectSession.swift */; };
@@ -160,11 +161,14 @@
 		D2A4_BF /* ManuscriptPresentedMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A4 /* ManuscriptPresentedMap.swift */; };
 		D2A5_BF /* ProjectArchiveFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A5 /* ProjectArchiveFlow.swift */; };
 		D2A6_BF /* ManuscriptPDF.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A6 /* ManuscriptPDF.swift */; };
+		D2A7_BF /* Glyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A7 /* Glyph.swift */; };
+		D2A8_BF /* KeepModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A8 /* KeepModel.swift */; };
 		D2A9_BF /* KeepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A9 /* KeepView.swift */; };
 		D2F1_BF /* KeepArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F1 /* KeepArtwork.swift */; };
 		D2F2_BF /* KeepWeave.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F2 /* KeepWeave.swift */; };
 		D2F3_BF /* KeepGround.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F3 /* KeepGround.swift */; };
-		D2A7_BF /* Glyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A7 /* Glyph.swift */; };
+		D3H1_BF /* HallModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3H1 /* HallModel.swift */; };
+		D3H2_BF /* HallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3H2 /* HallView.swift */; };
 		D_CITE_BF /* Citation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B022 /* Citation.swift */; };
 		D_EAPICK_BF /* ExistingAssetPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B020 /* ExistingAssetPicker.swift */; };
 		D_SRCSEC_BF /* ObjectSourcesSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B021 /* ObjectSourcesSection.swift */; };
@@ -193,7 +197,6 @@
 		E034_BF /* SceneInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C034 /* SceneInspectorView.swift */; };
 		E035_BF /* TimelineStripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C035 /* TimelineStripView.swift */; };
 		E036_BF /* SpotlightDonor.swift in Sources */ = {isa = PBXBuildFile; fileRef = C036 /* SpotlightDonor.swift */; };
-		E2A8_BF /* KeepModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A8 /* KeepModel.swift */; };
 		E037_BF /* ProjectBookmarkStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C037 /* ProjectBookmarkStore.swift */; };
 		E038_BF /* ScriviURL.swift in Sources */ = {isa = PBXBuildFile; fileRef = C038 /* ScriviURL.swift */; };
 		E050_BF /* ProjectSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C050 /* ProjectSession.swift */; };
@@ -238,11 +241,14 @@
 		E2A4_BF /* ManuscriptPresentedMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A4 /* ManuscriptPresentedMap.swift */; };
 		E2A5_BF /* ProjectArchiveFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A5 /* ProjectArchiveFlow.swift */; };
 		E2A6_BF /* ManuscriptPDF.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A6 /* ManuscriptPDF.swift */; };
+		E2A7_BF /* Glyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A7 /* Glyph.swift */; };
+		E2A8_BF /* KeepModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A8 /* KeepModel.swift */; };
 		E2A9_BF /* KeepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A9 /* KeepView.swift */; };
 		E2F1_BF /* KeepArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F1 /* KeepArtwork.swift */; };
 		E2F2_BF /* KeepWeave.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F2 /* KeepWeave.swift */; };
 		E2F3_BF /* KeepGround.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F3 /* KeepGround.swift */; };
-		E2A7_BF /* Glyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A7 /* Glyph.swift */; };
+		E3H1_BF /* HallModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3H1 /* HallModel.swift */; };
+		E3H2_BF /* HallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3H2 /* HallView.swift */; };
 		E_CITE_BF /* Citation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B022 /* Citation.swift */; };
 		E_EAPICK_BF /* ExistingAssetPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B020 /* ExistingAssetPicker.swift */; };
 		E_SRCSEC_BF /* ObjectSourcesSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B021 /* ObjectSourcesSection.swift */; };
@@ -304,7 +310,6 @@
 		C034 /* SceneInspectorView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = SceneInspectorView.swift; path = Inkwyn/Views/SceneInspectorView.swift; sourceTree = SOURCE_ROOT; };
 		C035 /* TimelineStripView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = TimelineStripView.swift; path = Inkwyn/Views/TimelineStripView.swift; sourceTree = SOURCE_ROOT; };
 		C036 /* SpotlightDonor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = SpotlightDonor.swift; path = Inkwyn/App/SpotlightDonor.swift; sourceTree = SOURCE_ROOT; };
-		C2A8 /* KeepModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = KeepModel.swift; path = Inkwyn/App/KeepModel.swift; sourceTree = SOURCE_ROOT; };
 		C037 /* ProjectBookmarkStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ProjectBookmarkStore.swift; path = Inkwyn/App/ProjectBookmarkStore.swift; sourceTree = SOURCE_ROOT; };
 		C038 /* ScriviURL.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ScriviURL.swift; path = Inkwyn/App/ScriviURL.swift; sourceTree = SOURCE_ROOT; };
 		C050 /* ProjectSession.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ProjectSession.swift; path = Inkwyn/App/ProjectSession.swift; sourceTree = SOURCE_ROOT; };
@@ -348,11 +353,14 @@
 		C2A4 /* ManuscriptPresentedMap.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ManuscriptPresentedMap.swift; path = Inkwyn/Views/ManuscriptPresentedMap.swift; sourceTree = SOURCE_ROOT; };
 		C2A5 /* ProjectArchiveFlow.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ProjectArchiveFlow.swift; path = Inkwyn/App/ProjectArchiveFlow.swift; sourceTree = SOURCE_ROOT; };
 		C2A6 /* ManuscriptPDF.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ManuscriptPDF.swift; path = Inkwyn/App/ManuscriptPDF.swift; sourceTree = SOURCE_ROOT; };
+		C2A7 /* Glyph.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = Glyph.swift; path = Inkwyn/Views/Glyph.swift; sourceTree = SOURCE_ROOT; };
+		C2A8 /* KeepModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = KeepModel.swift; path = Inkwyn/App/KeepModel.swift; sourceTree = SOURCE_ROOT; };
 		C2A9 /* KeepView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = KeepView.swift; path = Inkwyn/Views/KeepView.swift; sourceTree = SOURCE_ROOT; };
 		C2F1 /* KeepArtwork.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = KeepArtwork.swift; path = Inkwyn/Views/KeepArtwork.swift; sourceTree = SOURCE_ROOT; };
 		C2F2 /* KeepWeave.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = KeepWeave.swift; path = Inkwyn/Views/KeepWeave.swift; sourceTree = SOURCE_ROOT; };
 		C2F3 /* KeepGround.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = KeepGround.swift; path = Inkwyn/Views/KeepGround.swift; sourceTree = SOURCE_ROOT; };
-		C2A7 /* Glyph.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = Glyph.swift; path = Inkwyn/Views/Glyph.swift; sourceTree = SOURCE_ROOT; };
+		C3H1 /* HallModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = HallModel.swift; path = Inkwyn/App/HallModel.swift; sourceTree = SOURCE_ROOT; };
+		C3H2 /* HallView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = HallView.swift; path = Inkwyn/Views/HallView.swift; sourceTree = SOURCE_ROOT; };
 		CORPUS_REF /* manuscript_format_corpus.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = manuscript_format_corpus.json; path = ScriviCore/tests/fixtures/manuscript_format_corpus.json; sourceTree = SOURCE_ROOT; };
 		C_PRODUCT /* Inkwyn.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Inkwyn.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D_PRODUCT /* Inkwyn.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Inkwyn.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -463,6 +471,7 @@
 				C092 /* ProjectToolbar.swift */,
 				C093 /* PanelSwipes.swift */,
 				C2A9 /* KeepView.swift */,
+				C3H2 /* HallView.swift */,
 				C2F1 /* KeepArtwork.swift */,
 				C2F2 /* KeepWeave.swift */,
 				C2F3 /* KeepGround.swift */,
@@ -488,6 +497,7 @@
 				C035 /* TimelineStripView.swift */,
 				C036 /* SpotlightDonor.swift */,
 				C2A8 /* KeepModel.swift */,
+				C3H1 /* HallModel.swift */,
 				C037 /* ProjectBookmarkStore.swift */,
 				C074 /* WorldBookmarkStore.swift */,
 				C2A5 /* ProjectArchiveFlow.swift */,
@@ -797,6 +807,7 @@
 				C092_BF /* ProjectToolbar.swift in Sources */,
 				C093_BF /* PanelSwipes.swift in Sources */,
 				C2A9_BF /* KeepView.swift in Sources */,
+				C3H2_BF /* HallView.swift in Sources */,
 				C2F1_BF /* KeepArtwork.swift in Sources */,
 				C2F2_BF /* KeepWeave.swift in Sources */,
 				C2F3_BF /* KeepGround.swift in Sources */,
@@ -843,6 +854,7 @@
 				C035_BF /* TimelineStripView.swift in Sources */,
 				C036_BF /* SpotlightDonor.swift in Sources */,
 				C2A8_BF /* KeepModel.swift in Sources */,
+				C3H1_BF /* HallModel.swift in Sources */,
 				C037_BF /* ProjectBookmarkStore.swift in Sources */,
 				C074_BF /* WorldBookmarkStore.swift in Sources */,
 				C2A5_BF /* ProjectArchiveFlow.swift in Sources */,
@@ -882,6 +894,7 @@
 				D092_BF /* ProjectToolbar.swift in Sources */,
 				D093_BF /* PanelSwipes.swift in Sources */,
 				D2A9_BF /* KeepView.swift in Sources */,
+				D3H2_BF /* HallView.swift in Sources */,
 				D2F1_BF /* KeepArtwork.swift in Sources */,
 				D2F2_BF /* KeepWeave.swift in Sources */,
 				D2F3_BF /* KeepGround.swift in Sources */,
@@ -928,6 +941,7 @@
 				D035_BF /* TimelineStripView.swift in Sources */,
 				D036_BF /* SpotlightDonor.swift in Sources */,
 				D2A8_BF /* KeepModel.swift in Sources */,
+				D3H1_BF /* HallModel.swift in Sources */,
 				D037_BF /* ProjectBookmarkStore.swift in Sources */,
 				D074_BF /* WorldBookmarkStore.swift in Sources */,
 				D2A5_BF /* ProjectArchiveFlow.swift in Sources */,
@@ -967,6 +981,7 @@
 				E092_BF /* ProjectToolbar.swift in Sources */,
 				E093_BF /* PanelSwipes.swift in Sources */,
 				E2A9_BF /* KeepView.swift in Sources */,
+				E3H2_BF /* HallView.swift in Sources */,
 				E2F1_BF /* KeepArtwork.swift in Sources */,
 				E2F2_BF /* KeepWeave.swift in Sources */,
 				E2F3_BF /* KeepGround.swift in Sources */,
@@ -1013,6 +1028,7 @@
 				E035_BF /* TimelineStripView.swift in Sources */,
 				E036_BF /* SpotlightDonor.swift in Sources */,
 				E2A8_BF /* KeepModel.swift in Sources */,
+				E3H1_BF /* HallModel.swift in Sources */,
 				E037_BF /* ProjectBookmarkStore.swift in Sources */,
 				E074_BF /* WorldBookmarkStore.swift in Sources */,
 				E2A5_BF /* ProjectArchiveFlow.swift in Sources */,
@@ -1269,7 +1285,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.caposoft.scrivi;
+				PRODUCT_BUNDLE_IDENTIFIER = com.caposoft.inkwyn;
 				PRODUCT_MODULE_NAME = Scrivi;
 				PRODUCT_NAME = Inkwyn;
 				SDKROOT = xros;
@@ -1287,7 +1303,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.caposoft.scrivi;
+				PRODUCT_BUNDLE_IDENTIFIER = com.caposoft.inkwyn;
 				PRODUCT_MODULE_NAME = Scrivi;
 				PRODUCT_NAME = Inkwyn;
 				SDKROOT = xros;

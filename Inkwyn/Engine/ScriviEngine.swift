@@ -1006,11 +1006,26 @@ public final class ScriviEngine: @unchecked Sendable {
 
     // MARK: — The Bibliography (EP-063 S1, SP-260)
 
-    /// Tell this story: preserves the project (open or closed) as a new, immutable edition in the Bibliography World.
-    public func bibliographyTell(appSupportRoot: String, projectRootPath: String) throws -> Edition {
+    /// Tell this story: preserves the project (open or closed) as a new, immutable edition in the Bibliography World —
+    /// or, when nothing differs from its latest (T-0777), makes none and answers with that one, `unchanged`.
+    public func bibliographyTell(appSupportRoot: String, projectRootPath: String) throws -> ToldEdition {
         let raw = appSupportRoot.withCString { a in projectRootPath.withCString { p in scrivi_bibliography_tell(a, p) } }
-        let told: ToldEdition = try decodeC(raw)
-        return told.edition
+        return try decodeC(raw)
+    }
+
+    /// T-0777: the editions identical to the one told before them (each with the earliest it repeats).
+    public func bibliographyFindDuplicateEditions(appSupportRoot: String) throws -> [EditionDuplicate] {
+        let r: EditionDuplicates = try decodeC(appSupportRoot.withCString { scrivi_bibliography_find_duplicate_editions($0) })
+        return r.duplicates ?? []
+    }
+
+    /// T-0777: DELETES each of `editionIDs` that is a duplicate now (any other is kept); returns those removed.
+    @discardableResult
+    public func bibliographyCollapseDuplicateEditions(appSupportRoot: String, editionIDs: [String]) throws -> [String] {
+        let json = String(decoding: try JSONEncoder().encode(["editionIDs": editionIDs]), as: UTF8.self)
+        let raw = appSupportRoot.withCString { a in json.withCString { j in scrivi_bibliography_collapse_duplicate_editions(a, j) } }
+        let r: CollapsedEditions = try decodeC(raw)
+        return r.removed ?? []
     }
 
     /// Every edition in the Bibliography World, oldest first (the World is made on first use).
@@ -2276,7 +2291,10 @@ public final class ScriviEngine: @unchecked Sendable {
     public func getPenNames(appSupportRoot: String) throws -> PenNames { try unavailable() }
     public func putPenNames(appSupportRoot: String, _ penNames: PenNames) throws { let _: SavedResult = try unavailable() }
     public func renamePenName(appSupportRoot: String, id: String, newName: String) throws { let _: SavedResult = try unavailable() }
-    public func bibliographyTell(appSupportRoot: String, projectRootPath: String) throws -> Edition { try unavailable() }
+    public func bibliographyTell(appSupportRoot: String, projectRootPath: String) throws -> ToldEdition { try unavailable() }
+    public func bibliographyFindDuplicateEditions(appSupportRoot: String) throws -> [EditionDuplicate] { try unavailable() }
+    @discardableResult
+    public func bibliographyCollapseDuplicateEditions(appSupportRoot: String, editionIDs: [String]) throws -> [String] { try unavailable() }
     public func bibliographyListEditions(appSupportRoot: String) throws -> BibliographyListing { try unavailable() }
     public func bibliographyGetEdition(appSupportRoot: String, editionID: String) throws -> EditionWithText { try unavailable() }
     public func keepGet(appSupportRoot: String) throws -> KeepState { try unavailable() }
@@ -2714,6 +2732,13 @@ public struct Edition: Decodable, Sendable, Equatable, Identifiable {
         public let projectID: String
         public let projectTitleAtTell: String
     }
+    /// SP-261 Q6 (a): the type the writer CHOSE, as project-settings.json held it; a nil field is the reader's default.
+    public struct Typography: Decodable, Sendable, Equatable {
+        public let typeface: String?
+        public let textSize: Double?
+        public let paragraphIndent: String?
+        public let indentEm: Double?
+    }
     public let editionID: String
     public let workID: String
     public let displayName: String     // the title
@@ -2727,6 +2752,9 @@ public struct Edition: Decodable, Sendable, Equatable, Identifiable {
     public let textPath: String
     public let artworkPath: String?
     public let worldID: String
+    public let typography: Typography?
+    /// T-0776: its place among its work's editions (1 = the first), counted by the core when listed or told.
+    public let editionNumber: Int
     public var id: String { editionID }
 
     public init(from decoder: Decoder) throws {
@@ -2744,14 +2772,34 @@ public struct Edition: Decodable, Sendable, Equatable, Identifiable {
         textPath    = try c.decode(String.self, forKey: .textPath)
         artworkPath = try c.decodeIfPresent(String.self, forKey: .artworkPath)
         worldID     = try c.decodeIfPresent(String.self, forKey: .worldID) ?? ""
+        typography  = try c.decodeIfPresent(Typography.self, forKey: .typography)   // absent = the defaults
+        editionNumber = try c.decodeIfPresent(Int.self, forKey: .editionNumber) ?? 1   // absent from get_edition
     }
     private enum CodingKeys: String, CodingKey {
         case editionID, workID, displayName, subtitle, authors, toldAt, source, visible, textFormat, wordCount, textPath,
-             artworkPath, worldID
+             artworkPath, worldID, typography, editionNumber
     }
 }
 
-struct ToldEdition: Decodable, Sendable { let edition: Edition }
+/// What a Tell answers: the new edition — or, `unchanged`, the latest one, when nothing differed from it (T-0777).
+public struct ToldEdition: Decodable, Sendable {
+    public let edition: Edition
+    public let unchanged: Bool
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        edition = try c.decode(Edition.self, forKey: .edition)
+        unchanged = try c.decodeIfPresent(Bool.self, forKey: .unchanged) ?? false
+    }
+    private enum CodingKeys: String, CodingKey { case edition, unchanged }
+}
+
+/// T-0777: an edition identical to the one told before it; `sameAs` is the earliest it repeats.
+public struct EditionDuplicate: Decodable, Sendable, Equatable {
+    public let editionID: String
+    public let sameAs: String
+}
+struct EditionDuplicates: Decodable, Sendable { let duplicates: [EditionDuplicate]? }
+struct CollapsedEditions: Decodable, Sendable { let removed: [String]? }
 
 public struct BibliographyListing: Decodable, Sendable {
     public let worldPath: String

@@ -153,6 +153,8 @@ import os
     var showProjectSettings: Bool = false
     /// EP-047 (SP-167 Q1): Project ▸ Purge Stale History Branches… — an ACTION, so its own sheet.
     var showStaleBranches: Bool = false
+    /// SP-261 Q4: File ▸ Tell this Story… — its sheet is this project's window's.
+    var tellTarget: TellTarget?
     /// Worlds manager sheet (EP-031 SP-099 T-0408).
     var showWorlds: Bool = false
 
@@ -445,11 +447,6 @@ import os
         }
         spotlightDomainIdentifier = nil
 
-        if let url = deepLinkAccessURL {
-            url.stopAccessingSecurityScopedResource()
-            deepLinkAccessURL = nil
-        }
-
         // ⛔ [I-0328]: a close is a quit for this project — commit the history, write every dirty scene and stamp the resume
         // place, as `applicationWillTerminate` does. Without it, typing inside the 1 s autosave was lost and the project
         // reopened where it had been opened.
@@ -490,6 +487,14 @@ import os
             engine.closeProject(projectRootPath: path)
         }
 
+        // ⛔ Released LAST: the saves and the history close above write into the project. Released first, the quit's stamp
+        // failed with a permission error and held the project's write queue — every later Tell, open or save of it was
+        // refused with "earlier writes have not landed" (SP-261 live pass, 2026-12-03).
+        if let url = deepLinkAccessURL {
+            url.stopAccessingSecurityScopedResource()
+            deepLinkAccessURL = nil
+        }
+
         openProjectResult = nil
         projectRootPath = nil
         viewportLoader = nil
@@ -497,6 +502,7 @@ import os
         timelineModel = nil
         showProjectSettings = false
         showStaleBranches = false
+        tellTarget = nil
         showWorlds = false
         pendingNavigationSceneID = nil
     }

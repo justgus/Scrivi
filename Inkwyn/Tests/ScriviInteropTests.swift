@@ -9406,7 +9406,7 @@ struct AuthorshipInteropTests {
         try p.engine.putPenNames(appSupportRoot: p.support.path, PenNames(penNames: ["Jane Doe"], default: "Jane Doe"))
         let janeID = try #require(try p.engine.getPenNames(appSupportRoot: p.support.path).entries.first?.id)
 
-        let edition = try p.engine.bibliographyTell(appSupportRoot: p.support.path, projectRootPath: p.root.path)
+        let edition = try p.engine.bibliographyTell(appSupportRoot: p.support.path, projectRootPath: p.root.path).edition
         #expect(edition.displayName == "Byline")
         #expect(edition.authors.map(\.displayName) == ["Jane Doe"])
         #expect(edition.authors.first?.penNameID == janeID)
@@ -9422,6 +9422,114 @@ struct AuthorshipInteropTests {
         #expect(throws: ScriviError.self) {
             _ = try p.engine.bibliographyGetEdition(appSupportRoot: p.support.path, editionID: "../nothing")
         }
+    }
+
+    @Test("SP-261 T-0774: an edition records the type the writer chose, and the reader draws in it")
+    func editionTypography() throws {
+        let p = try project(author: "Jane Doe")
+        let plain = try p.engine.bibliographyTell(appSupportRoot: p.support.path, projectRootPath: p.root.path).edition
+        #expect(plain.typography == nil, "nothing chosen: the reader's defaults")
+        #expect(ManuscriptTypography(plain.typography) == ManuscriptTypography.default)
+
+        try p.engine.putProjectSettings(projectRootPath: p.root.path,
+                                        documentJson: #"{"typeface":"Courier Prime","textSize":20,"paragraphIndent":"none"}"#)
+        let chosen = try p.engine.bibliographyTell(appSupportRoot: p.support.path, projectRootPath: p.root.path).edition
+        #expect(chosen.typography?.typeface == "Courier Prime")
+        #expect(chosen.typography?.textSize == 20)
+        #expect(chosen.typography?.indentEm == nil)
+        let t = ManuscriptTypography(chosen.typography)
+        #expect(t.faceName == "Courier Prime" && t.size == 20 && t.indent == .none && t.indentEm == ManuscriptTypography.defaultIndentEm)
+    }
+
+    /// An edition as the core returns one, crediting `authors` ([name, penNameID?]).
+    private func edition(_ id: String, toldAt: String, _ authors: [(String, String?)]) throws -> Edition {
+        let credits = authors.map { a -> [String: Any] in
+            var d: [String: Any] = ["displayName": a.0]
+            if let pid = a.1 { d["penNameID"] = pid }
+            return d
+        }
+        let json: [String: Any] = ["editionID": id, "workID": "project_1", "displayName": id, "authors": credits, "toldAt": toldAt,
+                                   "source": ["projectID": "project_1", "projectTitleAtTell": id], "textFormat": "markdown",
+                                   "textPath": "/nowhere/text.md"]
+        return try JSONDecoder().decode(Edition.self, from: JSONSerialization.data(withJSONObject: json))
+    }
+
+    @Test("SP-261 AC1: a tab per pen name, default first; a coauthored edition in each; Uncredited only when needed")
+    func hallTabs() throws {
+        let pens = try JSONDecoder().decode(PenNames.self, from: Data(#"""
+            {"penNames":["Ada","Kit"],"default":"Kit","entries":[{"id":"pen_a","name":"Ada"},{"id":"pen_k","name":"Kit"}]}
+            """#.utf8))
+        let solo = try edition("edition_1", toldAt: "2026-12-01T10:00:00Z", [("Kit", "pen_k")])
+        let both = try edition("edition_2", toldAt: "2026-12-02T10:00:00Z", [("Kit", "pen_k"), ("Ada", "pen_a")])
+        let renamed = try edition("edition_3", toldAt: "2026-12-03T10:00:00Z", [("Old Kit", "pen_k")])   // by ID, not name
+        let named = try edition("edition_4", toldAt: "2026-12-04T10:00:00Z", [(" Ada ", nil)])   // Q2: a name that matches now
+        let nobody = try edition("edition_5", toldAt: "2026-12-05T10:00:00Z", [("Someone", nil)])
+
+        let tabs = HallModel.tabs(editions: [solo, both, renamed, named, nobody], penNames: pens)
+        #expect(tabs.map(\.name) == ["Kit", "Ada", "Uncredited"])
+        #expect(tabs[0].editions.map(\.editionID) == ["edition_3", "edition_2", "edition_1"], "newest Tell first (Q3)")
+        #expect(tabs[1].editions.map(\.editionID) == ["edition_4", "edition_2"])
+        #expect(tabs[2].editions.map(\.editionID) == ["edition_5"])
+        #expect(tabs[0].editions[1] == tabs[1].editions[1], "a coauthored edition is the same edition in each tab")
+
+        #expect(HallModel.tabs(editions: [solo], penNames: pens).map(\.name) == ["Kit", "Ada"], "no Uncredited when none is")
+        #expect(HallModel.tabs(editions: [], penNames: PenNames()).isEmpty, "no pen names, no editions: the empty Hall")
+        #expect(HallModel.spokenLabel(both).hasPrefix("edition_2, by Kit and Ada, told on "))
+    }
+
+    @Test("SP-261 T-0776/T-0777: a Tell that changes nothing makes no edition; the second says \"2nd Edition\"")
+    func editionNumbersAndUnchangedTell() throws {
+        let p = try project(author: "Jane Doe")
+        let first = try p.engine.bibliographyTell(appSupportRoot: p.support.path, projectRootPath: p.root.path)
+        #expect(!first.unchanged && first.edition.editionNumber == 1)
+        #expect(HallModel.editionLabel(first.edition) == nil, "the first says nothing")
+        let again = try p.engine.bibliographyTell(appSupportRoot: p.support.path, projectRootPath: p.root.path)
+        #expect(again.unchanged && again.edition.editionID == first.edition.editionID)
+        #expect(try p.engine.bibliographyFindDuplicateEditions(appSupportRoot: p.support.path).isEmpty)
+
+        try p.engine.putProjectSettings(projectRootPath: p.root.path, documentJson: #"{"subtitle":"Revised"}"#)
+        let second = try p.engine.bibliographyTell(appSupportRoot: p.support.path, projectRootPath: p.root.path)
+        #expect(!second.unchanged)
+        let listed = try p.engine.bibliographyListEditions(appSupportRoot: p.support.path).editions
+        #expect(listed.map(\.editionNumber) == [1, 2])
+        #expect(HallModel.editionLabel(listed[1]) == "2nd Edition")
+        #expect(HallModel.spokenLabel(listed[1]).hasPrefix("Byline, 2nd Edition, by Jane Doe"))
+        #expect(try p.engine.bibliographyCollapseDuplicateEditions(appSupportRoot: p.support.path,
+                                                                    editionIDs: listed.map(\.editionID)).isEmpty,
+                "nothing is a duplicate: nothing is removed, whatever is asked")
+    }
+
+    @Test("SP-261 AC4: the reader's place is kept on this device, by edition ID, clamped to the text")
+    func readerPosition() throws {
+        let defaults = try #require(UserDefaults(suiteName: "scrivi.tests.readerPosition"))
+        defaults.removePersistentDomain(forName: "scrivi.tests.readerPosition")
+        #expect(HallModel.readerPositionKey(editionID: "edition_1") == "scrivi.hall.readerPosition.v1.edition_1")
+        #expect(HallModel.readerPosition(editionID: "edition_1", defaults: defaults) == 0, "never read: the beginning")
+        HallModel.setReaderPosition(0.4, editionID: "edition_1", defaults: defaults)
+        HallModel.setReaderPosition(7, editionID: "edition_2", defaults: defaults)
+        #expect(HallModel.readerPosition(editionID: "edition_1", defaults: defaults) == 0.4)
+        #expect(HallModel.readerPosition(editionID: "edition_2", defaults: defaults) == 1)
+    }
+
+    @Test("SP-261 AC4: the reader draws headings and emphasis, hides their markers, in the edition's typography")
+    func readerText() throws {
+        let t = ManuscriptTypography(faceName: ManuscriptTypography.default.faceName, size: 20)
+        let text = EditionReaderText.attributed("# Once\n\nIt was *stormy*.\n\nThen **calm**.", t)
+        #expect(text.string == "Once\n\nIt was stormy.\n\nThen calm.")
+        let ns = text.string as NSString
+        let heading = try #require(text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
+        #expect(heading.pointSize == t.headingSize(level: 1))
+        let stormy = try #require(text.attribute(.font, at: ns.range(of: "stormy").location, effectiveRange: nil) as? NSFont)
+        #expect(stormy.fontDescriptor.symbolicTraits.contains(.italic))
+        let calm = try #require(text.attribute(.font, at: ns.range(of: "calm").location, effectiveRange: nil) as? NSFont)
+        #expect(calm.fontDescriptor.symbolicTraits.contains(.bold))
+        let body = try #require(text.attribute(.font, at: ns.range(of: "It was").location, effectiveRange: nil) as? NSFont)
+        #expect(body.pointSize == 20)
+        // P10 (book): the paragraph after a heading is not indented; the one after body text is.
+        let first = try #require(text.attribute(.paragraphStyle, at: ns.range(of: "It was").location, effectiveRange: nil) as? NSParagraphStyle)
+        let second = try #require(text.attribute(.paragraphStyle, at: ns.range(of: "Then").location, effectiveRange: nil) as? NSParagraphStyle)
+        #expect(first.firstLineHeadIndent == 0)
+        #expect(second.firstLineHeadIndent == t.firstLineIndent)
     }
 
     @Test("SP-260 AC2: `edition` is bibliography-only, and no other kind is")

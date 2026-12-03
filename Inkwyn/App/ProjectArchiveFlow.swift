@@ -37,6 +37,13 @@ struct ImportExportCommands: View {
         .disabled(session == nil)
         Menu("Import") { ImportMenuItems(env: env, session: session) }
         Menu("Export") { ExportMenuItems(env: env, session: session) }
+        // SP-261 Q4: Tell this Story… — the focused project, preserved in the Hall.
+        Button("Tell this Story…") {
+            if let session, let id = session.openProjectResult?.projectID, let root = session.projectRootPath {
+                session.tellTarget = TellTarget(work: KeepWork(projectID: id, lastPath: root, x: 0, y: 0, scale: 1, z: 0))
+            }
+        }
+        .disabled(session?.projectRootPath == nil)
     }
 }
 

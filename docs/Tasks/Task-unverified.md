@@ -1,5 +1,7 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-03 (**T-0770–T-0774 → 🟠 Implemented - Not Verified** — [SP-261] built (user, 2026-12-03: *"committed and pushed.  Implement SP-261."*).)*
+
 *Last Updated: 2026-12-03 (**T-0766–T-0769 → ✅ Verified**, archived to `Verified/` (user, 2026-12-03: *"When the CI is green, mark the Tasks as verified and the Sprint as closed."*).)*
 
 *Last Updated: 2026-12-03 (**T-0766–T-0769 → 🟠 Implemented - Not Verified** — [SP-260] built (user, 2026-12-02: *"Implement SP-260"*).)*
@@ -297,7 +299,5 @@ Tasks that are **implemented and awaiting user verification** before being archi
 ⚠️ This file must not disagree with [`Task-active.md`](Task-active.md) or
 [`Task-backlog.md`](Task-backlog.md). A Task implemented but unverified belongs **here** — not left
 in the backlog carrying a 🟠 status.
-
----
 
 ---

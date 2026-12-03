@@ -520,7 +520,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-258** | `[Linux]` **[EP-066] S5a** — the Ground, the Awakening, Settings ▸ Keep, Reduce Motion (T-0758–T-0761) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-258.md`](Closed/Sprint-SP-258.md) |
 | **SP-259** | `[Linux]` **[EP-066] S5b** — the Weave, and its crossing order in the core (T-0762–T-0765) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-259.md`](Closed/Sprint-SP-259.md) |
 | **SP-260** | `[Cross]` **[EP-063] S1** — the Bibliography World, editions, Tell, pen-name IDs: the core (T-0766–T-0769) | EP-063 | 2026-12-02 | 2026-12-03 | ✅ **Closed** → [`Closed/Sprint-SP-260.md`](Closed/Sprint-SP-260.md) |
-| **SP-261** | `[Apple]` **[EP-063] S2** — the Hall: pen-name tabs, the grid, Tell this story…, Read this Work, Return to Production… (T-0770–T-0774) | EP-063 | 2026-12-03 | — | 🔵 **Planning** → [`Sprint-SP-261.md`](Sprint-SP-261.md) |
+| **SP-261** | `[Apple]` **[EP-063] S2** — the Hall: pen-name tabs, the grid, Tell this story…, Read this Work, Return to Production…, edition numbers, duplicate editions (T-0770–T-0774, T-0776, T-0777; I-0391, I-0392) | EP-063 | 2026-12-03 | 2026-12-03 | ✅ **Closed** → [`Closed/Sprint-SP-261.md`](Closed/Sprint-SP-261.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |
@@ -603,6 +603,8 @@ by status, read the table.**
 *Last Updated: 2026-11-29 (**SP-247 → 🟡 ACTIVE**; **SP-248 created in 🔵 Planning** (SP-247's split).)*
 
 *Last Updated: 2026-11-29 (**SP-247 created in 🔵 Planning** — EP-061 S3.)*
+
+*Last Updated: 2026-12-03 (**SP-261 → 🟡 ACTIVE** (user, 2026-12-03: *"committed and pushed.  Implement SP-261."*).)*
 
 *Last Updated: 2026-12-03 (**SP-261 Q1–Q10 ruled** — Q8 as amended by the user, the rest as recommended (user, 2026-12-03: *"As recommended"*); still 🔵 Planning, ready to activate.)*
 

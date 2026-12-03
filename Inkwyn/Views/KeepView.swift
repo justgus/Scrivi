@@ -6,7 +6,7 @@ import AppKit
 
 // EP-061 S2 (SP-246): the destination shell and the Keep. Rulings: docs/Sprints/Sprint-SP-246.md.
 //   Q2 — the current destination's glyph IS its Menu Expansion: one control, top-leading; the four destinations are items in it.
-//   Q3 — the Hall, the Arcade and the Trunk are skeletons: glyph, name, invitation, an empty surface, no buttons.
+//   Q3 — the Arcade and the Trunk are skeletons (the Hall is drawn since SP-261 — HallView.swift): glyph, name, invitation, an empty surface, no buttons.
 //   Q6 — a work is a plain 3:2 card (title, pen name, words) until S3 draws the Folio.
 //   Q7 — an unreachable work stays, dimmed, and can be removed from the Keep (its place only — never the work).
 //   Q8 — the Keep's menu: Begin a Story…, Add a Work ▸, Inkwyn Settings…, and the four destinations.
@@ -32,6 +32,7 @@ struct DestinationShell: View {
             Group {
                 switch keep.destination {
                 case .keep: KeepSurface(actions: actions)
+                case .hall: HallSurface()   // EP-063 S2 (SP-261)
                 default: SkeletonSurface(destination: keep.destination)
                 }
             }
@@ -44,6 +45,9 @@ struct DestinationShell: View {
                     OrganizeSheet { options in Task { await keep.organize(options) } }
                 }
         }
+        // SP-261 Q4, Q8: Tell this Story… from a Folio or a spine, and the Hall's list of the Keep's works.
+        .sheet(item: Bindable(env.hall).tellTarget) { t in TellSheet(work: t.work) { env.hall.tellTarget = nil } }
+        .sheet(isPresented: Bindable(env.hall).choosingWork) { KeepWorkChooser { env.hall.choosingWork = false } }
         .animation(.easeInOut(duration: 0.2), value: keep.destination)   // S03: a quiet, ordinary transition
     }
 
@@ -70,6 +74,18 @@ struct DestinationShell: View {
                 Toggle("On the Left", isOn: Binding(get: { keep.shelfSide == "left" }, set: { if $0 { keep.setShelfSide("left") } }))
                 Toggle("On the Right", isOn: Binding(get: { keep.shelfSide == "right" }, set: { if $0 { keep.setShelfSide("right") } }))
             }
+        }
+        if keep.destination == .hall {   // SP-261 Q8, Q10: the Hall's commands
+            let hall = env.hall
+            Button("Tell a Story…") { hall.choosingWork = true }
+            if !hall.duplicates.isEmpty {   // T-0777
+                Button("Remove Duplicate Editions…") { hall.confirmingCollapse = true }
+            }
+            if let e = hall.edition(hall.selectedID) {
+                Divider()
+                HallActions.menu(e, env)
+            }
+            Divider()
         }
         Button("Inkwyn Settings…", action: actions.openSettings)
         Divider()
@@ -446,6 +462,7 @@ private struct WorkCard: View {
             }
             Button("Change the Bar…") { changingBar = true }
             FolioArtworkMenu(work: work, history: $artworkHistory, cover: $choosingCover)
+            Button("Tell this Story…") { env.hall.tellTarget = TellTarget(work: work) }   // SP-261 Q4
             if let next = LiteraryForm(rawValue: s.suggestion) {   // only while there is a suggestion (K21.4–9)
                 Button("Make It a \(next.name)") { Task { await keep.setLiterary(work, form: next) } }
                 Button("Dismiss the Suggestion") { Task { await keep.setLiterary(work, dismissSuggestion: true) } }
@@ -860,6 +877,7 @@ private struct ShelfView: View {
             Button("Change the Bar…") { barWork = w }
             FolioArtworkMenu(work: w, history: Binding(get: { historyWork != nil }, set: { historyWork = $0 ? w : nil }),
                              cover: Binding(get: { coverWork != nil }, set: { coverWork = $0 ? w : nil }))
+            Button("Tell this Story…") { env.hall.tellTarget = TellTarget(work: w) }   // SP-261 Q4
         }
     }
 

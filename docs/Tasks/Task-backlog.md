@@ -1,5 +1,7 @@
 # Task Backlog
 
+*Last Updated: 2026-12-03 (**T-0770–T-0774 removed** → `Task-unverified.md` ([SP-261] activated and built) (user, 2026-12-03: *"committed and pushed.  Implement SP-261."*).)*
+
 *Last Updated: 2026-12-03 (**T-0770–T-0774 created** for [SP-261] (user, 2026-12-03: *"Then Plan S2"*).)*
 
 *Last Updated: 2026-12-02 (**T-0766–T-0769 → active** with [SP-260]'s activation (user, 2026-12-02: *"Implement SP-260"*).)*
@@ -265,11 +267,6 @@ status changes on its own layer.
 
 | Task | Title | Epic | Status |
 | ---- | ----- | ---- | ------ |
-| T-0770 | `[Apple]` EP-063 S2: the Hall — pen-name tabs, the grid of covers, the empty state | EP-063 | 🔵 Backlog — [SP-261] (Planning) |
-| T-0771 | `[Apple]` EP-063 S2: Tell this Story… in the Keep and the manuscript | EP-063 | 🔵 Backlog — [SP-261] (Planning) |
-| T-0772 | `[Apple]` EP-063 S2: Read this Work | EP-063 | 🔵 Backlog — [SP-261] (Planning) |
-| T-0773 | `[Apple]` EP-063 S2: Return to Production… | EP-063 | 🔵 Backlog — [SP-261] (Planning) |
-| T-0774 | `[Cross]` EP-063 S2: an edition records its typography (Q6 (a) ✅) | EP-063 | 🔵 Backlog — [SP-261] (Planning) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | EP-055 | 🔵 Backlog — [SP-228] |
 | T-0701 | `[Cross]` Delete a relationship type no edge uses (a new endpoint, every platform) | ⚠️ None yet | 🔵 Backlog — [SP-237] Q5 (ruled 2026-11-22) |
 | T-0118 | Scroll bar fidelity — per-scene character-ratio thumb position and size | EP-011 | 🔵 Backlog |
@@ -309,46 +306,6 @@ status changes on its own layer.
 ---
 
 ## Detail
-
-## 🔵 T-0770 — `[Apple]` EP-063 S2: the Hall — pen-name tabs, the grid of covers, the empty state
-
-**Epic:** [EP-063] · **Status:** 🔵 Backlog · **Sprint:** [SP-261] (🔵 Planning) → [`../Sprints/Sprint-SP-261.md`](../Sprints/Sprint-SP-261.md) · **Date Requested:** 2026-12-03 (user, 2026-12-03: *"Then Plan S2"*)
-
-**What:** the Hall model and surface replacing the skeleton: a tab per pen name (and "Uncredited" when needed), a grid of covers newest first, a picker at compact width (AC1, AC6; Q1–Q3, Q8–Q10). Findings, questions and ACs: the Sprint.
-
----
-
-## 🔵 T-0771 — `[Apple]` EP-063 S2: Tell this Story… in the Keep and the manuscript
-
-**Epic:** [EP-063] · **Status:** 🔵 Backlog · **Sprint:** [SP-261] (🔵 Planning) → [`../Sprints/Sprint-SP-261.md`](../Sprints/Sprint-SP-261.md) · **Date Requested:** 2026-12-03 (user, 2026-12-03: *"Then Plan S2"*)
-
-**What:** the confirmation sheet, from the Folio's and shelf spine's context menus, the File menu, and the Hall's Tell a Story button with its list of the Keep's works; quiet afterwards (AC2, AC3; Q4, Q8). Findings, questions and ACs: the Sprint.
-
----
-
-## 🔵 T-0772 — `[Apple]` EP-063 S2: Read this Work
-
-**Epic:** [EP-063] · **Status:** 🔵 Backlog · **Sprint:** [SP-261] (🔵 Planning) → [`../Sprints/Sprint-SP-261.md`](../Sprints/Sprint-SP-261.md) · **Date Requested:** 2026-12-03 (user, 2026-12-03: *"Then Plan S2"*)
-
-**What:** a read-only reader for an edition's Markdown in its typography, its position kept on the device (AC4; Q5, Q6). Findings, questions and ACs: the Sprint.
-
----
-
-## 🔵 T-0773 — `[Apple]` EP-063 S2: Return to Production…
-
-**Epic:** [EP-063] · **Status:** 🔵 Backlog · **Sprint:** [SP-261] (🔵 Planning) → [`../Sprints/Sprint-SP-261.md`](../Sprints/Sprint-SP-261.md) · **Date Requested:** 2026-12-03 (user, 2026-12-03: *"Then Plan S2"*)
-
-**What:** offered when the edition's project resolves; opens it through `ensureOpenAndShow`; the edition untouched (AC5; Q7). Findings, questions and ACs: the Sprint.
-
----
-
-## 🔵 T-0774 — `[Cross]` EP-063 S2: an edition records its typography (Q6 (a) ✅)
-
-**Epic:** [EP-063] · **Status:** 🔵 Backlog · **Sprint:** [SP-261] (🔵 Planning) → [`../Sprints/Sprint-SP-261.md`](../Sprints/Sprint-SP-261.md) · **Date Requested:** 2026-12-03 (user, 2026-12-03: *"Then Plan S2"*)
-
-**What:** an additive, optional `typography` field written by the Tell from the project's settings; its core test and binding (Q6). Findings, questions and ACs: the Sprint.
-
----
 
 ## 🔵 T-0690 — `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac
 
@@ -1006,4 +963,25 @@ writer needs to see which package is open.
 
 **Scope:** Apple (Mac and iOS) and Linux, the same shape (Linux adopts Apple's). The path is selectable for copying, like the
 scene timestamps, and read-only.
+
+
+## 🔵 T-0775 — `[Apple]` The Hall's reader paginates (one page at a time), not scrolls
+
+**From:** SP-261 live pass, step 7 (user, 2026-12-03): *"The reader should 'paginate' instead of scrolling… A 'paginated'
+Reader shows one page of the manuscript and allows the person reading to move quickly to the next page by swiping left or up
+and to the previous page by swiping right or down."* ✅ Ruled for a later Sprint, not SP-261 (user, 2026-12-03).
+
+**Why:** a fast reader should not move their eye to find the next section, and should not scroll continually.
+
+**What changes:** `EditionReaderView` / `ReaderTextView` (`Inkwyn/Views/HallView.swift`) — one page fills the reader; next page
+on swipe left or up, previous on swipe right or down (and the arrow / Page keys on the Mac). The saved place (Q5, per device)
+becomes a **text position** (the page's first character), not a scroll fraction, so a resized window still opens on that text.
+
+**Open for planning:** the Mac's gesture (trackpad swipe vs. scroll wheel); a page turn's animation under Reduce Motion;
+whether a page number / count shows; two pages side by side on a wide window.
+## 🔵 T-0778 — `[Apple]` A two-finger swipe moves between the Keep and the Hall
+
+**From:** SP-261 live pass, step 6 (user, 2026-12-03): *"I find myself wanting to use a 2 fingered swipe to move between the
+Keep and the Hall."* A wish, not yet ruled. ⚠️ The Arcade and the Trunk ([EP-064], [EP-065]) are further destinations: the
+swipe's order among all four is a design question.
 

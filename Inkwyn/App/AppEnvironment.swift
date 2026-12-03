@@ -18,10 +18,13 @@ import UniformTypeIdentifiers
     let engine = ScriviEngine()
     /// EP-061 (SP-246): the Keep — the launch panel — and which destination is showing.
     let keep: KeepModel
+    /// EP-063 S2 (SP-261): the Hall — the told editions.
+    let hall: HallModel
 
     /// `keepRoot`: tests only — a folder for keep.json other than the app's own.
     init(keepRoot: String? = nil) {
         keep = KeepModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath)
+        hall = HallModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath)
     }
 
     var identityResult: IdentityResult?

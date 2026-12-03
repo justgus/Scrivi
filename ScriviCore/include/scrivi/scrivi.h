@@ -802,14 +802,25 @@ const char* scrivi_get_project_summary(const char* projectRootPath);
                      Its text is the Markdown export (title page and byline included); its authors the project's named, active
                      authors [{displayName, penNameID?}] — penNameID when the name is a pen name (exact, trimmed); unnamed authors
                      never. No gate. A failure at any step leaves no edition.
+                     SP-261: a named author the pen-name menu lacks is added to it (I-0392). T-0777: when the work's latest
+                     edition is the same telling (text, artwork, title, subtitle, authors' names, typography) no edition is
+                     made → {unchanged:true, edition: that latest}.
    bibliography_list_editions → {worldPath, worldID, editions:[edition…]} oldest first. WARNING: `editions` OMITTED when empty.
    bibliography_get_edition → {edition, text}.
+   bibliography_find_duplicate_editions → {duplicates:[{editionID, sameAs}]}: each edition the same telling as the one told
+                     before it of its work; `sameAs` the earliest it repeats. WARNING: `duplicates` OMITTED when none.
+   bibliography_collapse_duplicate_editions({"editionIDs":[…]}) → {collapsed:true, removed?:[editionID…]}: DELETES each
+                     asked edition that is a duplicate NOW (anything else asked is kept); the earliest telling always stays.
    edition: {editionID, workID (the source projectID), displayName (the title), subtitle, authors?, toldAt, source:{projectID,
-             projectTitleAtTell}, visible, textFormat ("markdown"), wordCount, textPath, artwork? ("artwork.png"), artworkPath?
-             (absolute), worldID, …the generic object fields}. */
+             projectTitleAtTell}, editionNumber (T-0776: its place among its work's editions, 1 = the first — counted
+             when listed or told, never stored; absent from get_edition), visible, textFormat ("markdown"), wordCount, textPath, artwork? ("artwork.png"), artworkPath?
+             (absolute), worldID, typography? (SP-261: the project's CHOSEN typeface, textSize, paragraphIndent, indentEm —
+             only the keys project-settings.json held; absent = the reader's defaults), …the generic object fields}. */
 const char* scrivi_bibliography_tell(const char* appSupportRoot, const char* projectRootPath);
 const char* scrivi_bibliography_list_editions(const char* appSupportRoot);
 const char* scrivi_bibliography_get_edition(const char* appSupportRoot, const char* editionID);
+const char* scrivi_bibliography_find_duplicate_editions(const char* appSupportRoot);
+const char* scrivi_bibliography_collapse_duplicate_editions(const char* appSupportRoot, const char* editionIDsJson);
 const char* scrivi_set_project_literary(const char* projectRootPath, const char* literaryJson);
 const char* scrivi_folio_construction(const char* inputJson);
 /* EP-061 S5a (SP-250, T-0729): the Folio's generated character — resembling Chinese characters / kanji, never copying one.

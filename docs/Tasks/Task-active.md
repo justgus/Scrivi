@@ -1,5 +1,10 @@
 # Active Tasks
 
+*Last Updated: 2026-12-03 (**T-0770–T-0774, T-0776, T-0777 ✅ Verified** with [SP-261]'s close (user, 2026-12-03: *"Yes, verify and close"*) → `Verified/`.)*
+
+
+*Last Updated: 2026-12-03 (**T-0770–T-0774** active with [SP-261]'s activation and built the same day → `Task-unverified.md` (user, 2026-12-03: *"committed and pushed.  Implement SP-261."*).)*
+
 *Last Updated: 2026-12-03 (**T-0766–T-0769 → 🟠 Implemented - Not Verified** → `Task-unverified.md` ([SP-260] built).)*
 
 *Last Updated: 2026-12-02 (**T-0766–T-0769** active with [SP-260]'s activation (user, 2026-12-02: *"Implement SP-260"*); T-0767, pen-name IDs, first.)*

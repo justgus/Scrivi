@@ -128,6 +128,8 @@ private struct ManuscriptEditorView: View {
         .sheet(isPresented: Bindable(session).showStaleBranches) {
             StaleBranchesSheet()
         }
+        // SP-261 Q4: File ▸ Tell this Story…
+        .sheet(item: Bindable(session).tellTarget) { t in TellSheet(work: t.work) { session.tellTarget = nil } }
         // Worlds manager (T-0408). Not platform-gated: the Worlds menu is macOS
         // today, but nothing here is macOS-specific except the file panels.
         .sheet(isPresented: Bindable(session).showWorlds) {

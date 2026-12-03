@@ -1,10 +1,14 @@
 # Active Sprints
 
+*Last Updated: 2026-12-03 (**SP-261 ✅ Closed** → [`Closed/Sprint-SP-261.md`](Closed/Sprint-SP-261.md), T-0770–T-0774, T-0776, T-0777 and I-0391, I-0392 ✅ Verified (user, 2026-12-03: *"Yes, verify and close"*); ⚠️ CI not yet run. No Sprint is active.)*
+
+*Last Updated: 2026-12-03 (**SP-261 → 🟡 ACTIVE and built** (user, 2026-12-03: *"committed and pushed.  Implement SP-261."*): T-0770–T-0774 → 🟠; core ctest 942/942, Mac interop 410/410, iOS 41/41; ⏳ the live passes.)*
+
 *Last Updated: 2026-12-03 (**SP-261 Q1–Q10 ruled** — Q8 as amended by the user, the rest as recommended (user, 2026-12-03: *"As recommended"*); still 🔵 Planning, ready to activate.)*
 
 *Last Updated: 2026-12-03 (**SP-260 ✅ Closed** → [`Closed/Sprint-SP-260.md`](Closed/Sprint-SP-260.md), T-0766–T-0769 ✅ Verified (user, 2026-12-03: *"When the CI is green, mark the Tasks as verified and the Sprint as closed."*). No Sprint is active; SP-261 is in Planning.)*
 
-*Last Updated: 2026-12-03 (**SP-261 created in 🔵 Planning** → [`Sprint-SP-261.md`](Sprint-SP-261.md) — EP-063 S2, the Hall surface (user, 2026-12-03: *"Then Plan S2"*); Q1–Q10 to rule.)*
+*Last Updated: 2026-12-03 (**SP-261 created in 🔵 Planning** → [`Sprint-SP-261.md`](Closed/Sprint-SP-261.md) — EP-063 S2, the Hall surface (user, 2026-12-03: *"Then Plan S2"*); Q1–Q10 to rule.)*
 
 *Last Updated: 2026-12-03 (**SP-260 built** — T-0766–T-0769 🟠; ctest 946/946, Mac interop 406/406; ⏳ CI.)*
 

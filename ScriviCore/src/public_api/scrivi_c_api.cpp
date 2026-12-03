@@ -61,6 +61,7 @@
 #include <cstring>
 #include <ctime>
 #include <filesystem>
+#include <fstream>
 #include <iomanip>
 #include <memory>
 #include <mutex>
@@ -4052,6 +4053,82 @@ scrivi::util::JsonDoc editionView(const scrivi::util::JsonDoc& stored, const std
     if (stored.contains("artwork")) e.setString("artworkPath", scrivi::util::join(folder, "artwork.png"));
     return e;
 }
+
+// Caller holds bibliographyMutex. Every stored edition, oldest first (toldAt, then ID); an unreadable one is skipped.
+scrivi::Result<std::vector<scrivi::util::JsonDoc>> readEditions(const std::string& pkg) {
+    using R = scrivi::Result<std::vector<scrivi::util::JsonDoc>>;
+    auto svc = abiServices();
+    const auto dir = scrivi::util::join(pkg, "editions");
+    std::vector<std::pair<std::string, scrivi::util::JsonDoc>> found;
+    if (auto there = svc.fileSystem->exists(dir); there.ok() && there.value()) {
+        auto files = svc.fileSystem->listDirectory(dir);
+        if (!files.ok()) return R::failure(files.error());
+        for (const auto& f : files.value()) {
+            if (scrivi::util::extension(f) != ".json") continue;
+            auto text = svc.fileSystem->readTextFile(f);
+            if (!text.ok()) continue;
+            auto doc = scrivi::util::parseJson(text.value());
+            if (!doc.ok() || doc.value().getString("schema") != scrivi::schemas::objectSchemaTag(scrivi::ObjectKind::edition)) continue;
+            found.emplace_back(doc.value().getString("toldAt") + doc.value().getString("objectID"), std::move(doc.value()));
+        }
+    }
+    std::ranges::sort(found, {}, &std::pair<std::string, scrivi::util::JsonDoc>::first);
+    std::vector<scrivi::util::JsonDoc> out;
+    for (auto& [key, doc] : found) out.push_back(std::move(doc));
+    return R::success(std::move(out));
+}
+
+std::optional<std::string> fileBytes(const std::string& path) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) return std::nullopt;
+    return std::string(std::istreambuf_iterator<char>(in), {});
+}
+
+// SP-261 (T-0777): what makes two editions the same telling — the text, the artwork, and what the cover and reader show
+// (title, subtitle, the authors' names, the typography). Not the IDs, the time, or a credit's penNameID.
+struct Telling {
+    std::string meta;
+    std::optional<std::string> text;   // nullopt = unreadable: never the same as anything
+    std::optional<std::string> art;    // nullopt = none
+};
+
+std::string tellingMeta(const scrivi::util::JsonDoc& e) {
+    scrivi::util::JsonDoc m;
+    m.setString("displayName", e.getString("displayName"));
+    m.setString("subtitle", e.getString("subtitle"));
+    for (std::size_t i = 0; i < e.arraySize("authors"); ++i) {
+        m.appendStringToArray("authors", e.arrayItem("authors", i).getString("displayName"));
+    }
+    if (e.contains("typography")) m.setSubDoc("typography", e.getSubDoc("typography"));
+    return m.dump(0);
+}
+
+Telling storedTelling(const scrivi::util::JsonDoc& e, const std::string& pkg) {
+    const auto folder = scrivi::util::join(scrivi::util::join(pkg, "editions"), e.getString("objectID"));
+    return {tellingMeta(e), fileBytes(scrivi::util::join(folder, "text.md")),
+            e.contains("artwork") ? fileBytes(scrivi::util::join(folder, "artwork.png")) : std::nullopt};
+}
+
+bool sameTelling(const Telling& a, const Telling& b) {
+    return a.text && b.text && *a.text == *b.text && a.meta == b.meta && a.art == b.art;
+}
+
+// The editions identical to the one told before them, of the same work: (editionID, the earliest it repeats).
+std::vector<std::pair<std::string, std::string>> duplicateEditions(const std::vector<scrivi::util::JsonDoc>& all,
+                                                                   const std::string& pkg) {
+    std::map<std::string, std::pair<Telling, std::string>> kept;   // workID → (its last distinct telling, that edition)
+    std::vector<std::pair<std::string, std::string>> out;
+    for (const auto& e : all) {
+        Telling t = storedTelling(e, pkg);
+        auto it = kept.find(e.getString("workID"));
+        if (it != kept.end() && sameTelling(it->second.first, t)) {
+            out.emplace_back(e.getString("objectID"), it->second.second);
+        } else {
+            kept.insert_or_assign(e.getString("workID"), std::pair{std::move(t), e.getString("objectID")});
+        }
+    }
+    return out;
+}
 }  // namespace
 
 const char* scrivi_bibliography_tell(const char* appSupportRoot, const char* projectRootPath) {
@@ -4073,8 +4150,17 @@ const char* scrivi_bibliography_tell(const char* appSupportRoot, const char* pro
     if (!exported.ok()) return heap(errorEnvelope(exported.error()));
     auto svc = abiServices();
     std::string subtitle;
+    scrivi::util::JsonDoc typography;   // SP-261 Q6 (a): the writer's CHOSEN type, as project-settings.json keeps it
     if (auto t = svc.fileSystem->readTextFile(scrivi::util::join(root, "project-settings.json")); t.ok()) {
-        if (auto v = scrivi::util::parseJson(t.value()); v.ok() && v.value().isObject()) subtitle = v.value().getString("subtitle");
+        if (auto v = scrivi::util::parseJson(t.value()); v.ok() && v.value().isObject()) {
+            subtitle = v.value().getString("subtitle");
+            for (const char* k : {"typeface", "paragraphIndent"}) {
+                if (v.value().contains(k)) typography.setString(k, v.value().getString(k));
+            }
+            for (const char* k : {"textSize", "indentEm"}) {
+                if (v.value().contains(k)) typography.setDouble(k, v.value().getDouble(k));
+            }
+        }
     }
 
     std::lock_guard pens(penNamesMutex());
@@ -4105,6 +4191,19 @@ const char* scrivi_bibliography_tell(const char* appSupportRoot, const char* pro
     ed.setString("worldID", world.value().worldID);
     ed.setString("workID", sum.getString("projectID"));
     ed.setString("toldAt", toldAt);
+    // SP-261 live pass: a named author not yet on the pen-name menu joins it (SP-210's rule — a name given as an author is a
+    // pen name), so a co-author gets a tab and an ID. A failed save only costs the ID: the credit keeps its name (Q2).
+    {
+        PenNames grown = menu.value();
+        for (std::size_t i = 0; i < sum.arraySize("authors"); ++i) {
+            const auto a = sum.arrayItem("authors", i);
+            const std::string name = trimmedPenName(a.getString("displayName"));
+            if (a.getBool("unnamed") || name.empty() || std::ranges::find(grown.entries, name, &PenName::name) != grown.entries.end()) continue;
+            grown.entries.push_back({newPenNameID(), name});
+            if (grown.def.empty()) grown.def = name;
+        }
+        if (grown.entries.size() != menu.value().entries.size() && savePenNames(S(appSupportRoot), grown).ok()) menu.value() = std::move(grown);
+    }
     // Q6: a named author whose name is a pen name (exact, trimmed — the byline's rule) carries its ID; unnamed, never.
     for (std::size_t i = 0; i < sum.arraySize("authors"); ++i) {
         const auto a = sum.arrayItem("authors", i);
@@ -4124,6 +4223,30 @@ const char* scrivi_bibliography_tell(const char* appSupportRoot, const char* pro
     ed.setBool("visible", true);   // I-Q8; withdrawing comes with the Trunk
     ed.setString("textFormat", "markdown");
     ed.setInt64("wordCount", sum.getInt64("wordCount"));
+    if (!typography.objectKeys().empty()) ed.setSubDoc("typography", std::move(typography));   // absent = the defaults
+
+    // T-0777: a Tell that changes nothing makes no edition — it answers with the work's latest, `unchanged`.
+    auto told = readEditions(pkg);
+    if (!told.ok()) return heap(errorEnvelope(told.error()));
+    int number = 1;
+    const scrivi::util::JsonDoc* latest = nullptr;
+    for (const auto& e : told.value()) {
+        if (e.getString("workID") == ed.getString("workID")) { ++number; latest = &e; }
+    }
+    if (latest != nullptr) {
+        std::optional<std::string> art;
+        if (sum.contains("artwork") && !sum.getSubDoc("artwork").getString("image").empty()) {
+            art = fileBytes(scrivi::util::join(root, sum.getSubDoc("artwork").getString("image")));
+        }
+        if (sameTelling(storedTelling(*latest, pkg), {tellingMeta(ed), exported.value().getString("text"), art})) {
+            auto view = editionView(*latest, pkg);
+            view.setInt("editionNumber", number - 1);
+            scrivi::util::JsonDoc out;
+            out.setBool("unchanged", true);
+            out.setSubDoc("edition", std::move(view));
+            return heap(okEnvelope(std::move(out)));
+        }
+    }
 
     // The folder, whole, in a temporary place; then renamed into place; then the object. Any failure removes what landed.
     const auto tmp = scrivi::util::join(pkg, ".tell-" + id);
@@ -4159,8 +4282,10 @@ const char* scrivi_bibliography_tell(const char* appSupportRoot, const char* pro
     entry.worldID = world.value().worldID;
     (void)scrivi::objects::ObjectIndex{svc}.upsertWorld(pkg, entry);
 
+    auto view = editionView(ed, pkg);
+    view.setInt("editionNumber", number);
     scrivi::util::JsonDoc out;
-    out.setSubDoc("edition", editionView(ed, pkg));
+    out.setSubDoc("edition", std::move(view));
     return heap(okEnvelope(std::move(out)));
   });
 }
@@ -4171,27 +4296,69 @@ const char* scrivi_bibliography_list_editions(const char* appSupportRoot) {
     std::lock_guard lock(bibliographyMutex());
     auto world = bibliographyWorld(S(appSupportRoot));
     if (!world.ok()) return heap(errorEnvelope(world.error()));
-    auto svc = abiServices();
     const auto pkg = scrivi::util::join(S(appSupportRoot), "Bibliography.inkwynworld");
-    const auto dir = scrivi::util::join(pkg, "editions");
-    std::vector<std::pair<std::string, scrivi::util::JsonDoc>> found;   // (toldAt, view)
-    if (auto there = svc.fileSystem->exists(dir); there.ok() && there.value()) {
-        auto files = svc.fileSystem->listDirectory(dir);
-        if (!files.ok()) return heap(errorEnvelope(files.error()));
-        for (const auto& f : files.value()) {
-            if (scrivi::util::extension(f) != ".json") continue;
-            auto text = svc.fileSystem->readTextFile(f);
-            if (!text.ok()) continue;
-            auto doc = scrivi::util::parseJson(text.value());
-            if (!doc.ok() || doc.value().getString("schema") != scrivi::schemas::objectSchemaTag(scrivi::ObjectKind::edition)) continue;
-            found.emplace_back(doc.value().getString("toldAt") + doc.value().getString("objectID"), editionView(doc.value(), pkg));
-        }
-    }
-    std::ranges::sort(found, {}, &std::pair<std::string, scrivi::util::JsonDoc>::first);
+    auto all = readEditions(pkg);
+    if (!all.ok()) return heap(errorEnvelope(all.error()));
     scrivi::util::JsonDoc out;
     out.setString("worldPath", pkg);
     out.setString("worldID", world.value().worldID);
-    for (auto& [key, view] : found) out.appendToArray("editions", std::move(view));
+    std::map<std::string, int> numbers;   // T-0776: an edition's place among its work's, counted here, never stored
+    for (const auto& e : all.value()) {
+        auto view = editionView(e, pkg);
+        view.setInt("editionNumber", ++numbers[e.getString("workID")]);
+        out.appendToArray("editions", std::move(view));
+    }
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+// T-0777: the editions identical to the one told before them (the earliest they repeat kept), and their removal.
+const char* scrivi_bibliography_find_duplicate_editions(const char* appSupportRoot) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(bibliographyMutex());
+    auto world = bibliographyWorld(S(appSupportRoot));
+    if (!world.ok()) return heap(errorEnvelope(world.error()));
+    const auto pkg = scrivi::util::join(S(appSupportRoot), "Bibliography.inkwynworld");
+    auto all = readEditions(pkg);
+    if (!all.ok()) return heap(errorEnvelope(all.error()));
+    scrivi::util::JsonDoc out;
+    for (const auto& [id, sameAs] : duplicateEditions(all.value(), pkg)) {
+        scrivi::util::JsonDoc d;
+        d.setString("editionID", id);
+        d.setString("sameAs", sameAs);
+        out.appendToArray("duplicates", std::move(d));
+    }
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_bibliography_collapse_duplicate_editions(const char* appSupportRoot, const char* editionIDsJson) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    auto parsed = scrivi::util::parseJson(S(editionIDsJson));
+    if (!parsed.ok()) return heap(errorEnvelope(parsed.error()));
+    const auto asked = parsed.value().getStringArray("editionIDs");
+    std::lock_guard lock(bibliographyMutex());
+    auto world = bibliographyWorld(S(appSupportRoot));
+    if (!world.ok()) return heap(errorEnvelope(world.error()));
+    auto svc = abiServices();
+    const auto pkg = scrivi::util::join(S(appSupportRoot), "Bibliography.inkwynworld");
+    const auto dir = scrivi::util::join(pkg, "editions");
+    auto all = readEditions(pkg);
+    if (!all.ok()) return heap(errorEnvelope(all.error()));
+    scrivi::util::JsonDoc out;
+    out.setBool("collapsed", true);
+    // Only an edition that IS a duplicate now goes, whatever is asked: the earliest of each telling always stays.
+    for (const auto& [id, sameAs] : duplicateEditions(all.value(), pkg)) {
+        if (std::ranges::find(asked, id) == asked.end()) continue;
+        // The object first (no object, no edition), then its folder and index entry.
+        if (auto r = svc.fileSystem->removeFile(scrivi::util::join(dir, id + ".json")); !r.ok()) return heap(errorEnvelope(r.error()));
+        std::error_code ec;
+        std::filesystem::remove_all(scrivi::util::join(dir, id), ec);
+        (void)scrivi::objects::ObjectIndex{svc}.eraseWorld(pkg, scrivi::ObjectID{id});
+        out.appendStringToArray("removed", id);
+    }
     return heap(okEnvelope(std::move(out)));
   });
 }
