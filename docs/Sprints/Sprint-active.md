@@ -1,5 +1,11 @@
 # Active Sprints
 
+*Last Updated: 2026-12-03 (**SP-261 Q1–Q10 ruled** — Q8 as amended by the user, the rest as recommended (user, 2026-12-03: *"As recommended"*); still 🔵 Planning, ready to activate.)*
+
+*Last Updated: 2026-12-03 (**SP-260 ✅ Closed** → [`Closed/Sprint-SP-260.md`](Closed/Sprint-SP-260.md), T-0766–T-0769 ✅ Verified (user, 2026-12-03: *"When the CI is green, mark the Tasks as verified and the Sprint as closed."*). No Sprint is active; SP-261 is in Planning.)*
+
+*Last Updated: 2026-12-03 (**SP-261 created in 🔵 Planning** → [`Sprint-SP-261.md`](Sprint-SP-261.md) — EP-063 S2, the Hall surface (user, 2026-12-03: *"Then Plan S2"*); Q1–Q10 to rule.)*
+
 *Last Updated: 2026-12-03 (**SP-260 built** — T-0766–T-0769 🟠; ctest 946/946, Mac interop 406/406; ⏳ CI.)*
 
 *Last Updated: 2026-12-02 (**SP-260 → 🟡 ACTIVE** (user, 2026-12-02: *"Implement SP-260"*); T-0766–T-0769 in Task-active.)*

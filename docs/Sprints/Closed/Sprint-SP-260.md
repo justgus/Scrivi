@@ -1,19 +1,19 @@
 ---
 sprint: SP-260
 epic: EP-063
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-02
 ---
 
 # SP-260 — `[Cross]` [EP-063] S1: the Bibliography World, editions, Tell, pen-name IDs — the core
 
-**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"Implement SP-260"*). Planned 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*). ✅ Q1–Q8 ruled as recommended (user, 2026-12-02: *"As recommended"*); ready to activate.
-**Epic:** [EP-063] → [`../Epics/Epic-EP-063.md`](../Epics/Epic-EP-063.md) — S1 of five (Epic Q1). The core side of **H1–H4**; feeds
+**Status:** ✅ **CLOSED** 2026-12-03 (user, 2026-12-03: *"When the CI is green, mark the Tasks as verified and the Sprint as closed."*) — T-0766–T-0769 ✅ Verified; ctest 946/946 on `scrivi-vm`; the Mac interop suite 406/406; CI green on `e905d4d`; the four departures accepted (user, 2026-12-03: *"Accept them"*). Was 🟡 Active 2026-12-02 (user, 2026-12-02: *"Implement SP-260"*).
+**Epic:** [EP-063] → [`../Epics/Epic-EP-063.md`](../../Epics/Epic-EP-063.md) — S1 of five (Epic Q1). The core side of **H1–H4**; feeds
 H14. No Hall surface yet (S2): this Sprint ends in endpoints, their tests, and the Swift bindings with interop tests.
 **Carries:** [T-0766] the Bibliography World and the `edition` kind · [T-0767] pen-name IDs · [T-0768] Tell this story — the edition
 commit · [T-0769] the `ScriviEngine` bindings and interop tests.
-**Rulings it builds on:** the Stage 0 inventory I-Q1–I-Q4, I-Q6, I-Q8 ([`../Scrivi_Hall_Integration_Inventory_v0_1.md`](../Scrivi_Hall_Integration_Inventory_v0_1.md));
+**Rulings it builds on:** the Stage 0 inventory I-Q1–I-Q4, I-Q6, I-Q8 ([`../Scrivi_Hall_Integration_Inventory_v0_1.md`](../../Scrivi_Hall_Integration_Inventory_v0_1.md));
 Epic Q6 (an edition's text is the manuscript as the writer sees it).
 **Size:** M–L — all core, plus bindings; no UI.
 
@@ -107,3 +107,4 @@ Epic Q6 (an edition's text is the manuscript as the writer sees it).
 - **2026-12-02** — 🟡 activated (user, 2026-12-02: *"Implement SP-260"*); T-0767 first.
 - **2026-12-03** — built: T-0767, T-0766, T-0768, T-0769 → 🟠. ctest **946/946** on `scrivi-vm` (scratch copy); the Mac interop suite **406/406**. No surface to live-pass in S1 (the Hall is S2); ⏳ CI on push.
 - **2026-12-03** — ✅ the four departures from Q3, Q4, Q7 and the existing tests accepted (user, 2026-12-03: *"Accept them"*).
+- **2026-12-03** — CI green on `e905d4d` (the macOS sanitizer job not given a runner by GitHub, rerun, passed). ✅ **Closed** (user, 2026-12-03: *"When the CI is green, mark the Tasks as verified and the Sprint as closed."*).

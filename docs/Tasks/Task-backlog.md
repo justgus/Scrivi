@@ -1,5 +1,7 @@
 # Task Backlog
 
+*Last Updated: 2026-12-03 (**T-0770–T-0774 created** for [SP-261] (user, 2026-12-03: *"Then Plan S2"*).)*
+
 *Last Updated: 2026-12-02 (**T-0766–T-0769 → active** with [SP-260]'s activation (user, 2026-12-02: *"Implement SP-260"*).)*
 
 *Last Updated: 2026-12-02 (**T-0766–T-0769 created** for [SP-260] (user, 2026-12-02: *"As recommended, plan S1"*).)*
@@ -263,6 +265,11 @@ status changes on its own layer.
 
 | Task | Title | Epic | Status |
 | ---- | ----- | ---- | ------ |
+| T-0770 | `[Apple]` EP-063 S2: the Hall — pen-name tabs, the grid of covers, the empty state | EP-063 | 🔵 Backlog — [SP-261] (Planning) |
+| T-0771 | `[Apple]` EP-063 S2: Tell this Story… in the Keep and the manuscript | EP-063 | 🔵 Backlog — [SP-261] (Planning) |
+| T-0772 | `[Apple]` EP-063 S2: Read this Work | EP-063 | 🔵 Backlog — [SP-261] (Planning) |
+| T-0773 | `[Apple]` EP-063 S2: Return to Production… | EP-063 | 🔵 Backlog — [SP-261] (Planning) |
+| T-0774 | `[Cross]` EP-063 S2: an edition records its typography (Q6 (a) ✅) | EP-063 | 🔵 Backlog — [SP-261] (Planning) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | EP-055 | 🔵 Backlog — [SP-228] |
 | T-0701 | `[Cross]` Delete a relationship type no edge uses (a new endpoint, every platform) | ⚠️ None yet | 🔵 Backlog — [SP-237] Q5 (ruled 2026-11-22) |
 | T-0118 | Scroll bar fidelity — per-scene character-ratio thumb position and size | EP-011 | 🔵 Backlog |
@@ -302,6 +309,46 @@ status changes on its own layer.
 ---
 
 ## Detail
+
+## 🔵 T-0770 — `[Apple]` EP-063 S2: the Hall — pen-name tabs, the grid of covers, the empty state
+
+**Epic:** [EP-063] · **Status:** 🔵 Backlog · **Sprint:** [SP-261] (🔵 Planning) → [`../Sprints/Sprint-SP-261.md`](../Sprints/Sprint-SP-261.md) · **Date Requested:** 2026-12-03 (user, 2026-12-03: *"Then Plan S2"*)
+
+**What:** the Hall model and surface replacing the skeleton: a tab per pen name (and "Uncredited" when needed), a grid of covers newest first, a picker at compact width (AC1, AC6; Q1–Q3, Q8–Q10). Findings, questions and ACs: the Sprint.
+
+---
+
+## 🔵 T-0771 — `[Apple]` EP-063 S2: Tell this Story… in the Keep and the manuscript
+
+**Epic:** [EP-063] · **Status:** 🔵 Backlog · **Sprint:** [SP-261] (🔵 Planning) → [`../Sprints/Sprint-SP-261.md`](../Sprints/Sprint-SP-261.md) · **Date Requested:** 2026-12-03 (user, 2026-12-03: *"Then Plan S2"*)
+
+**What:** the confirmation sheet, from the Folio's and shelf spine's context menus, the File menu, and the Hall's Tell a Story button with its list of the Keep's works; quiet afterwards (AC2, AC3; Q4, Q8). Findings, questions and ACs: the Sprint.
+
+---
+
+## 🔵 T-0772 — `[Apple]` EP-063 S2: Read this Work
+
+**Epic:** [EP-063] · **Status:** 🔵 Backlog · **Sprint:** [SP-261] (🔵 Planning) → [`../Sprints/Sprint-SP-261.md`](../Sprints/Sprint-SP-261.md) · **Date Requested:** 2026-12-03 (user, 2026-12-03: *"Then Plan S2"*)
+
+**What:** a read-only reader for an edition's Markdown in its typography, its position kept on the device (AC4; Q5, Q6). Findings, questions and ACs: the Sprint.
+
+---
+
+## 🔵 T-0773 — `[Apple]` EP-063 S2: Return to Production…
+
+**Epic:** [EP-063] · **Status:** 🔵 Backlog · **Sprint:** [SP-261] (🔵 Planning) → [`../Sprints/Sprint-SP-261.md`](../Sprints/Sprint-SP-261.md) · **Date Requested:** 2026-12-03 (user, 2026-12-03: *"Then Plan S2"*)
+
+**What:** offered when the edition's project resolves; opens it through `ensureOpenAndShow`; the edition untouched (AC5; Q7). Findings, questions and ACs: the Sprint.
+
+---
+
+## 🔵 T-0774 — `[Cross]` EP-063 S2: an edition records its typography (Q6 (a) ✅)
+
+**Epic:** [EP-063] · **Status:** 🔵 Backlog · **Sprint:** [SP-261] (🔵 Planning) → [`../Sprints/Sprint-SP-261.md`](../Sprints/Sprint-SP-261.md) · **Date Requested:** 2026-12-03 (user, 2026-12-03: *"Then Plan S2"*)
+
+**What:** an additive, optional `typography` field written by the Tell from the project's settings; its core test and binding (Q6). Findings, questions and ACs: the Sprint.
+
+---
 
 ## 🔵 T-0690 — `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac
 

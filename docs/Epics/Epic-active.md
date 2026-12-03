@@ -1,5 +1,7 @@
 # Active Epics
 
+*Last Updated: 2026-12-03 (**EP-063:** S1 = [SP-260] ✅ Closed (user, 2026-12-03: *"When the CI is green, mark the Tasks as verified and the Sprint as closed."*); S2 = [SP-261] 🔵 Planning.)*
+
 *Last Updated: 2026-12-02 (**EP-063 → 🟡 ACTIVE** (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] 🟡 Active.)*
 
 *Last Updated: 2026-12-02 (**EP-063 → 🔵 Draft** (user, 2026-12-02: *"As recommended"*) — the Hall; record [`Epic-EP-063.md`](Epic-EP-063.md); Q1–Q6 to rule.)*
@@ -251,7 +253,7 @@
 
 ## EP-063: `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name
 
-**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] 🟡 Active. Draft 2026-12-02 (the inventory's Q1–Q11); Epic Q1–Q6 ruled as recommended.
+**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] ✅ Closed 2026-12-03; S2 = [SP-261] 🔵 Planning. Draft 2026-12-02 (the inventory's Q1–Q11); Epic Q1–Q6 ruled as recommended.
 **Record:** [`Epic-EP-063.md`](Epic-EP-063.md) · **Stage 0:** [`../Scrivi_Hall_Integration_Inventory_v0_1.md`](../Scrivi_Hall_Integration_Inventory_v0_1.md) · **Before:** [SP-228].
 
 ---
