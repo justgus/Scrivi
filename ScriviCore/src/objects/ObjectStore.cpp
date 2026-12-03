@@ -50,6 +50,16 @@ AbsolutePath ObjectStore::kindDir(const AbsolutePath& projectRoot,
                       objectKindSubdir(kind));
 }
 
+// SP-260 Q2: an edition is written only by a Tell — never created, saved, deleted or promoted here.
+static Result<void> checkKindWritable(ObjectKind kind) {
+    if (objectKindIsBibliographyOnly(kind)) {
+        return Result<void>::failure(
+            {.code = ErrorCode::invalidArgument,
+             .message = "kind '" + objectKindName(kind) + "' belongs to the Bibliography; it is written by Tell this story"});
+    }
+    return Result<void>::success();
+}
+
 Result<void> ObjectStore::checkKindStorable(ObjectKind kind) {
     // Since SP-097, world-scoped kinds ARE storable — into a bound world
     // package. The scope requirement is enforced by kindDirFor, which needs a
@@ -204,6 +214,9 @@ Result<CreateObjectResult> ObjectStore::create(const CreateObjectRequest& reques
     auto& uuid  = *services_.uuidProvider;
     auto& clock = *services_.clock;
 
+    if (auto r = checkKindWritable(request.objectKind); !r.ok()) {
+        return Result<CreateObjectResult>::failure(r.error());
+    }
     if (auto r = checkKindStorable(request.objectKind); !r.ok()) {
         return Result<CreateObjectResult>::failure(r.error());
 }
@@ -344,6 +357,9 @@ Result<SaveObjectResult> ObjectStore::save(const SaveObjectRequest& request)
     const auto& fields = worldObjectFields(request.object);
     const auto  kind   = worldObjectKind(request.object);
 
+    if (auto r = checkKindWritable(kind); !r.ok()) {
+        return Result<SaveObjectResult>::failure(r.error());
+    }
     if (auto r = checkKindStorable(kind); !r.ok()) {
         return Result<SaveObjectResult>::failure(r.error());
 }
@@ -411,6 +427,9 @@ Result<DeleteObjectResult> ObjectStore::remove(const DeleteObjectRequest& reques
 {
     auto& fs = *services_.fileSystem;
 
+    if (auto r = checkKindWritable(request.objectKind); !r.ok()) {
+        return Result<DeleteObjectResult>::failure(r.error());
+    }
     if (auto r = checkKindStorable(request.objectKind); !r.ok()) {
         return Result<DeleteObjectResult>::failure(r.error());
 }
@@ -470,6 +489,9 @@ ObjectStore::promote(const AbsolutePath& projectRoot,
     auto& fs    = *services_.fileSystem;
     auto& clock = *services_.clock;
 
+    if (auto r = checkKindWritable(targetKind); !r.ok()) {
+        return Result<PromoteResult>::failure(r.error());
+    }
     if (auto r = checkKindStorable(targetKind); !r.ok()) {
         return Result<PromoteResult>::failure(r.error());
     }
@@ -495,6 +517,9 @@ ObjectStore::promote(const AbsolutePath& projectRoot,
             {.code = ErrorCode::ioError, .message = "object not found: " + objectID.value});
     }
     const auto sourceKind    = found->kind;
+    if (auto r = checkKindWritable(sourceKind); !r.ok()) {
+        return Result<PromoteResult>::failure(r.error());
+    }
     const auto sourceWorldID = found->worldID;
 
     if (sourceKind == targetKind) {

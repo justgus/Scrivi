@@ -936,7 +936,9 @@ TEST_CASE("C ABI: the kind-scope endpoint agrees with what the object endpoints 
                                         "");   // deliberately no worldID
         JsonDoc env = envelope(raw);
 
-        if (isWorldScoped) {
+        if (item.getBool("bibliographyOnly")) {   // SP-260: never written by the object endpoints, world or not
+            REQUIRE_FALSE(env.getBool("ok"));
+        } else if (isWorldScoped) {
             REQUIRE_FALSE(env.getBool("ok"));
             REQUIRE(env.getSubDoc("error").getString("detail") == "worldRequired");
         } else {

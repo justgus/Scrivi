@@ -714,7 +714,7 @@ import UniformTypeIdentifiers
     /// Replaces the pen-name menu on disk, then here.
     func savePenNames(_ names: PenNames) throws {
         try engine.putPenNames(appSupportRoot: appSupportRoot, names)
-        penNames = names
+        penNames = (try? engine.getPenNames(appSupportRoot: appSupportRoot)) ?? names   // SP-260: with the core's IDs
     }
 
     /// SP-210 Q2/Q3: a name the writer types as an author joins the menu; the first one becomes the default.

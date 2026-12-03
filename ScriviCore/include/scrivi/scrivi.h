@@ -734,12 +734,17 @@ const char* scrivi_put_project_settings(const char* projectRootPath, const char*
    set_writing_as: this identity writes as `personaID` (an active author) — joins it as a member if new.
    get_pen_names / put_pen_names: the writer's menu, `<appSupportRoot>/pen-names.json`, {penNames:[…], default} —
                    `penNames` OMITTED when empty; PUT replaces it; refused: an empty or repeated name, or a default not
-                   in the list. */
+                   in the list. SP-260 (Q5): GET also returns `entries:[{id, name}]` (same order; OMITTED when empty) — a
+                   stable ID per pen name; a file without IDs gains them on first read; PUT keeps the ID of every name it
+                   keeps unchanged (a changed name is a new pen name — use rename).
+   rename_pen_name: renames one pen name, keeping its ID (and the default, if it was the default) → {saved}. Refused:
+                   an unknown ID, an empty name, or another pen name's name. */
 const char* scrivi_get_authors(const char* projectRootOrWorldPath, const char* identityID, const char* projectRootPath);
 const char* scrivi_set_authors(const char* projectRootOrWorldPath, const char* authorsJson);
 const char* scrivi_set_writing_as(const char* projectRootOrWorldPath, const char* identityID, const char* personaID);
 const char* scrivi_get_pen_names(const char* appSupportRoot);
 const char* scrivi_put_pen_names(const char* appSupportRoot, const char* penNamesJson);
+const char* scrivi_rename_pen_name(const char* appSupportRoot, const char* penNameID, const char* newName);
 
 /* EP-047 AC2 (SP-167) — renames the project: writes `project.json`'s `title` in place (every
    other field kept). An empty or whitespace-only title is rejected. result: {title} */
@@ -789,6 +794,22 @@ const char* scrivi_set_project_title(const char* projectRootPath, const char* ti
 const char* scrivi_keep_get(const char* appSupportRoot);
 const char* scrivi_keep_apply(const char* appSupportRoot, const char* opJson);
 const char* scrivi_get_project_summary(const char* projectRootPath);
+/* EP-063 S1 (SP-260): the Bibliography World — one `<appSupportRoot>/Bibliography.inkwynworld`, found or created by these
+   calls alone (no project, no binding). An edition is a told story, preserved: `editions/<editionID>.json` (kind `edition`,
+   scrivi.object.edition.v1 — the generic object fields, so world object views read it, plus its own) and `editions/<editionID>/`
+   (text.md, artwork.png). Never changed after; written only here (the object endpoints refuse kind `edition`).
+   bibliography_tell: preserves the project (open or closed; each read waits for its queued writes) as a NEW edition → {edition}.
+                     Its text is the Markdown export (title page and byline included); its authors the project's named, active
+                     authors [{displayName, penNameID?}] — penNameID when the name is a pen name (exact, trimmed); unnamed authors
+                     never. No gate. A failure at any step leaves no edition.
+   bibliography_list_editions → {worldPath, worldID, editions:[edition…]} oldest first. WARNING: `editions` OMITTED when empty.
+   bibliography_get_edition → {edition, text}.
+   edition: {editionID, workID (the source projectID), displayName (the title), subtitle, authors?, toldAt, source:{projectID,
+             projectTitleAtTell}, visible, textFormat ("markdown"), wordCount, textPath, artwork? ("artwork.png"), artworkPath?
+             (absolute), worldID, …the generic object fields}. */
+const char* scrivi_bibliography_tell(const char* appSupportRoot, const char* projectRootPath);
+const char* scrivi_bibliography_list_editions(const char* appSupportRoot);
+const char* scrivi_bibliography_get_edition(const char* appSupportRoot, const char* editionID);
 const char* scrivi_set_project_literary(const char* projectRootPath, const char* literaryJson);
 const char* scrivi_folio_construction(const char* inputJson);
 /* EP-061 S5a (SP-250, T-0729): the Folio's generated character — resembling Chinese characters / kanji, never copying one.

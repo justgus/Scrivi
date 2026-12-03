@@ -1,5 +1,7 @@
 # Epic Backlog
 
+*Last Updated: 2026-12-02 (**EP-063 → 🔵 Draft** (user, 2026-12-02: *"As recommended"*) → `Epic-active.md`, record [`Epic-EP-063.md`](Epic-EP-063.md).)*
+
 *Last Updated: 2026-12-01 (EP-056: the Linux Keep is [EP-066] (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*).)*
 
 *Last Updated: 2026-11-28 (**EP-056 waits for the Linux Keep, Hall, Arcade and Trunk** (user, 2026-11-28: *"The .deb waits for the Linux versions too."*).)*
@@ -38,21 +40,6 @@ Apple delivery by **TestFlight**; Linux as a **.deb**.
 - ✅ **[I-0308]** (the Linux Find-bar crash) stays in the backlog: not reproduced since the range refactor.
 - ✅ **One version: `1.0.<build>`** on every platform, the build indicator managed as development continues; the user
   asked whether GitHub can supply it, with the commit's hash at the end → [T-0622].
-
----
-
-## EP-063: `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name
-
-**Status:** 🔵 **Proposed** — created 2026-11-28 (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*). No acceptance criteria, no Sprint.
-**Design:** `docs/Inkwyn_Revision_0.4/`. **Rulings carried from [EP-061]:** existing contracts unchanged, new additive `scrivi_*` allowed (R1); Apple first, Linux after (R4). **Before:** [SP-228] (TestFlight) waits for it (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*).
-**Spec:** §4 (H01–H13); Interaction §3; Acceptance AC-H01–AC-H13. Roadmap stages **6** (Bibliography World, pen-name tabs,
-preserved editions, Return to Production, direct admission) and **9** (Yggdrasil: the seasonal articulated tree).
-**Rough scope:** Tell this story… from the Keep (preserves content, title, pen name, artwork, metadata as an edition);
-**Bibliography World** (one internal World, Worldbuilder access); the Hall grid and Groups (the Group presenter it shares with the
-Arcade); Read this Work (a read-only edition reader); Edition History; Add a Completed Work…; Export Bibliography…; the tree per
-pen name with its real calendar (hemisphere setting) and coherent breeze; the Weave over it.
-**Depends on:** [EP-061] (Folios, the shell, the Weave engine). Pen names: EP-058.
-**Open in the spec:** O-04 (Tell ceremony), O-06 (Group packing), O-14 (botanical artwork).
 
 ---
 

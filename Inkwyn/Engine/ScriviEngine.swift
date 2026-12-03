@@ -998,6 +998,33 @@ public final class ScriviEngine: @unchecked Sendable {
         let _: SavedResult = try decodeC(raw)
     }
 
+    /// SP-260 Q5: renames one pen name, keeping its ID (and the default, if it was the default).
+    public func renamePenName(appSupportRoot: String, id: String, newName: String) throws {
+        let raw = appSupportRoot.withCString { a in id.withCString { i in newName.withCString { n in scrivi_rename_pen_name(a, i, n) } } }
+        let _: SavedResult = try decodeC(raw)
+    }
+
+    // MARK: — The Bibliography (EP-063 S1, SP-260)
+
+    /// Tell this story: preserves the project (open or closed) as a new, immutable edition in the Bibliography World.
+    public func bibliographyTell(appSupportRoot: String, projectRootPath: String) throws -> Edition {
+        let raw = appSupportRoot.withCString { a in projectRootPath.withCString { p in scrivi_bibliography_tell(a, p) } }
+        let told: ToldEdition = try decodeC(raw)
+        return told.edition
+    }
+
+    /// Every edition in the Bibliography World, oldest first (the World is made on first use).
+    public func bibliographyListEditions(appSupportRoot: String) throws -> BibliographyListing {
+        let raw = appSupportRoot.withCString { scrivi_bibliography_list_editions($0) }
+        return try decodeC(raw)
+    }
+
+    /// One edition and its preserved Markdown text.
+    public func bibliographyGetEdition(appSupportRoot: String, editionID: String) throws -> EditionWithText {
+        let raw = appSupportRoot.withCString { a in editionID.withCString { e in scrivi_bibliography_get_edition(a, e) } }
+        return try decodeC(raw)
+    }
+
     // MARK: — The Keep (EP-061; SP-245's endpoints, first bound in SP-246)
 
     /// This device's Keep (`<appSupportRoot>/keep.json`).
@@ -2248,6 +2275,10 @@ public final class ScriviEngine: @unchecked Sendable {
     public func setWritingAs(rootPath: String, identityID: String, personaID: String) throws { let _: SavedResult = try unavailable() }
     public func getPenNames(appSupportRoot: String) throws -> PenNames { try unavailable() }
     public func putPenNames(appSupportRoot: String, _ penNames: PenNames) throws { let _: SavedResult = try unavailable() }
+    public func renamePenName(appSupportRoot: String, id: String, newName: String) throws { let _: SavedResult = try unavailable() }
+    public func bibliographyTell(appSupportRoot: String, projectRootPath: String) throws -> Edition { try unavailable() }
+    public func bibliographyListEditions(appSupportRoot: String) throws -> BibliographyListing { try unavailable() }
+    public func bibliographyGetEdition(appSupportRoot: String, editionID: String) throws -> EditionWithText { try unavailable() }
     public func keepGet(appSupportRoot: String) throws -> KeepState { try unavailable() }
     @discardableResult public func keepApply(appSupportRoot: String, _ op: KeepOp) throws -> KeepState { try unavailable() }
     public func keepApplyUndoable(appSupportRoot: String, _ op: KeepOp) throws -> (keep: KeepState, inverse: KeepOp) { try unavailable() }
@@ -2646,16 +2677,98 @@ public struct AuthorEdit: Encodable, Sendable, Equatable {
 }
 
 /// The writer's pen-name menu. `default` is "" when there is none.
+/// SP-260 Q5: `entries` carries each pen name's stable ID (read-only: PUT sends `penNames`, and keeps unchanged names' IDs).
 public struct PenNames: Codable, Sendable, Equatable {
     public var penNames: [String]
     public var `default`: String
+    public private(set) var entries: [PenNameEntry] = []
     public init(penNames: [String] = [], default: String = "") { self.penNames = penNames; self.default = `default` }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         penNames  = try c.decodeIfPresent([String].self, forKey: .penNames) ?? []   // omitted when empty
         `default` = try c.decodeIfPresent(String.self, forKey: .default) ?? ""
+        entries   = try c.decodeIfPresent([PenNameEntry].self, forKey: .entries) ?? []
     }
-    private enum CodingKeys: String, CodingKey { case penNames, `default` }
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(penNames, forKey: .penNames)
+        try c.encode(`default`, forKey: .default)
+    }
+    private enum CodingKeys: String, CodingKey { case penNames, `default`, entries }
+}
+
+public struct PenNameEntry: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let name: String
+}
+
+// MARK: — The Bibliography (EP-063 S1, SP-260)
+
+/// A told story, preserved. Never changes after the Tell.
+public struct Edition: Decodable, Sendable, Equatable, Identifiable {
+    public struct Author: Decodable, Sendable, Equatable {
+        public let displayName: String
+        public let penNameID: String?
+    }
+    public struct Source: Decodable, Sendable, Equatable {
+        public let projectID: String
+        public let projectTitleAtTell: String
+    }
+    public let editionID: String
+    public let workID: String
+    public let displayName: String     // the title
+    public let subtitle: String
+    public let authors: [Author]
+    public let toldAt: String
+    public let source: Source
+    public let visible: Bool
+    public let textFormat: String
+    public let wordCount: Int64
+    public let textPath: String
+    public let artworkPath: String?
+    public let worldID: String
+    public var id: String { editionID }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        editionID   = try c.decode(String.self, forKey: .editionID)
+        workID      = try c.decode(String.self, forKey: .workID)
+        displayName = try c.decode(String.self, forKey: .displayName)
+        subtitle    = try c.decodeIfPresent(String.self, forKey: .subtitle) ?? ""
+        authors     = try c.decodeIfPresent([Author].self, forKey: .authors) ?? []   // omitted when none
+        toldAt      = try c.decode(String.self, forKey: .toldAt)
+        source      = try c.decode(Source.self, forKey: .source)
+        visible     = try c.decodeIfPresent(Bool.self, forKey: .visible) ?? true
+        textFormat  = try c.decode(String.self, forKey: .textFormat)
+        wordCount   = try c.decodeIfPresent(Int64.self, forKey: .wordCount) ?? 0
+        textPath    = try c.decode(String.self, forKey: .textPath)
+        artworkPath = try c.decodeIfPresent(String.self, forKey: .artworkPath)
+        worldID     = try c.decodeIfPresent(String.self, forKey: .worldID) ?? ""
+    }
+    private enum CodingKeys: String, CodingKey {
+        case editionID, workID, displayName, subtitle, authors, toldAt, source, visible, textFormat, wordCount, textPath,
+             artworkPath, worldID
+    }
+}
+
+struct ToldEdition: Decodable, Sendable { let edition: Edition }
+
+public struct BibliographyListing: Decodable, Sendable {
+    public let worldPath: String
+    public let worldID: String
+    public let editions: [Edition]
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        worldPath = try c.decode(String.self, forKey: .worldPath)
+        worldID   = try c.decode(String.self, forKey: .worldID)
+        editions  = try c.decodeIfPresent([Edition].self, forKey: .editions) ?? []   // omitted when empty
+    }
+    private enum CodingKeys: String, CodingKey { case worldPath, worldID, editions }
+}
+
+public struct EditionWithText: Decodable, Sendable {
+    public let edition: Edition
+    public let text: String
 }
 
 // MARK: — The Keep (EP-061). Positions are logical Keep units on a 1600 × 1000 reference surface.
@@ -3193,6 +3306,17 @@ public struct ObjectKindInfo: Decodable, Sendable {
     public let kind:          String
     public let subdir:        String
     public let isWorldScoped: Bool
+    /// SP-260 Q2: lives only in the Bibliography World — leave it out of an ordinary world's views.
+    public let bibliographyOnly: Bool
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind             = try c.decode(String.self, forKey: .kind)
+        subdir           = try c.decode(String.self, forKey: .subdir)
+        isWorldScoped    = try c.decode(Bool.self, forKey: .isWorldScoped)
+        bibliographyOnly = try c.decodeIfPresent(Bool.self, forKey: .bibliographyOnly) ?? false
+    }
+    private enum CodingKeys: String, CodingKey { case kind, subdir, isWorldScoped, bibliographyOnly }
 }
 
 public struct ListObjectKindsResult: Decodable, Sendable {

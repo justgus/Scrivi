@@ -1,0 +1,101 @@
+# EP-063: `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name
+
+**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] 🟡 Active. Draft 2026-12-02 (user, 2026-12-02: *"As recommended"* — the Stage 0 inventory's Q1–Q11). Proposed 2026-11-28.
+**Goal:** The writer's finished milestones have a home. When she decides a version is ready for another reader, she tells the story:
+that edition — its text, title, authors, artwork — is preserved in the Hall, unchanged by anything she writes after. Each pen name
+has its own bibliography and its own living tree, turning with the real seasons. She can read any edition, return to the working
+manuscript, admit a work finished elsewhere, and arrange her bibliography as she likes.
+**Date Created:** 2026-11-28 (Proposed) · 2026-12-02 (Draft)
+**Target Close Date:** —
+**Actual Close Date:** —
+**Before:** [SP-228] (TestFlight) waits for it (user, 2026-11-28).
+
+## Authority and rulings
+
+- **Design:** `docs/Inkwyn_Revision_0.4/` — the Experience Design Architecture §4 (H01–H13), Interaction §1, §3, §7, the Shared
+  Interface Architecture, Acceptance AC-H01–AC-H13, Roadmap stages 6 and 9.
+- **Revision 0.4 rulings** (user, 2026-11-28): existing contracts unchanged, new ADDITIVE `scrivi_*` allowed, backend logic in
+  ScriviCore (R1); literary state travels with the work, presentation stays on the device (R3); Apple first, Linux after (R4).
+- **Stage 0:** [`../Scrivi_Hall_Integration_Inventory_v0_1.md`](../Scrivi_Hall_Integration_Inventory_v0_1.md), its Q1–Q11 ✅ ruled as
+  recommended (user, 2026-12-02: *"As recommended"*):
+  - **I-Q1** the Bibliography World is one `.inkwynworld` in the app-support folder, opened without a project; Worldbuilder access is
+    the existing world object views on it.
+  - **I-Q2** one new world-scoped kind, `edition`; a work is the set of its editions. ⚠️ The kind-list rule applies (derive from
+    `kAllStorableKinds` and `objectKindIsWorldScoped()` in every language).
+  - **I-Q3** an edition is a COPY in the World: the structured Markdown text, title and subtitle, credited authors (name and pen-name
+    ID), the committed artwork image, literary metadata, provenance. Not git, not a package copy. A Tell is one atomic core call.
+  - **I-Q4** each pen name gains a stable ID in `pen-names.json` (additive); a Tell records which pen-name IDs the authors match.
+  - **I-Q5** Read this Work is a read-only view of the edition's text in the Manuscript View's typography, its own saved position.
+  - **I-Q6** Add a Completed Work… keeps the original file, reads it with the existing import, shows its `report`; PDF / EPUB kept and
+    opened by the system viewer; a working copy through the existing import with `newProject`.
+  - **I-Q7** Groups as overlapping covers in the grid; the radial carousel comes with the Arcade ([EP-064]).
+  - **I-Q8** editions carry a visibility field; withdrawing arrives with the Trunk ([EP-065]).
+  - **I-Q9** Yggdrasil is this Epic's last Sprints, a render study ruled first; until then the Weave over a plain Ground.
+  - **I-Q10** the tree is made in the core (pen-name ID, date, hemisphere, detail → structure and season); renderers own motion.
+  - **I-Q11** the Tell is quiet; the tree's awakening comes with the tree Sprints.
+
+## Acceptance Criteria
+
+Each cites the Revision 0.4 criterion it carries.
+
+- [ ] **H1 — The Bibliography World.** One World across pen names in the app-support folder, created on first use, browsable as a World
+      (its `edition` objects in the world object views). The Arcade's World is separate (AC-H01).
+- [ ] **H2 — Pen names have identities.** A stable ID per pen name; renaming keeps the ID, its tab and its tree; existing
+      `pen-names.json` files gain IDs without loss (AC-H01, AC-H08).
+- [ ] **H3 — Tell this story….** From the Keep's context menu and the manuscript: one atomic call preserves the text, title, credited
+      authors, artwork and metadata as a new edition; no word-count or "readiness" gate; a failure writes nothing (AC-H04).
+- [ ] **H4 — Editions are immutable.** Later working edits, artwork changes or renames never change an edition; a later Tell makes a
+      second, distinct edition, never grouped automatically (AC-H04, AC-H05; Int §7).
+- [ ] **H5 — A tab per pen name.** Each pen name's bibliography in its own tab, equal status; a coauthored edition appears in each credited
+      pen name's tab as ONE edition, not a copy (AC-H01).
+- [ ] **H6 — Read this Work.** Double-click reads an edition, read-only, in the Manuscript View's typography, its position remembered
+      (AC-H05; I-Q5).
+- [ ] **H7 — Return to Production….** Offered only when the edition's working project exists; opens it from the Keep; the edition is
+      unchanged; an absent project is reported honestly (AC-H05).
+- [ ] **H8 — Add a Completed Work….** The original kept unaltered and readable (or opened by the system viewer); what the reading keeps
+      reported; Make a Working Copy creates a Keep work linked to it; provenance recorded; no fidelity promised (AC-H06; I-Q6).
+- [ ] **H9 — Edition History…, Literary Information…, Export Work…, Export Bibliography….** A work's editions with provenance; its
+      literary metadata; the existing exporters over an edition's frozen text (H10).
+- [ ] **H10 — Arrangement.** A regular scrollable grid; drag reorders; Group with… makes an explicit Group of overlapping covers;
+      Organize…; subtractive search (non-matches recede, nothing rearranged); every operation undoable; arrangement kept (AC-H02; I-Q7).
+- [ ] **H11 — Ornament, not rank.** Authored editions a singular border, coauthored interwoven; artwork untouched; nothing grows with
+      the number of collaborators; short works equal to long (AC-H03).
+- [ ] **H12 — Yggdrasil.** A render study ruled first; a distinct, stable tree per pen name made in the core, whole and contained at
+      every size and orientation; continuous seasons from the real date and the hemisphere setting; the breeze, flutter and detach;
+      the Weave over it; a Tell briefly awakens it (AC-H08–AC-H11, AC-H13; I-Q9, I-Q10).
+- [ ] **H13 — Settings ▸ Hall.** Tree Prominence, Botanical Detail, Ambient Activity, Rest, hemisphere, the Weave; immediate; scoped
+      Restore Defaults; the calendar continues through Rest (AC-H12).
+- [ ] **H14 — Accessibility, motion, tests, CI.** Every gesture has a command; VoiceOver names editions and pen names; Reduce Motion
+      shows final states; nothing drawn while hidden; core tests for every new endpoint; interop tests; live passes on the Mac, iPad
+      and iPhone; CI green (AC-S04, AC-S08).
+
+## Questions to rule — ✅ Q1–Q6 as recommended (user, 2026-12-02: *"As recommended, plan S1"*)
+
+| # | Question | Recommendation |
+|---|---|---|
+| **Q1** | **Sprints.** | Five, from the inventory §4: **S1** the core — Bibliography World, `edition`, Tell, pen-name IDs, bindings (H1–H4 core side); **S2** the Hall surface — tabs, grid, Tell in the Keep and manuscript, Read this Work, Return to Production (H3–H7); **S3** Add a Completed Work…, Edition History…, Literary Information…, the exports (H8, H9); **S4** arrangement and ornaments (H10, H11); **S5** Yggdrasil, its study first, then Settings ▸ Hall (H12, H13). H14 in every Sprint. S5 may split, as the Keep's did. |
+| **Q2** | **iPad and iPhone.** | The same Hall at every size, as the Keep: tabs become a pen-name picker at compact width; the grid reflows; long press for the context menu. Live passes on all three. |
+| **Q3** | **visionOS.** | Out of this Epic, as it was out of the Keep's. |
+| **Q4** | **Where Tell is offered.** | The Keep's Folio context menu (now shown) and the manuscript window's File menu; both confirm what will be preserved and under which pen names. |
+| **Q5** | **The Hall's Weave seed (O-02, open).** | The bibliography's editions of the shown pen name, as the Keep's Weave is seeded by its works; settled in S5 with the tree. |
+| **Q6** | **What a Tell's "text" is.** | The manuscript as the writer sees it — the Markdown export's structure (chapters, scenes, titles, the title page) — not scene sidecars, notes or World links. The working project keeps all of that. |
+
+## Out of scope
+
+The Arcade and its Reader, the radial carousel ([EP-064]); the Trunk, Set Aside and withdrawal ([EP-065]); edition comparison and
+restoring an edition as a working branch (D-04, not approved); history retention ([EP-062]); the Linux Hall (its own Epic, R4);
+visionOS; sync between devices.
+
+## Sprints
+
+| Sprint | Scope | Status |
+|---|---|---|
+| [SP-260] | S1 — the core: the Bibliography World, `edition`, Tell, pen-name IDs, the Swift bindings (H1–H4 core side) | 🟡 Active → [`../Sprints/Sprint-SP-260.md`](../Sprints/Sprint-SP-260.md) |
+
+## Scope Notes
+
+- 2026-12-02 — 🟡 **ACTIVE** (user, 2026-12-02: *"As recommended, plan S1"*): Q1–Q6 ruled as recommended (five Sprints; the same Hall on iPad and iPhone; no visionOS; Tell in the Keep and the manuscript; the Weave seeded by the shown pen name's editions; an edition's text is the manuscript as the writer sees it). S1 planned as [SP-260].
+- 2026-12-02 — 🔵 **Draft** (user, 2026-12-02: *"As recommended"*): the Stage 0 inventory's Q1–Q11 ruled; criteria H1–H14 written; Q1–Q6
+  to rule before activation.
+- 2026-12-02 — Stage 0 inventory written (user, 2026-12-02: *"Start the inventory"*).
+- 2026-11-28 — 🔵 Proposed (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*).

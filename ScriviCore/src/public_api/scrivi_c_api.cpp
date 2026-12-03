@@ -27,6 +27,7 @@
 #include "objects/RelationTypes.hpp"
 #include "objects/RelationshipStore.hpp"
 #include "worlds/WorldStore.hpp"
+#include "schemas/WorldJson.hpp"
 #include "identity/AuthorStore.hpp"
 #include "history/BufferStore.hpp"
 #include "history/CaptureSession.hpp"
@@ -2706,6 +2707,7 @@ const char* scrivi_list_object_kinds(void)
         item.setString("kind",         scrivi::objectKindName(kind));
         item.setString("subdir",       scrivi::objectKindSubdir(kind));
         item.setBool  ("isWorldScoped", scrivi::objectKindIsWorldScoped(kind));
+        item.setBool  ("bibliographyOnly", scrivi::objectKindIsBibliographyOnly(kind));   // SP-260 Q2
         doc.appendToArray("kinds", std::move(item));
     }
     doc.setInt("count", static_cast<int>(std::size(scrivi::kAllStorableKinds)));
@@ -3835,27 +3837,103 @@ const char* scrivi_set_writing_as(const char* projectRootOrWorldPath, const char
 }
 
 // Q4: `<appSupport>/pen-names.json` — the writer's own menu, outside every package. Not a secret, so not the SecureStore.
+// SP-260 Q5: `entries:[{id, name}]` beside `penNames` (kept, same order) — a stable ID per pen name; a file without IDs gains
+// them on its first read.
 static std::mutex& penNamesMutex() { static std::mutex m; return m; }
+
+namespace {
+struct PenName { std::string id; std::string name; };
+struct PenNames { std::vector<PenName> entries; std::string def; };
+
+std::string newPenNameID() {
+    const std::string raw = abiServices().uuidProvider->newObjectID().value;
+    return "penname_" + raw.substr(raw.find('_') + 1);
+}
+
+std::string trimmedPenName(const std::string& raw) {
+    const auto b = raw.find_first_not_of(" \t\r\n");
+    return b == std::string::npos ? std::string{} : raw.substr(b, raw.find_last_not_of(" \t\r\n") - b + 1);
+}
+
+// Each name keeps the ID `prior` gives it; a name `prior` lacks gets a new one. `assigned` says whether any did.
+std::vector<PenName> withIDs(const std::vector<std::string>& names, const std::vector<PenName>& prior, bool& assigned) {
+    std::vector<PenName> out;
+    for (const auto& n : names) {
+        auto it = std::ranges::find(prior, n, &PenName::name);
+        if (it == prior.end()) assigned = true;
+        out.push_back({it != prior.end() ? it->id : newPenNameID(), n});
+    }
+    return out;
+}
+
+// Caller holds penNamesMutex. A missing file is an empty menu; a file without (or with stale) IDs is upgraded and written.
+scrivi::Result<PenNames> loadPenNames(const std::string& appSupportRoot) {
+    auto fs = abiServices().fileSystem;
+    const auto path = scrivi::util::join(appSupportRoot, "pen-names.json");
+    PenNames out;
+    auto there = fs->exists(path);
+    if (!there.ok()) return scrivi::Result<PenNames>::failure(there.error());
+    if (!there.value()) return scrivi::Result<PenNames>::success(std::move(out));
+    auto text = fs->readTextFile(path);
+    if (!text.ok()) return scrivi::Result<PenNames>::failure(text.error());
+    auto parsed = scrivi::util::parseJson(text.value());
+    if (!parsed.ok()) return scrivi::Result<PenNames>::failure(scrivi::util::inFile(parsed.error(), path));
+    std::vector<PenName> prior;
+    for (std::size_t i = 0; i < parsed.value().arraySize("entries"); ++i) {
+        const auto e = parsed.value().arrayItem("entries", i);
+        if (!e.getString("id").empty()) prior.push_back({e.getString("id"), e.getString("name")});
+    }
+    bool assigned = false;
+    out.entries = withIDs(parsed.value().getStringArray("penNames"), prior, assigned);
+    out.def = parsed.value().getString("default");
+    if (assigned) {
+        scrivi::util::JsonDoc doc;
+        doc.setString("schema", "scrivi.penNames.v1");
+        for (const auto& e : out.entries) {
+            doc.appendStringToArray("penNames", e.name);
+            scrivi::util::JsonDoc item;
+            item.setString("id", e.id);
+            item.setString("name", e.name);
+            doc.appendToArray("entries", std::move(item));
+        }
+        doc.setString("default", out.def);
+        if (auto r = fs->atomicWriteTextFile(path, doc.dump(2)); !r.ok()) return scrivi::Result<PenNames>::failure(r.error());
+    }
+    return scrivi::Result<PenNames>::success(std::move(out));
+}
+
+scrivi::Result<void> savePenNames(const std::string& appSupportRoot, const PenNames& menu) {
+    scrivi::util::JsonDoc doc;
+    doc.setString("schema", "scrivi.penNames.v1");
+    for (const auto& e : menu.entries) {
+        doc.appendStringToArray("penNames", e.name);
+        scrivi::util::JsonDoc item;
+        item.setString("id", e.id);
+        item.setString("name", e.name);
+        doc.appendToArray("entries", std::move(item));
+    }
+    doc.setString("default", menu.def);
+    auto fs = abiServices().fileSystem;
+    if (auto r = fs->createDirectories(appSupportRoot); !r.ok()) return r;
+    return fs->atomicWriteTextFile(scrivi::util::join(appSupportRoot, "pen-names.json"), doc.dump(2));
+}
+}  // namespace
 
 const char* scrivi_get_pen_names(const char* appSupportRoot) {
   return guarded([&]() -> const char* {
     SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
     std::lock_guard lock(penNamesMutex());
-    auto fs = abiServices().fileSystem;
-    const auto path = scrivi::util::join(S(appSupportRoot), "pen-names.json");
+    auto menu = loadPenNames(S(appSupportRoot));
+    if (!menu.ok()) return heap(errorEnvelope(menu.error()));
     scrivi::util::JsonDoc out;
-    auto there = fs->exists(path);
-    if (!there.ok()) return heap(errorEnvelope(there.error()));
-    if (there.value()) {
-        auto text = fs->readTextFile(path);
-        if (!text.ok()) return heap(errorEnvelope(text.error()));
-        auto parsed = scrivi::util::parseJson(text.value());
-        if (!parsed.ok()) return heap(errorEnvelope(scrivi::util::inFile(parsed.error(), path)));
-        for (const auto& n : parsed.value().getStringArray("penNames")) { out.appendStringToArray("penNames", n); }
-        out.setString("default", parsed.value().getString("default"));
-    } else {
-        out.setString("default", "");
+    for (const auto& e : menu.value().entries) {
+        out.appendStringToArray("penNames", e.name);
+        scrivi::util::JsonDoc item;
+        item.setString("id", e.id);
+        item.setString("name", e.name);
+        out.appendToArray("entries", std::move(item));
     }
+    out.setString("default", menu.value().def);
     return heap(okEnvelope(std::move(out)));
   });
 }
@@ -3868,34 +3946,274 @@ const char* scrivi_put_pen_names(const char* appSupportRoot, const char* penName
     if (!parsed.value().isObject()) {
         return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "penNamesJson must be a JSON object"));
     }
-    scrivi::util::JsonDoc doc;
-    doc.setString("schema", "scrivi.penNames.v1");
     std::vector<std::string> names;
     for (const auto& raw : parsed.value().getStringArray("penNames")) {
-        const auto b = raw.find_first_not_of(" \t\r\n");
-        if (b == std::string::npos) {
-            return heap(errorEnvelope(scrivi::ErrorCode::validationError, "a pen name is empty"));
-        }
-        const std::string name = raw.substr(b, raw.find_last_not_of(" \t\r\n") - b + 1);
+        const std::string name = trimmedPenName(raw);
+        if (name.empty()) return heap(errorEnvelope(scrivi::ErrorCode::validationError, "a pen name is empty"));
         if (std::ranges::find(names, name) != names.end()) {
             return heap(errorEnvelope(scrivi::ErrorCode::validationError, "a pen name is listed twice: " + name));
         }
         names.push_back(name);
-        doc.appendStringToArray("penNames", name);
     }
     const std::string def = parsed.value().getString("default");
     if (!def.empty() && std::ranges::find(names, def) == names.end()) {
         return heap(errorEnvelope(scrivi::ErrorCode::validationError, "the default is not one of the pen names"));
     }
-    doc.setString("default", def);
     std::lock_guard lock(penNamesMutex());
-    auto fs = abiServices().fileSystem;
-    if (auto r = fs->createDirectories(S(appSupportRoot)); !r.ok()) return heap(errorEnvelope(r.error()));
-    if (auto r = fs->atomicWriteTextFile(scrivi::util::join(S(appSupportRoot), "pen-names.json"), doc.dump(2)); !r.ok()) {
+    auto prior = loadPenNames(S(appSupportRoot));
+    if (!prior.ok()) return heap(errorEnvelope(prior.error()));
+    bool assigned = false;
+    if (auto r = savePenNames(S(appSupportRoot), {withIDs(names, prior.value().entries, assigned), def}); !r.ok()) {
         return heap(errorEnvelope(r.error()));
     }
     scrivi::util::JsonDoc out;
     out.setBool("saved", true);
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_rename_pen_name(const char* appSupportRoot, const char* penNameID, const char* newName) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const std::string name = trimmedPenName(S(newName));
+    if (name.empty()) return heap(errorEnvelope(scrivi::ErrorCode::validationError, "a pen name is empty"));
+    std::lock_guard lock(penNamesMutex());
+    auto menu = loadPenNames(S(appSupportRoot));
+    if (!menu.ok()) return heap(errorEnvelope(menu.error()));
+    auto& entries = menu.value().entries;
+    auto it = std::ranges::find(entries, std::string(S(penNameID)), &PenName::id);
+    if (it == entries.end()) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "no such pen name"));
+    if (auto other = std::ranges::find(entries, name, &PenName::name); other != entries.end() && other != it) {
+        return heap(errorEnvelope(scrivi::ErrorCode::validationError, "a pen name is listed twice: " + name));
+    }
+    if (menu.value().def == it->name) menu.value().def = name;
+    it->name = name;
+    if (auto r = savePenNames(S(appSupportRoot), menu.value()); !r.ok()) return heap(errorEnvelope(r.error()));
+    scrivi::util::JsonDoc out;
+    out.setBool("saved", true);
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+// ===== EP-063 S1 (SP-260): the Bibliography World and its editions =================================================
+// Q1: one `.inkwynworld` in the app-support folder, reached by these endpoints alone (no project, no binding).
+// Q3: an edition is `editions/<editionID>.json` (the generic object fields, so the World views read it, plus its own) and
+// `editions/<editionID>/` (text.md, artwork.png). The folder lands first, by rename; the object last — no object, no edition.
+
+static std::mutex& bibliographyMutex() { static std::mutex m; return m; }
+
+namespace {
+// The result of a C endpoint, taken and freed: its `result` object, or its error.
+scrivi::Result<scrivi::util::JsonDoc> takeResult(const char* raw) {
+    using R = scrivi::Result<scrivi::util::JsonDoc>;
+    const std::string text = raw != nullptr ? raw : "";
+    scrivi_free(raw);
+    auto parsed = scrivi::util::parseJson(text);
+    if (!parsed.ok()) return R::failure(parsed.error());
+    if (!parsed.value().getBool("ok")) {
+        const auto e = parsed.value().getSubDoc("error");
+        return R::failure({.code = scrivi::ErrorCode::internalError, .message = e.getString("message"),
+                           .detail = e.getString("detail")});
+    }
+    return R::success(parsed.value().getSubDoc("result"));
+}
+
+// Caller holds bibliographyMutex. Finds or creates `<appSupportRoot>/Bibliography.inkwynworld`.
+scrivi::Result<scrivi::worlds::WorldRecord> bibliographyWorld(const std::string& appSupportRoot) {
+    using R = scrivi::Result<scrivi::worlds::WorldRecord>;
+    auto svc = abiServices();
+    const auto pkg = scrivi::util::join(appSupportRoot, "Bibliography.inkwynworld");
+    const auto worldJson = scrivi::worlds::WorldStore::worldJsonPath(pkg);
+    auto there = svc.fileSystem->exists(worldJson);
+    if (!there.ok()) return R::failure(there.error());
+    if (!there.value()) {
+        if (auto r = svc.fileSystem->createDirectories(appSupportRoot); !r.ok()) return R::failure(r.error());
+        return scrivi::worlds::WorldStore{svc}.createWorld("", pkg, "Bibliography", "");
+    }
+    auto text = svc.fileSystem->readTextFile(worldJson);
+    if (!text.ok()) return R::failure(text.error());
+    auto w = scrivi::schemas::parseWorld(text.value());
+    if (!w.ok()) return R::failure(scrivi::util::inFile(w.error(), worldJson));
+    return w;
+}
+
+bool safeEditionID(const std::string& id) {
+    return id.rfind("edition_", 0) == 0 && id.find_first_of("/\\") == std::string::npos && id.find("..") == std::string::npos;
+}
+
+// An edition object as the endpoints return it: the stored fields, `editionID` for `objectID`, paths made absolute.
+scrivi::util::JsonDoc editionView(const scrivi::util::JsonDoc& stored, const std::string& pkg) {
+    auto copy = scrivi::util::parseJson(stored.dump());
+    scrivi::util::JsonDoc e = std::move(copy.value());
+    const std::string id = stored.getString("objectID");
+    e.setString("editionID", id);
+    const auto folder = scrivi::util::join(scrivi::util::join(pkg, "editions"), id);
+    e.setString("textPath", scrivi::util::join(folder, "text.md"));
+    if (stored.contains("artwork")) e.setString("artworkPath", scrivi::util::join(folder, "artwork.png"));
+    return e;
+}
+}  // namespace
+
+const char* scrivi_bibliography_tell(const char* appSupportRoot, const char* projectRootPath) {
+    SCRIVI_PROJECT_UNLOCKED(projectRootPath);
+    // UNLOCKED: it composes the summary and export endpoints, each of which takes the project's lock itself.
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
+    const std::string root = S(projectRootPath);
+    // Q7: the project's queued writes land first, so the edition holds what the writer sees (as a READ guard would).
+    if (!scrivi::abi::projectLockEntry(projectRootPath).queue.waitFor(0, std::chrono::milliseconds(-1))) {
+        return heldQueueEnvelope(projectRootPath);
+    }
+    // shortcut: two locked reads, not one lock — a write landing between them could mix states; one lock when the export
+    // logic is callable without its endpoint.
+    auto summary = takeResult(scrivi_get_project_summary(projectRootPath));
+    if (!summary.ok()) return heap(errorEnvelope(summary.error()));
+    auto exported = takeResult(scrivi_export_manuscript(projectRootPath, R"({"format":"markdown"})"));
+    if (!exported.ok()) return heap(errorEnvelope(exported.error()));
+    auto svc = abiServices();
+    std::string subtitle;
+    if (auto t = svc.fileSystem->readTextFile(scrivi::util::join(root, "project-settings.json")); t.ok()) {
+        if (auto v = scrivi::util::parseJson(t.value()); v.ok() && v.value().isObject()) subtitle = v.value().getString("subtitle");
+    }
+
+    std::lock_guard pens(penNamesMutex());
+    auto menu = loadPenNames(S(appSupportRoot));
+    if (!menu.ok()) return heap(errorEnvelope(menu.error()));
+    std::lock_guard lock(bibliographyMutex());
+    auto world = bibliographyWorld(S(appSupportRoot));
+    if (!world.ok()) return heap(errorEnvelope(world.error()));
+    const auto pkg = scrivi::util::join(S(appSupportRoot), "Bibliography.inkwynworld");
+    const auto editionsDir = scrivi::util::join(pkg, "editions");
+
+    const std::string raw = svc.uuidProvider->newObjectID().value;
+    const std::string id = "edition_" + raw.substr(raw.find('_') + 1);
+    const std::string toldAt = svc.clock->nowUTC();
+    const auto& sum = summary.value();
+    const std::string title = sum.getString("title");
+
+    scrivi::util::JsonDoc ed;
+    ed.setString("schema", scrivi::schemas::objectSchemaTag(scrivi::ObjectKind::edition));
+    ed.setString("objectID", id);
+    ed.setString("slug", scrivi::util::makeSlug(title));
+    ed.setString("displayName", title);
+    ed.setString("subtitle", subtitle);
+    ed.setString("status", "active");
+    ed.setString("createdAt", toldAt);
+    ed.setString("modifiedAt", toldAt);
+    ed.setString("notes", "");
+    ed.setString("worldID", world.value().worldID);
+    ed.setString("workID", sum.getString("projectID"));
+    ed.setString("toldAt", toldAt);
+    // Q6: a named author whose name is a pen name (exact, trimmed — the byline's rule) carries its ID; unnamed, never.
+    for (std::size_t i = 0; i < sum.arraySize("authors"); ++i) {
+        const auto a = sum.arrayItem("authors", i);
+        if (a.getBool("unnamed")) continue;
+        scrivi::util::JsonDoc credit;
+        const std::string name = trimmedPenName(a.getString("displayName"));
+        credit.setString("displayName", name);
+        if (auto it = std::ranges::find(menu.value().entries, name, &PenName::name); it != menu.value().entries.end()) {
+            credit.setString("penNameID", it->id);
+        }
+        ed.appendToArray("authors", std::move(credit));
+    }
+    scrivi::util::JsonDoc source;
+    source.setString("projectID", sum.getString("projectID"));
+    source.setString("projectTitleAtTell", title);
+    ed.setSubDoc("source", std::move(source));
+    ed.setBool("visible", true);   // I-Q8; withdrawing comes with the Trunk
+    ed.setString("textFormat", "markdown");
+    ed.setInt64("wordCount", sum.getInt64("wordCount"));
+
+    // The folder, whole, in a temporary place; then renamed into place; then the object. Any failure removes what landed.
+    const auto tmp = scrivi::util::join(pkg, ".tell-" + id);
+    const auto folder = scrivi::util::join(editionsDir, id);
+    auto fail = [&](const scrivi::Error& e) {
+        std::error_code ec;
+        std::filesystem::remove_all(tmp, ec);
+        std::filesystem::remove_all(folder, ec);
+        return heap(errorEnvelope(e));
+    };
+    if (auto r = svc.fileSystem->createDirectories(tmp); !r.ok()) return fail(r.error());
+    if (auto r = svc.fileSystem->atomicWriteTextFile(scrivi::util::join(tmp, "text.md"), exported.value().getString("text"));
+        !r.ok()) return fail(r.error());
+    if (sum.contains("artwork")) {
+        const std::string image = sum.getSubDoc("artwork").getString("image");
+        if (!image.empty()) {
+            if (auto r = svc.fileSystem->copyFileInBlocks(scrivi::util::join(root, image), scrivi::util::join(tmp, "artwork.png"),
+                                                          1 << 20, [] { return scrivi::Result<void>::success(); });
+                !r.ok()) return fail(r.error());
+            ed.setString("artwork", "artwork.png");
+        }
+    }
+    if (auto r = svc.fileSystem->createDirectories(editionsDir); !r.ok()) return fail(r.error());
+    if (auto r = svc.fileSystem->renamePath(tmp, folder); !r.ok()) return fail(r.error());
+    if (auto r = svc.fileSystem->atomicWriteTextFile(scrivi::util::join(editionsDir, id + ".json"), ed.dump(2)); !r.ok()) {
+        return fail(r.error());
+    }
+    scrivi::objects::ObjectIndexEntry entry;   // best-effort, as ObjectStore: a missing entry self-heals on rebuild
+    entry.objectID = scrivi::ObjectID{id};
+    entry.kind = scrivi::ObjectKind::edition;
+    entry.slug = ed.getString("slug");
+    entry.displayName = title;
+    entry.worldID = world.value().worldID;
+    (void)scrivi::objects::ObjectIndex{svc}.upsertWorld(pkg, entry);
+
+    scrivi::util::JsonDoc out;
+    out.setSubDoc("edition", editionView(ed, pkg));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_bibliography_list_editions(const char* appSupportRoot) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(bibliographyMutex());
+    auto world = bibliographyWorld(S(appSupportRoot));
+    if (!world.ok()) return heap(errorEnvelope(world.error()));
+    auto svc = abiServices();
+    const auto pkg = scrivi::util::join(S(appSupportRoot), "Bibliography.inkwynworld");
+    const auto dir = scrivi::util::join(pkg, "editions");
+    std::vector<std::pair<std::string, scrivi::util::JsonDoc>> found;   // (toldAt, view)
+    if (auto there = svc.fileSystem->exists(dir); there.ok() && there.value()) {
+        auto files = svc.fileSystem->listDirectory(dir);
+        if (!files.ok()) return heap(errorEnvelope(files.error()));
+        for (const auto& f : files.value()) {
+            if (scrivi::util::extension(f) != ".json") continue;
+            auto text = svc.fileSystem->readTextFile(f);
+            if (!text.ok()) continue;
+            auto doc = scrivi::util::parseJson(text.value());
+            if (!doc.ok() || doc.value().getString("schema") != scrivi::schemas::objectSchemaTag(scrivi::ObjectKind::edition)) continue;
+            found.emplace_back(doc.value().getString("toldAt") + doc.value().getString("objectID"), editionView(doc.value(), pkg));
+        }
+    }
+    std::ranges::sort(found, {}, &std::pair<std::string, scrivi::util::JsonDoc>::first);
+    scrivi::util::JsonDoc out;
+    out.setString("worldPath", pkg);
+    out.setString("worldID", world.value().worldID);
+    for (auto& [key, view] : found) out.appendToArray("editions", std::move(view));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_bibliography_get_edition(const char* appSupportRoot, const char* editionID) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const std::string id = S(editionID);
+    if (!safeEditionID(id)) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "not an edition ID"));
+    std::lock_guard lock(bibliographyMutex());
+    auto svc = abiServices();
+    const auto pkg = scrivi::util::join(S(appSupportRoot), "Bibliography.inkwynworld");
+    const auto dir = scrivi::util::join(pkg, "editions");
+    auto text = svc.fileSystem->readTextFile(scrivi::util::join(dir, id + ".json"));
+    if (!text.ok()) return heap(errorEnvelope(text.error()));
+    auto doc = scrivi::util::parseJson(text.value());
+    if (!doc.ok()) return heap(errorEnvelope(doc.error()));
+    auto body = svc.fileSystem->readTextFile(scrivi::util::join(scrivi::util::join(dir, id), "text.md"));
+    if (!body.ok()) return heap(errorEnvelope(body.error()));
+    scrivi::util::JsonDoc out;
+    out.setSubDoc("edition", editionView(doc.value(), pkg));
+    out.setString("text", body.value());
     return heap(okEnvelope(std::move(out)));
   });
 }

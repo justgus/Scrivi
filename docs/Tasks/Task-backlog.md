@@ -1,5 +1,9 @@
 # Task Backlog
 
+*Last Updated: 2026-12-02 (**T-0766–T-0769 → active** with [SP-260]'s activation (user, 2026-12-02: *"Implement SP-260"*).)*
+
+*Last Updated: 2026-12-02 (**T-0766–T-0769 created** for [SP-260] (user, 2026-12-02: *"As recommended, plan S1"*).)*
+
 *Last Updated: 2026-12-02 (**T-0762–T-0765 removed** → `Task-active.md` ([SP-259] activated) (user, 2026-12-02: *"Implement SP-259"*).)*
 
 *Last Updated: 2026-12-02 (**T-0762–T-0765 filed** → [SP-259] (EP-066 S5b) (user, 2026-12-02: *"Plan S5b"*).)*

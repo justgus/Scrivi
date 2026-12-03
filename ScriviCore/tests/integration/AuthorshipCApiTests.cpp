@@ -284,3 +284,40 @@ TEST_CASE("Authorship: the pen-name menu round-trips outside every package (AC5,
     okResult(scrivi_put_pen_names(d.support.c_str(), R"({"penNames":[]})"));
     CHECK(okResult(scrivi_get_pen_names(d.support.c_str())).arraySize("penNames") == 0);
 }
+
+TEST_CASE("Pen names: stable IDs — upgrade, PUT keeps them, rename keeps them (SP-260 AC5)", "[authorship][capi]") {
+    Dirs d;
+    fs::create_directories(d.support);
+    {   // a file from before SP-260: names only
+        std::ofstream(d.support / "pen-names.json") << R"({"schema":"scrivi.penNames.v1","penNames":["Kit Marlowe","Ada"],"default":"Ada"})";
+    }
+    auto menu = okResult(scrivi_get_pen_names(d.support.c_str()));
+    CHECK(menu.getStringArray("penNames") == std::vector<std::string>{"Kit Marlowe", "Ada"});   // the existing fields
+    CHECK(menu.getString("default") == "Ada");
+    REQUIRE(menu.arraySize("entries") == 2);
+    const std::string kit = menu.arrayItem("entries", 0).getString("id");
+    const std::string ada = menu.arrayItem("entries", 1).getString("id");
+    CHECK(kit.rfind("penname_", 0) == 0);
+    CHECK(kit != ada);
+    CHECK(menu.arrayItem("entries", 1).getString("name") == "Ada");
+    CHECK(okResult(scrivi_get_pen_names(d.support.c_str())).arrayItem("entries", 0).getString("id") == kit);   // written
+
+    okResult(scrivi_put_pen_names(d.support.c_str(), R"({"penNames":["Ada","Mary","Kit Marlowe"],"default":"Ada"})"));
+    menu = okResult(scrivi_get_pen_names(d.support.c_str()));
+    CHECK(menu.arrayItem("entries", 0).getString("id") == ada);
+    CHECK(menu.arrayItem("entries", 2).getString("id") == kit);
+    const std::string mary = menu.arrayItem("entries", 1).getString("id");
+    CHECK((mary != ada && mary != kit && !mary.empty()));
+
+    okResult(scrivi_rename_pen_name(d.support.c_str(), ada.c_str(), " Ada Lovelace "));
+    menu = okResult(scrivi_get_pen_names(d.support.c_str()));
+    CHECK(menu.arrayItem("entries", 0).getString("id") == ada);
+    CHECK(menu.arrayItem("entries", 0).getString("name") == "Ada Lovelace");
+    CHECK(menu.getStringArray("penNames") == std::vector<std::string>{"Ada Lovelace", "Mary", "Kit Marlowe"});
+    CHECK(menu.getString("default") == "Ada Lovelace");   // the default follows
+
+    refused(scrivi_rename_pen_name(d.support.c_str(), "penname_nope", "X"));
+    refused(scrivi_rename_pen_name(d.support.c_str(), mary.c_str(), "  "));
+    refused(scrivi_rename_pen_name(d.support.c_str(), mary.c_str(), "Kit Marlowe"));
+    okResult(scrivi_rename_pen_name(d.support.c_str(), mary.c_str(), "Mary"));   // its own name: fine
+}

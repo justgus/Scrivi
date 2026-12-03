@@ -117,8 +117,9 @@ Result<WorldRecord> WorldStore::createWorld(const AbsolutePath& projectRoot,
     // defect (I-0113, SP-098, SP-103, here). Driving it from kAllStorableKinds +
     // objectKindIsWorldScoped means a kind whose scope changes cannot leave this
     // skeleton stale.
+    // SP-260: a bibliography-only kind's directory is made by its first Tell, in the Bibliography World only.
     for (auto kind : kAllStorableKinds) {
-        if (!objectKindIsWorldScoped(kind)) { continue; }
+        if (!objectKindIsWorldScoped(kind) || objectKindIsBibliographyOnly(kind)) { continue; }
         if (auto r = fs_.createDirectories(util::join(packagePath, objectKindSubdir(kind)));
             !r.ok()) {
             return Result<WorldRecord>::failure(r.error());
@@ -148,6 +149,9 @@ Result<WorldRecord> WorldStore::createWorld(const AbsolutePath& projectRoot,
             return Result<WorldRecord>::failure(r.error());
         }
     }
+
+    // SP-260 Q1: the Bibliography World has no project, so no binding.
+    if (projectRoot.empty()) { return Result<WorldRecord>::success(std::move(w)); }
 
     // ...and this project's binding, in the same operation (Doc 3 §7).
     WorldBindingRecord b;

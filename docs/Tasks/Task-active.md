@@ -1,5 +1,9 @@
 # Active Tasks
 
+*Last Updated: 2026-12-03 (**T-0766–T-0769 → 🟠 Implemented - Not Verified** → `Task-unverified.md` ([SP-260] built).)*
+
+*Last Updated: 2026-12-02 (**T-0766–T-0769** active with [SP-260]'s activation (user, 2026-12-02: *"Implement SP-260"*); T-0767, pen-name IDs, first.)*
+
 *Last Updated: 2026-12-02 (**T-0762–T-0765 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
 
 *Last Updated: 2026-12-02 (**T-0762–T-0765** active with [SP-259]'s activation (user, 2026-12-02: *"Implement SP-259"*); T-0762, the core endpoint, first.)*
@@ -207,4 +211,3 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
-

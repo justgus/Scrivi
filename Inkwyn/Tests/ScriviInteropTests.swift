@@ -9376,10 +9376,59 @@ struct AuthorshipInteropTests {
         #expect(try engine.getPenNames(appSupportRoot: support.path) == PenNames())
         let names = PenNames(penNames: ["Jane Doe", "J. D. Quill"], default: "J. D. Quill")
         try engine.putPenNames(appSupportRoot: support.path, names)
-        #expect(try engine.getPenNames(appSupportRoot: support.path) == names)
+        let read = try engine.getPenNames(appSupportRoot: support.path)
+        #expect(read.penNames == names.penNames && read.default == names.default)
         #expect(throws: ScriviError.self) {
             try engine.putPenNames(appSupportRoot: support.path, PenNames(penNames: ["Jane Doe", "Jane Doe"], default: ""))
         }
+    }
+
+    @Test("SP-260 AC5: each pen name has a stable ID; a rename keeps it, and the default follows")
+    func penNameIDs() throws {
+        let support = try TempDir()
+        let engine = ScriviEngine()
+        try engine.putPenNames(appSupportRoot: support.path, PenNames(penNames: ["Jane Doe", "J. D. Quill"], default: "Jane Doe"))
+        let before = try engine.getPenNames(appSupportRoot: support.path)
+        #expect(before.entries.map(\.name) == ["Jane Doe", "J. D. Quill"])
+        let jane = try #require(before.entries.first)
+        try engine.renamePenName(appSupportRoot: support.path, id: jane.id, newName: "Jane Q. Doe")
+        let after = try engine.getPenNames(appSupportRoot: support.path)
+        #expect(after.entries.first == PenNameEntry(id: jane.id, name: "Jane Q. Doe"))
+        #expect(after.default == "Jane Q. Doe")
+        #expect(throws: ScriviError.self) {
+            try engine.renamePenName(appSupportRoot: support.path, id: jane.id, newName: "J. D. Quill")
+        }
+    }
+
+    @Test("SP-260 AC3/AC6: Tell this story makes an edition crediting the pen name; list and get return it")
+    func tellThisStory() throws {
+        let p = try project(author: "Jane Doe")
+        try p.engine.putPenNames(appSupportRoot: p.support.path, PenNames(penNames: ["Jane Doe"], default: "Jane Doe"))
+        let janeID = try #require(try p.engine.getPenNames(appSupportRoot: p.support.path).entries.first?.id)
+
+        let edition = try p.engine.bibliographyTell(appSupportRoot: p.support.path, projectRootPath: p.root.path)
+        #expect(edition.displayName == "Byline")
+        #expect(edition.authors.map(\.displayName) == ["Jane Doe"])
+        #expect(edition.authors.first?.penNameID == janeID)
+        #expect(edition.visible)
+        #expect(FileManager.default.fileExists(atPath: edition.textPath))
+
+        let listing = try p.engine.bibliographyListEditions(appSupportRoot: p.support.path)
+        #expect(listing.editions.map(\.editionID) == [edition.editionID])
+        #expect(listing.worldPath.hasSuffix("Bibliography.inkwynworld"))
+        let got = try p.engine.bibliographyGetEdition(appSupportRoot: p.support.path, editionID: edition.editionID)
+        #expect(got.edition == edition)
+        #expect(got.text.contains("Byline"))
+        #expect(throws: ScriviError.self) {
+            _ = try p.engine.bibliographyGetEdition(appSupportRoot: p.support.path, editionID: "../nothing")
+        }
+    }
+
+    @Test("SP-260 AC2: `edition` is bibliography-only, and no other kind is")
+    func editionIsBibliographyOnly() throws {
+        let kinds = try ScriviEngine().listObjectKinds().kinds
+        #expect(kinds.filter(\.bibliographyOnly).map(\.kind) == ["edition"])
+        #expect(!ObjectCardKind.all.contains { $0.kind == "edition" })
     }
 
     @Test("AC2: the session writes as the project's writing-as author, and a scene save records it")

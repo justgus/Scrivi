@@ -52,6 +52,10 @@ enum class ObjectKind : std::uint8_t {
     chronicle,
     faction,
 
+    // World-scoped and BIBLIOGRAPHY-ONLY (EP-063, SP-260 Q2): a told story, preserved in the
+    // Bibliography World. Written only by scrivi_bibliography_tell. See objectKindIsBibliographyOnly.
+    edition,
+
     // Container kind — created by scrivi_create_world (SP-098), never by
     // scrivi_create_object.
     world,
@@ -82,6 +86,7 @@ inline constexpr ObjectKind kAllStorableKinds[] = {
     ObjectKind::artifact,
     ObjectKind::chronicle,
     ObjectKind::faction,
+    ObjectKind::edition,
 };
 
 inline std::string objectKindSubdir(ObjectKind kind) {
@@ -97,6 +102,7 @@ inline std::string objectKindSubdir(ObjectKind kind) {
         case ObjectKind::artifact:  return "artifacts";
         case ObjectKind::chronicle: return "chronicles";
         case ObjectKind::faction:   return "factions";
+        case ObjectKind::edition:   return "editions";
         case ObjectKind::world:     return "worlds";
     }
     return "characters";
@@ -117,6 +123,7 @@ inline std::string objectKindName(ObjectKind kind) {
         case ObjectKind::artifact:  return "artifact";
         case ObjectKind::chronicle: return "chronicle";
         case ObjectKind::faction:   return "faction";
+        case ObjectKind::edition:   return "edition";
         case ObjectKind::world:     return "world";
     }
     return "character";
@@ -174,9 +181,36 @@ inline bool objectKindIsWorldScoped(ObjectKind kind) {
         case ObjectKind::map:
         case ObjectKind::rule:
         case ObjectKind::vehicle:
+        case ObjectKind::edition:   // the Bibliography World's (SP-260)
             return true;
         case ObjectKind::source:   // the sole project-scoped object kind
         case ObjectKind::world:    // container; created by scrivi_create_world
+            return false;
+    }
+    return false;
+}
+
+// True for kinds that live ONLY in the Bibliography World (EP-063, SP-260 Q2):
+// ordinary worlds never show, create or hold them, and the generic object
+// endpoints never write them (a Tell does). Apps read this from
+// scrivi_list_object_kinds (`bibliographyOnly`) — never a restated list.
+// An explicit enumeration, like objectKindIsWorldScoped, so a new kind decides.
+inline bool objectKindIsBibliographyOnly(ObjectKind kind) {
+    switch (kind) {
+        case ObjectKind::edition:
+            return true;
+        case ObjectKind::character:
+        case ObjectKind::location:
+        case ObjectKind::item:
+        case ObjectKind::building:
+        case ObjectKind::vehicle:
+        case ObjectKind::map:
+        case ObjectKind::source:
+        case ObjectKind::rule:
+        case ObjectKind::artifact:
+        case ObjectKind::chronicle:
+        case ObjectKind::faction:
+        case ObjectKind::world:
             return false;
     }
     return false;
@@ -242,6 +276,7 @@ struct RuleObject      : WorldObjectFields {};
 struct ArtifactObject  : WorldObjectFields {};
 struct ChronicleObject : WorldObjectFields {};
 struct FactionObject   : WorldObjectFields {};
+struct EditionObject   : WorldObjectFields {};   // the generic fields; the edition's own are read by the bibliography
 struct WorldContainerObject : WorldObjectFields {};
 
 // -----------------------------------------------------------------------
@@ -260,6 +295,7 @@ using WorldObject = std::variant<
     ArtifactObject,
     ChronicleObject,
     FactionObject,
+    EditionObject,
     WorldContainerObject
 >;
 
@@ -290,6 +326,7 @@ inline ObjectKind worldObjectKind(const WorldObject& obj) {
         else if constexpr (std::is_same_v<U, ArtifactObject>)  { return ObjectKind::artifact; }
         else if constexpr (std::is_same_v<U, ChronicleObject>) { return ObjectKind::chronicle; }
         else if constexpr (std::is_same_v<U, FactionObject>)   { return ObjectKind::faction; }
+        else if constexpr (std::is_same_v<U, EditionObject>)   { return ObjectKind::edition; }
         else {
             static_assert(std::is_same_v<U, WorldContainerObject>,
                           "worldObjectKind: unhandled WorldObject alternative");

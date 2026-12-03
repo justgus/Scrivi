@@ -1,5 +1,9 @@
 # Active Epics
 
+*Last Updated: 2026-12-02 (**EP-063 → 🟡 ACTIVE** (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] 🟡 Active.)*
+
+*Last Updated: 2026-12-02 (**EP-063 → 🔵 Draft** (user, 2026-12-02: *"As recommended"*) — the Hall; record [`Epic-EP-063.md`](Epic-EP-063.md); Q1–Q6 to rule.)*
+
 *Last Updated: 2026-12-02 (**EP-066 → ✅ CLOSED** (user, 2026-12-02: *"Close EP-066"*) → `Closed/Epic-EP-066.md`.)*
 
 *Last Updated: 2026-12-02 (**EP-066 → 🟠 COMPLETE** (user, 2026-12-02: *"Fix both, complete"*) — all six Sprints closed, L1–L14 met; Audit Check F1, F2 fixed. Close awaits approval.)*
@@ -244,6 +248,13 @@
 *Last Updated: 2026-11-06 (**EP-054 planned**: Q1–Q9 ruled as recommended; S1 = [SP-205], S2 = [SP-206] created in 🔵 Planning (user: *"You may complete the planning for EP-054."*).)*
 
 *Last Updated: 2026-11-06 (**EP-048 → ✅ CLOSED** (user, 2026-11-06: *"F1–F5 as recommended, close EP-048."*) → `Closed/Epic-EP-048.md`.)*
+
+## EP-063: `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name
+
+**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] 🟡 Active. Draft 2026-12-02 (the inventory's Q1–Q11); Epic Q1–Q6 ruled as recommended.
+**Record:** [`Epic-EP-063.md`](Epic-EP-063.md) · **Stage 0:** [`../Scrivi_Hall_Integration_Inventory_v0_1.md`](../Scrivi_Hall_Integration_Inventory_v0_1.md) · **Before:** [SP-228].
+
+---
 
 ## EP-057: `[Linux]` **Linux Rig Verification** — every Linux live pass waiting for the rig, held here and nowhere else
 

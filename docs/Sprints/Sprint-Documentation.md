@@ -519,6 +519,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-251** | `[Cross]` **[EP-061] S5b** — Generated Design, Cover Image, the glyph drawn in (T-0731, T-0732) | EP-061 | 2026-11-30 | 2026-11-30 | ✅ **CLOSED** → [`Closed/Sprint-SP-251.md`](Closed/Sprint-SP-251.md) |
 | **SP-258** | `[Linux]` **[EP-066] S5a** — the Ground, the Awakening, Settings ▸ Keep, Reduce Motion (T-0758–T-0761) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-258.md`](Closed/Sprint-SP-258.md) |
 | **SP-259** | `[Linux]` **[EP-066] S5b** — the Weave, and its crossing order in the core (T-0762–T-0765) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-259.md`](Closed/Sprint-SP-259.md) |
+| **SP-260** | `[Cross]` **[EP-063] S1** — the Bibliography World, editions, Tell, pen-name IDs: the core (T-0766–T-0769) | EP-063 | 2026-12-02 | — | 🟡 **ACTIVE** → [`Sprint-SP-260.md`](Sprint-SP-260.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |
@@ -601,6 +602,10 @@ by status, read the table.**
 *Last Updated: 2026-11-29 (**SP-247 → 🟡 ACTIVE**; **SP-248 created in 🔵 Planning** (SP-247's split).)*
 
 *Last Updated: 2026-11-29 (**SP-247 created in 🔵 Planning** — EP-061 S3.)*
+
+*Last Updated: 2026-12-02 (**SP-260 → 🟡 ACTIVE** (user, 2026-12-02: *"Implement SP-260"*).)*
+
+*Last Updated: 2026-12-02 (**SP-260 created in 🔵 Planning** — EP-063 S1 (user, 2026-12-02: *"As recommended, plan S1"*).)*
 
 *Last Updated: 2026-12-02 (**SP-259 → ✅ CLOSED** (user, 2026-12-02: *"Close SP-259"*).)*
 

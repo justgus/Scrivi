@@ -1,5 +1,7 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-03 (**T-0766–T-0769 → 🟠 Implemented - Not Verified** — [SP-260] built (user, 2026-12-02: *"Implement SP-260"*).)*
+
 *Last Updated: 2026-12-02 (**T-0762–T-0765 → ✅ Verified**, archived to `Verified/` (SP-259 closed).)*
 
 *Last Updated: 2026-12-02 (**T-0762–T-0765 → 🟠** from `Task-active.md` (SP-259).)*
@@ -298,3 +300,46 @@ in the backlog carrying a 🟠 status.
 
 ---
 
+## 🟠 T-0766 — `[ScriviCore]` EP-063 S1: the Bibliography World and the `edition` kind
+
+**Epic:** [EP-063] · **Status:** 🟠 Implemented - Not Verified (2026-12-03) · **Sprint:** [SP-260] (🟡 Active) →
+[`../Sprints/Sprint-SP-260.md`](../Sprints/Sprint-SP-260.md) · **Date Requested:** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*)
+
+**What:** the Bibliography World found or created in the app-support folder with no project; `edition` a storable, world-scoped, bibliography-only kind, every list derived (AC1, AC2, Q1–Q3). Findings, questions and ACs: the Sprint.
+
+**Built:** `ObjectTypes.hpp` (`edition`, `objectKindIsBibliographyOnly`), `ObjectStore.cpp` (`checkKindWritable`), `WorldStore.cpp` (skeleton; no binding without a project), `scrivi_list_object_kinds` `bibliographyOnly`. Tests: `BibliographyCApiTests.cpp` AC1, AC2; `WorldTests.cpp`, `AssetCApiTests.cpp` updated to the rule.
+
+---
+
+## 🟠 T-0767 — `[ScriviCore]` EP-063 S1: pen-name IDs
+
+**Epic:** [EP-063] · **Status:** 🟠 Implemented - Not Verified (2026-12-03) · **Sprint:** [SP-260] (🟡 Active) →
+[`../Sprints/Sprint-SP-260.md`](../Sprints/Sprint-SP-260.md) · **Date Requested:** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*)
+
+**What:** a stable ID per pen name in `pen-names.json`, old files upgraded without loss, a rename that keeps the ID, the existing contract unchanged (AC5, Q5). Findings, questions and ACs: the Sprint.
+
+**Built:** `scrivi_c_api.cpp` pen-name section (`entries`, upgrade on read, PUT keeps IDs, `scrivi_rename_pen_name`). Tests: `AuthorshipCApiTests.cpp` "Pen names: stable IDs".
+
+---
+
+## 🟠 T-0768 — `[ScriviCore]` EP-063 S1: Tell this story — the edition commit
+
+**Epic:** [EP-063] · **Status:** 🟠 Implemented - Not Verified (2026-12-03) · **Sprint:** [SP-260] (🟡 Active) →
+[`../Sprints/Sprint-SP-260.md`](../Sprints/Sprint-SP-260.md) · **Date Requested:** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*)
+
+**What:** one atomic call preserves an open or closed project's text, title, credited authors, artwork and provenance as a new, immutable edition; list and get editions (AC3, AC4, Q3, Q4, Q6, Q7). Findings, questions and ACs: the Sprint.
+
+**Built:** `scrivi_bibliography_tell` / `_list_editions` / `_get_edition` (`scrivi_c_api.cpp`, EP-063 section; `scrivi.h`). Tests: `BibliographyCApiTests.cpp` AC3, AC4.
+
+---
+
+## 🟠 T-0769 — `[Apple]` EP-063 S1: the `ScriviEngine` bindings and interop tests
+
+**Epic:** [EP-063] · **Status:** 🟠 Implemented - Not Verified (2026-12-03) · **Sprint:** [SP-260] (🟡 Active) →
+[`../Sprints/Sprint-SP-260.md`](../Sprints/Sprint-SP-260.md) · **Date Requested:** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*)
+
+**What:** every new endpoint bound in Swift, with interop tests; the Mac suite passes (AC6). Findings, questions and ACs: the Sprint.
+
+**Built:** `ScriviEngine.swift` (`renamePenName`, `bibliographyTell`, `bibliographyListEditions`, `bibliographyGetEdition`, `Edition`, `PenNames.entries`, `ObjectKindInfo.bibliographyOnly`, visionOS stubs), `AppEnvironment.savePenNames` re-reads, `RelationTypeForm` filter. Interop tests: three `SP-260` tests in `ScriviInteropTests.swift`.
+
+---
