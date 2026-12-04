@@ -1,5 +1,7 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-04 (**T-0785–T-0788 → 🟠 Implemented - Not Verified** — [SP-264] built (user, 2026-12-04: *"Please complete the implementation of SP-264"*).)*
+
 *Last Updated: 2026-12-04 (**T-0780–T-0782 → ✅ Verified**, archived to `Verified/` ([SP-263] closed) (user, 2026-12-04: *"Verify and close SP-263"*).)*
 
 *Last Updated: 2026-12-03 (**T-0780–T-0782 → 🟠 Implemented - Not Verified** — [SP-263] built (user, 2026-12-03: *"Implement SP-263"*).)*
@@ -309,3 +311,48 @@ Tasks that are **implemented and awaiting user verification** before being archi
 in the backlog carrying a 🟠 status.
 
 ---
+
+---
+
+## 🟠 T-0785 — `[Core]` EP-063 S4: the Hall's arrangement — `hall.json`, its ops, Organize and Find
+
+**Epic:** [EP-063] · **Sprint:** [SP-264] (🟡 Active) → [`../Sprints/Sprint-SP-264.md`](../Sprints/Sprint-SP-264.md) · **Date Requested:** 2026-12-04 (user, 2026-12-04: *"Plan S4"*)
+
+**Status:** 🟠 **Implemented - Not Verified** 2026-12-04 (user, 2026-12-04: *"Please complete the implementation of SP-264"*). Built: `ScriviCore/src/hall/HallStore.{hpp,cpp}`; `scrivi_hall_get` / `_apply` / `_find` in `scrivi_c_api.cpp`; the bindings in `Inkwyn/Engine/ScriviEngine.swift`. Tests: the six `"Hall: …"` cases at the end of `ScriviCore/tests/integration/BibliographyCApiTests.cpp` (the tab rules the deleted `hallTabs` interop test held among them); interop `hallArrangement`. ⏳ The live pass (Sprint). Ruled by SP-264 Q1–Q14 (as recommended).
+
+**What:** `<appSupport>/hall.json` (`scrivi.hall.v1`, device-local, as `keep.json`): per tab, the order of its editions and Groups, the
+Groups (named, members in order), the spacing, the tab shown. Ops `reorder`, `group`, `addToGroup`, `removeFromGroup`,
+`renameGroup`, `ungroup`, `organize` (Told / Title / Form / Length, either direction), `setSpacing`, `showTab`, `batch` — each
+returning its inverse. `scrivi_hall_get` returns the tabs (moved from `HallModel.tabs`) with their arranged items; new editions at
+the front; missing IDs forgotten, Groups of one dissolved. `scrivi_hall_find`: a tab's matching items. Swift bindings
+(H10; Sprint Q2–Q4, Q9, Q10, Q13, Q14).
+
+## 🟠 T-0786 — `[Apple]` EP-063 S4: arranging the Hall — drag, Groups, Undo
+
+**Epic:** [EP-063] · **Sprint:** [SP-264] (🟡 Active) → [`../Sprints/Sprint-SP-264.md`](../Sprints/Sprint-SP-264.md) · **Date Requested:** 2026-12-04 (user, 2026-12-04: *"Plan S4"*)
+
+**Status:** 🟠 **Implemented - Not Verified** 2026-12-04 (user, 2026-12-04: *"Please complete the implementation of SP-264"*). Built: `HallModel` (`Inkwyn/App/HallModel.swift`): the ops and the Hall's own `undoManager`. `Inkwyn/Views/HallView.swift`: `HallCell`, the Group cell (`GroupCover`), `HallDrop` (before / onto / after by the drop's x), `HallActions.arrange` (context menu, destination menu, `accessibilityActions`), `HallGroupSheet`, `HallRenameSheet`, `HallUndoResponder`; the destination menu's Hall Undo / Redo in `KeepView.swift`. Interop `hallModelUndo`. ⏳ The live pass (Sprint). Ruled by SP-264 Q1–Q14 (as recommended).
+
+**What:** The Hall's own undo stack. Drag reorders a tab; a drop onto a cover or Group asks for a name and groups; a member dragged out
+of an open Group leaves it; a cancelled drag changes nothing. A Group is one cell of overlapping covers that opens in place.
+Commands for every gesture — Group with…, Remove from Group, Move Earlier / Later, Open / Close Group, Rename Group…, Ungroup —
+and VoiceOver actions. Mac, iPad and iPhone (H10; Sprint Q5–Q8, Q11).
+
+## 🟠 T-0787 — `[Apple]` EP-063 S4: Organize… and Find… in the Hall
+
+**Epic:** [EP-063] · **Sprint:** [SP-264] (🟡 Active) → [`../Sprints/Sprint-SP-264.md`](../Sprints/Sprint-SP-264.md) · **Date Requested:** 2026-12-04 (user, 2026-12-04: *"Plan S4"*)
+
+**Status:** 🟠 **Implemented - Not Verified** 2026-12-04 (user, 2026-12-04: *"Please complete the implementation of SP-264"*). Built: `HallOrganizeSheet` and `HallFindBar` in `Inkwyn/Views/HallView.swift`; ⌘F in `HallSurface`; Organize… and Find… in the destination menu (`KeepView.swift`). ⏳ The live pass (Sprint). Ruled by SP-264 Q1–Q14 (as recommended).
+
+**What:** Organize… (the shown tab's order by Told, Title, Form or Length, either direction; the spacing) as one undoable step. Find…:
+a search field over the grid; non-matches recede, nothing moves; step through the matches; never saved (H10; Sprint Q9, Q10).
+
+## 🟠 T-0788 — `[Apple]` EP-063 S4: authored and coauthored ornaments
+
+**Epic:** [EP-063] · **Sprint:** [SP-264] (🟡 Active) → [`../Sprints/Sprint-SP-264.md`](../Sprints/Sprint-SP-264.md) · **Date Requested:** 2026-12-04 (user, 2026-12-04: *"Plan S4"*)
+
+**Status:** 🟠 **Implemented - Not Verified** 2026-12-04 (user, 2026-12-04: *"Please complete the implementation of SP-264"*). Built: `EditionOrnament` over `EditionCover` in `Inkwyn/Views/HallView.swift`. ⏳ The live pass (Sprint). Ruled by SP-264 Q1–Q14 (as recommended).
+
+**What:** On each cover's edge, the art untouched: a singular rule with corner marks for an authored edition; two interlacing strands
+for a coauthored one — the same for any number of coauthors and any length of work; one gilt tone for light and dark; TU-19
+measures (H11, AC-H03; Sprint Q12).

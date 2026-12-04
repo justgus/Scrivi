@@ -73,6 +73,7 @@
 #include "assets/AssetStore.hpp"
 #include "keep/ArtworkGlyph.hpp"
 #include "keep/ArtworkStore.hpp"
+#include "hall/HallStore.hpp"
 #include "keep/FolioConstruction.hpp"
 #include "keep/KeepGround.hpp"
 #include "keep/KeepWeave.hpp"
@@ -4983,6 +4984,143 @@ const char* scrivi_bibliography_export(const char* appSupportRoot, const char* o
 }
 
 // ===== EP-061 S1 (SP-245): the Keep's core ============================================================================
+
+// EP-063 S4 (SP-264, T-0785): the Hall's arrangement — `hall.json`, device-local (Q2). Locks: pen names, then the Bibliography,
+// then this, as Export Bibliography takes the first two.
+static std::mutex& hallMutex() { static std::mutex m; return m; }
+
+extern "C++" {
+namespace {
+
+// Q3: the Hall's tabs as S2 ruled them — the default pen name first, then the menu's order, "Uncredited" last and only while it
+// holds an edition; an author with no pen-name ID joins the pen name of the same name. Each tab's editions newest Tell first.
+// Caller holds penNamesMutex and bibliographyMutex.
+scrivi::Result<std::vector<scrivi::hall::HallTabInput>> hallTabs(const std::string& appSupportRoot) {
+    using R = scrivi::Result<std::vector<scrivi::hall::HallTabInput>>;
+    auto menu = loadPenNames(appSupportRoot);
+    if (!menu.ok()) return R::failure(menu.error());
+    auto world = bibliographyWorld(appSupportRoot);
+    if (!world.ok()) return R::failure(world.error());
+    auto all = readEditions(scrivi::util::join(appSupportRoot, "Bibliography.inkwynworld"));
+    if (!all.ok()) return R::failure(all.error());
+    std::vector<const scrivi::util::JsonDoc*> newest;
+    for (const auto& e : all.value()) newest.push_back(&e);
+    std::ranges::sort(newest, [](const auto* a, const auto* b) {
+        return std::pair(a->getString("toldAt"), a->getString("objectID")) > std::pair(b->getString("toldAt"), b->getString("objectID"));
+    });
+    const auto credits = [](const scrivi::util::JsonDoc& e, const PenName& p) {
+        for (std::size_t i = 0; i < e.arraySize("authors"); ++i) {
+            const auto a = e.arrayItem("authors", i);
+            const std::string id = a.getString("penNameID");
+            if (id.empty() ? trimmedPenName(a.getString("displayName")) == p.name : id == p.id) return true;
+        }
+        return false;
+    };
+    const auto edition = [](const scrivi::util::JsonDoc& e) {
+        scrivi::hall::HallEdition h{.id = e.getString("objectID"), .toldAt = e.getString("toldAt"), .title = e.getString("displayName"),
+                                    .subtitle = e.getString("subtitle"), .form = e.getSubDoc("literary").getString("form"),
+                                    .words = e.contains("wordCount") ? e.getInt64("wordCount") : -1};
+        for (std::size_t i = 0; i < e.arraySize("authors"); ++i) h.authors.push_back(e.arrayItem("authors", i).getString("displayName"));
+        return h;
+    };
+    std::vector<PenName> ordered;
+    for (const auto& p : menu.value().entries) if (p.name == menu.value().def) ordered.push_back(p);
+    for (const auto& p : menu.value().entries) if (p.name != menu.value().def) ordered.push_back(p);
+    std::vector<scrivi::hall::HallTabInput> tabs;
+    for (const auto& p : ordered) {
+        scrivi::hall::HallTabInput t{.id = p.id, .name = p.name};
+        for (const auto* e : newest) if (credits(*e, p)) t.editions.push_back(edition(*e));
+        tabs.push_back(std::move(t));
+    }
+    scrivi::hall::HallTabInput uncredited{.id = "uncredited", .name = "Uncredited"};
+    for (const auto* e : newest) {
+        if (std::ranges::none_of(ordered, [&](const PenName& p) { return credits(*e, p); })) uncredited.editions.push_back(edition(*e));
+    }
+    if (!uncredited.editions.empty()) tabs.push_back(std::move(uncredited));
+    return R::success(std::move(tabs));
+}
+
+// hall.json as it is, or empty when there is none; a damaged or later-schema file is an error, never overwritten. Caller holds hallMutex.
+scrivi::Result<scrivi::hall::HallState> readHall(const std::string& appSupportRoot) {
+    using R = scrivi::Result<scrivi::hall::HallState>;
+    auto& fs = *abiServices().fileSystem;
+    const auto path = scrivi::util::join(appSupportRoot, "hall.json");
+    auto there = fs.exists(path);
+    if (!there.ok()) return R::failure(there.error());
+    if (!there.value()) return R::success({});
+    auto text = fs.readTextFile(path);
+    if (!text.ok()) return R::failure(text.error());
+    auto parsed = scrivi::hall::parseHall(text.value());
+    if (!parsed.ok()) return R::failure(scrivi::util::inFile(parsed.error(), path));
+    return parsed;
+}
+
+}  // namespace
+}  // extern "C++"
+
+const char* scrivi_hall_get(const char* appSupportRoot) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard pens(penNamesMutex());
+    std::lock_guard bib(bibliographyMutex());
+    std::lock_guard lock(hallMutex());
+    auto tabs = hallTabs(S(appSupportRoot));
+    if (!tabs.ok()) return heap(errorEnvelope(tabs.error()));
+    auto state = readHall(S(appSupportRoot));
+    if (!state.ok()) return heap(errorEnvelope(state.error()));
+    scrivi::hall::normalizeHall(state.value(), tabs.value());
+    return heap(okEnvelope(scrivi::hall::hallView(state.value(), tabs.value())));
+  });
+}
+
+const char* scrivi_hall_apply(const char* appSupportRoot, const char* opJson) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    auto op = scrivi::util::parseJson(S(opJson));
+    if (!op.ok()) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "opJson is not valid JSON"));
+    std::lock_guard pens(penNamesMutex());
+    std::lock_guard bib(bibliographyMutex());
+    std::lock_guard lock(hallMutex());
+    auto tabs = hallTabs(S(appSupportRoot));
+    if (!tabs.ok()) return heap(errorEnvelope(tabs.error()));
+    auto read = readHall(S(appSupportRoot));
+    if (!read.ok()) return heap(errorEnvelope(read.error()));
+    auto state = std::move(read.value());
+    scrivi::hall::normalizeHall(state, tabs.value());
+    const auto newGroupID = [] {
+        const std::string raw = abiServices().uuidProvider->newObjectID().value;
+        return "hallgroup_" + raw.substr(raw.find('_') + 1);
+    };
+    auto inverse = scrivi::hall::applyHallOp(state, op.value(), tabs.value(), newGroupID);
+    if (!inverse.ok()) return heap(errorEnvelope(inverse.error()));
+    auto& fs = *abiServices().fileSystem;
+    if (auto r = fs.createDirectories(S(appSupportRoot)); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = fs.atomicWriteTextFile(scrivi::util::join(S(appSupportRoot), "hall.json"), scrivi::hall::serializeHall(state)); !r.ok())
+        return heap(errorEnvelope(r.error()));
+    auto out = scrivi::hall::hallView(state, tabs.value());
+    out.setSubDoc("inverse", std::move(inverse.value()));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_hall_find(const char* appSupportRoot, const char* tabID, const char* query) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard pens(penNamesMutex());
+    std::lock_guard bib(bibliographyMutex());
+    std::lock_guard lock(hallMutex());
+    auto tabs = hallTabs(S(appSupportRoot));
+    if (!tabs.ok()) return heap(errorEnvelope(tabs.error()));
+    auto state = readHall(S(appSupportRoot));
+    if (!state.ok()) return heap(errorEnvelope(state.error()));
+    scrivi::hall::normalizeHall(state.value(), tabs.value());
+    const auto tab = std::ranges::find(tabs.value(), std::string(S(tabID)), &scrivi::hall::HallTabInput::id);
+    if (tab == tabs.value().end()) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "no such tab: " + std::string(S(tabID))));
+    scrivi::util::JsonDoc out;
+    for (const auto& id : scrivi::hall::hallFind(*tab, state.value().tabs[tab->id], S(query))) out.appendStringToArray("editionIDs", id);
+    return heap(okEnvelope(std::move(out)));
+  });
+}
 
 static std::mutex& keepMutex() { static std::mutex m; return m; }
 

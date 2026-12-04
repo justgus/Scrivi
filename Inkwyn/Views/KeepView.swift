@@ -84,11 +84,15 @@ struct DestinationShell: View {
         }
         if keep.destination == .hall {   // SP-261 Q8, Q10: the Hall's commands
             let hall = env.hall
+            // SP-264 Q11: the Hall's own Undo / Redo — never the Keep's.
+            let _ = hall.undoVersion
+            Button(hall.undoManager.undoMenuItemTitle) { hall.undoManager.undo() }.disabled(!hall.undoManager.canUndo)
+            Button(hall.undoManager.redoMenuItemTitle) { hall.undoManager.redo() }.disabled(!hall.undoManager.canRedo)
+            Divider()
             Button("Tell a Story…") { hall.choosingWork = true }
             Button("Add a Completed Work…") { env.presentAddCompletedWork() }   // SP-263 Q1
             // SP-263 Q9: the shown pen name's, or every pen name's.
-            let tabs = HallModel.tabs(editions: hall.editions, penNames: env.penNames)
-            let shown = tabs.first { $0.id == hall.tabID } ?? tabs.first
+            let shown = hall.shownTab
             Menu("Export Bibliography") {
                 if let shown, shown.id != HallTab.uncreditedID {
                     Section(shown.name) { bibliographyFormats(shown.id, shown.name) }
@@ -99,9 +103,15 @@ struct DestinationShell: View {
             if !hall.duplicates.isEmpty {   // T-0777
                 Button("Remove Duplicate Editions…") { hall.confirmingCollapse = true }
             }
+            Button("Organize…") { hall.organizing = true }.disabled(shown == nil)   // SP-264 Q9
+            Button("Find…") { hall.finding = true }.disabled(shown == nil)          // SP-264 Q10
             if let e = hall.edition(hall.selectedID) {
                 Divider()
                 HallActions.menu(e, env)
+            }
+            if let shown, let id = hall.selectedID, hall.index(of: id, in: shown) != nil || hall.group(of: id, in: shown) != nil {
+                Divider()
+                HallActions.arrange(id, shown, env)   // SP-264 Q8: the chosen cover's or Group's
             }
             Divider()
         }

@@ -1,5 +1,11 @@
 # Task Backlog
 
+*Last Updated: 2026-12-04 (**T-0785–T-0788 removed** → `Task-active.md` ([SP-264] activated) (user, 2026-12-04: *"Implement SP-264"*).)*
+
+*Last Updated: 2026-12-04 (**T-0785–T-0788:** [SP-264]'s Q1–Q14 ruled as recommended (user, 2026-12-04: *"As recommended"*).)*
+
+*Last Updated: 2026-12-04 (**T-0785–T-0788 created** for [SP-264] (user, 2026-12-04: *"Plan S4"*).)*
+
 *Last Updated: 2026-12-04 (**T-0783, T-0784 created**, unscheduled (user, 2026-12-04: *"What about import from an ePub?  Can the cover art be extended to the Keep and/or the Hall when a work is imported?  Or is that already done?"* — then *"File both as tasks"*).)*
 
 *Last Updated: 2026-12-03 (**T-0780–T-0782 removed** → `Task-unverified.md` ([SP-263] activated and built) (user, 2026-12-03: *"Implement SP-263"*).)*
@@ -1021,3 +1027,4 @@ writer needs to see which package is open.
 
 **Scope:** Apple (Mac and iOS) and Linux, the same shape (Linux adopts Apple's). The path is selectable for copying, like the
 scene timestamps, and read-only.
+

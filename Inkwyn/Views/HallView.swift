@@ -1,5 +1,6 @@
 import SwiftUI
 import Synchronization
+import UniformTypeIdentifiers
 #if os(macOS)
 import AppKit
 #else
@@ -20,14 +21,17 @@ struct HallSurface: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
+    @State private var cellWidth: CGFloat = 150   // SP-264 Q7: the adaptive grid's cells share one width
+    @State private var dropHint: HallDropHint?
 
     var body: some View {
         let hall = env.hall
-        let tabs = HallModel.tabs(editions: hall.editions, penNames: env.penNames)
-        let tab = tabs.first { $0.id == hall.tabID } ?? tabs.first
+        let tabs = hall.tabs   // SP-264: the core's, in its arrangement
+        let tab = hall.shownTab
         VStack(spacing: 16) {
             if let tab {
                 picker(tabs, shown: tab).padding(.top, 72).padding(.horizontal, 24)
+                if hall.finding { HallFindBar(tab: tab).padding(.horizontal, 24) }   // SP-264 Q10
                 grid(tab)
             } else {
                 Spacer()
@@ -53,6 +57,15 @@ struct HallSurface: View {
             }
         }
         .task { await hall.load() }   // each time the Hall is shown (Q4: it refreshes when shown)
+        // SP-264 Q11: the Hall's own undo stack answers Edit ▸ Undo / Redo (and ⌘Z) while the Hall is shown.
+        .background(HallUndoResponder(hall: hall, claim: !hall.finding, token: hall.selectedID))
+        .background {   // SP-264 Q10: ⌘F (Find… is in the destination menu too)
+            Button("Find…") { hall.finding = true }.keyboardShortcut("f", modifiers: .command)
+                .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true).disabled(tab == nil)
+        }
+        .sheet(item: Bindable(hall).grouping) { HallGroupSheet(request: $0) }   // SP-264 Q6
+        .sheet(item: Bindable(hall).renaming) { HallRenameSheet(rename: $0) }   // SP-264 Q8
+        .sheet(isPresented: Bindable(hall).organizing) { if let tab { HallOrganizeSheet(tab: tab) } }   // SP-264 Q9
         // T-0777: removing deletes — so it asks, and names what goes.
         .confirmationDialog("Remove \(hall.duplicates.count == 1 ? "a duplicate edition" : "\(hall.duplicates.count) duplicate editions")?",
                             isPresented: Bindable(hall).confirmingCollapse, titleVisibility: .visible) {
@@ -79,7 +92,7 @@ struct HallSurface: View {
     /// Q1, Q9: a tab per pen name — a segmented control, or a picker at compact width.
     @ViewBuilder private func picker(_ tabs: [HallTab], shown: HallTab) -> some View {
         let hall = env.hall
-        let selection = Binding(get: { shown.id }, set: { hall.tabID = $0; hall.selectedID = nil })
+        let selection = Binding(get: { shown.id }, set: { hall.show($0) })   // SP-264 Q14: remembered
         let p = Picker("Pen Name", selection: selection) {
             ForEach(tabs) { Text($0.name).tag($0.id).accessibilityLabel("\($0.name), \($0.editions.count) told") }
         }
@@ -92,35 +105,36 @@ struct HallSurface: View {
 
     private func grid(_ tab: HallTab) -> some View {
         let hall = env.hall
-        return ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 28)], spacing: 28) {
-                ForEach(tab.editions) { e in
-                    VStack(spacing: 6) {
-                        EditionCover(edition: e)
-                            .overlay(RoundedRectangle(cornerRadius: 4)
-                                .stroke(Color.accentColor, lineWidth: hall.selectedID == e.editionID ? 3 : 0))
-                        Text(e.displayName.isEmpty ? "Untitled" : e.displayName).font(.headline).lineLimit(2)
-                            .multilineTextAlignment(.center)
-                        Text([HallModel.editionLabel(e), HallModel.toldDate(e)].compactMap { $0 }.joined(separator: " · "))
-                            .font(.caption).foregroundStyle(.secondary)   // T-0776
+        let cells = Self.cells(tab, open: hall.openGroups)
+        let (lo, hi, gap): (CGFloat, CGFloat, CGFloat) = switch hall.arrangement.spacing {   // SP-264 Q9
+        case "compact": (130, 190, 18)
+        case "spacious": (180, 260, 44)
+        default: (150, 220, 28)
+        }
+        return ScrollViewReader { proxy in
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: lo, maximum: hi), spacing: gap)], spacing: gap) {
+                    ForEach(cells) { cell in
+                        cellView(cell, tab: tab)
+                            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { cellWidth = $0 }
+                            .overlay { dropMark(cell, gap: gap) }
+                            .onDrag {   // Q7: one drag, one op; a cancelled one performs nothing
+                                hall.dragging = cell.id
+                                return NSItemProvider(object: cell.id as NSString)
+                            }
+                            .onDrop(of: [.text], delegate: HallDrop(cell: cell, tab: tab, hall: hall, width: cellWidth, hint: $dropHint))
+                            .id(cell.id)
                     }
-                    .contentShape(Rectangle())
-                    .onTapGesture(count: 2) { HallActions.read(e, env) }   // Q5: double-click (tap on iPad and iPhone)
-                    .onTapGesture { hall.selectedID = e.editionID }
-                    .contextMenu { HallActions.menu(e, env) }   // a long press on iPad and iPhone (Q9)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(HallModel.spokenLabel(e))
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAction { HallActions.read(e, env) }
-                    .accessibilityAction(named: "Read this Work") { HallActions.read(e, env) }
-                    .accessibilityAction(named: "Return to Production") { HallActions.returnToProduction(e, env) }
-                    .accessibilityAction(named: "Make a Working Copy") { Task { await env.makeWorkingCopy(e) } }
-                    .accessibilityAction(named: "Edition History") { hall.historyOf = e }
-                    .accessibilityAction(named: "Literary Information") { hall.informing = e }
                 }
+                .padding(24)
+                .padding(.bottom, 64)   // clear of Tell a Story
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: cells.map(\.id))
             }
-            .padding(24)
-            .padding(.bottom, 64)   // clear of Tell a Story
+            .onChange(of: hall.scrollTarget) { _, id in   // Q10: Find… steps to a match
+                guard let id else { return }
+                withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) }
+                hall.scrollTarget = nil
+            }
         }
         // A click or tap off every cover deselects (live pass step 10); a cover's own tap wins over this one.
         .contentShape(Rectangle())
@@ -129,6 +143,200 @@ struct HallSurface: View {
         .onExitCommand { hall.selectedID = nil }
         #endif
         .transaction { if reduceMotion { $0.animation = nil } }   // Q10
+    }
+
+    /// SP-264 Q5: a tab's cells — its items, and an open Group's members after it.
+    static func cells(_ tab: HallTab, open: Set<String>) -> [HallCell] {
+        let byID = Dictionary(tab.editions.map { ($0.editionID, $0) }, uniquingKeysWith: { a, _ in a })
+        return tab.items.flatMap { item -> [HallCell] in
+            switch item {
+            case .edition(let id): return byID[id].map { [.edition($0, group: nil)] } ?? []
+            case .group(let g, _, let m):
+                let members = m.compactMap { byID[$0] }
+                return [.group(item, members)] + (open.contains(g) ? members.map { .edition($0, group: g) } : [])
+            }
+        }
+    }
+
+    @ViewBuilder private func cellView(_ cell: HallCell, tab: HallTab) -> some View {
+        let hall = env.hall
+        let selected = hall.selectedID == cell.id
+        switch cell {
+        case .edition(let e, let group):
+            editionCell(e, group: group, tab: tab, selected: selected)
+        case .group(let item, let members):
+            let open = hall.openGroups.contains(item.id)
+            let name = if case .group(_, let n, _) = item { n } else { "" }
+            VStack(spacing: 6) {
+                GroupCover(members: members)
+                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.accentColor, lineWidth: selected ? 3 : 0))
+                Text(name).font(.headline).lineLimit(2).multilineTextAlignment(.center)
+                Text("\(members.count) editions").font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(open ? 8 : 0)
+            .background { if open { RoundedRectangle(cornerRadius: 8).fill(Color.accentColor.opacity(0.07)) } }
+            .recedes(hall.recedes(item))
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2) { hall.toggleOpen(item.id) }   // Q5: opens in place; again closes
+            .onTapGesture { hall.selectedID = item.id }
+            .contextMenu { HallActions.arrange(item.id, tab, env) }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(name), a Group of \(members.count) editions, \(open ? "open" : "closed")")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { hall.toggleOpen(item.id) }
+            .accessibilityActions { HallActions.arrange(item.id, tab, env) }
+        }
+    }
+
+    private func editionCell(_ e: Edition, group: String?, tab: HallTab, selected: Bool) -> some View {
+        let hall = env.hall
+        var inGroup = ""
+        if let group, case .group(_, let n, _)? = tab.items.first(where: { $0.id == group }) { inGroup = ", in \(n)" }
+        return VStack(spacing: 6) {
+            EditionCover(edition: e)
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.accentColor, lineWidth: selected ? 3 : 0))
+            Text(e.displayName.isEmpty ? "Untitled" : e.displayName).font(.headline).lineLimit(2)
+                .multilineTextAlignment(.center)
+            Text([HallModel.editionLabel(e), HallModel.toldDate(e)].compactMap { $0 }.joined(separator: " · "))
+                .font(.caption).foregroundStyle(.secondary)   // T-0776
+        }
+        .padding(group == nil ? 0 : 8)
+        .background {   // Q5: an open Group's members on a faint band
+            if group != nil { RoundedRectangle(cornerRadius: 8).fill(Color.accentColor.opacity(0.07)) }
+        }
+        .recedes(hall.recedes(.edition(e.editionID)))
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { HallActions.read(e, env) }   // Q5: double-click (tap on iPad and iPhone)
+        .onTapGesture { hall.selectedID = e.editionID }
+        .contextMenu {   // a long press on iPad and iPhone (Q9)
+            HallActions.menu(e, env)
+            Divider()
+            HallActions.arrange(e.editionID, tab, env)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(HallModel.spokenLabel(e) + inGroup)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { HallActions.read(e, env) }
+        .accessibilityAction(named: "Read this Work") { HallActions.read(e, env) }
+        .accessibilityAction(named: "Return to Production") { HallActions.returnToProduction(e, env) }
+        .accessibilityAction(named: "Make a Working Copy") { Task { await env.makeWorkingCopy(e) } }
+        .accessibilityAction(named: "Edition History") { hall.historyOf = e }
+        .accessibilityAction(named: "Literary Information") { hall.informing = e }
+        .accessibilityActions { HallActions.arrange(e.editionID, tab, env) }   // Q8: every gesture's command
+    }
+
+    /// Q7: where a drop will land — a bar before or after the cell, or a frame round it (grouping).
+    @ViewBuilder private func dropMark(_ cell: HallCell, gap: CGFloat) -> some View {
+        if let hint = dropHint, hint.cell == cell.id {
+            switch hint.zone {
+            case .onto: RoundedRectangle(cornerRadius: 8).stroke(Color.accentColor, lineWidth: 3)
+            case .before, .after:
+                Capsule().fill(Color.accentColor).frame(width: 4)
+                    .frame(maxWidth: .infinity, alignment: hint.zone == .before ? .leading : .trailing)
+                    .offset(x: (hint.zone == .before ? -1 : 1) * gap / 2)
+            }
+        }
+    }
+}
+
+/// SP-264 Q5: one cell of the grid — an edition (a member of `group`, shown while it is open), or a Group.
+enum HallCell: Identifiable {
+    case edition(Edition, group: String?)
+    case group(HallItem, [Edition])
+    var id: String {
+        switch self { case .edition(let e, _): e.editionID; case .group(let g, _): g.id }
+    }
+}
+
+/// Q7: where a drop is pointing.
+struct HallDropHint: Equatable {
+    enum Zone { case before, onto, after }
+    let cell: String
+    let zone: Zone
+}
+
+/// Q7: a cover dropped between covers reorders; onto a cover or a Group, asks for a name (Q6); a member dropped between
+/// covers leaves its Group there. Only `performDrop` changes anything, so a cancelled drag changes nothing.
+private struct HallDrop: DropDelegate {
+    let cell: HallCell
+    let tab: HallTab
+    let hall: HallModel
+    let width: CGFloat
+    @Binding var hint: HallDropHint?
+
+    /// The outer quarters are before / after, the middle onto; a member's cell takes only onto (its Group).
+    @MainActor private func zone(_ info: DropInfo) -> HallDropHint.Zone? {
+        guard let dragged = hall.dragging, dragged != cell.id else { return nil }
+        let draggedTop = hall.index(of: dragged, in: tab) != nil
+        let draggedEdition = draggedTop && !tab.items.contains { if case .group(let g, _, _) = $0 { g == dragged } else { false } }
+        if case .edition(_, let g?) = cell {   // onto an open Group's member: into that Group
+            return draggedEdition && g != dragged ? .onto : nil
+        }
+        let x = info.location.x
+        if x < width / 4 { return .before }
+        if x > width * 3 / 4 { return .after }
+        // Groups do not nest; only a top-level edition is grouped, never into its own Group.
+        return draggedEdition ? .onto : nil
+    }
+
+    func validateDrop(info: DropInfo) -> Bool { MainActor.assumeIsolated { hall.dragging != nil } }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        MainActor.assumeIsolated {
+            let z = zone(info)
+            hint = z.map { HallDropHint(cell: cell.id, zone: $0) }
+            return DropProposal(operation: z == nil ? .forbidden : .move)
+        }
+    }
+
+    func dropExited(info: DropInfo) {
+        MainActor.assumeIsolated { if hint?.cell == cell.id { hint = nil } }
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        MainActor.assumeIsolated {
+            defer { hint = nil; hall.dragging = nil }
+            guard let z = zone(info), let dragged = hall.dragging else { return false }
+            switch (z, cell) {
+            case (.onto, .edition(_, let g?)):
+                hall.grouping = GroupingRequest(tab: tab.id, dragged: dragged, target: g)
+            case (.onto, _):
+                hall.grouping = GroupingRequest(tab: tab.id, dragged: dragged, target: cell.id)
+            case (_, _):
+                guard let t = hall.index(of: cell.id, in: tab) else { return false }
+                let after = z == .after ? 1 : 0
+                if let from = hall.index(of: dragged, in: tab) {
+                    hall.move(dragged, to: t + after - (from < t ? 1 : 0), in: tab)
+                } else {
+                    hall.removeFromGroup(dragged, in: tab, at: t + after)
+                }
+            }
+            return true
+        }
+    }
+}
+
+private extension View {
+    /// Q10: Find… recedes what does not match — faded and desaturated; nothing moves.
+    func recedes(_ yes: Bool) -> some View { opacity(yes ? 0.3 : 1).saturation(yes ? 0 : 1) }
+}
+
+/// Q5: a Group's cell — up to three of its covers, overlapping, each edge showing; each keeps its own ornament (Q12).
+private struct GroupCover: View {
+    let members: [Edition]
+    var body: some View {
+        Color.clear.aspectRatio(2.0 / 3.0, contentMode: .fit).overlay {
+            GeometryReader { g in
+                let shown = Array(members.prefix(3).enumerated())
+                ZStack(alignment: .topLeading) {
+                    ForEach(shown.reversed(), id: \.element.editionID) { i, e in   // the first in front
+                        EditionCover(edition: e)
+                            .frame(width: g.size.width * 0.8)
+                            .offset(x: CGFloat(i) * g.size.width * 0.1, y: CGFloat(i) * g.size.height * 0.05)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -154,6 +362,26 @@ struct HallSurface: View {
         Divider()
         Button("Edition History…") { env.hall.historyOf = e }          // SP-262 Q9
         Button("Literary Information…") { env.hall.informing = e }     // SP-262 Q8
+    }
+
+    /// SP-264 Q8: the arranging commands for a cell (an edition, a Group's member, or a Group) — its context menu, the
+    /// destination menu for the chosen cell, and VoiceOver's actions.
+    @ViewBuilder static func arrange(_ id: String, _ tab: HallTab, _ env: AppEnvironment) -> some View {
+        let hall = env.hall
+        if hall.group(of: id, in: tab) != nil {
+            Button("Remove from Group") { hall.removeFromGroup(id, in: tab) }
+        } else if let at = hall.index(of: id, in: tab) {
+            if case .group(let g, let name, _) = tab.items[at] {
+                Button(hall.openGroups.contains(g) ? "Close Group" : "Open Group") { hall.toggleOpen(g) }
+                Button("Rename Group…") { hall.renaming = GroupRename(tab: tab.id, group: g, name: name) }
+                Button("Ungroup") { hall.ungroup(g, in: tab) }
+            } else {
+                Button("Group with…") { hall.grouping = GroupingRequest(tab: tab.id, dragged: id, target: nil) }
+                    .disabled(tab.items.count < 2)
+            }
+            Button("Move Earlier") { hall.nudge(id, by: -1, in: tab) }.disabled(at == 0)
+            Button("Move Later") { hall.nudge(id, by: 1, in: tab) }.disabled(at == tab.items.count - 1)
+        }
     }
 
     static func read(_ e: Edition, _ env: AppEnvironment) {
@@ -204,6 +432,12 @@ struct EditionCover: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 4))
+        .overlay {   // SP-264 Q12: on the edge, the art untouched; one gilt tone, lighter in the dark
+            EditionOrnament(coauthored: edition.authors.count > 1)
+                .stroke(scheme == .dark ? Color(red: 0.88, green: 0.75, blue: 0.45) : Color(red: 0.66, green: 0.50, blue: 0.20),
+                        lineWidth: 1)
+                .accessibilityHidden(true)
+        }
         .shadow(radius: 2, y: 1)
     }
 
@@ -1093,5 +1327,278 @@ private struct PagedReader: UIViewRepresentable {
     let editionID: String
     func makeUIView(context: Context) -> PagedReaderHost { PagedReaderHost(pager: ReaderPager(text: text, editionID: editionID)) }
     func updateUIView(_ uiView: PagedReaderHost, context: Context) {}
+}
+#endif
+
+// MARK: — Arranging the Hall (EP-063 S4, SP-264)
+
+/// Q12 (H11, AC-H03): ornament, not rank. Authored — one fine rule inset from the edge, a small diamond at each corner.
+/// Coauthored — two strands interlacing along each edge, crossing at the corners: the same for two authors or nine, and for any
+/// length of work. Measures are TU-19 tunables.
+struct EditionOrnament: Shape {
+    let coauthored: Bool
+    var inset: CGFloat = 5
+    var amplitude: CGFloat = 2
+    var wave: CGFloat = 24   // about one crossing per this many points along an edge
+
+    func path(in rect: CGRect) -> Path {
+        let r = rect.insetBy(dx: inset, dy: inset)
+        guard r.width > 0, r.height > 0 else { return Path() }
+        let corners = [CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY), CGPoint(x: r.minX, y: r.maxY)]
+        var p = Path()
+        guard coauthored else {
+            p.addRect(r)
+            let d: CGFloat = 2.5
+            for c in corners {
+                p.move(to: CGPoint(x: c.x, y: c.y - d)); p.addLine(to: CGPoint(x: c.x + d, y: c.y))
+                p.addLine(to: CGPoint(x: c.x, y: c.y + d)); p.addLine(to: CGPoint(x: c.x - d, y: c.y)); p.closeSubpath()
+            }
+            return p
+        }
+        for sign in [CGFloat(1), -1] {   // the two strands, mirrored about the edge
+            for i in 0..<4 {
+                let a = corners[i], b = corners[(i + 1) % 4]
+                let len = hypot(b.x - a.x, b.y - a.y)
+                let k = max(1, (len / wave).rounded())   // an integer: every edge's strands meet at its corners
+                let n = CGPoint(x: -(b.y - a.y) / len, y: (b.x - a.x) / len)
+                let steps = max(8, Int(len / 2))
+                for j in 0...steps {
+                    let s = len * CGFloat(j) / CGFloat(steps)
+                    let off = sign * amplitude * sin(.pi * k * s / len)
+                    let q = CGPoint(x: a.x + (b.x - a.x) * s / len + n.x * off, y: a.y + (b.y - a.y) * s / len + n.y * off)
+                    if j == 0 { p.move(to: q) } else { p.addLine(to: q) }
+                }
+            }
+        }
+        return p
+    }
+}
+
+/// Q6: a Group is made deliberately, and named — the target's title by default — before anything changes; Cancel changes nothing.
+/// Group with… (no target yet) chooses it here.
+struct HallGroupSheet: View {
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.dismiss) private var dismiss
+    let request: GroupingRequest
+    @State private var target: String?
+    @State private var name = ""
+
+    var body: some View {
+        let hall = env.hall
+        let items = hall.tabs.first { $0.id == request.tab }?.items ?? []
+        NavigationStack {
+            Form {
+                if request.target == nil {
+                    Picker("Group with", selection: $target) {
+                        Text("Choose…").tag(String?.none)
+                        ForEach(items.filter { $0.id != request.dragged }) { Text(label($0)).tag(Optional($0.id)) }
+                    }
+                }
+                TextField("Name", text: $name)
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Name the Group")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Group") {
+                        var r = request
+                        r.target = target
+                        hall.makeGroup(r, name: name)
+                        dismiss()
+                    }
+                    .disabled(target == nil || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .frame(minWidth: 380, minHeight: 200)
+        .onAppear { target = request.target; name = defaultName(items) }
+        .onChange(of: target) { name = defaultName(items) }
+    }
+
+    private func label(_ item: HallItem) -> String {
+        switch item {
+        case .edition(let id): env.hall.edition(id).map { $0.displayName.isEmpty ? "Untitled" : $0.displayName } ?? "Untitled"
+        case .group(_, let n, let m): "\(n) (\(m.count) editions)"
+        }
+    }
+
+    /// The target's title, or a Group's own name.
+    private func defaultName(_ items: [HallItem]) -> String {
+        guard let target, let item = items.first(where: { $0.id == target }) else { return "" }
+        if case .group(_, let n, _) = item { return n }
+        return label(item)
+    }
+}
+
+/// Q8: Rename Group….
+struct HallRenameSheet: View {
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.dismiss) private var dismiss
+    let rename: GroupRename
+    @State private var name = ""
+
+    var body: some View {
+        NavigationStack {
+            Form { TextField("Name", text: $name) }
+                .formStyle(.grouped)
+                .navigationTitle("Rename Group")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Rename") { env.hall.rename(rename, to: name); dismiss() }
+                            .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+        }
+        .frame(minWidth: 340, minHeight: 160)
+        .onAppear { name = rename.name }
+    }
+}
+
+/// Q9: the shown tab's order and this device's spacing — one undoable step, computed in the core.
+struct HallOrganizeSheet: View {
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.dismiss) private var dismiss
+    let tab: HallTab
+    @State private var key = "told"
+    @State private var ascending = false
+    @State private var spacing = "balanced"
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Picker("Order by", selection: $key) {
+                    Text("Told").tag("told"); Text("Title").tag("title"); Text("Form").tag("form"); Text("Length").tag("length")
+                }
+                Picker("Order", selection: $ascending) {
+                    Text(Self.direction(key, ascending: false)).tag(false)
+                    Text(Self.direction(key, ascending: true)).tag(true)
+                }
+                Section {
+                    Picker("Spacing", selection: $spacing) {
+                        Text("Compact").tag("compact"); Text("Balanced").tag("balanced"); Text("Spacious").tag("spacious")
+                    }
+                } footer: {
+                    Text("Groups move as one, keeping their own order. Spacing is this device's, for every pen name.")
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Organize \(tab.name)")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Organize") { env.hall.organize(tab, key: key, ascending: ascending, spacing: spacing); dismiss() }
+                }
+            }
+        }
+        .frame(minWidth: 380, minHeight: 300)
+        .onAppear { spacing = env.hall.arrangement.spacing }
+        .onChange(of: key) { ascending = key != "told" }   // newest first; A to Z; shortest first
+    }
+
+    /// The direction, named for the key.
+    static func direction(_ key: String, ascending: Bool) -> String {
+        switch key {
+        case "told": ascending ? "Oldest First" : "Newest First"
+        case "length": ascending ? "Shortest First" : "Longest First"
+        default: ascending ? "A to Z" : "Z to A"
+        }
+    }
+}
+
+/// Q10: Find… — every word must match; the rest recede and nothing moves. Return and ⌘G step forward, ⇧⌘G back; Escape ends it.
+private struct HallFindBar: View {
+    @Environment(AppEnvironment.self) private var env
+    @FocusState private var focused: Bool
+    let tab: HallTab
+
+    var body: some View {
+        let hall = env.hall
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField("Find in \(tab.name)", text: Bindable(hall).query)
+                .textFieldStyle(.roundedBorder)
+                .focused($focused)
+                .onSubmit { hall.step(1); focused = true }
+                .onKeyPress(.escape) { hall.endFind(); return .handled }
+                .onChange(of: hall.query) { hall.runFind() }
+            Text(hall.matches.isEmpty ? (hall.query.trimmingCharacters(in: .whitespaces).isEmpty ? "" : "No matches")
+                 : "\(hall.matchIndex + 1) of \(hall.matches.count)")
+                .font(.callout).foregroundStyle(.secondary).monospacedDigit()
+            Button { hall.step(-1) } label: { Image(systemName: "chevron.left") }
+                .keyboardShortcut("g", modifiers: [.command, .shift]).accessibilityLabel("Previous Match")
+                .disabled(hall.matches.isEmpty)
+            Button { hall.step(1) } label: { Image(systemName: "chevron.right") }
+                .keyboardShortcut("g", modifiers: .command).accessibilityLabel("Next Match")
+                .disabled(hall.matches.isEmpty)
+            Button("Done") { hall.endFind() }
+        }
+        .frame(maxWidth: 640)
+        .onAppear { focused = true }
+    }
+}
+
+/// Q11: the Hall's own undo stack — never the window's, which is the Keep's (finding 3). A view that is first responder while
+/// the Hall shows (and nothing is being typed) and answers Undo / Redo from `hall.undoManager`.
+#if os(macOS)
+private struct HallUndoResponder: NSViewRepresentable {
+    let hall: HallModel
+    let claim: Bool
+    let token: String?   // a new selection: a click on the grid may have taken first responder
+    func makeNSView(context: Context) -> Responder { Responder(hall: hall) }
+    func updateNSView(_ view: Responder, context: Context) { if claim { view.claim() } }
+
+    final class Responder: NSView, NSMenuItemValidation {
+        private weak var hall: HallModel?
+        init(hall: HallModel) { self.hall = hall; super.init(frame: .zero) }
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+        override var acceptsFirstResponder: Bool { true }
+        override var undoManager: UndoManager? { hall?.undoManager }
+        override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); claim() }
+
+        func claim() {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let w = self.window, w.firstResponder !== self, !(w.firstResponder is NSText) else { return }
+                w.makeFirstResponder(self)
+            }
+        }
+
+        @objc func undo(_ sender: Any?) { hall?.undoManager.undo() }
+        @objc func redo(_ sender: Any?) { hall?.undoManager.redo() }
+
+        func validateMenuItem(_ item: NSMenuItem) -> Bool {
+            guard let um = hall?.undoManager else { return false }
+            switch item.action {
+            case #selector(undo(_:)): item.title = um.undoMenuItemTitle; return um.canUndo
+            case #selector(redo(_:)): item.title = um.redoMenuItemTitle; return um.canRedo
+            default: return false
+            }
+        }
+    }
+}
+#else
+private struct HallUndoResponder: UIViewRepresentable {
+    let hall: HallModel
+    let claim: Bool
+    let token: String?
+    func makeUIView(context: Context) -> Responder { Responder(hall: hall) }
+    func updateUIView(_ view: Responder, context: Context) { if claim { view.claim() } }
+
+    final class Responder: UIView {
+        private weak var hall: HallModel?
+        init(hall: HallModel) { self.hall = hall; super.init(frame: .zero) }
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+        override var canBecomeFirstResponder: Bool { true }
+        override var undoManager: UndoManager? { hall?.undoManager }
+        override func didMoveToWindow() { super.didMoveToWindow(); claim() }
+
+        func claim() {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.window != nil, !self.isFirstResponder else { return }
+                self.becomeFirstResponder()
+            }
+        }
+    }
 }
 #endif

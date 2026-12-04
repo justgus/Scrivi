@@ -2,11 +2,13 @@
 #include <catch2/catch_test_macros.hpp>
 #include "scrivi/scrivi.h"
 #include "util/Json.hpp"
+#include "hall/HallStore.hpp"
 #include <miniz.h>
 #include <atomic>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <regex>
 #include <string>
 #include <unistd.h>
 
@@ -484,4 +486,179 @@ TEST_CASE("Bibliography: a pen name's bibliography, oldest work first, every edi
     CHECK(all.find("## Once Upon") != std::string::npos);
     CHECK(all.find("By Kit Marlowe and Ada") != std::string::npos);
     CHECK(failed(scrivi_bibliography_export(w.as(), R"({"format":"markdown","penNameID":"penname_nobody"})")));
+}
+
+// --- EP-063 S4 (SP-264, T-0785): the Hall's arrangement -----------------------------------------------------------------------
+
+namespace {
+
+// A tab's grid as "editionID" and "G:<name>[member,…]".
+std::vector<std::string> grid(const JsonDoc& hall, std::size_t tab = 0) {
+    std::vector<std::string> out;
+    const JsonDoc t = hall.arrayItem("tabs", tab);
+    for (std::size_t i = 0; i < t.arraySize("items"); ++i) {
+        const JsonDoc item = t.arrayItem("items", i);
+        if (item.contains("groupID")) {
+            std::string g = "G:" + item.getString("name") + "[";
+            for (const auto& m : item.getStringArray("members")) g += m + ",";
+            out.push_back(g + "]");
+        } else {
+            out.push_back(item.getString("editionID"));
+        }
+    }
+    return out;
+}
+
+// Three editions of the work, told in turn (each with its own subtitle): a, b, c — c the newest.
+struct Told : Work {
+    std::string a, b, c, tab;
+    Told() {
+        a = tell().getString("editionID");
+        ok(scrivi_put_project_settings(r(), R"({"subtitle":"Été Revisited"})"));
+        b = tell().getString("editionID");
+        ok(scrivi_put_project_settings(r(), R"({"subtitle":"Third Telling"})"));
+        c = tell().getString("editionID");
+        tab = get().arrayItem("tabs", 0).getString("id");
+    }
+    JsonDoc get() { return ok(scrivi_hall_get(as())); }
+    JsonDoc apply(const std::string& op) { return ok(scrivi_hall_apply(as(), op.c_str())); }
+    std::string op(const std::string& name, const std::string& rest) {
+        return R"({"op":")" + name + R"(","tab":")" + tab + "\"" + (rest.empty() ? "" : "," + rest) + "}";
+    }
+};
+
+}  // namespace
+
+TEST_CASE("Hall: tabs from the core, newest Tell first; an arrangement kept and undone exactly (SP-264 AC1)", "[hall][capi]") {
+    Told w;
+    const JsonDoc hall = w.get();
+    CHECK(hall.arrayItem("tabs", 0).getString("name") == "Kit Marlowe");   // the default pen name first
+    CHECK(hall.getString("spacing") == "balanced");
+    CHECK(grid(hall) == std::vector<std::string>{w.c, w.b, w.a});
+    CHECK_FALSE(fs::exists(w.support / "hall.json"));                     // reading writes nothing
+
+    const JsonDoc moved = w.apply(w.op("reorder", R"("item":")" + w.c + R"(","index":2)"));
+    CHECK(grid(moved) == std::vector<std::string>{w.b, w.a, w.c});
+    CHECK(grid(w.get()) == std::vector<std::string>{w.b, w.a, w.c});      // kept
+    const JsonDoc undone = w.apply(moved.getSubDoc("inverse").dump(0));
+    CHECK(grid(undone) == std::vector<std::string>{w.c, w.b, w.a});
+    CHECK(grid(w.apply(undone.getSubDoc("inverse").dump(0))) == std::vector<std::string>{w.b, w.a, w.c});   // the redo
+
+    // Refusals change nothing.
+    const std::string before = slurp(w.support / "hall.json");
+    CHECK(failed(scrivi_hall_apply(w.as(), w.op("reorder", R"("item":")" + w.c + R"(","index":3)").c_str())));
+    CHECK(failed(scrivi_hall_apply(w.as(), R"({"op":"reorder","tab":"nobody","item":"x","index":0})")));
+    CHECK(failed(scrivi_hall_apply(w.as(), R"({"op":"setSpacing","spacing":"huge"})")));
+    CHECK(failed(scrivi_hall_apply(w.as(), (R"({"op":"batch","ops":[)" + w.op("organize", R"("key":"told","ascending":true)") + "," +
+                                           w.op("ungroup", R"("group":"none")") + "]}").c_str())));
+    CHECK(slurp(w.support / "hall.json") == before);
+
+    // Q14 and the spacing: kept, each undoable.
+    const JsonDoc shown = w.apply(R"({"op":"showTab","tab":")" + w.tab + "\"}");
+    CHECK(shown.getString("shownTab") == w.tab);
+    CHECK(w.apply(R"({"op":"setSpacing","spacing":"spacious"})").getSubDoc("inverse").getString("spacing") == "balanced");
+    CHECK(w.get().getString("spacing") == "spacious");
+}
+
+TEST_CASE("Hall: Groups — named, in the first member's place, left, dissolved, ungrouped (SP-264 AC1, Q6, Q13)", "[hall][capi]") {
+    Told w;
+    CHECK(failed(scrivi_hall_apply(w.as(), w.op("group", R"("name":"  ","members":[")" + w.b + "\",\"" + w.a + "\"]").c_str())));
+    CHECK(failed(scrivi_hall_apply(w.as(), w.op("group", R"("name":"Pair","members":[")" + w.b + "\"]").c_str())));
+    const JsonDoc grouped = w.apply(w.op("group", R"("name":" The Tale ","members":[")" + w.b + "\",\"" + w.a + "\"]"));
+    CHECK(grid(grouped) == std::vector<std::string>{w.c, "G:The Tale[" + w.b + "," + w.a + ",]"});
+    const std::string group = grouped.arrayItem("tabs", 0).arrayItem("items", 1).getString("groupID");
+    CHECK(group.rfind("hallgroup_", 0) == 0);
+
+    CHECK(grid(w.apply(w.op("addToGroup", R"("group":")" + group + R"(","edition":")" + w.c + R"(","index":0)"))) ==
+          std::vector<std::string>{"G:The Tale[" + w.c + "," + w.b + "," + w.a + ",]"});
+    CHECK(grid(w.apply(w.op("renameGroup", R"("group":")" + group + R"(","name":"Tellings")"))) ==
+          std::vector<std::string>{"G:Tellings[" + w.c + "," + w.b + "," + w.a + ",]"});
+    const JsonDoc left = w.apply(w.op("removeFromGroup", R"("edition":")" + w.c + R"(","index":1)"));
+    CHECK(grid(left) == std::vector<std::string>{"G:Tellings[" + w.b + "," + w.a + ",]", w.c});
+    // Q13: a Group of one is its member, in its place.
+    CHECK(grid(w.apply(w.op("removeFromGroup", R"("edition":")" + w.a + R"(","index":0)"))) ==
+          std::vector<std::string>{w.a, w.b, w.c});
+    const JsonDoc again = w.apply(w.op("group", R"("name":"Again","members":[")" + w.c + "\",\"" + w.a + "\"]"));
+    CHECK(grid(again) == std::vector<std::string>{w.b, "G:Again[" + w.c + "," + w.a + ",]"});   // in c's place
+    const std::string g2 = again.arrayItem("tabs", 0).arrayItem("items", 1).getString("groupID");
+    CHECK(grid(w.apply(w.op("ungroup", R"("group":")" + g2 + "\""))) == std::vector<std::string>{w.b, w.c, w.a});
+}
+
+TEST_CASE("Hall: Organize… by told, title, form, length; a Group by its first member (SP-264 AC1, Q9)", "[hall][capi]") {
+    Told w;
+    CHECK(grid(w.apply(w.op("organize", R"("key":"told","ascending":true)"))) == std::vector<std::string>{w.a, w.b, w.c});
+    CHECK(grid(w.apply(w.op("organize", R"("key":"told","ascending":false)"))) == std::vector<std::string>{w.c, w.b, w.a});
+    w.apply(w.op("group", R"("name":"Old","members":[")" + w.a + "\",\"" + w.c + "\"]"));
+    const auto byTold = grid(w.apply(w.op("organize", R"("key":"told","ascending":true)")));
+    CHECK(byTold == std::vector<std::string>{"G:Old[" + w.a + "," + w.c + ",]", w.b});   // the Group sorts as `a`, its order kept
+    for (const char* key : {"title", "form", "length"}) {
+        CHECK(w.get().arrayItem("tabs", 0).arraySize("items") == 2);
+        ok(scrivi_hall_apply(w.as(), w.op("organize", std::string(R"("key":")") + key + R"(","ascending":true)").c_str()));
+    }
+    CHECK(failed(scrivi_hall_apply(w.as(), w.op("organize", R"("key":"colour","ascending":true)").c_str())));
+}
+
+TEST_CASE("Hall: Find… matches every word, ignoring case and accents, in grid order (SP-264 AC2, Q10)", "[hall][capi]") {
+    Told w;
+    const auto find = [&](const char* q) { return ok(scrivi_hall_find(w.as(), w.tab.c_str(), q)).getStringArray("editionIDs"); };
+    CHECK(find("ete") == std::vector<std::string>{w.b});                       // "Été", folded
+    CHECK(find("ÉTÉ revisited") == std::vector<std::string>{w.b});
+    CHECK(find("once") == std::vector<std::string>{w.c, w.b, w.a});            // the title, every edition
+    CHECK(find("ada third") == std::vector<std::string>{w.c});                 // a credited name and the subtitle
+    CHECK(find("2026").size() == 3);                                           // the year told
+    CHECK(find("   ").empty());
+    CHECK(find("ete nowhere").empty());
+    CHECK(failed(scrivi_hall_find(w.as(), "nobody", "once")));
+    CHECK(scrivi::hall::foldForSearch("ÀÉÎÕÜ Çß Łódź") == "aeiou cs lodz");
+}
+
+TEST_CASE("Hall: an edition gone is forgotten; a damaged hall.json is reported, never overwritten (SP-264 AC1, Q13)", "[hall][capi]") {
+    Told w;
+    const std::string stale = std::string(R"({"schema":"scrivi.hall.v1","shownTab":"","spacing":"compact","tabs":{")") + w.tab +
+        R"(":{"items":["hallgroup_x","edition_gone",")" + w.a + R"("],"groups":[{"groupID":"hallgroup_x","name":"X","members":["edition_gone",")" +
+        w.b + R"("]}]}}})";
+    std::ofstream(w.support / "hall.json") << stale;
+    CHECK(grid(w.get()) == std::vector<std::string>{w.c, w.b, w.a});   // c never arranged: at the front; X of one is b
+    std::ofstream(w.support / "hall.json") << "{ not json";
+    CHECK(failed(scrivi_hall_get(w.as())));
+    CHECK(failed(scrivi_hall_apply(w.as(), R"({"op":"setSpacing","spacing":"compact"})")));
+    CHECK(slurp(w.support / "hall.json") == "{ not json");
+    std::ofstream(w.support / "hall.json") << R"({"schema":"scrivi.hall.v2"})";
+    CHECK(failed(scrivi_hall_get(w.as())));
+}
+
+TEST_CASE("Hall: a tab per pen name — by ID after a rename, by trimmed name without one; Uncredited last, only when needed (SP-264, SP-261 Q1–Q2)",
+          "[hall][capi]") {
+    Told w;
+    const JsonDoc menu = ok(scrivi_get_pen_names(w.as()));
+    const std::string kit = menu.arrayItem("entries", 0).getString("id"), ada = menu.arrayItem("entries", 2).getString("id");
+    const auto names = [&] {
+        std::vector<std::string> out;
+        const JsonDoc h = w.get();
+        for (std::size_t i = 0; i < h.arraySize("tabs"); ++i) out.push_back(h.arrayItem("tabs", i).getString("name"));
+        return out;
+    };
+    CHECK(names() == std::vector<std::string>{"Kit Marlowe", "J. R. Gustafson", "Ada"});   // no Uncredited while none is
+    CHECK(grid(w.get(), 2) == std::vector<std::string>{w.c, w.b, w.a});                     // coauthored: in both tabs
+
+    // Rewrites an edition's credit on disk: `id`'s pen-name ID dropped and the author renamed (as an edition told before IDs).
+    const auto uncredit = [&](const std::string& edition, const std::string& id, const std::string& from, const std::string& to) {
+        const fs::path p = w.support / "Bibliography.inkwynworld" / "editions" / (edition + ".json");
+        std::string text = slurp(p);
+        text = std::regex_replace(text, std::regex(R"(,\s*"penNameID"\s*:\s*")" + id + "\""), "");
+        text = std::regex_replace(text, std::regex(R"("displayName"\s*:\s*")" + from + "\""), "\"displayName\": \"" + to + "\"");
+        REQUIRE(text.find(id) == std::string::npos);
+        std::ofstream(p, std::ios::binary | std::ios::trunc) << text;
+    };
+    uncredit(w.b, ada, "Ada", " Ada ");          // no ID: joins the pen name of the same (trimmed) name
+    uncredit(w.c, ada, "Ada", "Someone");        // c credits no pen name at all
+    uncredit(w.c, kit, "Kit Marlowe", "Nobody");
+    ok(scrivi_rename_pen_name(w.as(), kit.c_str(), "Christopher"));   // b and a still credit Kit by ID
+
+    CHECK(names() == std::vector<std::string>{"Christopher", "J. R. Gustafson", "Ada", "Uncredited"});
+    CHECK(grid(w.get(), 0) == std::vector<std::string>{w.b, w.a});
+    CHECK(grid(w.get(), 1).empty());
+    CHECK(grid(w.get(), 2) == std::vector<std::string>{w.b, w.a});
+    CHECK(grid(w.get(), 3) == std::vector<std::string>{w.c});
+    CHECK(w.get().arrayItem("tabs", 3).getString("id") == "uncredited");
 }

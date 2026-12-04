@@ -4,15 +4,34 @@ import Foundation
 //   Q1 — a tab per pen name, the menu's order with the default first; a coauthored edition is the same object in each tab.
 //   Q2 — "Uncredited", last, only while it holds an edition; an author with no pen-name ID joins a pen name whose name matches.
 //   Q3 — newest Tell first; no reordering, Groups or search until S4.
+// EP-063 S4 (SP-264): the tabs and their arrangement are the core's (`hall.json`, Q2–Q4); drag, named Groups, Organize…, Find…
+//   and the Hall's own undo stack (Q11) are kept here. Rulings: docs/Sprints/Sprint-SP-264.md.
 //   Q4 — Tell is quiet: a short confirmation, no navigation.
 //   Q5 — the reader's place stays on this device (UserDefaults, by edition ID); a character position since SP-262.
 
-/// One of the Hall's tabs: a pen name (by its stable ID) and the editions that credit it.
+/// One of the Hall's tabs: a pen name (by its stable ID), its grid as the core arranged it, and its editions in that order.
 struct HallTab: Identifiable, Equatable {
     static let uncreditedID = "uncredited"
     let id: String
     let name: String
+    let items: [HallItem]
     let editions: [Edition]
+}
+
+/// SP-264 Q6: Group with… — the edition (or Group) being grouped, and with what; the name is asked before anything changes.
+struct GroupingRequest: Identifiable, Equatable {
+    let tab: String
+    let dragged: String   // an edition ID
+    var target: String?   // an edition or Group ID; nil: Group with… lets the writer choose
+    var id: String { dragged + "→" + (target ?? "") }
+}
+
+/// SP-264 Q8: Rename Group….
+struct GroupRename: Identifiable, Equatable {
+    let tab: String
+    let group: String
+    let name: String
+    var id: String { group }
 }
 
 /// SP-263: the file Add a Completed Work… is admitting.
@@ -32,8 +51,27 @@ struct TellTarget: Identifiable, Equatable {
     private(set) var editions: [Edition] = []
     /// The last failure to read the Hall (shown on its surface; never silent).
     var error: String?
-    /// The pen-name tab shown (its ID); nil = the first.
+    /// The pen-name tab shown (its ID); nil = the one `hall.json` remembers (Q14), else the first.
     var tabID: String?
+    /// SP-264: the core's arrangement of every tab.
+    private(set) var arrangement = HallArrangement()
+    /// Q7: the cell being dragged (its ID), for the drop targets to judge.
+    var dragging: String?
+    /// Q5: the Groups opened in place (this session only).
+    var openGroups: Set<String> = []
+    /// Q6: a Group with… or a drop onto a cover, waiting for its name.
+    var grouping: GroupingRequest?
+    /// Q8: Rename Group….
+    var renaming: GroupRename?
+    /// Q9: Organize… is showing.
+    var organizing = false
+    /// Q10: Find… — the field shown, the words, the matches (edition IDs in grid order), the one stepped to.
+    var finding = false
+    var query = ""
+    private(set) var matches: [String] = []
+    private(set) var matchIndex = 0
+    /// Q10: the cell the grid scrolls to.
+    var scrollTarget: String?
     /// The cover chosen, for the destination menu's Read this Work and Return to Production… (Q10).
     var selectedID: String?
     /// Q8: the Hall's Tell a Story list of the Keep's works.
@@ -67,9 +105,10 @@ struct TellTarget: Identifiable, Equatable {
     func load() async {
         let engine = engine, root = appSupportRoot
         do {
-            (editions, duplicates) = try await Task.detached {
+            (editions, duplicates, arrangement) = try await Task.detached {
                 (try engine.bibliographyListEditions(appSupportRoot: root).editions,
-                 try engine.bibliographyFindDuplicateEditions(appSupportRoot: root))
+                 try engine.bibliographyFindDuplicateEditions(appSupportRoot: root),
+                 try engine.hallGet(appSupportRoot: root))
             }.value
             error = nil
         } catch {
@@ -108,27 +147,203 @@ struct TellTarget: Identifiable, Equatable {
         return try await Task.detached { try engine.bibliographyGetEdition(appSupportRoot: root, editionID: editionID) }.value
     }
 
+    // MARK: — The arrangement (SP-264)
+
+    /// The tabs as the core arranged them, each with its editions.
+    var tabs: [HallTab] {
+        let byID = Dictionary(editions.map { ($0.editionID, $0) }, uniquingKeysWith: { a, _ in a })
+        return arrangement.tabs.map { t in
+            HallTab(id: t.id, name: t.name, items: t.items, editions: t.items.flatMap(\.editionIDs).compactMap { byID[$0] })
+        }
+    }
+
+    /// The tab shown: the one chosen, else the one remembered (Q14), else the first.
+    var shownTab: HallTab? {
+        let all = tabs
+        return all.first { $0.id == (tabID ?? arrangement.shownTab) } ?? all.first
+    }
+
+    /// Q14: shows `tab` and remembers it on this device (not an undoable change).
+    func show(_ tab: String) {
+        tabID = tab
+        selectedID = nil
+        endFind()
+        write({ .showTab(tab) }, entry: nil, failure: "The Hall could not remember the tab")
+    }
+
+    /// The top-level index of `item` in `tab`, or nil.
+    func index(of item: String, in tab: HallTab) -> Int? { tab.items.firstIndex { $0.id == item } }
+
+    /// The Group `edition` belongs to in `tab`, if any.
+    func group(of edition: String, in tab: HallTab) -> HallItem? {
+        tab.items.first { if case .group(_, _, let m) = $0 { m.contains(edition) } else { false } }
+    }
+
+    /// Q7, Q8: moves a top-level cell to `index` (its place once taken out).
+    func move(_ item: String, to index: Int, in tab: HallTab) {
+        guard let from = self.index(of: item, in: tab), index != from, index >= 0, index < tab.items.count else { return }
+        change(.reorder(tab: tab.id, item: item, index: index), undo: "Move")
+    }
+
+    /// Q8: Move Earlier / Move Later.
+    func nudge(_ item: String, by: Int, in tab: HallTab) {
+        guard let from = index(of: item, in: tab) else { return }
+        move(item, to: from + by, in: tab)
+    }
+
+    /// Q6: makes the Group (or, onto a Group, adds to it and takes the name given) — one undo step.
+    func makeGroup(_ request: GroupingRequest, name: String) {
+        guard let target = request.target, let tab = tabs.first(where: { $0.id == request.tab }) else { return }
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        if case .group(let g, let old, _)? = tab.items.first(where: { $0.id == target }) {
+            var ops: [HallOp] = [.addToGroup(tab: tab.id, group: g, edition: request.dragged, index: nil)]
+            if name != old { ops.append(.renameGroup(tab: tab.id, group: g, name: name)) }
+            change(.batch(ops), undo: "Add to Group")
+        } else {
+            change(.group(tab: tab.id, name: name, members: [target, request.dragged]), undo: "Group")
+        }
+    }
+
+    /// Q7, Q8: takes `edition` out of its Group, to `index` among the tab's cells (after its Group by default).
+    func removeFromGroup(_ edition: String, in tab: HallTab, at index: Int? = nil) {
+        guard let g = group(of: edition, in: tab), let at = self.index(of: g.id, in: tab) else { return }
+        change(.removeFromGroup(tab: tab.id, edition: edition, index: index ?? at + 1), undo: "Remove from Group")
+    }
+
+    func ungroup(_ group: String, in tab: HallTab) {
+        openGroups.remove(group)
+        change(.ungroup(tab: tab.id, group: group), undo: "Ungroup")
+    }
+
+    func rename(_ r: GroupRename, to name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, name != r.name else { return }
+        change(.renameGroup(tab: r.tab, group: r.group, name: name), undo: "Rename Group")
+    }
+
+    /// Q9: the shown tab's order and the spacing, one undo step.
+    func organize(_ tab: HallTab, key: String, ascending: Bool, spacing: String) {
+        var ops: [HallOp] = [.organize(tab: tab.id, key: key, ascending: ascending)]
+        if spacing != arrangement.spacing { ops.append(.setSpacing(spacing)) }
+        change(.batch(ops), undo: "Organize")
+    }
+
+    func toggleOpen(_ group: String) {
+        if openGroups.contains(group) { openGroups.remove(group) } else { openGroups.insert(group) }
+    }
+
+    // MARK: — Find… (Q10)
+
+    private var findTask: Task<Void, Never>?
+
+    /// Asks the core which of the shown tab's editions match the words; nothing moves.
+    func runFind() {
+        findTask?.cancel()
+        let q = query, engine = engine, root = appSupportRoot
+        guard let tab = shownTab?.id, !q.trimmingCharacters(in: .whitespaces).isEmpty else { matches = []; matchIndex = 0; return }
+        findTask = Task { [weak self] in
+            let found = await Task.detached { (try? engine.hallFind(appSupportRoot: root, tabID: tab, query: q)) ?? [] }.value
+            guard let self, !Task.isCancelled else { return }
+            self.matches = found
+            self.matchIndex = 0
+            if !found.isEmpty { self.stepToMatch() }
+        }
+    }
+
+    /// Return, ⌘G (1) and ⇧⌘G (-1): the next or previous match, scrolled to and chosen — its Group, while that is closed.
+    func step(_ by: Int) {
+        guard !matches.isEmpty else { return }
+        matchIndex = (matchIndex + by + matches.count) % matches.count
+        stepToMatch()
+    }
+
+    private func stepToMatch() {
+        guard let tab = shownTab, matchIndex < matches.count else { return }
+        let id = matches[matchIndex]
+        let cell = group(of: id, in: tab).map { openGroups.contains($0.id) ? id : $0.id } ?? id
+        selectedID = cell
+        scrollTarget = cell
+    }
+
+    /// Whether `item` (a cell) recedes: Find… is showing words, and neither it nor any of its members match.
+    func recedes(_ item: HallItem) -> Bool {
+        guard finding, !query.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+        return !item.editionIDs.contains { matches.contains($0) }
+    }
+
+    func endFind() {
+        findTask?.cancel()
+        finding = false
+        query = ""
+        matches = []
+        matchIndex = 0
+    }
+
+    // MARK: — The Hall's own undo stack (Q11)
+
+    /// Never the window's: the Keep's moves stay on the Keep's stack, the Hall's here (finding 3). Never persisted.
+    let undoManager: UndoManager = { let u = UndoManager(); u.groupsByEvent = false; return u }()
+    /// Bumped whenever the stack changes, so the menus' Undo / Redo items redraw.
+    private(set) var undoVersion = 0
+
+    /// One entry; its op — the inverse — is filled when the core has applied what it undoes.
+    @MainActor private final class UndoEntry { var op: HallOp? }
+    private var entries: [ObjectIdentifier: UndoEntry] = [:]
+    private var lastChange: Task<Void, Never>?
+
+    private func record(_ name: String) -> UndoEntry {
+        let e = UndoEntry()
+        undoManager.beginUndoGrouping()
+        undoManager.registerUndo(withTarget: e) { [weak self] e in self?.replay(e, name) }
+        undoManager.setActionName(name)
+        undoManager.endUndoGrouping()
+        entries[ObjectIdentifier(e)] = e
+        undoVersion += 1
+        return e
+    }
+
+    private func replay(_ e: UndoEntry, _ name: String) {
+        entries[ObjectIdentifier(e)] = nil
+        undoVersion += 1
+        write({ e.op }, entry: record(name), failure: nil)
+    }
+
+    private func drop(_ e: UndoEntry?) {
+        guard let e else { return }
+        undoManager.removeAllActions(withTarget: e)
+        entries[ObjectIdentifier(e)] = nil
+        undoVersion += 1
+    }
+
+    private func change(_ op: HallOp, undo name: String) {
+        write({ op }, entry: record(name), failure: "The Hall could not be arranged")
+    }
+
+    /// Every write to `hall.json` runs off the main thread, in the order made. `failure` nil: an undo or redo.
+    private func write(_ op: @escaping @MainActor () -> HallOp?, entry: UndoEntry?, failure: String?) {
+        let previous = lastChange, engine = engine, root = appSupportRoot
+        lastChange = Task { [weak self] in
+            await previous?.value
+            guard let self else { return }
+            guard let op = op() else { self.drop(entry); self.error = "That can no longer be undone."; return }
+            let r = await Task.detached { Result { try engine.hallApply(appSupportRoot: root, op) } }.value
+            switch r {
+            case .success(let (hall, inverse)):
+                entry?.op = inverse
+                self.arrangement = hall
+                if self.finding { self.runFind() }
+            case .failure(let e):
+                self.drop(entry)
+                self.error = failure.map { "\($0): \((e as? ScriviError)?.message ?? e.localizedDescription)" } ?? "That can no longer be undone."
+            }
+        }
+    }
+
+    /// Tests: waits for every write made so far.
+    func settle() async { await lastChange?.value }
+
     // MARK: — Pure (tested in HallModelTests)
-
-    /// Q1, Q2: the tabs, from the editions and the pen-name menu. Editions newest first in each (Q3).
-    nonisolated static func tabs(editions: [Edition], penNames: PenNames) -> [HallTab] {
-        let entries = penNames.entries
-        let ordered = entries.filter { $0.name == penNames.default } + entries.filter { $0.name != penNames.default }
-        let newest = editions.sorted { ($0.toldAt, $0.editionID) > ($1.toldAt, $1.editionID) }
-        var tabs = ordered.map { e in
-            HallTab(id: e.id, name: e.name, editions: newest.filter { credits($0, e) })
-        }
-        let uncredited = newest.filter { ed in !entries.contains { credits(ed, $0) } }
-        if !uncredited.isEmpty { tabs.append(HallTab(id: HallTab.uncreditedID, name: "Uncredited", editions: uncredited)) }
-        return tabs
-    }
-
-    /// Whether `edition` credits `penName`: by its ID, or — for an author the Tell could not match — by its name (Q2).
-    nonisolated static func credits(_ edition: Edition, _ penName: PenNameEntry) -> Bool {
-        edition.authors.contains { a in
-            a.penNameID.map { $0 == penName.id } ?? (a.displayName.trimmingCharacters(in: .whitespaces) == penName.name)
-        }
-    }
 
     /// Q5, SP-262 Q2: where this device keeps an edition's reading place — the character the reader's page begins at, so a
     /// resized window or a rotated iPad opens on the same text. (v1 kept a scroll fraction; it is not read.)

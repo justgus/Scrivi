@@ -1118,6 +1118,28 @@ public final class ScriviEngine: @unchecked Sendable {
         return (r.keep, .inverse(inverse))
     }
 
+    // MARK: — The Hall's arrangement (EP-063 S4, SP-264)
+
+    /// The Hall's tabs, each with its arranged editions and Groups (`<appSupportRoot>/hall.json`, this device).
+    public func hallGet(appSupportRoot: String) throws -> HallArrangement {
+        try decodeC(appSupportRoot.withCString { scrivi_hall_get($0) })
+    }
+
+    /// Applies one op and returns the arrangement with the op that undoes it. A refused op throws and changes nothing.
+    public func hallApply(appSupportRoot: String, _ op: HallOp) throws -> (hall: HallArrangement, inverse: HallOp) {
+        let json = String(decoding: try JSONEncoder().encode(op), as: UTF8.self)
+        let r: HallApplied = try decodeC(appSupportRoot.withCString { a in json.withCString { j in scrivi_hall_apply(a, j) } })
+        return (r.hall, .inverse(r.inverse))
+    }
+
+    /// Find…: the tab's editions matching every word of `query`, in grid order.
+    public func hallFind(appSupportRoot: String, tabID: String, query: String) throws -> [String] {
+        struct Found: Decodable { let editionIDs: [String]? }
+        let r: Found = try decodeC(appSupportRoot.withCString { a in tabID.withCString { t in query.withCString { q in
+            scrivi_hall_find(a, t, q) } } })
+        return r.editionIDs ?? []
+    }
+
     /// A project's title, authors and words WITHOUT opening it.
     public func projectSummary(projectRootPath: String) throws -> ProjectSummary {
         try decodeC(projectRootPath.withCString { scrivi_get_project_summary($0) })
@@ -2363,6 +2385,9 @@ public final class ScriviEngine: @unchecked Sendable {
     public func bibliographyExport(appSupportRoot: String, penNameID: String?, format: String, printPage: Bool = false,
                                    destPath: String? = nil, defaultTypeface: String? = nil,
                                    language: String? = nil) throws -> ExportManuscriptResult { try unavailable() }
+    public func hallGet(appSupportRoot: String) throws -> HallArrangement { try unavailable() }
+    public func hallApply(appSupportRoot: String, _ op: HallOp) throws -> (hall: HallArrangement, inverse: HallOp) { try unavailable() }
+    public func hallFind(appSupportRoot: String, tabID: String, query: String) throws -> [String] { try unavailable() }
     public func keepGet(appSupportRoot: String) throws -> KeepState { try unavailable() }
     @discardableResult public func keepApply(appSupportRoot: String, _ op: KeepOp) throws -> KeepState { try unavailable() }
     public func keepApplyUndoable(appSupportRoot: String, _ op: KeepOp) throws -> (keep: KeepState, inverse: KeepOp) { try unavailable() }
@@ -2991,6 +3016,123 @@ public struct KeepState: Decodable, Sendable, Equatable {
 }
 
 struct KeepEnvelope: Decodable, Sendable { let keep: KeepState; let inverse: JSONValue? }   // inverse: apply only
+
+// MARK: — The Hall's arrangement (scrivi.h, hall_get / hall_apply; SP-264)
+
+/// The Hall's tabs as the core arranges them: the menu's order, each tab's editions and Groups in grid order.
+public struct HallArrangement: Decodable, Sendable, Equatable {
+    public let shownTab: String
+    public let spacing: String   // compact | balanced | spacious
+    public let tabs: [HallArrangedTab]
+
+    public init(shownTab: String = "", spacing: String = "balanced", tabs: [HallArrangedTab] = []) {
+        self.shownTab = shownTab; self.spacing = spacing; self.tabs = tabs
+    }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        shownTab = try c.decodeIfPresent(String.self, forKey: .shownTab) ?? ""
+        spacing = try c.decodeIfPresent(String.self, forKey: .spacing) ?? "balanced"
+        tabs = try c.decodeIfPresent([HallArrangedTab].self, forKey: .tabs) ?? []
+    }
+    private enum K: String, CodingKey { case shownTab, spacing, tabs }
+}
+
+public struct HallArrangedTab: Decodable, Sendable, Equatable {
+    public let id: String
+    public let name: String
+    public let items: [HallItem]
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        items = try c.decodeIfPresent([HallItem].self, forKey: .items) ?? []   // a pen name with nothing told
+    }
+    private enum K: String, CodingKey { case id, name, items }
+}
+
+/// One cell of a tab's grid: an edition, or a Group of two or more.
+public enum HallItem: Decodable, Sendable, Equatable, Identifiable {
+    case edition(String)
+    case group(id: String, name: String, members: [String])
+
+    public var id: String {
+        switch self { case .edition(let e): e; case .group(let g, _, _): g }
+    }
+    public var editionIDs: [String] {
+        switch self { case .edition(let e): [e]; case .group(_, _, let m): m }
+    }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        if let g = try c.decodeIfPresent(String.self, forKey: .groupID) {
+            self = .group(id: g, name: try c.decode(String.self, forKey: .name), members: try c.decode([String].self, forKey: .members))
+        } else {
+            self = .edition(try c.decode(String.self, forKey: .editionID))
+        }
+    }
+    private enum K: String, CodingKey { case editionID, groupID, name, members }
+}
+
+struct HallApplied: Decodable, Sendable {
+    let hall: HallArrangement
+    let inverse: JSONValue
+    init(from decoder: Decoder) throws {
+        hall = try HallArrangement(from: decoder)
+        inverse = try decoder.container(keyedBy: K.self).decode(JSONValue.self, forKey: .inverse)
+    }
+    private enum K: String, CodingKey { case inverse }
+}
+
+/// One Hall op (scrivi.h, hall_apply). Every tab op names its tab.
+public indirect enum HallOp: Encodable, Sendable {
+    case reorder(tab: String, item: String, index: Int)
+    case group(tab: String, name: String, members: [String])
+    case addToGroup(tab: String, group: String, edition: String, index: Int?)
+    case removeFromGroup(tab: String, edition: String, index: Int)
+    case renameGroup(tab: String, group: String, name: String)
+    case ungroup(tab: String, group: String)
+    case organize(tab: String, key: String, ascending: Bool)   // key: told | title | form | length
+    case showTab(String)
+    case setSpacing(String)
+    case batch([HallOp])
+    /// An inverse the core returned, handed back as it came.
+    case inverse(JSONValue)
+
+    public func encode(to encoder: Encoder) throws {
+        if case .inverse(let v) = self { return try v.encode(to: encoder) }
+        var c = encoder.container(keyedBy: K.self)
+        switch self {
+        case let .reorder(tab, item, index):
+            try c.encode("reorder", forKey: .op); try c.encode(tab, forKey: .tab); try c.encode(item, forKey: .item)
+            try c.encode(index, forKey: .index)
+        case let .group(tab, name, members):
+            try c.encode("group", forKey: .op); try c.encode(tab, forKey: .tab); try c.encode(name, forKey: .name)
+            try c.encode(members, forKey: .members)
+        case let .addToGroup(tab, group, edition, index):
+            try c.encode("addToGroup", forKey: .op); try c.encode(tab, forKey: .tab); try c.encode(group, forKey: .group)
+            try c.encode(edition, forKey: .edition); try c.encodeIfPresent(index, forKey: .index)
+        case let .removeFromGroup(tab, edition, index):
+            try c.encode("removeFromGroup", forKey: .op); try c.encode(tab, forKey: .tab); try c.encode(edition, forKey: .edition)
+            try c.encode(index, forKey: .index)
+        case let .renameGroup(tab, group, name):
+            try c.encode("renameGroup", forKey: .op); try c.encode(tab, forKey: .tab); try c.encode(group, forKey: .group)
+            try c.encode(name, forKey: .name)
+        case let .ungroup(tab, group):
+            try c.encode("ungroup", forKey: .op); try c.encode(tab, forKey: .tab); try c.encode(group, forKey: .group)
+        case let .organize(tab, key, ascending):
+            try c.encode("organize", forKey: .op); try c.encode(tab, forKey: .tab); try c.encode(key, forKey: .key)
+            try c.encode(ascending, forKey: .ascending)
+        case let .showTab(tab):
+            try c.encode("showTab", forKey: .op); try c.encode(tab, forKey: .tab)
+        case let .setSpacing(spacing):
+            try c.encode("setSpacing", forKey: .op); try c.encode(spacing, forKey: .spacing)
+        case let .batch(ops):
+            try c.encode("batch", forKey: .op); try c.encode(ops, forKey: .ops)
+        case .inverse: break
+        }
+    }
+    private enum K: String, CodingKey { case op, tab, item, index, name, members, group, edition, key, ascending, spacing, ops }
+}
 
 /// One Keep op (scrivi.h, keep_apply). Only the ones the app uses; the rest arrive with their Sprints.
 public indirect enum KeepOp: Encodable, Sendable {

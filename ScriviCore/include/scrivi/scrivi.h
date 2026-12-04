@@ -855,6 +855,22 @@ const char* scrivi_bibliography_admit(const char* appSupportRoot, const char* so
 const char* scrivi_bibliography_make_working_copy(const char* appSupportRoot, const char* editionID, const char* optionsJSON);
 const char* scrivi_bibliography_export_edition(const char* appSupportRoot, const char* editionID, const char* optionsJSON);
 const char* scrivi_bibliography_export(const char* appSupportRoot, const char* optionsJSON);
+/* EP-063 S4 (SP-264, T-0785): the Hall's arrangement — `<appSupport>/hall.json` (scrivi.hall.v1), on this device only: each
+   pen-name tab's order of editions and Groups, its Groups, the spacing, the tab last shown. It never changes an edition.
+   hall_get → {shownTab, spacing (compact | balanced | spacious), tabs:[{id (a pen name's ID, or "uncredited"), name,
+       items?:[{editionID} | {groupID, name, members:[editionID…]}]}]} — the tabs in the menu's order (the default first;
+       Uncredited last, only while it holds an edition); an edition never arranged at the front, newest Tell first; one gone,
+       forgotten; a Group left with one member is that member.
+   hall_apply(op) → hall_get's result plus `inverse` (the op that undoes it). Ops: every tab op has "tab"; reorder {item, index};
+       group {name, members:[editionID…] ≥2 in the grid, groupID?} (in the first member's place); addToGroup {group, edition,
+       index?}; removeFromGroup {edition, index}; renameGroup {group, name}; ungroup {group}; organize {key: told | title | form
+       | length, ascending} (a Group by its first member; no form / not counted last); restoreTab {state:{items, groups:[…]}};
+       showTab {tab}; setSpacing {spacing}; batch {ops:[…]} (all or nothing). A refused op writes nothing.
+   hall_find(tabID, query) → {editionIDs?:[…]}: the tab's editions matching every word (title, subtitle, credited names, form,
+       year), case and accents ignored, in grid order. */
+const char* scrivi_hall_get(const char* appSupportRoot);
+const char* scrivi_hall_apply(const char* appSupportRoot, const char* opJson);
+const char* scrivi_hall_find(const char* appSupportRoot, const char* tabID, const char* query);
 const char* scrivi_set_project_literary(const char* projectRootPath, const char* literaryJson);
 const char* scrivi_folio_construction(const char* inputJson);
 /* EP-061 S5a (SP-250, T-0729): the Folio's generated character — resembling Chinese characters / kanji, never copying one.

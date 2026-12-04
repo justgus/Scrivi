@@ -9454,27 +9454,63 @@ struct AuthorshipInteropTests {
         return try JSONDecoder().decode(Edition.self, from: JSONSerialization.data(withJSONObject: json))
     }
 
-    @Test("SP-261 AC1: a tab per pen name, default first; a coauthored edition in each; Uncredited only when needed")
-    func hallTabs() throws {
-        let pens = try JSONDecoder().decode(PenNames.self, from: Data(#"""
-            {"penNames":["Ada","Kit"],"default":"Kit","entries":[{"id":"pen_a","name":"Ada"},{"id":"pen_k","name":"Kit"}]}
-            """#.utf8))
-        let solo = try edition("edition_1", toldAt: "2026-12-01T10:00:00Z", [("Kit", "pen_k")])
+    // SP-264 (T-0785): the tabs are the core's now (`scrivi_hall_get`) — SP-261 AC1's rules (by ID, by trimmed name,
+    // Uncredited, a coauthored edition in each tab) are tested there: "Hall: a tab per pen name …" in BibliographyCApiTests.cpp.
+    @Test("SP-261 Q10: what VoiceOver reads for a coauthored cover")
+    func hallSpokenLabel() throws {
         let both = try edition("edition_2", toldAt: "2026-12-02T10:00:00Z", [("Kit", "pen_k"), ("Ada", "pen_a")])
-        let renamed = try edition("edition_3", toldAt: "2026-12-03T10:00:00Z", [("Old Kit", "pen_k")])   // by ID, not name
-        let named = try edition("edition_4", toldAt: "2026-12-04T10:00:00Z", [(" Ada ", nil)])   // Q2: a name that matches now
-        let nobody = try edition("edition_5", toldAt: "2026-12-05T10:00:00Z", [("Someone", nil)])
-
-        let tabs = HallModel.tabs(editions: [solo, both, renamed, named, nobody], penNames: pens)
-        #expect(tabs.map(\.name) == ["Kit", "Ada", "Uncredited"])
-        #expect(tabs[0].editions.map(\.editionID) == ["edition_3", "edition_2", "edition_1"], "newest Tell first (Q3)")
-        #expect(tabs[1].editions.map(\.editionID) == ["edition_4", "edition_2"])
-        #expect(tabs[2].editions.map(\.editionID) == ["edition_5"])
-        #expect(tabs[0].editions[1] == tabs[1].editions[1], "a coauthored edition is the same edition in each tab")
-
-        #expect(HallModel.tabs(editions: [solo], penNames: pens).map(\.name) == ["Kit", "Ada"], "no Uncredited when none is")
-        #expect(HallModel.tabs(editions: [], penNames: PenNames()).isEmpty, "no pen names, no editions: the empty Hall")
         #expect(HallModel.spokenLabel(both).hasPrefix("edition_2, by Kit and Ada, told on "))
+    }
+
+    /// Two editions of one work, told in turn — the second subtitled "Revised".
+    private func twoEditions() throws -> (p: (engine: ScriviEngine, root: TempDir, support: TempDir, identityID: String), a: String, b: String) {
+        let p = try project(author: "Jane Doe")
+        try p.engine.putPenNames(appSupportRoot: p.support.path, PenNames(penNames: ["Jane Doe"], default: "Jane Doe"))
+        let a = try p.engine.bibliographyTell(appSupportRoot: p.support.path, projectRootPath: p.root.path).edition.editionID
+        try p.engine.putProjectSettings(projectRootPath: p.root.path, documentJson: #"{"subtitle":"Revised"}"#)
+        let b = try p.engine.bibliographyTell(appSupportRoot: p.support.path, projectRootPath: p.root.path).edition.editionID
+        return (p, a, b)
+    }
+
+    @Test("SP-264 AC1/AC2: the arrangement decodes; a reorder and its inverse round-trip; a Group; Find… matches")
+    func hallArrangement() throws {
+        let (p, a, b) = try twoEditions()
+        let root = p.support.path
+        let tab = try #require(try p.engine.hallGet(appSupportRoot: root).tabs.first)
+        #expect(tab.name == "Jane Doe")
+        #expect(tab.items == [.edition(b), .edition(a)], "newest Tell first")
+
+        let (moved, inverse) = try p.engine.hallApply(appSupportRoot: root, .reorder(tab: tab.id, item: b, index: 1))
+        #expect(moved.tabs[0].items == [.edition(a), .edition(b)])
+        #expect(try p.engine.hallApply(appSupportRoot: root, inverse).hall.tabs[0].items == [.edition(b), .edition(a)])
+
+        let grouped = try p.engine.hallApply(appSupportRoot: root, .group(tab: tab.id, name: "Pair", members: [a, b])).hall
+        guard case .group(_, let name, let members)? = grouped.tabs[0].items.first else { Issue.record("no Group"); return }
+        #expect(name == "Pair" && members == [a, b] && grouped.tabs[0].items.count == 1)
+
+        #expect(try p.engine.hallFind(appSupportRoot: root, tabID: tab.id, query: "REVISED") == [b])
+        #expect(throws: ScriviError.self) { try p.engine.hallApply(appSupportRoot: root, .setSpacing("huge")) }
+    }
+
+    @Test("SP-264 Q11: HallModel reads the arrangement; a move is one step on the Hall's own undo stack")
+    func hallModelUndo() async throws {
+        let (p, a, b) = try twoEditions()
+        let hall = HallModel(engine: p.engine, appSupportRoot: p.support.path)
+        await hall.load()
+        let tab = try #require(hall.shownTab)
+        #expect(tab.editions.map(\.editionID) == [b, a])
+
+        hall.move(b, to: 1, in: tab)
+        await hall.settle()
+        #expect(hall.shownTab?.items == [.edition(a), .edition(b)])
+        #expect(hall.undoManager.canUndo && hall.undoManager.undoActionName == "Move")
+        hall.undoManager.undo()
+        await hall.settle()
+        #expect(hall.shownTab?.items == [.edition(b), .edition(a)])
+        hall.undoManager.redo()
+        await hall.settle()
+        #expect(hall.shownTab?.items == [.edition(a), .edition(b)])
+        #expect(hall.error == nil)
     }
 
     @Test("SP-261 T-0776/T-0777: a Tell that changes nothing makes no edition; the second says \"2nd Edition\"")
