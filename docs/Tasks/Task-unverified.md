@@ -1,5 +1,9 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-04 (**T-0780–T-0782 → ✅ Verified**, archived to `Verified/` ([SP-263] closed) (user, 2026-12-04: *"Verify and close SP-263"*).)*
+
+*Last Updated: 2026-12-03 (**T-0780–T-0782 → 🟠 Implemented - Not Verified** — [SP-263] built (user, 2026-12-03: *"Implement SP-263"*).)*
+
 *Last Updated: 2026-12-03 (**T-0775, T-0778, T-0779 → ✅ Verified**, archived to `Verified/` ([SP-262] closed) (user, 2026-12-03: *"Verify and close"*).)*
 
 *Last Updated: 2026-12-03 (**T-0775, T-0778, T-0779 → 🟠 Implemented - Not Verified** — [SP-262] built (user, 2026-12-03: *"Implement SP-262"*).)*

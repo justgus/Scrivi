@@ -9,12 +9,19 @@ import UIKit
 // store the same bytes. Run: `xcodebuild -workspace Scrivi.xcworkspace -scheme ScriviApp-iOS
 // -destination 'platform=iOS Simulator,name=iPhone Duo' test`.
 
+/// A window in the test host's own scene (⛔ `UIWindow(frame:)` is deprecated since iOS 26).
+@MainActor private func hostWindow(_ frame: CGRect) -> UIWindow {
+    let window = UIWindow(windowScene: UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first!)
+    window.frame = frame
+    return window
+}
+
 /// The REAL `ManuscriptUITextView` with the REAL `ManuscriptPresenter` installed as the app installs it, in a window.
 /// ⚠️ A PRIVATE pasteboard: the simulator can share the Mac's clipboard, and a test run must never touch the writer's.
 @MainActor private final class IOSManuscriptFixture {
     let tv = ManuscriptUITextView()
     let presenter = ManuscriptPresenter()
-    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 600))
+    let window = hostWindow(CGRect(x: 0, y: 0, width: 400, height: 600))
 
     init(_ text: String = "") {
         (tv.textLayoutManager?.textContentManager as? NSTextContentStorage)?.delegate = presenter
@@ -865,7 +872,7 @@ struct IOSBookmarkTests {
     /// The width a sheet asks for when offered the phone's, hosted in a window so its `.task` loads run first.
     private func requiredWidth(_ view: some View) async -> CGFloat {
         let host = UIHostingController(rootView: view)
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: Self.phoneWidth, height: 874))
+        let window = hostWindow(CGRect(x: 0, y: 0, width: Self.phoneWidth, height: 874))
         window.rootViewController = host
         window.makeKeyAndVisible()
         defer { window.isHidden = true }

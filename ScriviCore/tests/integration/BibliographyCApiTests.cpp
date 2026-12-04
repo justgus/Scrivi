@@ -2,6 +2,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include "scrivi/scrivi.h"
 #include "util/Json.hpp"
+#include <miniz.h>
 #include <atomic>
 #include <filesystem>
 #include <fstream>
@@ -313,4 +314,174 @@ TEST_CASE("Bibliography: identical editions are found and collapsed to the earli
     CHECK(w.list().arraySize("editions") == 1);
     CHECK_FALSE(ok(scrivi_bibliography_find_duplicate_editions(w.as())).contains("duplicates"));
     CHECK(failed(scrivi_bibliography_collapse_duplicate_editions(w.as(), "not json")));
+}
+
+// ===== SP-263 (EP-063 S3b): Add a Completed Work…, Make a Working Copy, the exports =====
+
+namespace {
+std::string admitOptions(const std::string& extra = "") {
+    return R"({"authors":["Kit Marlowe","Ada"])" + extra + "}";
+}
+}  // namespace
+
+TEST_CASE("Bibliography: a readable work is admitted — the original kept, its text read, its authors credited (SP-263 AC1)",
+          "[bibliography][capi]") {
+    Work w;
+    const fs::path file = w.base / "The Far Shore.md";
+    std::ofstream(file) << "# One\n\nThe tide came in, and then it went out again.\n";
+
+    const JsonDoc preview = ok(scrivi_bibliography_admit(w.as(), file.c_str(), admitOptions(R"(,"preview":true)").c_str()));
+    CHECK(preview.getString("title") == "The Far Shore");   // the file's name: it has no title page
+    CHECK(preview.getString("format") == "markdown");
+    CHECK(preview.getInt64("wordCount") == 10);
+    CHECK(preview.getString("form") == "shortStory");
+    CHECK_FALSE(preview.contains("alreadyAdmitted"));
+    CHECK_FALSE(w.list().contains("editions"));   // a preview writes nothing
+
+    const JsonDoc e = ok(scrivi_bibliography_admit(w.as(), file.c_str(), admitOptions(R"(,"subtitle":"Collected")").c_str()))
+                          .getSubDoc("edition");
+    CHECK(e.getString("workID").rfind("admission_", 0) == 0);
+    CHECK(e.getString("subtitle") == "Collected");
+    CHECK(e.getInt("editionNumber") == 1);
+    CHECK(e.getSubDoc("source").getString("admittedFrom") == "The Far Shore.md");
+    CHECK(e.getSubDoc("source").getString("format") == "markdown");
+    CHECK(e.getSubDoc("literary").getString("form") == "shortStory");
+    CHECK(e.getSubDoc("literary").getInt64("bar") == 5000);
+    CHECK(slurp(e.getString("originalPath")) == slurp(file));
+    const std::string text = slurp(e.getString("textPath"));
+    CHECK(text.find("The Far Shore") != std::string::npos);
+    CHECK(text.find("Kit Marlowe and Ada") != std::string::npos);   // the byline, from the authors given
+    CHECK(text.find("The tide came in") != std::string::npos);
+    REQUIRE(e.arraySize("authors") == 2);
+    CHECK(e.arrayItem("authors", 0).contains("penNameID"));
+    CHECK(e.arrayItem("authors", 1).contains("penNameID"));   // Ada joined the pen-name menu
+    CHECK(ok(scrivi_bibliography_get_edition(w.as(), e.getString("editionID").c_str())).getString("text") == text);
+
+    // Q5: the same file again is found, and admitted only when forced.
+    const JsonDoc again = ok(scrivi_bibliography_admit(w.as(), file.c_str(), admitOptions().c_str()));
+    CHECK(again.getString("alreadyAdmitted") == e.getString("editionID"));
+    CHECK(w.list().arraySize("editions") == 1);
+    ok(scrivi_bibliography_admit(w.as(), file.c_str(), admitOptions(R"(,"force":true)").c_str()));
+    CHECK(w.list().arraySize("editions") == 2);
+    CHECK(failed(scrivi_bibliography_admit(w.as(), (w.base / "missing.md").c_str(), "{}")));
+    CHECK(failed(scrivi_bibliography_admit(w.as(), file.c_str(), R"({"form":"epic"})")));
+    fs::remove_all(fs::temp_directory_path() / "nothing");   // keep the scratch folders honest: none is left behind
+    for (const auto& d : fs::directory_iterator(fs::temp_directory_path())) {
+        CHECK(d.path().filename().string().rfind("inkwyn-scratch-", 0) != 0);
+    }
+}
+
+TEST_CASE("Bibliography: a PDF is kept, not read; its original exports, its text does not (SP-263 AC1, AC5)", "[bibliography][capi]") {
+    Work w;
+    const fs::path file = w.base / "Old Book.pdf";
+    std::ofstream(file, std::ios::binary) << "%PDF-1.4 not really";
+    const JsonDoc e = ok(scrivi_bibliography_admit(w.as(), file.c_str(), admitOptions().c_str())).getSubDoc("edition");
+    CHECK(e.getString("displayName") == "Old Book");
+    CHECK(e.getString("textFormat") == "none");
+    CHECK_FALSE(e.contains("wordCount"));
+    CHECK(e.getSubDoc("literary").getString("form") == "novel");
+    CHECK(e.getSubDoc("source").getString("format") == "pdf");
+    CHECK(ok(scrivi_bibliography_get_edition(w.as(), e.getString("editionID").c_str())).getString("text").empty());
+    const std::string id = e.getString("editionID");
+    CHECK(envelope(scrivi_bibliography_export_edition(w.as(), id.c_str(), R"({"format":"markdown"})"))
+              .getSubDoc("error").getString("detail") == "notReadable");
+    const fs::path out = w.base / "copy.pdf";
+    ok(scrivi_bibliography_export_edition(w.as(), id.c_str(), (R"({"original":true,"destPath":")" + out.string() + "\"}").c_str()));
+    CHECK(slurp(out) == slurp(file));
+    CHECK(envelope(scrivi_bibliography_make_working_copy(w.as(), id.c_str(), R"({"projectRootPath":"/tmp/x"})"))
+              .getSubDoc("error").getString("detail") == "notReadable");
+}
+
+TEST_CASE("Bibliography: a working copy is linked, and its Tell joins the work (SP-263 AC2)", "[bibliography][capi]") {
+    Work w;
+    const fs::path file = w.base / "Harbour.md";
+    std::ofstream(file) << "# One\n\nShips in the harbour.\n";
+    const JsonDoc e = ok(scrivi_bibliography_admit(w.as(), file.c_str(), admitOptions(R"(,"title":"Harbour Lights")").c_str()))
+                          .getSubDoc("edition");
+    const fs::path copy = w.base / "Harbour.inkwyn";
+    const JsonDoc made = ok(scrivi_bibliography_make_working_copy(
+        w.as(), e.getString("editionID").c_str(),
+        (R"({"projectRootPath":")" + copy.string() + R"(","identityID":"identity-001","personaID":"persona-001"})").c_str()));
+    CHECK(fs::exists(copy));
+    const JsonDoc listed = w.list().arrayItem("editions", 0);
+    CHECK(listed.getString("workProjectID") == made.getString("projectID"));
+    const JsonDoc summary = ok(scrivi_get_project_summary(copy.c_str()));
+    CHECK(summary.getString("title") == "Harbour Lights");
+
+    // The working copy's text is the admitted text: a Tell makes nothing; a change is the work's 2nd Edition.
+    const JsonDoc same = ok(scrivi_bibliography_tell(w.as(), copy.c_str()));
+    CHECK(same.getBool("unchanged"));
+    CHECK(same.getSubDoc("edition").getString("editionID") == e.getString("editionID"));
+    ok(scrivi_put_project_settings(copy.c_str(), R"({"subtitle":"Revised"})"));
+    const JsonDoc second = ok(scrivi_bibliography_tell(w.as(), copy.c_str())).getSubDoc("edition");
+    CHECK(second.getString("workID") == e.getString("workID"));
+    CHECK(second.getInt("editionNumber") == 2);
+    CHECK(failed(scrivi_bibliography_make_working_copy(
+        w.as(), e.getString("editionID").c_str(),
+        (R"({"projectRootPath":")" + copy.string() + R"(","identityID":"identity-001","personaID":"persona-001"})").c_str())));
+}
+
+TEST_CASE("Bibliography: an edition exports in every format from its frozen text (SP-263 AC5)", "[bibliography][capi]") {
+    Work w;
+    const JsonDoc e = w.tell();
+    w.save("Changed after the Tell.\n");   // the export is the edition's, not the project's now
+    const std::string id = e.getString("editionID");
+    const JsonDoc md = ok(scrivi_bibliography_export_edition(w.as(), id.c_str(), R"({"format":"markdown"})"));
+    CHECK(md.getString("text").find("stormy") != std::string::npos);
+    CHECK(md.getString("text").find("Changed after") == std::string::npos);
+    CHECK(md.getString("text").find("Kit Marlowe and Ada") != std::string::npos);
+    const JsonDoc html = ok(scrivi_bibliography_export_edition(w.as(), id.c_str(), R"({"format":"html","document":"print"})"));
+    CHECK(html.getString("text").find("<em>stormy</em>") != std::string::npos);
+    const fs::path docx = w.base / "Once.docx";
+    ok(scrivi_bibliography_export_edition(w.as(), id.c_str(), (R"({"format":"docx","destPath":")" + docx.string() + "\"}").c_str()));
+    CHECK(fs::file_size(docx) > 0);
+    const fs::path epub = w.base / "Once.epub";
+    ok(scrivi_bibliography_export_edition(w.as(), id.c_str(), (R"({"format":"epub","destPath":")" + epub.string() + "\"}").c_str()));
+    CHECK(fs::file_size(epub) > 0);
+    // The edition's artwork is the ePub's cover (live pass, SP-263): the image, the cover-image item, and a cover page first.
+    const auto part = [&](const char* name) {
+        mz_zip_archive z{};
+        REQUIRE(mz_zip_reader_init_file(&z, epub.c_str(), 0));
+        std::size_t n = 0;
+        void* p = mz_zip_reader_extract_file_to_heap(&z, name, &n, 0);
+        std::string out = p ? std::string(static_cast<const char*>(p), n) : std::string{};
+        mz_free(p);
+        mz_zip_reader_end(&z);
+        return out;
+    };
+    CHECK(part("OEBPS/cover.png") == "PNG-BYTES-1");
+    const std::string opf = part("OEBPS/content.opf");
+    CHECK(opf.find(R"(<item id="cover-image" href="cover.png" media-type="image/png" properties="cover-image"/>)") != std::string::npos);
+    CHECK(opf.find("<spine>\n<itemref idref=\"cover\"/>\n<itemref idref=\"title\"/>") != std::string::npos);
+    CHECK(part("OEBPS/cover.xhtml").find(R"(<img src="cover.png")") != std::string::npos);
+}
+
+TEST_CASE("Bibliography: a pen name's bibliography, oldest work first, every edition (SP-263 AC6)", "[bibliography][capi]") {
+    Work w;
+    const JsonDoc first = w.tell();
+    ok(scrivi_put_project_settings(w.r(), R"({"subtitle":"Another Tale"})"));
+    w.tell();
+    const fs::path file = w.base / "Later Story.md";
+    std::ofstream(file) << "Words.\n";
+    ok(scrivi_bibliography_admit(w.as(), file.c_str(), R"({"authors":["Kit Marlowe"]})"));
+    const std::string kit = first.arrayItem("authors", 0).getString("penNameID");
+
+    const JsonDoc one = ok(scrivi_bibliography_export(w.as(), (R"({"format":"markdown","penNameID":")" + kit + "\"}").c_str()));
+    const std::string t = one.getString("text");
+    INFO(t);
+    CHECK(t.find("Bibliography") != std::string::npos);
+    CHECK(t.find("by Kit Marlowe") != std::string::npos);
+    CHECK(t.find("# Once Upon") < t.find("# Later Story"));   // oldest work first
+    CHECK(t.find("*Another Tale*") != std::string::npos);     // the latest edition's subtitle
+    CHECK(t.find("1st Edition — told ") != std::string::npos);
+    CHECK(t.find("2nd Edition — told ") != std::string::npos);
+    CHECK(t.find("With Ada") != std::string::npos);
+    CHECK(t.find("Short Story · 1 words") != std::string::npos);
+
+    const std::string all = ok(scrivi_bibliography_export(w.as(), R"({"format":"markdown"})")).getString("text");
+    INFO(all);
+    CHECK(all.find("# Kit Marlowe") < all.find("# Ada"));   // the default first
+    CHECK(all.find("## Once Upon") != std::string::npos);
+    CHECK(all.find("By Kit Marlowe and Ada") != std::string::npos);
+    CHECK(failed(scrivi_bibliography_export(w.as(), R"({"format":"markdown","penNameID":"penname_nobody"})")));
 }

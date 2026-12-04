@@ -113,6 +113,8 @@ enum ArchivePicker: Equatable {
     case manuscript                           // SP-218: a Markdown or text file for File ▸ Import ▸ Manuscript…
     case scrivener                            // SP-220: a .scriv folder or its zipped backup, File ▸ Import ▸ Scrivener Project…
     case manuscriptFolder(source: URL)        // … and the folder its new project goes in
+    case completedWork                        // SP-263: the Hall's Add a Completed Work…
+    case workingCopyFolder(Edition)           // SP-263 Q7: the folder an admitted work's working copy goes in
 }
 
 /// SP-215: a timeline file, read and waiting for its epoch offset (the project window shows the sheet).
@@ -202,82 +204,118 @@ extension AppEnvironment {
         let chapter = currentChapter ? caretChapter(session) : nil
         if currentChapter && (chapter == nil || kind == .epub) { return }   // not offered then
         await session.saveAllDirty()   // the editor's unsaved text; the core then drains the write queue
-        let format = kind.rawValue
-        let ext = kind.fileExtension
-
         let projectName = URL(fileURLWithPath: root).deletingPathExtension().lastPathComponent
-        let name = (chapter?.name ?? projectName).replacingOccurrences(of: "/", with: "-")
-            .replacingOccurrences(of: ":", with: "-")
-        let fileName = "\(name).\(ext)"
+        let chapterID = chapter?.id
+        await exportDocument(kind, name: chapter?.name ?? projectName, panelTitle: "Export Manuscript",
+                             failure: "The manuscript could not be exported", titlePage: chapterID == nil,
+                             show: { session.archiveProgress = $0 }) { format, printPage, destPath, face, language in
+            try engine.exportManuscript(projectRootPath: root, format: format, chapterID: chapterID, printPage: printPage,
+                                        destPath: destPath, defaultTypeface: face, language: language)
+        }
+    }
+
+    /// The core's export of one document, written where the writer chooses: `make(format, printPage, destPath, typeface,
+    /// language)` is the core call. Shared by File ▸ Export ▸ Manuscript, and the Hall's Export Work ▸ and Export Bibliography ▸
+    /// (SP-263 Q8, Q9).
+    private func exportDocument(_ kind: ExportFormat, name: String, panelTitle: String, failure: String, titlePage: Bool,
+                                show: @escaping @MainActor (String?) -> Void,
+                                make: @escaping @Sendable (String, Bool, String?, String?, String?) throws -> ExportManuscriptResult) async {
+        let fileName = "\(Self.fileSafe(name)).\(kind.fileExtension)"
+        await exportFile(fileName: fileName, type: UTType(filenameExtension: kind.fileExtension) ?? .plainText,
+                         panelTitle: panelTitle, failure: failure) { written in
+            let face = BundledFonts.manifest.default
+            switch kind {
+            case .pdf:
+                // SP-214: the core's print page, paginated by WebKit (on the main actor, but WebKit lays out in its own process).
+                try await self.showingProgress("Exporting…", show: show) {
+                    let page = try await Task.detached(priority: .userInitiated) { try make("html", true, nil, face, nil) }.value
+                    try await ManuscriptPDF.write(html: page.text ?? "", typeface: page.typeface ?? face, titlePage: titlePage, to: written)
+                }
+            case .docx, .epub:
+                // The core writes through a file beside the .docx or .epub — into the staging folder (`exportFile`).
+                let path = written.path(percentEncoded: false), language = Locale.preferredLanguages.first   // SP-213 Q6
+                _ = try await self.offMain("Exporting…", show: show) { try make(kind.rawValue, false, path, face, language) }
+            case .markdown, .html:
+                let result = try await self.offMain("Exporting…", show: show) { try make(kind.rawValue, false, nil, nil, nil) }
+                try (result.text ?? "").write(to: written, atomically: false, encoding: .utf8)  // boundary-ok: an export, outside any package
+            }
+        }
+    }
+
+    /// Asks where (the Mac's save panel; iPad and iPhone write a temporary file and share it), and has `write` make the file.
+    /// ⚠️ The sandbox grants only the file the writer named, not the folder beside it, where the core and an atomic write make
+    /// their temporary files — so `write` writes into a folder the app may use, and the result is moved into place.
+    private func exportFile(fileName: String, type: UTType, panelTitle: String, failure: String,
+                            write: (URL) async throws -> Void) async {
         #if os(macOS)
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [UTType(filenameExtension: ext) ?? .plainText]
+        panel.allowedContentTypes = [type]
         panel.nameFieldStringValue = fileName
-        panel.title = "Export Manuscript"
+        panel.title = panelTitle
         panel.prompt = "Export"
         guard panel.runModal() == .OK, let destination = panel.url else { return }
+        let staging = stagingFolder(for: destination)
         #else
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let destination = folder.appendingPathComponent(fileName)
+        let staging = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let destination = staging.appendingPathComponent(fileName)
         #endif
-        let chapterID = chapter?.id
+        try? FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        let written = staging.appendingPathComponent(fileName)
         do {
-            if format == "pdf" {
-                // SP-214: the core's print page, paginated by WebKit (on the main actor, but WebKit lays out in its own process).
-                #if os(macOS)
-                let staging = stagingFolder(for: destination)
-                try? FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
-                defer { try? FileManager.default.removeItem(at: staging) }
-                let written = staging.appendingPathComponent(fileName)
-                #else
-                let written = destination
-                #endif
-                let face = BundledFonts.manifest.default
-                try await showingProgress("Exporting manuscript…", show: { session.archiveProgress = $0 }) {
-                    let page = try await Task.detached(priority: .userInitiated) {
-                        try engine.exportManuscript(projectRootPath: root, format: "html", chapterID: chapterID, printPage: true,
-                                                    defaultTypeface: face)
-                    }.value
-                    try await ManuscriptPDF.write(html: page.text ?? "", typeface: page.typeface ?? face,
-                                                  titlePage: chapterID == nil, to: written)
-                }
-                #if os(macOS)
-                try moveIntoPlace(written, destination)
-                #endif
-            } else if format == "docx" || format == "epub" {
-                // As the archive: the core writes through a file beside the .docx or .epub, which the sandbox does not grant beside
-                // the writer's file — so it writes into a folder the app may use, and the result is moved into place.
-                #if os(macOS)
-                let staging = stagingFolder(for: destination)
-                try? FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
-                defer { try? FileManager.default.removeItem(at: staging) }
-                let written = staging.appendingPathComponent(fileName)
-                #else
-                let written = destination
-                #endif
-                let path = written.path(percentEncoded: false)
-                let face = BundledFonts.manifest.default
-                let language = Locale.preferredLanguages.first   // SP-213 Q6: there is no project language
-                _ = try await offMain("Exporting manuscript…", show: { session.archiveProgress = $0 }) {
-                    try engine.exportManuscript(projectRootPath: root, format: format, chapterID: chapterID,
-                                                destPath: path, defaultTypeface: face, language: language)
-                }
-                #if os(macOS)
-                try moveIntoPlace(written, destination)
-                #endif
-            } else {
-                let result = try await offMain("Exporting manuscript…", show: { session.archiveProgress = $0 }) {
-                    try engine.exportManuscript(projectRootPath: root, format: format, chapterID: chapterID)
-                }
-                // Not atomic: an atomic write goes through a file beside the destination, which the sandbox does not grant.
-                try (result.text ?? "").write(to: destination, atomically: false, encoding: .utf8)  // boundary-ok: Export Manuscript…, the file the writer chose in the save panel, outside any package
-            }
-            #if !os(macOS)
+            try await write(written)
+            #if os(macOS)
+            try moveIntoPlace(written, destination)
+            try? FileManager.default.removeItem(at: staging)
+            #else
             share(destination)
             #endif
         } catch {
-            await tell("The manuscript could not be exported", message(for: error))
+            try? FileManager.default.removeItem(at: staging)
+            await tell(failure, message(for: error))
+        }
+    }
+
+    nonisolated static func fileSafe(_ name: String) -> String {
+        name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+    }
+
+    // MARK: — Export Work ▸ and Export Bibliography ▸ (SP-263 Q8, Q9)
+
+    /// Q8: the edition's frozen text in its recorded typography and byline, through the same exporters.
+    func exportWork(_ e: Edition, format kind: ExportFormat) async {
+        let engine = engine, support = appSupportRoot, id = e.editionID
+        await exportDocument(kind, name: e.displayName.isEmpty ? "Untitled" : e.displayName, panelTitle: "Export Work",
+                             failure: "The work could not be exported", titlePage: true,
+                             show: { [weak self] in self?.archiveProgress = $0 }) { format, printPage, destPath, face, language in
+            try engine.bibliographyExportEdition(appSupportRoot: support, editionID: id, format: format, printPage: printPage,
+                                                 destPath: destPath, defaultTypeface: face, language: language)
+        }
+    }
+
+    /// Q8: The Original… — the admitted file as it was admitted (a .scriv folder whole).
+    func exportOriginal(_ e: Edition) async {
+        guard let original = e.originalPath else { return }
+        let name = e.source.admittedFrom.map { ($0 as NSString).lastPathComponent }
+            ?? "\(Self.fileSafe(e.displayName)).\((original as NSString).pathExtension)"
+        let ext = (name as NSString).pathExtension
+        let engine = engine, support = appSupportRoot, id = e.editionID
+        await exportFile(fileName: name, type: UTType(filenameExtension: ext) ?? .data, panelTitle: "Export the Original",
+                         failure: "The original could not be exported") { written in
+            let path = written.path(percentEncoded: false)
+            _ = try await self.offMain("Exporting…", show: { [weak self] in self?.archiveProgress = $0 }) {
+                try engine.bibliographyExportEdition(appSupportRoot: support, editionID: id, format: "", destPath: path, original: true)
+            }
+        }
+    }
+
+    /// Q9: the shown pen name's bibliography (nil: every pen name's), oldest work first.
+    func exportBibliography(penNameID: String?, name: String?, format kind: ExportFormat) async {
+        let engine = engine, support = appSupportRoot
+        await exportDocument(kind, name: name.map { "Bibliography — \($0)" } ?? "Bibliography", panelTitle: "Export Bibliography",
+                             failure: "The bibliography could not be exported", titlePage: true,
+                             show: { [weak self] in self?.archiveProgress = $0 }) { format, printPage, destPath, face, language in
+            try engine.bibliographyExport(appSupportRoot: support, penNameID: penNameID, format: format, printPage: printPage,
+                                          destPath: destPath, defaultTypeface: face, language: language)
         }
     }
 
@@ -541,45 +579,106 @@ extension AppEnvironment {
     /// Q8: what the import kept only as text, or left out. Nothing to say, no sheet.
     private func tellNotes(_ result: ImportManuscriptResult, _ stem: String) async {
         guard !result.report.isEmpty else { return }
-        let lines = result.report.map { n -> String in
-            let lines = n.count == 1 ? "1 line" : "\(n.count) lines"
-            func many(_ one: String, _ more: String) -> String { n.count == 1 ? "1 \(one)" : "\(n.count) \(more)" }
-            switch n.kind {
-            case "encodingGuessed": return "It was read as Windows-1252 text. If accented letters look wrong, it used another encoding."
-            case "hardWrapped": return "Its lines look hard-wrapped. Every line break was kept, so paragraphs may break mid-sentence."
-            case "byline": return "The byline “\(n.example)” was left out: a project’s authors are set in Authors."
-            case "link": return "\(lines) with links, kept as text (first: “\(n.example)”)."
-            case "image": return "\(lines) with images, kept as text — pictures are not imported (first: “\(n.example)”)."
-            case "code": return "\(lines) of code, kept as text (first: “\(n.example)”)."
-            case "blockQuote": return "\(lines) quoted with “>”, kept as text (first: “\(n.example)”)."
-            case "html": return "\(lines) with HTML, kept as text (first: “\(n.example)”)."
-            case "table": return "\(lines) of a table, kept as text (first: “\(n.example)”)."
-            // SP-219: a Word document's
-            case "picture": return "\(many("picture", "pictures")) left out — pictures are not imported (first: in “\(n.example)”)."
-            case "docxTable": return "\(many("table", "tables")): the text was kept, cell by cell, as paragraphs (first: “\(n.example)”)."
-            case "footnote": return "\(many("footnote", "footnotes")) left out (first: in “\(n.example)”)."
-            case "endnote": return "\(many("endnote", "endnotes")) left out (first: in “\(n.example)”)."
-            case "comment": return "\(many("comment", "comments")) left out (first: on “\(n.example)”)."
-            case "textBox": return "\(many("text box", "text boxes")) left out, with their text (first: in “\(n.example)”)."
-            case "equation": return "\(many("equation", "equations")) left out (first: in “\(n.example)”)."
-            case "headerFooter": return "Headers and footers were left out (first: “\(n.example)”)."
-            case "formatting": return "\(lines) with formatting Inkwyn does not keep — underline, strikethrough, colour, fonts, sizes or alignment — kept as plain text (first: “\(n.example)”)."
-            // SP-220: a Scrivener project's
-            case "outsideDraft": return "\(many("item", "items")) left out: only the Draft is imported, not Research, the Trash or anything else outside it (first: “\(n.example)”)."
-            case "notCompiled": return "\(many("document", "documents")) marked not to include in compile, imported all the same (first: “\(n.example)”)."
-            case "parts": return "\(many("folder", "folders")) above the chapters left out; their chapters are kept (first: “\(n.example)”)."
-            case "label": return "\(many("label", "labels")) left out (first: on “\(n.example)”)."
-            case "status": return "\(many("status", "statuses")) Inkwyn has no place for left out (first: \(n.example))."
-            case "documentNotes": return "Notes on \(many("document", "documents")) left out (first: “\(n.example)”)."
-            case "snapshots": return "Snapshots of \(many("document", "documents")) left out (first: “\(n.example)”)."
-            case "customMetadata": return "Custom metadata on \(many("document", "documents")) left out (first: “\(n.example)”)."
-            case "documentLink": return "\(many("link", "links")) to other documents, kept as text (first: in “\(n.example)”)."
-            case "media": return "\(many("file", "files")) in the Draft left out — pictures, PDFs and other files are not imported (first: “\(n.example)”)."
-            case "notRtf": return "\(many("document", "documents")) Inkwyn could not read as RTF, left out (first: “\(n.example)”)."
-            default: return "\(lines): \(n.kind) (first: “\(n.example)”)."
+        let lines = ImportNotes.sentences(result.report)
+        await tell("“\(stem)” was imported, with notes", lines.joined(separator: "\n\n"))
+    }
+
+    // MARK: — Add a Completed Work…, Make a Working Copy, the original (SP-263)
+
+    /// Q2: what Add a Completed Work… admits — what Import ▸ reads, and PDF and EPUB, kept as they are.
+    static let completedWorkTypes: [UTType] = manuscriptTypes + scrivenerTypes + [.pdf, .epub]
+
+    /// Q1, Q2: the file first; then the Hall's sheet.
+    func presentAddCompletedWork() {
+        #if os(macOS)
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = Self.completedWorkTypes
+        panel.canChooseDirectories = true   // a .scriv where Scrivener is not installed is a plain folder
+        panel.allowsMultipleSelection = false
+        panel.title = "Add a Completed Work"
+        panel.message = "Choose a Markdown, plain-text or Word file, a Scrivener project, a PDF or an EPUB"
+        panel.prompt = "Choose"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        hall.admitting = AdmissionSource(url: url)
+        #else
+        archivePicker = .completedWork
+        #endif
+    }
+
+    /// Q7: the admitted original as a new project, where the writer chooses (as Import ▸ Manuscript…), admitted to the Keep and
+    /// linked to its work — after which the cover offers Return to Production….
+    func makeWorkingCopy(_ e: Edition) async {
+        let stem = (e.displayName.isEmpty ? "Untitled" : e.displayName).replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+        #if os(macOS)
+        let panel = NSSavePanel()
+        panel.title = "Make a Working Copy of “\(stem)”"
+        panel.nameFieldLabel = "Project folder:"
+        panel.nameFieldStringValue = stem
+        panel.canCreateDirectories = true
+        panel.prompt = "Make"
+        panel.allowedContentTypes = [UTType("com.caposoft.scrivi.project") ?? .package]
+        guard let project = panel.runForInkwynProject() else { return }
+        // The panel asked about replacing; the core never writes over a folder, so the old one goes to the Trash first.
+        if FileManager.default.fileExists(atPath: project.path(percentEncoded: false)) {
+            do { try FileManager.default.trashItem(at: project, resultingItemURL: nil) } catch {
+                await tell("The working copy could not be made", message(for: error))
+                return
             }
         }
-        await tell("“\(stem)” was imported, with notes", lines.joined(separator: "\n\n"))
+        await makeWorkingCopy(e, at: project)
+        #else
+        let r = await ask("Make a Working Copy of “\(stem)”", "It becomes a new project. Choose the folder to put it in.",
+                          ["Choose Folder…", "Cancel"])
+        guard r.choice == 0 else { return }
+        archivePicker = .workingCopyFolder(e)
+        #endif
+    }
+
+    #if !os(macOS)
+    /// iPad and iPhone: the folder the writer picked; its grant is HELD while the project is open.
+    func makeWorkingCopy(_ e: Edition, inFolder folder: URL) async {
+        _ = folder.startAccessingSecurityScopedResource()
+        let stem = (e.displayName.isEmpty ? "Untitled" : e.displayName).replacingOccurrences(of: "/", with: "-")
+        await makeWorkingCopy(e, at: folder.appendingPathComponent("\(stem).inkwyn", isDirectory: true))
+    }
+    #endif
+
+    private func makeWorkingCopy(_ e: Edition, at project: URL) async {
+        guard let ref = authorshipRef else { return }
+        let engine = engine, root = project.path(percentEncoded: false), support = appSupportRoot, id = e.editionID
+        do {
+            let made = try await offMain("Making a working copy…", show: { [weak self] in self?.archiveProgress = $0 }) {
+                try engine.bibliographyMakeWorkingCopy(appSupportRoot: support, editionID: id, projectRootPath: root, author: ref)
+            }
+            await hall.load()   // the cover now offers Return to Production…
+            await openProjectFile(at: URL(fileURLWithPath: made.projectRoot, isDirectory: true), admit: true)
+        } catch let err as ScriviError where err.detail == "exists" {
+            await tell("“\(project.lastPathComponent)” already exists", "Choose another name for the working copy.")
+        } catch {
+            await tell("The working copy could not be made", message(for: error))
+        }
+    }
+
+    /// Q4: an admitted PDF or EPUB, read in the system's viewer — always a copy; the World's original is never handed out.
+    func readOriginal(_ e: Edition) {
+        guard let original = e.originalPath else { return }
+        let name = e.source.admittedFrom.map { ($0 as NSString).lastPathComponent }
+            ?? "\(e.displayName).\((original as NSString).pathExtension)"
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let copy = folder.appendingPathComponent(name)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: URL(fileURLWithPath: original), to: copy)
+        } catch {
+            Task { await tell("“\(e.displayName)” could not be opened", message(for: error)) }
+            return
+        }
+        #if os(macOS)
+        NSWorkspace.shared.open(copy)
+        #else
+        if e.source.format == "pdf" { hall.lookingAt = copy } else { share(copy) }   // Quick Look does not read EPUB
+        #endif
     }
 
     // MARK: — Import
@@ -802,7 +901,8 @@ struct ArchiveFlowHost: ViewModifier {
                           allowedContentTypes: env.archivePicker == .archive ? [AppEnvironment.archiveType]
                                                : env.archivePicker == .timeline ? [.json]
                                                : env.archivePicker == .manuscript ? AppEnvironment.manuscriptTypes
-                                               : env.archivePicker == .scrivener ? AppEnvironment.scrivenerTypes : [.folder],
+                                               : env.archivePicker == .scrivener ? AppEnvironment.scrivenerTypes
+                                               : env.archivePicker == .completedWork ? AppEnvironment.completedWorkTypes : [.folder],
                           allowsMultipleSelection: false) { result in
                 env.archivePicker = nil
                 guard case .success(let urls) = result, let url = urls.first else { return }
@@ -842,6 +942,13 @@ struct ArchiveFlowHost: ViewModifier {
                     }
                 case .manuscriptFolder(let source):
                     Task { await env.importManuscript(source, intoFolder: url) }
+                case .completedWork:
+                    Task { @MainActor in
+                        await Self.untilNothingPresented()
+                        env.hall.admitting = AdmissionSource(url: url)
+                    }
+                case .workingCopyFolder(let e):
+                    Task { await env.makeWorkingCopy(e, inFolder: url) }
                 case nil:
                     break
                 }
@@ -872,3 +979,48 @@ struct ArchiveFlowHost: ViewModifier {
     }
 }
 #endif
+
+/// The sentences for an import's `report` — Import ▸ Manuscript…'s notes, Add a Completed Work…'s, and Literary Information…'s
+/// for an admitted work (SP-263 finding 8).
+enum ImportNotes {
+    nonisolated static func sentences(_ report: [ImportManuscriptResult.Note]) -> [String] {
+        report.map { n -> String in
+            let lines = n.count == 1 ? "1 line" : "\(n.count) lines"
+            func many(_ one: String, _ more: String) -> String { n.count == 1 ? "1 \(one)" : "\(n.count) \(more)" }
+            switch n.kind {
+            case "encodingGuessed": return "It was read as Windows-1252 text. If accented letters look wrong, it used another encoding."
+            case "hardWrapped": return "Its lines look hard-wrapped. Every line break was kept, so paragraphs may break mid-sentence."
+            case "byline": return "The byline “\(n.example)” was left out: a project’s authors are set in Authors."
+            case "link": return "\(lines) with links, kept as text (first: “\(n.example)”)."
+            case "image": return "\(lines) with images, kept as text — pictures are not imported (first: “\(n.example)”)."
+            case "code": return "\(lines) of code, kept as text (first: “\(n.example)”)."
+            case "blockQuote": return "\(lines) quoted with “>”, kept as text (first: “\(n.example)”)."
+            case "html": return "\(lines) with HTML, kept as text (first: “\(n.example)”)."
+            case "table": return "\(lines) of a table, kept as text (first: “\(n.example)”)."
+            // SP-219: a Word document's
+            case "picture": return "\(many("picture", "pictures")) left out — pictures are not imported (first: in “\(n.example)”)."
+            case "docxTable": return "\(many("table", "tables")): the text was kept, cell by cell, as paragraphs (first: “\(n.example)”)."
+            case "footnote": return "\(many("footnote", "footnotes")) left out (first: in “\(n.example)”)."
+            case "endnote": return "\(many("endnote", "endnotes")) left out (first: in “\(n.example)”)."
+            case "comment": return "\(many("comment", "comments")) left out (first: on “\(n.example)”)."
+            case "textBox": return "\(many("text box", "text boxes")) left out, with their text (first: in “\(n.example)”)."
+            case "equation": return "\(many("equation", "equations")) left out (first: in “\(n.example)”)."
+            case "headerFooter": return "Headers and footers were left out (first: “\(n.example)”)."
+            case "formatting": return "\(lines) with formatting Inkwyn does not keep — underline, strikethrough, colour, fonts, sizes or alignment — kept as plain text (first: “\(n.example)”)."
+            // SP-220: a Scrivener project's
+            case "outsideDraft": return "\(many("item", "items")) left out: only the Draft is imported, not Research, the Trash or anything else outside it (first: “\(n.example)”)."
+            case "notCompiled": return "\(many("document", "documents")) marked not to include in compile, imported all the same (first: “\(n.example)”)."
+            case "parts": return "\(many("folder", "folders")) above the chapters left out; their chapters are kept (first: “\(n.example)”)."
+            case "label": return "\(many("label", "labels")) left out (first: on “\(n.example)”)."
+            case "status": return "\(many("status", "statuses")) Inkwyn has no place for left out (first: \(n.example))."
+            case "documentNotes": return "Notes on \(many("document", "documents")) left out (first: “\(n.example)”)."
+            case "snapshots": return "Snapshots of \(many("document", "documents")) left out (first: “\(n.example)”)."
+            case "customMetadata": return "Custom metadata on \(many("document", "documents")) left out (first: “\(n.example)”)."
+            case "documentLink": return "\(many("link", "links")) to other documents, kept as text (first: in “\(n.example)”)."
+            case "media": return "\(many("file", "files")) in the Draft left out — pictures, PDFs and other files are not imported (first: “\(n.example)”)."
+            case "notRtf": return "\(many("document", "documents")) Inkwyn could not read as RTF, left out (first: “\(n.example)”)."
+            default: return "\(lines): \(n.kind) (first: “\(n.example)”)."
+            }
+        }
+    }
+}

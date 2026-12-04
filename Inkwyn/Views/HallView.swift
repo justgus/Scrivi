@@ -4,6 +4,7 @@ import Synchronization
 import AppKit
 #else
 import UIKit
+import QuickLook
 #endif
 
 // EP-063 S2 (SP-261): the Hall's surface, Tell this Story…, Read this Work, Return to Production…. Rulings: the Sprint.
@@ -67,6 +68,7 @@ struct HallSurface: View {
         .fullScreenCover(item: Binding(get: { Self.phone ? hall.reading : nil }, set: { hall.reading = $0 })) {
             EditionReaderView(edition: $0)
         }
+        .quickLookPreview(Bindable(hall).lookingAt)   // SP-263 Q4: an admitted PDF
         #endif
     }
 
@@ -112,6 +114,7 @@ struct HallSurface: View {
                     .accessibilityAction { HallActions.read(e, env) }
                     .accessibilityAction(named: "Read this Work") { HallActions.read(e, env) }
                     .accessibilityAction(named: "Return to Production") { HallActions.returnToProduction(e, env) }
+                    .accessibilityAction(named: "Make a Working Copy") { Task { await env.makeWorkingCopy(e) } }
                     .accessibilityAction(named: "Edition History") { hall.historyOf = e }
                     .accessibilityAction(named: "Literary Information") { hall.informing = e }
                 }
@@ -135,6 +138,18 @@ struct HallSurface: View {
         Button("Read this Work") { read(e, env) }
         if HallModel.canReturn(to: e) {   // Q7: only when this device can find the project
             Button("Return to Production…") { returnToProduction(e, env) }
+        } else if e.isRead && e.originalPath != nil {   // SP-263 Q7: a readable admitted work with no project here
+            Button("Make a Working Copy…") { Task { await env.makeWorkingCopy(e) } }
+        }
+        // SP-263 Q8: File ▸ Export ▸ Manuscript's items and order; an admitted work adds its original, a PDF or EPUB has only that.
+        Menu("Export Work") {
+            if e.isRead {
+                ForEach(ExportFormat.allCases, id: \.self) { f in Button(f.label) { Task { await env.exportWork(e, format: f) } } }
+            }
+            if e.originalPath != nil {
+                if e.isRead { Divider() }
+                Button("The Original…") { Task { await env.exportOriginal(e) } }
+            }
         }
         Divider()
         Button("Edition History…") { env.hall.historyOf = e }          // SP-262 Q9
@@ -143,6 +158,7 @@ struct HallSurface: View {
 
     static func read(_ e: Edition, _ env: AppEnvironment) {
         env.hall.selectedID = e.editionID
+        guard e.isRead else { return env.readOriginal(e) }   // SP-263 Q4: a PDF or EPUB, in the system's viewer
         #if os(macOS)
         EditionReaderWindows.show(e, env: env)
         #else
@@ -152,9 +168,10 @@ struct HallSurface: View {
 
     /// Q7: opens the project as it is now; the edition is untouched. A project gone by now is reported, never crashed on.
     static func returnToProduction(_ e: Edition, _ env: AppEnvironment) {
+        guard let id = e.workProjectID else { return }
         Task {
-            if await env.ensureOpenAndShow(projectID: e.source.projectID) == nil, env.projectError == nil {
-                env.projectError = ScriviError(code: -1, message: "“\(e.source.projectTitleAtTell)” could not be found.")
+            if await env.ensureOpenAndShow(projectID: id) == nil, env.projectError == nil {
+                env.projectError = ScriviError(code: -1, message: "“\(e.displayName)” could not be found.")
             }
         }
     }
@@ -215,7 +232,7 @@ struct LiteraryInformationSheet: View {
                     LabeledContent("Title", value: e.displayName.isEmpty ? "Untitled" : e.displayName)
                     if !e.subtitle.isEmpty { LabeledContent("Subtitle", value: e.subtitle) }
                     LabeledContent("Edition", value: HallModel.ordinalEdition(e))
-                    LabeledContent("Told", value: HallModel.toldDate(e))
+                    LabeledContent(HallModel.toldVerb(e).capitalized, value: HallModel.toldDate(e))
                 }
                 Section("Authors") {
                     if e.authors.isEmpty { Text("No author is credited.").foregroundStyle(.secondary) }
@@ -226,8 +243,18 @@ struct LiteraryInformationSheet: View {
                 Section("The Work") {
                     LabeledContent("Form", value: HallModel.formName(e))
                     LabeledContent("Bar", value: e.literary.map { "\($0.bar.formatted()) words" } ?? "Not recorded")
-                    LabeledContent("Words", value: e.wordCount.formatted())
-                    LabeledContent("Project at the Tell", value: e.source.projectTitleAtTell.isEmpty ? "Untitled" : e.source.projectTitleAtTell)
+                    LabeledContent("Words", value: HallModel.words(e))
+                    if let from = e.source.admittedFrom {   // SP-263 AC4
+                        LabeledContent("Admitted from", value: (from as NSString).lastPathComponent)
+                        LabeledContent("Format", value: HallModel.formatName(e.source.format))
+                    } else {
+                        LabeledContent("Project at the Tell", value: e.source.projectTitleAtTell.isEmpty ? "Untitled" : e.source.projectTitleAtTell)
+                    }
+                }
+                if !e.source.report.isEmpty {   // SP-263 AC4: what reading the original kept only as text, or left out
+                    Section("Notes on the Admission") {
+                        ForEach(ImportNotes.sentences(e.source.report), id: \.self) { Text($0) }
+                    }
                 }
                 Section("Typography") {
                     let t = ManuscriptTypography(e.typography)
@@ -268,13 +295,13 @@ struct EditionHistorySheet: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(HallModel.ordinalEdition(e)).font(.headline)
-                        Text("Told \(HallModel.toldDate(e)) · “\(e.source.projectTitleAtTell.isEmpty ? "Untitled" : e.source.projectTitleAtTell)” · \(e.wordCount.formatted()) words")
+                        Text("\(HallModel.toldVerb(e).capitalized) \(HallModel.toldDate(e)) · “\(from(e))” · \(HallModel.words(e))")
                             .font(.callout).foregroundStyle(.secondary)
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(HallModel.ordinalEdition(e)), told \(HallModel.toldDate(e)), \(e.wordCount.formatted()) words")
+                .accessibilityLabel("\(HallModel.ordinalEdition(e)), \(HallModel.toldVerb(e)) \(HallModel.toldDate(e)), \(HallModel.words(e))")
                 .accessibilityHint("Reads this edition")
             }
             .safeAreaInset(edge: .bottom) {
@@ -285,6 +312,153 @@ struct EditionHistorySheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .frame(minWidth: 420, minHeight: 360)
+    }
+
+    /// The project it was told from, or — SP-263 — the file it was admitted from.
+    private func from(_ e: Edition) -> String {
+        if let file = e.source.admittedFrom { return (file as NSString).lastPathComponent }
+        return e.source.projectTitleAtTell.isEmpty ? "Untitled" : e.source.projectTitleAtTell
+    }
+}
+
+// MARK: — Add a Completed Work… (SP-263 Q2, Q3, Q5, Q7)
+
+/// Q2: what the file will be admitted as — filled from a read-only reading where it can be read. Admit or Cancel; afterwards,
+/// quietly, what the reading kept only as text or left out. No navigation, unless a working copy was asked for.
+struct AdmitSheet: View {
+    @Environment(AppEnvironment.self) private var env
+    let source: URL
+    let done: () -> Void
+    @State private var preview: AdmitResult?
+    @State private var title = ""
+    @State private var subtitle = ""
+    @State private var authors: [String] = []
+    @State private var newAuthor = ""
+    @State private var form = LiteraryForm.novel
+    @State private var workingCopy = false
+    @State private var failure: String?
+    @State private var admitting = false
+    @State private var admitted: (edition: Edition, notes: [String])?
+    @State private var scoped = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let admitted {
+                Text("“\(admitted.edition.displayName)” is in the Hall.").font(.title3)
+                if !admitted.notes.isEmpty {
+                    Text("Reading it kept some things only as text, or left them out:").foregroundStyle(.secondary)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 8) { ForEach(admitted.notes, id: \.self) { Text($0) } }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(maxHeight: 220)
+                }
+                HStack {
+                    Spacer()
+                    Button(workingCopy ? "Make the Working Copy…" : "Done") { finish(admitted.edition) }.keyboardShortcut(.defaultAction)
+                }
+            } else {
+                Text("Add a Completed Work").font(.title2.weight(.semibold))
+                Text(source.lastPathComponent).foregroundStyle(.secondary)
+                if let p = preview {
+                    Form {
+                        TextField("Title", text: $title)
+                        TextField("Subtitle", text: $subtitle)
+                        Section("Authors") {
+                            ForEach(Array(authors.enumerated()), id: \.offset) { i, name in
+                                HStack {
+                                    Text(name)
+                                    Spacer()
+                                    Button { authors.remove(at: i) } label: { Image(systemName: "minus.circle") }
+                                        .buttonStyle(.borderless).accessibilityLabel("Remove \(name)")
+                                }
+                            }
+                            HStack {
+                                TextField("Add an author", text: $newAuthor).onSubmit(addAuthor)
+                                Button("Add", action: addAuthor)
+                                    .disabled(newAuthor.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            }
+                        }
+                        Picker("Form", selection: $form) { ForEach(LiteraryForm.allCases) { Text($0.name).tag($0) } }
+                        LabeledContent("Words", value: p.wordCount.map { $0.formatted() } ?? "Not counted")
+                        if p.wordCount != nil {   // Q2: absent for a PDF or EPUB, which is not read
+                            Toggle("Make a working copy", isOn: $workingCopy)
+                        } else {
+                            Text("A \(HallModel.formatName(p.format)) is kept as it is, not read: it opens in the system’s viewer.")
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                    .formStyle(.grouped)
+                    if p.alreadyAdmitted != nil {   // Q5
+                        Text("“\(source.lastPathComponent)” is already in the Hall.").foregroundStyle(.orange)
+                    }
+                } else if failure == nil {
+                    ProgressView("Reading the file…")
+                }
+                if let failure { Text(failure).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
+                HStack {
+                    Spacer()
+                    Button("Cancel", action: done).keyboardShortcut(.cancelAction)
+                    Button(preview?.alreadyAdmitted == nil ? "Admit" : "Admit Again") { admit() }
+                        .keyboardShortcut(.defaultAction).disabled(preview == nil || admitting)
+                }
+            }
+        }
+        .padding(24)
+        .frame(minWidth: 440, minHeight: 420)
+        .task { await load() }
+        .onDisappear { if scoped { source.stopAccessingSecurityScopedResource() } }
+    }
+
+    private func addAuthor() {
+        let name = newAuthor.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty && !authors.contains(name) { authors.append(name) }
+        newAuthor = ""
+    }
+
+    private func load() async {
+        scoped = source.startAccessingSecurityScopedResource()   // held while the sheet is up (iOS's picker grants it)
+        let engine = env.engine, root = env.appSupportRoot, path = source.path(percentEncoded: false)
+        if !env.penNames.default.isEmpty { authors = [env.penNames.default] }   // Q2: the default pen name
+        do {
+            let p = try await Task.detached { try engine.bibliographyAdmit(appSupportRoot: root, sourcePath: path, preview: true) }.value
+            title = p.title
+            subtitle = p.subtitle
+            form = LiteraryForm(rawValue: p.form) ?? .novel
+            preview = p
+        } catch {
+            failure = "This file cannot be admitted: \(HallModel.reason(error))"
+        }
+    }
+
+    private func admit() {
+        admitting = true
+        failure = nil
+        let engine = env.engine, root = env.appSupportRoot, path = source.path(percentEncoded: false)
+        let title = title, subtitle = subtitle, authors = authors, form = form.rawValue, force = preview?.alreadyAdmitted != nil
+        Task {
+            do {
+                let r = try await Task.detached {
+                    try engine.bibliographyAdmit(appSupportRoot: root, sourcePath: path, title: title, subtitle: subtitle,
+                                                 authors: authors, form: form, force: force)
+                }.value
+                // A new author joined the pen-name menu (as a Tell's does): read it again, so the tab appears.
+                env.penNames = (try? env.engine.getPenNames(appSupportRoot: env.appSupportRoot)) ?? env.penNames
+                await env.hall.load()
+                if let e = r.edition {
+                    let notes = ImportNotes.sentences(r.report)
+                    if notes.isEmpty { finish(e) } else { admitted = (e, notes) }
+                }
+            } catch {
+                failure = "It was not admitted: \(HallModel.reason(error))"
+            }
+            admitting = false
+        }
+    }
+
+    private func finish(_ e: Edition) {
+        done()
+        if workingCopy { Task { await env.makeWorkingCopy(e) } }
     }
 }
 

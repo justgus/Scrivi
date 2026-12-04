@@ -55,6 +55,7 @@ struct EpubMeta {
     std::string identifier;   // urn:uuid:<projectID>
     std::string language;     // BCP 47, from the host
     std::string modified;     // the export time, UTC: 2026-11-12T16:00:00Z
+    std::string cover;        // the work's artwork, PNG bytes; empty: no cover
 };
 
 // The .epub file's bytes; empty only when the zip could not be built.

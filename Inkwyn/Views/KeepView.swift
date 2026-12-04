@@ -54,6 +54,7 @@ struct DestinationShell: View {
         // SP-261 Q4, Q8: Tell this Story… from a Folio or a spine, and the Hall's list of the Keep's works.
         .sheet(item: Bindable(env.hall).tellTarget) { t in TellSheet(work: t.work) { env.hall.tellTarget = nil } }
         .sheet(isPresented: Bindable(env.hall).choosingWork) { KeepWorkChooser { env.hall.choosingWork = false } }
+        .sheet(item: Bindable(env.hall).admitting) { s in AdmitSheet(source: s.url) { env.hall.admitting = nil } }   // SP-263 Q2
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: keep.destination)   // S03; none under Reduce Motion
     }
 
@@ -84,6 +85,17 @@ struct DestinationShell: View {
         if keep.destination == .hall {   // SP-261 Q8, Q10: the Hall's commands
             let hall = env.hall
             Button("Tell a Story…") { hall.choosingWork = true }
+            Button("Add a Completed Work…") { env.presentAddCompletedWork() }   // SP-263 Q1
+            // SP-263 Q9: the shown pen name's, or every pen name's.
+            let tabs = HallModel.tabs(editions: hall.editions, penNames: env.penNames)
+            let shown = tabs.first { $0.id == hall.tabID } ?? tabs.first
+            Menu("Export Bibliography") {
+                if let shown, shown.id != HallTab.uncreditedID {
+                    Section(shown.name) { bibliographyFormats(shown.id, shown.name) }
+                }
+                Section("All Pen Names") { bibliographyFormats(nil, nil) }
+            }
+            .disabled(hall.editions.isEmpty)
             if !hall.duplicates.isEmpty {   // T-0777
                 Button("Remove Duplicate Editions…") { hall.confirmingCollapse = true }
             }
@@ -101,6 +113,12 @@ struct DestinationShell: View {
             Toggle(isOn: Binding(get: { keep.destination == d }, set: { if $0 { keep.destination = d } })) {
                 Label(d.name, glyph: d.glyph)
             }
+        }
+    }
+
+    @ViewBuilder private func bibliographyFormats(_ penNameID: String?, _ name: String?) -> some View {
+        ForEach(ExportFormat.allCases, id: \.self) { f in
+            Button(f.label) { Task { await env.exportBibliography(penNameID: penNameID, name: name, format: f) } }
         }
     }
 }

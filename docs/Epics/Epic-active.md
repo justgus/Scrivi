@@ -1,5 +1,11 @@
 # Active Epics
 
+*Last Updated: 2026-12-04 (**EP-063:** S3b = [SP-263] ✅ Closed (user, 2026-12-04: *"Verify and close SP-263"*); S4 (H10, H11) to plan.)*
+
+*Last Updated: 2026-12-03 (**EP-063:** S3b = [SP-263] 🟡 Active (user, 2026-12-03: *"Implement SP-263"*).)*
+
+*Last Updated: 2026-12-03 (**EP-063:** S3b = [SP-263] 🔵 Planning (user, 2026-12-03: *"Plan S3b"*).)*
+
 *Last Updated: 2026-12-03 (**EP-063:** S3a = [SP-262] ✅ closed (user, 2026-12-03: *"Verify and close"*); S3b (T-0780–T-0782) to plan.)*
 
 *Last Updated: 2026-12-03 (**EP-063:** S3a = [SP-262] 🟡 active and built (user, 2026-12-03: *"Implement SP-262"*); S3 split after Q1–Q13 were ruled as recommended (user, 2026-12-03: *"As recommended"*).)*
@@ -263,7 +269,7 @@
 
 ## EP-063: `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name
 
-**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] ✅ Closed 2026-12-03; S2 = [SP-261] ✅ Closed 2026-12-03; S3a = [SP-262] ✅ Closed 2026-12-03. Draft 2026-12-02 (the inventory's Q1–Q11); Epic Q1–Q6 ruled as recommended.
+**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] ✅ Closed 2026-12-03; S2 = [SP-261] ✅ Closed 2026-12-03; S3a = [SP-262] ✅ Closed 2026-12-03; S3b = [SP-263] ✅ Closed 2026-12-04. Draft 2026-12-02 (the inventory's Q1–Q11); Epic Q1–Q6 ruled as recommended.
 **Record:** [`Epic-EP-063.md`](Epic-EP-063.md) · **Stage 0:** [`../Scrivi_Hall_Integration_Inventory_v0_1.md`](../Scrivi_Hall_Integration_Inventory_v0_1.md) · **Before:** [SP-228].
 
 ---

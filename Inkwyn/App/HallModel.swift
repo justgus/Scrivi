@@ -15,6 +15,12 @@ struct HallTab: Identifiable, Equatable {
     let editions: [Edition]
 }
 
+/// SP-263: the file Add a Completed Work… is admitting.
+struct AdmissionSource: Identifiable, Equatable {
+    let url: URL
+    var id: URL { url }
+}
+
 /// What Tell this Story… preserves: a work, wherever it was asked from (the Keep, the Shelf, the File menu, the Hall).
 struct TellTarget: Identifiable, Equatable {
     let work: KeepWork
@@ -44,6 +50,10 @@ struct TellTarget: Identifiable, Equatable {
     var informing: Edition?
     /// SP-262 Q9: Edition History… is showing this edition's work.
     var historyOf: Edition?
+    /// SP-263 Q2: Add a Completed Work… — the file chosen, its sheet showing.
+    var admitting: AdmissionSource?
+    /// SP-263 Q4: iPad and iPhone — a copy of an admitted PDF in Quick Look.
+    var lookingAt: URL?
 
     private let engine: ScriviEngine
     private let appSupportRoot: String
@@ -84,7 +94,7 @@ struct TellTarget: Identifiable, Equatable {
     func collapseDuplicates() async {
         let engine = engine, root = appSupportRoot, ids = duplicates.map(\.editionID)
         do {
-            try await Task.detached { try engine.bibliographyCollapseDuplicateEditions(appSupportRoot: root, editionIDs: ids) }.value
+            try await Task.detached { _ = try engine.bibliographyCollapseDuplicateEditions(appSupportRoot: root, editionIDs: ids) }.value
             selectedID = nil
         } catch {
             self.error = "The duplicates could not be removed: \((error as? ScriviError)?.message ?? error.localizedDescription)"
@@ -134,7 +144,7 @@ struct TellTarget: Identifiable, Equatable {
 
     /// Q7: Return to Production… is offered only while this device can find the edition's project.
     nonisolated static func canReturn(to edition: Edition) -> Bool {
-        guard let r = ProjectBookmarkStore.resolve(projectID: edition.source.projectID) else { return false }
+        guard let id = edition.workProjectID, let r = ProjectBookmarkStore.resolve(projectID: id) else { return false }
         defer { if r.didStartAccess { r.url.stopAccessingSecurityScopedResource() } }
         return FileManager.default.fileExists(atPath: r.url.path(percentEncoded: false))
     }
@@ -143,7 +153,7 @@ struct TellTarget: Identifiable, Equatable {
     nonisolated static func spokenLabel(_ e: Edition) -> String {
         let title = e.displayName.isEmpty ? "Untitled" : e.displayName
         let by = e.authors.isEmpty ? "" : ", by " + ListFormatter.localizedString(byJoining: e.authors.map(\.displayName))
-        return "\(title)\(editionLabel(e).map { ", \($0)" } ?? "")\(by), told on \(toldDate(e))"
+        return "\(title)\(editionLabel(e).map { ", \($0)" } ?? "")\(by), \(toldVerb(e)) on \(toldDate(e))"
     }
 
     /// T-0777: what Remove Duplicate Editions… says it will delete, and what each repeats.
@@ -178,6 +188,38 @@ struct TellTarget: Identifiable, Equatable {
     nonisolated static func formName(_ e: Edition) -> String {
         guard let l = e.literary else { return "Not recorded" }
         return LiteraryForm(rawValue: l.form)?.name ?? l.form
+    }
+
+    /// SP-263: an admitted work was not told — it was admitted.
+    /// A failure, in the words the core gave it.
+    nonisolated static func reason(_ error: Error) -> String {
+        if let e = error as? ScriviError {
+            switch e.detail {
+            case "tooLarge": return "it is larger than Inkwyn keeps (512 MB for a PDF or EPUB, 64 MB for anything it reads)."
+            case "legacyDoc": return "it is an old Word document (.doc). Save it as .docx in Word, then add that."
+            case "notText": return "it is not text Inkwyn can read."
+            default: return e.message
+            }
+        }
+        return error.localizedDescription
+    }
+
+    nonisolated static func toldVerb(_ e: Edition) -> String { e.isAdmitted ? "admitted" : "told" }
+
+    /// SP-263 Q3: a PDF or EPUB is kept, not read, so its words are not counted.
+    nonisolated static func words(_ e: Edition) -> String { e.isRead ? "\(e.wordCount.formatted()) words" : "Not counted" }
+
+    /// SP-263 Q4: the format an admitted original was in, as the writer names it.
+    nonisolated static func formatName(_ format: String?) -> String {
+        switch format {
+        case "markdown": "Markdown"
+        case "text": "Plain text"
+        case "docx": "Word document"
+        case "scrivener": "Scrivener project"
+        case "pdf": "PDF"
+        case "epub": "EPUB"
+        default: format ?? "Unknown"
+        }
     }
 
     nonisolated static func toldDate(_ e: Edition) -> String {

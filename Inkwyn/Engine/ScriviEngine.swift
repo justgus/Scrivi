@@ -1040,6 +1040,61 @@ public final class ScriviEngine: @unchecked Sendable {
         return try decodeC(raw)
     }
 
+    /// SP-263: Add a Completed Work… — or, `preview`, what it would be, writing nothing. ⚠️ Blocking (it reads the file).
+    public func bibliographyAdmit(appSupportRoot: String, sourcePath: String, title: String? = nil, subtitle: String? = nil,
+                                  authors: [String] = [], form: String? = nil, preview: Bool = false,
+                                  force: Bool = false) throws -> AdmitResult {
+        var options: [String: Any] = ["authors": authors, "preview": preview, "force": force]
+        if let title { options["title"] = title }
+        if let subtitle { options["subtitle"] = subtitle }
+        if let form { options["form"] = form }
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: options), as: UTF8.self)
+        let raw = appSupportRoot.withCString { a in sourcePath.withCString { s in json.withCString { j in scrivi_bibliography_admit(a, s, j) } } }
+        return try decodeC(raw)
+    }
+
+    /// SP-263: Make a Working Copy — the admitted original as a new project at `projectRootPath`, linked to its work.
+    public func bibliographyMakeWorkingCopy(appSupportRoot: String, editionID: String, projectRootPath: String,
+                                            author: AuthorshipRef) throws -> WorkingCopy {
+        let options = ["projectRootPath": projectRootPath, "identityID": author.identityID, "personaID": author.personaID]
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: options), as: UTF8.self)
+        let raw = appSupportRoot.withCString { a in editionID.withCString { e in json.withCString { j in
+            scrivi_bibliography_make_working_copy(a, e, j) } } }
+        return try decodeC(raw)
+    }
+
+    /// SP-263: Export Work… — the edition's frozen text in `format` (as exportManuscript's options); `original`: the
+    /// admitted file, copied to `destPath`. ⚠️ Blocking.
+    public func bibliographyExportEdition(appSupportRoot: String, editionID: String, format: String, printPage: Bool = false,
+                                          destPath: String? = nil, defaultTypeface: String? = nil, language: String? = nil,
+                                          original: Bool = false) throws -> ExportManuscriptResult {
+        let json = try Self.exportOptions(format: format, printPage: printPage, destPath: destPath, defaultTypeface: defaultTypeface,
+                                          language: language, extra: original ? ["original": true] : [:])
+        let raw = appSupportRoot.withCString { a in editionID.withCString { e in json.withCString { j in
+            scrivi_bibliography_export_edition(a, e, j) } } }
+        return try decodeC(raw)
+    }
+
+    /// SP-263: Export Bibliography… — one pen name's (nil: every pen name's) as a document. ⚠️ Blocking.
+    public func bibliographyExport(appSupportRoot: String, penNameID: String?, format: String, printPage: Bool = false,
+                                   destPath: String? = nil, defaultTypeface: String? = nil,
+                                   language: String? = nil) throws -> ExportManuscriptResult {
+        let json = try Self.exportOptions(format: format, printPage: printPage, destPath: destPath, defaultTypeface: defaultTypeface,
+                                          language: language, extra: penNameID.map { ["penNameID": $0] } ?? [:])
+        let raw = appSupportRoot.withCString { a in json.withCString { j in scrivi_bibliography_export(a, j) } }
+        return try decodeC(raw)
+    }
+
+    private static func exportOptions(format: String, printPage: Bool, destPath: String?, defaultTypeface: String?,
+                                      language: String?, extra: [String: Any]) throws -> String {
+        var options: [String: Any] = ["format": format, "document": printPage ? "print" : "page"]
+        if let destPath { options["destPath"] = destPath }
+        if let defaultTypeface { options["defaultTypeface"] = defaultTypeface }
+        if let language { options["language"] = language }
+        options.merge(extra) { $1 }
+        return String(decoding: try JSONSerialization.data(withJSONObject: options), as: UTF8.self)
+    }
+
     // MARK: — The Keep (EP-061; SP-245's endpoints, first bound in SP-246)
 
     /// This device's Keep (`<appSupportRoot>/keep.json`).
@@ -2297,6 +2352,17 @@ public final class ScriviEngine: @unchecked Sendable {
     public func bibliographyCollapseDuplicateEditions(appSupportRoot: String, editionIDs: [String]) throws -> [String] { try unavailable() }
     public func bibliographyListEditions(appSupportRoot: String) throws -> BibliographyListing { try unavailable() }
     public func bibliographyGetEdition(appSupportRoot: String, editionID: String) throws -> EditionWithText { try unavailable() }
+    public func bibliographyAdmit(appSupportRoot: String, sourcePath: String, title: String? = nil, subtitle: String? = nil,
+                                  authors: [String] = [], form: String? = nil, preview: Bool = false,
+                                  force: Bool = false) throws -> AdmitResult { try unavailable() }
+    public func bibliographyMakeWorkingCopy(appSupportRoot: String, editionID: String, projectRootPath: String,
+                                            author: AuthorshipRef) throws -> WorkingCopy { try unavailable() }
+    public func bibliographyExportEdition(appSupportRoot: String, editionID: String, format: String, printPage: Bool = false,
+                                          destPath: String? = nil, defaultTypeface: String? = nil, language: String? = nil,
+                                          original: Bool = false) throws -> ExportManuscriptResult { try unavailable() }
+    public func bibliographyExport(appSupportRoot: String, penNameID: String?, format: String, printPage: Bool = false,
+                                   destPath: String? = nil, defaultTypeface: String? = nil,
+                                   language: String? = nil) throws -> ExportManuscriptResult { try unavailable() }
     public func keepGet(appSupportRoot: String) throws -> KeepState { try unavailable() }
     @discardableResult public func keepApply(appSupportRoot: String, _ op: KeepOp) throws -> KeepState { try unavailable() }
     public func keepApplyUndoable(appSupportRoot: String, _ op: KeepOp) throws -> (keep: KeepState, inverse: KeepOp) { try unavailable() }
@@ -2550,12 +2616,59 @@ public struct ExportManuscriptResult: Decodable, Sendable {
     public let typeface: String?   // the print page: the face the PDF is set in
     public let chapterCount: Int
     public let sceneCount: Int
+    public init(from decoder: Decoder) throws {   // SP-263: an original's copy answers {path} alone
+        let c = try decoder.container(keyedBy: K.self)
+        text = try c.decodeIfPresent(String.self, forKey: .text)
+        path = try c.decodeIfPresent(String.self, forKey: .path)
+        typeface = try c.decodeIfPresent(String.self, forKey: .typeface)
+        chapterCount = try c.decodeIfPresent(Int.self, forKey: .chapterCount) ?? 0
+        sceneCount = try c.decodeIfPresent(Int.self, forKey: .sceneCount) ?? 0
+    }
+    private enum K: String, CodingKey { case text, path, typeface, chapterCount, sceneCount }
+}
+
+/// SP-263 `scrivi_bibliography_admit`: the edition made — or, previewing (or for an original already admitted), what it would be.
+public struct AdmitResult: Decodable, Sendable {
+    public let edition: Edition?
+    public let title: String
+    public let subtitle: String
+    public let format: String
+    public let form: String
+    public let wordCount: Int64?          // nil: a PDF or EPUB, not counted
+    public let report: [ImportManuscriptResult.Note]
+    public let alreadyAdmitted: String?   // the edition already holding these bytes
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        edition = try c.decodeIfPresent(Edition.self, forKey: .edition)
+        title = try c.decodeIfPresent(String.self, forKey: .title) ?? edition?.displayName ?? ""
+        subtitle = try c.decodeIfPresent(String.self, forKey: .subtitle) ?? edition?.subtitle ?? ""
+        format = try c.decodeIfPresent(String.self, forKey: .format) ?? edition?.source.format ?? ""
+        form = try c.decodeIfPresent(String.self, forKey: .form) ?? edition?.literary?.form ?? ""
+        wordCount = try c.decodeIfPresent(Int64.self, forKey: .wordCount)
+        report = try c.decodeIfPresent([ImportManuscriptResult.Note].self, forKey: .report) ?? edition?.source.report ?? []
+        alreadyAdmitted = try c.decodeIfPresent(String.self, forKey: .alreadyAdmitted)
+    }
+    private enum K: String, CodingKey { case edition, title, subtitle, format, form, wordCount, report, alreadyAdmitted }
+}
+
+/// SP-263 `scrivi_bibliography_make_working_copy`.
+public struct WorkingCopy: Decodable, Sendable {
+    public let projectRoot: String
+    public let projectID: String
+    public let report: [ImportManuscriptResult.Note]
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        projectRoot = try c.decode(String.self, forKey: .projectRoot)
+        projectID = try c.decode(String.self, forKey: .projectID)
+        report = try c.decodeIfPresent([ImportManuscriptResult.Note].self, forKey: .report) ?? []
+    }
+    private enum K: String, CodingKey { case projectRoot, projectID, report }
 }
 
 public struct ImportManuscriptResult: Decodable, Sendable {
     /// What was kept only as text, or consumed (scrivi.h): encodingGuessed, hardWrapped, byline, link, image, code,
     /// blockQuote, html, table.
-    public struct Note: Decodable, Sendable { public let kind: String; public let count: Int; public let example: String }
+    public struct Note: Decodable, Sendable, Equatable { public let kind: String; public let count: Int; public let example: String }
     public let range: ScriviRange?     // reading only; absent for an empty file
     public let title: String?
     public let subtitle: String?
@@ -2728,9 +2841,22 @@ public struct Edition: Decodable, Sendable, Equatable, Identifiable {
         public let displayName: String
         public let penNameID: String?
     }
+    /// Told: the project and its title then. Admitted (SP-263): the file it came from, its format, and what its reading kept.
     public struct Source: Decodable, Sendable, Equatable {
-        public let projectID: String
+        public let projectID: String?
         public let projectTitleAtTell: String
+        public let admittedFrom: String?
+        public let format: String?
+        public let report: [ImportManuscriptResult.Note]
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: K.self)
+            projectID          = try c.decodeIfPresent(String.self, forKey: .projectID)
+            projectTitleAtTell = try c.decodeIfPresent(String.self, forKey: .projectTitleAtTell) ?? ""
+            admittedFrom       = try c.decodeIfPresent(String.self, forKey: .admittedFrom)
+            format             = try c.decodeIfPresent(String.self, forKey: .format)
+            report             = try c.decodeIfPresent([ImportManuscriptResult.Note].self, forKey: .report) ?? []
+        }
+        private enum K: String, CodingKey { case projectID, projectTitleAtTell, admittedFrom, format, report }
     }
     /// SP-261 Q6 (a): the type the writer CHOSE, as project-settings.json held it; a nil field is the reader's default.
     public struct Typography: Decodable, Sendable, Equatable {
@@ -2761,7 +2887,15 @@ public struct Edition: Decodable, Sendable, Equatable, Identifiable {
     /// T-0776: its place among its work's editions (1 = the first), counted by the core when listed or told.
     public let editionNumber: Int
     public let literary: Literary?
+    /// SP-263: the admitted original's file (absolute), when it has one.
+    public let originalPath: String?
+    /// SP-263: the work's working project — its link in works.json, else the project it was told from; nil: none.
+    public let workProjectID: String?
     public var id: String { editionID }
+    /// SP-263: false for an admitted PDF or EPUB — kept, never read: no text, no word count.
+    public var isRead: Bool { textFormat == "markdown" }
+    /// SP-263: admitted with Add a Completed Work…, not told from a project.
+    public var isAdmitted: Bool { source.admittedFrom != nil }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -2781,10 +2915,12 @@ public struct Edition: Decodable, Sendable, Equatable, Identifiable {
         typography  = try c.decodeIfPresent(Typography.self, forKey: .typography)   // absent = the defaults
         editionNumber = try c.decodeIfPresent(Int.self, forKey: .editionNumber) ?? 1   // absent from get_edition
         literary    = try c.decodeIfPresent(Literary.self, forKey: .literary)
+        originalPath  = try c.decodeIfPresent(String.self, forKey: .originalPath)
+        workProjectID = try c.decodeIfPresent(String.self, forKey: .workProjectID)
     }
     private enum CodingKeys: String, CodingKey {
         case editionID, workID, displayName, subtitle, authors, toldAt, source, visible, textFormat, wordCount, textPath,
-             artworkPath, worldID, typography, editionNumber, literary
+             artworkPath, worldID, typography, editionNumber, literary, originalPath, workProjectID
     }
 }
 

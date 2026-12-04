@@ -822,6 +822,39 @@ const char* scrivi_bibliography_list_editions(const char* appSupportRoot);
 const char* scrivi_bibliography_get_edition(const char* appSupportRoot, const char* editionID);
 const char* scrivi_bibliography_find_duplicate_editions(const char* appSupportRoot);
 const char* scrivi_bibliography_collapse_duplicate_editions(const char* appSupportRoot, const char* editionIDsJson);
+
+/* EP-063 S3b (SP-263): works finished elsewhere, working copies, and the exports. ADDITIVE (Revision 0.4 R1).
+   bibliography_admit(sourcePath, {title?, subtitle?, authors?:[names], form?, preview?, force?}) — Add a Completed Work….
+       The original is copied unaltered (a `.scriv` folder whole) into the edition folder as `original.<ext>`. Markdown, text,
+       .docx and Scrivener (a `.scriv` folder or its .zip) are read by scrivi_import_manuscript into a SCRATCH project (removed
+       in every outcome) given the title, subtitle and authors asked; its Markdown export is `text.md` — the text a Tell stores.
+       A PDF or EPUB is kept, not read (textFormat "none", no wordCount, no text.md; past 512 MB refused "tooLarge"). The
+       import's refusals pass through ("tooLarge", "legacyDoc", "notText", "notScrivener"). Named authors join the pen-name
+       menu, as a Tell's. form: given, else guessed from the words (under 17,500 a short story, under 50,000 a novella, else —
+       and for a PDF / EPUB — a novel); literary {form, bar = the form's default}. workID "admission_…"; source {admittedFrom
+       (the file's name), format (markdown|text|docx|scrivener|pdf|epub), original, originalSHA256, report?}.
+       → {edition} (editionNumber 1). preview: nothing written → {title, subtitle, format, form, wordCount? (readable),
+       report?, alreadyAdmitted?}. An original whose bytes an admitted edition already holds (a folder: every file's) → the
+       same preview shape with alreadyAdmitted: editionID, nothing written — unless force.
+   bibliography_make_working_copy(editionID, {projectRootPath, identityID, personaID}) — Make a Working Copy: the ORIGINAL
+       imported as a new project there (refused "exists" when the folder is), titled, subtitled and credited as the edition
+       (the first author the writer's persona, renamed); the work is linked to it in `works.json` → {projectRoot, projectID,
+       report?}. Refused "notReadable" for a PDF / EPUB or a told edition.
+   works.json {schema:"scrivi.works.v1", links:{workID: projectID}}: a Tell of a linked project joins that work (numbered on,
+       "unchanged" as T-0777). list_editions adds workProjectID: the work's link, else the project it was told from.
+       edition adds originalPath (absolute) when it has an original; get_edition's text is "" for an edition kept, not read.
+   bibliography_export_edition(editionID, options) — Export Work…: options as scrivi_export_manuscript's, made from the
+       edition's frozen text.md in a scratch project with its title, subtitle, credited names and typography → that result.
+       {original:true, destPath}: the admitted original copied there → {path}. Refused "notReadable": a kept PDF / EPUB.
+   bibliography_export(options) — Export Bibliography…: options as scrivi_export_manuscript's, plus penNameID? (absent: every
+       pen name). A document titled "Bibliography", by the pen name: a chapter per work, oldest first (by its first edition) —
+       the latest edition's title, subtitle, form and words, "With" its other authors, then each "2nd Edition — told 3
+       December 2026". Every pen name: a chapter per pen name (the default first, then Uncredited when any is) over `##` works,
+       "By" every author. → scrivi_export_manuscript's result. */
+const char* scrivi_bibliography_admit(const char* appSupportRoot, const char* sourcePath, const char* optionsJSON);
+const char* scrivi_bibliography_make_working_copy(const char* appSupportRoot, const char* editionID, const char* optionsJSON);
+const char* scrivi_bibliography_export_edition(const char* appSupportRoot, const char* editionID, const char* optionsJSON);
+const char* scrivi_bibliography_export(const char* appSupportRoot, const char* optionsJSON);
 const char* scrivi_set_project_literary(const char* projectRootPath, const char* literaryJson);
 const char* scrivi_folio_construction(const char* inputJson);
 /* EP-061 S5a (SP-250, T-0729): the Folio's generated character — resembling Chinese characters / kanji, never copying one.

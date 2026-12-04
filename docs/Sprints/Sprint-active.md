@@ -1,5 +1,17 @@
 # Active Sprints
 
+*Last Updated: 2026-12-04 (**SP-263 ✅ Closed** → [`Closed/Sprint-SP-263.md`](Closed/Sprint-SP-263.md), T-0780–T-0782 and I-0393 ✅ Verified (user, 2026-12-04: *"Verify and close SP-263"*); ⚠️ CI not yet run. No Sprint is active; EP-063 S4 (arrangement and ornaments, H10, H11) to plan.)*
+
+*Last Updated: 2026-12-04 (**SP-263 live pass complete** on the Mac, iPad and iPhone: steps 1–16; I-0393 (an ePub without its cover art) found at step 13, fixed, steps 13b and 16b pass (user, 2026-12-04: *"Steps 13b through 16b pass on Mac, iPad and iPhone."*); compiler warnings fixed.)*
+
+*Last Updated: 2026-12-03 (**SP-263 built** (user, 2026-12-03: *"Implement SP-263"*): T-0780–T-0782 → 🟠; core 949 test cases, Mac interop 417/417, iOS 41/41; ⏳ the live pass, CI.)*
+
+*Last Updated: 2026-12-03 (**SP-263 → 🟡 ACTIVE** (user, 2026-12-03: *"Implement SP-263"*); T-0780–T-0782 in Task-active.)*
+
+*Last Updated: 2026-12-03 (**SP-263 Q1–Q9 ruled as recommended** (user, 2026-12-03: *"As recommended"*); still 🔵 Planning, ready to activate.)*
+
+*Last Updated: 2026-12-03 (**SP-263 created in 🔵 Planning** → [`Sprint-SP-263.md`](Closed/Sprint-SP-263.md) — EP-063 S3b: Add a Completed Work…, Make a Working Copy, Export Work…, Export Bibliography… (T-0780–T-0782) (user, 2026-12-03: *"Plan S3b"*); shaped by SP-262 Q10–Q13; Q1–Q9 to rule. No Sprint is active.)*
+
 *Last Updated: 2026-12-03 (**SP-262 ✅ Closed** → [`Closed/Sprint-SP-262.md`](Closed/Sprint-SP-262.md), T-0775, T-0778, T-0779 ✅ Verified (user, 2026-12-03: *"Verify and close"*); ⚠️ CI not yet run. No Sprint is active; S3b (T-0780–T-0782) to plan.)*
 
 *Last Updated: 2026-12-03 (**SP-262 live pass complete** on the Mac, iPad and iPhone: the long-work reader fixed (background pagination, progress bar, resize waits) and repeated — passes (user, 2026-12-03: *"These issues can be closed."*); Next / Previous Destination removed by ruling; Mac interop 415/415, iOS 41/41; ⏳ CI.)*

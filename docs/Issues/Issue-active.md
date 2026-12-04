@@ -1,3 +1,9 @@
+*Last Updated: 2026-12-04 — **I-0393 archived** → `Verified/Issue-verified-0391-0400.md` with [SP-263]'s close (user, 2026-12-04: *"Verify and close SP-263"*).*
+
+*Last Updated: 2026-12-04 — **I-0393 → ✅ Verified** ([SP-263] live pass steps 13b and 16b, user 2026-12-04: *"Steps 13b through 16b pass on Mac, iPad and iPhone."*).*
+
+*Last Updated: 2026-12-04 — **I-0393 filed → 🟠 Resolved - Not Verified**, in [SP-263] (its live pass, step 13) (user, 2026-12-04: *"Live Pass Steps 1-12 passed, with one exception.  When I exported a work that had cover art image to an ePub, the cover art was not carried over to that format."*).*
+
 *Last Updated: 2026-12-02 — **I-0381, I-0382 archived** → `Verified/Issue-verified-0381-0390.md` with [SP-257]'s close (user, 2026-12-02: *"Close SP-257"*).*
 
 *Last Updated: 2026-12-02 — **I-0381, I-0382 → ✅ Verified** ([SP-257] live pass steps 10–11, user 2026-12-02: *"committed pulled and built. steps 10-11 pass."*); archived when [SP-257] closes.*

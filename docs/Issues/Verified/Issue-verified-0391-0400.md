@@ -7,6 +7,7 @@ Issues the user has VERIFIED, archived out of `Issue-active.md`.
 | -- | ----- | -------- | ------ | ------ |
 | **I-0391** | `[Apple]` **Closing a project opened from the Keep held its write queue for good** — its access was released before its last save | High | [SP-261] | ✅ **Verified** |
 | **I-0392** | `[Core]` **A co-author missing from the pen-name menu got no Hall tab** — the Tell now adds them to the menu | Medium | [SP-261] | ✅ **Verified** |
+| **I-0393** | `[Cross]` **An ePub left out the work's cover art** — the ePub writer had no cover; it now carries the work's artwork | Medium | [SP-263] | ✅ **Verified** |
 
 ---
 
@@ -47,3 +48,20 @@ tab by name once it is on the menu.
 
 **Verify:** with a co-author not on the pen-name menu, Tell the work: the sheet says it joins both; afterwards the co-author is
 on the menu and has a tab holding the edition.
+
+## I-0393: `[Cross]` An ePub left out the work's cover art
+
+**Status:** ✅ **Verified** 2026-12-04 ([SP-263] live pass steps 13b and 16b, on Mac, iPad and iPhone; user: *"Steps 13b through 16b pass on Mac, iPad and iPhone."*; closed with the Sprint, user: *"Verify and close SP-263"*)
+**Found:** 2026-12-04, [SP-263]'s live pass, step 13 (user: *"Live Pass Steps 1-12 passed, with one exception.  When I exported a work that had cover art image to an ePub, the cover art was not carried over to that format."*).
+**Cause:** the ePub writer had no cover at all. `EpubMeta` carried no image and `exportEpub` wrote none, so neither File ▸ Export ▸
+Manuscript ▸ ePub… (since [SP-213]) nor Export Work ▸ ePub… ([SP-263], whose scratch project had no artwork either) could carry one.
+**Fix:**
+- `EpubMeta.cover` (PNG bytes). `exportEpub` writes `OEBPS/cover.png` as the `cover-image` item, the EPUB 2 `<meta name="cover">`,
+  and a `cover.xhtml` page first in the spine (`ScriviCore/src/manuscript/ManuscriptExport.cpp:671`, `:698`).
+- `scrivi_export_manuscript` passes the project's current artwork (`project.json` `artwork.image`) as the cover
+  (`epubCover`, `ScriviCore/src/public_api/scrivi_c_api.cpp:1295`, used at `:1407`).
+- `scrivi_bibliography_export_edition` commits the edition's `artwork.png` to its scratch project before exporting (`:4932`).
+**Test:** `Bibliography: an edition exports in every format from its frozen text (SP-263 AC5)` now unzips the ePub: `cover.png` is
+the edition's image, the OPF has the `cover-image` item, and the spine opens on the cover
+(`ScriviCore/tests/integration/BibliographyCApiTests.cpp:441`).
+**Also changes:** a project's own ePub export now has a cover whenever the project has artwork.

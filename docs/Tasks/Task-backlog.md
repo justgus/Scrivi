@@ -1,5 +1,9 @@
 # Task Backlog
 
+*Last Updated: 2026-12-04 (**T-0783, T-0784 created**, unscheduled (user, 2026-12-04: *"What about import from an ePub?  Can the cover art be extended to the Keep and/or the Hall when a work is imported?  Or is that already done?"* — then *"File both as tasks"*).)*
+
+*Last Updated: 2026-12-03 (**T-0780–T-0782 removed** → `Task-unverified.md` ([SP-263] activated and built) (user, 2026-12-03: *"Implement SP-263"*).)*
+
 *Last Updated: 2026-12-03 (**T-0770–T-0774 removed** → `Task-unverified.md` ([SP-261] activated and built) (user, 2026-12-03: *"committed and pushed.  Implement SP-261."*).)*
 
 *Last Updated: 2026-12-03 (**T-0770–T-0774 created** for [SP-261] (user, 2026-12-03: *"Then Plan S2"*).)*
@@ -277,6 +281,8 @@ status changes on its own layer.
 | T-0628 | `[Cross]` EP-052: keep a held queue on local disk and push it when the project returns | EP-052 (unscheduled) | 🔵 Backlog |
 | T-0663 | `[Cross]` Properties tab: the project's file facts (folder, path, dates, size) | ⚠️ None yet | 🔵 Backlog — Q1–Q5 ruled |
 | T-0667 | `[Cross]` EP-054: paste a Copy as HTML chapter into AO3 itself once it is back online | EP-054 | 🔵 Backlog — waits for the AO3 invitation (~2026-12-03) |
+| T-0783 | `[Cross]` An admitted ePub's own cover becomes its Hall cover | ⚠️ None yet (EP-063 candidate) | 🔵 Backlog — Q1 open |
+| T-0784 | `[Cross]` Read an ePub as a manuscript (Import ▸ Manuscript…, a readable admission, its cover as the project's artwork) | ⚠️ None yet (EP-063 candidate) | 🔵 Backlog — Q1–Q3 open |
 
 > ✅ **T-0477 – T-0479 LEFT this file 2026-08-31 when SP-124 was ACTIVATED**, per the standing rule that
 > active Tasks never sit in the backlog. ✅ **They are now VERIFIED (2026-09-10) and ARCHIVED** →
@@ -306,6 +312,58 @@ status changes on its own layer.
 ---
 
 ## Detail
+
+## 🔵 T-0783 — `[Cross]` An admitted ePub's own cover becomes its Hall cover
+
+**Epic:** ⚠️ none yet (an [EP-063] candidate) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-04, after [SP-263]'s live pass
+(user, 2026-12-04: *"What about import from an ePub?  Can the cover art be extended to the Keep and/or the Hall when a work is imported?  Or is that already done?"* — then *"File both as tasks"*).
+
+**Today:** Add a Completed Work… keeps an ePub unread ([SP-262] Q10). Its edition has no `artwork`, so the Hall draws the plain
+paper cover with the title and byline (`Inkwyn/Views/HallView.swift:189`); the book's own cover is never looked at.
+
+**Shape (recommended):** at `scrivi_bibliography_admit` (`ScriviCore/src/public_api/scrivi_c_api.cpp:4693`), for an ePub: open the
+zip (miniz, already in the core), read `META-INF/container.xml` → the OPF, find the cover — EPUB 3's `properties="cover-image"`
+item, else EPUB 2's `<meta name="cover" content="…">` — and store it as the edition's artwork. No cover found: as today. A cover that
+cannot be read never fails the admission. Nothing in the Hall's UI changes; the cover is drawn as any edition's art.
+
+**Open question:**
+- **Q1 — a JPEG cover.** Editions and the Keep store art as `artwork.png` (`editionView` names it, `scrivi_c_api.cpp:4059`), and
+  most ePub covers are JPEG. (a) The core stores the image under its own extension and `artworkPath` follows it; (b) the app
+  converts it to PNG before admitting, as the Keep's art already reaches the core as a PNG the app rendered. Recommended: (a),
+  which keeps the reading in one place for every platform.
+
+**Not in it:** a PDF's first page as its cover (a separate ruling); covers from Word or Scrivener files.
+
+**Acceptance:** admitting an ePub with a cover shows that cover in the Hall, on Mac, iPad and iPhone; one without shows the paper
+cover; a core test admits an ePub with a cover-image item and one with only the EPUB 2 meta.
+
+## 🔵 T-0784 — `[Cross]` Read an ePub as a manuscript
+
+**Epic:** ⚠️ none yet (an [EP-063] candidate) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-04 (as T-0783).
+
+**Today:** Import ▸ Manuscript… reads Markdown, plain text, `.docx` and Scrivener only (`scrivi_import_manuscript`,
+`scrivi_c_api.cpp:1441`). An ePub can't become a project, so the Keep never gets its cover, and an admitted ePub can't be read
+in Inkwyn's reader, counted, exported as anything but its original, or given a working copy.
+
+**Shape (recommended):** a new reader in `ScriviCore/src/manuscript/` beside `ManuscriptDocx` / `ManuscriptScrivener`, returning
+the same `ImportedManuscript`:
+- The spine's XHTML documents in order, as chapters; their text into Markdown (paragraphs, emphasis, headings, lists, scene breaks
+  `<hr/>`); the title and `dc:creator`s from the OPF.
+- The cover (as T-0783 finds it) committed as the new project's artwork (`commitArtwork`, mode `cover`), so it is in the Keep.
+- Then Add a Completed Work… treats an ePub as readable ([SP-262] Q10's split moves): Inkwyn's reader, a word count, Export Work
+  in every format, Make a Working Copy….
+
+**Open questions:**
+- **Q1 — what is a chapter.** Each spine document, or the nav's table of contents (one file can hold several chapters, one chapter
+  can span files)? Recommended: the nav where it exists, else the spine.
+- **Q2 — front and back matter.** The cover page, title page, contents and copyright pages: skipped by their `epub:type`, kept as
+  their own chapters, or kept as text the notes report? Recommended: skipped when typed, reported in the notes.
+- **Q3 — DRM.** An encrypted ePub (`META-INF/encryption.xml`): refused with its own reason, as "legacyDoc" is. Recommended: yes.
+
+**Depends on:** T-0783 (the cover lookup is shared). **Size:** a Sprint of its own.
+
+**Acceptance:** Import ▸ Manuscript… of an ePub makes a project with its chapters, title, authors and cover; the import's notes
+say what was left out; admitting an ePub reads it like a Word document; core tests on a small ePub fixture.
 
 ## 🔵 T-0690 — `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac
 
@@ -963,28 +1021,3 @@ writer needs to see which package is open.
 
 **Scope:** Apple (Mac and iOS) and Linux, the same shape (Linux adopts Apple's). The path is selectable for copying, like the
 scene timestamps, and read-only.
-
-
-## 🔵 T-0780 — `[Core]` EP-063 S3: Add a Completed Work… — admitting a work finished elsewhere
-
-**Epic:** [EP-063] · **Sprint:** S3b of [EP-063], planned after [SP-262] (Q1 split (user, 2026-12-03: *"As recommended"*); its Q10–Q13 rule this) → [`../Sprints/Closed/Sprint-SP-262.md`](../Sprints/Closed/Sprint-SP-262.md) · **Date Requested:** 2026-12-03 (user, 2026-12-03: *"Plan S3.  Include the two finger swipe (T-0778) and paginated reader (T-0775)."*)
-
-**What:** `scrivi_bibliography_admit` — the original kept unaltered in the edition; Markdown, text, .docx and Scrivener read to
-`text.md` through the existing import and export; PDF and EPUB kept, not read; the import's `report` kept; an `admission_…`
-work; `works.json` links a work to a working project, and a Tell of that project joins the work (H8; Sprint Q10, Q11).
-
-## 🔵 T-0781 — `[Apple]` EP-063 S3: Add a Completed Work… and Make a Working Copy — the Hall
-
-**Epic:** [EP-063] · **Sprint:** S3b of [EP-063], planned after [SP-262] (Q1 split (user, 2026-12-03: *"As recommended"*); its Q10–Q13 rule this) → [`../Sprints/Closed/Sprint-SP-262.md`](../Sprints/Closed/Sprint-SP-262.md) · **Date Requested:** 2026-12-03 (user, 2026-12-03: *"Plan S3.  Include the two finger swipe (T-0778) and paginated reader (T-0775)."*)
-
-**What:** the Hall's Add a Completed Work… (choose the file, title, authors; what its reading keeps), Make a Working Copy at
-admission or later, Read this Work through the system's viewer for PDF and EPUB, Return to Production… through the work's link
-(H8; Sprint Q10, Q11).
-
-## 🔵 T-0782 — `[Cross]` EP-063 S3: Export Work… and Export Bibliography…
-
-**Epic:** [EP-063] · **Sprint:** S3b of [EP-063], planned after [SP-262] (Q1 split (user, 2026-12-03: *"As recommended"*); its Q10–Q13 rule this) → [`../Sprints/Closed/Sprint-SP-262.md`](../Sprints/Closed/Sprint-SP-262.md) · **Date Requested:** 2026-12-03 (user, 2026-12-03: *"Plan S3.  Include the two finger swipe (T-0778) and paginated reader (T-0775)."*)
-
-**What:** `scrivi_bibliography_export_edition` (an edition's frozen text through every existing exporter) and
-`scrivi_bibliography_export` (a pen name's bibliography as a document); Export Work… on a cover, Export Bibliography… in the
-destination menu (H9; Sprint Q12, Q13).

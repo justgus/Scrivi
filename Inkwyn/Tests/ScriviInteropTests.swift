@@ -9600,6 +9600,73 @@ struct AuthorshipInteropTests {
         #expect(Date().timeIntervalSince(start) < 5, "one container per page took 10.6 s for this much text")
     }
 
+    @Test("SP-263 AC1, AC4: an admitted file decodes with no project; a preview writes nothing; the same bytes again are found")
+    func admitCompletedWork() throws {
+        let p = try project(author: "Jane Doe")
+        let dir = try TempDir()
+        let file = dir.url.appendingPathComponent("Ballad.md")
+        try "# Ballad\n\nIt was a dark night. See [the map](https://example.com).\n".write(to: file, atomically: true, encoding: .utf8)
+        let support = p.support.path, path = file.path
+
+        let preview = try p.engine.bibliographyAdmit(appSupportRoot: support, sourcePath: path, preview: true)
+        #expect(preview.edition == nil)
+        #expect(preview.format == "markdown")
+        #expect(preview.form == "shortStory", "Q3: under 17,500 words")
+        #expect((preview.wordCount ?? 0) > 0)
+        #expect(try p.engine.bibliographyListEditions(appSupportRoot: support).editions.isEmpty, "a preview writes nothing")
+
+        let admitted = try #require(try p.engine.bibliographyAdmit(appSupportRoot: support, sourcePath: path, title: "Ballad",
+                                                                   authors: ["Jane Doe"]).edition)
+        #expect(admitted.isAdmitted && admitted.isRead)
+        #expect(admitted.source.projectID == nil && admitted.workProjectID == nil)
+        #expect(admitted.workID.hasPrefix("admission_"))
+        #expect(admitted.originalPath != nil)
+        #expect(HallModel.toldVerb(admitted) == "admitted")
+        let listed = try p.engine.bibliographyListEditions(appSupportRoot: support).editions
+        #expect(listed.map(\.editionID) == [admitted.editionID], "it lists — and decodes — with the told")
+        #expect(ImportNotes.sentences(admitted.source.report).count == admitted.source.report.count)
+
+        let again = try p.engine.bibliographyAdmit(appSupportRoot: support, sourcePath: path)
+        #expect(again.alreadyAdmitted == admitted.editionID && again.edition == nil, "Q5: nothing written without force")
+
+        let pdf = dir.url.appendingPathComponent("Scan.pdf")
+        try Data("%PDF-1.4\n%%EOF\n".utf8).write(to: pdf)
+        let kept = try #require(try p.engine.bibliographyAdmit(appSupportRoot: support, sourcePath: pdf.path).edition)
+        #expect(!kept.isRead && kept.source.format == "pdf")
+        #expect(HallModel.words(kept) == "Not counted")
+        #expect(HallModel.formatName(kept.source.format) == "PDF")
+    }
+
+    @Test("SP-263 AC2, AC5, AC6: a working copy is linked to its work; a work and the bibliography export")
+    func workingCopyAndExports() throws {
+        let p = try project(author: "Jane Doe")
+        let dir = try TempDir()
+        let file = dir.url.appendingPathComponent("Ballad.md")
+        try "# Ballad\n\nIt was a dark night.\n".write(to: file, atomically: true, encoding: .utf8)
+        let support = p.support.path
+        let admitted = try #require(try p.engine.bibliographyAdmit(appSupportRoot: support, sourcePath: file.path, title: "Ballad",
+                                                                   authors: ["Jane Doe"]).edition)
+        let identity = try p.engine.ensureLocalIdentity(displayName: "Test Author", appSupportRoot: support)
+        let made = try p.engine.bibliographyMakeWorkingCopy(
+            appSupportRoot: support, editionID: admitted.editionID, projectRootPath: dir.url.appendingPathComponent("Ballad.inkwyn").path,
+            author: AuthorshipRef(identityID: identity.identityID, personaID: identity.defaultPersonaID, displayName: "Jane Doe"))
+        let linked = try #require(try p.engine.bibliographyListEditions(appSupportRoot: support).editions.first)
+        #expect(linked.workProjectID == made.projectID, "Return to Production… resolves through works.json")
+
+        let work = try p.engine.bibliographyExportEdition(appSupportRoot: support, editionID: admitted.editionID, format: "markdown")
+        #expect((work.text ?? "").contains("It was a dark night."))
+        let original = dir.url.appendingPathComponent("Copy.md").path
+        _ = try p.engine.bibliographyExportEdition(appSupportRoot: support, editionID: admitted.editionID, format: "",
+                                                   destPath: original, original: true)
+        #expect(FileManager.default.contentsEqual(atPath: original, andPath: file.path), "The Original… is the file as admitted")
+
+        let all = try p.engine.bibliographyExport(appSupportRoot: support, penNameID: nil, format: "markdown")
+        #expect((all.text ?? "").contains("Ballad"))
+        #expect(throws: ScriviError.self) {
+            try p.engine.bibliographyExport(appSupportRoot: support, penNameID: "pen_nobody", format: "markdown")
+        }
+    }
+
     @Test("SP-261 AC4: the reader draws headings and emphasis, hides their markers, in the edition's typography")
     func readerText() throws {
         let t = ManuscriptTypography(faceName: ManuscriptTypography.default.faceName, size: 20)
