@@ -2739,6 +2739,11 @@ public struct Edition: Decodable, Sendable, Equatable, Identifiable {
         public let paragraphIndent: String?
         public let indentEm: Double?
     }
+    /// SP-262 Q7: the work's form and bar at the Tell; nil on editions told before.
+    public struct Literary: Decodable, Sendable, Equatable {
+        public let form: String
+        public let bar: Int64
+    }
     public let editionID: String
     public let workID: String
     public let displayName: String     // the title
@@ -2755,6 +2760,7 @@ public struct Edition: Decodable, Sendable, Equatable, Identifiable {
     public let typography: Typography?
     /// T-0776: its place among its work's editions (1 = the first), counted by the core when listed or told.
     public let editionNumber: Int
+    public let literary: Literary?
     public var id: String { editionID }
 
     public init(from decoder: Decoder) throws {
@@ -2774,10 +2780,11 @@ public struct Edition: Decodable, Sendable, Equatable, Identifiable {
         worldID     = try c.decodeIfPresent(String.self, forKey: .worldID) ?? ""
         typography  = try c.decodeIfPresent(Typography.self, forKey: .typography)   // absent = the defaults
         editionNumber = try c.decodeIfPresent(Int.self, forKey: .editionNumber) ?? 1   // absent from get_edition
+        literary    = try c.decodeIfPresent(Literary.self, forKey: .literary)
     }
     private enum CodingKeys: String, CodingKey {
         case editionID, workID, displayName, subtitle, authors, toldAt, source, visible, textFormat, wordCount, textPath,
-             artworkPath, worldID, typography, editionNumber
+             artworkPath, worldID, typography, editionNumber, literary
     }
 }
 

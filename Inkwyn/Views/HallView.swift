@@ -1,4 +1,5 @@
 import SwiftUI
+import Synchronization
 #if os(macOS)
 import AppKit
 #else
@@ -8,7 +9,7 @@ import UIKit
 // EP-063 S2 (SP-261): the Hall's surface, Tell this Story…, Read this Work, Return to Production…. Rulings: the Sprint.
 //   Q3 — a grid of covers (artwork.png, or a title card), newest first; title and date beneath.
 //   Q4 — the Tell sheet says what will be preserved and which tabs it joins; quiet afterwards (a word, no navigation).
-//   Q5/Q6 — the reader: read-only, the edition's own typography, its place kept on this device.
+//   Q5/Q6 — the reader: read-only, the edition's own typography, its place kept on this device; paginated since SP-262.
 //   Q8 — Tell a Story, near the bottom like Begin a Story, always; it lists the Keep's works (the Shelf's too).
 //   Q9 — at compact width the tabs are a picker; a full-screen reader on iPhone.
 
@@ -59,6 +60,8 @@ struct HallSurface: View {
         } message: {
             Text(HallModel.collapseMessage(hall.duplicates, editions: hall.editions))
         }
+        .sheet(item: Bindable(hall).informing) { LiteraryInformationSheet(edition: $0) }   // SP-262 Q8
+        .sheet(item: Bindable(hall).historyOf) { EditionHistorySheet(edition: $0) }        // SP-262 Q9
         #if os(iOS)
         .sheet(item: Binding(get: { Self.phone ? nil : hall.reading }, set: { hall.reading = $0 })) { EditionReaderView(edition: $0) }
         .fullScreenCover(item: Binding(get: { Self.phone ? hall.reading : nil }, set: { hall.reading = $0 })) {
@@ -109,6 +112,8 @@ struct HallSurface: View {
                     .accessibilityAction { HallActions.read(e, env) }
                     .accessibilityAction(named: "Read this Work") { HallActions.read(e, env) }
                     .accessibilityAction(named: "Return to Production") { HallActions.returnToProduction(e, env) }
+                    .accessibilityAction(named: "Edition History") { hall.historyOf = e }
+                    .accessibilityAction(named: "Literary Information") { hall.informing = e }
                 }
             }
             .padding(24)
@@ -131,6 +136,9 @@ struct HallSurface: View {
         if HallModel.canReturn(to: e) {   // Q7: only when this device can find the project
             Button("Return to Production…") { returnToProduction(e, env) }
         }
+        Divider()
+        Button("Edition History…") { env.hall.historyOf = e }          // SP-262 Q9
+        Button("Literary Information…") { env.hall.informing = e }     // SP-262 Q8
     }
 
     static func read(_ e: Edition, _ env: AppEnvironment) {
@@ -188,6 +196,95 @@ struct EditionCover: View {
         #else
         UIImage(contentsOfFile: path).map { Image(uiImage: $0) }
         #endif
+    }
+}
+
+// MARK: — Literary Information… and Edition History… (SP-262 Q8, Q9)
+
+/// Q8: an edition's record, read-only — an edition never changes.
+struct LiteraryInformationSheet: View {
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.dismiss) private var dismiss
+    let edition: Edition
+
+    var body: some View {
+        let e = edition
+        NavigationStack {
+            Form {
+                Section {
+                    LabeledContent("Title", value: e.displayName.isEmpty ? "Untitled" : e.displayName)
+                    if !e.subtitle.isEmpty { LabeledContent("Subtitle", value: e.subtitle) }
+                    LabeledContent("Edition", value: HallModel.ordinalEdition(e))
+                    LabeledContent("Told", value: HallModel.toldDate(e))
+                }
+                Section("Authors") {
+                    if e.authors.isEmpty { Text("No author is credited.").foregroundStyle(.secondary) }
+                    ForEach(Array(e.authors.enumerated()), id: \.offset) { _, a in
+                        LabeledContent(a.displayName, value: credit(a))
+                    }
+                }
+                Section("The Work") {
+                    LabeledContent("Form", value: HallModel.formName(e))
+                    LabeledContent("Bar", value: e.literary.map { "\($0.bar.formatted()) words" } ?? "Not recorded")
+                    LabeledContent("Words", value: e.wordCount.formatted())
+                    LabeledContent("Project at the Tell", value: e.source.projectTitleAtTell.isEmpty ? "Untitled" : e.source.projectTitleAtTell)
+                }
+                Section("Typography") {
+                    let t = ManuscriptTypography(e.typography)
+                    LabeledContent("Typeface", value: t.faceName)
+                    LabeledContent("Size", value: "\(Int(t.size)) pt")
+                    LabeledContent("Paragraph Indent", value: t.indent.rawValue.capitalized)
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Literary Information")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .frame(minWidth: 420, minHeight: 480)
+    }
+
+    /// The pen name the credit is under: its name now, when it was renamed after the Tell.
+    private func credit(_ a: Edition.Author) -> String {
+        guard let id = a.penNameID else { return "Not a pen name" }
+        guard let now = env.penNames.entries.first(where: { $0.id == id }) else { return "Pen name" }
+        return now.name == a.displayName ? "Pen name" : "Pen name, now “\(now.name)”"
+    }
+}
+
+/// Q9: the work's editions, oldest first; choosing one reads it. No comparison.
+struct EditionHistorySheet: View {
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.dismiss) private var dismiss
+    let edition: Edition
+
+    var body: some View {
+        let editions = HallModel.history(of: edition, in: env.hall.editions)
+        let projectExists = editions.first.map(HallModel.canReturn(to:)) ?? false   // one work, one project
+        NavigationStack {
+            List(editions) { e in
+                Button {
+                    dismiss()
+                    HallActions.read(e, env)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(HallModel.ordinalEdition(e)).font(.headline)
+                        Text("Told \(HallModel.toldDate(e)) · “\(e.source.projectTitleAtTell.isEmpty ? "Untitled" : e.source.projectTitleAtTell)” · \(e.wordCount.formatted()) words")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(HallModel.ordinalEdition(e)), told \(HallModel.toldDate(e)), \(e.wordCount.formatted()) words")
+                .accessibilityHint("Reads this edition")
+            }
+            .safeAreaInset(edge: .bottom) {
+                Text(projectExists ? "Its project is in the Keep." : "Its project cannot be found on this device.")
+                    .font(.callout).foregroundStyle(.secondary).padding()
+            }
+            .navigationTitle(edition.displayName.isEmpty ? "Untitled" : edition.displayName)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .frame(minWidth: 420, minHeight: 360)
     }
 }
 
@@ -395,6 +492,7 @@ struct EditionReaderView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+        .interactiveDismissDisabled()   // SP-262 Q3: a swipe down is the previous page, not a dismissal; Done closes
         #else
         content.frame(minWidth: 480, minHeight: 400)
         #endif
@@ -403,7 +501,7 @@ struct EditionReaderView: View {
     @ViewBuilder private var content: some View {
         Group {
             if let text {
-                ReaderTextView(text: text, editionID: edition.editionID)
+                PagedReader(text: text, editionID: edition.editionID)
             } else if let failure {
                 Text(failure).foregroundStyle(.red).padding()
             } else {
@@ -423,53 +521,277 @@ struct EditionReaderView: View {
     }
 }
 
-#if os(macOS)
-/// A read-only text view that reopens where it was left (a fraction of the text scrolled).
-/// shortcut: the place is a scroll fraction, so a much narrower window reopens near, not exactly at, the line; keep a
-/// character offset if readers report drift.
-private struct ReaderTextView: NSViewRepresentable {
-    let text: NSAttributedString
-    let editionID: String
+// MARK: — The paginated reader (SP-262 T-0775; Q2–Q4)
 
-    func makeNSView(context: Context) -> NSScrollView {
-        let scroll = NSTextView.scrollableTextView()
-        let tv = scroll.documentView as! NSTextView
-        tv.isEditable = false
-        tv.isSelectable = true
-        tv.drawsBackground = false
-        tv.textContainerInset = NSSize(width: 48, height: 40)
-        tv.textStorage?.setAttributedString(text)
-        tv.setAccessibilityLabel("The text of this edition")
-        scroll.drawsBackground = false
-        scroll.contentView.postsBoundsChangedNotifications = true
-        context.coordinator.observe(scroll, editionID: editionID)
-        DispatchQueue.main.async {   // after the first layout: the saved place
-            guard let doc = scroll.documentView else { return }
-            let range = doc.frame.height - scroll.contentView.bounds.height
-            if range > 0 { doc.scroll(NSPoint(x: 0, y: range * HallModel.readerPosition(editionID: editionID))) }
-            context.coordinator.restored = true
+/// Q2: the edition laid out ONCE in a single page-wide container, then cut into pages at line boundaries, so no line is ever
+/// cut across two. (One container per page was ~30× slower: 10.6 s against 0.33 s for 3.3 million characters — SP-262 live
+/// pass, step 5.) Built off the main thread; read only on it once built.
+final class ReaderPages: @unchecked Sendable {
+    private let storage: NSTextStorage
+    private let layout = NSLayoutManager()
+    /// Each page's characters, in order; together, the whole text.
+    private(set) var ranges: [NSRange] = []
+    private var glyphs: [NSRange] = []
+    private var tops: [CGFloat] = []   // each page's top within the one container
+
+    /// Nil when `keepGoing` says stop (a newer size, or the reader closed). `keepGoing` hears the fraction laid out so far.
+    init?(text: NSAttributedString, pageSize: CGSize, keepGoing: (Double) -> Bool = { _ in true }) {
+        storage = NSTextStorage(attributedString: text)
+        storage.addLayoutManager(layout)
+        let size = CGSize(width: max(pageSize.width, 120), height: max(pageSize.height, 120))
+        layout.addTextContainer(NSTextContainer(size: CGSize(width: size.width, height: .greatestFiniteMagnitude)))
+        let n = storage.length
+        var laid = 0
+        while laid < n {   // in steps, so the progress bar moves and a cancel is heard
+            laid = min(laid + 100_000, n)
+            layout.ensureLayout(forCharacterRange: NSRange(location: 0, length: laid))
+            if !keepGoing(Double(laid) / Double(n)) { return nil }
         }
-        return scroll
-    }
-
-    func updateNSView(_ nsView: NSScrollView, context: Context) {}
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    @MainActor final class Coordinator {
-        nonisolated(unsafe) private var token: NSObjectProtocol?   // set once on the main actor; read only by deinit
-        var restored = false   // never save the first layout's zero over the kept place
-        func observe(_ scroll: NSScrollView, editionID: String) {
-            token = NotificationCenter.default.addObserver(forName: NSView.boundsDidChangeNotification, object: scroll.contentView,
-                                                           queue: .main) { [weak self, weak scroll] _ in
-                MainActor.assumeIsolated {
-                    guard let self, self.restored, let scroll, let doc = scroll.documentView else { return }
-                    let range = doc.frame.height - scroll.contentView.bounds.height
-                    if range > 0 { HallModel.setReaderPosition(scroll.contentView.bounds.origin.y / range, editionID: editionID) }
-                }
+        var starts: [(top: CGFloat, glyph: Int)] = [(0, 0)]
+        layout.enumerateLineFragments(forGlyphRange: NSRange(location: 0, length: layout.numberOfGlyphs)) { rect, _, _, g, _ in
+            // A line that would cross the page's foot starts the next page; one taller than a page has a page to itself.
+            if rect.maxY - starts[starts.count - 1].top > size.height, rect.minY > starts[starts.count - 1].top {
+                starts.append((rect.minY, g.location))
             }
         }
-        deinit { if let token { NotificationCenter.default.removeObserver(token) } }
+        for (k, st) in starts.enumerated() {
+            let end = k + 1 < starts.count ? starts[k + 1].glyph : layout.numberOfGlyphs
+            let g = NSRange(location: st.glyph, length: end - st.glyph)
+            glyphs.append(g)
+            tops.append(st.top)
+            ranges.append(layout.characterRange(forGlyphRange: g, actualGlyphRange: nil))
+        }
     }
+
+    var count: Int { ranges.count }
+
+    /// The page holding the character at `location` (the last page for a place past the end).
+    func page(containing location: Int) -> Int {
+        ranges.firstIndex { location < NSMaxRange($0) } ?? ranges.count - 1
+    }
+
+    func string(_ page: Int) -> String { (storage.string as NSString).substring(with: ranges[page]) }
+
+    /// Draws `page` with its top-left at `origin`, in a flipped (text-view) context.
+    func draw(_ page: Int, at origin: CGPoint) {
+        let at = CGPoint(x: origin.x, y: origin.y - tops[page])
+        layout.drawBackground(forGlyphRange: glyphs[page], at: at)
+        layout.drawGlyphs(forGlyphRange: glyphs[page], at: at)
+    }
+}
+
+/// The reader's state, shared by the Mac and iOS hosts: the pages at the current size, the page shown, and the place kept.
+/// Pagination runs in the background; the host waits for a resize to finish before asking (user, 2026-12-03).
+@MainActor final class ReaderPager {
+    let text: NSAttributedString
+    let editionID: String
+    private let defaults: UserDefaults
+    private(set) var pages: ReaderPages?
+    private(set) var current = 0
+    /// The character the reader arrived at: kept across re-layouts, so repeated resizes never drift.
+    private(set) var place: Int
+    /// While paginating: the fraction done (0…1); nil otherwise.
+    private(set) var progress: Double?
+    /// Called on the main thread whenever pages or progress change: the host redraws.
+    var changed: () -> Void = {}
+    private var size = CGSize.zero
+    private var started = Date.distantPast
+    private var job: Task<Void, Never>?
+    private var stop: Stop?
+
+    private final class Stop: Sendable { let flag = Atomic<Bool>(false) }
+
+    init(text: NSAttributedString, editionID: String, defaults: UserDefaults = .standard) {
+        self.text = text
+        self.editionID = editionID
+        self.defaults = defaults
+        place = HallModel.readerPlace(editionID: editionID, defaults: defaults)
+    }
+
+    deinit { stop?.flag.store(true, ordering: .relaxed) }
+
+    /// Paginates for pages of `pageSize` in the background, then shows the page that holds the place; a newer size cancels
+    /// an older one. Nil when the size is unchanged.
+    @discardableResult func layout(_ pageSize: CGSize) -> Task<Void, Never>? {
+        guard pageSize != size, pageSize.width > 0, pageSize.height > 0 else { return nil }
+        size = pageSize
+        stop?.flag.store(true, ordering: .relaxed)
+        job?.cancel()
+        let stop = Stop()
+        self.stop = stop
+        pages = nil
+        progress = 0
+        started = Date()
+        changed()
+        let report: @Sendable (Double) -> Void = { [weak self] f in
+            Task { @MainActor in
+                guard let self, !stop.flag.load(ordering: .relaxed) else { return }
+                self.progress = f
+                self.changed()
+            }
+        }
+        nonisolated(unsafe) let text = text   // immutable; read by the one background task only
+        job = Task { [weak self] in
+            let built = await Task.detached(priority: .userInitiated) {
+                ReaderPages(text: text, pageSize: pageSize) { f in
+                    report(f)
+                    return !stop.flag.load(ordering: .relaxed)
+                }
+            }.value
+            guard let self, let built, !stop.flag.load(ordering: .relaxed) else { return }
+            self.pages = built
+            self.current = built.page(containing: self.place)
+            self.progress = nil
+            self.changed()
+        }
+        return job
+    }
+
+    /// The progress bar shows only when paginating takes a moment, so a short work never flashes one.
+    var visibleProgress: Double? {
+        guard let progress, Date().timeIntervalSince(started) > 0.25 else { return nil }
+        return progress
+    }
+
+    /// Q3: moves `by` pages, never past the first or the last; the new page's first character is the place kept.
+    func turn(_ by: Int) -> Bool {
+        guard let p = pages else { return false }
+        let next = min(max(current + by, 0), p.count - 1)
+        guard next != current else { return false }
+        current = next
+        place = p.ranges[next].location
+        HallModel.setReaderPlace(place, editionID: editionID, defaults: defaults)
+        return true
+    }
+
+    /// Q4: the quiet "page 3 of 41".
+    var label: String { pages.map { "Page \(current + 1) of \($0.count)" } ?? "Laying out the pages" }
+
+    nonisolated static let footer: CGFloat = 28
+
+    /// The page area inside `bounds`, and the page with its label drawn there (a flipped context).
+    nonisolated static func pageSize(_ bounds: CGSize, inset: CGSize) -> CGSize {
+        CGSize(width: bounds.width - 2 * inset.width, height: bounds.height - 2 * inset.height - footer)
+    }
+
+    func draw(in bounds: CGRect, inset: CGSize) {
+        guard let p = pages else { return }
+        p.draw(current, at: CGPoint(x: inset.width, y: inset.height))
+        let label = NSAttributedString(string: self.label, attributes: [.font: PlatformFont.systemFont(ofSize: 11),
+                                                                         .foregroundColor: PlatformColor.secondaryLabelColorCompat])
+        let s = label.size()
+        label.draw(at: CGPoint(x: (bounds.width - s.width) / 2, y: bounds.height - inset.height / 2 - s.height))
+    }
+}
+
+private extension PlatformColor {
+    #if os(macOS)
+    static var secondaryLabelColorCompat: NSColor { .secondaryLabelColor }
+    #else
+    static var secondaryLabelColorCompat: UIColor { .secondaryLabel }
+    #endif
+}
+
+#if os(macOS)
+/// Q3 on the Mac: the arrows, Page Up / Down, Space and ⇧Space; a two-finger trackpad swipe (or a mouse wheel).
+final class PagedReaderHost: NSView {
+    private let pager: ReaderPager
+    private var swipe = CGPoint.zero
+    private var lastWheelTurn = Date.distantPast
+    private let bar = NSProgressIndicator()
+    private static let inset = CGSize(width: 48, height: 40)
+
+    init(pager: ReaderPager) {
+        self.pager = pager
+        super.init(frame: .zero)
+        wantsLayer = true
+        bar.style = .bar
+        bar.isIndeterminate = false
+        bar.maxValue = 1
+        bar.isHidden = true
+        bar.setAccessibilityLabel("Laying out the pages")
+        addSubview(bar)
+        pager.changed = { [weak self] in self?.refresh(nil) }
+        setAccessibilityElement(true)
+        setAccessibilityRole(.staticText)
+        setAccessibilityCustomActions([
+            NSAccessibilityCustomAction(name: "Next Page") { [weak self] in self?.turn(1); return true },
+            NSAccessibilityCustomAction(name: "Previous Page") { [weak self] in self?.turn(-1); return true },
+        ])
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var isFlipped: Bool { true }
+    override var acceptsFirstResponder: Bool { true }
+    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); window?.makeFirstResponder(self) }
+
+    override func layout() {
+        super.layout()
+        bar.frame = CGRect(x: (bounds.width - 240) / 2, y: bounds.height / 2 - 10, width: 240, height: 20)
+        guard !inLiveResize else { return }   // the old page stays while the window is dragged; pages once it is let go
+        pager.layout(ReaderPager.pageSize(bounds.size, inset: Self.inset))
+    }
+
+    override func viewDidEndLiveResize() {
+        super.viewDidEndLiveResize()
+        needsLayout = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) { pager.draw(in: bounds, inset: Self.inset) }
+
+    override func keyDown(with e: NSEvent) {
+        switch e.specialKey {
+        case .rightArrow?, .downArrow?, .pageDown?: turn(1)
+        case .leftArrow?, .upArrow?, .pageUp?: turn(-1)
+        default:
+            if e.charactersIgnoringModifiers == " " { turn(e.modifierFlags.contains(.shift) ? -1 : 1) } else { super.keyDown(with: e) }
+        }
+    }
+
+    /// The system's scrolling direction decides: content moving left or up is the next page — a swipe left or up with natural
+    /// scrolling, the wheel turned down.
+    override func scrollWheel(with e: NSEvent) {
+        guard e.momentumPhase.isEmpty else { return }   // a flick's coasting never turns a second page
+        if e.phase.isEmpty {   // a mouse wheel: one page per turn of it
+            let d = abs(e.scrollingDeltaX) > abs(e.scrollingDeltaY) ? e.scrollingDeltaX : e.scrollingDeltaY
+            guard d != 0, Date().timeIntervalSince(lastWheelTurn) > 0.3 else { return }
+            lastWheelTurn = Date()
+            turn(d < 0 ? 1 : -1)
+            return
+        }
+        if e.phase.contains(.began) { swipe = .zero }
+        swipe.x += e.scrollingDeltaX
+        swipe.y += e.scrollingDeltaY
+        if e.phase.contains(.ended) {
+            let d = abs(swipe.x) > abs(swipe.y) ? swipe.x : swipe.y
+            if abs(d) > 30 { turn(d < 0 ? 1 : -1) }
+        }
+    }
+
+    func turn(_ by: Int) { if pager.turn(by) { refresh(by) } }
+
+    private func refresh(_ by: Int?) {
+        if let by, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, let layer {   // Q3: a short slide
+            let t = CATransition()
+            t.type = .push
+            t.subtype = by > 0 ? .fromRight : .fromLeft
+            t.duration = 0.2
+            layer.add(t, forKey: "turn")
+        }
+        needsDisplay = true
+        bar.isHidden = pager.visibleProgress == nil
+        bar.doubleValue = pager.progress ?? 0
+        setAccessibilityLabel(pager.label)
+        setAccessibilityValue(pager.pages.map { $0.string(pager.current) })
+        if by != nil { NSAccessibility.post(element: self, notification: .valueChanged) }
+    }
+}
+
+private struct PagedReader: NSViewRepresentable {
+    let text: NSAttributedString
+    let editionID: String
+    func makeNSView(context: Context) -> PagedReaderHost { PagedReaderHost(pager: ReaderPager(text: text, editionID: editionID)) }
+    func updateNSView(_ nsView: PagedReaderHost, context: Context) {}
 }
 
 /// Q5: one reader window per edition, reused when it is read again.
@@ -495,39 +817,107 @@ private struct ReaderTextView: NSViewRepresentable {
     }
 }
 #else
-private struct ReaderTextView: UIViewRepresentable {
+/// Q3 on iPad and iPhone: a one-finger swipe, a tap in the right or left third, and a keyboard's arrows, Page keys and Space.
+final class PagedReaderHost: UIView {
+    private let pager: ReaderPager
+    private let bar = UIProgressView(progressViewStyle: .default)
+    private var resize: Task<Void, Never>?
+    private static let inset = CGSize(width: 24, height: 32)
+
+    init(pager: ReaderPager) {
+        self.pager = pager
+        super.init(frame: .zero)
+        bar.isHidden = true
+        bar.accessibilityLabel = "Laying out the pages"
+        addSubview(bar)
+        pager.changed = { [weak self] in self?.refresh(nil) }
+        backgroundColor = .clear
+        contentMode = .redraw
+        isAccessibilityElement = true
+        accessibilityTraits = [.staticText, .causesPageTurn]
+        accessibilityCustomActions = [
+            UIAccessibilityCustomAction(name: "Next Page") { [weak self] _ in self?.turn(1); return true },
+            UIAccessibilityCustomAction(name: "Previous Page") { [weak self] _ in self?.turn(-1); return true },
+        ]
+        for d in [UISwipeGestureRecognizer.Direction.left, .up, .right, .down] {
+            let s = UISwipeGestureRecognizer(target: self, action: #selector(swiped(_:)))
+            s.direction = d
+            addGestureRecognizer(s)
+        }
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        bar.frame = CGRect(x: (bounds.width - 240) / 2, y: bounds.height / 2, width: 240, height: 4)
+        // A size that keeps changing (a rotation, Stage Manager) paginates once it has settled; the first, at once.
+        let size = ReaderPager.pageSize(bounds.size, inset: Self.inset)
+        resize?.cancel()
+        if pager.pages == nil && pager.progress == nil { pager.layout(size); return }
+        resize = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            if !Task.isCancelled { self?.pager.layout(size) }
+        }
+    }
+
+    override func draw(_ rect: CGRect) { pager.draw(in: bounds, inset: Self.inset) }
+
+    @objc private func swiped(_ s: UISwipeGestureRecognizer) { turn(s.direction == .left || s.direction == .up ? 1 : -1) }
+
+    @objc private func tapped(_ t: UITapGestureRecognizer) {
+        let x = t.location(in: self).x
+        if x > bounds.width * 2 / 3 { turn(1) } else if x < bounds.width / 3 { turn(-1) }
+    }
+
+    override var canBecomeFirstResponder: Bool { true }
+    override func didMoveToWindow() { super.didMoveToWindow(); if window != nil { becomeFirstResponder() } }
+
+    override var keyCommands: [UIKeyCommand]? {
+        let next = [UIKeyCommand.inputRightArrow, UIKeyCommand.inputDownArrow, UIKeyCommand.inputPageDown, " "]
+        let previous = [UIKeyCommand.inputLeftArrow, UIKeyCommand.inputUpArrow, UIKeyCommand.inputPageUp]
+        let commands = next.map { UIKeyCommand(input: $0, modifierFlags: [], action: #selector(nextPage)) }
+            + previous.map { UIKeyCommand(input: $0, modifierFlags: [], action: #selector(previousPage)) }
+            + [UIKeyCommand(input: " ", modifierFlags: .shift, action: #selector(previousPage))]
+        commands.forEach { $0.wantsPriorityOverSystemBehavior = true }
+        return commands
+    }
+    @objc private func nextPage() { turn(1) }
+    @objc private func previousPage() { turn(-1) }
+
+    /// VoiceOver's three-finger swipe: left or up (scrolling down) is the next page.
+    override func accessibilityScroll(_ direction: UIAccessibilityScrollDirection) -> Bool {
+        switch direction {
+        case .left, .down, .next: turn(1)
+        case .right, .up, .previous: turn(-1)
+        @unknown default: return false
+        }
+        UIAccessibility.post(notification: .pageScrolled, argument: pager.label)
+        return true
+    }
+
+    func turn(_ by: Int) { if pager.turn(by) { refresh(by) } }
+
+    private func refresh(_ by: Int?) {
+        if let by, !UIAccessibility.isReduceMotionEnabled {   // Q3: a short slide
+            let t = CATransition()
+            t.type = .push
+            t.subtype = by > 0 ? .fromRight : .fromLeft
+            t.duration = 0.2
+            layer.add(t, forKey: "turn")
+        }
+        setNeedsDisplay()
+        bar.isHidden = pager.visibleProgress == nil
+        bar.progress = Float(pager.progress ?? 0)
+        accessibilityLabel = pager.label
+        accessibilityValue = pager.pages.map { $0.string(pager.current) }
+    }
+}
+
+private struct PagedReader: UIViewRepresentable {
     let text: NSAttributedString
     let editionID: String
-
-    func makeUIView(context: Context) -> UITextView {
-        let tv = UITextView()
-        tv.isEditable = false
-        tv.isSelectable = true
-        tv.backgroundColor = .clear
-        tv.textContainerInset = UIEdgeInsets(top: 32, left: 24, bottom: 32, right: 24)
-        tv.attributedText = text
-        tv.accessibilityLabel = "The text of this edition"
-        tv.delegate = context.coordinator
-        context.coordinator.editionID = editionID
-        DispatchQueue.main.async {   // after the first layout: the saved place
-            let range = tv.contentSize.height - tv.bounds.height
-            if range > 0 { tv.setContentOffset(CGPoint(x: 0, y: range * HallModel.readerPosition(editionID: editionID)), animated: false) }
-            context.coordinator.restored = true
-        }
-        return tv
-    }
-
-    func updateUIView(_ uiView: UITextView, context: Context) {}
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    final class Coordinator: NSObject, UITextViewDelegate {
-        var editionID = ""
-        var restored = false
-        func scrollViewDidScroll(_ s: UIScrollView) {
-            let range = s.contentSize.height - s.bounds.height
-            guard restored, range > 0 else { return }   // never save the first layout's zero over the kept place
-            HallModel.setReaderPosition(s.contentOffset.y / range, editionID: editionID)
-        }
-    }
+    func makeUIView(context: Context) -> PagedReaderHost { PagedReaderHost(pager: ReaderPager(text: text, editionID: editionID)) }
+    func updateUIView(_ uiView: PagedReaderHost, context: Context) {}
 }
 #endif

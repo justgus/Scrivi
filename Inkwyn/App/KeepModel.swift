@@ -27,6 +27,14 @@ enum Destination: String, CaseIterable, Identifiable, Sendable {
     }
     /// Provisional glyphs (D-06), from `studies/later_interface_studies.html`.
     var glyph: String { "inkwyn.destination.\(rawValue)" }
+    /// SP-262 Q5: built destinations only — the Arcade and the Trunk join with EP-064 / EP-065.
+    var isBuilt: Bool { self == .keep || self == .hall }
+    /// SP-262 Q5: the built destination `by` steps along the menu's order; nil past either end (no wrap-around).
+    func neighbour(_ by: Int) -> Destination? {
+        let built = Self.allCases.filter(\.isBuilt)
+        guard let i = built.firstIndex(of: self), built.indices.contains(i + by) else { return nil }
+        return built[i + by]
+    }
 }
 
 /// SP-246 Q9/Q13 — Settings ▸ General (Tunables §2). Resume is the default.
@@ -74,6 +82,8 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     var destination: Destination {
         didSet { UserDefaults.standard.set(destination.rawValue, forKey: Self.destinationKey) }
     }
+    /// SP-262 Q5, Q6: the swipe and Next / Previous Destination — nothing past the last or before the first.
+    func goToDestination(_ by: Int) { if let d = destination.neighbour(by) { destination = d } }
     private(set) var works: [KeepWork] = []
     private(set) var cards: [String: Card] = [:]
     var selectedID: String?

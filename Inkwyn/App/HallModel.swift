@@ -5,7 +5,7 @@ import Foundation
 //   Q2 — "Uncredited", last, only while it holds an edition; an author with no pen-name ID joins a pen name whose name matches.
 //   Q3 — newest Tell first; no reordering, Groups or search until S4.
 //   Q4 — Tell is quiet: a short confirmation, no navigation.
-//   Q5 — the reader's position stays on this device (UserDefaults, by edition ID).
+//   Q5 — the reader's place stays on this device (UserDefaults, by edition ID); a character position since SP-262.
 
 /// One of the Hall's tabs: a pen name (by its stable ID) and the editions that credit it.
 struct HallTab: Identifiable, Equatable {
@@ -40,6 +40,10 @@ struct TellTarget: Identifiable, Equatable {
     private(set) var duplicates: [EditionDuplicate] = []
     /// T-0777: Remove Duplicate Editions… is asking.
     var confirmingCollapse = false
+    /// SP-262 Q8: Literary Information… is showing this edition.
+    var informing: Edition?
+    /// SP-262 Q9: Edition History… is showing this edition's work.
+    var historyOf: Edition?
 
     private let engine: ScriviEngine
     private let appSupportRoot: String
@@ -116,15 +120,16 @@ struct TellTarget: Identifiable, Equatable {
         }
     }
 
-    /// Q5: where this device keeps an edition's reading position (a fraction of the text scrolled, 0…1).
-    nonisolated static func readerPositionKey(editionID: String) -> String { "scrivi.hall.readerPosition.v1.\(editionID)" }
+    /// Q5, SP-262 Q2: where this device keeps an edition's reading place — the character the reader's page begins at, so a
+    /// resized window or a rotated iPad opens on the same text. (v1 kept a scroll fraction; it is not read.)
+    nonisolated static func readerPlaceKey(editionID: String) -> String { "scrivi.hall.readerPlace.v2.\(editionID)" }
 
-    nonisolated static func readerPosition(editionID: String, defaults: UserDefaults = .standard) -> Double {
-        min(max(defaults.double(forKey: readerPositionKey(editionID: editionID)), 0), 1)
+    nonisolated static func readerPlace(editionID: String, defaults: UserDefaults = .standard) -> Int {
+        max(defaults.integer(forKey: readerPlaceKey(editionID: editionID)), 0)
     }
 
-    nonisolated static func setReaderPosition(_ p: Double, editionID: String, defaults: UserDefaults = .standard) {
-        defaults.set(min(max(p, 0), 1), forKey: readerPositionKey(editionID: editionID))
+    nonisolated static func setReaderPlace(_ location: Int, editionID: String, defaults: UserDefaults = .standard) {
+        defaults.set(max(location, 0), forKey: readerPlaceKey(editionID: editionID))
     }
 
     /// Q7: Return to Production… is offered only while this device can find the edition's project.
@@ -154,10 +159,25 @@ struct TellTarget: Identifiable, Equatable {
 
     /// T-0776: "2nd Edition" from the second on; the first says nothing.
     nonisolated static func editionLabel(_ e: Edition) -> String? {
-        guard e.editionNumber > 1 else { return nil }
+        e.editionNumber > 1 ? ordinalEdition(e) : nil
+    }
+
+    /// SP-262 Q9: the editions of `e`'s work, oldest first.
+    nonisolated static func history(of e: Edition, in editions: [Edition]) -> [Edition] {
+        editions.filter { $0.workID == e.workID }.sorted { ($0.toldAt, $0.editionID) < ($1.toldAt, $1.editionID) }
+    }
+
+    /// SP-262 Q8: "1st Edition" — Literary Information names every edition, the first included.
+    nonisolated static func ordinalEdition(_ e: Edition) -> String {
         let f = NumberFormatter()
         f.numberStyle = .ordinal
         return "\(f.string(from: e.editionNumber as NSNumber) ?? "\(e.editionNumber)") Edition"
+    }
+
+    /// SP-262 Q7: the form recorded at the Tell, or "Not recorded" for an edition told before it was.
+    nonisolated static func formName(_ e: Edition) -> String {
+        guard let l = e.literary else { return "Not recorded" }
+        return LiteraryForm(rawValue: l.form)?.name ?? l.form
     }
 
     nonisolated static func toldDate(_ e: Edition) -> String {

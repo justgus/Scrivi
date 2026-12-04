@@ -264,6 +264,20 @@ TEST_CASE("Bibliography: a Tell that changes nothing makes no edition; editions 
     CHECK(all.arrayItem("editions", 1).getInt("editionNumber") == 2);
 }
 
+TEST_CASE("Bibliography: a Tell records the work's form and bar (SP-262 Q7, T-0779)", "[bibliography][capi]") {
+    Work w;
+    ok(scrivi_set_project_literary(w.r(), R"({"form":"novella","bar":30000})"));
+    const JsonDoc told = w.tell();
+    REQUIRE(told.contains("literary"));
+    CHECK(told.getSubDoc("literary").getString("form") == "novella");
+    CHECK(told.getSubDoc("literary").getInt64("bar") == 30000);
+    const JsonDoc got = ok(scrivi_bibliography_get_edition(w.as(), told.getString("editionID").c_str()));
+    CHECK(got.getSubDoc("edition").getSubDoc("literary").getString("form") == "novella");
+    // The form is not part of a telling's sameness: changing it alone makes no edition.
+    ok(scrivi_set_project_literary(w.r(), R"({"form":"novel"})"));
+    CHECK(ok(scrivi_bibliography_tell(w.as(), w.r())).getBool("unchanged"));
+}
+
 TEST_CASE("Bibliography: identical editions are found and collapsed to the earliest (T-0777)", "[bibliography][capi]") {
     Work w;
     const JsonDoc first = w.tell();

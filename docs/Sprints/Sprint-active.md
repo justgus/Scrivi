@@ -1,5 +1,15 @@
 # Active Sprints
 
+*Last Updated: 2026-12-03 (**SP-262 ✅ Closed** → [`Closed/Sprint-SP-262.md`](Closed/Sprint-SP-262.md), T-0775, T-0778, T-0779 ✅ Verified (user, 2026-12-03: *"Verify and close"*); ⚠️ CI not yet run. No Sprint is active; S3b (T-0780–T-0782) to plan.)*
+
+*Last Updated: 2026-12-03 (**SP-262 live pass complete** on the Mac, iPad and iPhone: the long-work reader fixed (background pagination, progress bar, resize waits) and repeated — passes (user, 2026-12-03: *"These issues can be closed."*); Next / Previous Destination removed by ruling; Mac interop 415/415, iOS 41/41; ⏳ CI.)*
+
+*Last Updated: 2026-12-03 (**SP-262 → 🟡 ACTIVE and built** (user, 2026-12-03: *"Implement SP-262"*): T-0775, T-0778, T-0779 → 🟠; core ctest 944/944, Mac interop 414/414, iOS 41/41; ⏳ the live passes (14 steps in the Sprint) and CI.)*
+
+*Last Updated: 2026-12-03 (**SP-262 Q1–Q13 ruled as recommended** (user, 2026-12-03: *"As recommended"*): split — SP-262 is S3a (T-0775, T-0778, T-0779); S3b (T-0780–T-0782) planned after; still 🔵 Planning, ready to activate.)*
+
+*Last Updated: 2026-12-03 (**SP-262 created in 🔵 Planning** → [`Sprint-SP-262.md`](Closed/Sprint-SP-262.md) — EP-063 S3: Add a Completed Work…, Edition History…, Literary Information…, the exports, the paginated reader (T-0775) and the destination swipe (T-0778) (user, 2026-12-03: *"Plan S3.  Include the two finger swipe (T-0778) and paginated reader (T-0775)."*); Q1–Q13 to rule; Q1 recommends a split. No Sprint is active.)*
+
 *Last Updated: 2026-12-03 (**SP-261 ✅ Closed** → [`Closed/Sprint-SP-261.md`](Closed/Sprint-SP-261.md), T-0770–T-0774, T-0776, T-0777 and I-0391, I-0392 ✅ Verified (user, 2026-12-03: *"Yes, verify and close"*); ⚠️ CI not yet run. No Sprint is active.)*
 
 *Last Updated: 2026-12-03 (**SP-261 → 🟡 ACTIVE and built** (user, 2026-12-03: *"committed and pushed.  Implement SP-261."*): T-0770–T-0774 → 🟠; core ctest 942/942, Mac interop 410/410, iOS 41/41; ⏳ the live passes.)*

@@ -9499,16 +9499,105 @@ struct AuthorshipInteropTests {
                 "nothing is a duplicate: nothing is removed, whatever is asked")
     }
 
-    @Test("SP-261 AC4: the reader's place is kept on this device, by edition ID, clamped to the text")
-    func readerPosition() throws {
-        let defaults = try #require(UserDefaults(suiteName: "scrivi.tests.readerPosition"))
-        defaults.removePersistentDomain(forName: "scrivi.tests.readerPosition")
-        #expect(HallModel.readerPositionKey(editionID: "edition_1") == "scrivi.hall.readerPosition.v1.edition_1")
-        #expect(HallModel.readerPosition(editionID: "edition_1", defaults: defaults) == 0, "never read: the beginning")
-        HallModel.setReaderPosition(0.4, editionID: "edition_1", defaults: defaults)
-        HallModel.setReaderPosition(7, editionID: "edition_2", defaults: defaults)
-        #expect(HallModel.readerPosition(editionID: "edition_1", defaults: defaults) == 0.4)
-        #expect(HallModel.readerPosition(editionID: "edition_2", defaults: defaults) == 1)
+    @Test("SP-262 Q7–Q9: a Tell records the form and bar; history is the work's editions, oldest first")
+    func editionLiteraryAndHistory() throws {
+        let p = try project(author: "Jane Doe")
+        _ = try p.engine.setProjectLiterary(projectRootPath: p.root.path, form: .novella, bar: 30000)
+        let first = try p.engine.bibliographyTell(appSupportRoot: p.support.path, projectRootPath: p.root.path).edition
+        #expect(first.literary == Edition.Literary(form: "novella", bar: 30000))
+        #expect(HallModel.formName(first) == "Novella")
+        #expect(HallModel.ordinalEdition(first) == "1st Edition")
+        try p.engine.putProjectSettings(projectRootPath: p.root.path, documentJson: #"{"subtitle":"Revised"}"#)
+        _ = try p.engine.bibliographyTell(appSupportRoot: p.support.path, projectRootPath: p.root.path)
+        let listed = try p.engine.bibliographyListEditions(appSupportRoot: p.support.path).editions
+        let other = try edition("edition_x", toldAt: "2026-01-01T00:00:00Z", [("Jane Doe", nil)])   // project_1: another work
+        let history = HallModel.history(of: listed[1], in: listed.reversed() + [other])
+        #expect(history.map(\.editionNumber) == [1, 2])
+        #expect(HallModel.formName(other) == "Not recorded", "told before SP-262")
+    }
+
+    @Test("SP-262 Q5: the swipe moves between the built destinations in the menu's order, no wrap-around")
+    func destinationOrder() {
+        #expect(Destination.allCases.filter(\.isBuilt) == [.keep, .hall])
+        #expect(Destination.keep.neighbour(1) == .hall)
+        #expect(Destination.hall.neighbour(-1) == .keep)
+        #expect(Destination.hall.neighbour(1) == nil, "past the last, nothing")
+        #expect(Destination.keep.neighbour(-1) == nil, "before the first, nothing")
+        #expect(Destination.arcade.neighbour(1) == nil, "an unbuilt destination is not on the way")
+    }
+
+    @Test("SP-262 Q2: the reader's place is a character position, kept on this device by edition ID")
+    func readerPlace() throws {
+        let defaults = try #require(UserDefaults(suiteName: "scrivi.tests.readerPlace"))
+        defaults.removePersistentDomain(forName: "scrivi.tests.readerPlace")
+        #expect(HallModel.readerPlaceKey(editionID: "edition_1") == "scrivi.hall.readerPlace.v2.edition_1")
+        #expect(HallModel.readerPlace(editionID: "edition_1", defaults: defaults) == 0, "never read: the beginning")
+        HallModel.setReaderPlace(1234, editionID: "edition_1", defaults: defaults)
+        HallModel.setReaderPlace(-7, editionID: "edition_2", defaults: defaults)
+        #expect(HallModel.readerPlace(editionID: "edition_1", defaults: defaults) == 1234)
+        #expect(HallModel.readerPlace(editionID: "edition_2", defaults: defaults) == 0)
+    }
+
+    @Test("SP-262 AC1: pages cover the text in order, no line across two; turning keeps the place across a resize")
+    @MainActor func readerPages() async throws {
+        let t = ManuscriptTypography(faceName: ManuscriptTypography.default.faceName, size: 16)
+        let markdown = (1...60).map { "Paragraph \($0): " + String(repeating: "the quick brown fox jumps over the lazy dog ", count: 6) }
+            .joined(separator: "\n\n")
+        let text = EditionReaderText.attributed(markdown, t)
+        let pages = try #require(ReaderPages(text: text, pageSize: CGSize(width: 400, height: 500)))
+        #expect(pages.count > 3)
+        #expect(pages.ranges.first?.location == 0)
+        for (a, b) in zip(pages.ranges, pages.ranges.dropFirst()) { #expect(NSMaxRange(a) == b.location, "contiguous, no overlap") }
+        #expect(NSMaxRange(pages.ranges.last!) == text.length, "the whole text")
+        #expect(pages.page(containing: pages.ranges[2].location) == 2)
+        #expect(pages.page(containing: text.length + 50) == pages.count - 1)
+        #expect(try #require(ReaderPages(text: NSAttributedString(), pageSize: CGSize(width: 400, height: 500))).count == 1,
+                "an empty text: one page")
+        #expect(ReaderPages(text: text, pageSize: CGSize(width: 400, height: 500)) { _ in false } == nil, "stopped: no pages")
+
+        // No line across two: each page's lines fit its height, measured on the page's own layout.
+        let probe = NSLayoutManager(), storage = NSTextStorage(attributedString: text)
+        storage.addLayoutManager(probe)
+        probe.addTextContainer(NSTextContainer(size: CGSize(width: 400, height: CGFloat.greatestFiniteMagnitude)))
+        for r in pages.ranges {
+            let g = probe.glyphRange(forCharacterRange: r, actualCharacterRange: nil)
+            let first = probe.lineFragmentRect(forGlyphAt: g.location, effectiveRange: nil)
+            let last = probe.lineFragmentRect(forGlyphAt: NSMaxRange(g) - 1, effectiveRange: nil)
+            #expect(last.maxY - first.minY <= 500)
+        }
+
+        let defaults = try #require(UserDefaults(suiteName: "scrivi.tests.readerPager"))
+        defaults.removePersistentDomain(forName: "scrivi.tests.readerPager")
+        let pager = ReaderPager(text: text, editionID: "edition_p", defaults: defaults)
+        await pager.layout(CGSize(width: 400, height: 500))?.value
+        #expect(pager.progress == nil && pager.pages?.count == pages.count)
+        #expect(pager.layout(CGSize(width: 400, height: 500)) == nil, "the same size lays out nothing")
+        #expect(pager.current == 0 && !pager.turn(-1), "never before the first page")
+        #expect(pager.turn(1) && pager.turn(1))
+        let place = pager.place
+        #expect(HallModel.readerPlace(editionID: "edition_p", defaults: defaults) == place)
+        #expect(pager.label == "Page 3 of \(pages.count)")
+        // A newer size cancels the older: only the last is laid out.
+        let older = pager.layout(CGSize(width: 300, height: 400))
+        await pager.layout(CGSize(width: 250, height: 300))?.value
+        await older?.value
+        let narrow = try #require(pager.pages)
+        #expect(narrow.count > pages.count)
+        #expect(narrow.ranges[pager.current].location <= place && place < NSMaxRange(narrow.ranges[pager.current]), "the same text")
+        await pager.layout(CGSize(width: 400, height: 500))?.value
+        #expect(pager.current == 2, "back again: the same page, no drift")
+        #expect(ReaderPager(text: text, editionID: "edition_p", defaults: defaults).place == place, "reopened: the same place")
+    }
+
+    @Test("SP-262 live pass step 5: a long work paginates in seconds, not minutes")
+    @MainActor func readerPagesLong() throws {
+        let para = String(repeating: "the quick brown fox jumps over the lazy dog ", count: 12)
+        let text = EditionReaderText.attributed((0..<6000).map { "Paragraph \($0) " + para }.joined(separator: "\n\n"),
+                                                ManuscriptTypography.default)
+        let start = Date()
+        let pages = try #require(ReaderPages(text: text, pageSize: CGSize(width: 600, height: 700)))
+        #expect(pages.count > 500)
+        #expect(Date().timeIntervalSince(start) < 5, "one container per page took 10.6 s for this much text")
     }
 
     @Test("SP-261 AC4: the reader draws headings and emphasis, hides their markers, in the edition's typography")

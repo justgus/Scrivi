@@ -1,6 +1,6 @@
 # EP-063: `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name
 
-**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] ✅ Closed 2026-12-03; S2 = [SP-261] ✅ Closed 2026-12-03. Draft 2026-12-02 (user, 2026-12-02: *"As recommended"* — the Stage 0 inventory's Q1–Q11). Proposed 2026-11-28.
+**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] ✅ Closed 2026-12-03; S2 = [SP-261] ✅ Closed 2026-12-03; S3a = [SP-262] ✅ Closed 2026-12-03. Draft 2026-12-02 (user, 2026-12-02: *"As recommended"* — the Stage 0 inventory's Q1–Q11). Proposed 2026-11-28.
 **Goal:** The writer's finished milestones have a home. When she decides a version is ready for another reader, she tells the story:
 that edition — its text, title, authors, artwork — is preserved in the Hall, unchanged by anything she writes after. Each pen name
 has its own bibliography and its own living tree, turning with the real seasons. She can read any edition, return to the working
@@ -92,9 +92,15 @@ visionOS; sync between devices.
 |---|---|---|
 | [SP-260] | S1 — the core: the Bibliography World, `edition`, Tell, pen-name IDs, the Swift bindings (H1–H4 core side) | ✅ Closed 2026-12-03 → [`../Sprints/Closed/Sprint-SP-260.md`](../Sprints/Closed/Sprint-SP-260.md) |
 | [SP-261] | S2 — the Hall surface: pen-name tabs, the grid, Tell this story…, Read this Work, Return to Production… (H3–H7) | ✅ Closed 2026-12-03 → [`../Sprints/Closed/Sprint-SP-261.md`](../Sprints/Closed/Sprint-SP-261.md) |
+| [SP-262] | S3a — the paginated reader (T-0775), the destination swipe (T-0778), Edition History… and Literary Information… (H9 part) | ✅ Closed 2026-12-03 → [`../Sprints/Closed/Sprint-SP-262.md`](../Sprints/Closed/Sprint-SP-262.md) |
+| — | S3b — Add a Completed Work… (H8), Export Work…, Export Bibliography… (T-0780–T-0782) | ⏳ planned after S3a |
 
 ## Scope Notes
 
+- 2026-12-03 — [SP-262] (S3a) ✅ closed (user, 2026-12-03: *"Verify and close"*): the paginated reader (T-0775; a long work paginates in the background with a progress bar, the resize waits), the destination swipe (T-0778; Next / Previous Destination removed by the live pass's ruling — the destination list is its command), Edition History… and Literary Information… (T-0779) — H9 in part. ⚠️ CI not yet run at the close.
+- 2026-12-03 — [SP-262] (S3a) 🟡 active and built (user, 2026-12-03: *"Implement SP-262"*): the paginated reader (T-0775), the destination swipe (T-0778), Edition History… and Literary Information… (T-0779); ⏳ the live passes.
+- 2026-12-03 — [SP-262] Q1–Q13 ruled as recommended (user, 2026-12-03: *"As recommended"*): S3 splits — S3a = SP-262, S3b planned after it.
+- 2026-12-03 — S3 planned as [SP-262] (user, 2026-12-03: *"Plan S3.  Include the two finger swipe (T-0778) and paginated reader (T-0775)."*): H8, H9 plus [T-0775] and [T-0778] from S2's live pass; Q1–Q13 to rule (Q1 recommends S3a / S3b).
 - 2026-12-03 — [SP-261] (S2) ✅ closed (user, 2026-12-03: *"Yes, verify and close"*): the Hall surface (H3–H7), plus edition numbers (T-0776) and duplicate editions (T-0777) from the live pass; I-0391, I-0392 found and fixed in it. ⚠️ CI not yet run at the close.
 - 2026-12-03 — [SP-261] (S2) 🟡 active and built (user, 2026-12-03: *"committed and pushed.  Implement SP-261."*); ⏳ the live passes.
 - 2026-12-03 — [SP-260] (S1) ✅ closed (user, 2026-12-03: *"When the CI is green, mark the Tasks as verified and the Sprint as closed."*): the core of H1–H4 — the Bibliography World, `edition`, Tell/list/get, pen-name IDs, the Swift bindings. CI green.

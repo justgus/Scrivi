@@ -1,5 +1,9 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-03 (**T-0775, T-0778, T-0779 → ✅ Verified**, archived to `Verified/` ([SP-262] closed) (user, 2026-12-03: *"Verify and close"*).)*
+
+*Last Updated: 2026-12-03 (**T-0775, T-0778, T-0779 → 🟠 Implemented - Not Verified** — [SP-262] built (user, 2026-12-03: *"Implement SP-262"*).)*
+
 *Last Updated: 2026-12-03 (**T-0770–T-0774 → 🟠 Implemented - Not Verified** — [SP-261] built (user, 2026-12-03: *"committed and pushed.  Implement SP-261."*).)*
 
 *Last Updated: 2026-12-03 (**T-0766–T-0769 → ✅ Verified**, archived to `Verified/` (user, 2026-12-03: *"When the CI is green, mark the Tasks as verified and the Sprint as closed."*).)*

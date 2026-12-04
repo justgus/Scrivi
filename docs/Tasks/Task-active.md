@@ -1,5 +1,7 @@
 # Active Tasks
 
+*Last Updated: 2026-12-03 (**T-0775, T-0778, T-0779** active with [SP-262]'s activation and built the same day → `Task-unverified.md` (user, 2026-12-03: *"Implement SP-262"*).)*
+
 *Last Updated: 2026-12-03 (**T-0770–T-0774, T-0776, T-0777 ✅ Verified** with [SP-261]'s close (user, 2026-12-03: *"Yes, verify and close"*) → `Verified/`.)*
 
 

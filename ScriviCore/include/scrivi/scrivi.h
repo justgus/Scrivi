@@ -815,7 +815,8 @@ const char* scrivi_get_project_summary(const char* projectRootPath);
              projectTitleAtTell}, editionNumber (T-0776: its place among its work's editions, 1 = the first — counted
              when listed or told, never stored; absent from get_edition), visible, textFormat ("markdown"), wordCount, textPath, artwork? ("artwork.png"), artworkPath?
              (absolute), worldID, typography? (SP-261: the project's CHOSEN typeface, textSize, paragraphIndent, indentEm —
-             only the keys project-settings.json held; absent = the reader's defaults), …the generic object fields}. */
+             only the keys project-settings.json held; absent = the reader's defaults), literary? (SP-262 Q7: {form, bar} — the work's
+             at the Tell; absent on editions told before; not part of a telling's sameness), …the generic object fields}. */
 const char* scrivi_bibliography_tell(const char* appSupportRoot, const char* projectRootPath);
 const char* scrivi_bibliography_list_editions(const char* appSupportRoot);
 const char* scrivi_bibliography_get_edition(const char* appSupportRoot, const char* editionID);

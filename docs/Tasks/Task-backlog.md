@@ -965,23 +965,26 @@ writer needs to see which package is open.
 scene timestamps, and read-only.
 
 
-## 🔵 T-0775 — `[Apple]` The Hall's reader paginates (one page at a time), not scrolls
+## 🔵 T-0780 — `[Core]` EP-063 S3: Add a Completed Work… — admitting a work finished elsewhere
 
-**From:** SP-261 live pass, step 7 (user, 2026-12-03): *"The reader should 'paginate' instead of scrolling… A 'paginated'
-Reader shows one page of the manuscript and allows the person reading to move quickly to the next page by swiping left or up
-and to the previous page by swiping right or down."* ✅ Ruled for a later Sprint, not SP-261 (user, 2026-12-03).
+**Epic:** [EP-063] · **Sprint:** S3b of [EP-063], planned after [SP-262] (Q1 split (user, 2026-12-03: *"As recommended"*); its Q10–Q13 rule this) → [`../Sprints/Closed/Sprint-SP-262.md`](../Sprints/Closed/Sprint-SP-262.md) · **Date Requested:** 2026-12-03 (user, 2026-12-03: *"Plan S3.  Include the two finger swipe (T-0778) and paginated reader (T-0775)."*)
 
-**Why:** a fast reader should not move their eye to find the next section, and should not scroll continually.
+**What:** `scrivi_bibliography_admit` — the original kept unaltered in the edition; Markdown, text, .docx and Scrivener read to
+`text.md` through the existing import and export; PDF and EPUB kept, not read; the import's `report` kept; an `admission_…`
+work; `works.json` links a work to a working project, and a Tell of that project joins the work (H8; Sprint Q10, Q11).
 
-**What changes:** `EditionReaderView` / `ReaderTextView` (`Inkwyn/Views/HallView.swift`) — one page fills the reader; next page
-on swipe left or up, previous on swipe right or down (and the arrow / Page keys on the Mac). The saved place (Q5, per device)
-becomes a **text position** (the page's first character), not a scroll fraction, so a resized window still opens on that text.
+## 🔵 T-0781 — `[Apple]` EP-063 S3: Add a Completed Work… and Make a Working Copy — the Hall
 
-**Open for planning:** the Mac's gesture (trackpad swipe vs. scroll wheel); a page turn's animation under Reduce Motion;
-whether a page number / count shows; two pages side by side on a wide window.
-## 🔵 T-0778 — `[Apple]` A two-finger swipe moves between the Keep and the Hall
+**Epic:** [EP-063] · **Sprint:** S3b of [EP-063], planned after [SP-262] (Q1 split (user, 2026-12-03: *"As recommended"*); its Q10–Q13 rule this) → [`../Sprints/Closed/Sprint-SP-262.md`](../Sprints/Closed/Sprint-SP-262.md) · **Date Requested:** 2026-12-03 (user, 2026-12-03: *"Plan S3.  Include the two finger swipe (T-0778) and paginated reader (T-0775)."*)
 
-**From:** SP-261 live pass, step 6 (user, 2026-12-03): *"I find myself wanting to use a 2 fingered swipe to move between the
-Keep and the Hall."* A wish, not yet ruled. ⚠️ The Arcade and the Trunk ([EP-064], [EP-065]) are further destinations: the
-swipe's order among all four is a design question.
+**What:** the Hall's Add a Completed Work… (choose the file, title, authors; what its reading keeps), Make a Working Copy at
+admission or later, Read this Work through the system's viewer for PDF and EPUB, Return to Production… through the work's link
+(H8; Sprint Q10, Q11).
 
+## 🔵 T-0782 — `[Cross]` EP-063 S3: Export Work… and Export Bibliography…
+
+**Epic:** [EP-063] · **Sprint:** S3b of [EP-063], planned after [SP-262] (Q1 split (user, 2026-12-03: *"As recommended"*); its Q10–Q13 rule this) → [`../Sprints/Closed/Sprint-SP-262.md`](../Sprints/Closed/Sprint-SP-262.md) · **Date Requested:** 2026-12-03 (user, 2026-12-03: *"Plan S3.  Include the two finger swipe (T-0778) and paginated reader (T-0775)."*)
+
+**What:** `scrivi_bibliography_export_edition` (an edition's frozen text through every existing exporter) and
+`scrivi_bibliography_export` (a pen name's bibliography as a document); Export Work… on a cover, Export Bibliography… in the
+destination menu (H9; Sprint Q12, Q13).

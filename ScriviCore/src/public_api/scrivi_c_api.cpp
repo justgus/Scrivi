@@ -4224,6 +4224,12 @@ const char* scrivi_bibliography_tell(const char* appSupportRoot, const char* pro
     ed.setString("textFormat", "markdown");
     ed.setInt64("wordCount", sum.getInt64("wordCount"));
     if (!typography.objectKeys().empty()) ed.setSubDoc("typography", std::move(typography));   // absent = the defaults
+    {   // SP-262 Q7 (T-0779): the work's form and bar at the Tell. Not part of a telling's sameness (T-0777): older editions lack it.
+        scrivi::util::JsonDoc literary;
+        literary.setString("form", sum.getString("form"));
+        literary.setInt64("bar", sum.getInt64("bar"));
+        ed.setSubDoc("literary", std::move(literary));
+    }
 
     // T-0777: a Tell that changes nothing makes no edition — it answers with the work's latest, `unchanged`.
     auto told = readEditions(pkg);

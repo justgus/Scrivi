@@ -23,6 +23,7 @@ struct DestinationActions {
 
 struct DestinationShell: View {
     @Environment(AppEnvironment.self) private var env
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let actions: DestinationActions
     @State private var organizing = false
 
@@ -38,6 +39,11 @@ struct DestinationShell: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contextMenu { menuItems }   // Q8: the same commands on the exposed Ground
+            #if os(macOS)
+            .background(DestinationSwipe(keep: keep))   // SP-262 Q6: a two-finger trackpad swipe
+            #else
+            .gesture(DestinationSwipe(keep: keep))      // SP-262 Q6: a two-finger pan
+            #endif
             DestinationMenu(destination: keep.destination) { menuItems }
                 .padding(16)
                 // Q7: from the Keep's menu or the Ground's — a popover on the Mac and iPad, a sheet on the phone.
@@ -48,7 +54,7 @@ struct DestinationShell: View {
         // SP-261 Q4, Q8: Tell this Story… from a Folio or a spine, and the Hall's list of the Keep's works.
         .sheet(item: Bindable(env.hall).tellTarget) { t in TellSheet(work: t.work) { env.hall.tellTarget = nil } }
         .sheet(isPresented: Bindable(env.hall).choosingWork) { KeepWorkChooser { env.hall.choosingWork = false } }
-        .animation(.easeInOut(duration: 0.2), value: keep.destination)   // S03: a quiet, ordinary transition
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: keep.destination)   // S03; none under Reduce Motion
     }
 
     @ViewBuilder private var menuItems: some View {
@@ -89,7 +95,8 @@ struct DestinationShell: View {
         }
         Button("Inkwyn Settings…", action: actions.openSettings)
         Divider()
-        // Choosing the current one again only dismisses the menu (UX-03).
+        // Choosing the current one again only dismisses the menu (UX-03). These are the swipe's commands too (H14): Next /
+        // Previous Destination were removed as redundant (SP-262 live pass, user 2026-12-03).
         ForEach(Destination.allCases) { d in
             Toggle(isOn: Binding(get: { keep.destination == d }, set: { if $0 { keep.destination = d } })) {
                 Label(d.name, glyph: d.glyph)
@@ -97,6 +104,74 @@ struct DestinationShell: View {
         }
     }
 }
+
+#if os(macOS)
+/// SP-262 Q6: a two-finger horizontal trackpad swipe moves between destinations — fingers left goes forward, as a browser's
+/// back / forward, whatever the scrolling direction. Watched, never consumed (the Hall's grid still scrolls); only in this
+/// window; ignored while ⌥ is held (the Keep's scaling) or a Folio is dragged.
+private struct DestinationSwipe: NSViewRepresentable {
+    let keep: KeepModel
+    func makeNSView(context: Context) -> Watcher { Watcher(keep: keep) }
+    func updateNSView(_ nsView: Watcher, context: Context) {}
+
+    final class Watcher: NSView {
+        private weak var keep: KeepModel?
+        private var token: Any?
+        private var swipe = CGPoint.zero
+        init(keep: KeepModel) { self.keep = keep; super.init(frame: .zero) }
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let token { NSEvent.removeMonitor(token) }
+            token = nil
+            guard window != nil else { return }
+            token = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] e in
+                MainActor.assumeIsolated { self?.watch(e) }
+                return e
+            }
+        }
+
+        private func watch(_ e: NSEvent) {
+            guard e.window === window, e.momentumPhase.isEmpty, !e.phase.isEmpty else { return }   // a trackpad gesture, here
+            if e.phase.contains(.began) { swipe = .zero }
+            if e.modifierFlags.contains(.option) || keep?.draggingFolio != nil { swipe = CGPoint(x: 0, y: CGFloat.infinity); return }
+            let k: CGFloat = e.isDirectionInvertedFromDevice ? 1 : -1   // the fingers' own direction
+            swipe.x += k * e.scrollingDeltaX
+            swipe.y += abs(e.scrollingDeltaY)
+            if e.phase.contains(.ended), abs(swipe.x) > 60, abs(swipe.x) > 2 * swipe.y {
+                keep?.goToDestination(swipe.x < 0 ? 1 : -1)
+            }
+        }
+    }
+}
+#else
+/// SP-262 Q6: a two-finger horizontal pan moves between destinations (one finger moves Folios and scrolls); it completes on
+/// release past a threshold. Alongside every other gesture — a pinch that wanders sideways is refused by the threshold.
+private struct DestinationSwipe: UIGestureRecognizerRepresentable {
+    let keep: KeepModel
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.minimumNumberOfTouches = 2
+        pan.maximumNumberOfTouches = 2
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        guard pan.state == .ended, keep.draggingFolio == nil, let view = pan.view else { return }
+        let t = pan.translation(in: view)
+        if abs(t.x) > 80, abs(t.x) > 2 * abs(t.y) { keep.goToDestination(t.x < 0 ? 1 : -1) }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+}
+#endif
 
 /// Q2/Q12: the current destination's glyph and name, top-leading; a click or tap opens its menu.
 private struct DestinationMenu<Items: View>: View {
