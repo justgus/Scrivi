@@ -1,5 +1,7 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-05 (**T-0789–T-0792 → 🟠 Implemented - Not Verified** — [SP-265] built (user, 2026-12-05: *"Signed off"*).)*
+
 *Last Updated: 2026-12-04 (**T-0785–T-0788 → ✅ Verified**, archived to `Verified/` ([SP-264] closed) (user, 2026-12-04: *"Verify and close"*).)*
 
 *Last Updated: 2026-12-04 (**T-0785–T-0788 → 🟠 Implemented - Not Verified** — [SP-264] built (user, 2026-12-04: *"Please complete the implementation of SP-264"*).)*
@@ -313,3 +315,43 @@ Tasks that are **implemented and awaiting user verification** before being archi
 in the backlog carrying a 🟠 status.
 
 ---
+
+## 🟠 T-0789 — `[Core]` EP-063 S5a: Yggdrasil in the core — the tree and its season
+
+**Epic:** [EP-063] · **Sprint:** [SP-265] (🟡 Active) → [`../Sprints/Sprint-SP-265.md`](../Sprints/Sprint-SP-265.md) · **Date Requested:** 2026-12-04 (user, 2026-12-04: *"Plan S5"*)
+
+**Status:** 🟠 **Implemented - Not Verified** 2026-12-04 (user, 2026-12-04: *"Implement SP-265"*). Built: `ScriviCore/src/hall/HallTree.{hpp,cpp}`; `scrivi_hall_tree` / `scrivi_hall_season`; core `HallTreeCApiTests.cpp` (8 cases); bindings in `ScriviEngine.swift`, interop `hallTreeDecodes`. Moved here with the Sprint's build, 2026-12-05.
+
+**What:** `scrivi_hall_tree {penNameID, detail}` → a pen name's tree in a unit frame whose bounds include the roots: roots with forks, the trunk and branches as a hierarchy in local coordinates (parent, position along it, angle, length, base and tip width, curve, bark marks, flexibility), and its sites — each leaf, bud and blossom with its own size, angle, hue and timing thresholds. Seeded by `seedFor("hall.tree", penNameID)` (`keep/Seed.hpp`); Simple / Balanced / Rich add detail without changing the roots, trunk or major branches. `scrivi_hall_season {date, hemisphere}` → the year's position and the season's channels, continuous and periodic, leap-aware; Southern half a year on. Pure, no I/O. Core tests (golden tree, distinct IDs, equal major structure across details, containment, year-end and leap continuity, hemisphere offset); Swift bindings (H12; Sprint Q2–Q4, Q6, AC-H08, AC-H09).
+
+**Where:** Core: `ScriviCore/src/hall/` (new files in `ScriviCore/CMakeLists.txt`), `scrivi.h`, `scrivi_c_api.cpp`; `Inkwyn/Engine/ScriviEngine.swift`.
+
+## 🟠 T-0790 — `[Apple]` EP-063 S5a: Yggdrasil drawn — the renderer and its render study
+
+**Epic:** [EP-063] · **Sprint:** [SP-265] (🟡 Active) → [`../Sprints/Sprint-SP-265.md`](../Sprints/Sprint-SP-265.md) · **Date Requested:** 2026-12-04 (user, 2026-12-04: *"Plan S5"*)
+
+**Status:** 🟠 **Implemented - Not Verified** 2026-12-05 — ✅ the render study's round 3 signed off (user, 2026-12-05: *"Signed off"*) (AC3). Built: `Inkwyn/Views/HallTree.swift` (`TreeRenderer`), `treeStudy`; images in `build-study/SP-265-round3/` (git-ignored). Round 4 (2026-12-05, from your look at the Hall): one layer with the opacity applied once, less translucent, grain after all the wood, branches capped at their parent's width, stronger bark — `build-study/SP-265-round4/`. Round 5 (2026-12-05): each limb grows out of its parent as a strand, so the trunk becomes its roots and its branches; no straight lines — `build-study/SP-265-round5/`. ✅ Accepted (user, 2026-12-05: *"Looks right"*).
+
+**What:** `Inkwyn/Views/HallTree.swift`: the tree drawn from the core's structure and season — tapering trunk and branches with bark, roots, leaves, buds and blossoms site by site, each leaf's own colour through autumn; aspect-fit whole; flat (the Ground); Tree Prominence × theme. The study (`treeStudy`, only with `SCRIVI_STUDY`): 3 pen names × 6 points in the year × light and dark × 3 details, at Mac window and iPhone portrait / landscape sizes, beside the reference image, and a year's time-lapse. ⏸ The writer's sign-off before the Hall uses it (H12; Sprint Q5, Q8, AC-H13, O-14).
+
+**Where:** App: `Inkwyn/Views/HallTree.swift` (added to `project.pbxproj`); the study in `Inkwyn/Tests/ScriviInteropTests.swift`.
+
+## 🟠 T-0791 — `[Apple]` EP-063 S5a: the Hall's Ground — the tree behind the grid, the Weave over it
+
+**Epic:** [EP-063] · **Sprint:** [SP-265] (🟡 Active) → [`../Sprints/Sprint-SP-265.md`](../Sprints/Sprint-SP-265.md) · **Date Requested:** 2026-12-04 (user, 2026-12-04: *"Plan S5"*)
+
+**Status:** 🟠 **Implemented - Not Verified** 2026-12-05 (after the sign-off, (user, 2026-12-05: *"Signed off"*)). Built: `HallGroundLayer` (with `TreeCanvas`, `HallWeaveLayer`) in `Inkwyn/Views/HallTree.swift`, behind `HallSurface`'s grid (`HallView.swift`); `HallModel` (`HallModel.swift`): `tree`, `weave`/`previousWeave`, `refreshGround()`, `season(at:hemisphere:)`, `localStamp` (Gregorian, so the season reads the right year's length whatever the writer's calendar). The Weave is `keepWeave` with the tab's edition IDs as its membership — no new endpoint. `WindowOcclusion` (`KeepGround.swift`) is now shared. Interop `hallLocalStamp`.
+
+**What:** The shown pen name's tree behind the Hall's grid, fixed while the grid scrolls; the Weave between them (the Keep's engine and look, its own instance, seeded by the shown tab's edition IDs); Uncredited the Weave over the plain Ground; the season from today's date (or `SCRIVI_HALL_DATE`), refreshed every ten minutes; a hemisphere change glides; tab changes cross-fade; nothing drawn while hidden; Reduce Motion final states; decorative to VoiceOver. Mac, iPad, iPhone (H12; Sprint Q3, Q5–Q7, Q9, Q11–Q13, AC-H08, AC-H09).
+
+**Where:** App: `Inkwyn/Views/HallView.swift`, `Inkwyn/App/HallModel.swift`; reuses `WeaveRenderer`, `GroundClock`.
+
+## 🟠 T-0792 — `[Apple]` EP-063 S5a: Settings ▸ Hall
+
+**Epic:** [EP-063] · **Sprint:** [SP-265] (🟡 Active) → [`../Sprints/Sprint-SP-265.md`](../Sprints/Sprint-SP-265.md) · **Date Requested:** 2026-12-04 (user, 2026-12-04: *"Plan S5"*)
+
+**Status:** 🟠 **Implemented - Not Verified** 2026-12-05. Built: `HallSettingsView` in `Inkwyn/Views/HallTree.swift`, a Hall tab (Mac) / row (iPad, iPhone) in `AppSettingsView`. ✅ **Responsiveness is left out until S5b** (user, 2026-12-05: *"Yes, until S5b"*): the Weave answers the hand only in S5b (Q9), and Q10 itself says *no control that does nothing*.
+
+**What:** A Hall section beside Keep: Tree Prominence, Botanical Detail (the device's default), Hemisphere (Northern by default); the Weave's Activity, Density, Responsiveness (its own values); Rest (the calendar continues through it); Restore Hall Defaults, resetting only these. Each change shows at once (H13; Sprint Q4, Q7, Q10, AC-H12).
+
+**Where:** App: `Inkwyn/Views/AuthorshipViews.swift` (`AppSettingsView`), a `HallSettingsView` beside `KeepSettingsView`.

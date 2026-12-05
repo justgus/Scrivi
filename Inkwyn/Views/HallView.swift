@@ -44,7 +44,9 @@ struct HallSurface: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.background)
+        .background {   // SP-265 Q5: the Ground — the tree and the Weave, fixed while the grid scrolls over them
+            ZStack { Rectangle().fill(.background); HallGroundLayer() }
+        }
         .overlay(alignment: .bottom) {
             Button { hall.choosingWork = true } label: { Text("Tell a Story").font(.title3) }
                 .buttonStyle(.borderedProminent)

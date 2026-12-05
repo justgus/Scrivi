@@ -10954,6 +10954,129 @@ struct KeepShellTests {
             }
         }
     }
+
+    // MARK: SP-265 (T-0789): Yggdrasil through the bindings — the decode, and the season's shape.
+    @Test("T-0789: a pen name's tree and the season decode; the same ID, the same tree; a July and a January")
+    func hallTreeDecodes() throws {
+        let engine = ScriviEngine()
+        let t = try engine.hallTree(penNameID: "pen-a", detail: "balanced")
+        #expect(t.penNameID == "pen-a" && t.version == 1)
+        #expect(t.limbs.first?.parent == -1 && t.limbs.first?.level == 0)
+        #expect(t.limbs.filter { $0.root && $0.parent == -1 }.count >= 11)
+        #expect(t.sites.emerge.count == t.sites.drop.count && t.sites.emerge.count > 1000)
+        #expect(t.bounds.minY < 0 && t.bounds.maxY > 0)
+        #expect(try engine.hallTree(penNameID: "pen-a", detail: "balanced") == t)
+        #expect(try engine.hallTree(penNameID: "pen-b", detail: "balanced") != t)
+        let july = try engine.hallSeason(date: "2026-07-15T12:00", hemisphere: "northern")
+        #expect(july.leafOut == 1 && july.fall == 0 && july.turn == 0)
+        let southern = try engine.hallSeason(date: "2026-07-15T12:00", hemisphere: "southern")
+        #expect(southern.leafOut == 0 && southern.hemisphere == "southern")
+        #expect(throws: ScriviError.self) { try engine.hallSeason(date: "2026-02-30", hemisphere: "northern") }
+        #expect(throws: ScriviError.self) { try engine.hallTree(penNameID: "", detail: "balanced") }
+    }
+
+    @Test("T-0791: the Hall asks the season for the local Gregorian date and time, which the core accepts")
+    func hallLocalStamp() throws {
+        let utc = TimeZone(identifier: "UTC")!
+        let d = Date(timeIntervalSince1970: 1_835_395_200 + 3_723)   // 2028-02-29 01:02:03 UTC
+        #expect(HallModel.localStamp(d, timeZone: utc) == "2028-02-29T01:02:03")
+        #expect(HallModel.localStamp(d, timeZone: TimeZone(identifier: "America/Los_Angeles")!) == "2028-02-28T17:02:03")
+        _ = try ScriviEngine().hallSeason(date: HallModel.localStamp(Date()), hemisphere: "northern")
+    }
+
+    @Test("T-0790: the tree study — three pen names through the year, light and dark; the details; Mac and iPhone sizes; a year's time-lapse",
+          .enabled(if: ProcessInfo.processInfo.environment["SCRIVI_STUDY"] != nil)) @MainActor
+    func treeStudy() throws {
+        let engine = ScriviEngine()
+        let pens = ["study-pen-aldous", "study-pen-briar", "study-pen-corvina"]
+        let points: [(String, String)] = [("late winter", "2026-02-24"), ("spring blossom", "2026-04-12"),
+                                          ("early summer", "2026-05-28"), ("high summer", "2026-07-20"),
+                                          ("autumn turning", "2026-10-08"), ("late autumn", "2026-11-02")]
+        func paper(_ dark: Bool) -> Color { dark ? Color(red: 0.12, green: 0.23, blue: 0.17) : Color(red: 0.96, green: 0.94, blue: 0.89) }
+        func view(_ t: HallTree, _ date: String, dark: Bool, size: CGSize, prominence: TreeStyle.Prominence = .normal) throws -> some View {   // what the Hall draws by default
+            let season = try engine.hallSeason(date: date + "T12:00", hemisphere: "northern")
+            return Canvas { ctx, size in
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(paper(dark)))
+                TreeRenderer.draw(t, season: season, style: TreeStyle(prominence: prominence, dark: dark), size: size, in: &ctx)
+            }.frame(width: size.width, height: size.height).clipped()
+        }
+        // Printed in short numbered chunks: the app's own log lines can break into one long printed line.
+        func send(_ name: String, _ data: Data) {
+            let b64 = Array(data.base64EncodedString())
+            for (n, i) in stride(from: 0, to: b64.count, by: 2000).enumerated() {
+                print("[STUDY-\(name) \(n)] " + String(b64[i..<min(i + 2000, b64.count)]))
+            }
+        }
+        func emit(_ name: String, _ v: some View, scale: CGFloat = 2) throws {
+            let r = ImageRenderer(content: v); r.scale = scale
+            let cg = try #require(r.cgImage)
+            send("tree-\(name).png", try #require(GlyphArt.pngData(cg)))
+        }
+        func label(_ s: String, _ dark: Bool) -> some View { Text(s).font(.system(size: 11)).foregroundStyle(dark ? .white : .black) }
+        let balanced = try pens.map { try engine.hallTree(penNameID: $0, detail: "balanced") }
+        // 1. Three pen names through the year, balanced, light and dark.
+        for dark in [false, true] {
+            let sheet = VStack(alignment: .leading, spacing: 10) {
+                ForEach(0..<3, id: \.self) { pi in
+                    HStack(spacing: 10) {
+                        ForEach(0..<points.count, id: \.self) { di in
+                            VStack(alignment: .leading, spacing: 3) {
+                                label("\(pens[pi].replacingOccurrences(of: "study-pen-", with: "")), \(points[di].0)", dark)
+                                try? view(balanced[pi], points[di].1, dark: dark, size: CGSize(width: 260, height: 260))
+                            }
+                        }
+                    }
+                }
+            }.padding(16).background(dark ? Color(white: 0.1) : .white).fixedSize()
+            try emit("year-\(dark ? "dark" : "light")", sheet)
+        }
+        // 2. The three details of one tree, in spring blossom and high summer — the roots, trunk and major branches unmoved.
+        let details = ["simple", "balanced", "rich"]
+        let trees = try details.map { try engine.hallTree(penNameID: pens[0], detail: $0) }
+        let detailSheet = VStack(alignment: .leading, spacing: 10) {
+            ForEach([1, 3], id: \.self) { di in
+                HStack(spacing: 10) {
+                    ForEach(0..<3, id: \.self) { k in
+                        VStack(alignment: .leading, spacing: 3) {
+                            label("\(details[k]), \(points[di].0) — \(trees[k].sites.emerge.count) leaves", false)
+                            try? view(trees[k], points[di].1, dark: false, size: CGSize(width: 420, height: 420))
+                        }
+                    }
+                }
+            }
+        }.padding(16).background(.white).fixedSize()
+        try emit("detail", detailSheet)
+        // 3. At real size: a Mac window's Hall (autumn light, summer dark); an iPhone portrait and landscape (spring).
+        try emit("mac-light", try view(balanced[1], points[4].1, dark: false, size: CGSize(width: 1100, height: 720)), scale: 1)
+        try emit("mac-dark", try view(balanced[1], points[3].1, dark: true, size: CGSize(width: 1100, height: 720)), scale: 1)
+        // The joints up close: the trunk, its foot in the roots and the branches leaving it, at three times the Mac size.
+        let closeSeason = try engine.hallSeason(date: points[0].1 + "T12:00", hemisphere: "northern")
+        try emit("closeup", Canvas { ctx, size in
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(paper(false)))
+            ctx.translateBy(x: -(3300 - size.width) / 2, y: -1150)
+            TreeRenderer.draw(balanced[1], season: closeSeason, style: TreeStyle(), size: CGSize(width: 3300, height: 2160), in: &ctx)
+        }.frame(width: 900, height: 900), scale: 1)
+        let phone = HStack(alignment: .top, spacing: 16) {
+            try? view(balanced[2], points[1].1, dark: false, size: CGSize(width: 393, height: 852))
+            try? view(balanced[2], points[1].1, dark: false, size: CGSize(width: 852, height: 393))
+        }.padding(16).background(.white).fixedSize()
+        try emit("iphone", phone)
+        // 4. A year in eight seconds — one frame every five days, from 1 January.
+        let data = NSMutableData(), frames = 73
+        let dest = try #require(CGImageDestinationCreateWithData(data, "com.compuserve.gif" as CFString, frames, nil))
+        CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+        let start = try #require(Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 12)))
+        let day = DateFormatter(); day.dateFormat = "yyyy-MM-dd"; day.locale = Locale(identifier: "en_US_POSIX")
+        for f in 0..<frames {
+            let d = Calendar(identifier: .gregorian).date(byAdding: .day, value: f * 5, to: start) ?? start
+            let r = ImageRenderer(content: try view(balanced[0], day.string(from: d), dark: false, size: CGSize(width: 560, height: 560)))
+            r.scale = 1
+            CGImageDestinationAddImage(dest, try #require(r.cgImage),
+                                       [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.11]] as CFDictionary)
+        }
+        #expect(CGImageDestinationFinalize(dest))
+        send("tree-year.gif", data as Data)
+    }
 }
 
 

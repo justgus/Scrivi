@@ -1,6 +1,6 @@
 # EP-063: `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name
 
-**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] ✅ Closed 2026-12-03; S2 = [SP-261] ✅ Closed 2026-12-03; S3a = [SP-262] ✅ Closed 2026-12-03; S3b = [SP-263] ✅ Closed 2026-12-04; S4 = [SP-264] ✅ Closed 2026-12-04. Draft 2026-12-02 (user, 2026-12-02: *"As recommended"* — the Stage 0 inventory's Q1–Q11). Proposed 2026-11-28.
+**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] ✅ Closed 2026-12-03; S2 = [SP-261] ✅ Closed 2026-12-03; S3a = [SP-262] ✅ Closed 2026-12-03; S3b = [SP-263] ✅ Closed 2026-12-04; S4 = [SP-264] ✅ Closed 2026-12-04; S5a = [SP-265] 🟡 Active. Draft 2026-12-02 (user, 2026-12-02: *"As recommended"* — the Stage 0 inventory's Q1–Q11). Proposed 2026-11-28.
 **Goal:** The writer's finished milestones have a home. When she decides a version is ready for another reader, she tells the story:
 that edition — its text, title, authors, artwork — is preserved in the Hall, unchanged by anything she writes after. Each pen name
 has its own bibliography and its own living tree, turning with the real seasons. She can read any edition, return to the working
@@ -95,9 +95,15 @@ visionOS; sync between devices.
 | [SP-262] | S3a — the paginated reader (T-0775), the destination swipe (T-0778), Edition History… and Literary Information… (H9 part) | ✅ Closed 2026-12-03 → [`../Sprints/Closed/Sprint-SP-262.md`](../Sprints/Closed/Sprint-SP-262.md) |
 | [SP-263] | S3b — Add a Completed Work…, Make a Working Copy (H8), Export Work…, Export Bibliography… (H9) (T-0780–T-0782) | ✅ Closed 2026-12-04 → [`../Sprints/Closed/Sprint-SP-263.md`](../Sprints/Closed/Sprint-SP-263.md) |
 | [SP-264] | S4 — arrangement (H10): drag, Groups, Organize…, Find…, Undo; ornaments (H11) (T-0785–T-0788) | ✅ Closed 2026-12-04 → [`../Sprints/Closed/Sprint-SP-264.md`](../Sprints/Closed/Sprint-SP-264.md) |
+| [SP-265] | S5a — Yggdrasil: the tree and its season in the core, its render study, the Hall's Ground and Weave, Settings ▸ Hall (H12 without motion, H13) (T-0789–T-0792) | 🟡 Active → [`../Sprints/Sprint-SP-265.md`](../Sprints/Sprint-SP-265.md) |
+| — | S5b — the motion: breeze, flutter, detachment and fall, the Weave's response (and Settings ▸ Hall ▸ Responsiveness, (user, 2026-12-05: *"Yes, until S5b"*)), the awakening on a Tell (AC-H10, AC-H11), Ambient Activity | ⏳ planned after S5a (SP-265 Q1) |
 
 ## Scope Notes
 
+- 2026-12-05 — [SP-265]: the render study signed off (user, 2026-12-05: *"Signed off"*); T-0789–T-0792 built (🟠); live passes next.
+- 2026-12-04 — [SP-265] activated (user, 2026-12-04: *"Implement SP-265"*).
+- 2026-12-04 — [SP-265] Q1–Q13 ruled as recommended (user, 2026-12-04: *"As recommended"*): S5 splits (S5a = SP-265, S5b the motion and the awakening, planned after); the tree and its season made in the core; seeded by the pen-name ID, none for Uncredited; the tree the Hall's flat Ground, fixed under the grid; Northern by default; a render study you sign off first.
+- 2026-12-04 — S5 planned (user, 2026-12-04: *"Plan S5"*): [SP-265] (S5a) — the tree and its season in the core, the render study (⏸ your sign-off before the Hall uses it), the Hall's Ground and Weave, Settings ▸ Hall; Q1–Q13 to rule. Q1 recommends S5b for the motion and the awakening.
 - 2026-12-04 — [SP-264] (S4) ✅ closed (user, 2026-12-04: *"Verify and close"*): the Hall's arrangement (H10) — `hall.json`, drag, Groups, Organize…, Find…, the Hall's own Undo — and the authored / coauthored ornaments (H11); T-0785–T-0788 ✅ Verified. ⚠️ CI not yet run at the close. S5 (Yggdrasil, Settings ▸ Hall; H12, H13) next.
 - 2026-12-04 — [SP-264] live pass complete (user, 2026-12-04: *"Steps 1-14 pass on the Mac, iPad, and iPhone."*): steps 1–14 on Mac, iPad and iPhone.
 - 2026-12-04 — [SP-264] built (user, 2026-12-04: *"Please complete the implementation of SP-264"*): T-0785–T-0788 🟠; the live pass next.

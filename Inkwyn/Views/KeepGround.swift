@@ -226,7 +226,7 @@ struct GroundLayer: View {
 
 #if os(macOS)
 /// Whether this view's window can be seen at all — minimized, hidden or wholly covered it cannot, and the Ground stops drawing.
-private struct WindowOcclusion: NSViewRepresentable {
+struct WindowOcclusion: NSViewRepresentable {   // also the Hall's (SP-265 Q13)
     @Binding var visible: Bool
     func makeNSView(context: Context) -> Probe {
         let p = Probe()

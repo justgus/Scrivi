@@ -871,6 +871,12 @@ const char* scrivi_bibliography_export(const char* appSupportRoot, const char* o
 const char* scrivi_hall_get(const char* appSupportRoot);
 const char* scrivi_hall_apply(const char* appSupportRoot, const char* opJson);
 const char* scrivi_hall_find(const char* appSupportRoot, const char* tabID, const char* query);
+/* EP-063 S5a (SP-265, T-0789): Yggdrasil — a pen name's tree (H13, AC-H08) and the season (AC-H09). Pure, no I/O.
+   hall_tree {penNameID, detail?: "simple" | "balanced" | "rich"} → {version, penNameID, detail, bounds, limbs:[…], sites:{…}};
+   hall_season {date: "YYYY-MM-DD[THH:MM[:SS]]" (local), hemisphere?: "northern" | "southern"} → {position, month, bud, leafOut,
+   blossom, turn, fall}. The geometry, and how a site reads the season (normative for every renderer): hall/HallTree.hpp. */
+const char* scrivi_hall_tree(const char* inputJson);
+const char* scrivi_hall_season(const char* inputJson);
 const char* scrivi_set_project_literary(const char* projectRootPath, const char* literaryJson);
 const char* scrivi_folio_construction(const char* inputJson);
 /* EP-061 S5a (SP-250, T-0729): the Folio's generated character — resembling Chinese characters / kanji, never copying one.

@@ -23,6 +23,8 @@ struct AppSettingsView: View {
                 .tabItem { Label("Pen Names", systemImage: "person.text.rectangle") }
             KeepSettingsView()   // SP-250 R3
                 .tabItem { Label("Keep", systemImage: "books.vertical") }
+            HallSettingsView()   // SP-265 Q10
+                .tabItem { Label("Hall", systemImage: "building.columns") }
         }
         .frame(width: 460, height: 380)
         #else
@@ -33,6 +35,7 @@ struct AppSettingsView: View {
                     Label("Pen Names", systemImage: "person.text.rectangle")
                 }
                 NavigationLink { KeepSettingsView() } label: { Label("Keep", systemImage: "books.vertical") }   // SP-250 R3
+                NavigationLink { HallSettingsView() } label: { Label("Hall", systemImage: "building.columns") }   // SP-265 Q10
             }
             .navigationTitle("Settings")
             .toolbar {

@@ -154,6 +154,7 @@ target_sources(ScriviCore
         src/keep/KeepGround.cpp            # EP-061 S6a (SP-252): the Ground's base
         src/keep/KeepWeave.cpp             # EP-061 S6b (SP-253): the Weave's network
         src/hall/HallStore.cpp             # EP-063 S4 (SP-264): the Hall's arrangement
+        src/hall/HallTree.cpp              # EP-063 S5a (SP-265): Yggdrasil and its season
         ${md4c_SOURCE_DIR}/src/md4c.c
         ${miniz_SOURCE_DIR}/miniz.c
         ${pugixml_SOURCE_DIR}/src/pugixml.cpp

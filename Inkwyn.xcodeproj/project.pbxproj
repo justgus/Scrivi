@@ -88,6 +88,7 @@
 		C2F3_BF /* KeepGround.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F3 /* KeepGround.swift */; };
 		C3H1_BF /* HallModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3H1 /* HallModel.swift */; };
 		C3H2_BF /* HallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3H2 /* HallView.swift */; };
+		C3T1_BF /* HallTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3T1 /* HallTree.swift */; };
 		CORPUS_BF /* manuscript_format_corpus.json in Resources */ = {isa = PBXBuildFile; fileRef = CORPUS_REF /* manuscript_format_corpus.json */; };
 		C_CITE_BF /* Citation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B022 /* Citation.swift */; };
 		C_EAPICK_BF /* ExistingAssetPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B020 /* ExistingAssetPicker.swift */; };
@@ -169,6 +170,7 @@
 		D2F3_BF /* KeepGround.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F3 /* KeepGround.swift */; };
 		D3H1_BF /* HallModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3H1 /* HallModel.swift */; };
 		D3H2_BF /* HallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3H2 /* HallView.swift */; };
+		D3T1_BF /* HallTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3T1 /* HallTree.swift */; };
 		D_CITE_BF /* Citation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B022 /* Citation.swift */; };
 		D_EAPICK_BF /* ExistingAssetPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B020 /* ExistingAssetPicker.swift */; };
 		D_SRCSEC_BF /* ObjectSourcesSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B021 /* ObjectSourcesSection.swift */; };
@@ -249,6 +251,7 @@
 		E2F3_BF /* KeepGround.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F3 /* KeepGround.swift */; };
 		E3H1_BF /* HallModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3H1 /* HallModel.swift */; };
 		E3H2_BF /* HallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3H2 /* HallView.swift */; };
+		E3T1_BF /* HallTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3T1 /* HallTree.swift */; };
 		E_CITE_BF /* Citation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B022 /* Citation.swift */; };
 		E_EAPICK_BF /* ExistingAssetPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B020 /* ExistingAssetPicker.swift */; };
 		E_SRCSEC_BF /* ObjectSourcesSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B021 /* ObjectSourcesSection.swift */; };
@@ -361,6 +364,7 @@
 		C2F3 /* KeepGround.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = KeepGround.swift; path = Inkwyn/Views/KeepGround.swift; sourceTree = SOURCE_ROOT; };
 		C3H1 /* HallModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = HallModel.swift; path = Inkwyn/App/HallModel.swift; sourceTree = SOURCE_ROOT; };
 		C3H2 /* HallView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = HallView.swift; path = Inkwyn/Views/HallView.swift; sourceTree = SOURCE_ROOT; };
+		C3T1 /* HallTree.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = HallTree.swift; path = Inkwyn/Views/HallTree.swift; sourceTree = SOURCE_ROOT; };
 		CORPUS_REF /* manuscript_format_corpus.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = manuscript_format_corpus.json; path = ScriviCore/tests/fixtures/manuscript_format_corpus.json; sourceTree = SOURCE_ROOT; };
 		C_PRODUCT /* Inkwyn.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Inkwyn.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D_PRODUCT /* Inkwyn.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Inkwyn.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -472,6 +476,7 @@
 				C093 /* PanelSwipes.swift */,
 				C2A9 /* KeepView.swift */,
 				C3H2 /* HallView.swift */,
+				C3T1 /* HallTree.swift */,
 				C2F1 /* KeepArtwork.swift */,
 				C2F2 /* KeepWeave.swift */,
 				C2F3 /* KeepGround.swift */,
@@ -808,6 +813,7 @@
 				C093_BF /* PanelSwipes.swift in Sources */,
 				C2A9_BF /* KeepView.swift in Sources */,
 				C3H2_BF /* HallView.swift in Sources */,
+				C3T1_BF /* HallTree.swift in Sources */,
 				C2F1_BF /* KeepArtwork.swift in Sources */,
 				C2F2_BF /* KeepWeave.swift in Sources */,
 				C2F3_BF /* KeepGround.swift in Sources */,
@@ -895,6 +901,7 @@
 				D093_BF /* PanelSwipes.swift in Sources */,
 				D2A9_BF /* KeepView.swift in Sources */,
 				D3H2_BF /* HallView.swift in Sources */,
+				D3T1_BF /* HallTree.swift in Sources */,
 				D2F1_BF /* KeepArtwork.swift in Sources */,
 				D2F2_BF /* KeepWeave.swift in Sources */,
 				D2F3_BF /* KeepGround.swift in Sources */,
@@ -982,6 +989,7 @@
 				E093_BF /* PanelSwipes.swift in Sources */,
 				E2A9_BF /* KeepView.swift in Sources */,
 				E3H2_BF /* HallView.swift in Sources */,
+				E3T1_BF /* HallTree.swift in Sources */,
 				E2F1_BF /* KeepArtwork.swift in Sources */,
 				E2F2_BF /* KeepWeave.swift in Sources */,
 				E2F3_BF /* KeepGround.swift in Sources */,

@@ -74,6 +74,7 @@
 #include "keep/ArtworkGlyph.hpp"
 #include "keep/ArtworkStore.hpp"
 #include "hall/HallStore.hpp"
+#include "hall/HallTree.hpp"
 #include "keep/FolioConstruction.hpp"
 #include "keep/KeepGround.hpp"
 #include "keep/KeepWeave.hpp"
@@ -5264,6 +5265,30 @@ const char* scrivi_artwork_restore(const char* projectRootPath, const char* entr
     SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
     auto services = abiServices();
     auto r = scrivi::keep::restoreArtwork(services, S(projectRootPath), S(entryID));
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    return heap(okEnvelope(std::move(r.value())));
+  });
+}
+
+const char* scrivi_hall_tree(const char* inputJson) {
+  return guarded([&]() -> const char* {
+    auto in = scrivi::util::parseJson(S(inputJson));
+    if (!in.ok() || !in.value().isObject()) {
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "inputJson must be a JSON object"));
+    }
+    auto r = scrivi::hall::tree(in.value());
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    return heap(okEnvelope(std::move(r.value())));
+  });
+}
+
+const char* scrivi_hall_season(const char* inputJson) {
+  return guarded([&]() -> const char* {
+    auto in = scrivi::util::parseJson(S(inputJson));
+    if (!in.ok() || !in.value().isObject()) {
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "inputJson must be a JSON object"));
+    }
+    auto r = scrivi::hall::season(in.value());
     if (!r.ok()) return heap(errorEnvelope(r.error()));
     return heap(okEnvelope(std::move(r.value())));
   });

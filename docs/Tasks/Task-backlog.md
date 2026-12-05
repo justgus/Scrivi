@@ -1,5 +1,11 @@
 # Task Backlog
 
+*Last Updated: 2026-12-04 (**T-0789–T-0792 removed** → `Task-active.md` ([SP-265] activated) (user, 2026-12-04: *"Implement SP-265"*).)*
+
+*Last Updated: 2026-12-04 (**T-0789–T-0792:** [SP-265]'s Q1–Q13 ruled as recommended (user, 2026-12-04: *"As recommended"*).)*
+
+*Last Updated: 2026-12-04 (**T-0789–T-0792 created** for [SP-265] (user, 2026-12-04: *"Plan S5"*).)*
+
 *Last Updated: 2026-12-04 (**T-0785–T-0788 removed** → `Task-active.md` ([SP-264] activated) (user, 2026-12-04: *"Implement SP-264"*).)*
 
 *Last Updated: 2026-12-04 (**T-0785–T-0788:** [SP-264]'s Q1–Q14 ruled as recommended (user, 2026-12-04: *"As recommended"*).)*
@@ -318,6 +324,10 @@ status changes on its own layer.
 ---
 
 ## Detail
+
+
+
+
 
 ## 🔵 T-0783 — `[Cross]` An admitted ePub's own cover becomes its Hall cover
 

@@ -1,5 +1,11 @@
 # Active Tasks
 
+*Last Updated: 2026-12-05 (**T-0789–T-0792 → `Task-unverified.md`** — [SP-265] built after the render study's sign-off (user, 2026-12-05: *"Signed off"*).)*
+
+*Last Updated: 2026-12-04 (**T-0789 built** (🟠, kept here until the Sprint's build is complete); **T-0790 ⏸** the render study awaits sign-off (user, 2026-12-04: *"Implement SP-265"*).)*
+
+*Last Updated: 2026-12-04 (**T-0789–T-0792 → active** with [SP-265]'s activation (user, 2026-12-04: *"Implement SP-265"*).)*
+
 *Last Updated: 2026-12-04 (**T-0785–T-0788 ✅ Verified** with [SP-264]'s close (user, 2026-12-04: *"Verify and close"*) → `Verified/`.)*
 
 *Last Updated: 2026-12-04 (**T-0785–T-0788 → `Task-unverified.md`** — [SP-264] built (user, 2026-12-04: *"Please complete the implementation of SP-264"*).)*
@@ -229,3 +235,4 @@
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
 
+---

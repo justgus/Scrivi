@@ -1140,6 +1140,20 @@ public final class ScriviEngine: @unchecked Sendable {
         return r.editionIDs ?? []
     }
 
+    /// SP-265 (T-0789): a pen name's tree — seeded by its ID only, the same on every platform. Pure, no I/O.
+    public func hallTree(penNameID: String, detail: String) throws -> HallTree {
+        struct Input: Encodable { let penNameID: String, detail: String }
+        let json = String(decoding: try JSONEncoder().encode(Input(penNameID: penNameID, detail: detail)), as: UTF8.self)
+        return try decodeC(json.withCString { scrivi_hall_tree($0) })
+    }
+
+    /// SP-265 (T-0789): the season on a local date (`yyyy-MM-dd'T'HH:mm`) in a hemisphere. Pure, no I/O.
+    public func hallSeason(date: String, hemisphere: String) throws -> HallSeason {
+        struct Input: Encodable { let date: String, hemisphere: String }
+        let json = String(decoding: try JSONEncoder().encode(Input(date: date, hemisphere: hemisphere)), as: UTF8.self)
+        return try decodeC(json.withCString { scrivi_hall_season($0) })
+    }
+
     /// A project's title, authors and words WITHOUT opening it.
     public func projectSummary(projectRootPath: String) throws -> ProjectSummary {
         try decodeC(projectRootPath.withCString { scrivi_get_project_summary($0) })
@@ -2388,6 +2402,8 @@ public final class ScriviEngine: @unchecked Sendable {
     public func hallGet(appSupportRoot: String) throws -> HallArrangement { try unavailable() }
     public func hallApply(appSupportRoot: String, _ op: HallOp) throws -> (hall: HallArrangement, inverse: HallOp) { try unavailable() }
     public func hallFind(appSupportRoot: String, tabID: String, query: String) throws -> [String] { try unavailable() }
+    public func hallTree(penNameID: String, detail: String) throws -> HallTree { try unavailable() }
+    public func hallSeason(date: String, hemisphere: String) throws -> HallSeason { try unavailable() }
     public func keepGet(appSupportRoot: String) throws -> KeepState { try unavailable() }
     @discardableResult public func keepApply(appSupportRoot: String, _ op: KeepOp) throws -> KeepState { try unavailable() }
     public func keepApplyUndoable(appSupportRoot: String, _ op: KeepOp) throws -> (keep: KeepState, inverse: KeepOp) { try unavailable() }
@@ -3224,6 +3240,38 @@ public struct ProjectSummary: Decodable, Sendable, Equatable {
         case projectID, title, authors, wordCount, sceneCount, chapterCount, form, bar, barIsDefault, suggestion, createdAt,
              modifiedAt, artwork
     }
+}
+
+/// SP-265 (T-0789): `scrivi_hall_tree` — Yggdrasil. The geometry and how a site reads the season are defined in
+/// `ScriviCore/src/hall/HallTree.hpp`; y grows down, the trunk's foot at (0, 0), `bounds` holding it all at rest.
+public struct HallTree: Decodable, Sendable, Equatable {
+    public struct Bounds: Decodable, Sendable, Equatable { public let minX: Double, minY: Double, maxX: Double, maxY: Double }
+    public struct Limb: Decodable, Sendable, Equatable {
+        public let parent: Int
+        public let at: Double, angle: Double, length: Double, width: Double, tip: Double, curve: Double
+        public let level: Int
+        public let root: Bool
+        public let phase: Double, flex: Double
+        public let bark: [Double]
+    }
+    /// Each leaf and what it may carry, as parallel arrays.
+    public struct Sites: Decodable, Sendable, Equatable {
+        public let limb: [Double], at: [Double], angle: [Double], size: [Double], shade: [Double], hue: [Double]
+        public let emerge: [Double], turn: [Double], drop: [Double], blossom: [Double]
+    }
+    public let version: Int
+    public let penNameID: String
+    public let detail: String
+    public let bounds: Bounds
+    public let limbs: [Limb]
+    public let sites: Sites
+}
+
+/// SP-265 (T-0789): `scrivi_hall_season` — where the year is, and its channels (0–1).
+public struct HallSeason: Decodable, Sendable, Equatable {
+    public let position: Double, month: Double
+    public let hemisphere: String
+    public let bud: Double, leafOut: Double, blossom: Double, turn: Double, fall: Double
 }
 
 /// SP-252 (T-0734): `scrivi_keep_ground` — the Ground's primitives, back to front, each with its motion; x, y fractions of the

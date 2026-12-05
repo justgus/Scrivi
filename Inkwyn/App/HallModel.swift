@@ -1,4 +1,7 @@
 import Foundation
+#if os(iOS)
+import UIKit
+#endif
 
 // EP-063 S2 (SP-261): the Hall — the editions the writer has told, by pen name. Rulings: docs/Sprints/Sprint-SP-261.md.
 //   Q1 — a tab per pen name, the menu's order with the default first; a coauthored edition is the same object in each tab.
@@ -169,6 +172,95 @@ struct TellTarget: Identifiable, Equatable {
         selectedID = nil
         endFind()
         write({ .showTab(tab) }, entry: nil, failure: "The Hall could not remember the tab")
+    }
+
+    // MARK: — The Ground (SP-265, T-0791)
+
+    nonisolated static let treeProminenceKey = "scrivi.hall.tree.prominence.v1"
+    nonisolated static let treeDetailKey = "scrivi.hall.tree.detail.v1"
+    nonisolated static let hemisphereKey = "scrivi.hall.hemisphere.v1"
+    nonisolated static let weaveActivityKey = "scrivi.hall.weave.activity.v1"
+    nonisolated static let weaveDensityKey = "scrivi.hall.weave.density.v1"
+    nonisolated static let restKey = "scrivi.hall.rest.v1"
+
+    /// Q4: Botanical Detail — the setting, else the device's default (as the Keep's complexity: the iPhone one step simpler).
+    static var treeDetail: String {
+        if let d = UserDefaults.standard.string(forKey: treeDetailKey), !d.isEmpty { return d }
+        #if os(iOS)
+        return UIDevice.current.userInterfaceIdiom == .phone ? "simple" : "balanced"
+        #else
+        return "balanced"
+        #endif
+    }
+
+    /// Q9: the Weave's density — the setting, else the device's default (as the Keep's: the iPhone one step sparser).
+    static var weaveDensity: String {
+        if let d = UserDefaults.standard.string(forKey: weaveDensityKey), !d.isEmpty { return d }
+        #if os(iOS)
+        return UIDevice.current.userInterfaceIdiom == .phone ? "sparse" : "normal"
+        #else
+        return "normal"
+        #endif
+    }
+
+    /// Q3: the shown tab's tree — none for Uncredited. Q9: its Weave, seeded by its edition IDs (the Keep's engine, its own
+    /// membership); the one before it while a change recomposes.
+    private(set) var tree: HallTree?
+    private(set) var weave: KeepWeave?
+    private(set) var previousWeave: KeepWeave?
+    private(set) var weaveChangedAt: Date?
+    private(set) var weaveRecomposing = false
+    private var groundKey = ""
+    private var trees: [String: HallTree] = [:]   // by pen name and detail: a tab change back is free
+
+    /// What the Ground depends on: the shown tab, its editions, the detail and the density.
+    var groundInputs: String {
+        let tab = shownTab
+        return [tab?.id ?? "", Self.treeDetail, Self.weaveDensity, (tab?.editions.map(\.editionID) ?? []).sorted().joined(separator: ",")]
+            .joined(separator: "|")
+    }
+
+    func refreshGround() {
+        let key = groundInputs
+        guard key != groundKey else { return }
+        groundKey = key
+        let tab = shownTab, detail = Self.treeDetail
+        if let id = tab?.id, id != HallTab.uncreditedID {
+            let k = id + "|" + detail
+            if trees[k] == nil { trees[k] = try? engine.hallTree(penNameID: id, detail: detail) }
+            tree = trees[k]
+        } else {
+            tree = nil
+        }
+        let next = tab.flatMap { try? engine.keepWeave(membership: $0.editions.map(\.editionID), density: Self.weaveDensity) }
+        if weave != nil {   // a change: the old Weave fades as the new one comes (~1.2 s, as the Keep's)
+            previousWeave = weave
+            weaveChangedAt = Date()
+            weaveRecomposing = true
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(KeepModel.groundRecomposeDuration + 0.1))
+                guard let self, let at = self.weaveChangedAt, Date().timeIntervalSince(at) >= KeepModel.groundRecomposeDuration else { return }
+                self.weaveRecomposing = false
+                self.previousWeave = nil
+            }
+        }
+        weave = next
+    }
+
+    /// Q6, Q12: the season at `date` (local time), or at `SCRIVI_HALL_DATE` when it is set and well formed.
+    func season(at date: Date, hemisphere: String) -> HallSeason? {
+        if let test = ProcessInfo.processInfo.environment["SCRIVI_HALL_DATE"],
+           let s = try? engine.hallSeason(date: test, hemisphere: hemisphere) { return s }
+        return try? engine.hallSeason(date: Self.localStamp(date), hemisphere: hemisphere)
+    }
+
+    /// The device's local date and time as the core's season reads it: `YYYY-MM-DDTHH:MM:SS` — Gregorian whatever the writer's
+    /// calendar (a Buddhist or Japanese year would put the season in the wrong year's length).
+    nonisolated static func localStamp(_ date: Date, timeZone: TimeZone = .current) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let c = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+        return String(format: "%04d-%02d-%02dT%02d:%02d:%02d", c.year ?? 0, c.month ?? 1, c.day ?? 1, c.hour ?? 0, c.minute ?? 0, c.second ?? 0)
     }
 
     /// The top-level index of `item` in `tab`, or nil.
