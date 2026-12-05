@@ -25,8 +25,12 @@ cd "$(dirname "$0")/.."
 PATTERN='\.layoutManager|NSLayoutManager|NSTextAttachmentCell'
 
 # ⚠️ ALLOW-LIST. Each entry needs a REASON. An unexamined exception is how this returns.
-#   (none today — every site was migrated in SP-133)
-ALLOW='^$'
+#   ReaderPages (HallView.swift, SP-262 T-0775): the Hall's paged reader lays an edition out in its OWN NSLayoutManager,
+#     attached to no text view — nothing exists to downgrade. It paginates at line boundaries in one tall container
+#     (measured 0.33 s for 3.3 M characters; one container per page was ~30× slower).
+#   The reader's test (ScriviInteropTests.swift): a second, independent NSLayoutManager to check no line crosses a page.
+#   Both are bare `NSLayoutManager()` constructions; a `.layoutManager` read anywhere still fails.
+ALLOW='^Inkwyn/Views/HallView\.swift:[0-9]+:    private let layout = NSLayoutManager\(\)$|^Inkwyn/Tests/ScriviInteropTests\.swift:[0-9]+: +let probe = NSLayoutManager\(\), storage = NSTextStorage\(attributedString: text\)$'
 
 hits=$(grep -rnE "$PATTERN" --include="*.swift" Inkwyn/ 2>/dev/null \
   | grep -v 'textLayoutManager' \

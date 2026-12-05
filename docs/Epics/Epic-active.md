@@ -1,5 +1,7 @@
 # Active Epics
 
+*Last Updated: 2026-12-05 (**EP-063:** S5a = [SP-265] ✅ Closed (user, 2026-12-05: *"Verify and close only"*); S5b not yet planned.)*
+
 *Last Updated: 2026-12-05 (**EP-063:** [SP-265]'s render study signed off (user, 2026-12-05: *"Signed off"*); T-0789–T-0792 built.)*
 
 *Last Updated: 2026-12-04 (**EP-063:** S5a = [SP-265] 🟡 Active (user, 2026-12-04: *"Implement SP-265"*).)*

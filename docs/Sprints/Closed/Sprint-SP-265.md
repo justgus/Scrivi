@@ -8,7 +8,7 @@ created: 2026-12-04
 
 # SP-265 — `[Cross]` [EP-063] S5a: Yggdrasil — the tree in the core, its render study, the Hall's Ground and Weave, Settings ▸ Hall
 
-**Status:** 🟡 **ACTIVE** 2026-12-04 (user, 2026-12-04: *"Implement SP-265"*); ✅ T-0790's study round 3 signed off (user, 2026-12-05: *"Signed off"*); **T-0789–T-0792 built** (🟠, `Task-unverified.md`); the live passes (Mac, iPad, iPhone) are next. Planned 2026-12-04 (user, 2026-12-04: *"Plan S5"*); ✅ Q1–Q13 ruled as recommended (user, 2026-12-04: *"As recommended"*).
+**Status:** ✅ **CLOSED** 2026-12-05 (user, 2026-12-05: *"Verify and close only"*) — T-0789–T-0792 ✅ Verified; the live pass complete on Mac, iPad and iPhone (steps 1–16); core 964 test cases, the Mac interop suite 422/422, iOS 41/41, no compiler warnings; ⚠️ CI not checked at the close (the live pass is committed as `2d504b6`; the close is not). S5b (the motion) is not yet planned. Was 🟡 **ACTIVE** 2026-12-04 (user, 2026-12-04: *"Implement SP-265"*); ✅ T-0790's study round 3 signed off (user, 2026-12-05: *"Signed off"*); **T-0789–T-0792 built** (🟠, `Task-unverified.md`); ✅ live passes on the Mac, iPad and iPhone passed (user, 2026-12-05: *"Steps 1-16 pass on the Mac, iPad, and iPhone."*); awaits your verification and close. Planned 2026-12-04 (user, 2026-12-04: *"Plan S5"*); ✅ Q1–Q13 ruled as recommended (user, 2026-12-04: *"As recommended"*).
 **Epic:** [EP-063] → [`../Epics/Epic-EP-063.md`](../Epics/Epic-EP-063.md) — S5, the Epic's last (Epic Q1: *"S5 may split, as the Keep's
 did"*). This Sprint is **S5a**: **H12** without its motion, and **H13**. ⏩ **S5b** (planned after this one, Q1) carries the motion:
 the breeze, flutter, detachment and fall, the awakening on a Tell, Ambient Activity, and detail under performance pressure.
@@ -158,3 +158,46 @@ section, and then all of its motion. ⚠️ Q1 splits it; S5a alone is L.
   joints at three times the Mac size). Images: `build-study/SP-265-round5/`. The drawing rule is written into `HallTree.hpp` for
   other renderers; the core's output is unchanged. Mac interop 422/422; iOS builds.
 - **2026-12-05 — ✅ round 5 accepted** (user, 2026-12-05: *"Looks right"*). The Hall draws with it; the live passes (Mac, iPad, iPhone) are next.
+
+## Live pass (Mac, iPad, iPhone)
+
+✅ **Passed 2026-12-05** (user, 2026-12-05: *"Steps 1-16 pass on the Mac, iPad, and iPhone."*) — all 16 steps on Mac, iPad and iPhone, so the cover titles stay readable at Bold and the Hall idles when it cannot be seen. Presented 2026-12-05 (user, 2026-12-05: *"Please present the Live Pass steps."*). Setup: a build with this Sprint's changes; two pen
+names with editions in the Hall, and — for step 6 — an edition told with no credited author. Steps 9–10 set `SCRIVI_HALL_DATE`
+in the scheme (Edit Scheme ▸ Run ▸ Arguments ▸ Environment Variables), e.g. `2027-04-10`; clear it afterwards.
+
+| # | Step | Expected |
+|---|---|---|
+| 1 | Open the Hall on a pen name. | The pen name's tree is behind the covers, whole from roots to crown, centred, undistorted; the trunk grows into its roots and its branches with no seam; the Weave lies over the tree, under the covers. Light and dark. |
+| 2 | Resize the Mac window tall, wide and small; on iPad and iPhone, rotate. | The tree stays whole and in proportion at every size and orientation. |
+| 3 | Scroll the grid. | The covers move; the tree and the Weave stay still. |
+| 4 | Click or tap on and around the tree between covers; drag a cover. | The tree and the Weave never take a click, a tap or a drag; selection, deselection and drag work as before. |
+| 5 | Switch pen-name tabs, and back. | The trees cross-fade (~0.4 s) and the Weave recomposes (~1.2 s); each pen name has its own tree; returning brings the same tree back. |
+| 6 | Show the Uncredited tab. | The Weave over the plain ground — no tree. |
+| 7 | Settings ▸ Pen Names: rename the pen name shown, then return to the Hall. | The same tree. |
+| 8 | Read the titles and dates under the covers at Tree Prominence Subtle, Normal and Bold (Settings ▸ Hall). | Readable at every Prominence, light and dark; the tree changes at once. |
+| 9 | With `SCRIVI_HALL_DATE` set in turn to `2027-02-20`, `2027-04-10`, `2027-07-15`, `2027-10-15`, `2027-11-20`, relaunch and open the Hall. | Late winter bare with buds; spring blossom and young leaves; full green summer; autumn with each leaf its own colour (gold, copper, red, russet); late autumn thinning toward bare. |
+| 10 | With `2027-07-15` set, change Settings ▸ Hall ▸ Hemisphere to Southern, then back. | The tree glides (~2 s) to a bare winter tree, then back to summer. |
+| 11 | Settings ▸ Hall ▸ Botanical Detail: Simple, Balanced, Rich. | Finer detail adds twigs and leaves; the roots, trunk and main branches never move. iPhone's default is Simple; the Mac's and iPad's Balanced. |
+| 12 | Settings ▸ Hall ▸ Weave Activity Still / Calm / Lively; Density Sparse / Normal / Dense; Rest on, then off. | Each shows at once: the Weave stills, moves, thins and fills; Rest stills it. |
+| 13 | Change the Keep's own settings (Settings ▸ Keep), then Settings ▸ Hall ▸ Restore Hall Defaults. | The Hall's settings return to their defaults; the Keep's are untouched. Restore Keep Defaults leaves the Hall's untouched too. |
+| 14 | Turn on Reduce Motion; switch tabs and change the Hemisphere. | Changes cut, with no cross-fade or glide; the Weave is still. |
+| 15 | Turn on VoiceOver and move through the Hall. | VoiceOver reads the tabs, covers and buttons, and never the tree or the Weave. |
+| 16 | Mac: open Activity Monitor; with the Hall shown and the Weave at Calm, minimize or cover the window. | The app's CPU falls to near idle while the Hall cannot be seen, and the Weave moves again when shown. |
+
+## CI after the close (user, 2026-12-05: *"you need to check the CI.  All runs failed."*)
+
+On `2d504b6` (SP-265 Live Pass): **Linux App CI ✅**; **ScriviCore CI ❌** on both Ubuntu jobs; **Apple CI ❌**.
+
+- **ScriviCore — the golden tree differed on x86_64.** `Hall tree: one ID, one tree on every platform` got `0xe36e34ba6a16dabf`
+  where macOS (and the ARM64 Linux VM) get `0xdab0be493db4da10`. Cause: five expressions in `HallTree.cpp` drew two or more random
+  values at once — the branch curve (`r.range(…) + r.range(…)`), a leaf's angle, the leader's arguments, each root fork's
+  arguments. C++ leaves that order unspecified; GCC evaluates arguments right to left on x86_64 (left to right on ARM64, which is
+  why the VM agreed). ✅ Fixed: one draw per statement, in the signed-off (left-to-right) order, with a ⚠️ note on `Rng` — so the
+  tree and the golden are unchanged. ✅ Proved in an x86_64 Ubuntu 24.04 container (GCC 13.3, CI's): the committed generator
+  reproduces CI's `0xe36e…` exactly; the fix passes all 8 `[hall][tree]` cases. Core 964/964 on the Mac. ⚠️ The cross-platform
+  claim (AC1) had been tested only on ARM until CI ran it.
+- **Apple CI — the TextKit 2 guard** (`scripts/check-textkit2.sh`), already failing since SP-262's paged reader (it failed on
+  SP-264's commit too): `ReaderPages` (`HallView.swift`) and its test construct their own `NSLayoutManager`, attached to no text
+  view, so nothing can be downgraded. ✅ Both allow-listed with the reason, as the script asks; a `.layoutManager` read still
+  fails it (checked). The other three guards pass.
+- Not yet committed or re-run in CI.

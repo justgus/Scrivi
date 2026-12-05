@@ -18,6 +18,9 @@ constexpr double kTau = 2 * kPi;
 
 double rd(double v, double q) { return std::round(v * q) / q; }
 
+// ⚠️ ONE DRAW PER STATEMENT. C++ does not fix the order in which a function's arguments or a `+` / `*`'s operands are
+// evaluated (GCC goes right to left, Clang left to right), so two draws in one expression grow a different tree on Linux.
+// Each draw is named first, in the order the tree was signed off with (left to right).
 struct Rng {
     keep::SplitMix64 g;
     double unit() { return static_cast<double>(g.next() >> 11) * (1.0 / 9007199254740992.0); }
@@ -68,7 +71,13 @@ struct Grower {
         Limb l;
         l.parent = parent; l.at = at; l.angle = angle; l.length = length; l.width = width; l.level = level;
         // Limbs arch upward, away from the side they lean to — the crown domes (the reference, H13.9); the trunk barely bends.
-        l.curve = level == 0 ? r.range(-0.08, 0.08) : -(angle < 0 ? -1 : 1) * r.range(0.06, 0.3) + r.range(-0.06, 0.06);
+        if (level == 0) {
+            l.curve = r.range(-0.08, 0.08);
+        } else {
+            const double arch = r.range(0.06, 0.3);
+            const double jitter = r.range(-0.06, 0.06);
+            l.curve = -(angle < 0 ? -1 : 1) * arch + jitter;
+        }
         l.tip = level == 0 ? 0.42 : r.range(0.1, 0.18);
         l.phase = r.range(0, kTau);
         l.flex = std::min(1.0, 0.12 * level + r.range(0, 0.15));
@@ -90,9 +99,12 @@ struct Grower {
                 const double cWidth = width * (level == 0 ? r.range(0.3, 0.42) : r.range(0.45, 0.6));
                 branch(me, rd(cAt, 1000), cAngle, cLen, cWidth, level + 1, childSeed(seed, static_cast<std::uint64_t>(i)));
             }
-            if (level == 0 || r.range(0, 1) < 0.65)   // the leader carries the limb on
-                branch(me, 0.97, r.range(-0.3, 0.3), length * r.range(0.5, 0.68), width * r.range(0.5, 0.6), level + 1,
-                       childSeed(seed, 99));
+            if (level == 0 || r.range(0, 1) < 0.65) {   // the leader carries the limb on
+                const double lAngle = r.range(-0.3, 0.3);
+                const double lLen = length * r.range(0.5, 0.68);
+                const double lWidth = width * r.range(0.5, 0.6);
+                branch(me, 0.97, lAngle, lLen, lWidth, level + 1, childSeed(seed, 99));
+            }
         }
         if (level >= 2 && remaining <= 2) leaves(me, remaining, seed);
     }
@@ -104,7 +116,8 @@ struct Grower {
             Site s{};
             s.limb = limb;
             s.at = remaining == 0 ? r.range(0.15, 1.0) : r.range(0.4, 1.0);
-            s.angle = (r.pick(2) ? 1 : -1) * r.range(0.35, 1.6);
+            const int leafSide = r.pick(2) ? 1 : -1;
+            s.angle = leafSide * r.range(0.35, 1.6);
             s.size = r.range(6.5, 13) * d.leafScale;
             s.shade = r.unit();
             s.hue = r.unit();
@@ -145,9 +158,14 @@ struct Grower {
         if (level > d.rootForkDepth) return;
         const int forks = level == 1 ? 3 + r.pick(3) : 1 + r.pick(2);
         const double down = angle < 0 ? -1 : 1;
-        for (int i = 0; i < forks; ++i)
-            root(me, rd(r.range(0.25, 0.9), 1000), (r.range(0, 1) < 0.7 ? down : -down) * r.range(0.25, 0.8), length * r.range(0.3, 0.6),
-                 width * r.range(0.35, 0.5), level + 1, childSeed(seed, static_cast<std::uint64_t>(i)));
+        for (int i = 0; i < forks; ++i) {
+            const double fAt = rd(r.range(0.25, 0.9), 1000);
+            const double fSide = r.range(0, 1) < 0.7 ? down : -down;
+            const double fAngle = fSide * r.range(0.25, 0.8);
+            const double fLen = length * r.range(0.3, 0.6);
+            const double fWidth = width * r.range(0.35, 0.5);
+            root(me, fAt, fAngle, fLen, fWidth, level + 1, childSeed(seed, static_cast<std::uint64_t>(i)));
+        }
     }
 };
 

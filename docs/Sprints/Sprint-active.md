@@ -1,5 +1,11 @@
 # Active Sprints
 
+*Last Updated: 2026-12-05 (**SP-265 CI** (user, 2026-12-05: *"you need to check the CI.  All runs failed."*): ScriviCore's golden tree differed on x86_64 (random draws in unspecified evaluation order, fixed in `HallTree.cpp`); Apple CI's TextKit 2 guard allow-lists the paged reader's own `NSLayoutManager`. Not yet committed. No Sprint is active.)*
+
+*Last Updated: 2026-12-05 (**SP-265 ✅ Closed** → [`Closed/Sprint-SP-265.md`](Closed/Sprint-SP-265.md), T-0789–T-0792 ✅ Verified (user, 2026-12-05: *"Verify and close only"*); ⚠️ CI not checked. No Sprint is active.)*
+
+*Last Updated: 2026-12-05 (**SP-265 live pass complete** (user, 2026-12-05: *"Steps 1-16 pass on the Mac, iPad, and iPhone."*): steps 1–16 on Mac, iPad and iPhone.)*
+
 *Last Updated: 2026-12-05 (**SP-265:** the render study signed off (user, 2026-12-05: *"Signed off"*); T-0789–T-0792 built → `Task-unverified.md`. Core 964, Mac interop 422/422, iOS 41/41. Live passes next.)*
 
 *Last Updated: 2026-12-04 (**SP-265:** T-0789 built (the tree and season in the core, 8 core cases); T-0790 renderer and study round 3 ⏸ for sign-off (user, 2026-12-04: *"Implement SP-265"*). Core 964, Mac interop 421/421, iOS builds.)*
@@ -8,7 +14,7 @@
 
 *Last Updated: 2026-12-04 (**SP-265 Q1–Q13 ruled as recommended** (user, 2026-12-04: *"As recommended"*); still 🔵 Planning, ready to activate. S5 splits: the motion and the awakening go to S5b.)*
 
-*Last Updated: 2026-12-04 (**SP-265 created in 🔵 Planning** → [`Sprint-SP-265.md`](Sprint-SP-265.md) — EP-063 S5a: Yggdrasil — the tree and its season in the core, its render study, the Hall's Ground and Weave, Settings ▸ Hall (T-0789–T-0792) (user, 2026-12-04: *"Plan S5"*); Q1–Q13 to rule (Q1: the motion and the awakening split to S5b). No Sprint is active.)*
+*Last Updated: 2026-12-04 (**SP-265 created in 🔵 Planning** → [`Sprint-SP-265.md`](Closed/Sprint-SP-265.md) — EP-063 S5a: Yggdrasil — the tree and its season in the core, its render study, the Hall's Ground and Weave, Settings ▸ Hall (T-0789–T-0792) (user, 2026-12-04: *"Plan S5"*); Q1–Q13 to rule (Q1: the motion and the awakening split to S5b). No Sprint is active.)*
 
 *Last Updated: 2026-12-04 (**SP-264 ✅ Closed** → [`Closed/Sprint-SP-264.md`](Closed/Sprint-SP-264.md), T-0785–T-0788 ✅ Verified (user, 2026-12-04: *"Verify and close"*); ⚠️ CI not yet run. No Sprint is active; EP-063 S5 (Yggdrasil, Settings ▸ Hall; H12, H13) to plan.)*
 
