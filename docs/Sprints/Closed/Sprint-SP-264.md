@@ -1,15 +1,15 @@
 ---
 sprint: SP-264
 epic: EP-063
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-04
 ---
 
 # SP-264 — `[Cross]` [EP-063] S4: arranging the Hall (drag, Groups, Organize…, Find…, Undo) and its ornaments
 
-**Status:** 🟡 **ACTIVE — built, awaiting the live pass** 2026-12-04 (user, 2026-12-04: *"Please complete the implementation of SP-264"*); activated 2026-12-04 (user, 2026-12-04: *"Implement SP-264"*), paused mid-build the same day (user: *"I'm interrupting the implementation because I need to reset the context.  Please set the Sprint in a state where we can come back to it later."*). Planned 2026-12-04 (user, 2026-12-04: *"Plan S4"*); ✅ Q1–Q14 ruled as recommended (user, 2026-12-04: *"As recommended"*).
-**Epic:** [EP-063] → [`../Epics/Epic-EP-063.md`](../Epics/Epic-EP-063.md) — S4 of five (Epic Q1): **H10** (arrangement) and **H11**
+**Status:** ✅ **CLOSED** 2026-12-04 (user, 2026-12-04: *"Verify and close"*) — T-0785–T-0788 ✅ Verified; the live pass complete on Mac, iPad and iPhone (steps 1–14); core 955 test cases, the Mac interop suite 419/419, iOS 41/41, no compiler warnings; ⚠️ CI not yet run (nothing committed at the close). Was 🟡 **ACTIVE — live pass complete** 2026-12-04 (user, 2026-12-04: *"Steps 1-14 pass on the Mac, iPad, and iPhone."*): steps 1–14 pass on Mac, iPad and iPhone; awaiting verification and close. Built 2026-12-04 (user, 2026-12-04: *"Please complete the implementation of SP-264"*); activated 2026-12-04 (user, 2026-12-04: *"Implement SP-264"*), paused mid-build the same day (user: *"I'm interrupting the implementation because I need to reset the context.  Please set the Sprint in a state where we can come back to it later."*). Planned 2026-12-04 (user, 2026-12-04: *"Plan S4"*); ✅ Q1–Q14 ruled as recommended (user, 2026-12-04: *"As recommended"*).
+**Epic:** [EP-063] → [`../Epics/Epic-EP-063.md`](../../Epics/Epic-EP-063.md) — S4 of five (Epic Q1): **H10** (arrangement) and **H11**
 (ornament, not rank). Feeds H14.
 **Carries:** [T-0785] the Hall's arrangement in the core · [T-0786] arranging the grid: drag, Groups, Undo · [T-0787] Organize… and
 Find… · [T-0788] authored and coauthored ornaments.
@@ -116,6 +116,8 @@ an undo stack, the ornament. One Sprint (Q1).
   ⌘F / ⌘G reach the Hall and not Edit ▸ Find (the view's shortcuts are offered before the menu bar's); a drag on iPhone.
 
 ## Live pass (Mac, iPad, iPhone)
+
+✅ **Passed 2026-12-04** (user, 2026-12-04: *"Steps 1-14 pass on the Mac, iPad, and iPhone."*) — all 14 steps on Mac, iPad and iPhone, so the three "to check live" points above hold: the Hall keeps the responder after a click on the grid, ⌘F / ⌘G reach the Hall, and a drag works on iPhone.
 
 | # | Step | Expected |
 |---|---|---|

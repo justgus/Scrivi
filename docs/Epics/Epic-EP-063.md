@@ -1,6 +1,6 @@
 # EP-063: `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name
 
-**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] ✅ Closed 2026-12-03; S2 = [SP-261] ✅ Closed 2026-12-03; S3a = [SP-262] ✅ Closed 2026-12-03; S3b = [SP-263] ✅ Closed 2026-12-04; S4 = [SP-264] 🟡 Active (built; live pass next). Draft 2026-12-02 (user, 2026-12-02: *"As recommended"* — the Stage 0 inventory's Q1–Q11). Proposed 2026-11-28.
+**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] ✅ Closed 2026-12-03; S2 = [SP-261] ✅ Closed 2026-12-03; S3a = [SP-262] ✅ Closed 2026-12-03; S3b = [SP-263] ✅ Closed 2026-12-04; S4 = [SP-264] ✅ Closed 2026-12-04. Draft 2026-12-02 (user, 2026-12-02: *"As recommended"* — the Stage 0 inventory's Q1–Q11). Proposed 2026-11-28.
 **Goal:** The writer's finished milestones have a home. When she decides a version is ready for another reader, she tells the story:
 that edition — its text, title, authors, artwork — is preserved in the Hall, unchanged by anything she writes after. Each pen name
 has its own bibliography and its own living tree, turning with the real seasons. She can read any edition, return to the working
@@ -94,10 +94,12 @@ visionOS; sync between devices.
 | [SP-261] | S2 — the Hall surface: pen-name tabs, the grid, Tell this story…, Read this Work, Return to Production… (H3–H7) | ✅ Closed 2026-12-03 → [`../Sprints/Closed/Sprint-SP-261.md`](../Sprints/Closed/Sprint-SP-261.md) |
 | [SP-262] | S3a — the paginated reader (T-0775), the destination swipe (T-0778), Edition History… and Literary Information… (H9 part) | ✅ Closed 2026-12-03 → [`../Sprints/Closed/Sprint-SP-262.md`](../Sprints/Closed/Sprint-SP-262.md) |
 | [SP-263] | S3b — Add a Completed Work…, Make a Working Copy (H8), Export Work…, Export Bibliography… (H9) (T-0780–T-0782) | ✅ Closed 2026-12-04 → [`../Sprints/Closed/Sprint-SP-263.md`](../Sprints/Closed/Sprint-SP-263.md) |
-| [SP-264] | S4 — arrangement (H10): drag, Groups, Organize…, Find…, Undo; ornaments (H11) (T-0785–T-0788) | 🟡 Active (built; live pass next) → [`../Sprints/Sprint-SP-264.md`](../Sprints/Sprint-SP-264.md) |
+| [SP-264] | S4 — arrangement (H10): drag, Groups, Organize…, Find…, Undo; ornaments (H11) (T-0785–T-0788) | ✅ Closed 2026-12-04 → [`../Sprints/Closed/Sprint-SP-264.md`](../Sprints/Closed/Sprint-SP-264.md) |
 
 ## Scope Notes
 
+- 2026-12-04 — [SP-264] (S4) ✅ closed (user, 2026-12-04: *"Verify and close"*): the Hall's arrangement (H10) — `hall.json`, drag, Groups, Organize…, Find…, the Hall's own Undo — and the authored / coauthored ornaments (H11); T-0785–T-0788 ✅ Verified. ⚠️ CI not yet run at the close. S5 (Yggdrasil, Settings ▸ Hall; H12, H13) next.
+- 2026-12-04 — [SP-264] live pass complete (user, 2026-12-04: *"Steps 1-14 pass on the Mac, iPad, and iPhone."*): steps 1–14 on Mac, iPad and iPhone.
 - 2026-12-04 — [SP-264] built (user, 2026-12-04: *"Please complete the implementation of SP-264"*): T-0785–T-0788 🟠; the live pass next.
 - 2026-12-04 — [SP-264] activated (user, 2026-12-04: *"Implement SP-264"*) and paused mid-build (user: *"I'm interrupting the implementation because I need to reset the context.  Please set the Sprint in a state where we can come back to it later."*): the core (T-0785) done and tested; the views left.
 - 2026-12-04 — [SP-264] Q1–Q14 ruled as recommended (user, 2026-12-04: *"As recommended"*): one Sprint; `hall.json` on the device; the tabs in the core; per-tab order and named Groups; the Hall's own undo stack; Find… recedes, never moves.

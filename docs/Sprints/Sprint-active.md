@@ -1,12 +1,16 @@
 # Active Sprints
 
+*Last Updated: 2026-12-04 (**SP-264 ✅ Closed** → [`Closed/Sprint-SP-264.md`](Closed/Sprint-SP-264.md), T-0785–T-0788 ✅ Verified (user, 2026-12-04: *"Verify and close"*); ⚠️ CI not yet run. No Sprint is active; EP-063 S5 (Yggdrasil, Settings ▸ Hall; H12, H13) to plan.)*
+
+*Last Updated: 2026-12-04 (**SP-264 live pass complete** (user, 2026-12-04: *"Steps 1-14 pass on the Mac, iPad, and iPhone."*): steps 1–14 on Mac, iPad and iPhone; T-0785–T-0788 await verification.)*
+
 *Last Updated: 2026-12-04 (**SP-264 built** (user, 2026-12-04: *"Please complete the implementation of SP-264"*): T-0785–T-0788 → 🟠 Implemented - Not Verified; core 955 cases, Mac interop 419/419, iOS 41/41; the live pass (14 steps) next — see the Sprint.)*
 
 *Last Updated: 2026-12-04 (**SP-264 → 🟡 ACTIVE, paused mid-build** (user, 2026-12-04: *"Implement SP-264"*; then *"I'm interrupting the implementation because I need to reset the context.  Please set the Sprint in a state where we can come back to it later."*): T-0785 (core) complete and tested, the bindings and `HallModel` written; the grid, ornaments, Organize… and Find… views left — see the Sprint's "Progress". Core 954 cases, iOS 41/41; Mac interop not run.)*
 
 *Last Updated: 2026-12-04 (**SP-264 Q1–Q14 ruled as recommended** (user, 2026-12-04: *"As recommended"*); still 🔵 Planning, ready to activate.)*
 
-*Last Updated: 2026-12-04 (**SP-264 created in 🔵 Planning** → [`Sprint-SP-264.md`](Sprint-SP-264.md) — EP-063 S4: arranging the Hall (drag, Groups, Organize…, Find…, Undo) and its ornaments (T-0785–T-0788) (user, 2026-12-04: *"Plan S4"*); Q1–Q14 to rule. No Sprint is active.)*
+*Last Updated: 2026-12-04 (**SP-264 created in 🔵 Planning** → [`Sprint-SP-264.md`](Closed/Sprint-SP-264.md) — EP-063 S4: arranging the Hall (drag, Groups, Organize…, Find…, Undo) and its ornaments (T-0785–T-0788) (user, 2026-12-04: *"Plan S4"*); Q1–Q14 to rule. No Sprint is active.)*
 
 *Last Updated: 2026-12-04 (**SP-263 ✅ Closed** → [`Closed/Sprint-SP-263.md`](Closed/Sprint-SP-263.md), T-0780–T-0782 and I-0393 ✅ Verified (user, 2026-12-04: *"Verify and close SP-263"*); ⚠️ CI not yet run. No Sprint is active; EP-063 S4 (arrangement and ornaments, H10, H11) to plan.)*
 

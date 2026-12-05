@@ -1,5 +1,7 @@
 # Active Tasks
 
+*Last Updated: 2026-12-04 (**T-0785–T-0788 ✅ Verified** with [SP-264]'s close (user, 2026-12-04: *"Verify and close"*) → `Verified/`.)*
+
 *Last Updated: 2026-12-04 (**T-0785–T-0788 → `Task-unverified.md`** — [SP-264] built (user, 2026-12-04: *"Please complete the implementation of SP-264"*).)*
 
 *Last Updated: 2026-12-04 (**T-0785–T-0788 → active** with [SP-264]'s activation (user, 2026-12-04: *"Implement SP-264"*); paused mid-build the same day (user: *"I'm interrupting the implementation because I need to reset the context.  Please set the Sprint in a state where we can come back to it later."*) — each block says how far it got.)*
