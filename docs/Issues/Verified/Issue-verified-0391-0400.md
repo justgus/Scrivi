@@ -1,7 +1,8 @@
 # Verified Issues: I-0391 – I-0400
 
 Issues the user has VERIFIED, archived out of `Issue-active.md`.
-⚠️ **A new decade.** ✅ **I-0381–I-0390 are in [`Issue-verified-0381-0390.md`](Issue-verified-0381-0390.md).**
+⚠️ **A new decade.** ✅ **I-0381 and I-0382 are in [`Issue-verified-0381-0390.md`](Issue-verified-0381-0390.md).** ⚠️ **I-0383 – I-0390 were
+skipped, never used** — the counter moved 383 → 393 at [SP-261]'s close (EP-063 Audit Check F-5, 2026-12-05).
 
 | ID | Title | Severity | Sprint | Status |
 | -- | ----- | -------- | ------ | ------ |

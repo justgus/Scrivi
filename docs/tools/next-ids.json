@@ -5,7 +5,7 @@
     "epic": 67,
     "sprint": 267,
     "task": 797,
-    "issue": 401
+    "issue": 394
   },
   "format": {
     "epic": "EP-%03d",
@@ -13,5 +13,5 @@
     "task": "T-%04d",
     "issue": "I-%04d"
   },
-  "_reserved": "SP-148 is RESERVED for [EP-043]'s serial chain (S4 verification). ⚠ The sprint counter is a HIGH-WATER MARK, not a free-list. ✅ SP-145 CLOSED 2026-09-29; SP-146 CLOSED 2026-09-29; SP-147 ACTIVATED 2026-09-29. ⚠ 2026-09-30: SP-151 taken for the Apple batch; the counter was moved PAST 149/150 (already used) so the tool cannot re-issue them. SP-148 stays RESERVED. ✅ SP-147 CLOSED 2026-09-30. ✅ SP-148 CLOSED 2026-09-30 — no EP-043 IDs remain reserved. ⚠ 2026-11-30 (EP-061 Audit Check F-7): stale since SP-247 — SP-249–SP-253, T-0724–T-0740 and I-0376–I-0379 were assigned by hand; set past them. Allocate through next-id.py. ⚠ 2026-12-05: stale since 2026-12-03 — SP-265, T-0789–T-0792 and I-0394–I-0400 were assigned by hand; set past them."
+  "_reserved": "SP-148 is RESERVED for [EP-043]'s serial chain (S4 verification). ⚠ The sprint counter is a HIGH-WATER MARK, not a free-list. ✅ SP-145 CLOSED 2026-09-29; SP-146 CLOSED 2026-09-29; SP-147 ACTIVATED 2026-09-29. ⚠ 2026-09-30: SP-151 taken for the Apple batch; the counter was moved PAST 149/150 (already used) so the tool cannot re-issue them. SP-148 stays RESERVED. ✅ SP-147 CLOSED 2026-09-30. ✅ SP-148 CLOSED 2026-09-30 — no EP-043 IDs remain reserved. ⚠ 2026-11-30 (EP-061 Audit Check F-7): stale since SP-247 — SP-249–SP-253, T-0724–T-0740 and I-0376–I-0379 were assigned by hand; set past them. Allocate through next-id.py. ⚠ 2026-12-05: stale since 2026-12-03 — SP-265 and T-0789–T-0792 were assigned by hand; set past them. ⚠ CORRECTED 2026-12-05 (EP-063 Audit Check F-5): I-0394–I-0400 were NOT in use — the issue counter was wrongly moved to 401 and is back at 394. I-0383–I-0390 were skipped at SP-261's close (383 → 393), never used."
 }

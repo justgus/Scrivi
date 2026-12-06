@@ -1,7 +1,7 @@
 ---
 sprint: SP-265
 epic: EP-063
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-04
 ---

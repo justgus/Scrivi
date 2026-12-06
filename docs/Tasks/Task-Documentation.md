@@ -881,6 +881,37 @@ archive files reconstructed after the fact from secondary sources.
 | T-0738 | `[Apple]` EP-061 S6: the Weave drawn, over and under | ✅ SP-253 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0738.md`](Verified/Task-verified-0738.md) |
 | T-0739 | `[Apple]` EP-061 S6: the Weave answers the writer's hand | ✅ SP-253 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0739.md`](Verified/Task-verified-0739.md) |
 | T-0740 | `[Apple]` EP-061 S6: the Awakening | ✅ SP-252 | **EP-061** | ✅ Verified 2026-11-30 | [`Verified/Task-verified-0740.md`](Verified/Task-verified-0740.md) |
+| T-0766 | `[ScriviCore]` EP-063 S1: the Bibliography World and the `edition` kind | ✅ SP-260 | **EP-063** | ✅ Verified 2026-12-03 | [`Verified/Task-verified-0766.md`](Verified/Task-verified-0766.md) |
+| T-0767 | `[ScriviCore]` EP-063 S1: pen-name IDs | ✅ SP-260 | **EP-063** | ✅ Verified 2026-12-03 | [`Verified/Task-verified-0767.md`](Verified/Task-verified-0767.md) |
+| T-0768 | `[ScriviCore]` EP-063 S1: Tell this story — the edition commit | ✅ SP-260 | **EP-063** | ✅ Verified 2026-12-03 | [`Verified/Task-verified-0768.md`](Verified/Task-verified-0768.md) |
+| T-0769 | `[Apple]` EP-063 S1: the `ScriviEngine` bindings and interop tests | ✅ SP-260 | **EP-063** | ✅ Verified 2026-12-03 | [`Verified/Task-verified-0769.md`](Verified/Task-verified-0769.md) |
+| T-0770 | `[Apple]` EP-063 S2: the Hall — pen-name tabs, the grid of covers, the empty state | ✅ SP-261 | **EP-063** | ✅ Verified 2026-12-03 | [`Verified/Task-verified-0770.md`](Verified/Task-verified-0770.md) |
+| T-0771 | `[Apple]` EP-063 S2: Tell this Story… in the Keep and the manuscript | ✅ SP-261 | **EP-063** | ✅ Verified 2026-12-03 | [`Verified/Task-verified-0771.md`](Verified/Task-verified-0771.md) |
+| T-0772 | `[Apple]` EP-063 S2: Read this Work | ✅ SP-261 | **EP-063** | ✅ Verified 2026-12-03 | [`Verified/Task-verified-0772.md`](Verified/Task-verified-0772.md) |
+| T-0773 | `[Apple]` EP-063 S2: Return to Production… | ✅ SP-261 | **EP-063** | ✅ Verified 2026-12-03 | [`Verified/Task-verified-0773.md`](Verified/Task-verified-0773.md) |
+| T-0774 | `[Cross]` EP-063 S2: an edition records its typography (Q6 (a) ✅) | ✅ SP-261 | **EP-063** | ✅ Verified 2026-12-03 | [`Verified/Task-verified-0774.md`](Verified/Task-verified-0774.md) |
+| T-0775 | `[Apple]` The Hall's reader paginates (one page at a time), not scrolls | ✅ SP-262 | **EP-063** | ✅ Verified 2026-12-03 | [`Verified/Task-verified-0775.md`](Verified/Task-verified-0775.md) |
+| T-0776 | `[Cross]` EP-063 S2: an edition says which edition it is ("2nd Edition") | ✅ SP-261 | **EP-063** | ✅ Verified 2026-12-03 | [`Verified/Task-verified-0776.md`](Verified/Task-verified-0776.md) |
+| T-0777 | `[Cross]` EP-063 S2: a Tell that changes nothing makes no edition; duplicates can be removed | ✅ SP-261 | **EP-063** | ✅ Verified 2026-12-03 | [`Verified/Task-verified-0777.md`](Verified/Task-verified-0777.md) |
+| T-0778 | `[Apple]` A two-finger swipe moves between the Keep and the Hall | ✅ SP-262 | **EP-063** | ✅ Verified 2026-12-03 | [`Verified/Task-verified-0778.md`](Verified/Task-verified-0778.md) |
+| T-0779 | `[Cross]` EP-063 S3: Edition History… and Literary Information… | ✅ SP-262 | **EP-063** | ✅ Verified 2026-12-03 | [`Verified/Task-verified-0779.md`](Verified/Task-verified-0779.md) |
+| T-0780 | `[Core]` EP-063 S3: Add a Completed Work… — admitting a work finished elsewhere | ✅ SP-263 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0780.md`](Verified/Task-verified-0780.md) |
+| T-0781 | `[Apple]` EP-063 S3: Add a Completed Work… and Make a Working Copy — the Hall | ✅ SP-263 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0781.md`](Verified/Task-verified-0781.md) |
+| T-0782 | `[Cross]` EP-063 S3: Export Work… and Export Bibliography… | ✅ SP-263 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0782.md`](Verified/Task-verified-0782.md) |
+| T-0783 | `[Cross]` An admitted ePub's own cover becomes its Hall cover | — | ⚠️ none yet (an EP-063 candidate) | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
+| T-0784 | `[Cross]` Read an ePub as a manuscript | — | ⚠️ none yet (an EP-063 candidate) | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
+| T-0785 | `[Core]` EP-063 S4: the Hall's arrangement — `hall.json`, its ops, Organize and Find | ✅ SP-264 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0785.md`](Verified/Task-verified-0785.md) |
+| T-0786 | `[Apple]` EP-063 S4: arranging the Hall — drag, Groups, Undo | ✅ SP-264 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0786.md`](Verified/Task-verified-0786.md) |
+| T-0787 | `[Apple]` EP-063 S4: Organize… and Find… in the Hall | ✅ SP-264 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0787.md`](Verified/Task-verified-0787.md) |
+| T-0788 | `[Apple]` EP-063 S4: authored and coauthored ornaments | ✅ SP-264 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0788.md`](Verified/Task-verified-0788.md) |
+| T-0789 | `[Core]` EP-063 S5a: Yggdrasil in the core — the tree and its season | ✅ SP-265 | **EP-063** | ✅ Verified 2026-12-05 | [`Verified/Task-verified-0789.md`](Verified/Task-verified-0789.md) |
+| T-0790 | `[Apple]` EP-063 S5a: Yggdrasil drawn — the renderer and its render study | ✅ SP-265 | **EP-063** | ✅ Verified 2026-12-05 | [`Verified/Task-verified-0790.md`](Verified/Task-verified-0790.md) |
+| T-0791 | `[Apple]` EP-063 S5a: the Hall's Ground — the tree behind the grid, the Weave over it | ✅ SP-265 | **EP-063** | ✅ Verified 2026-12-05 | [`Verified/Task-verified-0791.md`](Verified/Task-verified-0791.md) |
+| T-0792 | `[Apple]` EP-063 S5a: Settings ▸ Hall | ✅ SP-265 | **EP-063** | ✅ Verified 2026-12-05 | [`Verified/Task-verified-0792.md`](Verified/Task-verified-0792.md) |
+| T-0793 | `[Apple]` EP-063 S5b: the breeze — hierarchical sway, flutter, winter shiver, stillness; Ambient Activity | ✅ SP-266 | **EP-063** | ✅ Verified 2026-12-05 | [`Verified/Task-verified-0793.md`](Verified/Task-verified-0793.md) |
+| T-0794 | `[Apple]` EP-063 S5b: leaves and petals detach from their sites and fall | ✅ SP-266 | **EP-063** | ✅ Verified 2026-12-05 | [`Verified/Task-verified-0794.md`](Verified/Task-verified-0794.md) |
+| T-0795 | `[Apple]` EP-063 S5b: a Tell awakens the tree | ✅ SP-266 | **EP-063** | ✅ Verified 2026-12-05 | [`Verified/Task-verified-0795.md`](Verified/Task-verified-0795.md) |
+| T-0796 | `[Apple]` EP-063 S5b: the Hall's Weave answers the hand; Responsiveness | ✅ SP-266 | **EP-063** | ✅ Verified 2026-12-05 | [`Verified/Task-verified-0796.md`](Verified/Task-verified-0796.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |
@@ -931,6 +962,8 @@ archive files reconstructed after the fact from secondary sources.
 ⚠️ **This index ended at `T-0485 (next available)` until 2026-09-10 — ✅ that was STALE.** ⚠️ **T-0485–T-0498 had all been taken**, and T-0485–T-0490/T-0492–T-0496 are archived as Verified. ⚠️ **Rows for T-0486–T-0497 are NOT reconstructed here** — ✅ **their Sprints' closed records are authoritative** (`feedback_archive_on_close`).
 
 ---
+
+*Last Updated: 2026-12-05 (**T-0766–T-0796 indexed** — EP-063's 29 ✅ Verified Tasks and T-0783, T-0784 🔵 Backlog (Audit Check F-3, 2026-12-05; user, 2026-12-05: *"Fix as recommended"*). ⚠️ T-0741–T-0765 still unindexed (O-1).)*
 
 *Last Updated: 2026-11-24 (**T-0656 → ✅ Verified** → `Verified/Task-verified-0656.md`; **T-0691 → ⛔️ Removed as OBE** ([EP-060]) → `Closed/Task-closed-0691.md`.)*
 

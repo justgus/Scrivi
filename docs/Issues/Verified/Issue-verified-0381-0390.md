@@ -2,6 +2,8 @@
 
 Issues the user has VERIFIED, archived out of `Issue-active.md`.
 ⚠️ **A new decade.** ✅ **I-0371–I-0380 are in [`Issue-verified-0371-0380.md`](Issue-verified-0371-0380.md).**
+⚠️ **I-0383 – I-0390 were skipped, never used** — the counter moved 383 → 393 at [SP-261]'s close; this batch holds I-0381 and
+I-0382 only (EP-063 Audit Check F-5, 2026-12-05).
 
 | ID | Title | Severity | Sprint | Status |
 | -- | ----- | -------- | ------ | ------ |

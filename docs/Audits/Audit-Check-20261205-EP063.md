@@ -67,3 +67,15 @@ uncommitted work and close. (user, 2026-12-05: *"Run the Audit Check"*)
 
 ⚠️ **No systemic finding.** F-3 and F-4 repeat a known pattern: the indexes fall behind when nothing in a Sprint's close touches
 them. Both are mechanical, one file each. **This is not grounds for a full Audit.** F-1 waits only on CI.
+
+## Rulings (user, 2026-12-05: *"Fix as recommended"*)
+
+- **F-1 – F-5: fixed as recommended**, 2026-12-05:
+  - **F-1:** H1 – H13 ticked in [`Epic-EP-063.md`](../Epics/Epic-EP-063.md), each citing its Sprints. H14 is noted ⏸, to be
+    ticked when CI is green on SP-266's commit. **EP-063 closes then.**
+  - **F-2:** `Closed/Sprint-SP-265.md` front matter → `status: Closed`.
+  - **F-3:** T-0766 – T-0796 indexed in `Task-Documentation.md` (29 ✅ Verified, T-0783 and T-0784 🔵 Backlog).
+  - **F-4:** batch 40 added to `Issue-Documentation.md` with 3.
+  - **F-5:** the issue counter set back to 394 (`next-id.py --peek` → I-0394). The false note was corrected in `next-ids.json`
+    and `Closed/Sprint-SP-266.md`. I-0383 – I-0390 are recorded as skipped in both batch files.
+- **O-1 – O-5:** no action, as proposed. O-2 (T-0783, T-0784) and O-5 (the scheme variables) are still to settle before the close.

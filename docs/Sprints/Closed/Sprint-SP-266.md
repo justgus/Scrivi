@@ -95,7 +95,8 @@ TU-02; Decision Register 07 / H13.5–H13.8. Epic **I-Q10** (*the renderers own 
 ## Progress
 
 - 2026-12-05 — Planned (user, 2026-12-05: *"Plan S5b"*). IDs from `next-id.py`; its store had gone stale since 2026-12-03 (SP-265,
-  T-0789–T-0792 and I-0394–I-0400 assigned by hand) and was set past them first.
+  T-0789–T-0792 assigned by hand) and was set past them first. ⚠️ Corrected 2026-12-05 (EP-063 Audit Check F-5): this note
+  said I-0394–I-0400 were assigned by hand too, and moved the issue counter to 401; they were never used, and it is back at 394.
 - 2026-12-05 — ✅ Q1–Q12 ruled as recommended (user, 2026-12-05: *"As recommended"*).
 - **2026-12-05 — Activated** (user, 2026-12-05: *"Implement SP-266"*).
 - **2026-12-05 — Q5 measured (Mac).** The tree at a Mac window's size (1100 × 720 at 2×), one frame drawn on the CPU

@@ -38,36 +38,36 @@ manuscript, admit a work finished elsewhere, and arrange her bibliography as she
 
 Each cites the Revision 0.4 criterion it carries.
 
-- [ ] **H1 — The Bibliography World.** One World across pen names in the app-support folder, created on first use, browsable as a World
-      (its `edition` objects in the world object views). The Arcade's World is separate (AC-H01).
-- [ ] **H2 — Pen names have identities.** A stable ID per pen name; renaming keeps the ID, its tab and its tree; existing
-      `pen-names.json` files gain IDs without loss (AC-H01, AC-H08).
-- [ ] **H3 — Tell this story….** From the Keep's context menu and the manuscript: one atomic call preserves the text, title, credited
-      authors, artwork and metadata as a new edition; no word-count or "readiness" gate; a failure writes nothing (AC-H04).
-- [ ] **H4 — Editions are immutable.** Later working edits, artwork changes or renames never change an edition; a later Tell makes a
-      second, distinct edition, never grouped automatically (AC-H04, AC-H05; Int §7).
-- [ ] **H5 — A tab per pen name.** Each pen name's bibliography in its own tab, equal status; a coauthored edition appears in each credited
-      pen name's tab as ONE edition, not a copy (AC-H01).
-- [ ] **H6 — Read this Work.** Double-click reads an edition, read-only, in the Manuscript View's typography, its position remembered
-      (AC-H05; I-Q5).
-- [ ] **H7 — Return to Production….** Offered only when the edition's working project exists; opens it from the Keep; the edition is
-      unchanged; an absent project is reported honestly (AC-H05).
-- [ ] **H8 — Add a Completed Work….** The original kept unaltered and readable (or opened by the system viewer); what the reading keeps
-      reported; Make a Working Copy creates a Keep work linked to it; provenance recorded; no fidelity promised (AC-H06; I-Q6).
-- [ ] **H9 — Edition History…, Literary Information…, Export Work…, Export Bibliography….** A work's editions with provenance; its
-      literary metadata; the existing exporters over an edition's frozen text (H10).
-- [ ] **H10 — Arrangement.** A regular scrollable grid; drag reorders; Group with… makes an explicit Group of overlapping covers;
-      Organize…; subtractive search (non-matches recede, nothing rearranged); every operation undoable; arrangement kept (AC-H02; I-Q7).
-- [ ] **H11 — Ornament, not rank.** Authored editions a singular border, coauthored interwoven; artwork untouched; nothing grows with
-      the number of collaborators; short works equal to long (AC-H03).
-- [ ] **H12 — Yggdrasil.** A render study ruled first; a distinct, stable tree per pen name made in the core, whole and contained at
+- [x] **H1 — The Bibliography World.** One World across pen names in the app-support folder, created on first use, browsable as a World
+      (its `edition` objects in the world object views). The Arcade's World is separate (AC-H01). ✅ [SP-260], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-05).
+- [x] **H2 — Pen names have identities.** A stable ID per pen name; renaming keeps the ID, its tab and its tree; existing
+      `pen-names.json` files gain IDs without loss (AC-H01, AC-H08). ✅ [SP-260], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-05).
+- [x] **H3 — Tell this story….** From the Keep's context menu and the manuscript: one atomic call preserves the text, title, credited
+      authors, artwork and metadata as a new edition; no word-count or "readiness" gate; a failure writes nothing (AC-H04). ✅ [SP-260], [SP-261], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-05).
+- [x] **H4 — Editions are immutable.** Later working edits, artwork changes or renames never change an edition; a later Tell makes a
+      second, distinct edition, never grouped automatically (AC-H04, AC-H05; Int §7). ✅ [SP-260], [SP-261], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-05).
+- [x] **H5 — A tab per pen name.** Each pen name's bibliography in its own tab, equal status; a coauthored edition appears in each credited
+      pen name's tab as ONE edition, not a copy (AC-H01). ✅ [SP-261] (with [I-0392]), their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-05).
+- [x] **H6 — Read this Work.** Double-click reads an edition, read-only, in the Manuscript View's typography, its position remembered
+      (AC-H05; I-Q5). ✅ [SP-261], [SP-262], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-05).
+- [x] **H7 — Return to Production….** Offered only when the edition's working project exists; opens it from the Keep; the edition is
+      unchanged; an absent project is reported honestly (AC-H05). ✅ [SP-261], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-05).
+- [x] **H8 — Add a Completed Work….** The original kept unaltered and readable (or opened by the system viewer); what the reading keeps
+      reported; Make a Working Copy creates a Keep work linked to it; provenance recorded; no fidelity promised (AC-H06; I-Q6). ✅ [SP-263], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-05).
+- [x] **H9 — Edition History…, Literary Information…, Export Work…, Export Bibliography….** A work's editions with provenance; its
+      literary metadata; the existing exporters over an edition's frozen text (H10). ✅ [SP-262], [SP-263], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-05).
+- [x] **H10 — Arrangement.** A regular scrollable grid; drag reorders; Group with… makes an explicit Group of overlapping covers;
+      Organize…; subtractive search (non-matches recede, nothing rearranged); every operation undoable; arrangement kept (AC-H02; I-Q7). ✅ [SP-264], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-05).
+- [x] **H11 — Ornament, not rank.** Authored editions a singular border, coauthored interwoven; artwork untouched; nothing grows with
+      the number of collaborators; short works equal to long (AC-H03). ✅ [SP-264], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-05).
+- [x] **H12 — Yggdrasil.** A render study ruled first; a distinct, stable tree per pen name made in the core, whole and contained at
       every size and orientation; continuous seasons from the real date and the hemisphere setting; the breeze, flutter and detach;
-      the Weave over it; a Tell briefly awakens it (AC-H08–AC-H11, AC-H13; I-Q9, I-Q10).
-- [ ] **H13 — Settings ▸ Hall.** Tree Prominence, Botanical Detail, Ambient Activity, Rest, hemisphere, the Weave; immediate; scoped
-      Restore Defaults; the calendar continues through Rest (AC-H12).
+      the Weave over it; a Tell briefly awakens it (AC-H08–AC-H11, AC-H13; I-Q9, I-Q10). ✅ [SP-265], [SP-266], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-05).
+- [x] **H13 — Settings ▸ Hall.** Tree Prominence, Botanical Detail, Ambient Activity, Rest, hemisphere, the Weave; immediate; scoped
+      Restore Defaults; the calendar continues through Rest (AC-H12). ✅ [SP-265], [SP-266], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-05).
 - [ ] **H14 — Accessibility, motion, tests, CI.** Every gesture has a command; VoiceOver names editions and pen names; Reduce Motion
       shows final states; nothing drawn while hidden; core tests for every new endpoint; interop tests; live passes on the Mac, iPad
-      and iPhone; CI green (AC-S04, AC-S08).
+      and iPhone; CI green (AC-S04, AC-S08). ⏸ All met but CI: green at `99c5c4e` (SP-265); ticked when CI is green on SP-266's commit (Audit Check F-1, 2026-12-05).
 
 ## Questions to rule — ✅ Q1–Q6 as recommended (user, 2026-12-02: *"As recommended, plan S1"*)
 
@@ -100,6 +100,7 @@ visionOS; sync between devices.
 
 ## Scope Notes
 
+- 2026-12-05 — Audit Check ([`../Audits/Audit-Check-20261205-EP063.md`](../Audits/Audit-Check-20261205-EP063.md)): F-1 – F-5 fixed as recommended (user, 2026-12-05: *"Fix as recommended"*); H1 – H13 ticked. ⏸ H14 and the close wait for a green CI on SP-266's commit; T-0783, T-0784 (O-2) to place.
 - 2026-12-05 — [SP-266] (S5b) ✅ closed (user, 2026-12-05: *"Verify and close"*): Yggdrasil in motion — the breeze, leaves and petals falling from their sites, the awakening on a Tell, the Hall's Weave answering the hand, Ambient Activity and Responsiveness; T-0793–T-0796 ✅ Verified. ⚠️ CI not checked. EP-063's last Sprint: the Audit Check is next, before the Epic closes.
 - 2026-12-05 — [SP-266] live pass complete (user, 2026-12-05: *"No crash now when switching pen names..  All Live Pass Steps pass."*): the breeze, the fall, the awakening and the Weave's answer on Mac, iPad and iPhone; T-0793–T-0796 🟠 await verification. EP-063's last Sprint — an Audit Check before the Epic closes.
 - 2026-12-05 — [SP-266] Q1–Q12 ruled as recommended (user, 2026-12-05: *"As recommended"*): no core change; the breeze from elapsed visible time, Calm by default; loose leaves and petals fall in gusts; the awakening waits until its tree is seen; the Hall's Weave reuses the Keep's touch; frame cost measured first; judged in the app with `SCRIVI_HALL_BREEZE`.
