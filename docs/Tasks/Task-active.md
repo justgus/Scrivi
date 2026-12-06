@@ -1,5 +1,11 @@
 # Active Tasks
 
+*Last Updated: 2026-12-06 (**T-0797–T-0800 → ✅ Verified**, archived to `Verified/` ([SP-267] closed) (user, 2026-12-06: *"Verify and close"*).)*
+
+*Last Updated: 2026-12-05 (**T-0797–T-0800 → 🟠 Implemented - Not Verified** ([SP-267] built: ctest 974/974, Mac interop 431, iOS 41).)*
+
+*Last Updated: 2026-12-05 (**T-0797–T-0800 → active** with [SP-267]'s activation (user, 2026-12-05: *"Implement SP-267"*).)*
+
 *Last Updated: 2026-12-05 (**T-0793–T-0796 → `Task-unverified.md`** — [SP-266]'s live pass complete (user, 2026-12-05: *"No crash now when switching pen names..  All Live Pass Steps pass."*).)*
 
 *Last Updated: 2026-12-05 (**T-0793–T-0796 built** (🟠, kept here until the tuning round and the live passes) (user, 2026-12-05: *"Implement SP-266"*); Mac interop 427/427, iOS 41/41.)*

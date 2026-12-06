@@ -1,5 +1,15 @@
 # Active Sprints
 
+*Last Updated: 2026-12-06 (**SP-267 ✅ Closed** → [`Closed/Sprint-SP-267.md`](Closed/Sprint-SP-267.md), T-0797–T-0800 and T-0783 ✅ Verified (user, 2026-12-06: *"Verify and close"*); ⚠️ Linux not built, CI not checked. No Sprint is active; EP-064 S2 next.)*
+
+*Last Updated: 2026-12-05 (**SP-267 built** — T-0797–T-0800 🟠 Implemented - Not Verified; ctest 974/974, Mac interop 431, iOS 41; four deviations to rule (see the Sprint).)*
+
+*Last Updated: 2026-12-05 (**SP-267 → 🟡 ACTIVE** (user, 2026-12-05: *"Implement SP-267"*); T-0797–T-0800 in Task-active.)*
+
+*Last Updated: 2026-12-05 (**SP-267 Q1–Q11 ruled as recommended** (user, 2026-12-05: *"As recommended"*); still 🔵 Planning, ready to activate.)*
+
+*Last Updated: 2026-12-05 (**SP-267 created in 🔵 Planning** → [`Sprint-SP-267.md`](Sprint-SP-267.md) — EP-064 S1: the Arcade World, collected works, Add a Work…, Collections, the core (T-0797–T-0800) (user, 2026-12-05: *"As recommended, plan S1"*); Q1–Q11 to rule. No Sprint is active.)*
+
 *Last Updated: 2026-12-05 (**SP-266 ✅ Closed** → [`Closed/Sprint-SP-266.md`](Closed/Sprint-SP-266.md), T-0793–T-0796 ✅ Verified (user, 2026-12-05: *"Verify and close"*); ⚠️ CI not checked. No Sprint is active; EP-063's Sprints are all closed — the Audit Check before the Epic closes.)*
 
 *Last Updated: 2026-12-05 (**SP-266 live pass complete** (user, 2026-12-05: *"No crash now when switching pen names..  All Live Pass Steps pass."*): the pen-name switch crash fixed; steps 1–16 pass; T-0793–T-0796 → `Task-unverified.md`, awaiting verification and the close.)*

@@ -9,7 +9,7 @@ created: 2026-12-05
 # SP-266 — `[Apple]` [EP-063] S5b: Yggdrasil in motion — the breeze, the fall, the awakening on a Tell, the Weave answers the hand
 
 **Status:** ✅ **CLOSED** 2026-12-05 (user, 2026-12-05: *"Verify and close"*) — T-0793–T-0796 ✅ Verified; the live pass complete on Mac, iPad and iPhone (steps 1–16), the pen-name switch crash fixed and confirmed; the Mac interop suite 427/427 at the build and `KeepShellTests` 55/55 after the fix, iOS 41/41, no compiler warnings; ⚠️ CI not checked, nothing committed at the close. Active 2026-12-05 (user, 2026-12-05: *"Implement SP-266"*). Planned 2026-12-05 (user, 2026-12-05: *"Plan S5b"*); ✅ Q1–Q12 ruled as recommended (user, 2026-12-05: *"As recommended"*).
-**Epic:** [EP-063] → [`../Epics/Epic-EP-063.md`](../Epics/Epic-EP-063.md) — S5b, the Epic's last Sprint ([SP-265] Q1). It completes
+**Epic:** [EP-063] → [`../Epics/Closed/Epic-EP-063.md`](../Epics/Closed/Epic-EP-063.md) — S5b, the Epic's last Sprint ([SP-265] Q1). It completes
 **H12** (the motion) and **H13** (Ambient Activity, Responsiveness).
 **Carries:** [T-0793] the breeze · [T-0794] leaves and petals fall from their sites · [T-0795] a Tell awakens the tree ·
 [T-0796] the Hall's Weave answers the hand.

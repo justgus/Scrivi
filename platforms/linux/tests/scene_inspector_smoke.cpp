@@ -107,8 +107,13 @@ int main(int argc, char* argv[])
     // make this test itself occurrence nine.
     const QVariantList raw =
         bridge.listObjectKinds().value(QStringLiteral("kinds")).toList();
-    check(raw.size() == kinds.size(),
-          "ObjectKindScope reports exactly the kinds the core does");
+    int ordinary = 0;   // SP-267 Q1: the core's kinds whose home is "any"
+    for (const QVariant& k : raw) {
+        if (k.toMap().value(QStringLiteral("home"), QStringLiteral("any")).toString() == QStringLiteral("any")) { ++ordinary; }
+    }
+    check(ordinary == kinds.size(),
+          "ObjectKindScope reports exactly the core's ordinary kinds (home \"any\")");
+    check(ordinary < raw.size(), "the core's Bibliography and Arcade kinds are left out");
 
     bool everyKindAgrees = true;
     for (const QVariant& k : raw) {

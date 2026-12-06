@@ -74,7 +74,7 @@ the device · R4 Apple first, Linux after.
 | Botanical fidelity signed off by the writer (H13.9–H13.14, AC-H13) | ❌ | A render study ruled before it is built (as the Keep's Weave). O-14 open. |
 | Reduced motion, keyboard, accessibility, nothing drawn while hidden (S04, S08) | 🟡 the Keep's patterns | Reuse them. |
 
-## 3. Questions for the Hall Epic — ✅ Q1–Q11 as recommended (user, 2026-12-02: *"As recommended"*) → [EP-063](Epics/Epic-EP-063.md)
+## 3. Questions for the Hall Epic — ✅ Q1–Q11 as recommended (user, 2026-12-02: *"As recommended"*) → [EP-063](Epics/Closed/Epic-EP-063.md)
 
 - **Q1 — Where the Bibliography World lives.** *Recommend:* one `.inkwynworld` package in the app-support folder the app already
   names (`<appSupportRoot>/Bibliography.inkwynworld`), created on first use; additive endpoints open it by its root without a

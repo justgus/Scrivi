@@ -1154,6 +1154,90 @@ public final class ScriviEngine: @unchecked Sendable {
         return try decodeC(json.withCString { scrivi_hall_season($0) })
     }
 
+    // MARK: — The Arcade (EP-064 S1, SP-267): collected works, Collections, History
+
+    /// Add a Work… — or, `preview`, what it would be, writing nothing (`alreadyCollected` set when the original is). A PDF's
+    /// metadata and first page come from `ArcadePDF` (the core reads no PDF). ⚠️ Blocking (it reads the file).
+    public func arcadeAdmit(appSupportRoot: String, sourcePath: String, title: String? = nil, pdf: ArcadePDFFacts? = nil,
+                            coverPath: String? = nil, preview: Bool = false, force: Bool = false) throws -> ArcadeAdmitResult {
+        struct Options: Encodable {
+            let title: String?, pdf: ArcadePDFFacts?, coverPath: String?, preview: Bool, force: Bool
+        }
+        let json = String(decoding: try JSONEncoder().encode(Options(title: title, pdf: pdf, coverPath: coverPath, preview: preview,
+                                                                     force: force)), as: UTF8.self)
+        return try decodeC(appSupportRoot.withCString { a in sourcePath.withCString { s in json.withCString { j in
+            scrivi_arcade_admit(a, s, j) } } })
+    }
+
+    /// Every collected work, oldest first.
+    public func arcadeList(appSupportRoot: String) throws -> [CollectedWork] {
+        struct Works: Decodable { let works: [CollectedWork] }
+        let r: Works = try decodeC(appSupportRoot.withCString { scrivi_arcade_list($0) })
+        return r.works
+    }
+
+    public func arcadeGet(appSupportRoot: String, collectedID: String) throws -> CollectedWork {
+        let r: ArcadeWorkEnvelope = try decodeC(appSupportRoot.withCString { a in collectedID.withCString { scrivi_arcade_get(a, $0) } })
+        return r.work
+    }
+
+    /// Edits metadata (scrivi.h arcade_update): `.string("")`, `.array([])` or `.null` clears a field. Writes History.
+    @discardableResult
+    public func arcadeUpdate(appSupportRoot: String, collectedID: String, patch: [String: JSONValue]) throws -> CollectedWork {
+        let json = String(decoding: try JSONEncoder().encode(patch), as: UTF8.self)
+        let r: ArcadeWorkEnvelope = try decodeC(appSupportRoot.withCString { a in collectedID.withCString { c in json.withCString { j in
+            scrivi_arcade_update(a, c, j) } } })
+        return r.work
+    }
+
+    /// Replaces the cover: an image (PNG, JPEG, GIF), a new generated one, or a past generated seed. Writes History.
+    @discardableResult
+    public func arcadeSetCover(appSupportRoot: String, collectedID: String, _ choice: ArcadeCoverChoice) throws -> CollectedWork {
+        let options: [String: JSONValue] = switch choice {
+        case .image(let path): ["imagePath": .string(path)]
+        case .generated: ["generated": .bool(true)]
+        case .seed(let seed): ["seed": .string(seed)]
+        }
+        let json = String(decoding: try JSONEncoder().encode(options), as: UTF8.self)
+        let r: ArcadeWorkEnvelope = try decodeC(appSupportRoot.withCString { a in collectedID.withCString { c in json.withCString { j in
+            scrivi_arcade_set_cover(a, c, j) } } })
+        return r.work
+    }
+
+    /// Takes the work out of the Arcade and every Collection; `arcadeRestore` undoes it.
+    public func arcadeRemove(appSupportRoot: String, collectedID: String) throws {
+        let _: JSONValue = try decodeC(appSupportRoot.withCString { a in collectedID.withCString { scrivi_arcade_remove(a, $0) } })
+    }
+
+    @discardableResult
+    public func arcadeRestore(appSupportRoot: String, collectedID: String) throws -> CollectedWork {
+        let r: ArcadeWorkEnvelope = try decodeC(appSupportRoot.withCString { a in collectedID.withCString { scrivi_arcade_restore(a, $0) } })
+        return r.work
+    }
+
+    public func arcadeCollections(appSupportRoot: String) throws -> [ArcadeCollection] {
+        let r: ArcadeCollectionsEnvelope = try decodeC(appSupportRoot.withCString { scrivi_arcade_collections($0) })
+        return r.collections
+    }
+
+    /// Applies one op; returns the Collections, the op that undoes it, and (for a create) the new Collection's ID. A refused op
+    /// throws and changes nothing.
+    public func arcadeCollectionApply(appSupportRoot: String, _ op: ArcadeCollectionOp) throws
+        -> (collections: [ArcadeCollection], inverse: ArcadeCollectionOp, collectionID: String?) {
+        let json = String(decoding: try JSONEncoder().encode(op), as: UTF8.self)
+        let r: ArcadeCollectionsEnvelope = try decodeC(appSupportRoot.withCString { a in json.withCString { j in
+            scrivi_arcade_collection_apply(a, j) } })
+        guard let inverse = r.inverse else { throw ScriviError(code: -1, message: "arcade_collection_apply returned no inverse") }
+        return (r.collections, .inverse(inverse), r.collectionID)
+    }
+
+    /// A collected work's or Collection's History, oldest first.
+    public func arcadeHistory(appSupportRoot: String, objectID: String) throws -> [ArcadeHistoryEntry] {
+        struct Entries: Decodable { let entries: [ArcadeHistoryEntry] }
+        let r: Entries = try decodeC(appSupportRoot.withCString { a in objectID.withCString { scrivi_arcade_history(a, $0) } })
+        return r.entries
+    }
+
     /// A project's title, authors and words WITHOUT opening it.
     public func projectSummary(projectRootPath: String) throws -> ProjectSummary {
         try decodeC(projectRootPath.withCString { scrivi_get_project_summary($0) })
@@ -2404,6 +2488,21 @@ public final class ScriviEngine: @unchecked Sendable {
     public func hallFind(appSupportRoot: String, tabID: String, query: String) throws -> [String] { try unavailable() }
     public func hallTree(penNameID: String, detail: String) throws -> HallTree { try unavailable() }
     public func hallSeason(date: String, hemisphere: String) throws -> HallSeason { try unavailable() }
+    public func arcadeAdmit(appSupportRoot: String, sourcePath: String, title: String? = nil, pdf: ArcadePDFFacts? = nil,
+                            coverPath: String? = nil, preview: Bool = false, force: Bool = false) throws -> ArcadeAdmitResult { try unavailable() }
+    public func arcadeList(appSupportRoot: String) throws -> [CollectedWork] { try unavailable() }
+    public func arcadeGet(appSupportRoot: String, collectedID: String) throws -> CollectedWork { try unavailable() }
+    @discardableResult
+    public func arcadeUpdate(appSupportRoot: String, collectedID: String, patch: [String: JSONValue]) throws -> CollectedWork { try unavailable() }
+    @discardableResult
+    public func arcadeSetCover(appSupportRoot: String, collectedID: String, _ choice: ArcadeCoverChoice) throws -> CollectedWork { try unavailable() }
+    public func arcadeRemove(appSupportRoot: String, collectedID: String) throws { let _: JSONValue = try unavailable() }
+    @discardableResult
+    public func arcadeRestore(appSupportRoot: String, collectedID: String) throws -> CollectedWork { try unavailable() }
+    public func arcadeCollections(appSupportRoot: String) throws -> [ArcadeCollection] { try unavailable() }
+    public func arcadeCollectionApply(appSupportRoot: String, _ op: ArcadeCollectionOp) throws
+        -> (collections: [ArcadeCollection], inverse: ArcadeCollectionOp, collectionID: String?) { try unavailable() }
+    public func arcadeHistory(appSupportRoot: String, objectID: String) throws -> [ArcadeHistoryEntry] { try unavailable() }
     public func keepGet(appSupportRoot: String) throws -> KeepState { try unavailable() }
     @discardableResult public func keepApply(appSupportRoot: String, _ op: KeepOp) throws -> KeepState { try unavailable() }
     public func keepApplyUndoable(appSupportRoot: String, _ op: KeepOp) throws -> (keep: KeepState, inverse: KeepOp) { try unavailable() }
@@ -3150,6 +3249,169 @@ public indirect enum HallOp: Encodable, Sendable {
     private enum K: String, CodingKey { case op, tab, item, index, name, members, group, edition, key, ascending, spacing, ops }
 }
 
+// MARK: — The Arcade (EP-064 S1, SP-267; scrivi.h arcade_*)
+
+/// A collected work (SP-267 Q5). A field nil was not known — never guessed.
+public struct CollectedWork: Decodable, Sendable, Equatable, Identifiable {
+    public struct Contributor: Codable, Sendable, Equatable {
+        public let name: String
+        public let role: String   // author | editor | translator | illustrator | other
+        public init(name: String, role: String) { self.name = name; self.role = role }
+    }
+    public struct Identifier: Codable, Sendable, Equatable {
+        public let scheme: String   // isbn | doi | uri | other
+        public let value: String
+    }
+    public struct Source: Decodable, Sendable, Equatable {
+        public let admittedFrom: String
+        public let originalSHA256: String
+        public let report: [ImportManuscriptResult.Note]?
+    }
+    public var id: String { collectedID }
+    public let collectedID: String
+    public let title: String
+    public let subtitle: String?
+    public let contributors: [Contributor]?
+    public let publisher: String?
+    public let published: String?
+    public let editionStatement: String?
+    public let identifiers: [Identifier]?
+    public let language: String?
+    public let subjects: [String]?
+    public let sourceURL: String?
+    public let acquiredAt: String?
+    public let notes: String?
+    public let addedAt: String
+    public let format: String
+    public let bytes: Int64
+    public let wordCount: Int64?
+    public let `protected`: Bool
+    public let textFormat: String
+    public let cover: ArcadeCover
+    public let source: Source
+    public let originalPath: String
+    public let textPath: String?
+    public let coverPath: String?
+}
+
+/// An image the work came with or was given (`path` in its folder; `coverPath` on the work is absolute), or a generated one.
+public struct ArcadeCover: Codable, Sendable, Equatable {
+    public let kind: String   // image | generated
+    public let path: String?
+    public let width: Int?
+    public let height: Int?
+    public let seed: String?
+}
+
+public enum ArcadeCoverChoice: Sendable {
+    case image(String)
+    case generated
+    case seed(String)
+}
+
+/// What the platform read from a PDF (SP-267 Q6; the core reads no PDF).
+public struct ArcadePDFFacts: Codable, Sendable, Equatable {
+    public var title: String?
+    public var author: String?
+    public var subject: String?
+    public var keywords: String?
+    public var pages: Int
+    public var encrypted: Bool
+    public init(title: String? = nil, author: String? = nil, subject: String? = nil, keywords: String? = nil, pages: Int,
+                encrypted: Bool) {
+        self.title = title; self.author = author; self.subject = subject; self.keywords = keywords
+        self.pages = pages; self.encrypted = encrypted
+    }
+}
+
+/// `work` when written; otherwise the preview — and `alreadyCollected` when the original is already in the Arcade.
+public struct ArcadeAdmitResult: Decodable, Sendable {
+    public let work: CollectedWork?
+    public let title: String?
+    public let format: String?
+    public let wordCount: Int64?
+    public let `protected`: Bool?
+    public let hasCover: Bool?
+    public let alreadyCollected: String?
+}
+
+struct ArcadeWorkEnvelope: Decodable, Sendable { let work: CollectedWork }
+
+public struct ArcadeCollection: Decodable, Sendable, Equatable, Identifiable {
+    public var id: String { collectionID }
+    public let collectionID: String
+    public let name: String
+    public let description: String
+    public let members: [String]
+    public let createdBy: String
+    public let createdAt: String
+}
+
+struct ArcadeCollectionsEnvelope: Decodable, Sendable {
+    let collections: [ArcadeCollection]
+    let inverse: JSONValue?
+    let collectionID: String?
+}
+
+/// One line of History: `changes` maps a field to its `before` and `after` (either absent when the field was).
+public struct ArcadeHistoryEntry: Decodable, Sendable {
+    public struct Change: Decodable, Sendable { public let before: JSONValue?; public let after: JSONValue? }
+    public let at: String
+    public let op: String
+    public let changes: [String: Change]
+}
+
+/// One Collection op (scrivi.h, arcade_collection_apply).
+public indirect enum ArcadeCollectionOp: Encodable, Sendable {
+    case create(name: String, description: String = "", members: [String] = [], createdBy: String = "")
+    case rename(collection: String, name: String)
+    case describe(collection: String, description: String)
+    case add(collection: String, work: String, index: Int? = nil)
+    case removeMember(collection: String, work: String)
+    case reorder(collection: String, work: String, index: Int)
+    case move(from: String, to: String, work: String, index: Int? = nil)
+    case copy(to: String, work: String, index: Int? = nil)
+    case delete(collection: String)
+    case batch([ArcadeCollectionOp])
+    /// An inverse the core returned, handed back as it came.
+    case inverse(JSONValue)
+
+    public func encode(to encoder: Encoder) throws {
+        if case .inverse(let v) = self { return try v.encode(to: encoder) }
+        var c = encoder.container(keyedBy: K.self)
+        switch self {
+        case let .create(name, description, members, createdBy):
+            try c.encode("create", forKey: .op); try c.encode(name, forKey: .name); try c.encode(description, forKey: .description)
+            try c.encode(members, forKey: .members); try c.encode(createdBy, forKey: .createdBy)
+        case let .rename(collection, name):
+            try c.encode("rename", forKey: .op); try c.encode(collection, forKey: .collection); try c.encode(name, forKey: .name)
+        case let .describe(collection, description):
+            try c.encode("describe", forKey: .op); try c.encode(collection, forKey: .collection)
+            try c.encode(description, forKey: .description)
+        case let .add(collection, work, index):
+            try c.encode("add", forKey: .op); try c.encode(collection, forKey: .collection); try c.encode(work, forKey: .work)
+            try c.encodeIfPresent(index, forKey: .index)
+        case let .removeMember(collection, work):
+            try c.encode("removeMember", forKey: .op); try c.encode(collection, forKey: .collection); try c.encode(work, forKey: .work)
+        case let .reorder(collection, work, index):
+            try c.encode("reorder", forKey: .op); try c.encode(collection, forKey: .collection); try c.encode(work, forKey: .work)
+            try c.encode(index, forKey: .index)
+        case let .move(from, to, work, index):
+            try c.encode("move", forKey: .op); try c.encode(from, forKey: .from); try c.encode(to, forKey: .to)
+            try c.encode(work, forKey: .work); try c.encodeIfPresent(index, forKey: .index)
+        case let .copy(to, work, index):
+            try c.encode("copy", forKey: .op); try c.encode(to, forKey: .to); try c.encode(work, forKey: .work)
+            try c.encodeIfPresent(index, forKey: .index)
+        case let .delete(collection):
+            try c.encode("delete", forKey: .op); try c.encode(collection, forKey: .collection)
+        case let .batch(ops):
+            try c.encode("batch", forKey: .op); try c.encode(ops, forKey: .ops)
+        case .inverse: break
+        }
+    }
+    private enum K: String, CodingKey { case op, name, description, members, createdBy, collection, work, index, from, to, ops }
+}
+
 /// One Keep op (scrivi.h, keep_apply). Only the ones the app uses; the rest arrive with their Sprints.
 public indirect enum KeepOp: Encodable, Sendable {
     case admit(projectID: String, lastPath: String, x: Double, y: Double, z: Int64)
@@ -3689,6 +3951,9 @@ public struct ObjectKindInfo: Decodable, Sendable {
     public let isWorldScoped: Bool
     /// SP-260 Q2: lives only in the Bibliography World — leave it out of an ordinary world's views.
     public let bibliographyOnly: Bool
+    /// SP-267 Q1: "any" | "bibliography" | "arcade" — a kind whose home is not "any" lives only in that World; an ordinary
+    /// kind list offers only `home == "any"`.
+    public let home: String
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -3696,8 +3961,9 @@ public struct ObjectKindInfo: Decodable, Sendable {
         subdir           = try c.decode(String.self, forKey: .subdir)
         isWorldScoped    = try c.decode(Bool.self, forKey: .isWorldScoped)
         bibliographyOnly = try c.decodeIfPresent(Bool.self, forKey: .bibliographyOnly) ?? false
+        home             = try c.decodeIfPresent(String.self, forKey: .home) ?? (bibliographyOnly ? "bibliography" : "any")
     }
-    private enum CodingKeys: String, CodingKey { case kind, subdir, isWorldScoped, bibliographyOnly }
+    private enum CodingKeys: String, CodingKey { case kind, subdir, isWorldScoped, bibliographyOnly, home }
 }
 
 public struct ListObjectKindsResult: Decodable, Sendable {

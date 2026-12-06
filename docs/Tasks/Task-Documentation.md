@@ -898,7 +898,7 @@ archive files reconstructed after the fact from secondary sources.
 | T-0780 | `[Core]` EP-063 S3: Add a Completed Work… — admitting a work finished elsewhere | ✅ SP-263 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0780.md`](Verified/Task-verified-0780.md) |
 | T-0781 | `[Apple]` EP-063 S3: Add a Completed Work… and Make a Working Copy — the Hall | ✅ SP-263 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0781.md`](Verified/Task-verified-0781.md) |
 | T-0782 | `[Cross]` EP-063 S3: Export Work… and Export Bibliography… | ✅ SP-263 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0782.md`](Verified/Task-verified-0782.md) |
-| T-0783 | `[Cross]` An admitted ePub's own cover becomes its Hall cover | — | ⚠️ none yet (an EP-063 candidate) | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
+| T-0783 | `[Cross]` An admitted ePub's own cover becomes its Hall cover | ✅ SP-267 (T-0798) | **EP-064** | ✅ Verified 2026-12-06 | [`Verified/Task-verified-0783.md`](Verified/Task-verified-0783.md) |
 | T-0784 | `[Cross]` Read an ePub as a manuscript | — | ⚠️ none yet (an EP-063 candidate) | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0785 | `[Core]` EP-063 S4: the Hall's arrangement — `hall.json`, its ops, Organize and Find | ✅ SP-264 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0785.md`](Verified/Task-verified-0785.md) |
 | T-0786 | `[Apple]` EP-063 S4: arranging the Hall — drag, Groups, Undo | ✅ SP-264 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0786.md`](Verified/Task-verified-0786.md) |
@@ -912,6 +912,10 @@ archive files reconstructed after the fact from secondary sources.
 | T-0794 | `[Apple]` EP-063 S5b: leaves and petals detach from their sites and fall | ✅ SP-266 | **EP-063** | ✅ Verified 2026-12-05 | [`Verified/Task-verified-0794.md`](Verified/Task-verified-0794.md) |
 | T-0795 | `[Apple]` EP-063 S5b: a Tell awakens the tree | ✅ SP-266 | **EP-063** | ✅ Verified 2026-12-05 | [`Verified/Task-verified-0795.md`](Verified/Task-verified-0795.md) |
 | T-0796 | `[Apple]` EP-063 S5b: the Hall's Weave answers the hand; Responsiveness | ✅ SP-266 | **EP-063** | ✅ Verified 2026-12-05 | [`Verified/Task-verified-0796.md`](Verified/Task-verified-0796.md) |
+| T-0797 | `[Cross]` EP-064 S1: the Arcade World, its kinds (`collected`, `collection`, `mark`), their home and their History | ✅ SP-267 | **EP-064** | ✅ Verified 2026-12-06 | [`Verified/Task-verified-0797.md`](Verified/Task-verified-0797.md) |
+| T-0798 | `[Cross]` EP-064 S1: Add a Work… — originals, metadata, covers, protected files (absorbs T-0783) | ✅ SP-267 | **EP-064** | ✅ Verified 2026-12-06 | [`Verified/Task-verified-0798.md`](Verified/Task-verified-0798.md) |
+| T-0799 | `[ScriviCore]` EP-064 S1: Collections — ops, inverses, History | ✅ SP-267 | **EP-064** | ✅ Verified 2026-12-06 | [`Verified/Task-verified-0799.md`](Verified/Task-verified-0799.md) |
+| T-0800 | `[Apple]` EP-064 S1: the `ScriviEngine` bindings, the PDF reading for Add a Work…, interop tests | ✅ SP-267 | **EP-064** | ✅ Verified 2026-12-06 | [`Verified/Task-verified-0800.md`](Verified/Task-verified-0800.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |
@@ -962,6 +966,10 @@ archive files reconstructed after the fact from secondary sources.
 ⚠️ **This index ended at `T-0485 (next available)` until 2026-09-10 — ✅ that was STALE.** ⚠️ **T-0485–T-0498 had all been taken**, and T-0485–T-0490/T-0492–T-0496 are archived as Verified. ⚠️ **Rows for T-0486–T-0497 are NOT reconstructed here** — ✅ **their Sprints' closed records are authoritative** (`feedback_archive_on_close`).
 
 ---
+
+*Last Updated: 2026-12-06 (**T-0783, T-0797–T-0800 → ✅ Verified** ([SP-267] closed) (user, 2026-12-06: *"Verify and close"*).)*
+
+*Last Updated: 2026-12-05 (**T-0797–T-0800 filed** ([SP-267], 🔵 Planning) (user, 2026-12-05: *"As recommended, plan S1"*).)*
 
 *Last Updated: 2026-12-05 (**T-0766–T-0796 indexed** — EP-063's 29 ✅ Verified Tasks and T-0783, T-0784 🔵 Backlog (Audit Check F-3, 2026-12-05; user, 2026-12-05: *"Fix as recommended"*). ⚠️ T-0741–T-0765 still unindexed (O-1).)*
 

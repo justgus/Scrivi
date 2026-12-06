@@ -1,6 +1,10 @@
 # Epic Backlog
 
-*Last Updated: 2026-12-02 (**EP-063 → 🔵 Draft** (user, 2026-12-02: *"As recommended"*) → `Epic-active.md`, record [`Epic-EP-063.md`](Epic-EP-063.md).)*
+*Last Updated: 2026-12-05 (**EP-064 → 🔵 Draft** (user, 2026-12-05: *"As recommended"*) → `Epic-active.md`, record [`Epic-EP-064.md`](Epic-EP-064.md).)*
+
+*Last Updated: 2026-12-05 (**EP-064:** the Stage 0 inventory written (user, 2026-12-05: *"Plan EP-064"*); ⏸ Q1–Q14 to rule.)*
+
+*Last Updated: 2026-12-02 (**EP-063 → 🔵 Draft** (user, 2026-12-02: *"As recommended"*) → `Epic-active.md`, record [`Closed/Epic-EP-063.md`](Closed/Epic-EP-063.md).)*
 
 *Last Updated: 2026-12-01 (EP-056: the Linux Keep is [EP-066] (user, 2026-12-01: *"Plan the Linux Keep Epic.  Keep I-0377 in the backlog for now."*).)*
 
@@ -40,22 +44,6 @@ Apple delivery by **TestFlight**; Linux as a **.deb**.
 - ✅ **[I-0308]** (the Linux Find-bar crash) stays in the backlog: not reproduced since the range refactor.
 - ✅ **One version: `1.0.<build>`** on every platform, the build indicator managed as development continues; the user
   asked whether GitHub can supply it, with the commit's hash at the end → [T-0622].
-
----
-
-## EP-064: `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky
-
-**Status:** 🔵 **Proposed** — created 2026-11-28 (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*). No acceptance criteria, no Sprint.
-**Design:** `docs/Inkwyn_Revision_0.4/`. **Rulings carried from [EP-061]:** existing contracts unchanged, new additive `scrivi_*` allowed (R1); Apple first, Linux after (R4). **Before:** [SP-228] (TestFlight) waits for it (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*).
-**Spec:** §5 (H03–H08, A01–A03); Interaction §4; Acceptance AC-A01–AC-A16. Roadmap stages **7** (Arcade World, Groups,
-arches, carousel, move/copy, search), **8** (the Reader: saved positions, Reading vs Reference, marks, annotations) and **10**
-(the celestial Ground: local solar/lunar positions, phases, illumination).
-**Rough scope:** **Arcade World** (a separate internal World); Add a Work… for collected literature (metadata, cover fallback chain);
-Collections as portable objects (import/export with the two independent choices); the arches and radial carousel; the Reader for
-supported formats; reading ribbons and side marks (the timeline's dot aggregation); the sky with an optional geographic
-reference and an honest simplified fallback; the Weave over it.
-**Depends on:** [EP-061]; shares the Group presenter with [EP-063].
-**Conditional / open:** C-01 (stars only if a cheap catalogue exists), C-03 (formats, DRM), O-06, O-07 (astronomy accuracy).
 
 ---
 

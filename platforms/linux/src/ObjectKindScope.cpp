@@ -47,6 +47,7 @@ void loadIfNeeded(ScriviBridge* bridge)
         info.kind          = m.value(QStringLiteral("kind")).toString();
         info.subdir        = m.value(QStringLiteral("subdir")).toString();
         info.isWorldScoped = m.value(QStringLiteral("isWorldScoped")).toBool();
+        info.home          = m.value(QStringLiteral("home"), QStringLiteral("any")).toString();
         if (info.kind.isEmpty()) {
             continue;
         }
@@ -57,7 +58,10 @@ void loadIfNeeded(ScriviBridge* bridge)
         // TRAPPED, crashing the app outright.)
         const bool prior = t.worldScoped.value(info.kind, false);
         t.worldScoped.insert(info.kind, prior || info.isWorldScoped);
-        t.kinds.append(info);
+        // SP-267 Q1: a Bibliography or Arcade kind is never offered by an ordinary list (Linux has neither World yet).
+        if (info.home == QStringLiteral("any")) {
+            t.kinds.append(info);
+        }
     }
 
     t.loaded = !t.kinds.isEmpty();

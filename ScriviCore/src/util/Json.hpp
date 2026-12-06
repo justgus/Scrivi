@@ -79,6 +79,12 @@ public:
 
     [[nodiscard]] std::string dump(int indent = 2) const;
 
+    // SP-267 (the Arcade's metadata History): a member of any type, copied whole. `copyMember` from `from[fromKey]` to
+    // this[key] (nothing when absent); `sameMember` compares one member of two documents; `erase` removes a member.
+    void copyMember(std::string_view key, const JsonDoc& from, std::string_view fromKey);
+    [[nodiscard]] bool sameMember(std::string_view key, const JsonDoc& other) const;
+    void erase(std::string_view key);
+
 private:
     struct Impl;
     Impl* impl_ = nullptr;

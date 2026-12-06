@@ -48,10 +48,12 @@ struct KindInfo {
     QString kind;
     QString subdir;
     bool    isWorldScoped = false;
+    QString home = QStringLiteral("any");   // SP-267 Q1: "any" | "bibliography" | "arcade"
 };
 
-// Every storable kind the core knows, in the core's own order, loading on first
-// use through `bridge`. Empty only when the core could not be reached.
+// Every storable kind the core knows whose home is "any" (SP-267 Q1: never a
+// Bibliography or Arcade kind), in the core's own order, loading on first use
+// through `bridge`. Empty only when the core could not be reached.
 //
 // ⚠️ `world` is deliberately absent from the core's list: it is a container
 // created by scrivi_create_world, not a storable object kind.

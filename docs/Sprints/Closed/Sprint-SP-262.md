@@ -9,7 +9,7 @@ created: 2026-12-03
 # SP-262 — `[Cross]` [EP-063] S3a: the paginated reader, the destination swipe, Edition History… and Literary Information…
 
 **Status:** ✅ **CLOSED** 2026-12-03 (user, 2026-12-03: *"Verify and close"*) — T-0775, T-0778, T-0779 ✅ Verified; the live pass complete on Mac, iPad and iPhone (steps 1–14; step 13 removed by ruling; steps 5 and 7 repeated after the long-work fix); core 944 test cases, the Mac interop suite 415/415, iOS 41/41; ⚠️ CI not yet run (nothing committed at the close). Was 🟡 Active 2026-12-03 (user, 2026-12-03: *"Implement SP-262"*); Q1–Q13 ruled as recommended (user, 2026-12-03: *"As recommended"*) — S3b (T-0780–T-0782) is planned next, carrying Q10–Q13.
-**Epic:** [EP-063] → [`../Epics/Epic-EP-063.md`](../../Epics/Epic-EP-063.md) — S3 of five (Epic Q1): **H8, H9**, plus two items from
+**Epic:** [EP-063] → [`../Epics/Closed/Epic-EP-063.md`](../../Epics/Closed/Epic-EP-063.md) — S3 of five (Epic Q1): **H8, H9**, plus two items from
 [SP-261]'s live pass. Feeds H14.
 **Carries (S3a):** [T-0775] the paginated reader · [T-0778] the two-finger swipe between destinations · [T-0779] Edition History… and
 Literary Information…. **To S3b (Q1):** [T-0780] Add a Completed Work… — the core · [T-0781] Add a Completed Work… and Make a

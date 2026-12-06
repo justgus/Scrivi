@@ -56,6 +56,12 @@ enum class ObjectKind : std::uint8_t {
     // Bibliography World. Written only by scrivi_bibliography_tell. See objectKindIsBibliographyOnly.
     edition,
 
+    // World-scoped and ARCADE-ONLY (EP-064, SP-267 Q1, Q2): what the writer collects and reads, in the Arcade World. Written
+    // only by the scrivi_arcade_* endpoints. See objectKindHome.
+    collected,    // one held edition: its documents (unaltered), metadata, cover, reading state
+    collection,   // a named, ordered set of collected works (their IDs, never copies)
+    mark,         // a bookmark, highlight, annotation, citation or quotation at a position in one document (S6)
+
     // Container kind — created by scrivi_create_world (SP-098), never by
     // scrivi_create_object.
     world,
@@ -87,6 +93,9 @@ inline constexpr ObjectKind kAllStorableKinds[] = {
     ObjectKind::chronicle,
     ObjectKind::faction,
     ObjectKind::edition,
+    ObjectKind::collected,
+    ObjectKind::collection,
+    ObjectKind::mark,
 };
 
 inline std::string objectKindSubdir(ObjectKind kind) {
@@ -103,6 +112,9 @@ inline std::string objectKindSubdir(ObjectKind kind) {
         case ObjectKind::chronicle: return "chronicles";
         case ObjectKind::faction:   return "factions";
         case ObjectKind::edition:   return "editions";
+        case ObjectKind::collected: return "collected";
+        case ObjectKind::collection: return "collections";
+        case ObjectKind::mark:      return "marks";
         case ObjectKind::world:     return "worlds";
     }
     return "characters";
@@ -124,6 +136,9 @@ inline std::string objectKindName(ObjectKind kind) {
         case ObjectKind::chronicle: return "chronicle";
         case ObjectKind::faction:   return "faction";
         case ObjectKind::edition:   return "edition";
+        case ObjectKind::collected: return "collected";
+        case ObjectKind::collection: return "collection";
+        case ObjectKind::mark:      return "mark";
         case ObjectKind::world:     return "world";
     }
     return "character";
@@ -182,6 +197,9 @@ inline bool objectKindIsWorldScoped(ObjectKind kind) {
         case ObjectKind::rule:
         case ObjectKind::vehicle:
         case ObjectKind::edition:   // the Bibliography World's (SP-260)
+        case ObjectKind::collected: // the Arcade World's (SP-267)
+        case ObjectKind::collection:
+        case ObjectKind::mark:
             return true;
         case ObjectKind::source:   // the sole project-scoped object kind
         case ObjectKind::world:    // container; created by scrivi_create_world
@@ -190,15 +208,21 @@ inline bool objectKindIsWorldScoped(ObjectKind kind) {
     return false;
 }
 
-// True for kinds that live ONLY in the Bibliography World (EP-063, SP-260 Q2):
-// ordinary worlds never show, create or hold them, and the generic object
-// endpoints never write them (a Tell does). Apps read this from
-// scrivi_list_object_kinds (`bibliographyOnly`) — never a restated list.
-// An explicit enumeration, like objectKindIsWorldScoped, so a new kind decides.
-inline bool objectKindIsBibliographyOnly(ObjectKind kind) {
+// Which World a kind lives in (EP-064, SP-267 Q1). `any`: every world (or the project, for `source`). `bibliography`: only
+// the Bibliography World, written only by a Tell or an admission (SP-260 Q2). `arcade`: only the Arcade World, written only
+// by the scrivi_arcade_* endpoints. A kind whose home is not `any` is never in an ordinary world's skeleton, never written
+// through the generic object endpoints, and never offered by an app's kind lists — apps read `home` from
+// scrivi_list_object_kinds, never a restated list. An explicit enumeration, like objectKindIsWorldScoped, so a new kind decides.
+enum class ObjectKindHome : std::uint8_t { any, bibliography, arcade };
+
+inline ObjectKindHome objectKindHome(ObjectKind kind) {
     switch (kind) {
         case ObjectKind::edition:
-            return true;
+            return ObjectKindHome::bibliography;
+        case ObjectKind::collected:
+        case ObjectKind::collection:
+        case ObjectKind::mark:
+            return ObjectKindHome::arcade;
         case ObjectKind::character:
         case ObjectKind::location:
         case ObjectKind::item:
@@ -211,10 +235,22 @@ inline bool objectKindIsBibliographyOnly(ObjectKind kind) {
         case ObjectKind::chronicle:
         case ObjectKind::faction:
         case ObjectKind::world:
-            return false;
+            return ObjectKindHome::any;
     }
-    return false;
+    return ObjectKindHome::any;
 }
+
+inline std::string objectKindHomeName(ObjectKindHome home) {
+    switch (home) {
+        case ObjectKindHome::any:          return "any";
+        case ObjectKindHome::bibliography: return "bibliography";
+        case ObjectKindHome::arcade:       return "arcade";
+    }
+    return "any";
+}
+
+// SP-260 Q2, kept: the Bibliography World's own kinds (`bibliographyOnly` at the boundary).
+inline bool objectKindIsBibliographyOnly(ObjectKind kind) { return objectKindHome(kind) == ObjectKindHome::bibliography; }
 
 // -----------------------------------------------------------------------
 // ObjectImageRef — an object's image, stored BY REFERENCE into assets/.
@@ -277,6 +313,9 @@ struct ArtifactObject  : WorldObjectFields {};
 struct ChronicleObject : WorldObjectFields {};
 struct FactionObject   : WorldObjectFields {};
 struct EditionObject   : WorldObjectFields {};   // the generic fields; the edition's own are read by the bibliography
+struct CollectedObject : WorldObjectFields {};   // the generic fields; the Arcade's own are read by the scrivi_arcade_* endpoints
+struct CollectionObject : WorldObjectFields {};
+struct MarkObject      : WorldObjectFields {};
 struct WorldContainerObject : WorldObjectFields {};
 
 // -----------------------------------------------------------------------
@@ -296,6 +335,9 @@ using WorldObject = std::variant<
     ChronicleObject,
     FactionObject,
     EditionObject,
+    CollectedObject,
+    CollectionObject,
+    MarkObject,
     WorldContainerObject
 >;
 
@@ -327,6 +369,9 @@ inline ObjectKind worldObjectKind(const WorldObject& obj) {
         else if constexpr (std::is_same_v<U, ChronicleObject>) { return ObjectKind::chronicle; }
         else if constexpr (std::is_same_v<U, FactionObject>)   { return ObjectKind::faction; }
         else if constexpr (std::is_same_v<U, EditionObject>)   { return ObjectKind::edition; }
+        else if constexpr (std::is_same_v<U, CollectedObject>) { return ObjectKind::collected; }
+        else if constexpr (std::is_same_v<U, CollectionObject>) { return ObjectKind::collection; }
+        else if constexpr (std::is_same_v<U, MarkObject>)      { return ObjectKind::mark; }
         else {
             static_assert(std::is_same_v<U, WorldContainerObject>,
                           "worldObjectKind: unhandled WorldObject alternative");

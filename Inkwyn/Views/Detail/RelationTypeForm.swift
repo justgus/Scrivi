@@ -74,7 +74,7 @@ struct RelationTypeForm: View {
 
     private func load() {
         // Derived from the core, never restated (the standing rule on kind lists).
-        kinds = (try? engine.listObjectKinds().kinds.filter { !$0.bibliographyOnly }.map(\.kind)) ?? []   // SP-260 Q2
+        kinds = (try? engine.listObjectKinds().kinds.filter { $0.home == "any" }.map(\.kind)) ?? []   // SP-260 Q2
         if let t = editing {
             forwardLabel = t.forwardLabel
             inverseLabel = t.inverseLabel

@@ -265,11 +265,11 @@ TEST_CASE("a new world package has a directory for EVERY world-scoped kind",
     // so a world created after T-0409 had no characters/ directory. Asserting
     // the DERIVED set means a kind whose scope changes cannot leave it stale —
     // this is the assertion the four earlier restatements never had.
-    // SP-260: a bibliography-only kind lives in the Bibliography World alone — an ordinary world has no place for it.
+    // SP-260 / SP-267: a Bibliography or Arcade kind lives in its own World alone — an ordinary world has no place for it.
     for (auto kind : kAllStorableKinds) {
         if (!objectKindIsWorldScoped(kind)) { continue; }
         INFO("world-scoped kind: " << objectKindName(kind));
-        REQUIRE(fs::is_directory(fs::path(pkg) / objectKindSubdir(kind)) != objectKindIsBibliographyOnly(kind));
+        REQUIRE(fs::is_directory(fs::path(pkg) / objectKindSubdir(kind)) == (objectKindHome(kind) == ObjectKindHome::any));
     }
 
     // ...and the project-scoped kind must NOT get one here.

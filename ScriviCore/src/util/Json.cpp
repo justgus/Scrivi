@@ -150,6 +150,22 @@ std::vector<std::string> JsonDoc::getStringArray(std::string_view key) const {
     return result;
 }
 
+void JsonDoc::copyMember(std::string_view key, const JsonDoc& from, std::string_view fromKey) {
+    const auto f = from.impl_->data.find(std::string(fromKey));
+    if (from.impl_->data.is_object() && f != from.impl_->data.end()) impl_->data[std::string(key)] = *f;
+}
+
+bool JsonDoc::sameMember(std::string_view key, const JsonDoc& other) const {
+    const auto k = std::string(key);
+    const bool here = impl_->data.is_object() && impl_->data.contains(k);
+    const bool there = other.impl_->data.is_object() && other.impl_->data.contains(k);
+    return here == there && (!here || impl_->data[k] == other.impl_->data[k]);
+}
+
+void JsonDoc::erase(std::string_view key) {
+    if (impl_->data.is_object()) impl_->data.erase(std::string(key));
+}
+
 void JsonDoc::setSubDoc(std::string_view key, JsonDoc sub) {
     impl_->data[std::string(key)] = std::move(sub.impl_->data);
 }

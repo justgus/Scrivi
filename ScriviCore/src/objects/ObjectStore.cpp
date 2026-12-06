@@ -50,12 +50,19 @@ AbsolutePath ObjectStore::kindDir(const AbsolutePath& projectRoot,
                       objectKindSubdir(kind));
 }
 
-// SP-260 Q2: an edition is written only by a Tell — never created, saved, deleted or promoted here.
+// SP-260 Q2, SP-267 Q1: a Bibliography or Arcade kind is written only by its own endpoints — never created, saved, deleted or
+// promoted here.
 static Result<void> checkKindWritable(ObjectKind kind) {
-    if (objectKindIsBibliographyOnly(kind)) {
-        return Result<void>::failure(
-            {.code = ErrorCode::invalidArgument,
-             .message = "kind '" + objectKindName(kind) + "' belongs to the Bibliography; it is written by Tell this story"});
+    switch (objectKindHome(kind)) {
+        case ObjectKindHome::any: break;
+        case ObjectKindHome::bibliography:
+            return Result<void>::failure(
+                {.code = ErrorCode::invalidArgument,
+                 .message = "kind '" + objectKindName(kind) + "' belongs to the Bibliography; it is written by Tell this story"});
+        case ObjectKindHome::arcade:
+            return Result<void>::failure(
+                {.code = ErrorCode::invalidArgument,
+                 .message = "kind '" + objectKindName(kind) + "' belongs to the Arcade; it is written by the Arcade"});
     }
     return Result<void>::success();
 }

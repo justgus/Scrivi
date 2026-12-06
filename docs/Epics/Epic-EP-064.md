@@ -1,0 +1,152 @@
+# EP-064: `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky
+
+**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"* — the Stage 0
+inventory's Q1–Q14). Proposed 2026-11-28.
+**Goal:** The writer's reading has a home beside her writing. She adds the works she reads and studies, whatever she holds:
+EPUB, PDF, a manuscript. Each is kept as it came, with its cover and what can be known of it. She gathers them into Collections
+under arches, which she can give to someone else. She reads them in the Arcade's Reader, which remembers her place and keeps her
+marks, highlights, notes and quotations, each linkable to her own work. Over it all is the actual sky of her day and place: the
+Sun and Moon where they are.
+**Date Created:** 2026-11-28 (Proposed) · 2026-12-05 (Draft)
+**Target Close Date:** —
+**Actual Close Date:** —
+**Before:** [SP-228] (TestFlight) waits for it (user, 2026-11-28).
+
+## Authority and rulings
+
+- **Design:** `docs/Inkwyn_Revision_0.4/`:
+  - the Experience Design Architecture §5 (H03–H08, A01–A03) and §7 (S01–S08);
+  - Interaction §4; the Shared Interface Architecture;
+  - Acceptance AC-A01–AC-A16; Roadmap stages 7, 8 and 10;
+  - Decision Register C-01, C-03, D-01, O-02, O-06, O-07, O-12; Tunables TU-20–TU-23.
+- **Revision 0.4 rulings** (user, 2026-11-28):
+  - **R1:** existing contracts unchanged, new ADDITIVE `scrivi_*` allowed, backend logic in ScriviCore.
+  - **R3:** literary state travels with the work; presentation stays on the device.
+  - **R4:** Apple first, Linux after.
+- **Carried from [EP-063]:**
+  - Hall Q5: the Arcade's Reader is the full one, and the Hall's adopts it later.
+  - Hall Q7: the radial carousel is built with the Arcade and serves both.
+- **Stage 0:** [`../Scrivi_Arcade_Integration_Inventory_v0_1.md`](../Scrivi_Arcade_Integration_Inventory_v0_1.md), its Q1–Q14 ✅
+  ruled as recommended (user, 2026-12-05: *"As recommended"*):
+  - **I-Q1** The Arcade World is `<appSupportRoot>/Arcade.inkwynworld`, found or created on first use, opened without a project.
+    Worldbuilder reaches it from the Arcade's menu.
+  - **I-Q2** Three new Arcade-only kinds: `collected` (one held edition: its documents unaltered, metadata, cover, reading state),
+    `collection` (name, description, ordered member IDs, ownership) and `mark` (a bookmark, highlight, annotation, citation or
+    quotation at a position in one document). A literary *work* is a relationship between editions, made only by the writer.
+    ⚠️ The kind-list rule applies: `objectKindIsArcadeOnly` is an explicit enumeration read from `scrivi_list_object_kinds`, never
+    restated in any language.
+  - **I-Q3** Add a Work…:
+    - Markdown, text, .docx and Scrivener are read through the import; EPUB and PDF are rendered as themselves; other formats are
+      kept and opened by the system's viewer.
+    - EPUB and .docx metadata are read in the core; PDF metadata and its first page on the platform (PDFKit), passed to the admit.
+    - Cover: the book's own, else its first page, else `scrivi_artwork_generate`; the writer may override. [T-0783]'s extraction
+      is absorbed here.
+  - **I-Q4** Collection changes are core ops that return their inverses and write the Collection's History. A move is one call;
+    one drag is one Undo.
+  - **I-Q5** `arcade.json` holds the arrangement only. Collections, metadata, marks and reading state are in the World. O-12
+    (cross-device reconciliation) is out.
+  - **I-Q6** One shared Group presenter (overlap → radial carousel). The Hall's Groups get the carousel in the same Sprint.
+    Thresholds are TU-20, set first in the live pass.
+  - **I-Q7** `.inkwyncollection` (a zip) with two independent choices: current revision or full History, and references only or
+    documents included. DRM-protected documents are never included and are listed with the reason. Import makes an independent copy
+    with provenance; a missing document stays identifiable. Reading state, marks and arrangement are never exported.
+  - **I-Q8** The Reader: EPUB in a WebKit view, paginated; PDF in PDFKit; the readable formats in the existing paged reader.
+    Protected files are refused, with the reason. One window per document on the Mac; full screen on iPad and iPhone. No Google Docs,
+    no reflow of fixed layouts (C-03).
+  - **I-Q9** One reading state per `collected` work, shared by every appearance of it. Reading mode writes it, Reference mode never
+    does, and Continue Reading from Here writes it once. Never exported.
+  - **I-Q10** A `mark` carries a format-specific locator: an EPUB CFI, a PDF page and quads, or a Markdown range. Side tabs are
+    clustered by a core aggregation function, which also settles I-0208's capacity-based design. Marks link to any object through
+    the relationship graph (`cites` for citations).
+  - **I-Q11** The sky is made in the core: (date-time, observer or none) → bodies (altitude, azimuth, phase, illumination) and the
+    twilight state. Earth's provider gives the Sun and Moon; the list-of-bodies interface leaves D-01 open without a new contract.
+    It is tested against fixtures from a trusted ephemeris.
+  - **I-Q12** The model is Meeus's low-precision series: the Sun to about 0.01°, the Moon to about 0.3°, phases to about an hour.
+    The observer is a city from the IANA zone table (carried in the core) or entered coordinates. Civil time is the device's.
+    Without a reference, a cycle labelled *simplified*. Location permission is never asked.
+  - **I-Q13** Stars to magnitude about 4.5 from the Yale Bright Star Catalogue (its licence confirmed in the Sprint). Constellation
+    lines and names only if a permissively licensed set exists. Off by default (C-01).
+  - **I-Q14** One Epic in eight Sprints; the sky's render study is ruled first. Until then, the Weave over a plain Ground. Linux is
+    its own Epic after (R4).
+
+## Acceptance Criteria
+
+Each cites the Revision 0.4 criterion it carries.
+
+- [ ] **A1 — The Arcade World.** One World in the app-support folder, separate from the Bibliography World, created on first use,
+      browsable as a World; its objects can be related to other Worlds' (H07, H08; I-Q1, I-Q2).
+- [ ] **A2 — Add a Work….** The original is kept unaltered. Metadata is read where the format has it, and every field is editable,
+      with History; unknown fields are allowed and nothing is invented. The cover chain is the book's own, then its first page, then
+      a generated cover, in its own proportions, and the writer can override it. Nothing is grouped or suggested by resemblance
+      (H05, AC-A07; I-Q3).
+- [ ] **A3 — Arches.** A new work has its own arch. Arches scroll with their Groups, upright, never overlapping, on a shared
+      baseline; the Ground and Weave stay fixed (A01, AC-A01; I-Q5).
+- [ ] **A4 — Collections.** Named, described and ordered, with History. Dragging between arches offers Move / Copy / Cancel;
+      dragging within one reorders it; dropping on empty space makes a new arch; converging two works asks for a name. Nothing is
+      silently duplicated or deleted, and each operation is one Undo (H03, H04, AC-A03, AC-A04; I-Q4).
+- [ ] **A5 — The Group presenter.** Covers overlap, then a Group becomes a radial carousel as it grows, and back as it shrinks. Covers
+      stay upright, rotation is deliberate, and the foreground work is kept. The same presenter serves the Hall's Groups (H03,
+      AC-A02; I-Q6).
+- [ ] **A6 — Organize… and Find….** Organize… orders by manual, title, author, date added, last accessed or size, ascending or
+      descending, with three spacings, separate from the order inside a Collection. Find… is subtractive: non-matches recede, nothing
+      moves, and a carousel turns to the chosen match (H04, AC-A04, AC-A06).
+- [ ] **A7 — Export Collection… and Import Collection….** All four combinations of the two choices; an independent copy with
+      provenance; rights respected; missing documents shown as missing (H03, AC-A05; I-Q7).
+- [ ] **A8 — The Reader.** EPUB, PDF and the readable formats, read-only, with search, magnification and typography where the format
+      allows. Several works open at once, in their own windows where the platform has them. Protected or unsupported files are
+      refused, with the reason (H06, AC-A11; I-Q8; C-03).
+- [ ] **A9 — Reading state.** A progress ribbon, or none if unread. Resume, restart, and explicit read/unread. One state for every
+      appearance of a work. Reference mode keeps it, and Continue Reading from Here updates it (H05, H06, AC-A08, AC-A10; I-Q9).
+- [ ] **A10 — Marks.** Bookmarks, highlights, annotations, citations and quotations at exact positions, with History. Side tabs sit in
+      proportion to position and cluster like the timeline's dots, expanding to each exact mark. A mark links to any object, and its
+      source is never altered (H05, H06, AC-A09, AC-A11; I-Q10).
+- [ ] **A11 — The actual sky.** The Sun's and Moon's positions, phases and twilight from the date, time and an optional reference,
+      offline and to the agreed tolerances against ephemeris fixtures. Midnight, twilight, the Moon by day and below the horizon,
+      polar and DST cases are coherent. Without a reference, the cycle is labelled *simplified*. The renderer can draw several bodies
+      (A02, AC-A12, AC-A13, AC-A15; I-Q11, I-Q12).
+- [ ] **A12 — Stars, if cheap.** Bright stars from a free catalogue, or none and no claim of accuracy. Constellation lines only with
+      a licensed set. Off by default (A02.5, C-01, AC-A14; I-Q13).
+- [ ] **A13 — The celestial Ground drawn.** A render study is ruled first. Light changes continuously from dawn to day, dusk and night,
+      with soft shadows on the arches, independent of light/dark mode. Covers and text stay readable. Rest stops the animation but not
+      the astronomy (A03, AC-A16; I-Q14).
+- [ ] **A14 — Settings ▸ Arcade.** Celestial Environment, Geographic Reference, Celestial Prominence, Illumination, Shadows, Show
+      Constellations (when available) and Rest, plus the Weave's and Groups' settings. Changes apply immediately, and Restore Defaults
+      is scoped to the section (A03, S06).
+- [ ] **A15 — Accessibility, motion, tests, CI.** Every gesture has a command. VoiceOver names works, Collections and marks. Reduce
+      Motion shows final states. Nothing is drawn while hidden, and the astronomy advances regardless. Core tests for every new
+      endpoint, interop tests, live passes on the Mac, iPad and iPhone, and CI green (S04, S08).
+
+## Questions to rule — ✅ Q1–Q5 as recommended (user, 2026-12-05: *"As recommended, plan S1"*)
+
+| # | Question | Recommendation |
+|---|---|---|
+| **Q1** | **Sprints.** | Eight, from the inventory §4: **S1** the core (the Arcade World, the three kinds, Add a Work…, Collection ops, bindings; A1, A2, A4 core side); **S2** the Arcade surface (arches, Collections, drag, Organize…, Find…, Undo, `arcade.json`; A3, A4, A6); **S3** the shared Group presenter, in the Arcade and the Hall (A5); **S4** Export and Import Collection… (A7); **S5** the Reader and reading state (A8, A9); **S6** marks (A10); **S7** the sky in the core, stars, and the render study (A11, A12); **S8** the celestial Ground drawn, and Settings ▸ Arcade's sky (A13, A14). Each may split, as the Keep's and Hall's did. |
+| **Q2** | **iPad and iPhone.** | The same Arcade at every size, as the Keep and Hall: arches reflow to the width (one per row on a phone); long press for the context menu; the Reader full screen. Live passes on all three. |
+| **Q3** | **visionOS.** | Out of this Epic, as it was out of the Keep's and Hall's. |
+| **Q4** | **The Arcade's Weave seed (O-02).** | The shown works' IDs, as the Hall's Weave is seeded by its editions. |
+| **Q5** | **The Hall's reader.** | It stays as it is in this Epic. Adopting the Arcade's Reader is a later Task, filed when the Reader is verified. |
+
+## Out of scope
+
+Custom skies authored in Worlds (D-01); weather; a planetarium or orbital-mechanics engine; DRM removal, Google Docs, and reflowing
+fixed layouts (C-03); cross-device reconciliation beyond the World (O-12); the Trunk and the Palimpsest ([EP-065]); [T-0784]
+(reading an ePub as a manuscript; it stays an [EP-063] candidate); the Linux Arcade (its own Epic, R4); visionOS; sync between devices.
+
+## Sprints
+
+| Sprint | Scope | Status |
+|---|---|---|
+| [SP-267] | S1 — the core: the Arcade World, `collected` / `collection` / `mark`, Add a Work…, Collections, the bindings (A1, A2, A4 core side) (T-0797–T-0800) | ✅ Closed 2026-12-06 → [`../Sprints/Closed/Sprint-SP-267.md`](../Sprints/Closed/Sprint-SP-267.md) |
+| — | S2–S8, as Q1 | ⏳ |
+
+## Scope Notes
+
+- 2026-12-06 — [SP-267] ✅ closed (user, 2026-12-06: *"Verify and close"*): T-0797–T-0800 and T-0783 ✅ Verified; its four deviations accepted. S2 next.
+- 2026-12-05 — [SP-267] activated (user, 2026-12-05: *"Implement SP-267"*).
+- 2026-12-05 — [SP-267] Q1–Q11 ruled as recommended (user, 2026-12-05: *"As recommended"*): a derived `home` for kinds (fixing Linux's `edition` leak); `collected`, `collection`, `mark`; a History log per object; `scrivi_arcade_*` endpoints; metadata from EPUB, .docx and the platform's PDF; covers own → first page → generated; protected files flagged; removal undoable; Collection ops with inverses; T-0783 closes with S1.
+- 2026-12-05 — [SP-267] built: T-0797–T-0800 🟠 Implemented - Not Verified (ctest, Mac interop and iOS green; Linux by CI).
+- 2026-12-05 — 🟡 **ACTIVE** (user, 2026-12-05: *"As recommended, plan S1"*): Q1–Q5 ruled as recommended (eight Sprints; the same Arcade on iPad and iPhone; no visionOS; the Weave seeded by the shown works; the Hall's reader unchanged). S1 = [SP-267] planned; its Q1–Q11 to rule.
+- 2026-12-05 — 🔵 **Draft** (user, 2026-12-05: *"As recommended"*): the Stage 0 inventory's Q1–Q14 ruled; criteria A1–A15 written;
+  Q1–Q5 to rule before activation.
+- 2026-12-05 — Stage 0 inventory written (user, 2026-12-05: *"Plan EP-064"*).
+- 2026-11-28 — 🔵 Proposed (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*).

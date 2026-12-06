@@ -9,7 +9,7 @@ created: 2026-12-04
 # SP-265 — `[Cross]` [EP-063] S5a: Yggdrasil — the tree in the core, its render study, the Hall's Ground and Weave, Settings ▸ Hall
 
 **Status:** ✅ **CLOSED** 2026-12-05 (user, 2026-12-05: *"Verify and close only"*) — T-0789–T-0792 ✅ Verified; the live pass complete on Mac, iPad and iPhone (steps 1–16); core 964 test cases, the Mac interop suite 422/422, iOS 41/41, no compiler warnings; CI ✅ green on `99c5c4e` after two fixes (§ CI after the close). S5b (the motion) is not yet planned. Was 🟡 **ACTIVE** 2026-12-04 (user, 2026-12-04: *"Implement SP-265"*); ✅ T-0790's study round 3 signed off (user, 2026-12-05: *"Signed off"*); **T-0789–T-0792 built** (🟠, `Task-unverified.md`); ✅ live passes on the Mac, iPad and iPhone passed (user, 2026-12-05: *"Steps 1-16 pass on the Mac, iPad, and iPhone."*); awaits your verification and close. Planned 2026-12-04 (user, 2026-12-04: *"Plan S5"*); ✅ Q1–Q13 ruled as recommended (user, 2026-12-04: *"As recommended"*).
-**Epic:** [EP-063] → [`../Epics/Epic-EP-063.md`](../Epics/Epic-EP-063.md) — S5, the Epic's last (Epic Q1: *"S5 may split, as the Keep's
+**Epic:** [EP-063] → [`../Epics/Closed/Epic-EP-063.md`](../Epics/Closed/Epic-EP-063.md) — S5, the Epic's last (Epic Q1: *"S5 may split, as the Keep's
 did"*). This Sprint is **S5a**: **H12** without its motion, and **H13**. ⏩ **S5b** (planned after this one, Q1) carries the motion:
 the breeze, flutter, detachment and fall, the awakening on a Tell, Ambient Activity, and detail under performance pressure.
 **Carries:** [T-0789] the tree and its season in the core · [T-0790] the tree drawn, and its render study · [T-0791] the Hall's

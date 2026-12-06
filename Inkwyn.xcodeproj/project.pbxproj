@@ -80,6 +80,7 @@
 		C2A4_BF /* ManuscriptPresentedMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A4 /* ManuscriptPresentedMap.swift */; };
 		C2A5_BF /* ProjectArchiveFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A5 /* ProjectArchiveFlow.swift */; };
 		C2A6_BF /* ManuscriptPDF.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A6 /* ManuscriptPDF.swift */; };
+		C3U1_BF /* ArcadeDocuments.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U1 /* ArcadeDocuments.swift */; };
 		C2A7_BF /* Glyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A7 /* Glyph.swift */; };
 		C2A8_BF /* KeepModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A8 /* KeepModel.swift */; };
 		C2A9_BF /* KeepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A9 /* KeepView.swift */; };
@@ -162,6 +163,7 @@
 		D2A4_BF /* ManuscriptPresentedMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A4 /* ManuscriptPresentedMap.swift */; };
 		D2A5_BF /* ProjectArchiveFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A5 /* ProjectArchiveFlow.swift */; };
 		D2A6_BF /* ManuscriptPDF.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A6 /* ManuscriptPDF.swift */; };
+		D3U1_BF /* ArcadeDocuments.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U1 /* ArcadeDocuments.swift */; };
 		D2A7_BF /* Glyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A7 /* Glyph.swift */; };
 		D2A8_BF /* KeepModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A8 /* KeepModel.swift */; };
 		D2A9_BF /* KeepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A9 /* KeepView.swift */; };
@@ -243,6 +245,7 @@
 		E2A4_BF /* ManuscriptPresentedMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A4 /* ManuscriptPresentedMap.swift */; };
 		E2A5_BF /* ProjectArchiveFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A5 /* ProjectArchiveFlow.swift */; };
 		E2A6_BF /* ManuscriptPDF.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A6 /* ManuscriptPDF.swift */; };
+		E3U1_BF /* ArcadeDocuments.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U1 /* ArcadeDocuments.swift */; };
 		E2A7_BF /* Glyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A7 /* Glyph.swift */; };
 		E2A8_BF /* KeepModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A8 /* KeepModel.swift */; };
 		E2A9_BF /* KeepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A9 /* KeepView.swift */; };
@@ -356,6 +359,7 @@
 		C2A4 /* ManuscriptPresentedMap.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ManuscriptPresentedMap.swift; path = Inkwyn/Views/ManuscriptPresentedMap.swift; sourceTree = SOURCE_ROOT; };
 		C2A5 /* ProjectArchiveFlow.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ProjectArchiveFlow.swift; path = Inkwyn/App/ProjectArchiveFlow.swift; sourceTree = SOURCE_ROOT; };
 		C2A6 /* ManuscriptPDF.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ManuscriptPDF.swift; path = Inkwyn/App/ManuscriptPDF.swift; sourceTree = SOURCE_ROOT; };
+		C3U1 /* ArcadeDocuments.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ArcadeDocuments.swift; path = Inkwyn/App/ArcadeDocuments.swift; sourceTree = SOURCE_ROOT; };
 		C2A7 /* Glyph.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = Glyph.swift; path = Inkwyn/Views/Glyph.swift; sourceTree = SOURCE_ROOT; };
 		C2A8 /* KeepModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = KeepModel.swift; path = Inkwyn/App/KeepModel.swift; sourceTree = SOURCE_ROOT; };
 		C2A9 /* KeepView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = KeepView.swift; path = Inkwyn/Views/KeepView.swift; sourceTree = SOURCE_ROOT; };
@@ -507,6 +511,7 @@
 				C074 /* WorldBookmarkStore.swift */,
 				C2A5 /* ProjectArchiveFlow.swift */,
 				C2A6 /* ManuscriptPDF.swift */,
+				C3U1 /* ArcadeDocuments.swift */,
 				C075 /* WorldVolumeStatus.swift */,
 				C038 /* ScriviURL.swift */,
 				C050 /* ProjectSession.swift */,
@@ -865,6 +870,7 @@
 				C074_BF /* WorldBookmarkStore.swift in Sources */,
 				C2A5_BF /* ProjectArchiveFlow.swift in Sources */,
 				C2A6_BF /* ManuscriptPDF.swift in Sources */,
+				C3U1_BF /* ArcadeDocuments.swift in Sources */,
 				C075_BF /* WorldVolumeStatus.swift in Sources */,
 				C038_BF /* ScriviURL.swift in Sources */,
 				C050_BF /* ProjectSession.swift in Sources */,
@@ -953,6 +959,7 @@
 				D074_BF /* WorldBookmarkStore.swift in Sources */,
 				D2A5_BF /* ProjectArchiveFlow.swift in Sources */,
 				D2A6_BF /* ManuscriptPDF.swift in Sources */,
+				D3U1_BF /* ArcadeDocuments.swift in Sources */,
 				D075_BF /* WorldVolumeStatus.swift in Sources */,
 				D038_BF /* ScriviURL.swift in Sources */,
 				D050_BF /* ProjectSession.swift in Sources */,
@@ -1041,6 +1048,7 @@
 				E074_BF /* WorldBookmarkStore.swift in Sources */,
 				E2A5_BF /* ProjectArchiveFlow.swift in Sources */,
 				E2A6_BF /* ManuscriptPDF.swift in Sources */,
+				E3U1_BF /* ArcadeDocuments.swift in Sources */,
 				E075_BF /* WorldVolumeStatus.swift in Sources */,
 				E038_BF /* ScriviURL.swift in Sources */,
 				E050_BF /* ProjectSession.swift in Sources */,

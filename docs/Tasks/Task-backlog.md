@@ -1,5 +1,13 @@
 # Task Backlog
 
+*Last Updated: 2026-12-06 (**T-0783 → ✅ Verified** with [T-0798], which absorbed it, archived to `Verified/` ([SP-267] closed) (user, 2026-12-06: *"Verify and close"*).)*
+
+*Last Updated: 2026-12-05 (**T-0797–T-0800 removed** → `Task-active.md` ([SP-267] activated) (user, 2026-12-05: *"Implement SP-267"*).)*
+
+*Last Updated: 2026-12-05 (**T-0797–T-0800:** [SP-267]'s Q1–Q11 ruled as recommended (user, 2026-12-05: *"As recommended"*).)*
+
+*Last Updated: 2026-12-05 (**T-0797–T-0800 filed** for [SP-267] (🔵 Planning), EP-064 S1 (user, 2026-12-05: *"As recommended, plan S1"*); T-0783 absorbed by T-0798.)*
+
 *Last Updated: 2026-12-05 (**T-0793–T-0796 removed** → `Task-active.md` ([SP-266] activated) (user, 2026-12-05: *"Implement SP-266"*).)*
 
 *Last Updated: 2026-12-05 (**T-0793–T-0796:** [SP-266]'s Q1–Q12 ruled as recommended (user, 2026-12-05: *"As recommended"*).)*
@@ -299,7 +307,6 @@ status changes on its own layer.
 | T-0628 | `[Cross]` EP-052: keep a held queue on local disk and push it when the project returns | EP-052 (unscheduled) | 🔵 Backlog |
 | T-0663 | `[Cross]` Properties tab: the project's file facts (folder, path, dates, size) | ⚠️ None yet | 🔵 Backlog — Q1–Q5 ruled |
 | T-0667 | `[Cross]` EP-054: paste a Copy as HTML chapter into AO3 itself once it is back online | EP-054 | 🔵 Backlog — waits for the AO3 invitation (~2026-12-03) |
-| T-0783 | `[Cross]` An admitted ePub's own cover becomes its Hall cover | ⚠️ None yet (EP-063 candidate) | 🔵 Backlog — Q1 open |
 | T-0784 | `[Cross]` Read an ePub as a manuscript (Import ▸ Manuscript…, a readable admission, its cover as the project's artwork) | ⚠️ None yet (EP-063 candidate) | 🔵 Backlog — Q1–Q3 open |
 
 > ✅ **T-0477 – T-0479 LEFT this file 2026-08-31 when SP-124 was ACTIVATED**, per the standing rule that
@@ -335,29 +342,6 @@ status changes on its own layer.
 
 
 
-## 🔵 T-0783 — `[Cross]` An admitted ePub's own cover becomes its Hall cover
-
-**Epic:** ⚠️ none yet (an [EP-063] candidate) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-04, after [SP-263]'s live pass
-(user, 2026-12-04: *"What about import from an ePub?  Can the cover art be extended to the Keep and/or the Hall when a work is imported?  Or is that already done?"* — then *"File both as tasks"*).
-
-**Today:** Add a Completed Work… keeps an ePub unread ([SP-262] Q10). Its edition has no `artwork`, so the Hall draws the plain
-paper cover with the title and byline (`Inkwyn/Views/HallView.swift:189`); the book's own cover is never looked at.
-
-**Shape (recommended):** at `scrivi_bibliography_admit` (`ScriviCore/src/public_api/scrivi_c_api.cpp:4693`), for an ePub: open the
-zip (miniz, already in the core), read `META-INF/container.xml` → the OPF, find the cover — EPUB 3's `properties="cover-image"`
-item, else EPUB 2's `<meta name="cover" content="…">` — and store it as the edition's artwork. No cover found: as today. A cover that
-cannot be read never fails the admission. Nothing in the Hall's UI changes; the cover is drawn as any edition's art.
-
-**Open question:**
-- **Q1 — a JPEG cover.** Editions and the Keep store art as `artwork.png` (`editionView` names it, `scrivi_c_api.cpp:4059`), and
-  most ePub covers are JPEG. (a) The core stores the image under its own extension and `artworkPath` follows it; (b) the app
-  converts it to PNG before admitting, as the Keep's art already reaches the core as a PNG the app rendered. Recommended: (a),
-  which keeps the reading in one place for every platform.
-
-**Not in it:** a PDF's first page as its cover (a separate ruling); covers from Word or Scrivener files.
-
-**Acceptance:** admitting an ePub with a cover shows that cover in the Hall, on Mac, iPad and iPhone; one without shows the paper
-cover; a core test admits an ePub with a cover-image item and one with only the EPUB 2 meta.
 
 ## 🔵 T-0784 — `[Cross]` Read an ePub as a manuscript
 

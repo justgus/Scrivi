@@ -10,7 +10,7 @@ uncommitted work and close. (user, 2026-12-05: *"Run the Audit Check"*)
 
 | # | Check | Result |
 | - | ----- | ------ |
-| 1 | AC status agreement | ⚠️ **F-1** — `Epic-active.md` and `Epic-Documentation.md` defer to the record ([`Epic-EP-063.md`](../Epics/Epic-EP-063.md)), and agree it is 🟡 ACTIVE. The record ticks **none** of H1 – H14; the Sprints beneath meet H1 – H13, and H14 all but CI |
+| 1 | AC status agreement | ⚠️ **F-1** — `Epic-active.md` and `Epic-Documentation.md` defer to the record ([`Epic-EP-063.md`](../Epics/Closed/Epic-EP-063.md)), and agree it is 🟡 ACTIVE. The record ticks **none** of H1 – H14; the Sprints beneath meet H1 – H13, and H14 all but CI |
 | 2 | Evidence exists (archive entries) | ✅ T-0766 – T-0782, T-0785 – T-0796: all 29 in `Tasks/Verified/`. ✅ I-0391 – I-0393: row and entry each. ⚠️ **F-3** — no Task index row for any of them |
 | 3 | Sprint status agreement | ✅ SP-260 – SP-266: ✅ CLOSED status lines, Closed in `Sprint-Documentation.md` and both Epic files, absent from `Sprint-backlog.md`. ⚠️ **F-2** — one front matter still reads Active |
 | 4 | Counts, re-derived | ⚠️ **F-4** — `Issue-Documentation.md`'s batch table stops at batch 38; batch 40 (EP-063's three Issues) has no row. ✅ no other restated statistic |
@@ -71,7 +71,7 @@ them. Both are mechanical, one file each. **This is not grounds for a full Audit
 ## Rulings (user, 2026-12-05: *"Fix as recommended"*)
 
 - **F-1 – F-5: fixed as recommended**, 2026-12-05:
-  - **F-1:** H1 – H13 ticked in [`Epic-EP-063.md`](../Epics/Epic-EP-063.md), each citing its Sprints. H14 is noted ⏸, to be
+  - **F-1:** H1 – H13 ticked in [`Epic-EP-063.md`](../Epics/Closed/Epic-EP-063.md), each citing its Sprints. H14 is noted ⏸, to be
     ticked when CI is green on SP-266's commit. **EP-063 closes then.**
   - **F-2:** `Closed/Sprint-SP-265.md` front matter → `status: Closed`.
   - **F-3:** T-0766 – T-0796 indexed in `Task-Documentation.md` (29 ✅ Verified, T-0783 and T-0784 🔵 Backlog).
@@ -79,3 +79,4 @@ them. Both are mechanical, one file each. **This is not grounds for a full Audit
   - **F-5:** the issue counter set back to 394 (`next-id.py --peek` → I-0394). The false note was corrected in `next-ids.json`
     and `Closed/Sprint-SP-266.md`. I-0383 – I-0390 are recorded as skipped in both batch files.
 - **O-1 – O-5:** no action, as proposed. O-2 (T-0783, T-0784) and O-5 (the scheme variables) are still to settle before the close.
+- **2026-12-05:** CI green on `c20ecbd` (ScriviCore, Apple, Linux App); H14 ticked; **EP-063 closed** (user, 2026-12-05: *"Close when green"*).

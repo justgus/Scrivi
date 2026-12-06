@@ -488,7 +488,10 @@ const char* scrivi_resolve_timeline_project_times(const char* projectRootPath,
 
 /* Object kinds and their scope (SP-116 T-0429, D5).
  *
- * Returns { kinds: [ { kind, subdir, isWorldScoped } ], count }.
+ * Returns { kinds: [ { kind, subdir, isWorldScoped, bibliographyOnly, home } ], count }.
+ * `home` (SP-267 Q1): "any" | "bibliography" | "arcade" — a kind whose home is not "any" lives only in that World, is
+ * written only by its own endpoints, and is never offered by an app's ordinary kind lists. `bibliographyOnly` (SP-260) is
+ * `home == "bibliography"`, kept for its callers.
  *
  * ⚠️ THIS EXISTS SO NO CALLER EVER RESTATES THE KIND PARTITION AGAIN. Before it,
  * nothing in the ABI exposed a kind's scope, so Swift restated it as
@@ -855,6 +858,41 @@ const char* scrivi_bibliography_admit(const char* appSupportRoot, const char* so
 const char* scrivi_bibliography_make_working_copy(const char* appSupportRoot, const char* editionID, const char* optionsJSON);
 const char* scrivi_bibliography_export_edition(const char* appSupportRoot, const char* editionID, const char* optionsJSON);
 const char* scrivi_bibliography_export(const char* appSupportRoot, const char* optionsJSON);
+/* EP-064 S1 (SP-267, T-0797–T-0799): the Arcade — the works a writer collects, in `<appSupport>/Arcade.inkwynworld` (made on
+   first use; no project). A collected work (Q5): {collectedID, title, subtitle?, contributors?:[{name, role: author | editor |
+   translator | illustrator | other}], publisher?, published?, editionStatement?, identifiers?:[{scheme: isbn | doi | uri |
+   other, value}], language?, subjects?:[…], sourceURL?, acquiredAt?, notes?, addedAt, format (markdown | text | docx |
+   scrivener | pdf | epub), bytes, wordCount? (readable only), protected, textFormat (markdown | none), cover:{kind: image, path,
+   width, height} | {kind: generated, seed}, source:{admittedFrom, original, originalSHA256, report?}, originalPath, textPath?,
+   coverPath?}. A field not known is absent, never guessed.
+   arcade_admit(sourcePath, options {preview?, force?, title?, sourceURL?, acquiredAt?, pdf?:{title?, author?, subject?,
+       keywords?, pages?, encrypted?} (a PDF's, read by the platform), coverPath? (a PDF's first page, rendered by the platform)})
+       → {work}; the original kept unaltered, a readable one's text made. Metadata: an EPUB's OPF, a .docx's core.xml, a PDF's
+       `pdf`; the title else the file's name. Cover: an EPUB's own, else coverPath, else generated (a random seed). Protected: an
+       EPUB with rights.xml or non-font encryption, a PDF `encrypted`. preview, or an original already collected (by SHA-256)
+       without force → {title…, format, bytes, wordCount?, protected, hasCover, report?, alreadyCollected?}, nothing written.
+   arcade_list → {works:[…]} oldest first. arcade_get(id) → {work}.
+   arcade_update(id, patch {any metadata field}) → {work}; "", [] or null clears a field (not title). History: "update".
+   arcade_set_cover(id, {imagePath} | {generated:true} | {seed}) → {work}; a replaced image is kept. History: "setCover".
+   arcade_remove(id) → {inverse:{op: restore, collectedID}}: out of every Collection, its files to `removed/<id>/`.
+   arcade_restore(id) → {work}: its files back, and each membership in its place (a Collection since deleted, skipped).
+   arcade_collections → {collections:[{collectionID, name, description, members:[collectedID…], createdBy, createdAt}]}.
+   arcade_collection_apply(op) → arcade_collections' result plus `inverse` (and `collectionID` for a create). Ops: create {name,
+       description?, members?, createdBy?}; rename {collection, name}; describe {collection, description}; add {collection, work,
+       index?}; removeMember {collection, work}; reorder {collection, work, index}; move {from, to, work, index?}; copy {to, work,
+       index?}; delete {collection} (its works stay collected); restore {state}; batch {ops:[…]} (all or nothing). A refused op
+       writes nothing. Each Collection changed gets a History line.
+   arcade_history(objectID) → {entries:[{at, op, changes:{field:{before?, after?}}}]} oldest first. See arcade/. */
+const char* scrivi_arcade_admit(const char* appSupportRoot, const char* sourcePath, const char* optionsJSON);
+const char* scrivi_arcade_list(const char* appSupportRoot);
+const char* scrivi_arcade_get(const char* appSupportRoot, const char* collectedID);
+const char* scrivi_arcade_update(const char* appSupportRoot, const char* collectedID, const char* patchJSON);
+const char* scrivi_arcade_set_cover(const char* appSupportRoot, const char* collectedID, const char* coverJSON);
+const char* scrivi_arcade_remove(const char* appSupportRoot, const char* collectedID);
+const char* scrivi_arcade_restore(const char* appSupportRoot, const char* collectedID);
+const char* scrivi_arcade_collections(const char* appSupportRoot);
+const char* scrivi_arcade_collection_apply(const char* appSupportRoot, const char* opJSON);
+const char* scrivi_arcade_history(const char* appSupportRoot, const char* objectID);
 /* EP-063 S4 (SP-264, T-0785): the Hall's arrangement — `<appSupport>/hall.json` (scrivi.hall.v1), on this device only: each
    pen-name tab's order of editions and Groups, its Groups, the spacing, the tab last shown. It never changes an edition.
    hall_get → {shownTab, spacing (compact | balanced | spacious), tabs:[{id (a pen name's ID, or "uncredited"), name,

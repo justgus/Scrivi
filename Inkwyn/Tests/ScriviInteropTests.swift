@@ -11191,3 +11191,128 @@ struct KeepShellTests {
 }
 
 
+@Suite("The Arcade's core through the engine (EP-064 S1, SP-267)")
+struct ArcadeInteropTests {
+    let engine = ScriviEngine()
+    let base: URL
+    var support: String { base.appendingPathComponent("support").path }
+
+    init() throws {
+        base = FileManager.default.temporaryDirectory.appendingPathComponent("arcade-interop-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: base.appendingPathComponent("support"), withIntermediateDirectories: true)
+    }
+
+    func file(_ name: String, _ text: String) throws -> String {
+        let url = base.appendingPathComponent(name)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        return url.path
+    }
+
+    /// A one-page PDF with an info dictionary, drawn by Core Graphics — optionally locked with a user password.
+    func pdf(_ name: String, password: String? = nil) -> URL {
+        let url = base.appendingPathComponent(name)
+        var info: [CFString: Any] = [kCGPDFContextTitle: "Scanned Atlas", kCGPDFContextAuthor: "Dee Cartographer",
+                                     kCGPDFContextSubject: "Maps", kCGPDFContextKeywords: "rivers, coasts"]
+        if let password { info[kCGPDFContextUserPassword] = password; info[kCGPDFContextOwnerPassword] = password }
+        var box = CGRect(x: 0, y: 0, width: 300, height: 400)
+        let ctx = CGContext(url as CFURL, mediaBox: &box, info as CFDictionary)!
+        ctx.beginPDFPage(nil)
+        ctx.setFillColor(CGColor(red: 0.2, green: 0.3, blue: 0.8, alpha: 1))
+        ctx.fill(CGRect(x: 20, y: 20, width: 100, height: 100))
+        ctx.endPDFPage()
+        ctx.closePDF()
+        return url
+    }
+
+    @Test("AC2: the Arcade's kinds report their home; the Mac's lists show no Bibliography or Arcade kind")
+    func kindsHaveAHome() throws {
+        let kinds = try engine.listObjectKinds().kinds
+        #expect(Set(kinds.filter { $0.home == "arcade" }.map(\.kind)) == ["collected", "collection", "mark"])
+        #expect(kinds.filter { $0.home == "bibliography" }.map(\.kind) == ["edition"])
+        for kind in ["collected", "collection", "mark", "edition"] { #expect(!ObjectCardKind.all.contains { $0.kind == kind }) }
+    }
+
+    @Test("AC3, AC4, AC7: a PDF's metadata and first page come from the platform; protection is flagged")
+    func pdfThroughThePlatform() throws {
+        let url = pdf("atlas.pdf")
+        let read = try #require(ArcadePDF.read(url, coverWidth: 600))
+        #expect(read.facts.title == "Scanned Atlas")
+        #expect(read.facts.pages == 1)
+        #expect(!read.facts.encrypted)
+        let coverPath = try #require(read.coverPath)
+        let w = try #require(try engine.arcadeAdmit(appSupportRoot: support, sourcePath: url.path, pdf: read.facts,
+                                                    coverPath: coverPath).work)
+        #expect(w.title == "Scanned Atlas")
+        #expect(w.contributors == [.init(name: "Dee Cartographer", role: "author")])
+        #expect(w.subjects == ["Maps", "rivers", "coasts"])
+        #expect(w.cover.kind == "image")
+        #expect(w.cover.width == 600)
+        #expect(w.cover.height == 800)   // proportions kept
+        #expect(!w.protected)
+        #expect(try Data(contentsOf: URL(fileURLWithPath: w.originalPath)) == Data(contentsOf: url))
+
+        let locked = pdf("locked.pdf", password: "secret")
+        let lockedRead = try #require(ArcadePDF.read(locked))
+        #expect(lockedRead.facts.encrypted)
+        #expect(lockedRead.coverPath == nil)
+        let l = try #require(try engine.arcadeAdmit(appSupportRoot: support, sourcePath: locked.path, pdf: lockedRead.facts).work)
+        #expect(l.protected)
+        #expect(l.cover.kind == "generated")
+    }
+
+    @Test("AC3, AC5: a readable work, previewed, collected, edited with History; a duplicate only when forced")
+    func admitEditHistory() throws {
+        let path = try file("Night Thoughts.md", "Dark and stormy.\n")
+        let preview = try engine.arcadeAdmit(appSupportRoot: support, sourcePath: path, preview: true)
+        #expect(preview.work == nil)
+        #expect(preview.title == "Night Thoughts")
+        let w = try #require(try engine.arcadeAdmit(appSupportRoot: support, sourcePath: path).work)
+        #expect(w.wordCount == 3)
+        #expect(w.contributors == nil)   // never guessed
+        #expect(try engine.arcadeAdmit(appSupportRoot: support, sourcePath: path).alreadyCollected == w.collectedID)
+
+        let edited = try engine.arcadeUpdate(appSupportRoot: support, collectedID: w.collectedID,
+                                             patch: ["publisher": .string("Small Press"), "subjects": .array([.string("Weather")])])
+        #expect(edited.publisher == "Small Press")
+        let cleared = try engine.arcadeUpdate(appSupportRoot: support, collectedID: w.collectedID, patch: ["publisher": .null])
+        #expect(cleared.publisher == nil)
+        #expect(throws: ScriviError.self) {
+            try engine.arcadeUpdate(appSupportRoot: support, collectedID: w.collectedID, patch: ["title": .string("")])
+        }
+        let seed = try #require(w.cover.seed)
+        try engine.arcadeSetCover(appSupportRoot: support, collectedID: w.collectedID, .generated)
+        #expect(try engine.arcadeSetCover(appSupportRoot: support, collectedID: w.collectedID, .seed(seed)).cover.seed == seed)
+        let history = try engine.arcadeHistory(appSupportRoot: support, objectID: w.collectedID)
+        #expect(history.map(\.op) == ["admit", "update", "update", "setCover", "setCover"])
+        #expect(history[2].changes["publisher"]?.after == nil)
+        #expect(try engine.arcadeList(appSupportRoot: support).map(\.collectedID) == [w.collectedID])
+    }
+
+    @Test("AC6: Collection ops undo exactly; removing a work and restoring it puts back every membership")
+    func collections() throws {
+        let a = try #require(try engine.arcadeAdmit(appSupportRoot: support, sourcePath: try file("a.md", "One.\n")).work).collectedID
+        let b = try #require(try engine.arcadeAdmit(appSupportRoot: support, sourcePath: try file("b.md", "Two.\n")).work).collectedID
+        let made = try engine.arcadeCollectionApply(appSupportRoot: support, .create(name: "Shelf", members: [a, b], createdBy: "me"))
+        let shelf = try #require(made.collectionID)
+        let other = try #require(try engine.arcadeCollectionApply(appSupportRoot: support, .create(name: "Other")).collectionID)
+        let before = try engine.arcadeCollections(appSupportRoot: support)
+
+        let moved = try engine.arcadeCollectionApply(appSupportRoot: support, .move(from: shelf, to: other, work: a))
+        #expect(moved.collections.first { $0.id == shelf }?.members == [b])
+        #expect(moved.collections.first { $0.id == other }?.members == [a])
+        _ = try engine.arcadeCollectionApply(appSupportRoot: support, moved.inverse)
+        #expect(try engine.arcadeCollections(appSupportRoot: support) == before)
+
+        #expect(throws: ScriviError.self) {
+            try engine.arcadeCollectionApply(appSupportRoot: support, .batch([.rename(collection: shelf, name: "Z"),
+                                                                             .add(collection: shelf, work: "collected_nope")]))
+        }
+        #expect(try engine.arcadeCollections(appSupportRoot: support) == before)
+
+        try engine.arcadeRemove(appSupportRoot: support, collectedID: a)
+        #expect(try engine.arcadeCollections(appSupportRoot: support).first { $0.id == shelf }?.members == [b])
+        try engine.arcadeRestore(appSupportRoot: support, collectedID: a)
+        #expect(try engine.arcadeCollections(appSupportRoot: support) == before)
+        #expect(try engine.arcadeHistory(appSupportRoot: support, objectID: shelf).first?.op == "create")
+    }
+}

@@ -1,13 +1,15 @@
-# EP-063: `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name
+# Epic EP-063 — CLOSED
 
-**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] ✅ Closed 2026-12-03; S2 = [SP-261] ✅ Closed 2026-12-03; S3a = [SP-262] ✅ Closed 2026-12-03; S3b = [SP-263] ✅ Closed 2026-12-04; S4 = [SP-264] ✅ Closed 2026-12-04; S5a = [SP-265] ✅ Closed 2026-12-05; S5b = [SP-266] ✅ Closed 2026-12-05 — every Sprint closed; ⏸ the Audit Check, then the Epic's close. Draft 2026-12-02 (user, 2026-12-02: *"As recommended"* — the Stage 0 inventory's Q1–Q11). Proposed 2026-11-28.
+## EP-063: `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name
+
+**Status:** ✅ **CLOSED** 2026-12-05 (user, 2026-12-05: *"Close when green"*) — H1–H14 met; CI green on `c20ecbd` (all three workflows). Active 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] ✅ Closed 2026-12-03; S2 = [SP-261] ✅ Closed 2026-12-03; S3a = [SP-262] ✅ Closed 2026-12-03; S3b = [SP-263] ✅ Closed 2026-12-04; S4 = [SP-264] ✅ Closed 2026-12-04; S5a = [SP-265] ✅ Closed 2026-12-05; S5b = [SP-266] ✅ Closed 2026-12-05 — every Sprint closed; ⏸ the Audit Check, then the Epic's close. Draft 2026-12-02 (user, 2026-12-02: *"As recommended"* — the Stage 0 inventory's Q1–Q11). Proposed 2026-11-28.
 **Goal:** The writer's finished milestones have a home. When she decides a version is ready for another reader, she tells the story:
 that edition — its text, title, authors, artwork — is preserved in the Hall, unchanged by anything she writes after. Each pen name
 has its own bibliography and its own living tree, turning with the real seasons. She can read any edition, return to the working
 manuscript, admit a work finished elsewhere, and arrange her bibliography as she likes.
 **Date Created:** 2026-11-28 (Proposed) · 2026-12-02 (Draft)
 **Target Close Date:** —
-**Actual Close Date:** —
+**Actual Close Date:** 2026-12-05
 **Before:** [SP-228] (TestFlight) waits for it (user, 2026-11-28).
 
 ## Authority and rulings
@@ -16,7 +18,7 @@ manuscript, admit a work finished elsewhere, and arrange her bibliography as she
   Interface Architecture, Acceptance AC-H01–AC-H13, Roadmap stages 6 and 9.
 - **Revision 0.4 rulings** (user, 2026-11-28): existing contracts unchanged, new ADDITIVE `scrivi_*` allowed, backend logic in
   ScriviCore (R1); literary state travels with the work, presentation stays on the device (R3); Apple first, Linux after (R4).
-- **Stage 0:** [`../Scrivi_Hall_Integration_Inventory_v0_1.md`](../Scrivi_Hall_Integration_Inventory_v0_1.md), its Q1–Q11 ✅ ruled as
+- **Stage 0:** [`../Scrivi_Hall_Integration_Inventory_v0_1.md`](../../Scrivi_Hall_Integration_Inventory_v0_1.md), its Q1–Q11 ✅ ruled as
   recommended (user, 2026-12-02: *"As recommended"*):
   - **I-Q1** the Bibliography World is one `.inkwynworld` in the app-support folder, opened without a project; Worldbuilder access is
     the existing world object views on it.
@@ -65,9 +67,9 @@ Each cites the Revision 0.4 criterion it carries.
       the Weave over it; a Tell briefly awakens it (AC-H08–AC-H11, AC-H13; I-Q9, I-Q10). ✅ [SP-265], [SP-266], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-05).
 - [x] **H13 — Settings ▸ Hall.** Tree Prominence, Botanical Detail, Ambient Activity, Rest, hemisphere, the Weave; immediate; scoped
       Restore Defaults; the calendar continues through Rest (AC-H12). ✅ [SP-265], [SP-266], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-05).
-- [ ] **H14 — Accessibility, motion, tests, CI.** Every gesture has a command; VoiceOver names editions and pen names; Reduce Motion
+- [x] **H14 — Accessibility, motion, tests, CI.** Every gesture has a command; VoiceOver names editions and pen names; Reduce Motion
       shows final states; nothing drawn while hidden; core tests for every new endpoint; interop tests; live passes on the Mac, iPad
-      and iPhone; CI green (AC-S04, AC-S08). ⏸ All met but CI: green at `99c5c4e` (SP-265); ticked when CI is green on SP-266's commit (Audit Check F-1, 2026-12-05).
+      and iPhone; CI green (AC-S04, AC-S08). ✅ CI green on `c20ecbd` (SP-266) — ScriviCore, Apple and Linux App; every Sprint's live passes, core and interop tests (Audit Check F-1, 2026-12-05).
 
 ## Questions to rule — ✅ Q1–Q6 as recommended (user, 2026-12-02: *"As recommended, plan S1"*)
 
@@ -90,17 +92,18 @@ visionOS; sync between devices.
 
 | Sprint | Scope | Status |
 |---|---|---|
-| [SP-260] | S1 — the core: the Bibliography World, `edition`, Tell, pen-name IDs, the Swift bindings (H1–H4 core side) | ✅ Closed 2026-12-03 → [`../Sprints/Closed/Sprint-SP-260.md`](../Sprints/Closed/Sprint-SP-260.md) |
-| [SP-261] | S2 — the Hall surface: pen-name tabs, the grid, Tell this story…, Read this Work, Return to Production… (H3–H7) | ✅ Closed 2026-12-03 → [`../Sprints/Closed/Sprint-SP-261.md`](../Sprints/Closed/Sprint-SP-261.md) |
-| [SP-262] | S3a — the paginated reader (T-0775), the destination swipe (T-0778), Edition History… and Literary Information… (H9 part) | ✅ Closed 2026-12-03 → [`../Sprints/Closed/Sprint-SP-262.md`](../Sprints/Closed/Sprint-SP-262.md) |
-| [SP-263] | S3b — Add a Completed Work…, Make a Working Copy (H8), Export Work…, Export Bibliography… (H9) (T-0780–T-0782) | ✅ Closed 2026-12-04 → [`../Sprints/Closed/Sprint-SP-263.md`](../Sprints/Closed/Sprint-SP-263.md) |
-| [SP-264] | S4 — arrangement (H10): drag, Groups, Organize…, Find…, Undo; ornaments (H11) (T-0785–T-0788) | ✅ Closed 2026-12-04 → [`../Sprints/Closed/Sprint-SP-264.md`](../Sprints/Closed/Sprint-SP-264.md) |
-| [SP-265] | S5a — Yggdrasil: the tree and its season in the core, its render study, the Hall's Ground and Weave, Settings ▸ Hall (H12 without motion, H13) (T-0789–T-0792) | ✅ Closed 2026-12-05 → [`../Sprints/Closed/Sprint-SP-265.md`](../Sprints/Closed/Sprint-SP-265.md) |
-| [SP-266] | S5b — Yggdrasil in motion: the breeze, the fall (H12), the awakening on a Tell (AC-H10, AC-H11), the Hall's Weave answers the hand; Ambient Activity, Responsiveness (H13) (T-0793–T-0796) | ✅ Closed 2026-12-05 → [`../Sprints/Closed/Sprint-SP-266.md`](../Sprints/Closed/Sprint-SP-266.md) |
+| [SP-260] | S1 — the core: the Bibliography World, `edition`, Tell, pen-name IDs, the Swift bindings (H1–H4 core side) | ✅ Closed 2026-12-03 → [`../Sprints/Closed/Sprint-SP-260.md`](../../Sprints/Closed/Sprint-SP-260.md) |
+| [SP-261] | S2 — the Hall surface: pen-name tabs, the grid, Tell this story…, Read this Work, Return to Production… (H3–H7) | ✅ Closed 2026-12-03 → [`../Sprints/Closed/Sprint-SP-261.md`](../../Sprints/Closed/Sprint-SP-261.md) |
+| [SP-262] | S3a — the paginated reader (T-0775), the destination swipe (T-0778), Edition History… and Literary Information… (H9 part) | ✅ Closed 2026-12-03 → [`../Sprints/Closed/Sprint-SP-262.md`](../../Sprints/Closed/Sprint-SP-262.md) |
+| [SP-263] | S3b — Add a Completed Work…, Make a Working Copy (H8), Export Work…, Export Bibliography… (H9) (T-0780–T-0782) | ✅ Closed 2026-12-04 → [`../Sprints/Closed/Sprint-SP-263.md`](../../Sprints/Closed/Sprint-SP-263.md) |
+| [SP-264] | S4 — arrangement (H10): drag, Groups, Organize…, Find…, Undo; ornaments (H11) (T-0785–T-0788) | ✅ Closed 2026-12-04 → [`../Sprints/Closed/Sprint-SP-264.md`](../../Sprints/Closed/Sprint-SP-264.md) |
+| [SP-265] | S5a — Yggdrasil: the tree and its season in the core, its render study, the Hall's Ground and Weave, Settings ▸ Hall (H12 without motion, H13) (T-0789–T-0792) | ✅ Closed 2026-12-05 → [`../Sprints/Closed/Sprint-SP-265.md`](../../Sprints/Closed/Sprint-SP-265.md) |
+| [SP-266] | S5b — Yggdrasil in motion: the breeze, the fall (H12), the awakening on a Tell (AC-H10, AC-H11), the Hall's Weave answers the hand; Ambient Activity, Responsiveness (H13) (T-0793–T-0796) | ✅ Closed 2026-12-05 → [`../Sprints/Closed/Sprint-SP-266.md`](../../Sprints/Closed/Sprint-SP-266.md) |
 
 ## Scope Notes
 
-- 2026-12-05 — Audit Check ([`../Audits/Audit-Check-20261205-EP063.md`](../Audits/Audit-Check-20261205-EP063.md)): F-1 – F-5 fixed as recommended (user, 2026-12-05: *"Fix as recommended"*); H1 – H13 ticked. ⏸ H14 and the close wait for a green CI on SP-266's commit; T-0783, T-0784 (O-2) to place.
+- 2026-12-05 — ✅ **CLOSED** (user, 2026-12-05: *"Close when green"*): CI green on `c20ecbd`; H14 ticked; H1–H14 met. Linux follows as its own Epic (R4); [T-0784] stays a candidate in the backlog.
+- 2026-12-05 — Audit Check ([`../Audits/Audit-Check-20261205-EP063.md`](../../Audits/Audit-Check-20261205-EP063.md)): F-1 – F-5 fixed as recommended (user, 2026-12-05: *"Fix as recommended"*); H1 – H13 ticked. ⏸ H14 and the close wait for a green CI on SP-266's commit; T-0783, T-0784 (O-2) to place.
 - 2026-12-05 — [SP-266] (S5b) ✅ closed (user, 2026-12-05: *"Verify and close"*): Yggdrasil in motion — the breeze, leaves and petals falling from their sites, the awakening on a Tell, the Hall's Weave answering the hand, Ambient Activity and Responsiveness; T-0793–T-0796 ✅ Verified. ⚠️ CI not checked. EP-063's last Sprint: the Audit Check is next, before the Epic closes.
 - 2026-12-05 — [SP-266] live pass complete (user, 2026-12-05: *"No crash now when switching pen names..  All Live Pass Steps pass."*): the breeze, the fall, the awakening and the Weave's answer on Mac, iPad and iPhone; T-0793–T-0796 🟠 await verification. EP-063's last Sprint — an Audit Check before the Epic closes.
 - 2026-12-05 — [SP-266] Q1–Q12 ruled as recommended (user, 2026-12-05: *"As recommended"*): no core change; the breeze from elapsed visible time, Calm by default; loose leaves and petals fall in gusts; the awakening waits until its tree is seen; the Hall's Weave reuses the Keep's touch; frame cost measured first; judged in the app with `SCRIVI_HALL_BREEZE`.

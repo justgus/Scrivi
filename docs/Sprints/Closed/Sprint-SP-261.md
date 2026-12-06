@@ -9,7 +9,7 @@ created: 2026-12-03
 # SP-261 — `[Apple]` [EP-063] S2: the Hall — pen-name tabs, the grid, Tell this story…, Read this Work, Return to Production…
 
 **Status:** ✅ **CLOSED** 2026-12-03 (user, 2026-12-03: *"Yes, verify and close"*) — T-0770–T-0774, T-0776, T-0777 and I-0391, I-0392 ✅ Verified; the live pass complete on Mac, iPad and iPhone (steps 1–15; 15 on the Mac only — no duplicate was left to reach elsewhere); core 943 test cases, the Mac interop suite 411/411, the iOS app builds; ⚠️ CI not yet run (nothing committed at the close). Was 🟡 Active 2026-12-03 (user, 2026-12-03: *"committed and pushed.  Implement SP-261."*).
-**Epic:** [EP-063] → [`../Epics/Epic-EP-063.md`](../../Epics/Epic-EP-063.md) — S2 of five (Epic Q1). The surface side of **H3–H7**;
+**Epic:** [EP-063] → [`../Epics/Closed/Epic-EP-063.md`](../../Epics/Closed/Epic-EP-063.md) — S2 of five (Epic Q1). The surface side of **H3–H7**;
 feeds H14. Builds on [SP-260]'s core: `bibliographyTell`, `bibliographyListEditions`, `bibliographyGetEdition`, pen-name IDs.
 **Carries:** [T-0770] the Hall surface · [T-0771] Tell this story… in the Keep and the manuscript · [T-0772] Read this Work ·
 [T-0773] Return to Production… · [T-0774] the edition records its typography (core, additive — Q6 (a) ✅).

@@ -155,6 +155,8 @@ target_sources(ScriviCore
         src/keep/KeepWeave.cpp             # EP-061 S6b (SP-253): the Weave's network
         src/hall/HallStore.cpp             # EP-063 S4 (SP-264): the Hall's arrangement
         src/hall/HallTree.cpp              # EP-063 S5a (SP-265): Yggdrasil and its season
+        src/arcade/ArcadeDocuments.cpp     # EP-064 S1 (SP-267): what a collected document says of itself
+        src/arcade/ArcadeCollections.cpp   # EP-064 S1 (SP-267): Collections, ops and inverses
         ${md4c_SOURCE_DIR}/src/md4c.c
         ${miniz_SOURCE_DIR}/miniz.c
         ${pugixml_SOURCE_DIR}/src/pugixml.cpp

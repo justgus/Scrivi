@@ -117,9 +117,9 @@ Result<WorldRecord> WorldStore::createWorld(const AbsolutePath& projectRoot,
     // defect (I-0113, SP-098, SP-103, here). Driving it from kAllStorableKinds +
     // objectKindIsWorldScoped means a kind whose scope changes cannot leave this
     // skeleton stale.
-    // SP-260: a bibliography-only kind's directory is made by its first Tell, in the Bibliography World only.
+    // SP-260, SP-267: a Bibliography or Arcade kind's directory is made by its first write, in its own World only.
     for (auto kind : kAllStorableKinds) {
-        if (!objectKindIsWorldScoped(kind) || objectKindIsBibliographyOnly(kind)) { continue; }
+        if (!objectKindIsWorldScoped(kind) || objectKindHome(kind) != ObjectKindHome::any) { continue; }
         if (auto r = fs_.createDirectories(util::join(packagePath, objectKindSubdir(kind)));
             !r.ok()) {
             return Result<WorldRecord>::failure(r.error());

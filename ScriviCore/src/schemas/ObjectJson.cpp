@@ -147,6 +147,9 @@ WorldObject makeWorldObject(ObjectKind kind, WorldObjectFields fields) {
         case ObjectKind::chronicle: return as.template operator()<ChronicleObject>(std::move(fields));
         case ObjectKind::faction:   return as.template operator()<FactionObject>(std::move(fields));
         case ObjectKind::edition:   return as.template operator()<EditionObject>(std::move(fields));
+        case ObjectKind::collected: return as.template operator()<CollectedObject>(std::move(fields));
+        case ObjectKind::collection: return as.template operator()<CollectionObject>(std::move(fields));
+        case ObjectKind::mark:      return as.template operator()<MarkObject>(std::move(fields));
         case ObjectKind::world:     return as.template operator()<WorldContainerObject>(std::move(fields));
     }
     return as.template operator()<CharacterObject>(std::move(fields));

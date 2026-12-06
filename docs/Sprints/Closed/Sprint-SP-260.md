@@ -9,7 +9,7 @@ created: 2026-12-02
 # SP-260 — `[Cross]` [EP-063] S1: the Bibliography World, editions, Tell, pen-name IDs — the core
 
 **Status:** ✅ **CLOSED** 2026-12-03 (user, 2026-12-03: *"When the CI is green, mark the Tasks as verified and the Sprint as closed."*) — T-0766–T-0769 ✅ Verified; ctest 946/946 on `scrivi-vm`; the Mac interop suite 406/406; CI green on `e905d4d`; the four departures accepted (user, 2026-12-03: *"Accept them"*). Was 🟡 Active 2026-12-02 (user, 2026-12-02: *"Implement SP-260"*).
-**Epic:** [EP-063] → [`../Epics/Epic-EP-063.md`](../../Epics/Epic-EP-063.md) — S1 of five (Epic Q1). The core side of **H1–H4**; feeds
+**Epic:** [EP-063] → [`../Epics/Closed/Epic-EP-063.md`](../../Epics/Closed/Epic-EP-063.md) — S1 of five (Epic Q1). The core side of **H1–H4**; feeds
 H14. No Hall surface yet (S2): this Sprint ends in endpoints, their tests, and the Swift bindings with interop tests.
 **Carries:** [T-0766] the Bibliography World and the `edition` kind · [T-0767] pen-name IDs · [T-0768] Tell this story — the edition
 commit · [T-0769] the `ScriviEngine` bindings and interop tests.

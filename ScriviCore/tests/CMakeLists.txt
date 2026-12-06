@@ -56,6 +56,7 @@ add_executable(ScriviCoreTests
     integration/AuthorshipCApiTests.cpp        # EP-058 S1 (SP-209): authors, writing as, world authors, pen names
     integration/BibliographyCApiTests.cpp      # EP-063 S1 (SP-260): the Bibliography World, editions, Tell
     integration/HallTreeCApiTests.cpp          # EP-063 S5a (SP-265): Yggdrasil and its season
+    integration/ArcadeCApiTests.cpp            # EP-064 S1 (SP-267): the Arcade World, collected works, Collections
     integration/AssetCApiTests.cpp
     integration/CommentTests.cpp
     integration/InboxTests.cpp

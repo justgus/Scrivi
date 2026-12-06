@@ -1,5 +1,13 @@
 # Active Epics
 
+*Last Updated: 2026-12-06 (**EP-064: [SP-267] ✅ Closed** (user, 2026-12-06: *"Verify and close"*); S2 next.)*
+
+*Last Updated: 2026-12-05 (**EP-063 → ✅ CLOSED** (user, 2026-12-05: *"Close when green"*) → `Closed/Epic-EP-063.md`: CI green on `c20ecbd`; H1–H14 met.)*
+
+*Last Updated: 2026-12-05 (**EP-064 → 🟡 ACTIVE** (user, 2026-12-05: *"As recommended, plan S1"*): Q1–Q5 ruled; S1 = [SP-267] created in 🔵 Planning.)*
+
+*Last Updated: 2026-12-05 (**EP-064 → 🔵 Draft** (user, 2026-12-05: *"As recommended"*): the Arcade's Stage 0 Q1–Q14 ruled → [`Epic-EP-064.md`](Epic-EP-064.md); Q1–Q5 to rule before activation.)*
+
 *Last Updated: 2026-12-05 (**EP-063:** S5b = [SP-266] ✅ Closed (user, 2026-12-05: *"Verify and close"*) — every Sprint closed; the Audit Check, then the Epic's close.)*
 
 *Last Updated: 2026-12-05 (**EP-063:** S5a = [SP-265] ✅ Closed (user, 2026-12-05: *"Verify and close only"*); S5b not yet planned.)*
@@ -291,10 +299,10 @@
 
 *Last Updated: 2026-11-06 (**EP-048 → ✅ CLOSED** (user, 2026-11-06: *"F1–F5 as recommended, close EP-048."*) → `Closed/Epic-EP-048.md`.)*
 
-## EP-063: `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name
+## EP-064: `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-02 (user, 2026-12-02: *"As recommended, plan S1"*); S1 = [SP-260] ✅ Closed 2026-12-03; S2 = [SP-261] ✅ Closed 2026-12-03; S3a = [SP-262] ✅ Closed 2026-12-03; S3b = [SP-263] ✅ Closed 2026-12-04; S4 = [SP-264] ✅ Closed 2026-12-04; S5a = [SP-265] 🟡 Active. Draft 2026-12-02 (the inventory's Q1–Q11); Epic Q1–Q6 ruled as recommended.
-**Record:** [`Epic-EP-063.md`](Epic-EP-063.md) · **Stage 0:** [`../Scrivi_Hall_Integration_Inventory_v0_1.md`](../Scrivi_Hall_Integration_Inventory_v0_1.md) · **Before:** [SP-228].
+**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"*). Proposed 2026-11-28.
+**Record:** [`Epic-EP-064.md`](Epic-EP-064.md) · **Stage 0:** [`../Scrivi_Arcade_Integration_Inventory_v0_1.md`](../Scrivi_Arcade_Integration_Inventory_v0_1.md) · **Before:** [SP-228].
 
 ---
 

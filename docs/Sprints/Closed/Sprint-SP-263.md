@@ -10,7 +10,7 @@ created: 2026-12-03
 
 **Status:** ✅ **CLOSED** 2026-12-04 (user, 2026-12-04: *"Verify and close SP-263"*) — T-0780, T-0781, T-0782 and I-0393 ✅ Verified; the live pass complete on Mac, iPad and iPhone (steps 1–16, with 13b and 16b added for I-0393, found at step 13); core 949 test cases, the Mac interop suite 417/417, iOS 41/41, no compiler warnings; ⚠️ CI not yet run (nothing committed at the close). Was 🟡 **ACTIVE** 2026-12-03 (user, 2026-12-03: *"Implement SP-263"*); planned 2026-12-03 (user, 2026-12-03: *"Plan S3b"*). The shape is already ruled — [SP-262]'s Q10–Q13 (user,
 2026-12-03: *"As recommended"*); Q1–Q9 below settle what those rulings left open — ✅ ruled as recommended (user, 2026-12-03: *"As recommended"*). 
-**Epic:** [EP-063] → [`../Epics/Epic-EP-063.md`](../../Epics/Epic-EP-063.md) — S3b of S3 (Epic Q1, split by [SP-262] Q1): **H8** and
+**Epic:** [EP-063] → [`../Epics/Closed/Epic-EP-063.md`](../../Epics/Closed/Epic-EP-063.md) — S3b of S3 (Epic Q1, split by [SP-262] Q1): **H8** and
 the rest of **H9**. Feeds H14.
 **Carries:** [T-0780] Add a Completed Work… — the core · [T-0781] Add a Completed Work… and Make a Working Copy — the Hall ·
 [T-0782] Export Work… and Export Bibliography…. Found in its live pass: [I-0393] (an ePub without the cover art).

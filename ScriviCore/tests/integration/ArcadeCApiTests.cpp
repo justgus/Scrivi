@@ -1,0 +1,401 @@
+// EP-064 S1 (SP-267, T-0797–T-0799): the Arcade World, collected works, covers, metadata History, Collections.
+#include <catch2/catch_test_macros.hpp>
+#include "scrivi/scrivi.h"
+#include "util/Json.hpp"
+#include <miniz.h>
+#include <atomic>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <unistd.h>
+#include <utility>
+#include <vector>
+
+namespace {
+
+namespace fs = std::filesystem;
+using scrivi::util::JsonDoc;
+using scrivi::util::parseJson;
+
+JsonDoc envelope(const char* raw) {
+    REQUIRE(raw != nullptr);
+    auto parsed = parseJson(raw);
+    scrivi_free(raw);
+    REQUIRE(parsed.ok());
+    return std::move(parsed.value());
+}
+
+JsonDoc ok(const char* raw) {
+    JsonDoc env = envelope(raw);
+    INFO("envelope: " << env.dump());
+    REQUIRE(env.getBool("ok"));
+    return env.getSubDoc("result");
+}
+
+bool failed(const char* raw) { return !envelope(raw).getBool("ok"); }
+
+std::string slurp(const fs::path& p) {
+    std::ifstream in(p, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), {}};
+}
+
+std::string zip(const std::vector<std::pair<std::string, std::string>>& parts) {
+    mz_zip_archive z{};
+    REQUIRE(mz_zip_writer_init_heap(&z, 0, 0));
+    for (const auto& [name, data] : parts)
+        REQUIRE(mz_zip_writer_add_mem(&z, name.c_str(), data.data(), data.size(), MZ_DEFAULT_LEVEL));
+    void* buf = nullptr;
+    std::size_t len = 0;
+    REQUIRE(mz_zip_writer_finalize_heap_archive(&z, &buf, &len));
+    std::string out(static_cast<const char*>(buf), len);
+    z.m_pFree(z.m_pAlloc_opaque, buf);
+    mz_zip_writer_end(&z);
+    return out;
+}
+
+// A PNG's signature and IHDR, enough for its size; a JPEG's SOI, an APP0, then SOF0.
+std::string png(int w, int h) {
+    std::string s("\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR", 16);
+    for (int v : {w, h}) for (int shift : {24, 16, 8, 0}) s += static_cast<char>((v >> shift) & 0xFF);
+    return s + std::string(5, '\0');
+}
+std::string jpeg(int w, int h) {
+    std::string s("\xFF\xD8\xFF\xE0\x00\x04\x00\x00\xFF\xC0\x00\x11\x08", 13);
+    for (int v : {h, w}) { s += static_cast<char>(v >> 8); s += static_cast<char>(v & 0xFF); }
+    return s + std::string(10, '\0');
+}
+
+const char* const kContainer = R"(<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles>)"
+                               R"(<rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>)";
+
+std::string opf(const std::string& metadata, const std::string& manifest) {
+    return R"(<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" xmlns:opf="http://www.idpf.org/2007/opf">)"
+           R"(<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">)" + metadata + "</metadata><manifest>" + manifest +
+           "</manifest></package>";
+}
+
+// EPUB 3: a cover-image JPEG, roles by refines, an ISBN.
+std::string epub3(const std::vector<std::pair<std::string, std::string>>& extra = {}) {
+    std::vector<std::pair<std::string, std::string>> parts{
+        {"mimetype", "application/epub+zip"},
+        {"META-INF/container.xml", kContainer},
+        {"OEBPS/content.opf",
+         opf(R"(<dc:title id="t">The Long Road</dc:title><dc:title id="s">A Journey</dc:title>)"
+             R"(<meta refines="#t" property="title-type">main</meta><meta refines="#s" property="title-type">subtitle</meta>)"
+             R"(<dc:creator id="c1">Ann Author</dc:creator><meta refines="#c1" property="role" scheme="marc:relators">aut</meta>)"
+             R"(<dc:contributor id="c2">Tom Translator</dc:contributor><meta refines="#c2" property="role">trl</meta>)"
+             R"(<dc:publisher>Small Press</dc:publisher><dc:date>2019-04</dc:date>)"
+             R"(<dc:identifier id="id">urn:isbn:9780306406157</dc:identifier><dc:language>en</dc:language>)"
+             R"(<dc:subject>Travel</dc:subject><dc:subject>Memoir</dc:subject>)",
+             R"(<item id="cov" href="images/cover.jpg" media-type="image/jpeg" properties="cover-image"/>)")},
+        {"OEBPS/images/cover.jpg", jpeg(300, 450)}};
+    for (const auto& e : extra) parts.push_back(e);
+    return zip(parts);
+}
+
+// EPUB 2: `<meta name="cover">` naming a PNG, an opf:role creator, no publisher or date.
+std::string epub2() {
+    return zip({{"mimetype", "application/epub+zip"},
+                {"META-INF/container.xml", kContainer},
+                {"OEBPS/content.opf",
+                 opf(R"(<dc:title>Old Tales</dc:title><dc:creator opf:role="aut">Bea Bard</dc:creator><meta name="cover" content="c"/>)",
+                     R"(<item id="c" href="cover.png" media-type="image/png"/>)")},
+                {"OEBPS/cover.png", png(200, 320)}});
+}
+
+const char* const kW = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+
+std::string docx() {
+    return zip({{"[Content_Types].xml", "<?xml version=\"1.0\"?><Types/>"},
+                {"word/document.xml", std::string("<?xml version=\"1.0\" encoding=\"UTF-8\"?><w:document xmlns:w=\"") + kW +
+                                          "\"><w:body><w:p><w:r><w:t>Some words here.</w:t></w:r></w:p></w:body></w:document>"},
+                {"docProps/core.xml",
+                 R"(<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties")"
+                 R"( xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Field Notes</dc:title><dc:creator>Cy Writer</dc:creator>)"
+                 R"(<dc:subject>Birds</dc:subject><cp:keywords>owls; hawks</cp:keywords></cp:coreProperties>)"}});
+}
+
+struct Arcade {
+    fs::path base, support;
+    Arcade() {
+        static std::atomic<int> n{0};
+        base = fs::temp_directory_path() / ("scrivi-arcade-" + std::to_string(::getpid()) + "-" + std::to_string(n.fetch_add(1)));
+        fs::remove_all(base);
+        support = base / "support";
+        fs::create_directories(support);
+    }
+    ~Arcade() { std::error_code ec; fs::remove_all(base, ec); }
+    [[nodiscard]] const char* as() const { return support.c_str(); }
+    [[nodiscard]] fs::path pkg() const { return support / "Arcade.inkwynworld"; }
+    fs::path file(const std::string& name, const std::string& bytes) const {
+        const fs::path p = base / name;
+        std::ofstream(p, std::ios::binary) << bytes;
+        return p;
+    }
+    JsonDoc admit(const fs::path& p, const std::string& options = "{}") const {
+        return ok(scrivi_arcade_admit(as(), p.c_str(), options.c_str())).getSubDoc("work");
+    }
+    JsonDoc history(const std::string& id) const { return ok(scrivi_arcade_history(as(), id.c_str())); }
+    JsonDoc apply(const std::string& op) const { return ok(scrivi_arcade_collection_apply(as(), op.c_str())); }
+};
+
+std::vector<std::string> members(const JsonDoc& collections, const std::string& id) {
+    for (std::size_t i = 0; i < collections.arraySize("collections"); ++i) {
+        const auto c = collections.arrayItem("collections", i);
+        if (c.getString("collectionID") == id) return c.getStringArray("members");
+    }
+    return {};
+}
+
+}  // namespace
+
+TEST_CASE("Arcade: the World is made on first use, apart from the Bibliography's, and found again (SP-267 AC1)", "[arcade][capi]") {
+    Arcade a;
+    const JsonDoc first = ok(scrivi_arcade_list(a.as()));
+    CHECK(first.arraySize("works") == 0);
+    CHECK(fs::exists(a.pkg() / "world.json"));
+    CHECK_FALSE(fs::exists(a.support / "Bibliography.inkwynworld"));
+    const auto world = slurp(a.pkg() / "world.json");
+    ok(scrivi_arcade_list(a.as()));
+    CHECK(slurp(a.pkg() / "world.json") == world);
+}
+
+TEST_CASE("Arcade: collected, collection and mark are derived, world-scoped, Arcade-home kinds (SP-267 AC2)", "[arcade][capi]") {
+    const JsonDoc kinds = ok(scrivi_list_object_kinds());
+    int arcade = 0;
+    for (std::size_t i = 0; i < kinds.arraySize("kinds"); ++i) {
+        const JsonDoc k = kinds.arrayItem("kinds", i);
+        const std::string kind = k.getString("kind"), home = k.getString("home");
+        if (kind == "collected" || kind == "collection" || kind == "mark") {
+            ++arcade;
+            CHECK(home == "arcade");
+            CHECK(k.getBool("isWorldScoped"));
+            CHECK_FALSE(k.getBool("bibliographyOnly"));
+        } else if (kind == "edition") {
+            CHECK(home == "bibliography");
+        } else {
+            CHECK(home == "any");
+        }
+    }
+    CHECK(arcade == 3);
+
+    // An ordinary world neither makes their folders nor accepts them through the generic endpoints.
+    Arcade a;
+    const fs::path root = a.base / "W.inkwyn";
+    ok(scrivi_create_project(root.c_str(), a.as(), "W", "w", "identity-001", "persona-001", "Kit"));
+    const JsonDoc world = ok(scrivi_create_world(root.c_str(), (a.base / "E.inkwynworld").c_str(), "E", ""));
+    CHECK(failed(scrivi_create_object(root.c_str(), "collected", "X", "x", "identity-001", "persona-001", "T",
+                                      world.getString("worldID").c_str())));
+    for (const char* dir : {"collected", "collections", "marks", "editions"}) CHECK_FALSE(fs::exists(a.base / "E.inkwynworld" / dir));
+    scrivi_free(scrivi_close_project(root.c_str()));
+}
+
+TEST_CASE("Arcade: an EPUB 3 — kept byte-identical, its metadata read, its own cover at its size (SP-267 AC3, AC4)", "[arcade][capi]") {
+    Arcade a;
+    const fs::path file = a.file("road.epub", epub3());
+    const JsonDoc w = a.admit(file);
+    CHECK(w.getString("title") == "The Long Road");
+    CHECK(w.getString("subtitle") == "A Journey");
+    CHECK(w.getString("publisher") == "Small Press");
+    CHECK(w.getString("published") == "2019-04");
+    CHECK(w.getString("language") == "en");
+    CHECK(w.getStringArray("subjects") == std::vector<std::string>{"Travel", "Memoir"});
+    REQUIRE(w.arraySize("contributors") == 2);
+    CHECK(w.arrayItem("contributors", 0).getString("name") == "Ann Author");
+    CHECK(w.arrayItem("contributors", 0).getString("role") == "author");
+    CHECK(w.arrayItem("contributors", 1).getString("role") == "translator");
+    REQUIRE(w.arraySize("identifiers") == 1);
+    CHECK(w.arrayItem("identifiers", 0).getString("scheme") == "isbn");
+    CHECK(w.arrayItem("identifiers", 0).getString("value") == "9780306406157");
+    CHECK_FALSE(w.contains("editionStatement"));   // never guessed
+    CHECK_FALSE(w.contains("wordCount"));
+    CHECK(w.getString("format") == "epub");
+    CHECK(w.getString("textFormat") == "none");
+    CHECK_FALSE(w.getBool("protected"));
+    CHECK(slurp(w.getString("originalPath")) == slurp(file));
+    const JsonDoc cover = w.getSubDoc("cover");
+    CHECK(cover.getString("kind") == "image");
+    CHECK(cover.getInt("width") == 300);
+    CHECK(cover.getInt("height") == 450);
+    CHECK(fs::path(w.getString("coverPath")).extension() == ".jpg");
+    CHECK(slurp(w.getString("coverPath")) == jpeg(300, 450));
+    CHECK(a.history(w.getString("collectedID")).arrayItem("entries", 0).getString("op") == "admit");
+}
+
+TEST_CASE("Arcade: an EPUB 2's meta cover; a protected EPUB flagged; font obfuscation is not protection (SP-267 AC3, AC4)",
+          "[arcade][capi]") {
+    Arcade a;
+    const JsonDoc old = a.admit(a.file("old.epub", epub2()));
+    CHECK(old.getString("title") == "Old Tales");
+    CHECK(old.arrayItem("contributors", 0).getString("role") == "author");
+    CHECK_FALSE(old.contains("publisher"));
+    CHECK(old.getSubDoc("cover").getInt("width") == 200);
+    CHECK(old.getSubDoc("cover").getInt("height") == 320);
+    CHECK(fs::path(old.getString("coverPath")).extension() == ".png");
+
+    CHECK(a.admit(a.file("drm.epub", epub3({{"META-INF/rights.xml", "<rights/>"}}))).getBool("protected"));
+    const std::string fonts = R"(<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#">)"
+                              R"(<enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.idpf.org/2008/embedding"/></enc:EncryptedData></encryption>)";
+    const std::string aes = R"(<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#">)"
+                            R"(<enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes128-cbc"/></enc:EncryptedData></encryption>)";
+    CHECK_FALSE(a.admit(a.file("fonts.epub", epub3({{"META-INF/encryption.xml", fonts}})), R"({"force":true})").getBool("protected"));
+    CHECK(a.admit(a.file("aes.epub", epub3({{"META-INF/encryption.xml", aes}})), R"({"force":true})").getBool("protected"));
+}
+
+TEST_CASE("Arcade: a .docx's text and core properties; Markdown by its name; a PDF from the platform's options (SP-267 AC3, AC4)",
+          "[arcade][capi]") {
+    Arcade a;
+    const JsonDoc d = a.admit(a.file("notes.docx", docx()));
+    CHECK(d.getString("title") == "Field Notes");
+    CHECK(d.arrayItem("contributors", 0).getString("name") == "Cy Writer");
+    CHECK(d.getStringArray("subjects") == std::vector<std::string>{"Birds", "owls", "hawks"});
+    CHECK(d.getString("textFormat") == "markdown");
+    CHECK(d.getInt64("wordCount") == 3);
+    CHECK(slurp(d.getString("textPath")).find("Some words here.") != std::string::npos);
+    CHECK(d.getSubDoc("cover").getString("kind") == "generated");
+    CHECK_FALSE(d.getSubDoc("cover").getString("seed").empty());
+    CHECK(d.getSubDoc("cover").getString("seed") != d.getString("collectedID"));   // K24
+
+    const JsonDoc m = a.admit(a.file("Night Thoughts.md", "Dark and stormy.\n"));
+    CHECK(m.getString("title") == "Night Thoughts");
+    CHECK_FALSE(m.contains("contributors"));
+
+    const fs::path first = a.file("page1.png", png(612, 792));
+    const fs::path pdf = a.file("scan.pdf", "%PDF-1.7 not really");
+    const JsonDoc p = a.admit(pdf, R"({"pdf":{"title":"Scanned","author":"Dee","subject":"Maps","pages":12,"encrypted":true},"coverPath":")" +
+                                       first.string() + "\"}");
+    CHECK(p.getString("title") == "Scanned");
+    CHECK(p.arrayItem("contributors", 0).getString("name") == "Dee");
+    CHECK(p.getStringArray("subjects") == std::vector<std::string>{"Maps"});
+    CHECK(p.getBool("protected"));
+    CHECK(p.getSubDoc("cover").getInt("width") == 612);
+    CHECK(slurp(p.getString("originalPath")) == slurp(pdf));
+}
+
+TEST_CASE("Arcade: a file already collected is previewed as such, and written only when forced (SP-267 AC3)", "[arcade][capi]") {
+    Arcade a;
+    const fs::path file = a.file("road.epub", epub3());
+    const JsonDoc preview = ok(scrivi_arcade_admit(a.as(), file.c_str(), R"({"preview":true})"));
+    CHECK(preview.getString("title") == "The Long Road");
+    CHECK(preview.getBool("hasCover"));
+    CHECK(ok(scrivi_arcade_list(a.as())).arraySize("works") == 0);
+    const std::string id = a.admit(file).getString("collectedID");
+    const JsonDoc again = ok(scrivi_arcade_admit(a.as(), file.c_str(), "{}"));
+    CHECK(again.getString("alreadyCollected") == id);
+    CHECK(ok(scrivi_arcade_list(a.as())).arraySize("works") == 1);
+    a.admit(file, R"({"force":true})");
+    CHECK(ok(scrivi_arcade_list(a.as())).arraySize("works") == 2);
+}
+
+TEST_CASE("Arcade: editing metadata and the cover writes History; a cleared field is absent (SP-267 AC4, AC5)", "[arcade][capi]") {
+    Arcade a;
+    const std::string id = a.admit(a.file("road.epub", epub3())).getString("collectedID");
+    const JsonDoc w = ok(scrivi_arcade_update(a.as(), id.c_str(),
+                                              R"({"editionStatement":"2nd ed.","publisher":"","subjects":[],"notes":"Lent by Jo"})"))
+                          .getSubDoc("work");
+    CHECK(w.getString("editionStatement") == "2nd ed.");
+    CHECK_FALSE(w.contains("publisher"));
+    CHECK_FALSE(w.contains("subjects"));
+    CHECK(ok(scrivi_arcade_get(a.as(), id.c_str())).getSubDoc("work").getString("notes") == "Lent by Jo");
+    CHECK(failed(scrivi_arcade_update(a.as(), id.c_str(), R"({"title":""})")));
+    CHECK(failed(scrivi_arcade_update(a.as(), id.c_str(), R"({"format":"pdf"})")));
+    CHECK(failed(scrivi_arcade_update(a.as(), id.c_str(), R"({"contributors":[{"name":"X","role":"chef"}]})")));
+
+    const fs::path img = a.file("mine.png", png(10, 20));
+    const JsonDoc c = ok(scrivi_arcade_set_cover(a.as(), id.c_str(), (R"({"imagePath":")" + img.string() + "\"}").c_str())).getSubDoc("work");
+    CHECK(c.getSubDoc("cover").getInt("height") == 20);
+    CHECK(fs::exists(a.pkg() / "collected" / id / "cover.jpg"));   // the cover it replaced is kept
+    ok(scrivi_arcade_set_cover(a.as(), id.c_str(), R"({"generated":true})"));
+    CHECK(failed(scrivi_arcade_set_cover(a.as(), id.c_str(), R"({"imagePath":"/nowhere.png"})")));
+
+    const JsonDoc h = a.history(id);
+    REQUIRE(h.arraySize("entries") == 4);   // admit, update, setCover ×2 — the refusals wrote nothing
+    const JsonDoc update = h.arrayItem("entries", 1);
+    CHECK(update.getString("op") == "update");
+    CHECK(update.getSubDoc("changes").getSubDoc("publisher").getString("before") == "Small Press");
+    CHECK_FALSE(update.getSubDoc("changes").getSubDoc("publisher").contains("after"));
+    CHECK_FALSE(update.getSubDoc("changes").contains("title"));
+    CHECK(h.arrayItem("entries", 3).getSubDoc("changes").getSubDoc("cover").getSubDoc("after").getString("kind") == "generated");
+}
+
+TEST_CASE("Arcade: every Collection op's inverse restores exactly; a refused batch writes nothing (SP-267 AC6)", "[arcade][capi]") {
+    Arcade a;
+    const std::string w1 = a.admit(a.file("a.md", "One.\n")).getString("collectedID");
+    const std::string w2 = a.admit(a.file("b.md", "Two.\n")).getString("collectedID");
+    const std::string w3 = a.admit(a.file("c.md", "Three.\n")).getString("collectedID");
+    const JsonDoc made = a.apply(R"({"op":"create","name":"Shelf","members":[")" + w1 + "\",\"" + w2 + R"("],"createdBy":"identity-001"})");
+    const std::string s1 = made.getString("collectionID");
+    const std::string s2 = a.apply(R"({"op":"create","name":"Other"})").getString("collectionID");
+    CHECK(members(made, s1) == std::vector<std::string>{w1, w2});
+    CHECK(made.arrayItem("collections", 0).getString("createdBy") == "identity-001");
+
+    // Each op, then its inverse: the state returns exactly.
+    for (const std::string op : {R"({"op":"rename","collection":")" + s1 + R"(","name":"Stack"})",
+                                 R"({"op":"describe","collection":")" + s1 + R"(","description":"Reading next"})",
+                                 R"({"op":"add","collection":")" + s1 + R"(","work":")" + w3 + R"(","index":0})",
+                                 R"({"op":"removeMember","collection":")" + s1 + R"(","work":")" + w1 + "\"}",
+                                 R"({"op":"reorder","collection":")" + s1 + R"(","work":")" + w2 + R"(","index":0})",
+                                 R"({"op":"move","from":")" + s1 + R"(","to":")" + s2 + R"(","work":")" + w1 + "\"}",
+                                 R"({"op":"copy","to":")" + s2 + R"(","work":")" + w2 + "\"}",
+                                 R"({"op":"delete","collection":")" + s1 + "\"}"}) {
+        INFO(op);
+        const std::string before = ok(scrivi_arcade_collections(a.as())).dump();
+        const JsonDoc done = a.apply(op);
+        CHECK(done.dump() != before);
+        a.apply(done.getSubDoc("inverse").dump());
+        CHECK(ok(scrivi_arcade_collections(a.as())).dump() == before);
+    }
+    // move changes both in one call
+    const JsonDoc moved = a.apply(R"({"op":"move","from":")" + s1 + R"(","to":")" + s2 + R"(","work":")" + w1 + "\"}");
+    CHECK(members(moved, s1) == std::vector<std::string>{w2});
+    CHECK(members(moved, s2) == std::vector<std::string>{w1});
+
+    const std::string before = ok(scrivi_arcade_collections(a.as())).dump();
+    const auto historyBefore = a.history(s1).arraySize("entries");
+    CHECK(failed(scrivi_arcade_collection_apply(a.as(), (R"({"op":"batch","ops":[{"op":"rename","collection":")" + s1 +
+                                                          R"(","name":"Z"},{"op":"add","collection":")" + s1 + R"(","work":"collected_nope"}]})").c_str())));
+    CHECK(failed(scrivi_arcade_collection_apply(a.as(), R"({"op":"create","name":"  "})")));
+    CHECK(ok(scrivi_arcade_collections(a.as())).dump() == before);
+    CHECK(a.history(s1).arraySize("entries") == historyBefore);
+    CHECK(a.history(s1).arrayItem("entries", 0).getString("op") == "create");
+}
+
+TEST_CASE("Arcade: removing a work takes it from every Collection; restoring puts back its files and places (SP-267 AC6)",
+          "[arcade][capi]") {
+    Arcade a;
+    const JsonDoc work = a.admit(a.file("road.epub", epub3()));
+    const std::string id = work.getString("collectedID");
+    const std::string other = a.admit(a.file("b.md", "Two.\n")).getString("collectedID");
+    const std::string s1 = a.apply(R"({"op":"create","name":"A","members":[")" + other + "\",\"" + id + "\"]}").getString("collectionID");
+    const std::string s2 = a.apply(R"({"op":"create","name":"B","members":[")" + id + "\"]}").getString("collectionID");
+    const std::string before = ok(scrivi_arcade_collections(a.as())).dump();
+
+    const JsonDoc removed = ok(scrivi_arcade_remove(a.as(), id.c_str()));
+    CHECK(removed.getSubDoc("inverse").getString("op") == "restore");
+    const JsonDoc after = ok(scrivi_arcade_collections(a.as()));
+    CHECK(members(after, s1) == std::vector<std::string>{other});
+    CHECK(members(after, s2).empty());
+    CHECK(ok(scrivi_arcade_list(a.as())).arraySize("works") == 1);
+    CHECK(failed(scrivi_arcade_get(a.as(), id.c_str())));
+    CHECK_FALSE(fs::exists(work.getString("originalPath")));
+
+    const JsonDoc back = ok(scrivi_arcade_restore(a.as(), id.c_str())).getSubDoc("work");
+    CHECK(slurp(back.getString("originalPath")) == slurp(a.base / "road.epub"));
+    CHECK(fs::exists(back.getString("coverPath")));
+    CHECK(ok(scrivi_arcade_collections(a.as())).dump() == before);
+    CHECK_FALSE(fs::exists(a.pkg() / "removed" / id));
+    CHECK(failed(scrivi_arcade_restore(a.as(), id.c_str())));
+    const JsonDoc h = a.history(id);
+    CHECK(h.arrayItem("entries", h.arraySize("entries") - 1).getString("op") == "restore");
+    CHECK(failed(scrivi_arcade_history(a.as(), "../etc")));
+}
+
+TEST_CASE("Hall: an admitted EPUB's own cover is the edition's artwork (SP-267 Q11, T-0783)", "[arcade][hall][capi]") {
+    Arcade a;
+    const fs::path file = a.file("road.epub", epub3());
+    const JsonDoc e = ok(scrivi_bibliography_admit(a.as(), file.c_str(), R"({"authors":["Kit"]})")).getSubDoc("edition");
+    REQUIRE(e.contains("artworkPath"));
+    CHECK(fs::path(e.getString("artworkPath")).extension() == ".jpg");
+    CHECK(slurp(e.getString("artworkPath")) == jpeg(300, 450));
+}

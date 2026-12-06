@@ -55,6 +55,8 @@
 
 #include <chrono>
 #include <algorithm>
+#include <array>
+#include <tuple>
 #include <thread>
 #include <atomic>
 #include <cstdlib>
@@ -75,6 +77,8 @@
 #include "keep/ArtworkStore.hpp"
 #include "hall/HallStore.hpp"
 #include "hall/HallTree.hpp"
+#include "arcade/ArcadeCollections.hpp"
+#include "arcade/ArcadeDocuments.hpp"
 #include "keep/FolioConstruction.hpp"
 #include "keep/KeepGround.hpp"
 #include "keep/KeepWeave.hpp"
@@ -2725,6 +2729,7 @@ const char* scrivi_list_object_kinds(void)
         item.setString("subdir",       scrivi::objectKindSubdir(kind));
         item.setBool  ("isWorldScoped", scrivi::objectKindIsWorldScoped(kind));
         item.setBool  ("bibliographyOnly", scrivi::objectKindIsBibliographyOnly(kind));   // SP-260 Q2
+        item.setString("home", scrivi::objectKindHomeName(scrivi::objectKindHome(kind)));   // SP-267 Q1
         doc.appendToArray("kinds", std::move(item));
     }
     doc.setInt("count", static_cast<int>(std::size(scrivi::kAllStorableKinds)));
@@ -4069,7 +4074,7 @@ scrivi::util::JsonDoc editionView(const scrivi::util::JsonDoc& stored, const std
     e.setString("editionID", id);
     const auto folder = scrivi::util::join(scrivi::util::join(pkg, "editions"), id);
     e.setString("textPath", scrivi::util::join(folder, "text.md"));
-    if (stored.contains("artwork")) e.setString("artworkPath", scrivi::util::join(folder, "artwork.png"));
+    if (stored.contains("artwork")) e.setString("artworkPath", scrivi::util::join(folder, stored.getString("artwork")));
     if (const auto o = stored.getSubDoc("source").getString("original"); !o.empty()) e.setString("originalPath", scrivi::util::join(folder, o));
     return e;
 }
@@ -4126,7 +4131,7 @@ std::string tellingMeta(const scrivi::util::JsonDoc& e) {
 Telling storedTelling(const scrivi::util::JsonDoc& e, const std::string& pkg) {
     const auto folder = scrivi::util::join(scrivi::util::join(pkg, "editions"), e.getString("objectID"));
     return {tellingMeta(e), fileBytes(scrivi::util::join(folder, "text.md")),
-            e.contains("artwork") ? fileBytes(scrivi::util::join(folder, "artwork.png")) : std::nullopt};
+            e.contains("artwork") ? fileBytes(scrivi::util::join(folder, e.getString("artwork"))) : std::nullopt};
 }
 
 bool sameTelling(const Telling& a, const Telling& b) {
@@ -4832,6 +4837,16 @@ const char* scrivi_bibliography_admit(const char* appSupportRoot, const char* so
         if (auto r = svc.fileSystem->atomicWriteTextFile(scrivi::util::join(tmp, "text.md"), text); !r.ok()) return fail(r.error());
     }
     if (auto r = copyOriginal(source, std::filesystem::path(tmp) / original); !r.ok()) return fail(r.error());
+    if (format == "epub") {   // SP-267 Q11 (T-0783): an EPUB's own cover is the edition's artwork
+        if (auto bytes = fileBytes(source.string())) {
+            if (auto facts = scrivi::arcade::readEpub(*bytes); facts.ok() && facts.value().cover) {
+                const std::string art = "artwork" + facts.value().cover->extension;
+                if (auto r = svc.fileSystem->atomicWriteTextFile(scrivi::util::join(tmp, art), facts.value().cover->bytes); !r.ok())
+                    return fail(r.error());
+                ed.setString("artwork", art);
+            }
+        }
+    }
     if (auto r = svc.fileSystem->createDirectories(editionsDir); !r.ok()) return fail(r.error());
     if (auto r = svc.fileSystem->renamePath(tmp, folder); !r.ok()) return fail(r.error());
     if (auto r = svc.fileSystem->atomicWriteTextFile(scrivi::util::join(editionsDir, id + ".json"), ed.dump(2)); !r.ok()) {
@@ -4931,8 +4946,9 @@ const char* scrivi_bibliography_export_edition(const char* appSupportRoot, const
     Scratch scratch;
     auto made = importShaped(scrivi::util::join(folder, "text.md"), scratch.newProject(), editionShape(e));
     if (!made.ok()) return heap(errorEnvelope(made.error()));
-    if (e.contains("artwork")) {   // the edition's cover, as the scratch work's artwork, so the ePub carries it
-        const auto art = scrivi::util::join(folder, "artwork.png");
+    // shortcut: only a PNG cover is carried — the ePub exporter declares cover.png as image/png; convert when JPEG covers matter.
+    if (e.getString("artwork").ends_with(".png")) {   // the edition's cover, as the scratch work's artwork, so the ePub carries it
+        const auto art = scrivi::util::join(folder, e.getString("artwork"));
         if (auto r = takeResult(scrivi_artwork_commit(scratch.root.c_str(), R"({"mode":"cover","design":{}})", art.c_str())); !r.ok())
             return heap(errorEnvelope(r.error()));
     }
@@ -4981,6 +4997,677 @@ const char* scrivi_bibliography_export(const char* appSupportRoot, const char* o
     auto made = importShaped(source, scratch.newProject(), shape);
     if (!made.ok()) return heap(errorEnvelope(made.error()));
     return scrivi_export_manuscript(scratch.root.c_str(), o.dump().c_str());
+  });
+}
+
+// ===== EP-064 S1 (SP-267, T-0797–T-0799): the Arcade World — collected works, Collections, History ===================
+// Q4: one `.inkwynworld` in the app-support folder, beside the Bibliography's, reached by these endpoints alone. Q2: a collected
+// work is `collected/<id>.json` and `collected/<id>/` (original.<ext>, text.md when readable, cover.<ext>); a Collection is
+// `collections/<id>.json`. Q3: each object's History is `history/<id>.jsonl`, one line per change. Q9: a removed work waits in
+// `removed/<id>/` (object.json, files/, memberships.json) until restored.
+
+static std::mutex& arcadeMutex() { static std::mutex m; return m; }
+
+extern "C++" {
+namespace {
+using JsonDoc = scrivi::util::JsonDoc;
+using scrivi::util::join;
+
+std::string arcadePkg(const std::string& appSupportRoot) { return join(appSupportRoot, "Arcade.inkwynworld"); }
+
+// Caller holds arcadeMutex. Finds or creates the Arcade World (AC1).
+scrivi::Result<scrivi::worlds::WorldRecord> arcadeWorld(const std::string& appSupportRoot) {
+    using R = scrivi::Result<scrivi::worlds::WorldRecord>;
+    auto svc = abiServices();
+    const auto pkg = arcadePkg(appSupportRoot);
+    const auto worldJson = scrivi::worlds::WorldStore::worldJsonPath(pkg);
+    auto there = svc.fileSystem->exists(worldJson);
+    if (!there.ok()) return R::failure(there.error());
+    if (!there.value()) {
+        if (auto r = svc.fileSystem->createDirectories(appSupportRoot); !r.ok()) return R::failure(r.error());
+        return scrivi::worlds::WorldStore{svc}.createWorld("", pkg, "Arcade", "");
+    }
+    auto text = svc.fileSystem->readTextFile(worldJson);
+    if (!text.ok()) return R::failure(text.error());
+    auto w = scrivi::schemas::parseWorld(text.value());
+    if (!w.ok()) return R::failure(scrivi::util::inFile(w.error(), worldJson));
+    return w;
+}
+
+bool safeArcadeID(const std::string& id, std::string_view prefix) {
+    return id.starts_with(prefix) && id.find_first_of("/\\") == std::string::npos && id.find("..") == std::string::npos;
+}
+
+std::string newSuffix() {
+    const std::string raw = abiServices().uuidProvider->newObjectID().value;
+    return raw.substr(raw.find('_') + 1);
+}
+
+// Q3: one line appended to the object's History. Nothing changed → nothing written.
+scrivi::Result<void> appendHistory(const std::string& pkg, const std::string& id, const std::string& op, JsonDoc changes) {
+    if (changes.objectKeys().empty() && op == "update") return scrivi::Result<void>::success();
+    auto svc = abiServices();
+    const auto dir = join(pkg, "history");
+    if (auto r = svc.fileSystem->createDirectories(dir); !r.ok()) return r;
+    JsonDoc line;
+    line.setString("at", svc.clock->nowUTC());
+    line.setString("op", op);
+    line.setSubDoc("changes", std::move(changes));
+    return svc.fileSystem->appendTextFile(join(dir, id + ".jsonl"), line.dump(-1) + "\n");
+}
+
+// The editable metadata (Q5), and the shape each takes: a string, or an array (of {name, role}, {scheme, value}, or strings).
+constexpr std::array<std::string_view, 12> kMetadataFields{"title", "subtitle", "contributors", "publisher", "published",
+                                                           "editionStatement", "identifiers", "language", "subjects",
+                                                           "sourceURL", "acquiredAt", "notes"};
+bool isArrayField(std::string_view f) { return f == "contributors" || f == "identifiers" || f == "subjects"; }
+
+// Every field a work's History tracks (the metadata, and its cover).
+JsonDoc workChanges(const JsonDoc& before, const JsonDoc& after) {
+    JsonDoc changes;
+    auto note = [&](std::string_view field) {
+        if (before.sameMember(field, after)) return;
+        JsonDoc change;
+        change.copyMember("before", before, field);
+        change.copyMember("after", after, field);
+        changes.setSubDoc(field, std::move(change));
+    };
+    for (auto f : kMetadataFields) note(f);
+    note("cover");
+    return changes;
+}
+
+// A stored work as the endpoints return it: `collectedID`, and its paths made absolute.
+JsonDoc workView(const JsonDoc& stored, const std::string& pkg) {
+    JsonDoc w = copyOf(stored);
+    const std::string id = stored.getString("objectID");
+    const auto folder = join(join(pkg, "collected"), id);
+    w.setString("collectedID", id);
+    w.setString("originalPath", join(folder, stored.getSubDoc("source").getString("original")));
+    if (stored.getString("textFormat") == "markdown") w.setString("textPath", join(folder, "text.md"));
+    if (const auto p = stored.getSubDoc("cover").getString("path"); !p.empty()) w.setString("coverPath", join(folder, p));
+    return w;
+}
+
+scrivi::Result<JsonDoc> readJsonFile(const std::string& path) {
+    auto text = abiServices().fileSystem->readTextFile(path);
+    if (!text.ok()) return scrivi::Result<JsonDoc>::failure(text.error());
+    auto doc = scrivi::util::parseJson(text.value());
+    if (!doc.ok()) return scrivi::Result<JsonDoc>::failure(scrivi::util::inFile(doc.error(), path));
+    return doc;
+}
+
+// Caller holds arcadeMutex. Every stored object of `kind`, by its `order` field then ID; an unreadable one is skipped.
+std::vector<JsonDoc> readArcadeObjects(const std::string& pkg, scrivi::ObjectKind kind, std::string_view order) {
+    auto svc = abiServices();
+    const auto dir = join(pkg, std::string(scrivi::objectKindSubdir(kind)));
+    std::vector<std::pair<std::string, JsonDoc>> found;
+    if (auto there = svc.fileSystem->exists(dir); there.ok() && there.value()) {
+        if (auto files = svc.fileSystem->listDirectory(dir); files.ok()) {
+            for (const auto& f : files.value()) {
+                if (scrivi::util::extension(f) != ".json") continue;
+                auto doc = readJsonFile(f);
+                if (!doc.ok() || doc.value().getString("schema") != scrivi::schemas::objectSchemaTag(kind)) continue;
+                found.emplace_back(doc.value().getString(order) + doc.value().getString("objectID"), std::move(doc.value()));
+            }
+        }
+    }
+    std::ranges::sort(found, {}, &std::pair<std::string, JsonDoc>::first);
+    std::vector<JsonDoc> out;
+    for (auto& [key, doc] : found) out.push_back(std::move(doc));
+    return out;
+}
+
+scrivi::Result<JsonDoc> readWork(const std::string& pkg, const std::string& id) {
+    if (!safeArcadeID(id, "collected_"))
+        return scrivi::Result<JsonDoc>::failure({.code = scrivi::ErrorCode::invalidArgument, .message = "not a collected work's ID"});
+    return readJsonFile(join(join(pkg, "collected"), id + ".json"));
+}
+
+// The generic object fields every World view reads.
+void stampObject(JsonDoc& d, scrivi::ObjectKind kind, const std::string& id, const std::string& name, const std::string& worldID,
+                 const std::string& createdAt, const std::string& now) {
+    d.setString("schema", scrivi::schemas::objectSchemaTag(kind));
+    d.setString("objectID", id);
+    d.setString("slug", scrivi::util::makeSlug(name));
+    d.setString("displayName", name);
+    d.setString("status", "active");
+    d.setString("createdAt", createdAt);
+    d.setString("modifiedAt", now);
+    d.setString("worldID", worldID);
+}
+
+scrivi::Result<void> indexObject(const std::string& pkg, scrivi::ObjectKind kind, const JsonDoc& d) {
+    scrivi::objects::ObjectIndexEntry entry;
+    entry.objectID = scrivi::ObjectID{d.getString("objectID")};
+    entry.kind = kind;
+    entry.slug = d.getString("slug");
+    entry.displayName = d.getString("displayName");
+    entry.worldID = d.getString("worldID");
+    auto svc = abiServices();
+    return scrivi::objects::ObjectIndex{svc}.upsertWorld(pkg, entry);
+}
+
+scrivi::Result<void> writeWork(const std::string& pkg, JsonDoc& w) {
+    w.setString("displayName", w.getString("title"));
+    w.setString("slug", scrivi::util::makeSlug(w.getString("title")));
+    w.setString("modifiedAt", abiServices().clock->nowUTC());
+    const auto path = join(join(pkg, "collected"), w.getString("objectID") + ".json");
+    if (auto r = abiServices().fileSystem->atomicWriteTextFile(path, w.dump(2)); !r.ok()) return r;
+    (void)indexObject(pkg, scrivi::ObjectKind::collected, w);
+    return scrivi::Result<void>::success();
+}
+
+// Q6/Q8: what the document says of itself. EPUB and .docx in the core; PDF from the platform's `pdf` options.
+scrivi::arcade::DocumentFacts documentFacts(const std::string& format, const std::filesystem::path& source, const JsonDoc& o) {
+    scrivi::arcade::DocumentFacts facts;
+    if (format == "epub" || format == "docx") {
+        if (auto bytes = fileBytes(source.string())) {
+            if (format == "docx") return scrivi::arcade::readDocxProperties(*bytes);
+            if (auto r = scrivi::arcade::readEpub(*bytes); r.ok()) return std::move(r.value());
+        }
+        return facts;
+    }
+    if (format != "pdf" || !o.contains("pdf")) return facts;
+    const JsonDoc pdf = o.getSubDoc("pdf");
+    if (const auto t = pdf.getString("title"); !t.empty()) facts.metadata.setString("title", t);
+    if (const auto a = pdf.getString("author"); !a.empty()) {
+        JsonDoc c;
+        c.setString("name", a);
+        c.setString("role", "author");
+        facts.metadata.appendToArray("contributors", std::move(c));
+    }
+    std::string words = pdf.getString("subject") + ";" + pdf.getString("keywords");
+    for (std::size_t at = 0; at <= words.size();) {
+        const auto end = std::min(words.find_first_of(",;", at), words.size());
+        std::string s = words.substr(at, end - at);
+        s.erase(0, s.find_first_not_of(" \t"));
+        s.erase(s.find_last_not_of(" \t") + 1);
+        if (!s.empty()) facts.metadata.appendStringToArray("subjects", s);
+        at = end + 1;
+    }
+    facts.isProtected = pdf.getBool("encrypted");
+    return facts;
+}
+
+std::uint64_t byteSize(const std::filesystem::path& p) {
+    std::error_code ec;
+    if (!std::filesystem::is_directory(p, ec)) return std::filesystem::file_size(p, ec);
+    std::uint64_t total = 0;
+    for (auto it = std::filesystem::recursive_directory_iterator(p, ec); !ec && it != std::filesystem::recursive_directory_iterator();
+         it.increment(ec)) {
+        if (it->is_regular_file(ec)) total += it->file_size(ec);
+    }
+    return total;
+}
+
+// Q7: an image cover, kept at `folder/<name><ext>` → {kind: image, path, width, height}.
+scrivi::Result<JsonDoc> keepCover(const scrivi::arcade::Cover& c, const std::string& folder, const std::string& name) {
+    const std::string file = name + c.extension;
+    if (auto r = abiServices().fileSystem->atomicWriteTextFile(join(folder, file), c.bytes); !r.ok())
+        return scrivi::Result<JsonDoc>::failure(r.error());
+    JsonDoc cover;
+    cover.setString("kind", "image");
+    cover.setString("path", file);
+    cover.setInt("width", c.width);
+    cover.setInt("height", c.height);
+    return scrivi::Result<JsonDoc>::success(std::move(cover));
+}
+
+// Q7, K24: a generated cover's seed is the app's own random value, never the work's ID.
+JsonDoc generatedCover() {
+    JsonDoc cover;
+    cover.setString("kind", "generated");
+    cover.setString("seed", newSuffix());
+    return cover;
+}
+
+// Q5: a metadata patch checked against each field's shape. A field set to "", [] or null is cleared (absent, H05).
+scrivi::Result<void> applyMetadataPatch(JsonDoc& w, const JsonDoc& patch) {
+    using R = scrivi::Result<void>;
+    auto bad = [](const std::string& why) { return R::failure(scrivi::Error{scrivi::ErrorCode::invalidArgument, why}); };
+    for (const auto& key : patch.objectKeys()) {
+        if (std::ranges::find(kMetadataFields, key) == kMetadataFields.end()) return bad("not an editable field: " + key);
+        JsonDoc one;
+        one.copyMember("v", patch, key);
+        const std::string raw = one.dump(-1);
+        if (raw == R"({"v":""})" || raw == R"({"v":[]})" || raw == R"({"v":null})") {
+            if (key == "title") return bad("a collected work needs a title");
+            w.erase(key);
+            continue;
+        }
+        if (!isArrayField(key)) {
+            if (!raw.starts_with(R"({"v":")")) return bad(key + " must be text");
+            w.setString(key, patch.getString(key));
+            continue;
+        }
+        if (!raw.starts_with(R"({"v":[)")) return bad(key + " must be a list");
+        const auto n = patch.arraySize(key);
+        if (key == "subjects") {
+            if (patch.getStringArray(key).size() != n) return bad("subjects must be text");
+        } else {
+            const bool contributors = key == "contributors";
+            const std::set<std::string> allowed = contributors ? std::set<std::string>{"author", "editor", "translator", "illustrator", "other"}
+                                                               : std::set<std::string>{"isbn", "doi", "uri", "other"};
+            for (std::size_t i = 0; i < n; ++i) {
+                const auto item = patch.arrayItem(key, i);
+                const auto value = item.getString(contributors ? "name" : "value");
+                const auto kind = item.getString(contributors ? "role" : "scheme");
+                if (value.empty() || !allowed.contains(kind))
+                    return bad(contributors ? "a contributor needs a name and a known role" : "an identifier needs a value and a known scheme");
+            }
+        }
+        w.copyMember(key, patch, key);
+    }
+    return R::success();
+}
+
+// Caller holds arcadeMutex.
+scrivi::arcade::Collections loadCollections(const std::string& pkg) {
+    scrivi::arcade::Collections state;
+    for (const auto& d : readArcadeObjects(pkg, scrivi::ObjectKind::collection, "createdAt")) {
+        auto c = scrivi::arcade::collectionFrom(d);
+        state.emplace(c.id, std::move(c));
+    }
+    return state;
+}
+
+std::set<std::string> workIDs(const std::string& pkg) {
+    std::set<std::string> ids;
+    for (const auto& w : readArcadeObjects(pkg, scrivi::ObjectKind::collected, "addedAt")) ids.insert(w.getString("objectID"));
+    return ids;
+}
+
+// Writes every Collection that differs between `before` and `after` (removing the deleted), each with its History line.
+scrivi::Result<void> saveCollections(const std::string& pkg, const std::string& worldID, const scrivi::arcade::Collections& before,
+                                     const scrivi::arcade::Collections& after, const std::string& op) {
+    auto svc = abiServices();
+    const auto dir = join(pkg, "collections");
+    if (auto r = svc.fileSystem->createDirectories(dir); !r.ok()) return r;
+    std::set<std::string> ids;
+    for (const auto& [id, c] : before) ids.insert(id);
+    for (const auto& [id, c] : after) ids.insert(id);
+    const std::string now = svc.clock->nowUTC();
+    for (const auto& id : ids) {
+        const auto b = before.find(id);
+        const auto a = after.find(id);
+        const auto* pb = b == before.end() ? nullptr : &b->second;
+        const auto* pa = a == after.end() ? nullptr : &a->second;
+        auto changes = scrivi::arcade::collectionChanges(pb, pa);
+        if (changes.objectKeys().empty() && (pb == nullptr) == (pa == nullptr)) continue;
+        if (pa == nullptr) {
+            if (auto r = svc.fileSystem->removeFile(join(dir, id + ".json")); !r.ok()) return r;
+            (void)scrivi::objects::ObjectIndex{svc}.eraseWorld(pkg, scrivi::ObjectID{id});
+        } else {
+            JsonDoc d = scrivi::arcade::collectionView(*pa);
+            stampObject(d, scrivi::ObjectKind::collection, id, pa->name, worldID, pa->createdAt, now);
+            if (auto r = svc.fileSystem->atomicWriteTextFile(join(dir, id + ".json"), d.dump(2)); !r.ok()) return r;
+            (void)indexObject(pkg, scrivi::ObjectKind::collection, d);
+        }
+        const std::string line = pb == nullptr ? "create" : pa == nullptr ? "delete" : op;
+        if (auto r = appendHistory(pkg, id, line, std::move(changes)); !r.ok()) return r;
+    }
+    return scrivi::Result<void>::success();
+}
+
+JsonDoc collectionsView(const scrivi::arcade::Collections& state) {
+    std::vector<const scrivi::arcade::Collection*> all;
+    for (const auto& [id, c] : state) all.push_back(&c);
+    std::ranges::sort(all, [](auto* a, auto* b) { return std::tie(a->createdAt, a->id) < std::tie(b->createdAt, b->id); });
+    JsonDoc out;
+    for (const auto* c : all) out.appendToArray("collections", scrivi::arcade::collectionView(*c));
+    if (all.empty()) out.copyMember("collections", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    return out;
+}
+
+// Opens the call: the Arcade World found or made. → its package path, or an error envelope in `fail`.
+#define SCRIVI_ARCADE_WORLD(world, appSupportRoot)                                   \
+    auto world = arcadeWorld(S(appSupportRoot));                                     \
+    if (!world.ok()) return heap(errorEnvelope(world.error()));                      \
+    const std::string pkg = arcadePkg(S(appSupportRoot))
+
+const char* parsedObjectError(const char* name) {
+    return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, std::string(name) + " is not a JSON object"));
+}
+}  // namespace
+}  // extern "C++"
+
+const char* scrivi_arcade_admit(const char* appSupportRoot, const char* sourcePath, const char* optionsJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    SCRIVI_REQUIRE_PATH(sourcePath, "sourcePath");
+    auto parsed = scrivi::util::parseJson(*S(optionsJSON) != '\0' ? S(optionsJSON) : "{}");
+    if (!parsed.ok() || !parsed.value().isObject()) return parsedObjectError("optionsJSON");
+    const auto& o = parsed.value();
+    std::filesystem::path source{S(sourcePath)};
+    if (source.filename().empty()) source = source.parent_path();
+    std::error_code ec;
+    if (!std::filesystem::exists(source, ec))
+        return heap(errorEnvelope(scrivi::ErrorCode::ioError, "the file cannot be read: " + source.string()));
+    const std::string format = originalFormat(source);
+    const bool readable = format != "pdf" && format != "epub";
+    const std::uint64_t bytes = byteSize(source);
+    if (!readable && bytes > (512u << 20))
+        return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "the file is too large to keep",
+                                                source.string(), "tooLarge"}));
+    const auto digest = originalDigest(source);
+    if (!digest) return heap(errorEnvelope(scrivi::ErrorCode::ioError, "the file cannot be read: " + source.string()));
+
+    auto facts = documentFacts(format, source, o);
+    JsonDoc metadata = copyOf(facts.metadata);
+    if (const auto t = o.getString("title"); !t.empty()) metadata.setString("title", t);
+    for (const char* key : {"sourceURL", "acquiredAt"}) if (!o.getString(key).empty()) metadata.setString(key, o.getString(key));
+    // Readable formats: the text, through the import into a scratch project, as the Hall's admit makes it.
+    std::string text;
+    int64_t words = 0;
+    JsonDoc report;
+    if (readable) {
+        Scratch scratch;
+        JsonDoc shape;
+        if (metadata.contains("title")) shape.setString("title", metadata.getString("title"));
+        auto imported = importShaped(source.string(), scratch.newProject(), shape);
+        if (!imported.ok()) return heap(errorEnvelope(imported.error()));
+        auto sum = takeResult(scrivi_get_project_summary(scratch.root.c_str()));
+        if (!sum.ok()) return heap(errorEnvelope(sum.error()));
+        auto md = takeResult(scrivi_export_manuscript(scratch.root.c_str(), R"({"format":"markdown"})"));
+        if (!md.ok()) return heap(errorEnvelope(md.error()));
+        if (!metadata.contains("title")) metadata.setString("title", sum.value().getString("title"));
+        words = sum.value().getInt64("wordCount");
+        text = md.value().getString("text");
+        copyArray(imported.value(), "report", report, "report");
+    }
+    if (metadata.getString("title").empty()) metadata.setString("title", source.stem().string());
+
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    std::string already;
+    for (const auto& w : readArcadeObjects(pkg, scrivi::ObjectKind::collected, "addedAt")) {
+        if (w.getSubDoc("source").getString("originalSHA256") == *digest) { already = w.getString("objectID"); break; }
+    }
+    if (o.getBool("preview") || (!already.empty() && !o.getBool("force"))) {
+        JsonDoc out = copyOf(metadata);
+        out.setString("format", format);
+        out.setInt64("bytes", static_cast<int64_t>(bytes));
+        if (readable) out.setInt64("wordCount", words);
+        out.setBool("protected", facts.isProtected);
+        out.setBool("hasCover", facts.cover.has_value() || !o.getString("coverPath").empty());
+        copyArray(report, "report", out, "report");
+        if (!already.empty()) out.setString("alreadyCollected", already);
+        return heap(okEnvelope(std::move(out)));
+    }
+
+    auto svc = abiServices();
+    const std::string id = "collected_" + newSuffix();
+    const std::string now = svc.clock->nowUTC();
+    const std::string original = "original" + source.extension().string();
+    JsonDoc w = copyOf(metadata);
+    stampObject(w, scrivi::ObjectKind::collected, id, metadata.getString("title"), world.value().worldID, now, now);
+    w.setString("addedAt", now);
+    w.setString("format", format);
+    w.setInt64("bytes", static_cast<int64_t>(bytes));
+    if (readable) w.setInt64("wordCount", words);
+    w.setBool("protected", facts.isProtected);
+    w.setString("textFormat", readable ? "markdown" : "none");
+    JsonDoc src;
+    src.setString("admittedFrom", source.filename().string());
+    src.setString("original", original);
+    src.setString("originalSHA256", *digest);
+    copyArray(report, "report", src, "report");
+    w.setSubDoc("source", std::move(src));
+
+    // As the Hall's admit: the folder whole in a temporary place, renamed into place, then the object.
+    const auto dir = join(pkg, "collected");
+    const auto tmp = join(pkg, ".admit-" + id);
+    const auto folder = join(dir, id);
+    auto fail = [&](const scrivi::Error& e) {
+        std::filesystem::remove_all(tmp, ec);
+        std::filesystem::remove_all(folder, ec);
+        return heap(errorEnvelope(e));
+    };
+    if (auto r = svc.fileSystem->createDirectories(tmp); !r.ok()) return fail(r.error());
+    if (readable) {
+        if (auto r = svc.fileSystem->atomicWriteTextFile(join(tmp, "text.md"), text); !r.ok()) return fail(r.error());
+    }
+    if (auto r = copyOriginal(source, std::filesystem::path(tmp) / original); !r.ok()) return fail(r.error());
+    std::optional<scrivi::arcade::Cover> cover = facts.cover;
+    if (!cover && !o.getString("coverPath").empty()) {   // Q7: the platform's first page of a PDF
+        auto img = fileBytes(o.getString("coverPath"));
+        if (img) cover = scrivi::arcade::coverImage(std::move(*img));
+        if (!cover) return fail(scrivi::Error{scrivi::ErrorCode::invalidArgument, "coverPath is not a PNG, JPEG or GIF image"});
+    }
+    if (cover) {
+        auto kept = keepCover(*cover, tmp, "cover");
+        if (!kept.ok()) return fail(kept.error());
+        w.setSubDoc("cover", std::move(kept.value()));
+    } else {
+        w.setSubDoc("cover", generatedCover());
+    }
+    if (auto r = svc.fileSystem->createDirectories(dir); !r.ok()) return fail(r.error());
+    if (auto r = svc.fileSystem->renamePath(tmp, folder); !r.ok()) return fail(r.error());
+    if (auto r = svc.fileSystem->atomicWriteTextFile(join(dir, id + ".json"), w.dump(2)); !r.ok()) return fail(r.error());
+    (void)indexObject(pkg, scrivi::ObjectKind::collected, w);
+    (void)appendHistory(pkg, id, "admit", workChanges(JsonDoc{}, w));
+    JsonDoc out;
+    out.setSubDoc("work", workView(w, pkg));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_arcade_list(const char* appSupportRoot) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    JsonDoc out;
+    out.copyMember("works", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    for (const auto& w : readArcadeObjects(pkg, scrivi::ObjectKind::collected, "addedAt")) out.appendToArray("works", workView(w, pkg));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_arcade_get(const char* appSupportRoot, const char* collectedID) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    auto w = readWork(pkg, S(collectedID));
+    if (!w.ok()) return heap(errorEnvelope(w.error()));
+    JsonDoc out;
+    out.setSubDoc("work", workView(w.value(), pkg));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_arcade_update(const char* appSupportRoot, const char* collectedID, const char* patchJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    auto patch = scrivi::util::parseJson(S(patchJSON));
+    if (!patch.ok() || !patch.value().isObject()) return parsedObjectError("patchJSON");
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    auto read = readWork(pkg, S(collectedID));
+    if (!read.ok()) return heap(errorEnvelope(read.error()));
+    const JsonDoc before = std::move(read.value());
+    JsonDoc w = copyOf(before);
+    if (auto r = applyMetadataPatch(w, patch.value()); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = writeWork(pkg, w); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = appendHistory(pkg, S(collectedID), "update", workChanges(before, w)); !r.ok()) return heap(errorEnvelope(r.error()));
+    JsonDoc out;
+    out.setSubDoc("work", workView(w, pkg));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_arcade_set_cover(const char* appSupportRoot, const char* collectedID, const char* coverJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    auto in = scrivi::util::parseJson(S(coverJSON));
+    if (!in.ok() || !in.value().isObject()) return parsedObjectError("coverJSON");
+    const auto& o = in.value();
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    auto read = readWork(pkg, S(collectedID));
+    if (!read.ok()) return heap(errorEnvelope(read.error()));
+    const JsonDoc before = std::move(read.value());
+    JsonDoc w = copyOf(before);
+    if (o.getBool("generated")) {
+        w.setSubDoc("cover", generatedCover());
+    } else if (o.contains("seed")) {   // a past generated cover, restored from History
+        JsonDoc cover;
+        cover.setString("kind", "generated");
+        cover.setString("seed", o.getString("seed"));
+        w.setSubDoc("cover", std::move(cover));
+    } else {
+        auto img = fileBytes(o.getString("imagePath"));
+        auto cover = img ? scrivi::arcade::coverImage(std::move(*img)) : std::nullopt;
+        if (!cover) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "imagePath is not a PNG, JPEG or GIF image"));
+        // A new name each time: the cover it replaces stays, so History's `before` still names a file.
+        auto kept = keepCover(*cover, join(join(pkg, "collected"), S(collectedID)), "cover-" + newSuffix());
+        if (!kept.ok()) return heap(errorEnvelope(kept.error()));
+        w.setSubDoc("cover", std::move(kept.value()));
+    }
+    if (auto r = writeWork(pkg, w); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = appendHistory(pkg, S(collectedID), "setCover", workChanges(before, w)); !r.ok()) return heap(errorEnvelope(r.error()));
+    JsonDoc out;
+    out.setSubDoc("work", workView(w, pkg));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_arcade_remove(const char* appSupportRoot, const char* collectedID) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    const std::string id = S(collectedID);
+    auto read = readWork(pkg, id);
+    if (!read.ok()) return heap(errorEnvelope(read.error()));
+    auto svc = abiServices();
+    // Q9: its memberships first (kept to restore), then its files and object into `removed/<id>/`.
+    const auto before = loadCollections(pkg);
+    auto after = before;
+    JsonDoc memberships;
+    memberships.copyMember("memberships", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    for (auto& [cid, c] : after) {
+        if (auto it = std::ranges::find(c.members, id); it != c.members.end()) {
+            JsonDoc m;
+            m.setString("collection", cid);
+            m.setInt("index", static_cast<int>(it - c.members.begin()));
+            memberships.appendToArray("memberships", std::move(m));
+            c.members.erase(it);
+        }
+    }
+    const auto removed = join(join(pkg, "removed"), id);
+    if (auto r = svc.fileSystem->createDirectories(removed); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = svc.fileSystem->atomicWriteTextFile(join(removed, "memberships.json"), memberships.dump(2)); !r.ok())
+        return heap(errorEnvelope(r.error()));
+    const auto dir = join(pkg, "collected");
+    if (auto r = svc.fileSystem->renamePath(join(dir, id), join(removed, "files")); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = svc.fileSystem->renamePath(join(dir, id + ".json"), join(removed, "object.json")); !r.ok()) {
+        (void)svc.fileSystem->renamePath(join(removed, "files"), join(dir, id));
+        return heap(errorEnvelope(r.error()));
+    }
+    (void)scrivi::objects::ObjectIndex{svc}.eraseWorld(pkg, scrivi::ObjectID{id});
+    if (auto r = saveCollections(pkg, world.value().worldID, before, after, "removeMember"); !r.ok()) return heap(errorEnvelope(r.error()));
+    (void)appendHistory(pkg, id, "remove", JsonDoc{});
+    JsonDoc inverse;
+    inverse.setString("op", "restore");
+    inverse.setString("collectedID", id);
+    JsonDoc out;
+    out.setSubDoc("inverse", std::move(inverse));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_arcade_restore(const char* appSupportRoot, const char* collectedID) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    const std::string id = S(collectedID);
+    if (!safeArcadeID(id, "collected_")) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "not a collected work's ID"));
+    auto svc = abiServices();
+    const auto removed = join(join(pkg, "removed"), id);
+    auto memberships = readJsonFile(join(removed, "memberships.json"));
+    if (!memberships.ok()) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "no removed work with that ID: " + id));
+    const auto dir = join(pkg, "collected");
+    if (auto r = svc.fileSystem->createDirectories(dir); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = svc.fileSystem->renamePath(join(removed, "files"), join(dir, id)); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = svc.fileSystem->renamePath(join(removed, "object.json"), join(dir, id + ".json")); !r.ok()) {
+        (void)svc.fileSystem->renamePath(join(dir, id), join(removed, "files"));
+        return heap(errorEnvelope(r.error()));
+    }
+    auto w = readWork(pkg, id);
+    if (!w.ok()) return heap(errorEnvelope(w.error()));
+    (void)indexObject(pkg, scrivi::ObjectKind::collected, w.value());
+    // Each membership back in its place; a Collection deleted meanwhile is skipped.
+    const auto before = loadCollections(pkg);
+    auto after = before;
+    for (std::size_t i = 0; i < memberships.value().arraySize("memberships"); ++i) {
+        const auto m = memberships.value().arrayItem("memberships", i);
+        auto it = after.find(m.getString("collection"));
+        if (it == after.end() || std::ranges::find(it->second.members, id) != it->second.members.end()) continue;
+        auto& members = it->second.members;
+        members.insert(members.begin() + std::min<std::ptrdiff_t>(m.getInt("index"), static_cast<std::ptrdiff_t>(members.size())), id);
+    }
+    if (auto r = saveCollections(pkg, world.value().worldID, before, after, "add"); !r.ok()) return heap(errorEnvelope(r.error()));
+    std::error_code ec;
+    std::filesystem::remove_all(removed, ec);
+    (void)appendHistory(pkg, id, "restore", JsonDoc{});
+    JsonDoc out;
+    out.setSubDoc("work", workView(w.value(), pkg));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_arcade_collections(const char* appSupportRoot) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    return heap(okEnvelope(collectionsView(loadCollections(pkg))));
+  });
+}
+
+const char* scrivi_arcade_collection_apply(const char* appSupportRoot, const char* opJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    auto op = scrivi::util::parseJson(S(opJSON));
+    if (!op.ok() || !op.value().isObject()) return parsedObjectError("opJSON");
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    const auto before = loadCollections(pkg);
+    auto after = before;
+    auto inverse = scrivi::arcade::applyCollectionOp(after, op.value(), workIDs(pkg), abiServices().clock->nowUTC(),
+                                                     [] { return "collection_" + newSuffix(); });
+    if (!inverse.ok()) return heap(errorEnvelope(inverse.error()));
+    if (auto r = saveCollections(pkg, world.value().worldID, before, after, op.value().getString("op")); !r.ok())
+        return heap(errorEnvelope(r.error()));
+    JsonDoc out = collectionsView(after);
+    if (const auto created = inverse.value().getString("collectionID"); !created.empty()) out.setString("collectionID", created);
+    inverse.value().erase("collectionID");
+    out.setSubDoc("inverse", std::move(inverse.value()));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_arcade_history(const char* appSupportRoot, const char* objectID) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const std::string id = S(objectID);
+    if (!safeArcadeID(id, "collected_") && !safeArcadeID(id, "collection_") && !safeArcadeID(id, "mark_"))
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "not an Arcade object's ID"));
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    JsonDoc out;
+    out.copyMember("entries", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    if (auto text = abiServices().fileSystem->readTextFile(join(join(pkg, "history"), id + ".jsonl")); text.ok()) {
+        std::istringstream lines(text.value());
+        for (std::string line; std::getline(lines, line);) {
+            if (auto entry = scrivi::util::parseJson(line); entry.ok()) out.appendToArray("entries", std::move(entry.value()));   // a torn last line is skipped
+        }
+    }
+    return heap(okEnvelope(std::move(out)));
   });
 }
 
