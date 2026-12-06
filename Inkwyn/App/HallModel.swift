@@ -129,6 +129,8 @@ struct TellTarget: Identifiable, Equatable {
             try KeepModel.withProjectPath(of: work) { try engine.bibliographyTell(appSupportRoot: root, projectRootPath: $0) }
         }.value
         await load()
+        // SP-266 Q6, Q7: a new edition awakens its tree — now if it is shown, else the next time it is seen.
+        if !told.unchanged { awakening = told.edition.editionID }
         return told.unchanged
     }
 
@@ -182,6 +184,8 @@ struct TellTarget: Identifiable, Equatable {
     nonisolated static let weaveActivityKey = "scrivi.hall.weave.activity.v1"
     nonisolated static let weaveDensityKey = "scrivi.hall.weave.density.v1"
     nonisolated static let restKey = "scrivi.hall.rest.v1"
+    nonisolated static let treeActivityKey = "scrivi.hall.tree.activity.v1"   // SP-266 Q3: Ambient Activity
+    nonisolated static let weaveResponsivenessKey = "scrivi.hall.weave.responsiveness.v1"   // SP-266 Q9
 
     /// Q4: Botanical Detail — the setting, else the device's default (as the Keep's complexity: the iPhone one step simpler).
     static var treeDetail: String {
@@ -213,10 +217,20 @@ struct TellTarget: Identifiable, Equatable {
     private var groundKey = ""
     private var trees: [String: HallTree] = [:]   // by pen name and detail: a tab change back is free
 
+    /// SP-266 Q5: set when the moving tree cannot keep up (frames over budget, Low Power Mode, a serious thermal state); the tree
+    /// is then drawn one detail simpler — its roots, trunk and main branches the same — until the Hall is next shown.
+    var underPressure = false
+
+    /// The detail the tree is drawn at: the setting, one simpler under pressure.
+    var shownDetail: String {
+        guard underPressure else { return Self.treeDetail }
+        return Self.treeDetail == "rich" ? "balanced" : "simple"
+    }
+
     /// What the Ground depends on: the shown tab, its editions, the detail and the density.
     var groundInputs: String {
         let tab = shownTab
-        return [tab?.id ?? "", Self.treeDetail, Self.weaveDensity, (tab?.editions.map(\.editionID) ?? []).sorted().joined(separator: ",")]
+        return [tab?.id ?? "", shownDetail, Self.weaveDensity, (tab?.editions.map(\.editionID) ?? []).sorted().joined(separator: ",")]
             .joined(separator: "|")
     }
 
@@ -224,7 +238,7 @@ struct TellTarget: Identifiable, Equatable {
         let key = groundInputs
         guard key != groundKey else { return }
         groundKey = key
-        let tab = shownTab, detail = Self.treeDetail
+        let tab = shownTab, detail = shownDetail
         if let id = tab?.id, id != HallTab.uncreditedID {
             let k = id + "|" + detail
             if trees[k] == nil { trees[k] = try? engine.hallTree(penNameID: id, detail: detail) }
@@ -247,11 +261,84 @@ struct TellTarget: Identifiable, Equatable {
         weave = next
     }
 
-    /// Q6, Q12: the season at `date` (local time), or at `SCRIVI_HALL_DATE` when it is set and well formed.
+    /// Q6, Q12: the season at `date` (local time). With `SCRIVI_HALL_DATE` set and well formed, the Hall's clock starts at that
+    /// date when the app launched (so a day ahead of it — SP-266 Q4's loose leaves — is that date's tomorrow).
     func season(at date: Date, hemisphere: String) -> HallSeason? {
-        if let test = ProcessInfo.processInfo.environment["SCRIVI_HALL_DATE"],
-           let s = try? engine.hallSeason(date: test, hemisphere: hemisphere) { return s }
-        return try? engine.hallSeason(date: Self.localStamp(date), hemisphere: hemisphere)
+        let d = Self.testDate.map { $0.addingTimeInterval(date.timeIntervalSince(Self.launched)) } ?? date
+        return try? engine.hallSeason(date: Self.localStamp(d), hemisphere: hemisphere)
+    }
+
+    private static let launched = Date()
+    /// `SCRIVI_HALL_DATE` — `YYYY-MM-DD` (its midnight) or `YYYY-MM-DDTHH:MM[:SS]`, local time; never a user setting.
+    private static let testDate: Date? = {
+        guard let s = ProcessInfo.processInfo.environment["SCRIVI_HALL_DATE"] else { return nil }
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.isLenient = false
+        for format in ["yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd"] {
+            f.dateFormat = format
+            if let d = f.date(from: s) { return d }
+        }
+        return nil
+    }()
+
+    // MARK: — The awakening and the hand (SP-266)
+
+    /// Q6, Q7: the edition a Tell just made, until its tree is seen and awakens (in memory only — a relaunch forgets it).
+    private(set) var awakening: String?
+    /// Whether the shown tab holds the edition waiting to awaken its tree.
+    var shownTabAwakens: Bool { awakening.map { a in shownTab?.editions.contains { $0.editionID == a } ?? false } ?? false }
+    /// The awakening has begun: the Weave gives the new cover its pulse (§3.3's accretion), and nothing waits any more.
+    func awakened() {
+        if let a = awakening { stirWeave(at: a, strength: 0.8) }
+        awakening = nil
+    }
+
+    /// Q9: where the hand disturbs the Hall's Weave — the Keep's touches and envelope, the Hall's own list, in the Ground's points.
+    private(set) var weaveTouches: [KeepModel.WeaveTouch] = []
+    /// Each shown cover's centre in the Ground's points (`groundSpace`). Not observed: it changes with every scroll.
+    @ObservationIgnored var coverCentres: [String: CGPoint] = [:]
+    /// How far a disturbance spreads: about a cover (the grid's cell width).
+    @ObservationIgnored var coverWidth: CGFloat = 180
+    nonisolated static let groundSpace = "hall.ground"
+
+    private var weaveResponds: Bool {
+        !KeepModel.reduceMotion && UserDefaults.standard.string(forKey: Self.weaveResponsivenessKey) != WeaveResponsiveness.off.rawValue
+    }
+
+    /// A passing disturbance at a cover: a selection, or a Tell's pulse.
+    func stirWeave(at cover: String, strength: Double = 1) {
+        guard weaveResponds, let c = coverCentres[cover] else { return }
+        let now = Date()
+        weaveTouches.removeAll { $0.ended(now) }
+        weaveTouches.append(KeepModel.WeaveTouch(at: c, start: now, strength: strength, held: false))
+        settleWeave(after: KeepModel.WeaveTouch.span)
+    }
+
+    /// A drag over a cover: the disturbance held under it (a new one when the drag reaches another cover).
+    func holdWeave(at cover: String) {
+        guard weaveResponds, let c = coverCentres[cover] else { return }
+        if let i = weaveTouches.firstIndex(where: { $0.held }) {
+            if weaveTouches[i].at == c { return }
+            releaseWeave()
+        }
+        weaveTouches.append(KeepModel.WeaveTouch(at: c, start: Date(), strength: 1, held: true))
+    }
+
+    /// The drag leaves a cover, drops or is cancelled: the held disturbance relaxes where it is.
+    func releaseWeave() {
+        guard let i = weaveTouches.firstIndex(where: { $0.held }) else { return }
+        weaveTouches[i].held = false
+        weaveTouches[i].released = Date()
+        settleWeave(after: KeepModel.WeaveTouch.relax)
+    }
+
+    private func settleWeave(after: Double) {
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(after + 0.05))
+            guard let self else { return }
+            let now = Date()
+            self.weaveTouches.removeAll { $0.ended(now) }
+        }
     }
 
     /// The device's local date and time as the core's season reads it: `YYYY-MM-DDTHH:MM:SS` — Gregorian whatever the writer's

@@ -1,5 +1,11 @@
 # Task Backlog
 
+*Last Updated: 2026-12-05 (**T-0793–T-0796 removed** → `Task-active.md` ([SP-266] activated) (user, 2026-12-05: *"Implement SP-266"*).)*
+
+*Last Updated: 2026-12-05 (**T-0793–T-0796:** [SP-266]'s Q1–Q12 ruled as recommended (user, 2026-12-05: *"As recommended"*).)*
+
+*Last Updated: 2026-12-05 (**T-0793–T-0796 created** for [SP-266] (user, 2026-12-05: *"Plan S5b"*).)*
+
 *Last Updated: 2026-12-04 (**T-0789–T-0792 removed** → `Task-active.md` ([SP-265] activated) (user, 2026-12-04: *"Implement SP-265"*).)*
 
 *Last Updated: 2026-12-04 (**T-0789–T-0792:** [SP-265]'s Q1–Q13 ruled as recommended (user, 2026-12-04: *"As recommended"*).)*

@@ -1,5 +1,11 @@
 # Active Tasks
 
+*Last Updated: 2026-12-05 (**T-0793–T-0796 → `Task-unverified.md`** — [SP-266]'s live pass complete (user, 2026-12-05: *"No crash now when switching pen names..  All Live Pass Steps pass."*).)*
+
+*Last Updated: 2026-12-05 (**T-0793–T-0796 built** (🟠, kept here until the tuning round and the live passes) (user, 2026-12-05: *"Implement SP-266"*); Mac interop 427/427, iOS 41/41.)*
+
+*Last Updated: 2026-12-05 (**T-0793–T-0796 → active** with [SP-266]'s activation (user, 2026-12-05: *"Implement SP-266"*).)*
+
 *Last Updated: 2026-12-05 (**T-0789–T-0792 → `Task-unverified.md`** — [SP-265] built after the render study's sign-off (user, 2026-12-05: *"Signed off"*).)*
 
 *Last Updated: 2026-12-04 (**T-0789 built** (🟠, kept here until the Sprint's build is complete); **T-0790 ⏸** the render study awaits sign-off (user, 2026-12-04: *"Implement SP-265"*).)*
@@ -234,5 +240,3 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
-
----

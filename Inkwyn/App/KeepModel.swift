@@ -330,7 +330,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         for task in growth.values { await task.value }
     }
 
-    private static var reduceMotion: Bool {
+    static var reduceMotion: Bool {   // the Hall's Weave asks it too (SP-266)
         #if canImport(UIKit)
         UIAccessibility.isReduceMotionEnabled
         #else

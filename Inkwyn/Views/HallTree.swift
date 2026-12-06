@@ -4,7 +4,8 @@ import SwiftUI
 // `scrivi_hall_season`); this draws them: tapering roots, trunk and branches with bark, and each leaf, bud and blossom at its own
 // site, reading the season exactly as `ScriviCore/src/hall/HallTree.hpp` says. Flat: it is the Hall's Ground (Q5) — no shadow of
 // its own, never answering a tap. Whole and undistorted at any size (AC-H08): the tree's bounds aspect-fit the space.
-// Still in S5a; the breeze (S5b) will turn each limb's frame by its own sway, so the frames are walked here, not stored.
+// S5b (SP-266): the breeze turns each limb's frame by its own sway, carrying its children (`frames(_:sway:)`); loose leaves and
+// petals leave their own sites; a Tell's awakening rises through the tree — all held in `TreeMotion`, drawn by `HallTreeLayer`.
 // Also here: the Hall's Ground that shows it (T-0791, `HallGroundLayer`) and Settings ▸ Hall (T-0792, `HallSettingsView`).
 
 /// How the tree is drawn — Settings ▸ Hall ▸ Tree Prominence (Q10), in the theme.
@@ -26,7 +27,8 @@ enum TreeRenderer {
 
     /// Every limb's frame, parents first (HallTree.hpp: a child's frame is its parent's at `at`, turned by the tangent there and
     /// its own angle).
-    static func frames(_ tree: HallTree) -> [Frame] {
+    /// `sway` (SP-266 Q2): an extra turn for limb `i` — the breeze's — carried by every child, twig, leaf and blossom.
+    static func frames(_ tree: HallTree, sway: ((Int) -> Double)? = nil) -> [Frame] {
         var f: [Frame] = []
         f.reserveCapacity(tree.limbs.count)
         for l in tree.limbs {
@@ -38,7 +40,8 @@ enum TreeRenderer {
             let p = tree.limbs[l.parent], pf = f[l.parent]
             let lx = p.curve * p.length * l.at * l.at, ly = -p.length * l.at
             let c = cos(pf.turn), s = sin(pf.turn)
-            f.append(Frame(x: pf.x + lx * c - ly * s, y: pf.y + lx * s + ly * c, turn: pf.turn + atan(2 * p.curve * l.at) + l.angle))
+            f.append(Frame(x: pf.x + lx * c - ly * s, y: pf.y + lx * s + ly * c,
+                           turn: pf.turn + atan(2 * p.curve * l.at) + l.angle + (sway?(f.count) ?? 0)))
         }
         return f
     }
@@ -60,12 +63,18 @@ enum TreeRenderer {
             .scaledBy(x: k, y: k)
     }
 
-    static func draw(_ tree: HallTree, season: HallSeason, style: TreeStyle, size: CGSize, in ctx: inout GraphicsContext) {
+    /// `motion` (SP-266): the breeze, the fall and the awakening at `time` (elapsed seconds); without a time the tree is at rest,
+    /// less whatever has let go of it.
+    @MainActor static func draw(_ tree: HallTree, season: HallSeason, style: TreeStyle, size: CGSize, motion: TreeMotion? = nil,
+                                time moment: Double? = nil, in ctx: inout GraphicsContext) {
+        let time = moment ?? 0
         // The roots begin `rootOffset` out from the foot, so their ends lie that much further out than the core's bounds.
         let o = rootOffset(tree), tb = tree.bounds
         let fit = fit(HallTree.Bounds(minX: tb.minX - o, minY: tb.minY, maxX: tb.maxX + o, maxY: tb.maxY), in: size)
         let k = fit.a   // tree units → points
-        let f = frames(tree)
+        let gust = moment.flatMap { motion?.breeze.gust(at: $0) }
+        let awake = moment.flatMap { motion?.awakening(at: $0) }   // 0…1+ through the awakening, or nil
+        let f = moment == nil ? frames(tree) : motion.map { m in frames(tree, sway: { m.sway($0, time: time, gust: gust, awake: awake) }) } ?? frames(tree)
         let ink = Palette(dark: style.dark)
         // One layer, its opacity applied once: overlapping wood and leaves blend as one tree, never darker where a branch meets
         // its parent (user, 2026-12-05: per-shape translucency read *"like a child's picture … pasting branches onto the trunk"*).
@@ -93,6 +102,15 @@ enum TreeRenderer {
                 ctx.fill(limbOutline(l, f[i], steps: l.width * k > 6 ? 14 : 6, cap: cap(l)).applying(fit), with: .color(ink.bark))
             }
         }
+        // SP-266 Q6: the awakening's light, rising from the roots' tips through the trunk and out along the branches.
+        if let m = motion, let a = awake {
+            for (i, l) in tree.limbs.enumerated() {
+                let g = m.glow(m.rank[i], a)
+                guard g > 0.02 else { continue }
+                if let st = strands[i] { ctx.fill(st.outline().applying(fit), with: .color(ink.glow.opacity(g * 0.5))) }
+                ctx.fill(limbOutline(l, f[i], steps: 6, cap: cap(l)).applying(fit), with: .color(ink.glow.opacity(g * 0.5)))
+            }
+        }
         // The grain, after all the wood: each line runs up its strand from inside the parent and on along the limb.
         for (i, l) in tree.limbs.enumerated() where l.width * k > 3 {
             // A branch's own grain begins where it clears its parent; inside the parent its strand carries the grain.
@@ -105,7 +123,7 @@ enum TreeRenderer {
             ctx.stroke(grain.applying(fit), with: .color(ink.grain), lineWidth: max(0.6, min(1.8, l.width * k * 0.045)))
         }
 
-        // The sites, each reading the season itself (HallTree.hpp).
+        // The sites, each reading the season itself (HallTree.hpp) — and, in motion, fluttering, glowing, letting go (SP-266).
         let s = tree.sites
         for i in s.emerge.indices {
             let li = Int(s.limb[i])
@@ -114,27 +132,49 @@ enum TreeRenderer {
             let c = cos(fr.turn), sn = sin(fr.turn)
             let lx: Double = l.curve * l.length * u * u, ly: Double = -l.length * u
             let px: Double = fr.x + lx * c - ly * sn, py: Double = fr.y + lx * sn + ly * c
-            let turn: Double = fr.turn + atan(2 * l.curve * u) + s.angle[i]
+            var turn: Double = fr.turn + atan(2 * l.curve * u) + s.angle[i]
+            var g = 0.0   // the awakening's light here
+            if let m = motion {
+                if let a = awake { g = m.glow(min(0.95, m.rank[li] + 0.12), a) }
+                turn += m.flutter(i, limb: li, time: time, gust: gust, glow: g)
+            }
             let place = CGAffineTransform(translationX: px, y: py).rotated(by: turn).concatenating(fit)
             let out = s.emerge[i] < season.leafOut && season.fall < s.drop[i]
-            if out {
+            if out, !(motion?.fallen.contains(i) ?? false) {
                 let early: Double = season.leafOut - s.emerge[i]
                 let grown: Double = min(1.0, 0.45 + early * 5.0) * s.size[i]
                 let lag: Double = (season.turn - s.turn[i]) / 0.25
                 let turned: Double = min(max(lag, 0.0), 1.0)
-                let leaf = leafPath(grown).applying(place)
-                ctx.fill(leaf, with: .color(ink.leaf(shade: s.shade[i], hue: s.hue[i], turned: turned)))
-                if grown * k > 5 {
-                    ctx.stroke(leaf, with: .color(ink.leafEdge), lineWidth: 0.45)
-                    ctx.stroke(midrib(grown).applying(place), with: .color(ink.vein), lineWidth: 0.4)
+                let colour = ink.leaf(shade: s.shade[i], hue: s.hue[i], turned: turned, glow: g > 0.02 ? g * 0.4 : 0)
+                // SP-266 Q4: a loose leaf lets go of its own site when its moment comes, and falls.
+                if let m = motion, m.lets(leaf: i, limb: li, time: time, gust: gust, awake: awake) {
+                    m.detach(i, petal: false, x: px, y: py, turn: turn, size: grown, colour: colour, time: time, gust: gust)
+                } else {
+                    let leaf = leafPath(grown).applying(place)
+                    ctx.fill(leaf, with: .color(colour))
+                    if grown * k > 5 {
+                        ctx.stroke(leaf, with: .color(ink.leafEdge), lineWidth: 0.45)
+                        ctx.stroke(midrib(grown).applying(place), with: .color(ink.vein), lineWidth: 0.4)
+                    }
                 }
             } else if s.emerge[i] < season.bud && s.emerge[i] >= season.leafOut {
                 let b = s.size[i] * 0.28
                 ctx.fill(Path(ellipseIn: CGRect(x: -b * 0.45, y: -b * 1.6, width: b * 0.9, height: b * 1.6)).applying(place),
-                         with: .color(ink.bud))
+                         with: .color(g > 0.02 ? ink.bud.mix(with: ink.glow, by: g * 0.6) : ink.bud))
             }
-            if s.blossom[i] < season.blossom {
-                let r = 2.6 + s.size[i] * 0.17
+            if s.blossom[i] < season.blossom, !(motion?.shed.contains(i) ?? false) {
+                let r = (2.6 + s.size[i] * 0.17) * (1 + g * 0.15)
+                // SP-266 Q4: a blossom about to close sheds its five petals; Q6: the awakening loosens a few single petals.
+                if let m = motion, m.sheds(i, limb: li, time: time, gust: gust) {
+                    for j in 0..<5 {
+                        let a = Double(j) * 2 * .pi / 5 + s.hue[i] * 6.283
+                        m.detach(i, petal: true, x: px + sin(a) * r, y: py - cos(a) * r, turn: a, size: r, colour: ink.petal, time: time, gust: gust)
+                    }
+                    continue
+                }
+                if let m = motion, let a = awake, m.loosens(petal: i, glow: g, awake: a) {
+                    m.detach(i, petal: true, x: px, y: py, turn: s.hue[i] * 6.283, size: r, colour: ink.petal, time: time, gust: gust, keep: true)
+                }
                 let at = CGAffineTransform(translationX: px, y: py).rotated(by: s.hue[i] * 6.283).concatenating(fit)
                 var petals = Path()
                 for j in 0..<5 {
@@ -142,10 +182,21 @@ enum TreeRenderer {
                     petals.addPath(Path(ellipseIn: CGRect(x: -r * 0.62, y: -r * 1.8, width: r * 1.24, height: r * 1.9))
                         .applying(CGAffineTransform(rotationAngle: a)))
                 }
-                ctx.fill(petals.applying(at), with: .color(ink.petal))
+                ctx.fill(petals.applying(at), with: .color(g > 0.02 ? ink.petal.mix(with: ink.glow, by: g * 0.4) : ink.petal))
                 if r * k > 2.5 { ctx.stroke(petals.applying(at), with: .color(ink.petalEdge), lineWidth: 0.45) }
                 ctx.fill(Path(ellipseIn: CGRect(x: -r * 0.38, y: -r * 0.38, width: r * 0.76, height: r * 0.76)).applying(at),
                          with: .color(ink.pistil))
+            }
+        }
+        // SP-266 Q4: what has let go, falling — drifting with the wind, tumbling, fading among the roots; inside the tree's bounds.
+        if let m = motion, moment != nil {
+            for fl in m.flights {
+                guard let pos = m.position(fl, time: time) else { continue }
+                let place = CGAffineTransform(translationX: pos.x, y: pos.y).rotated(by: pos.turn).concatenating(fit)
+                let shape = fl.petal
+                    ? Path(ellipseIn: CGRect(x: -fl.size * 0.62, y: -fl.size * 1.8, width: fl.size * 1.24, height: fl.size * 1.9))
+                    : leafPath(fl.size)
+                ctx.fill(shape.applying(place), with: .color(fl.colour.opacity(pos.opacity)))
             }
         }
         }
@@ -332,21 +383,243 @@ enum TreeRenderer {
         var petal: Color { Color(red: 0.93, green: 0.82, blue: 0.80) }
         var petalEdge: Color { Color(red: 0.73, green: 0.56, blue: 0.54) }
         var pistil: Color { Color(red: 0.77, green: 0.63, blue: 0.35) }
+        /// SP-266 Q6: the awakening's warm light.
+        var glow: Color { dark ? Color(red: 1.0, green: 0.92, blue: 0.62) : Color(red: 0.98, green: 0.84, blue: 0.46) }
 
         /// Its own green (`shade`), turning to its own autumn colour (`hue`: gold, copper, red, russet, a late yellow-green).
-        func leaf(shade: Double, hue: Double, turned: Double) -> Color {
+        func leaf(shade: Double, hue: Double, turned: Double, glow: Double = 0) -> Color {
             let green = mix((0.41, 0.52, 0.27), (0.60, 0.66, 0.40), shade)
             let autumn: [(Double, Double, Double)] = [(0.82, 0.66, 0.29), (0.77, 0.47, 0.22), (0.69, 0.25, 0.17),
                                                       (0.55, 0.29, 0.16), (0.67, 0.63, 0.27)]
             let x = hue * Double(autumn.count - 1), i = min(Int(x), autumn.count - 2)
             let a = mix(autumn[i], autumn[i + 1], x - Double(i))
-            let c = mix(green, a, turned)
+            var c = mix(green, a, turned)
+            if glow > 0 { c = mix(c, dark ? (1.0, 0.92, 0.62) : (0.98, 0.84, 0.46), glow) }
             return Color(red: c.0, green: c.1, blue: c.2)
         }
 
         private func mix(_ a: (Double, Double, Double), _ b: (Double, Double, Double), _ t: Double) -> (Double, Double, Double) {
             (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t, a.2 + (b.2 - a.2) * t)
         }
+    }
+}
+
+// MARK: — The breeze (SP-266, T-0793)
+
+/// Q3: the breeze, on elapsed visible time — never the date. Time is cut into slots, and each slot's own hash says whether a gust
+/// comes in it, when, for how long, how strongly and which way: the gust at any moment is a function of the moment, so nothing is
+/// stored and nothing runs while the Hall is hidden.
+struct Breeze: Sendable, Equatable {
+    /// Ambient Activity's scale: Still 0, Calm 1, Lively 2.5 (`GroundActivity`). Rest and Reduce Motion pass 0.
+    var activity: Double
+    /// Winter: most slots pass in stillness, and a gust is a brief shiver of the bare twigs (§4.3).
+    var bare = false
+    /// `SCRIVI_HALL_BREEZE=often` (Q12): a gust in every eight seconds, for judging the motion. Never a user setting.
+    var often = false
+
+    struct Gust: Sendable, Equatable {
+        var start: Double, duration: Double, strength: Double, direction: Double
+        var shiver: Bool
+        var end: Double { start + duration }
+    }
+
+    /// Seconds between gusts' slots: Calm about one a minute or two, Lively one in half a minute.
+    var slot: Double { often ? 8 : activity > 1 ? 30 : 80 }
+
+    func gust(in n: Int) -> Gust? {
+        guard activity > 0 else { return nil }
+        var r = Self.hash(UInt64(bitPattern: Int64(n)) ^ 0x5EED_B4EE_2E)
+        func next() -> Double { r = Self.hash(r); return Self.unit(r) }
+        if bare && !often && next() < 0.6 { return nil }
+        let duration = bare ? 1.4 + next() * 1.2 : 3 + next() * 6
+        let start = Double(n) * slot + next() * max(0, slot - duration - 0.5)
+        let strength = (0.45 + 0.55 * next()) * (activity > 1 ? 1.35 : 1)
+        return Gust(start: start, duration: duration, strength: strength, direction: next() < 0.5 ? -1 : 1, shiver: bare)
+    }
+
+    func gust(at t: Double) -> Gust? {
+        guard let g = gust(in: Int((t / slot).rounded(.down))), t >= g.start, t < g.end + Self.crossing else { return nil }
+        return g
+    }
+
+    /// The gust blowing at `t` or the next to come, within the next dozen slots.
+    func next(after t: Double) -> Gust? {
+        let n = Int((t / slot).rounded(.down))
+        return (n...(n + 12)).lazy.compactMap { gust(in: $0) }.first { $0.end + Self.crossing > t }
+    }
+
+    /// The far side of the crown answers this much later (s): the gust travels across it.
+    static let crossing = 0.8
+
+    /// 0…1 through a gust: rises over its first third, dies away over the rest; nothing after (TU-07: no rebound).
+    static func envelope(_ x: Double) -> Double {
+        guard x > 0, x < 1 else { return 0 }
+        let s = x < 0.3 ? x / 0.3 : 1 - (x - 0.3) / 0.7
+        return s * s * (3 - 2 * s)
+    }
+
+    static func hash(_ x: UInt64) -> UInt64 {   // SplitMix64's mix
+        var z = x &+ 0x9E37_79B9_7F4A_7C15
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+    static func unit(_ x: UInt64) -> Double { Double(x >> 11) / Double(UInt64(1) << 53) }
+}
+
+/// A tree in motion (SP-266): the breeze over it, its awakening, and what has let go of it this showing. Held by `HallTreeLayer`
+/// for one tree; never stored — a new showing starts at rest with every leaf the season holds.
+@MainActor final class TreeMotion {
+    let tree: HallTree
+    var breeze = Breeze(activity: 0)
+    /// The season a day from now: a leaf out today and gone tomorrow is LOOSE, and lets go in a gust (Q4).
+    var tomorrow: HallSeason?
+    var today: HallSeason?
+    /// Q6: when the awakening began (elapsed seconds).
+    var awakenedAt: Double?
+    /// Sites whose leaf (`fallen`) or blossom (`shed`) has let go — not drawn again on this showing.
+    private(set) var fallen = Set<Int>(), shed = Set<Int>()
+    struct Flight { let site: Int, petal: Bool, x: Double, y: Double, turn: Double, size: Double, colour: Color
+                    let start: Double, drift: Double, duration: Double }
+    private(set) var flights: [Flight] = []
+    /// Each limb's place across the crown at rest (−1…1), and when the awakening reaches it (0…0.75: the roots' tips first).
+    let across: [Double], rank: [Double]
+    /// Q5: called once when frames run over budget.
+    var onPressure: (() -> Void)?
+    private var costs: [Double] = []
+
+    static let awakeningDuration = 2.4
+
+    init(tree: HallTree) {
+        self.tree = tree
+        let f = TreeRenderer.frames(tree)
+        let half = max(-tree.bounds.minX, tree.bounds.maxX, 1)
+        across = f.map { max(-1, min(1, $0.x / half)) }
+        let maxRoot = Double(tree.limbs.filter(\.root).map(\.level).max() ?? 1)
+        let maxBranch = Double(tree.limbs.filter { !$0.root }.map(\.level).max() ?? 1)
+        rank = tree.limbs.map { l in
+            if l.root { return 0.25 * (maxRoot - Double(l.level)) / max(1, maxRoot - 1) }
+            if l.level == 0 { return 0.3 }
+            return 0.35 + 0.35 * (Double(l.level) - 1) / max(1, maxBranch - 1)
+        }
+    }
+
+    /// 0… through the awakening at `t`, nil when none is playing (the wave runs on a little past 1 to reach the last sites).
+    func awakening(at t: Double) -> Double? {
+        guard let s = awakenedAt else { return nil }
+        let a = (t - s) / Self.awakeningDuration
+        return a >= 0 && a < 1.15 ? a : nil
+    }
+
+    /// How brightly the awakening's light lies at `rank` now.
+    func glow(_ rank: Double, _ a: Double) -> Double {
+        let x = (a * 1.1 - rank) / 0.09
+        return exp(-x * x)
+    }
+
+    /// The gust's strength at limb `i` now: it crosses the crown from its upwind side.
+    func reach(_ i: Int, time t: Double, gust g: Breeze.Gust) -> Double {
+        let x = g.direction > 0 ? (across[i] + 1) / 2 : (1 - across[i]) / 2
+        return Breeze.envelope((t - g.start - x * Breeze.crossing) / g.duration)
+    }
+
+    /// Q2: limb `i`'s own extra turn. Roots and trunk never move; a branch sways by its `flex` (the twigs most) — or, in winter,
+    /// shivers; the awakening sends a shiver through bare twigs.
+    func sway(_ i: Int, time t: Double, gust: Breeze.Gust?, awake: Double?) -> Double {
+        let l = tree.limbs[i]
+        guard !l.root, l.parent >= 0 else { return 0 }
+        var a = 0.0
+        if let g = gust {
+            let e = reach(i, time: t, gust: g)
+            if g.shiver {
+                if l.level >= 2 { a += e * l.flex * 0.025 * sin(2 * .pi * 8 * t + l.phase) }
+            } else {
+                a += g.direction * g.strength * e * l.flex * 0.07 * (0.8 + 0.2 * sin(2 * .pi * 0.55 * t + l.phase))
+            }
+        }
+        if let w = awake, breeze.bare, l.level >= 2 {
+            a += glow(rank[i], w) * l.flex * 0.02 * sin(2 * .pi * 8 * t + l.phase)
+        }
+        return a
+    }
+
+    /// Q2: a site's own flutter — stronger in a gust and as the awakening passes; none in stillness.
+    func flutter(_ i: Int, limb: Int, time t: Double, gust: Breeze.Gust?, glow g: Double) -> Double {
+        var e = g * 0.6
+        if let gust, !gust.shiver { e += reach(limb, time: t, gust: gust) * gust.strength }
+        guard e > 0.001 else { return 0 }
+        let f = 1.2 + 1.8 * Double(i).truncatingRemainder(dividingBy: 1.618) / 1.618
+        return e * 0.28 * sin(2 * .pi * f * t + Double(i) * 2.4)
+    }
+
+    private func unit(_ i: Int, _ salt: Double) -> Double {
+        Breeze.unit(Breeze.hash(UInt64(i) &* 0x2545_F491_4F6C_DD1D ^ UInt64(bitPattern: Int64(salt * 10))))
+    }
+
+    /// Q4: does loose leaf `i` let go now? A third of the loose leaves go in a gust, each at its own moment in it; in autumn the
+    /// awakening lets half of them go as its light reaches them (Q6).
+    func lets(leaf i: Int, limb: Int, time t: Double, gust: Breeze.Gust?, awake: Double?) -> Bool {
+        guard !fallen.contains(i), let tomorrow, tomorrow.fall >= tree.sites.drop[i] else { return false }
+        if let g = gust, !g.shiver {
+            let h = unit(i, g.start)
+            if h < 0.35, t >= g.start + g.duration * (0.15 + 0.6 * h / 0.35) { return true }
+        }
+        if let a = awake, unit(i, 0) < 0.5, a * 1.1 >= min(0.95, rank[limb] + 0.12) { return true }
+        return false
+    }
+
+    /// Q4: does blossom `i` — closing by tomorrow — shed its petals now (in a gust, at its own moment)?
+    func sheds(_ i: Int, limb: Int, time t: Double, gust: Breeze.Gust?) -> Bool {
+        guard !shed.contains(i), let tomorrow, tree.sites.blossom[i] >= tomorrow.blossom, let g = gust, !g.shiver else { return false }
+        let h = unit(i, g.start)
+        return h < 0.5 && t >= g.start + g.duration * (0.15 + 0.6 * h / 0.5)
+    }
+
+    /// Q6: in spring the awakening loosens a single petal from a few open blossoms as its light reaches them (the blossom stays).
+    private var loosened = Set<Int>()
+    func loosens(petal i: Int, glow g: Double, awake a: Double) -> Bool {
+        guard g > 0.6, !loosened.contains(i), unit(i, 1) < 0.04 else { return false }
+        loosened.insert(i)
+        return true
+    }
+
+    /// Lets site `i`'s leaf (or one petal of its blossom) go from where it is now. `keep`: the blossom stays (a single petal).
+    func detach(_ i: Int, petal: Bool, x: Double, y: Double, turn: Double, size: Double, colour: Color, time t: Double,
+                gust: Breeze.Gust?, keep: Bool = false) {
+        if petal { if !keep { shed.insert(i) } } else { fallen.insert(i) }
+        let drift = (gust.map { $0.shiver ? 0 : $0.direction * $0.strength } ?? 0) + (unit(i, t) - 0.5) * 0.6
+        flights.append(Flight(site: i, petal: petal, x: x, y: y, turn: turn, size: size, colour: colour, start: t,
+                              drift: drift, duration: petal ? 5 : 4.2))
+    }
+
+    /// Where a falling leaf or petal is at `t` — down to the roots' line, drifting, tumbling, fading at the end; nil once gone.
+    func position(_ fl: Flight, time t: Double) -> (x: Double, y: Double, turn: Double, opacity: Double)? {
+        let a = (t - fl.start) / fl.duration
+        guard a >= 0, a < 1 else { return nil }
+        let b = tree.bounds, w = b.maxX - b.minX
+        let y = fl.y + (b.maxY * 0.4 - fl.y) * pow(a, 1.4)
+        let x = min(b.maxX, max(b.minX, fl.x + fl.drift * w * 0.12 * a + sin(a * 9 + Double(fl.site)) * fl.size * 1.5))
+        return (x, y, fl.turn + (fl.petal ? 4 : 2.5) * a * (fl.drift >= 0 ? 1 : -1), a < 0.75 ? 1 : (1 - a) / 0.25)
+    }
+
+    /// The end of what moves now — the gust, the awakening, the last falling leaf — or `t` when all is still.
+    func busyUntil(_ t: Double) -> Double {
+        flights.removeAll { t - $0.start >= $0.duration }
+        var end = t
+        if let g = breeze.gust(at: t) { end = max(end, g.end + Breeze.crossing) }
+        if let s = awakenedAt, awakening(at: t) != nil { end = max(end, s + Self.awakeningDuration * 1.15) }
+        for fl in flights { end = max(end, fl.start + fl.duration) }
+        return end
+    }
+
+    /// Q5: a frame's draw time. Ten in a row averaging over 28 ms (more than half a 20 fps frame) is pressure.
+    func record(_ seconds: Double) {
+        costs.append(seconds)
+        guard costs.count >= 10 else { return }
+        let mean = costs.reduce(0, +) / Double(costs.count)
+        costs.removeAll()
+        ScriviDiag.note(String(format: "hall tree: %.1f ms a frame (%@)", mean * 1000, tree.detail))
+        if mean > 0.028, let p = onPressure { onPressure = nil; p() }
     }
 }
 
@@ -369,15 +642,17 @@ struct HallGroundLayer: View {
     var body: some View {
         let hall = env.hall
         let style = TreeStyle(prominence: TreeStyle.Prominence(rawValue: prominence) ?? .normal, dark: scheme == .dark)
-        let tab = hall.shownTab?.id ?? ""
+        let tab = hall.tree?.penNameID ?? ""   // the tree shown, which arrives after its tab
         ZStack {
             if let tree = hall.tree, let season = hall.season(at: now, hemisphere: hemisphere) {
                 ZStack {
-                    TreeCanvas(tree: tree, season: season, style: style).equatable()
+                    HallTreeLayer(tree: tree, season: season, tomorrow: hall.season(at: now.addingTimeInterval(86_400), hemisphere: hemisphere),
+                                  style: style)
                         .id(hemisphere).transition(.opacity)
                 }
                 .animation(reduceMotion ? nil : .easeInOut(duration: 2), value: hemisphere)
-                .id(tab + "|" + tree.detail).transition(.opacity)
+                // Keyed on the tree, not the tab: the tab changes before its tree arrives, and `TreeMotion` is made per tree.
+                .id(tree.penNameID + "|" + tree.detail).transition(.opacity)
             }
             HallWeaveLayer()
         }
@@ -385,6 +660,7 @@ struct HallGroundLayer: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task(id: hall.groundInputs + detail + density) { hall.refreshGround() }
+        .onAppear { hall.underPressure = false }   // SP-266 Q5: the writer's detail again each time the Hall is shown
         // Q6: the season when the Hall appears and every ten minutes while it is active; nothing is stored.
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
@@ -396,21 +672,88 @@ struct HallGroundLayer: View {
     }
 }
 
-/// The tree in one season — equal (so not redrawn) while nothing it shows has changed.
-private struct TreeCanvas: View, @MainActor Equatable {
-    let tree: HallTree, season: HallSeason, style: TreeStyle
+/// SP-266: the tree in its season, and in motion — the breeze (Q2, Q3), what lets go (Q4), the awakening (Q6, Q7). Drawn once
+/// and left while all is still: the timeline runs only while a gust blows, a leaf falls or the tree awakens, and never while the
+/// Hall cannot be seen (Q13). Rest and Activity Still stop the breeze, not the awakening (Q8); Reduce Motion stops all of it.
+private struct HallTreeLayer: View {
+    let tree: HallTree, season: HallSeason, tomorrow: HallSeason?, style: TreeStyle
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(HallModel.treeActivityKey) private var activity = GroundActivity.calm.rawValue
+    @AppStorage(HallModel.restKey) private var resting = false
+    @State private var motion: TreeMotion
+    @State private var moving = false
+    @State private var windowVisible = true
 
-    static func == (a: Self, b: Self) -> Bool {
-        a.tree.penNameID == b.tree.penNameID && a.tree.detail == b.tree.detail && a.season.position == b.season.position
-            && a.season.hemisphere == b.season.hemisphere && a.style.prominence == b.style.prominence && a.style.dark == b.style.dark
+    init(tree: HallTree, season: HallSeason, tomorrow: HallSeason?, style: TreeStyle) {
+        self.tree = tree; self.season = season; self.tomorrow = tomorrow; self.style = style
+        _motion = State(initialValue: TreeMotion(tree: tree))
     }
 
+    private var seen: Bool { scenePhase == .active && windowVisible }
+
     var body: some View {
-        Canvas { ctx, size in TreeRenderer.draw(tree, season: season, style: style, size: size, in: &ctx) }
+        let hall = env.hall
+        // Q7: a Tell's awakening waits for its tree to be seen — and, told from the Hall itself, for its sheet to close.
+        let awakens = hall.shownTabAwakens && hall.tellTarget == nil && !hall.choosingWork
+        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !moving || !seen)) { timeline in
+            Canvas { ctx, size in
+                guard moving else {
+                    TreeRenderer.draw(tree, season: season, style: style, size: size, motion: motion, in: &ctx)
+                    return
+                }
+                let began = Date()
+                TreeRenderer.draw(tree, season: season, style: style, size: size, motion: motion,
+                                  time: timeline.date.timeIntervalSinceReferenceDate, in: &ctx)
+                motion.record(Date().timeIntervalSince(began))
+            }
+        }
+        .task(id: "\(activity)|\(resting)|\(reduceMotion)|\(seen)|\(awakens)|\(season.position)") { await run(awakens: awakens) }
+        #if os(macOS)
+        .background(WindowOcclusion(visible: $windowVisible))
+        #endif
+    }
+
+    /// Runs the timeline while something moves, and sleeps to the next gust while nothing does.
+    private func run(awakens: Bool) async {
+        let hall = env.hall
+        guard seen, !reduceMotion else {
+            moving = false
+            if reduceMotion, awakens { hall.awakened() }   // Q8: the new cover is the whole response
+            return
+        }
+        let scale = resting ? 0 : (GroundActivity(rawValue: activity) ?? .calm).scale
+        let bare = season.leafOut < 0.05 || season.fall > 0.95
+        motion.breeze = Breeze(activity: scale, bare: bare, often: ProcessInfo.processInfo.environment["SCRIVI_HALL_BREEZE"] == "often")
+        motion.today = season
+        motion.tomorrow = tomorrow
+        motion.onPressure = { if hall.shownDetail != "simple" { hall.underPressure = true } }
+        if awakens {
+            motion.awakenedAt = Date().timeIntervalSinceReferenceDate
+            hall.awakened()
+        }
+        while !Task.isCancelled {
+            let now = Date().timeIntervalSinceReferenceDate
+            let until = motion.busyUntil(now)
+            if until > now {
+                if !moving {
+                    // Q5: Low Power Mode or a hot device is pressure before a frame is drawn.
+                    let p = ProcessInfo.processInfo
+                    if p.isLowPowerModeEnabled || p.thermalState == .serious || p.thermalState == .critical { motion.onPressure?() }
+                    moving = true
+                }
+                try? await Task.sleep(for: .seconds(until - now + 0.05))
+                continue
+            }
+            moving = false
+            guard let next = motion.breeze.next(after: now) else { return }   // Still, Rest: until a setting or a Tell
+            try? await Task.sleep(for: .seconds(max(0.05, next.start - now)))
+        }
     }
 }
 
-/// Q9: the Hall's Weave — the Keep's look and ambient motion, over the tree. Its answer to the hand is S5b's. Paused whenever
+/// Q9: the Hall's Weave — the Keep's look and ambient motion, over the tree; it answers the hand (SP-266 Q9). Paused whenever
 /// nothing would move (Q13): the app inactive, the window covered, Rest, Activity Still, Reduce Motion — except while it recomposes.
 private struct HallWeaveLayer: View {
     @Environment(AppEnvironment.self) private var env
@@ -419,12 +762,14 @@ private struct HallWeaveLayer: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(HallModel.weaveActivityKey) private var activity = GroundActivity.calm.rawValue
     @AppStorage(HallModel.restKey) private var resting = false
+    @AppStorage(HallModel.weaveResponsivenessKey) private var responsiveness = WeaveResponsiveness.gentle.rawValue
     @State private var windowVisible = true
 
     var body: some View {
         let hall = env.hall
         let scale = reduceMotion || resting ? 0 : (GroundActivity(rawValue: activity) ?? .calm).scale
-        let paused = scenePhase != .active || !windowVisible || (scale == 0 && !hall.weaveRecomposing)
+        // SP-266 Q8, Q9: the hand's disturbance is not ambient motion — it plays at Rest too, until it has settled.
+        let paused = scenePhase != .active || !windowVisible || (scale == 0 && !hall.weaveRecomposing && hall.weaveTouches.isEmpty)
         TimelineView(.animation(minimumInterval: 1.0 / 20, paused: paused)) { timeline in
             Canvas { ctx, size in
                 let t = GroundClock.time(timeline.date), dark = scheme == .dark
@@ -433,7 +778,11 @@ private struct HallWeaveLayer: View {
                     WeaveRenderer.draw(old, time: t, activity: scale, dark: dark, size: size, opacity: 1 - q, in: &ctx)
                     if let w = hall.weave { WeaveRenderer.draw(w, time: t, activity: scale, dark: dark, size: size, opacity: q, in: &ctx) }
                 } else if let w = hall.weave {
-                    WeaveRenderer.draw(w, time: t, activity: scale, dark: dark, size: size, in: &ctx)
+                    let amplitude = reduceMotion ? 0 : (WeaveResponsiveness(rawValue: responsiveness) ?? .gentle).amplitude
+                    let touches = amplitude == 0 ? [] : hall.weaveTouches.map { touch in
+                        (at: touch.at, amount: touch.envelope(timeline.date) * touch.strength * amplitude)
+                    }
+                    WeaveRenderer.draw(w, time: t, activity: scale, dark: dark, size: size, touches: touches, reach: hall.coverWidth, in: &ctx)
                 }
             }
         }
@@ -453,6 +802,8 @@ struct HallSettingsView: View {
     @AppStorage(HallModel.weaveActivityKey) private var activity = GroundActivity.calm.rawValue
     @AppStorage(HallModel.weaveDensityKey) private var density = ""   // "" — the device's default
     @AppStorage(HallModel.restKey) private var resting = false
+    @AppStorage(HallModel.treeActivityKey) private var treeActivity = GroundActivity.calm.rawValue   // SP-266 Q10
+    @AppStorage(HallModel.weaveResponsivenessKey) private var responsiveness = WeaveResponsiveness.gentle.rawValue
 
     var body: some View {
         Form {
@@ -462,6 +813,9 @@ struct HallSettingsView: View {
                 }
                 Picker("Botanical Detail", selection: Binding(get: { detail.isEmpty ? HallModel.treeDetail : detail }, set: { detail = $0 })) {
                     ForEach(["simple", "balanced", "rich"], id: \.self) { Text($0.capitalized).tag($0) }
+                }
+                Picker("Ambient Activity", selection: $treeActivity) {   // SP-266 Q3: the breeze
+                    ForEach(GroundActivity.allCases) { Text($0.name).tag($0.rawValue) }
                 }
                 Picker("Hemisphere", selection: $hemisphere) {
                     Text("Northern").tag("northern")
@@ -475,10 +829,13 @@ struct HallSettingsView: View {
                 Picker("Density", selection: Binding(get: { density.isEmpty ? HallModel.weaveDensity : density }, set: { density = $0 })) {
                     ForEach(WeaveDensity.allCases) { Text($0.name).tag($0.rawValue) }
                 }
+                Picker("Responsiveness", selection: $responsiveness) {   // SP-266 Q9: how far it answers the hand
+                    ForEach(WeaveResponsiveness.allCases) { Text($0.name).tag($0.rawValue) }
+                }
             }
             Section {
                 Toggle("Rest", isOn: $resting)
-                Text("Rest stills the Weave's ambient motion. The seasons keep turning.")
+                Text("Rest stills the tree's breeze and the Weave's ambient motion. The seasons keep turning.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section {
@@ -489,6 +846,8 @@ struct HallSettingsView: View {
                     activity = GroundActivity.calm.rawValue
                     density = ""
                     resting = false
+                    treeActivity = GroundActivity.calm.rawValue
+                    responsiveness = WeaveResponsiveness.gentle.rawValue
                 }
             } footer: {
                 Text("Resets only these settings. Your editions and their arrangement are untouched.")

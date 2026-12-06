@@ -39,6 +39,24 @@
 // starts inside the parent, running along it, and bends into the limb's base — so the trunk becomes its branches; each root
 // begins 0.45 of the trunk's flared foot out on its own side and its strand runs DOWN out of the trunk, so the trunk becomes its
 // roots. Limbs are rounded at both ends and never wider than their parent where they leave it; grain runs on through strands.
+//
+// HOW THE TREE MOVES (EP-063 S5b, SP-266 — the renderer owns motion, Epic I-Q10; Apple's `TreeMotion` and `Breeze` in
+// Inkwyn/Views/HallTree.swift are the reference). Behaviour, not numbers — every renderer does this:
+//   - Two clocks, never mixed: the season (above) from the date; the breeze from elapsed VISIBLE time. Nothing is simulated while
+//     the tree cannot be seen, and nothing about motion is stored.
+//   - The breeze is intermittent: gusts with their own direction, strength and length, then stillness, in which nothing is
+//     redrawn. A gust rises and dies away with no rebound, and crosses the crown from its upwind side. Winter: rare, brief
+//     shivers of the bare twigs.
+//   - A gust adds to each limb's turn in proportion to its `flex` (and its `phase` varies it); that turn is applied in the frame
+//     walk, so a branch carries every child, twig, leaf and blossom. The roots and the trunk never move.
+//   - Each leaf flutters on its own, in a gust and as an awakening passes; never in stillness.
+//   - A LOOSE leaf is one out today and gone tomorrow (`fall` a day ahead ≥ its `drop`); a share of them let go of their own
+//     sites in a gust, each at its own moment, fall drifting and tumbling to the roots' line inside `bounds`, and are not drawn
+//     again on that showing. A blossom closing by tomorrow sheds its petals the same way.
+//   - A Tell's awakening rises as light: the roots' tips first, then the main roots, the trunk, the branches by level, the sites;
+//     then rest. By season: blossoms brighten (a few single petals loosen), leaves flutter, loose leaves let go, bare twigs
+//     shiver. Nothing about the tree is different afterwards.
+//   - Rest stops the breeze, never the calendar or an awakening; Reduce Motion stops all motion and shows the season's state.
 
 #include "scrivi/Result.hpp"
 #include "util/Json.hpp"

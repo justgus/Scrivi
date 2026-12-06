@@ -1,5 +1,9 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-05 (**T-0793–T-0796 → ✅ Verified**, archived to `Verified/` ([SP-266] closed) (user, 2026-12-05: *"Verify and close"*).)*
+
+*Last Updated: 2026-12-05 (**T-0793–T-0796 → 🟠 Implemented - Not Verified** — [SP-266] built and its live pass complete (user, 2026-12-05: *"No crash now when switching pen names..  All Live Pass Steps pass."*).)*
+
 *Last Updated: 2026-12-05 (**T-0789–T-0792 → ✅ Verified**, archived to `Verified/` ([SP-265] closed) (user, 2026-12-05: *"Verify and close only"*).)*
 
 *Last Updated: 2026-12-05 (**T-0789–T-0792 → 🟠 Implemented - Not Verified** — [SP-265] built (user, 2026-12-05: *"Signed off"*).)*

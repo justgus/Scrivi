@@ -1,5 +1,7 @@
 # Active Epics
 
+*Last Updated: 2026-12-05 (**EP-063:** S5b = [SP-266] ✅ Closed (user, 2026-12-05: *"Verify and close"*) — every Sprint closed; the Audit Check, then the Epic's close.)*
+
 *Last Updated: 2026-12-05 (**EP-063:** S5a = [SP-265] ✅ Closed (user, 2026-12-05: *"Verify and close only"*); S5b not yet planned.)*
 
 *Last Updated: 2026-12-05 (**EP-063:** [SP-265]'s render study signed off (user, 2026-12-05: *"Signed off"*); T-0789–T-0792 built.)*

@@ -10984,6 +10984,117 @@ struct KeepShellTests {
         _ = try ScriviEngine().hallSeason(date: HallModel.localStamp(Date()), hemisphere: "northern")
     }
 
+    // MARK: SP-266 — the tree in motion: the pure parts.
+    @Test("T-0793: the breeze — none when Still; intermittent, bounded and without rebound when Calm; rarer in winter")
+    func hallBreezeSchedule() {
+        #expect(Breeze(activity: 0).next(after: 1_000_000) == nil)
+        let calm = Breeze(activity: 1), hour = (0..<3600).map { 1_000_000 + Double($0) }
+        let blowing = hour.filter { calm.gust(at: $0) != nil }.count
+        #expect(blowing > 60 && blowing < 3600 / 3)   // gusts come, and stillness is most of the time
+        for n in 12_500..<12_545 {
+            guard let g = calm.gust(in: n) else { continue }
+            #expect(g.start >= Double(n) * calm.slot && g.end <= Double(n + 1) * calm.slot)
+            #expect(calm.next(after: g.start - 0.01) == g)
+        }
+        // Rises, then falls, never back: one peak, zero at both ends.
+        let e = (0...100).map { Breeze.envelope(Double($0) / 100) }
+        let peak = e.firstIndex(of: e.max()!)!
+        #expect(e.first == 0 && e.last == 0)
+        #expect(zip(e[..<peak], e[1...peak]).allSatisfy { $0 <= $1 } && zip(e[peak...], e[(peak + 1)...]).allSatisfy { $0 >= $1 })
+        let winter = Breeze(activity: 1, bare: true)
+        let gusts = (12_500..<12_700).compactMap { winter.gust(in: $0) }
+        #expect(gusts.allSatisfy(\.shiver) && gusts.count < 140 && gusts.count > 40)
+        #expect(Breeze(activity: 2.5).slot < calm.slot)
+    }
+
+    @Test("T-0793: a branch's sway carries its children; the roots and the trunk never move") @MainActor
+    func hallTreeSwayCarries() throws {
+        let tree = try ScriviEngine().hallTree(penNameID: "pen-a", detail: "simple")
+        let m = TreeMotion(tree: tree)
+        m.breeze = Breeze(activity: 1, often: true)
+        let g = try #require(m.breeze.next(after: 1_000_000))
+        let t = g.start + g.duration * 0.3 + Breeze.crossing
+        let rest = TreeRenderer.frames(tree), moved = TreeRenderer.frames(tree) { m.sway($0, time: t, gust: g, awake: nil) }
+        for (i, l) in tree.limbs.enumerated() where l.root || l.parent < 0 {
+            #expect(m.sway(i, time: t, gust: g, awake: nil) == 0)
+            #expect(rest[i].x == moved[i].x && rest[i].y == moved[i].y && rest[i].turn == moved[i].turn)
+        }
+        // A limb whose own sway is zero still moves when its parent sways.
+        let only = try #require(tree.limbs.indices.first { i in tree.limbs[i].level == 1 && !tree.limbs[i].root })
+        let carried = TreeRenderer.frames(tree) { $0 == only ? 0.1 : 0 }
+        let child = try #require(tree.limbs.indices.first { tree.limbs[$0].parent == only })
+        #expect(abs(carried[child].x - rest[child].x) > 1e-6)
+        #expect(tree.limbs.indices.contains { abs(m.sway($0, time: t, gust: g, awake: nil)) > 0.001 })
+    }
+
+    @Test("T-0794: only a leaf out today and gone tomorrow lets go, once; what falls stays inside the tree and ends") @MainActor
+    func hallLooseLeaves() throws {
+        let engine = ScriviEngine()
+        let tree = try engine.hallTree(penNameID: "pen-a", detail: "balanced")
+        let today = try engine.hallSeason(date: "2026-10-28T12:00", hemisphere: "northern")
+        let tomorrow = try engine.hallSeason(date: "2026-10-29T12:00", hemisphere: "northern")
+        let m = TreeMotion(tree: tree)
+        m.breeze = Breeze(activity: 1, often: true)
+        m.today = today; m.tomorrow = tomorrow
+        let g = try #require(m.breeze.next(after: 1_000_000)), end = g.end
+        let s = tree.sites
+        let out = s.emerge.indices.filter { s.emerge[$0] < today.leafOut && today.fall < s.drop[$0] }
+        let loose = Set(out.filter { tomorrow.fall >= s.drop[$0] })
+        #expect(!loose.isEmpty && loose.count < out.count / 4)
+        var went = Set<Int>()
+        for i in out where m.lets(leaf: i, limb: Int(s.limb[i]), time: end, gust: g, awake: nil) {
+            went.insert(i)
+            m.detach(i, petal: false, x: 0, y: tree.bounds.minY, turn: 0, size: 3, colour: .green, time: end, gust: g)
+        }
+        #expect(!went.isEmpty && went.isSubset(of: loose) && went.count < loose.count)   // a share of the loose ones, no other
+        #expect(went.allSatisfy { !m.lets(leaf: $0, limb: Int(s.limb[$0]), time: end, gust: g, awake: nil) })
+        #expect(m.fallen == went)
+        let fl = try #require(m.flights.first)
+        for k in 0..<40 {
+            guard let p = m.position(fl, time: end + Double(k) * 0.1) else { continue }
+            #expect(p.x >= tree.bounds.minX && p.x <= tree.bounds.maxX && p.y >= tree.bounds.minY && p.y <= tree.bounds.maxY)
+        }
+        #expect(m.position(fl, time: end + fl.duration + 0.01) == nil)
+        _ = m.busyUntil(end + 6)
+        #expect(m.flights.isEmpty)   // what has landed is dropped
+    }
+
+    @Test("T-0795: the awakening rises from the roots' tips through the trunk to the branches, then ends") @MainActor
+    func hallAwakeningOrder() throws {
+        let tree = try ScriviEngine().hallTree(penNameID: "pen-a", detail: "simple")
+        let m = TreeMotion(tree: tree)
+        #expect(m.awakening(at: 100) == nil)
+        m.awakenedAt = 100
+        #expect(m.awakening(at: 99) == nil && m.awakening(at: 100) == 0)
+        #expect(m.awakening(at: 100 + TreeMotion.awakeningDuration * 1.2) == nil)
+        let trunk = try #require(tree.limbs.indices.first { tree.limbs[$0].parent < 0 && !tree.limbs[$0].root })
+        let roots = tree.limbs.indices.filter { tree.limbs[$0].root }, branches = tree.limbs.indices.filter { !tree.limbs[$0].root && $0 != trunk }
+        #expect(roots.allSatisfy { m.rank[$0] < m.rank[trunk] } && branches.allSatisfy { m.rank[$0] > m.rank[trunk] })
+        let deepest = try #require(roots.max { tree.limbs[$0].level < tree.limbs[$1].level })
+        #expect(m.rank[deepest] == 0)
+        #expect(m.busyUntil(100.5) >= 100 + TreeMotion.awakeningDuration)
+    }
+
+    // MARK: SP-266 Q5 — what one frame of the tree costs. Runs only when asked (TEST_RUNNER_SCRIVI_STUDY=1); prints the times.
+    @Test("T-0793: the tree's draw time per frame, by detail, at a Mac window's size",
+          .enabled(if: ProcessInfo.processInfo.environment["SCRIVI_STUDY"] != nil)) @MainActor
+    func treeFrameCost() throws {
+        let engine = ScriviEngine()
+        for date in ["2026-07-20", "2026-10-08"] {
+            let season = try engine.hallSeason(date: date + "T12:00", hemisphere: "northern")
+            for detail in ["simple", "balanced", "rich"] {
+                let tree = try engine.hallTree(penNameID: "study-pen-briar", detail: detail)
+                let v = Canvas { ctx, size in TreeRenderer.draw(tree, season: season, style: TreeStyle(), size: size, in: &ctx) }
+                    .frame(width: 1100, height: 720)
+                func once() { let r = ImageRenderer(content: v); r.scale = 2; _ = r.cgImage }   // a new renderer: no cached image
+                once()
+                let n = 8, t0 = Date()
+                for _ in 0..<n { once() }
+                print("[FRAME-COST] \(date) \(detail): \(Int(Date().timeIntervalSince(t0) / Double(n) * 1000)) ms")
+            }
+        }
+    }
+
     @Test("T-0790: the tree study — three pen names through the year, light and dark; the details; Mac and iPhone sizes; a year's time-lapse",
           .enabled(if: ProcessInfo.processInfo.environment["SCRIVI_STUDY"] != nil)) @MainActor
     func treeStudy() throws {

@@ -1,5 +1,19 @@
 # Active Sprints
 
+*Last Updated: 2026-12-05 (**SP-266 ✅ Closed** → [`Closed/Sprint-SP-266.md`](Closed/Sprint-SP-266.md), T-0793–T-0796 ✅ Verified (user, 2026-12-05: *"Verify and close"*); ⚠️ CI not checked. No Sprint is active; EP-063's Sprints are all closed — the Audit Check before the Epic closes.)*
+
+*Last Updated: 2026-12-05 (**SP-266 live pass complete** (user, 2026-12-05: *"No crash now when switching pen names..  All Live Pass Steps pass."*): the pen-name switch crash fixed; steps 1–16 pass; T-0793–T-0796 → `Task-unverified.md`, awaiting verification and the close.)*
+
+*Last Updated: 2026-12-05 (**SP-266 built** (user, 2026-12-05: *"Implement SP-266"*): T-0793–T-0796 (🟠); Q5 measured on the Mac (8 / 16 / 23 ms a frame); Mac interop 427/427, iOS 41/41. ⏸ The tuning round, then live passes. Two departures from Q5/Q12 to confirm — see the Sprint.)*
+
+*Last Updated: 2026-12-05 (**SP-266 → 🟡 ACTIVE** (user, 2026-12-05: *"Implement SP-266"*); T-0793–T-0796 in Task-active.)*
+
+*Last Updated: 2026-12-05 (**SP-266 Q1–Q12 ruled as recommended** (user, 2026-12-05: *"As recommended"*); still 🔵 Planning, ready to activate.)*
+
+*Last Updated: 2026-12-05 (**SP-266 created in 🔵 Planning** → [`Sprint-SP-266.md`](Sprint-SP-266.md) — EP-063 S5b: Yggdrasil in motion — the breeze, the fall, the awakening on a Tell, the Weave answers the hand (T-0793–T-0796) (user, 2026-12-05: *"Plan S5b"*); Q1–Q12 to rule. No Sprint is active.)*
+
+*Last Updated: 2026-12-05 (**SP-265 CI ✅ green on `99c5c4e`** — Apple, ScriviCore and Linux App CI all pass. No Sprint is active.)*
+
 *Last Updated: 2026-12-05 (**SP-265 CI** (user, 2026-12-05: *"you need to check the CI.  All runs failed."*): ScriviCore's golden tree differed on x86_64 (random draws in unspecified evaluation order, fixed in `HallTree.cpp`); Apple CI's TextKit 2 guard allow-lists the paged reader's own `NSLayoutManager`. Not yet committed. No Sprint is active.)*
 
 *Last Updated: 2026-12-05 (**SP-265 ✅ Closed** → [`Closed/Sprint-SP-265.md`](Closed/Sprint-SP-265.md), T-0789–T-0792 ✅ Verified (user, 2026-12-05: *"Verify and close only"*); ⚠️ CI not checked. No Sprint is active.)*

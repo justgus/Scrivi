@@ -44,6 +44,7 @@ struct HallSurface: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .coordinateSpace(.named(HallModel.groundSpace))
         .background {   // SP-265 Q5: the Ground — the tree and the Weave, fixed while the grid scrolls over them
             ZStack { Rectangle().fill(.background); HallGroundLayer() }
         }
@@ -118,7 +119,11 @@ struct HallSurface: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: lo, maximum: hi), spacing: gap)], spacing: gap) {
                     ForEach(cells) { cell in
                         cellView(cell, tab: tab)
-                            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { cellWidth = $0 }
+                            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { cellWidth = $0; hall.coverWidth = $0 }
+                            // SP-266 Q9: where the Weave answers this cover — its centre in the Ground's space (the grid scrolls over it)
+                            .onGeometryChange(for: CGPoint.self, of: { let f = $0.frame(in: .named(HallModel.groundSpace)); return CGPoint(x: f.midX, y: f.midY) }) {
+                                hall.coverCentres[cell.id] = $0
+                            }
                             .overlay { dropMark(cell, gap: gap) }
                             .onDrag {   // Q7: one drag, one op; a cancelled one performs nothing
                                 hall.dragging = cell.id
@@ -180,7 +185,7 @@ struct HallSurface: View {
             .recedes(hall.recedes(item))
             .contentShape(Rectangle())
             .onTapGesture(count: 2) { hall.toggleOpen(item.id) }   // Q5: opens in place; again closes
-            .onTapGesture { hall.selectedID = item.id }
+            .onTapGesture { hall.selectedID = item.id; hall.stirWeave(at: item.id) }   // SP-266 Q9
             .contextMenu { HallActions.arrange(item.id, tab, env) }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(name), a Group of \(members.count) editions, \(open ? "open" : "closed")")
@@ -209,7 +214,7 @@ struct HallSurface: View {
         .recedes(hall.recedes(.edition(e.editionID)))
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { HallActions.read(e, env) }   // Q5: double-click (tap on iPad and iPhone)
-        .onTapGesture { hall.selectedID = e.editionID }
+        .onTapGesture { hall.selectedID = e.editionID; hall.stirWeave(at: e.editionID) }   // SP-266 Q9
         .contextMenu {   // a long press on iPad and iPhone (Q9)
             HallActions.menu(e, env)
             Divider()
@@ -287,17 +292,21 @@ private struct HallDrop: DropDelegate {
         MainActor.assumeIsolated {
             let z = zone(info)
             hint = z.map { HallDropHint(cell: cell.id, zone: $0) }
+            hall.holdWeave(at: cell.id)   // SP-266 Q9: the drag's disturbance, moving from cover to cover
             return DropProposal(operation: z == nil ? .forbidden : .move)
         }
     }
 
     func dropExited(info: DropInfo) {
-        MainActor.assumeIsolated { if hint?.cell == cell.id { hint = nil } }
+        MainActor.assumeIsolated {
+            if hint?.cell == cell.id { hint = nil }
+            hall.releaseWeave()   // it relaxes where it is — also when the drag is cancelled outside every cover
+        }
     }
 
     func performDrop(info: DropInfo) -> Bool {
         MainActor.assumeIsolated {
-            defer { hint = nil; hall.dragging = nil }
+            defer { hint = nil; hall.dragging = nil; hall.releaseWeave() }
             guard let z = zone(info), let dragged = hall.dragging else { return false }
             switch (z, cell) {
             case (.onto, .edition(_, let g?)):
