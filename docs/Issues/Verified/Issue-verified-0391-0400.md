@@ -9,6 +9,8 @@ skipped, never used** — the counter moved 383 → 393 at [SP-261]'s close (EP-
 | **I-0391** | `[Apple]` **Closing a project opened from the Keep held its write queue for good** — its access was released before its last save | High | [SP-261] | ✅ **Verified** |
 | **I-0392** | `[Core]` **A co-author missing from the pen-name menu got no Hall tab** — the Tell now adds them to the menu | Medium | [SP-261] | ✅ **Verified** |
 | **I-0393** | `[Cross]` **An ePub left out the work's cover art** — the ePub writer had no cover; it now carries the work's artwork | Medium | [SP-263] | ✅ **Verified** |
+| **I-0394** | `[Apple]` **The visionOS app did not build** — two engine stubs, iOS-only swipe and haptics, the Inspector column left out, one body split | Medium | [SP-269] | ✅ **Verified** |
+| **I-0395** | `[Cross]` **A PNG or JPEG added to the Arcade was read as Markdown** — it is now an `image` work, its own cover, filled and clipped | Medium | [SP-269] | ✅ **Verified** |
 
 ---
 
@@ -66,3 +68,45 @@ Manuscript ▸ ePub… (since [SP-213]) nor Export Work ▸ ePub… ([SP-263], w
 the edition's image, the OPF has the `cover-image` item, and the spine opens on the cover
 (`ScriviCore/tests/integration/BibliographyCApiTests.cpp:441`).
 **Also changes:** a project's own ePub export now has a cover whenever the project has artwork.
+
+## I-0394: `[Apple]` The visionOS app did not build
+
+**Status:** ✅ **Verified** 2026-12-07 ([SP-269] live pass, Mac, iPad and iPhone; closed with the Sprint) (user, 2026-12-07: *"Verify and close"*)
+**Found:** 2026-12-06, building every Apple target in [SP-268] and [SP-269]; fixed on request (user, 2026-12-07: *"Accept D1.  Fix the visionOS build.  Linux comes in another Epic.  Nothing was pushed yet, so CI hasn't run."*).
+**Cause:** four defects, none from the Arcade, each from a change made for the Mac and iOS only:
+- The visionOS `ScriviEngine` stub lacked two static functions the shared views call: `keepWeaveCrossings` (SP-259) and
+  `markdownBalancedEditInScene` (`Inkwyn/Engine/ScriviEngine.swift`, the `#else` stub).
+- `KeepView.swift`'s two-finger destination swipe (SP-262 Q6) used `UIGestureRecognizerRepresentable`, unavailable on visionOS.
+- `ManuscriptUITextView.swift` sounded a refusal with `UINotificationFeedbackGenerator`, unavailable on visionOS (two places).
+- `EditorView.swift`'s Inspector column (`.inspector`, `.inspectorColumnWidth`, [SP-136]) is unavailable on visionOS.
+- Once those compiled, `KeepView.swift`'s Folio body was too large for the visionOS type-checker.
+**Fix:**
+- The two stubs added (an edit is never balanced; no crossings) — `ScriviEngine.swift`, beside `markdownBalancedEdit`.
+- The swipe is `#elseif os(iOS)` in both places (`KeepView.swift:45`, `:199`); on visionOS the destination menu moves between
+  destinations.
+- The haptics are `#if os(iOS)` (`ManuscriptUITextView.swift:448`, `:616`).
+- The Inspector column is `#if !os(visionOS)` around its one modifier (`EditorView.swift:590`); visionOS's Inspector waits for the
+  visionOS layer.
+- The Folio's writing moved into `scrimmedInfo` and `nascentInfo` (`KeepView.swift`), unchanged.
+**Test:** `InkwynApp-visionOS` builds; Mac interop 436/436 and iOS 41/41 unchanged; `scripts/check-*.sh` all pass (including
+`check-layout-convergence.sh`, which guards the Inspector column, and `check-engine-stub-parity.sh`).
+⚠️ visionOS is built, not run: the stub engine throws on every call, as before.
+
+## I-0395: `[Cross]` A PNG or JPEG added to the Arcade is read as Markdown
+
+**Status:** ✅ **Verified** 2026-12-07 ([SP-269] live pass, Mac, iPad and iPhone; closed with the Sprint) (user, 2026-12-07: *"Verify and close"*)
+**Found:** 2026-12-07, reading the code for [SP-269]'s live-pass finding (user, 2026-12-07: *"…I need to be able to bring in png or jpg as a single page document.  They may also be many many PDFs (say hundreds of files from a compiled sheet music library).  IT would be advantageous if I could do a \"bulk add\" and it would also be nice if I could add all the files in a particular add operation into a single group automatically."*).
+**Cause:** `originalFormat` (`ScriviCore/src/public_api/scrivi_c_api.cpp:4212`) knows PDF, EPUB, Scrivener, .docx and text, and calls
+everything else **Markdown**; `scrivi_arcade_admit` then imports the image's bytes as text. S1 Q10's *"or any file"* was never true of
+an image.
+**Fix (Q14):** `originalFormat` calls `.png`, `.jpg`, `.jpeg` and `.gif` **`image`**; a new `readsAsText(format)` (not PDF, EPUB or
+image) gates the text import in both `scrivi_bibliography_admit` and `scrivi_arcade_admit`; `documentFacts` makes the image its own
+cover (`coverImage`), refusing `"notImage"` if it cannot be read; the preview and the work record `pixelWidth` / `pixelHeight`
+(`scrivi_c_api.cpp`; contract in `scrivi.h`). The Hall names the format *Image* (`HallModel.formatName`). One page when the Reader
+comes (S5).
+**Test:** `ArcadeCApiTests.cpp` "Arcade: a PNG or JPEG is an image work… (I-0395)"; `ArcadeBulkInteropTests.imageWork`.
+**Live-pass finding (user, 2026-12-07: *"The aspect ratio of the image document varies widely.  The Arcade is intended to show a thumbnail of the cover art, so clipping (Aspect fill) would be acceptable (as opposed to aspect fit, which may make a very wide image too small to discern)."*):**
+a wide or tall image spilled past its cover's frame: `ArcadeCoverArt`'s `scaledToFill` image took its own proportions, so its clip
+clipped nothing (the Hall's live-pass step 5 defect, fixed there in SP-266). Fixed: the image now fills the frame it is given and is
+clipped to it (`Inkwyn/Views/ArcadeView.swift`, `ArcadeCoverArt`). The frame keeps the cover's proportions, but no wider than
+1.6 : 1 and no narrower than 1 : 2 (`ArcadeModel.aspect`). Mac, iOS and visionOS build. ✅ Live pass step 14 on Mac, iPad and iPhone (user, 2026-12-07: *"Live Pass steps 13-21 pass on Mac, iPad and iPhone."*).

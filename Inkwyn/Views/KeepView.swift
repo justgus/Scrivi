@@ -38,12 +38,13 @@ struct DestinationShell: View {
                 default: SkeletonSurface(destination: keep.destination)
                 }
             }
+            .transition(arrivalTransition)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contextMenu { menuItems }   // Q8: the same commands on the exposed Ground
             #if os(macOS)
             .background(DestinationSwipe(keep: keep))   // SP-262 Q6: a two-finger trackpad swipe
-            #else
-            .gesture(DestinationSwipe(keep: keep))      // SP-262 Q6: a two-finger pan
+            #elseif os(iOS)
+            .gesture(DestinationSwipe(keep: keep))      // SP-262 Q6: a two-finger pan (visionOS: the destination menu)
             #endif
             DestinationMenu(destination: keep.destination) { menuItems }
                 .padding(16)
@@ -56,7 +57,18 @@ struct DestinationShell: View {
         .sheet(item: Bindable(env.hall).tellTarget) { t in TellSheet(work: t.work) { env.hall.tellTarget = nil } }
         .sheet(isPresented: Bindable(env.hall).choosingWork) { KeepWorkChooser { env.hall.choosingWork = false } }
         .sheet(item: Bindable(env.hall).admitting) { s in AdmitSheet(source: s.url) { env.hall.admitting = nil } }   // SP-263 Q2
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: keep.destination)   // S03; none under Reduce Motion
+        .clipped()   // T-0810: a wipe never shows outside the window
+        .animation(reduceMotion ? nil : .easeInOut(duration: keep.arrival == 0 ? 0.2 : 0.35), value: keep.destination)   // S03; none under Reduce Motion
+    }
+
+    /// T-0810: a swipe forward (fingers left) brings the next destination in from the trailing edge and the one shown leaves by
+    /// the leading edge; back, the reverse. The destination menu fades (S03).
+    private var arrivalTransition: AnyTransition {
+        switch env.keep.arrival {
+        case 1: .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading))
+        case -1: .asymmetric(insertion: .move(edge: .leading), removal: .move(edge: .trailing))
+        default: .opacity
+        }
     }
 
     @ViewBuilder private var menuItems: some View {
@@ -143,7 +155,7 @@ struct DestinationShell: View {
         // Choosing the current one again only dismisses the menu (UX-03). These are the swipe's commands too (H14): Next /
         // Previous Destination were removed as redundant (SP-262 live pass, user 2026-12-03).
         ForEach(Destination.allCases) { d in
-            Toggle(isOn: Binding(get: { keep.destination == d }, set: { if $0 { keep.destination = d } })) {
+            Toggle(isOn: Binding(get: { keep.destination == d }, set: { if $0 { keep.choose(d) } })) {
                 Label(d.name, glyph: d.glyph)
             }
         }
@@ -196,7 +208,7 @@ private struct DestinationSwipe: NSViewRepresentable {
         }
     }
 }
-#else
+#elseif os(iOS)
 /// SP-262 Q6: a two-finger horizontal pan moves between destinations (one finger moves Folios and scrolls); it completes on
 /// release past a threshold. Alongside every other gesture — a pinch that wanders sideways is refused by the threshold.
 private struct DestinationSwipe: UIGestureRecognizerRepresentable {
@@ -398,6 +410,28 @@ private struct WorkCard: View {
     // Q4 (TU-14): the information tiers, by the Folio's width on screen.
     private static let detailTier = 100.0, fullTier = 200.0
 
+    /// SP-250 Q7: with its glyph, the writing sits at the Folio's foot on a soft scrim, the glyph above it. The scrim HUGS its
+    /// writing (a fixed box let a three-line title and the tiers spill out of it as the size changed — SP-250 live pass, iPad)
+    /// and stands on the Folio's foot, growing upward. (Its own function: in `body` it was too much for visionOS's type-checker.)
+    private func scrimmedInfo(width: Double, cell: Double, height: Double) -> some View {
+        info(width: width, compact: true)
+            .padding(.horizontal, 1.5 * cell).padding(.vertical, 0.8 * cell)
+            .frame(width: width - 4 * cell)
+            .background(.regularMaterial.opacity(0.9), in: RoundedRectangle(cornerRadius: 1.2 * cell))
+            .padding(.bottom, cell)
+            .frame(width: width, height: height, alignment: .bottom)
+    }
+
+    /// The writing sits in the nascent 3:2 area, below any notch: inside the Folio at every stage (K24).
+    private func nascentInfo(width: Double, cell: Double, notched: Bool) -> some View {
+        let top: Double = (notched ? 7.2 : 2.4) * cell
+        return info(width: width)
+            .padding(.horizontal, 3 * cell)
+            .padding(.top, top)
+            .padding(.bottom, 2.4 * cell)
+            .frame(width: width, height: Double(KeepModel.nascentHeight) * cell)
+    }
+
     var body: some View {
         let keep = env.keep
         let width = keep.cardWidth * k
@@ -421,22 +455,9 @@ private struct WorkCard: View {
             }
             .shadow(color: .black.opacity(0.18), radius: 6 * k, y: 2 * k)
             if art != nil, let f = folio {
-                // SP-250 Q7: with its glyph, the writing sits at the Folio's foot on a soft scrim, the glyph above it.
-                // The scrim HUGS its writing (a fixed box let a three-line title and the tiers spill out of it as the size
-                // changed — SP-250 live pass, iPad) and stands on the Folio's foot, growing upward.
-                info(width: width, compact: true)
-                    .padding(.horizontal, 1.5 * cell).padding(.vertical, 0.8 * cell)
-                    .frame(width: width - 4 * cell)
-                    .background(.regularMaterial.opacity(0.9), in: RoundedRectangle(cornerRadius: 1.2 * cell))
-                    .padding(.bottom, cell)
-                    .frame(width: width, height: Double(f.primary.envelopeHeight) * cell, alignment: .bottom)
+                scrimmedInfo(width: width, cell: cell, height: Double(f.primary.envelopeHeight) * cell)
             } else {
-                // The writing sits in the nascent 3:2 area, below any notch: inside the Folio at every stage (K24).
-                info(width: width)
-                    .padding(.horizontal, 3 * cell)
-                    .padding(.top, (notched ? 7.2 : 2.4) * cell)
-                    .padding(.bottom, 2.4 * cell)
-                    .frame(width: width, height: Double(KeepModel.nascentHeight) * cell)
+                nascentInfo(width: width, cell: cell, notched: notched)
             }
         }
         .frame(width: cell * Double(KeepModel.gridWidth + KeepModel.volumeOffset(folio)),

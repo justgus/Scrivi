@@ -443,7 +443,11 @@ extension ManuscriptTextView.Coordinator: ManuscriptStructureHost {
     var structureSelection: NSRange { textView?.selectedRange ?? NSRange(location: 0, length: 0) }
     /// ⚠️ Not `isEditable`: on iOS that resigns first responder and the keyboard goes. The view holds its input instead.
     func structureSetEditable(_ editable: Bool) { textView?.inputHeld = !editable }
-    func structureRefuse() { UINotificationFeedbackGenerator().notificationOccurred(.error) }
+    func structureRefuse() {
+        #if os(iOS)
+        UINotificationFeedbackGenerator().notificationOccurred(.error)   // visionOS has no haptics
+        #endif
+    }
     func structureFlashRefuse() { structureRefuse() }
 
     func structureRenderRun(old: Range<Int>, new: Range<Int>) {
@@ -607,7 +611,10 @@ final class ManuscriptUITextView: UITextView {
         switch presenter.formatStep(format, in: textStorage, selection: selectedRange) {
         case let .edit(edit): store(edit.replacement, over: edit.range, selecting: edit.selection, balanced: true)
         case .unchanged: break
-        case .refuse: UINotificationFeedbackGenerator().notificationOccurred(.error)
+        case .refuse:
+            #if os(iOS)
+            UINotificationFeedbackGenerator().notificationOccurred(.error)   // visionOS has no haptics
+            #endif
         case .removePending: removePendingPair()
         case let .insertPending(loc, markers): insertPendingPair(at: loc, markers: markers)
         }

@@ -2578,6 +2578,8 @@ public final class ScriviEngine: @unchecked Sendable {
     public static func markdownParagraphEdit(scene: String, selection: NSRange, format: String) throws -> MarkdownEdit? { nil }
     public static func markdownListReturnEdit(scene: String, caret: Int) throws -> MarkdownEdit? { nil }
     public static func markdownBalancedEdit(scene: String, range: NSRange, replacement: String, keepsOwnFormatting: Bool) throws -> MarkdownBalancedEdit? { nil }
+    static func markdownBalancedEditInScene(scene: String, range: NSRange, replacement: String, keepsOwnFormatting: Bool) throws -> MarkdownBalancedEdit? { nil }
+    public static func keepWeaveCrossings(threads: [KeepWeaveThread], nodes: [Double] = [], base: [KeepWeaveCrossing]? = nil) throws -> [KeepWeaveCrossing] { [] }
     public static func markdownBalancedCopy(scene: String, selection: NSRange) throws -> (source: String, presented: String) { (scene, scene) }
     public static func markdownStyleAtCaret(scene: String, caret: Int) throws -> UInt8 { 0 }
     public static func markdownBalancePastePieces(_ pieces: [String], caretStyle: UInt8) throws -> [String] { pieces }
@@ -3186,12 +3188,17 @@ public struct HallArrangedTab: Decodable, Sendable, Equatable {
     public let id: String
     public let name: String
     public let items: [HallItem]
+    /// SP-269 Q7: each Group's edition at the carousel's front, by Group ID; a Group not here shows its first.
+    public let featured: [String: String]
 
     public init(from decoder: Decoder) throws {
+        struct Front: Decodable { let groupID: String?; let featured: String? }
         let c = try decoder.container(keyedBy: K.self)
         id = try c.decode(String.self, forKey: .id)
         name = try c.decode(String.self, forKey: .name)
         items = try c.decodeIfPresent([HallItem].self, forKey: .items) ?? []   // a pen name with nothing told
+        let fronts = try c.decodeIfPresent([Front].self, forKey: .items) ?? []
+        featured = Dictionary(fronts.compactMap { f in f.groupID.flatMap { g in f.featured.map { (g, $0) } } }, uniquingKeysWith: { a, _ in a })
     }
     private enum K: String, CodingKey { case id, name, items }
 }
@@ -3239,6 +3246,7 @@ public indirect enum HallOp: Encodable, Sendable {
     case organize(tab: String, key: String, ascending: Bool)   // key: told | title | form | length
     case showTab(String)
     case setSpacing(String)
+    case setFeatured(tab: String, group: String, edition: String)   // SP-269 Q7
     case batch([HallOp])
     /// An inverse the core returned, handed back as it came.
     case inverse(JSONValue)
@@ -3271,6 +3279,9 @@ public indirect enum HallOp: Encodable, Sendable {
             try c.encode("showTab", forKey: .op); try c.encode(tab, forKey: .tab)
         case let .setSpacing(spacing):
             try c.encode("setSpacing", forKey: .op); try c.encode(spacing, forKey: .spacing)
+        case let .setFeatured(tab, group, edition):
+            try c.encode("setFeatured", forKey: .op); try c.encode(tab, forKey: .tab); try c.encode(group, forKey: .group)
+            try c.encode(edition, forKey: .edition)
         case let .batch(ops):
             try c.encode("batch", forKey: .op); try c.encode(ops, forKey: .ops)
         case .inverse: break
@@ -3461,7 +3472,11 @@ public struct ArcadeArrangement: Decodable, Sendable, Equatable {
     }
     public let spacing: String   // compact | balanced | spacious
     public let arches: [Arch]
-    public init(spacing: String = "balanced", arches: [Arch] = []) { self.spacing = spacing; self.arches = arches }
+    /// SP-269 Q7: each Collection's work at the carousel's front, by Collection ID; a Collection not here shows its first.
+    public let featured: [String: String]
+    public init(spacing: String = "balanced", arches: [Arch] = [], featured: [String: String] = [:]) {
+        self.spacing = spacing; self.arches = arches; self.featured = featured
+    }
 }
 
 /// One occurrence Find… found: the arch it is in, and the work (empty for an empty Collection matched by its name).
@@ -3478,6 +3493,7 @@ public indirect enum ArcadeArrangeOp: Encodable, Sendable {
     case organize(key: String, ascending: Bool)   // manual | title | author | added | size
     case setSpacing(String)
     case restore(arches: [String], spacing: String)
+    case setFeatured(collection: String, work: String)   // SP-269 Q7
     case collection(ArcadeCollectionOp, index: Int? = nil)
     case batch([ArcadeArrangeOp])
     /// An inverse the core returned, handed back as it came.
@@ -3499,6 +3515,8 @@ public indirect enum ArcadeArrangeOp: Encodable, Sendable {
             try c.encode("setSpacing", forKey: .op); try c.encode(spacing, forKey: .spacing)
         case let .restore(arches, spacing):
             try c.encode("restore", forKey: .op); try c.encode(arches, forKey: .arches); try c.encode(spacing, forKey: .spacing)
+        case let .setFeatured(collection, work):
+            try c.encode("setFeatured", forKey: .op); try c.encode(collection, forKey: .collection); try c.encode(work, forKey: .work)
         case let .collection(op, index):
             try c.encode("collection", forKey: .op); try c.encode(op, forKey: .collectionOp); try c.encodeIfPresent(index, forKey: .index)
         case let .batch(ops):
@@ -3506,7 +3524,7 @@ public indirect enum ArcadeArrangeOp: Encodable, Sendable {
         case .inverse: break
         }
     }
-    private enum K: String, CodingKey { case op, arch, arches, index, work, key, ascending, spacing, collectionOp, ops }
+    private enum K: String, CodingKey { case op, arch, arches, index, work, key, ascending, spacing, collectionOp, ops, collection }
 }
 
 /// One Keep op (scrivi.h, keep_apply). Only the ones the app uses; the rest arrive with their Sprints.

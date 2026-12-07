@@ -1,3 +1,9 @@
+*Last Updated: 2026-12-07 — **I-0394, I-0395 → ✅ Verified**, archived → `Verified/Issue-verified-0391-0400.md` with [SP-269]'s close (user, 2026-12-07: *"Verify and close"*).*
+
+*Last Updated: 2026-12-07 — **I-0395 🟠 Resolved - Not Verified**, in [SP-269]: an image added to the Arcade was read as Markdown (user, 2026-12-07: *"I have a couple of findings that will need to be addressed first."*).*
+
+*Last Updated: 2026-12-07 — **I-0394 filed → 🟠 Resolved - Not Verified**, in [SP-269]: the visionOS app builds again (user, 2026-12-07: *"Accept D1.  Fix the visionOS build.  Linux comes in another Epic.  Nothing was pushed yet, so CI hasn't run."*).*
+
 *Last Updated: 2026-12-04 — **I-0393 archived** → `Verified/Issue-verified-0391-0400.md` with [SP-263]'s close (user, 2026-12-04: *"Verify and close SP-263"*).*
 
 *Last Updated: 2026-12-04 — **I-0393 → ✅ Verified** ([SP-263] live pass steps 13b and 16b, user 2026-12-04: *"Steps 13b through 16b pass on Mac, iPad and iPhone."*).*

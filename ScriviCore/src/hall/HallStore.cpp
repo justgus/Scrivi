@@ -52,6 +52,7 @@ util::JsonDoc tabJson(const HallTabState& t) {
         gd.setString("groupID", id);
         gd.setString("name", g.name);
         for (const auto& m : g.members) gd.appendStringToArray("members", m);
+        if (!g.featured.empty()) gd.setString("featured", g.featured);
         d.appendToArray("groups", std::move(gd));
     }
     return d;
@@ -62,7 +63,7 @@ HallTabState tabFrom(const util::JsonDoc& d) {
     t.items = d.getStringArray("items");
     for (std::size_t i = 0; i < d.arraySize("groups"); ++i) {
         const auto g = d.arrayItem("groups", i);
-        if (const auto id = g.getString("groupID"); !id.empty()) t.groups[id] = {g.getString("name"), g.getStringArray("members")};
+        if (const auto id = g.getString("groupID"); !id.empty()) t.groups[id] = {g.getString("name"), g.getStringArray("members"), g.getString("featured")};
     }
     return t;
 }
@@ -204,7 +205,9 @@ Result<util::JsonDoc> applyOne(HallState& s, const util::JsonDoc& op, const std:
         const std::string edition = op.getString("edition"), id = groupOf(edition);
         if (id.empty()) return refuse<util::JsonDoc>("not in a Group: " + edition);
         auto& members = t.groups[id].members;
+        const auto before = members;
         std::erase(members, edition);
+        t.groups[id].featured = refeatured(t.groups[id].featured, before, members);
         if (members.size() == 1) {   // Q13: a Group of one is its member
             t.items[indexOf(t.items, id)] = members.front();
             t.groups.erase(id);
@@ -224,6 +227,12 @@ Result<util::JsonDoc> applyOne(HallState& s, const util::JsonDoc& op, const std:
         t.items.erase(t.items.begin() + at);
         t.items.insert(t.items.begin() + at, g->second.members.begin(), g->second.members.end());
         t.groups.erase(g);
+    } else if (name == "setFeatured") {
+        const std::string id = op.getString("group"), edition = op.getString("edition");
+        const auto g = t.groups.find(id);
+        if (g == t.groups.end()) return refuse<util::JsonDoc>("no such Group: " + id);
+        if (indexOf(g->second.members, edition) < 0) return refuse<util::JsonDoc>("not in the Group: " + edition);
+        g->second.featured = edition;
     } else if (name == "organize") {
         if (auto r = organize(t, *tab, op.getString("key"), op.getBool("ascending")); !r.ok()) return R::failure(r.error());
     } else {
@@ -244,6 +253,15 @@ void appendUtf8(std::string& out, char32_t c) {
 }
 
 }  // namespace
+
+std::string refeatured(const std::string& featured, const std::vector<std::string>& before, const std::vector<std::string>& after) {
+    if (featured.empty() || indexOf(after, featured) >= 0) return featured;
+    const auto at = indexOf(before, featured);
+    if (at < 0) return {};
+    for (auto i = at + 1; i < static_cast<std::ptrdiff_t>(before.size()); ++i) if (indexOf(after, before[i]) >= 0) return before[i];
+    for (auto i = at - 1; i >= 0; --i) if (indexOf(after, before[i]) >= 0) return before[i];
+    return {};
+}
 
 std::string foldForSearch(std::string_view text) {
     std::string out;
@@ -302,7 +320,11 @@ void normalizeHall(HallState& state, const std::vector<HallTabInput>& tabs) {
                 if (groups.contains(item)) continue;
                 std::vector<std::string> members;
                 for (const auto& m : g->second.members) if (inTab.contains(m) && seen.insert(m).second) members.push_back(m);
-                if (members.size() >= 2) { items.push_back(item); groups[item] = {g->second.name, std::move(members)}; }
+                if (members.size() >= 2) {
+                    items.push_back(item);
+                    const auto front = refeatured(g->second.featured, g->second.members, members);
+                    groups[item] = {g->second.name, std::move(members), front};
+                }
                 else if (members.size() == 1) { items.push_back(members.front()); }
             } else if (inTab.contains(item) && seen.insert(item).second) {
                 items.push_back(item);
@@ -342,6 +364,7 @@ util::JsonDoc hallView(const HallState& state, const std::vector<HallTabInput>& 
                     i.setString("groupID", item);
                     i.setString("name", g->second.name);
                     for (const auto& m : g->second.members) i.appendStringToArray("members", m);
+                    if (!g->second.featured.empty()) i.setString("featured", g->second.featured);
                 } else {
                     i.setString("editionID", item);
                 }

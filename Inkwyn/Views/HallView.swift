@@ -23,6 +23,7 @@ struct HallSurface: View {
     #endif
     @State private var cellWidth: CGFloat = 150   // SP-264 Q7: the adaptive grid's cells share one width
     @State private var dropHint: HallDropHint?
+    @State private var gridWidth: CGFloat = 0   // SP-269 Q11: how many columns, so a Group knows whether it fits one row
 
     var body: some View {
         let hall = env.hall
@@ -108,35 +109,40 @@ struct HallSurface: View {
 
     private func grid(_ tab: HallTab) -> some View {
         let hall = env.hall
-        let cells = Self.cells(tab, open: hall.openGroups)
         let (lo, hi, gap): (CGFloat, CGFloat, CGFloat) = switch hall.arrangement.spacing {   // SP-264 Q9
         case "compact": (130, 190, 18)
         case "spacious": (180, 260, 44)
         default: (150, 220, 28)
         }
+        // SP-269 Q11: an open Group that would need more than one row opens as one band, through the shared presenter.
+        let inner = max(lo, gridWidth - 48)
+        let columns = max(1, Int((inner + gap) / (lo + gap)))
+        let banded = Set(tab.items.compactMap { item -> String? in
+            guard case .group(let g, _, let m) = item, hall.openGroups.contains(g), m.count > columns else { return nil }
+            return g
+        })
+        let cells = Self.cells(tab, open: hall.openGroups.subtracting(banded))
+        let segments = Self.segments(cells, banded: banded)
+        let cellCoverHeight = (inner - gap * CGFloat(columns - 1)) / CGFloat(columns) * 1.5
         return ScrollViewReader { proxy in
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: lo, maximum: hi), spacing: gap)], spacing: gap) {
-                    ForEach(cells) { cell in
-                        cellView(cell, tab: tab)
-                            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { cellWidth = $0; hall.coverWidth = $0 }
-                            // SP-266 Q9: where the Weave answers this cover — its centre in the Ground's space (the grid scrolls over it)
-                            .onGeometryChange(for: CGPoint.self, of: { let f = $0.frame(in: .named(HallModel.groundSpace)); return CGPoint(x: f.midX, y: f.midY) }) {
-                                hall.coverCentres[cell.id] = $0
+                LazyVStack(spacing: gap) {
+                    ForEach(segments) { segment in
+                        if !segment.cells.isEmpty {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: lo, maximum: hi), spacing: gap)], spacing: gap) {
+                                ForEach(segment.cells) { cell in placed(cell, tab: tab, gap: gap) }
                             }
-                            .overlay { dropMark(cell, gap: gap) }
-                            .onDrag {   // Q7: one drag, one op; a cancelled one performs nothing
-                                hall.dragging = cell.id
-                                return NSItemProvider(object: cell.id as NSString)
-                            }
-                            .onDrop(of: [.text], delegate: HallDrop(cell: cell, tab: tab, hall: hall, width: cellWidth, hint: $dropHint))
-                            .id(cell.id)
+                        }
+                        if case .group(let item, let members)? = segment.band {
+                            band(item, members, tab: tab, width: inner, coverHeight: min(cellCoverHeight, 330), gap: gap)
+                        }
                     }
                 }
                 .padding(24)
                 .padding(.bottom, 64)   // clear of Tell a Story
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: cells.map(\.id))
             }
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { gridWidth = $0 }
             .onChange(of: hall.scrollTarget) { _, id in   // Q10: Find… steps to a match
                 guard let id else { return }
                 withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) }
@@ -152,6 +158,58 @@ struct HallSurface: View {
         .transaction { if reduceMotion { $0.animation = nil } }   // Q10
     }
 
+    /// One cell in the grid: where the Weave answers it, its drag and its drop.
+    private func placed(_ cell: HallCell, tab: HallTab, gap: CGFloat) -> some View {
+        let hall = env.hall
+        return cellView(cell, tab: tab)
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { cellWidth = $0; hall.coverWidth = $0 }
+            // SP-266 Q9: where the Weave answers this cover — its centre in the Ground's space (the grid scrolls over it)
+            .onGeometryChange(for: CGPoint.self, of: { let f = $0.frame(in: .named(HallModel.groundSpace)); return CGPoint(x: f.midX, y: f.midY) }) {
+                hall.coverCentres[cell.id] = $0
+            }
+            .overlay { dropMark(cell, gap: gap) }
+            .onDrag {   // Q7: one drag, one op; a cancelled one performs nothing
+                hall.dragging = cell.id
+                return NSItemProvider(object: cell.id as NSString)
+            }
+            .onDrop(of: [.text], delegate: HallDrop(cell: cell, tab: tab, hall: hall, width: cellWidth, hint: $dropHint))
+            .id(cell.id)
+    }
+
+    /// SP-269 Q11: a large open Group's members on one band — side by side, overlapping, then a carousel; the front cover
+    /// drags out, reads and has its menu as a member's cell does.
+    private func band(_ item: HallItem, _ members: [Edition], tab: HallTab, width: CGFloat, coverHeight: CGFloat, gap: CGFloat) -> some View {
+        let hall = env.hall
+        return GroupPresenter(ids: members.map(\.editionID), aspects: Array(repeating: 2.0 / 3.0, count: members.count),
+                              coverHeight: coverHeight, gap: gap / 2, maxWidth: width - 16,
+                              featured: hall.featured(item.id, in: tab.id),
+                              onFeature: { hall.feature(item.id, $0, in: tab.id) }) { id, _ in
+            if let e = members.first(where: { $0.editionID == id }) {
+                let cell = HallCell.edition(e, group: item.id)
+                editionInteractions(EditionCover(edition: e)
+                                        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.accentColor, lineWidth: hall.selectedID == id ? 3 : 0)),
+                                    e, group: item.id, tab: tab)
+                    .onGeometryChange(for: CGPoint.self, of: { let f = $0.frame(in: .named(HallModel.groundSpace)); return CGPoint(x: f.midX, y: f.midY) }) {
+                        hall.coverCentres[id] = $0
+                    }
+                    .overlay { dropMark(cell, gap: gap) }
+                    .onDrag {
+                        hall.dragging = id
+                        return NSItemProvider(object: id as NSString)
+                    }
+                    .onDrop(of: [.text], delegate: HallDrop(cell: cell, tab: tab, hall: hall, width: coverHeight * 2 / 3, hint: $dropHint))
+                    .id(id)
+            }
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.accentColor.opacity(0.07)))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(groupName(item))
+    }
+
+    private func groupName(_ item: HallItem) -> String { if case .group(_, let n, _) = item { n } else { "" } }
+
     /// SP-264 Q5: a tab's cells — its items, and an open Group's members after it.
     static func cells(_ tab: HallTab, open: Set<String>) -> [HallCell] {
         let byID = Dictionary(tab.editions.map { ($0.editionID, $0) }, uniquingKeysWith: { a, _ in a })
@@ -163,6 +221,25 @@ struct HallSurface: View {
                 return [.group(item, members)] + (open.contains(g) ? members.map { .edition($0, group: g) } : [])
             }
         }
+    }
+
+    /// SP-269 Q11: the grid cut after each banded Group's cell, its band following.
+    struct Segment: Identifiable {
+        let id: String
+        var cells: [HallCell]
+        var band: HallCell?
+    }
+
+    static func segments(_ cells: [HallCell], banded: Set<String>) -> [Segment] {
+        var out = [Segment(id: "start", cells: [], band: nil)]
+        for cell in cells {
+            out[out.count - 1].cells.append(cell)
+            if case .group(let item, _) = cell, banded.contains(item.id) {
+                out[out.count - 1].band = cell
+                out.append(Segment(id: "after:" + item.id, cells: [], band: nil))
+            }
+        }
+        return out
     }
 
     @ViewBuilder private func cellView(_ cell: HallCell, tab: HallTab) -> some View {
@@ -196,10 +273,7 @@ struct HallSurface: View {
     }
 
     private func editionCell(_ e: Edition, group: String?, tab: HallTab, selected: Bool) -> some View {
-        let hall = env.hall
-        var inGroup = ""
-        if let group, case .group(_, let n, _)? = tab.items.first(where: { $0.id == group }) { inGroup = ", in \(n)" }
-        return VStack(spacing: 6) {
+        editionInteractions(VStack(spacing: 6) {
             EditionCover(edition: e)
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.accentColor, lineWidth: selected ? 3 : 0))
             Text(e.displayName.isEmpty ? "Untitled" : e.displayName).font(.headline).lineLimit(2)
@@ -210,7 +284,15 @@ struct HallSurface: View {
         .padding(group == nil ? 0 : 8)
         .background {   // Q5: an open Group's members on a faint band
             if group != nil { RoundedRectangle(cornerRadius: 8).fill(Color.accentColor.opacity(0.07)) }
-        }
+        }, e, group: group, tab: tab)
+    }
+
+    /// An edition's taps, menu and VoiceOver actions — its cell's, and its cover's on a band (SP-269 Q11).
+    private func editionInteractions(_ content: some View, _ e: Edition, group: String?, tab: HallTab) -> some View {
+        let hall = env.hall
+        var inGroup = ""
+        if let group, case .group(_, let n, _)? = tab.items.first(where: { $0.id == group }) { inGroup = ", in \(n)" }
+        return content
         .recedes(hall.recedes(.edition(e.editionID)))
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { HallActions.read(e, env) }   // Q5: double-click (tap on iPad and iPhone)

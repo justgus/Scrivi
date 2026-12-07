@@ -14,6 +14,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -33,19 +34,23 @@ struct ArcadeWork {
 struct ArcadeState {
     std::vector<std::string> arches;   // Collection and work IDs, in order
     std::string spacing = "balanced";  // compact | balanced | spacious
+    std::map<std::string, std::string> featured;   // EP-064 S3 (SP-269 Q7): Collection → the work at its carousel's front
 };
 
 Result<ArcadeState> parseArcade(std::string_view json);
 std::string serializeArcade(const ArcadeState& state);
 
 // Q3: fits the arches to what exists — a gone ID forgotten, a duplicate dropped; a Collection or a work with no arch (and, for a
-// work, no Collection) goes to the front, newest first.
+// work, no Collection) goes to the front, newest first. A featured work no longer in its Collection is forgotten (the first is shown).
 void normalizeArcade(ArcadeState& state, const Collections& collections, const std::vector<ArcadeWork>& works);
 
 // Ops (field "op"):
 //   place {arch, index}   standAlone {work, index?} (a work already standing alone moves)   unstand {work} (refused if that would
 //   leave it in no arch)   organize {key: manual|title|author|added|size, ascending}   setSpacing {spacing}
-//   restore {arches:[…], spacing?}   collection {collectionOp, index?} (index: where a Collection it makes goes)   batch {ops:[…]}
+//   restore {arches:[…], spacing?, featured?:{collectionID: workID}}   collection {collectionOp, index?} (index: where a Collection
+//   it makes goes)   setFeatured {collection, work} (SP-269 Q7)   batch {ops:[…]}
+// A featured work a Collection op takes out of its Collection gives the front to the member that took its place (the next, else the
+// previous), and the inverse puts the front back as it was (SP-269 Q8).
 // A work a Collection op leaves in no arch gets its own where that Collection's arch stood. All or nothing: on failure neither
 // `state` nor `collections` is changed. On success both are normalized and the inverse is returned; `createdCollection` names a
 // Collection the op made.
@@ -53,7 +58,7 @@ Result<util::JsonDoc> applyArrangementOp(ArcadeState& state, Collections& collec
                                          const std::vector<ArcadeWork>& works, const std::string& now,
                                          const std::function<std::string()>& newCollectionID, std::string* createdCollection = nullptr);
 
-// {spacing, arches:[{collectionID, name, description, members, createdBy, createdAt} | {collectedID}]}
+// {spacing, featured:{collectionID: workID}, arches:[{collectionID, name, description, members, createdBy, createdAt} | {collectedID}]}
 util::JsonDoc arrangementView(const ArcadeState& state, const Collections& collections);
 
 // Q13: every occurrence matching every word of `query` (title, subtitle, contributors, or its Collection's name), folded as the

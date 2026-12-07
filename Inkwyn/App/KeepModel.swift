@@ -82,8 +82,25 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     var destination: Destination {
         didSet { UserDefaults.standard.set(destination.rawValue, forKey: Self.destinationKey) }
     }
-    /// SP-262 Q5, Q6: the swipe and Next / Previous Destination — nothing past the last or before the first.
-    func goToDestination(_ by: Int) { if let d = destination.neighbour(by) { destination = d } }
+    /// T-0810: how the destination shown arrived — 1 a swipe forward, -1 back (a sideways wipe), 0 the menu (a fade).
+    private(set) var arrival = 0
+
+    /// SP-262 Q6: the two-finger swipe — nothing past the last or before the first; T-0810: it wipes sideways.
+    func goToDestination(_ by: Int) {
+        guard let d = destination.neighbour(by) else { return }
+        go(to: d, arrival: by)
+    }
+
+    /// The destination menu: T-0810, a fade.
+    func choose(_ d: Destination) { go(to: d, arrival: 0) }
+
+    /// The arrival is set first and the destination a turn later, so the surface leaving already carries the transition it
+    /// leaves by (SwiftUI takes a removed view's transition from its last drawing).
+    private func go(to d: Destination, arrival: Int) {
+        guard d != destination else { return }
+        self.arrival = arrival
+        Task { @MainActor in self.destination = d }
+    }
     private(set) var works: [KeepWork] = []
     private(set) var cards: [String: Card] = [:]
     var selectedID: String?

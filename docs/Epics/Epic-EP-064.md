@@ -1,6 +1,6 @@
 # EP-064: `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"* — the Stage 0
+**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07; S3 = [SP-269] ✅ Closed 2026-12-07. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"* — the Stage 0
 inventory's Q1–Q14). Proposed 2026-11-28.
 **Goal:** The writer's reading has a home beside her writing. She adds the works she reads and studies, whatever she holds:
 EPUB, PDF, a manuscript. Each is kept as it came, with its cover and what can be known of it. She gathers them into Collections
@@ -138,10 +138,18 @@ fixed layouts (C-03); cross-device reconciliation beyond the World (O-12); the T
 |---|---|---|
 | [SP-267] | S1 — the core: the Arcade World, `collected` / `collection` / `mark`, Add a Work…, Collections, the bindings (A1, A2, A4 core side) (T-0797–T-0800) | ✅ Closed 2026-12-06 → [`../Sprints/Closed/Sprint-SP-267.md`](../Sprints/Closed/Sprint-SP-267.md) |
 | [SP-268] | S2 — the Arcade surface: arches, Collections, drag Move / Copy / Cancel, New Collection…, Organize…, Find…, Undo, Settings ▸ Arcade (A3, A4, A6) (T-0801–T-0804) | ✅ Closed 2026-12-07 → [`../Sprints/Closed/Sprint-SP-268.md`](../Sprints/Closed/Sprint-SP-268.md) |
-| — | S3–S8, as Q1 | ⏳ |
+| [SP-269] | S3 — the shared Group presenter: overlap to radial carousel, in the Arcade and the Hall (A5; A6's carousel turn) (T-0806–T-0809) | ✅ Closed 2026-12-07 → [`../Sprints/Closed/Sprint-SP-269.md`](../Sprints/Closed/Sprint-SP-269.md) |
+| — | S4–S8, as Q1 | ⏳ |
 
 ## Scope Notes
 
+- 2026-12-07 — [SP-269] ✅ Closed (user, 2026-12-07: *"Verify and close"*); T-0806–T-0812, I-0394, I-0395 ✅ Verified.
+- 2026-12-07 — [SP-269] live pass steps 13–21 on Mac, iPad and iPhone (user, 2026-12-07: *"Live Pass steps 13-21 pass on Mac, iPad and iPhone."*).
+- 2026-12-07 — [SP-269] live-pass findings built (Q13–Q19 as recommended): the swipe wipes (T-0810), images as works (I-0395), bulk add (T-0811) into one Collection (T-0812).
+- 2026-12-07 — [SP-269] live pass steps 1–12 on Mac, iPad and iPhone (user, 2026-12-07: *"Live Pass steps 1-12 pass on Mac, iPad and iPhone."*); TU-20 kept as built.
+- 2026-12-07 — [SP-269] built (user, 2026-12-07: *"Implement SP-269"*); one deviation from Q7 — ✅ D1 accepted 2026-12-07.
+- 2026-12-07 — [SP-269] Q1–Q12 ruled as recommended (user, 2026-12-07: *"As recommended"*): one shared `GroupPresenter`; the carousel by exposed width (30 % on, 38 % off); the featured work saved per Group, rotation not undoable; Find… turns it temporarily; the Hall's open Groups beyond one row.
+- 2026-12-07 — S3 = [SP-269] created in 🔵 Planning (user, 2026-12-07: *"Plan S3"*); Q1–Q12 to rule.
 - 2026-12-07 — [SP-268] ✅ closed (user, 2026-12-07: *"Verify and close"*): T-0801–T-0804 ✅ Verified; D1–D3 accepted. S3 next.
 - 2026-12-06 — [SP-268] built (user, 2026-12-06: *"Implement SP-268"*); three deviations from Q4, Q5 and Q13 — ✅ accepted 2026-12-07; live pass steps 1–15 on Mac, iPad and iPhone.
 - 2026-12-06 — [SP-268] Q1–Q14 ruled as recommended (user, 2026-12-06: *"As recommended"*): one Sprint; an arch is a Collection or a standalone work; `arcade.json` on the device; one core call per drag across both stores; the study's arch; Move / Copy / Cancel; Organize… without Last Accessed until S5; Worldbuilder access deferred.

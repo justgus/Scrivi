@@ -662,3 +662,34 @@ TEST_CASE("Hall: a tab per pen name — by ID after a rename, by trimmed name wi
     CHECK(grid(w.get(), 3) == std::vector<std::string>{w.c});
     CHECK(w.get().arrayItem("tabs", 3).getString("id") == "uncredited");
 }
+
+TEST_CASE("Hall: a Group's featured edition — set, kept, handed to its neighbour, undone (SP-269 AC1, Q7, Q8)", "[hall][capi]") {
+    Told w;
+    const JsonDoc grouped = w.apply(w.op("group", R"("name":"Three","members":[")" + w.a + "\",\"" + w.b + "\"]"));
+    const std::string g = grouped.arrayItem("tabs", 0).arrayItem("items", 1).getString("groupID");
+    w.apply(w.op("addToGroup", R"("group":")" + g + R"(","edition":")" + w.c + "\""));   // [a, b, c]
+    const auto featured = [&] { return w.get().arrayItem("tabs", 0).arrayItem("items", 0).getString("featured"); };
+    CHECK(featured().empty());                                                       // none yet: the first is in front
+
+    CHECK(failed(scrivi_hall_apply(w.as(), w.op("setFeatured", R"("group":")" + g + R"(","edition":"edition_none")").c_str())));
+    CHECK(failed(scrivi_hall_apply(w.as(), w.op("setFeatured", R"("group":"none","edition":")" + w.b + "\"").c_str())));
+    const JsonDoc set = w.apply(w.op("setFeatured", R"("group":")" + g + R"(","edition":")" + w.b + "\""));
+    CHECK(featured() == w.b);
+    CHECK(slurp(w.support / "hall.json").find(R"("featured": ")" + w.b) != std::string::npos);   // kept
+    w.apply(set.getSubDoc("inverse").dump(0));
+    CHECK(featured().empty());
+    w.apply(w.op("setFeatured", R"("group":")" + g + R"(","edition":")" + w.b + "\""));
+
+    // Q7: b leaves — the next (c) takes the front; Undo puts b back in front.
+    const JsonDoc left = w.apply(w.op("removeFromGroup", R"("edition":")" + w.b + R"(","index":0)"));
+    CHECK(featured() == "");   // index 0 is now b itself
+    CHECK(w.get().arrayItem("tabs", 0).arrayItem("items", 1).getString("featured") == w.c);
+    w.apply(left.getSubDoc("inverse").dump(0));
+    CHECK(featured() == w.b);
+    // The last member leaves: the previous takes the front.
+    w.apply(w.op("setFeatured", R"("group":")" + g + R"(","edition":")" + w.c + "\""));
+    w.apply(w.op("removeFromGroup", R"("edition":")" + w.c + R"(","index":0)"));
+    CHECK(w.get().arrayItem("tabs", 0).arrayItem("items", 1).getString("featured") == w.b);
+    CHECK(scrivi::hall::refeatured("x", {"w", "x"}, {"w"}) == "w");
+    CHECK(scrivi::hall::refeatured("x", {"x"}, {}).empty());
+}

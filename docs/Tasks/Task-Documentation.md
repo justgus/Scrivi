@@ -921,6 +921,13 @@ archive files reconstructed after the fact from secondary sources.
 | T-0803 | `[Apple]` EP-064 S2: arranging the Arcade — drag Move / Copy / Cancel, convergence, New Collection…, Undo | ✅ SP-268 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0803.md`](Verified/Task-verified-0803.md) |
 | T-0804 | `[Apple]` EP-064 S2: Organize…, Find… and Settings ▸ Arcade | ✅ SP-268 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0804.md`](Verified/Task-verified-0804.md) |
 | T-0805 | `[Cross]` Open the Arcade World and the Bibliography World in Worldbuilder | — | **EP-064** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
+| T-0806 | `[ScriviCore]` EP-064 S3: the featured work in `arcade.json` and `hall.json` — `setFeatured`, normalization, inverses | ✅ SP-269 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0806.md`](Verified/Task-verified-0806.md) |
+| T-0807 | `[Apple]` EP-064 S3: the shared Group presenter — side by side, overlap, the radial carousel, rotation | ✅ SP-269 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0807.md`](Verified/Task-verified-0807.md) |
+| T-0808 | `[Apple]` EP-064 S3: the Arcade's arches through the presenter; Find… turns the carousel | ✅ SP-269 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0808.md`](Verified/Task-verified-0808.md) |
+| T-0809 | `[Apple]` EP-064 S3: the Hall's open Groups through the presenter | ✅ SP-269 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0809.md`](Verified/Task-verified-0809.md) |
+| T-0810 | `[Apple]` The two-finger swipe between destinations wipes sideways; the destination menu still fades | ✅ SP-269 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0810.md`](Verified/Task-verified-0810.md) |
+| T-0811 | `[Cross]` Add many works at once — one sheet for all, in the background, skipping duplicates | ✅ SP-269 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0811.md`](Verified/Task-verified-0811.md) |
+| T-0812 | `[Apple]` Put everything one Add brings in into one Collection — a new one or an existing one | ✅ SP-269 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0812.md`](Verified/Task-verified-0812.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |
@@ -971,6 +978,20 @@ archive files reconstructed after the fact from secondary sources.
 ⚠️ **This index ended at `T-0485 (next available)` until 2026-09-10 — ✅ that was STALE.** ⚠️ **T-0485–T-0498 had all been taken**, and T-0485–T-0490/T-0492–T-0496 are archived as Verified. ⚠️ **Rows for T-0486–T-0497 are NOT reconstructed here** — ✅ **their Sprints' closed records are authoritative** (`feedback_archive_on_close`).
 
 ---
+
+*Last Updated: 2026-12-07 (**T-0810–T-0812 → 🟠 Implemented - Not Verified**; filed in [SP-269] — the live-pass findings (user, 2026-12-07: *"I have a couple of findings that will need to be addressed first."*).)*
+
+*Last Updated: 2026-12-07 (**T-0806–T-0812 → ✅ Verified** ([SP-269] closed) (user, 2026-12-07: *"Verify and close"*).)*
+
+*Last Updated: 2026-12-07 (**T-0810–T-0812 → `Task-unverified.md`** ([SP-269] live pass 13–21) (user, 2026-12-07: *"Live Pass steps 13-21 pass on Mac, iPad and iPhone."*).)*
+
+*Last Updated: 2026-12-07 (**T-0806–T-0809 → `Task-unverified.md`** ([SP-269] live pass complete) (user, 2026-12-07: *"Live Pass steps 1-12 pass on Mac, iPad and iPhone."*).)*
+
+*Last Updated: 2026-12-07 (**T-0806–T-0809 → 🟠 Implemented - Not Verified** ([SP-269] built) (user, 2026-12-07: *"Implement SP-269"*).)*
+
+*Last Updated: 2026-12-07 (**T-0806–T-0809 → active** ([SP-269] activated) (user, 2026-12-07: *"Implement SP-269"*).)*
+
+*Last Updated: 2026-12-07 (**T-0806–T-0809 filed** ([SP-269], 🔵 Planning) (user, 2026-12-07: *"Plan S3"*).)*
 
 *Last Updated: 2026-12-07 (**T-0801–T-0804 → ✅ Verified** ([SP-268] closed) (user, 2026-12-07: *"Verify and close"*).)*
 

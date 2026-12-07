@@ -4219,8 +4219,12 @@ std::string originalFormat(const std::filesystem::path& p) {
     if (ext == ".zip") return "scrivener";
     if (ext == ".docx") return "docx";
     if (ext == ".txt" || ext == ".text") return "text";
+    if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".gif") return "image";   // I-0395: never read as Markdown
     return "markdown";
 }
+
+// Whether an original is read into text: not a PDF, an EPUB (kept as they are) or an image (I-0395: a page, not text).
+bool readsAsText(const std::string& format) { return format != "pdf" && format != "epub" && format != "image"; }
 
 // Q5 (SP-263): an original's identity — its bytes' SHA-256; a folder's, over every file's relative path and digest.
 std::optional<std::string> originalDigest(const std::filesystem::path& p) {
@@ -4712,7 +4716,7 @@ const char* scrivi_bibliography_admit(const char* appSupportRoot, const char* so
     if (!std::filesystem::exists(source, ec))
         return heap(errorEnvelope(scrivi::ErrorCode::ioError, "the file cannot be read: " + source.string()));
     const std::string format = originalFormat(source);
-    const bool readable = format != "pdf" && format != "epub";
+    const bool readable = readsAsText(format);
     if (!readable && std::filesystem::file_size(source, ec) > (512u << 20))   // Q6
         return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "the file is too large to keep",
                                                 source.string(), "tooLarge"}));
@@ -5162,6 +5166,10 @@ scrivi::Result<void> writeWork(const std::string& pkg, JsonDoc& w) {
 // Q6/Q8: what the document says of itself. EPUB and .docx in the core; PDF from the platform's `pdf` options.
 scrivi::arcade::DocumentFacts documentFacts(const std::string& format, const std::filesystem::path& source, const JsonDoc& o) {
     scrivi::arcade::DocumentFacts facts;
+    if (format == "image") {   // I-0395: the image is its own cover
+        if (auto bytes = fileBytes(source.string())) facts.cover = scrivi::arcade::coverImage(std::move(*bytes));
+        return facts;
+    }
     if (format == "epub" || format == "docx") {
         if (auto bytes = fileBytes(source.string())) {
             if (format == "docx") return scrivi::arcade::readDocxProperties(*bytes);
@@ -5346,7 +5354,7 @@ const char* scrivi_arcade_admit(const char* appSupportRoot, const char* sourcePa
     if (!std::filesystem::exists(source, ec))
         return heap(errorEnvelope(scrivi::ErrorCode::ioError, "the file cannot be read: " + source.string()));
     const std::string format = originalFormat(source);
-    const bool readable = format != "pdf" && format != "epub";
+    const bool readable = readsAsText(format);
     const std::uint64_t bytes = byteSize(source);
     if (!readable && bytes > (512u << 20))
         return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "the file is too large to keep",
@@ -5355,6 +5363,9 @@ const char* scrivi_arcade_admit(const char* appSupportRoot, const char* sourcePa
     if (!digest) return heap(errorEnvelope(scrivi::ErrorCode::ioError, "the file cannot be read: " + source.string()));
 
     auto facts = documentFacts(format, source, o);
+    if (format == "image" && !facts.cover)
+        return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "the image is not a readable PNG, JPEG or GIF",
+                                                source.string(), "notImage"}));
     JsonDoc metadata = copyOf(facts.metadata);
     if (const auto t = o.getString("title"); !t.empty()) metadata.setString("title", t);
     for (const char* key : {"sourceURL", "acquiredAt"}) if (!o.getString(key).empty()) metadata.setString(key, o.getString(key));
@@ -5392,6 +5403,7 @@ const char* scrivi_arcade_admit(const char* appSupportRoot, const char* sourcePa
         if (readable) out.setInt64("wordCount", words);
         out.setBool("protected", facts.isProtected);
         out.setBool("hasCover", facts.cover.has_value() || !o.getString("coverPath").empty());
+        if (format == "image") { out.setInt("pixelWidth", facts.cover->width); out.setInt("pixelHeight", facts.cover->height); }
         copyArray(report, "report", out, "report");
         if (!already.empty()) out.setString("alreadyCollected", already);
         return heap(okEnvelope(std::move(out)));
@@ -5409,6 +5421,7 @@ const char* scrivi_arcade_admit(const char* appSupportRoot, const char* sourcePa
     if (readable) w.setInt64("wordCount", words);
     w.setBool("protected", facts.isProtected);
     w.setString("textFormat", readable ? "markdown" : "none");
+    if (format == "image") { w.setInt("pixelWidth", facts.cover->width); w.setInt("pixelHeight", facts.cover->height); }
     JsonDoc src;
     src.setString("admittedFrom", source.filename().string());
     src.setString("original", original);

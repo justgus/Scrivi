@@ -835,7 +835,7 @@ const char* scrivi_bibliography_collapse_duplicate_editions(const char* appSuppo
        import's refusals pass through ("tooLarge", "legacyDoc", "notText", "notScrivener"). Named authors join the pen-name
        menu, as a Tell's. form: given, else guessed from the words (under 17,500 a short story, under 50,000 a novella, else —
        and for a PDF / EPUB — a novel); literary {form, bar = the form's default}. workID "admission_…"; source {admittedFrom
-       (the file's name), format (markdown|text|docx|scrivener|pdf|epub), original, originalSHA256, report?}.
+       (the file's name), format (markdown|text|docx|scrivener|pdf|epub|image — I-0395: PNG, JPEG, GIF, kept, never read), original, originalSHA256, report?}.
        → {edition} (editionNumber 1). preview: nothing written → {title, subtitle, format, form, wordCount? (readable),
        report?, alreadyAdmitted?}. An original whose bytes an admitted edition already holds (a folder: every file's) → the
        same preview shape with alreadyAdmitted: editionID, nothing written — unless force.
@@ -862,13 +862,14 @@ const char* scrivi_bibliography_export(const char* appSupportRoot, const char* o
    first use; no project). A collected work (Q5): {collectedID, title, subtitle?, contributors?:[{name, role: author | editor |
    translator | illustrator | other}], publisher?, published?, editionStatement?, identifiers?:[{scheme: isbn | doi | uri |
    other, value}], language?, subjects?:[…], sourceURL?, acquiredAt?, notes?, addedAt, format (markdown | text | docx |
-   scrivener | pdf | epub), bytes, wordCount? (readable only), protected, textFormat (markdown | none), cover:{kind: image, path,
+   scrivener | pdf | epub | image), bytes, wordCount? (readable only), pixelWidth? / pixelHeight? (an image), protected, textFormat (markdown | none), cover:{kind: image, path,
    width, height} | {kind: generated, seed}, source:{admittedFrom, original, originalSHA256, report?}, originalPath, textPath?,
    coverPath?}. A field not known is absent, never guessed.
    arcade_admit(sourcePath, options {preview?, force?, title?, sourceURL?, acquiredAt?, pdf?:{title?, author?, subject?,
        keywords?, pages?, encrypted?} (a PDF's, read by the platform), coverPath? (a PDF's first page, rendered by the platform)})
        → {work}; the original kept unaltered, a readable one's text made. Metadata: an EPUB's OPF, a .docx's core.xml, a PDF's
-       `pdf`; the title else the file's name. Cover: an EPUB's own, else coverPath, else generated (a random seed). Protected: an
+       `pdf`; the title else the file's name. I-0395: a PNG, JPEG or GIF is an `image` work, kept as it is and its own cover (one
+       that cannot be read: "notImage"). Cover: an EPUB's own, else coverPath, else generated (a random seed). Protected: an
        EPUB with rights.xml or non-font encryption, a PDF `encrypted`. preview, or an original already collected (by SHA-256)
        without force → {title…, format, bytes, wordCount?, protected, hasCover, report?, alreadyCollected?}, nothing written.
    arcade_list → {works:[…]} oldest first. arcade_get(id) → {work}.
@@ -896,13 +897,16 @@ const char* scrivi_arcade_history(const char* appSupportRoot, const char* object
 /* EP-064 S2 (SP-268, T-0801): the Arcade's arrangement — `<appSupport>/arcade.json` (scrivi.arcade.v1), on this device only: the
    order of the arches and the spacing. An arch is a Collection (each has one) or a work standing alone (`collected_…`; a work in
    no Collection always has one). A new or unplaced one goes to the front; a gone one is forgotten.
-   arcade_arrangement → {spacing, arches:[{collectionID, name, description, members, createdBy, createdAt} | {collectedID}]}.
+   arcade_arrangement → {spacing, featured:{collectionID: workID} (SP-269: each carousel's front; absent = the first member),
+       arches:[{collectionID, name, description, members, createdBy, createdAt} | {collectedID}]}.
    arcade_arrange(op) → arcade_arrangement's result plus `inverse` (and `collectionID` when a Collection was made). Ops: place
        {arch, index}; standAlone {work, index?} (moves it if it already stands alone); unstand {work} (refused if it would be in
        no arch); organize {key: manual | title | author | added | size, ascending} (a Collection: its name for title, else its
-       first member's); setSpacing {spacing: compact | balanced | spacious}; restore {arches, spacing?}; collection
+       first member's); setSpacing {spacing: compact | balanced | spacious}; restore {arches, spacing?, featured?}; setFeatured
+       {collection, work (a member)}; collection
        {collectionOp (any arcade_collection_apply op), index? (where a Collection it makes goes)}; batch {ops} (all or nothing).
-       A work a Collection op leaves in no arch gets its own where that Collection's stood. The inverse undoes the Collection
+       A work a Collection op leaves in no arch gets its own where that Collection's stood; a featured work it takes out gives the
+       front to the member that took its place (the next, else the previous). The inverse undoes the Collection
        changes and the arches together. A damaged or later arcade.json is an error, never overwritten.
    arcade_find(query) → {matches:[{arch, work}]} in arch order: every word in a work's title, subtitle, contributors or its
        Collection's name, case and accents folded; an empty Collection matched by name has work "". */
@@ -912,14 +916,14 @@ const char* scrivi_arcade_find(const char* appSupportRoot, const char* query);
 /* EP-063 S4 (SP-264, T-0785): the Hall's arrangement — `<appSupport>/hall.json` (scrivi.hall.v1), on this device only: each
    pen-name tab's order of editions and Groups, its Groups, the spacing, the tab last shown. It never changes an edition.
    hall_get → {shownTab, spacing (compact | balanced | spacious), tabs:[{id (a pen name's ID, or "uncredited"), name,
-       items?:[{editionID} | {groupID, name, members:[editionID…]}]}]} — the tabs in the menu's order (the default first;
+       items?:[{editionID} | {groupID, name, members:[editionID…], featured? (SP-269: the carousel's front)}]}]} — the tabs in the menu's order (the default first;
        Uncredited last, only while it holds an edition); an edition never arranged at the front, newest Tell first; one gone,
        forgotten; a Group left with one member is that member.
    hall_apply(op) → hall_get's result plus `inverse` (the op that undoes it). Ops: every tab op has "tab"; reorder {item, index};
        group {name, members:[editionID…] ≥2 in the grid, groupID?} (in the first member's place); addToGroup {group, edition,
        index?}; removeFromGroup {edition, index}; renameGroup {group, name}; ungroup {group}; organize {key: told | title | form
        | length, ascending} (a Group by its first member; no form / not counted last); restoreTab {state:{items, groups:[…]}};
-       showTab {tab}; setSpacing {spacing}; batch {ops:[…]} (all or nothing). A refused op writes nothing.
+       setFeatured {group, edition (a member)}; showTab {tab}; setSpacing {spacing}; batch {ops:[…]} (all or nothing). A refused op writes nothing.
    hall_find(tabID, query) → {editionIDs?:[…]}: the tab's editions matching every word (title, subtitle, credited names, form,
        year), case and accents ignored, in grid order. */
 const char* scrivi_hall_get(const char* appSupportRoot);

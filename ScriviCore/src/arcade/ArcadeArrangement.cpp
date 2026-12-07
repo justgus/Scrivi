@@ -1,6 +1,6 @@
 #include "arcade/ArcadeArrangement.hpp"
 
-#include "hall/HallStore.hpp"   // foldForSearch: the Hall's folding (Q13)
+#include "hall/HallStore.hpp"   // foldForSearch: the Hall's folding (Q13); refeatured (SP-269 Q7)
 
 #include <algorithm>
 #include <map>
@@ -36,6 +36,18 @@ bool inAnyCollection(const Collections& c, const std::string& work) {
 }
 
 void erase(std::vector<std::string>& v, const std::string& id) { std::erase(v, id); }
+
+util::JsonDoc featuredJson(const std::map<std::string, std::string>& featured) {
+    util::JsonDoc d = std::move(util::parseJson("{}").value());
+    for (const auto& [c, w] : featured) d.setString(c, w);
+    return d;
+}
+
+std::map<std::string, std::string> featuredFrom(const util::JsonDoc& d) {
+    std::map<std::string, std::string> out;
+    for (const auto& c : d.objectKeys()) if (const auto w = d.getString(c); !w.empty()) out[c] = w;
+    return out;
+}
 
 // Q13: Title is a Collection's name; every other key is its first member's. Unknown values sort last either way.
 void organize(ArcadeState& s, const Collections& c, const std::vector<ArcadeWork>& works, const std::string& key, bool ascending) {
@@ -113,6 +125,15 @@ Result<void> apply(ArcadeState& s, Collections& c, const util::JsonDoc& op, cons
             if (!validSpacing(op.getString("spacing"))) return fail("spacing is compact, balanced or spacious");
             s.spacing = op.getString("spacing");
         }
+        if (op.contains("featured")) s.featured = featuredFrom(op.getSubDoc("featured"));
+        return Result<void>::success();
+    }
+    if (kind == "setFeatured") {
+        const std::string col = op.getString("collection"), work = op.getString("work");
+        const auto it = c.find(col);
+        if (it == c.end()) return fail("no such Collection: " + col);
+        if (std::ranges::find(it->second.members, work) == it->second.members.end()) return fail("not in the Collection: " + work);
+        s.featured[col] = work;
         return Result<void>::success();
     }
     if (kind == "collection") {
@@ -171,6 +192,7 @@ Result<ArcadeState> parseArcade(std::string_view json) {
     s.arches = d.getStringArray("arches");
     s.spacing = d.getString("spacing", "balanced");
     if (!validSpacing(s.spacing)) s.spacing = "balanced";
+    s.featured = featuredFrom(d.getSubDoc("featured"));   // SP-269 Q7: absent in an S2 file — the first member is in front
     return Result<ArcadeState>::success(std::move(s));
 }
 
@@ -178,6 +200,7 @@ std::string serializeArcade(const ArcadeState& state) {
     util::JsonDoc d;
     d.setString("schema", kSchema);
     d.setString("spacing", state.spacing);
+    if (!state.featured.empty()) d.setSubDoc("featured", featuredJson(state.featured));
     for (const auto& a : state.arches) d.appendStringToArray("arches", a);
     if (state.arches.empty()) d.copyMember("arches", util::parseJson(R"({"a":[]})").value(), "a");
     return d.dump(2);
@@ -199,6 +222,10 @@ void normalizeArcade(ArcadeState& state, const Collections& collections, const s
     for (const auto& [when, id] : unplaced) front.push_back(id);
     arches.insert(arches.begin(), front.begin(), front.end());
     state.arches = std::move(arches);
+    std::erase_if(state.featured, [&](const auto& kv) {
+        const auto it = collections.find(kv.first);
+        return it == collections.end() || std::ranges::find(it->second.members, kv.second) == it->second.members.end();
+    });
 }
 
 Result<util::JsonDoc> applyArrangementOp(ArcadeState& state, Collections& collections, const util::JsonDoc& op,
@@ -209,6 +236,12 @@ Result<util::JsonDoc> applyArrangementOp(ArcadeState& state, Collections& collec
     std::vector<util::JsonDoc> colInverses;
     std::string created;
     if (auto r = apply(s, c, op, works, now, newCollectionID, colInverses, &created); !r.ok()) return R::failure(r.error());
+    // SP-269 Q7: a featured work taken out of its Collection gives the front to its neighbour.
+    for (auto& [col, work] : s.featured) {
+        const auto was = collections.find(col);
+        const auto after = c.find(col);
+        if (was != collections.end() && after != c.end()) work = hall::refeatured(work, was->second.members, after->second.members);
+    }
     normalizeArcade(s, c, works);
 
     util::JsonDoc back;   // the arches (and spacing) as they were
@@ -216,6 +249,7 @@ Result<util::JsonDoc> applyArrangementOp(ArcadeState& state, Collections& collec
     for (const auto& a : state.arches) back.appendStringToArray("arches", a);
     if (state.arches.empty()) back.copyMember("arches", util::parseJson(R"({"a":[]})").value(), "a");
     back.setString("spacing", state.spacing);
+    back.setSubDoc("featured", featuredJson(state.featured));
     util::JsonDoc inverse;
     if (colInverses.empty()) {
         inverse = std::move(back);
@@ -238,6 +272,7 @@ Result<util::JsonDoc> applyArrangementOp(ArcadeState& state, Collections& collec
 util::JsonDoc arrangementView(const ArcadeState& state, const Collections& collections) {
     util::JsonDoc d;
     d.setString("spacing", state.spacing);
+    d.setSubDoc("featured", featuredJson(state.featured));
     d.copyMember("arches", util::parseJson(R"({"a":[]})").value(), "a");
     for (const auto& a : state.arches) {
         if (const auto it = collections.find(a); it != collections.end()) {

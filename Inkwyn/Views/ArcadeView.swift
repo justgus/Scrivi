@@ -18,9 +18,12 @@ import UIKit
 struct ArchMetrics {
     let coverHeight: CGFloat, gap: CGFloat
     let pier: CGFloat = 12, inset: CGFloat = 10, plate: CGFloat = 30, coverGap: CGFloat = 8
-    /// Past this inner width the covers overlap.
-    var maxInner: CGFloat { coverHeight * 3.2 }
-    init(_ spacing: String) {
+    /// The width the arches' rows may use.
+    var available: CGFloat = .infinity
+    /// Past this inner width the covers overlap; SP-269 Q5: never wider than the surface allows.
+    var maxInner: CGFloat { max(coverHeight * 0.66, min(coverHeight * 3.2, available - 2 * (pier + inset))) }
+    init(_ spacing: String, available: CGFloat = .infinity) {
+        self.available = available
         switch spacing {
         case "compact": coverHeight = 100; gap = 18
         case "spacious": coverHeight = 140; gap = 52
@@ -71,6 +74,15 @@ struct ArcadeSurface: View {
                 if let error = arcade.error {
                     Text(error).font(.callout).foregroundStyle(.red).onTapGesture { arcade.error = nil }
                 }
+                if let p = arcade.bulkProgress {   // SP-269 Q16: a bulk add, in the background
+                    HStack(spacing: 10) {
+                        ProgressView(value: Double(p.done), total: Double(max(p.total, 1))).frame(width: 120)
+                        Text("Adding \(min(p.done + 1, p.total)) of \(p.total)…").monospacedDigit()
+                        Button("Stop") { arcade.stopBulk() }
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(.regularMaterial, in: Capsule())
+                }
                 if let notice = arcade.notice {   // Q12: no question asked — one Undo puts it back
                     HStack {
                         Text(notice)
@@ -92,10 +104,25 @@ struct ArcadeSurface: View {
             Button("Find…") { arcade.finding = true }.keyboardShortcut("f", modifiers: .command)
                 .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
         }
-        .fileImporter(isPresented: Bindable(arcade).picking, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+        // SP-269 Q19: folders as well as files.
+        .fileImporter(isPresented: Bindable(arcade).picking, allowedContentTypes: [.item, .folder], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { arcade.admit(urls) }
         }
         .sheet(item: Bindable(arcade).admitting) { ArcadeAdmitSheet(source: $0.url) }
+        .sheet(item: Bindable(arcade).bulk) { ArcadeBulkSheet(bulk: $0) }
+        .alert(arcade.bulkFailures.count == 1 ? "One file could not be added" : "\(arcade.bulkFailures.count) files could not be added",
+               isPresented: Binding(get: { !arcade.bulkFailures.isEmpty }, set: { if !$0 { arcade.bulkFailures = [] } })) {
+            Button("OK") {}
+        } message: {   // SP-269 Q16: never silent
+            let shown = arcade.bulkFailures.prefix(12).joined(separator: "\n")
+            Text(arcade.bulkFailures.count > 12 ? shown + "\n…and \(arcade.bulkFailures.count - 12) more" : shown)
+        }
+        // SP-269 Q19: files and folders dropped from the Finder (or Files) are added as Add a Work… adds them.
+        .dropDestination(for: URL.self) { urls, _ in
+            let files = urls.filter(\.isFileURL)
+            if !files.isEmpty { env.arcade.admit(files) }
+            return !files.isEmpty
+        }
         .sheet(item: Bindable(arcade).informing) { ArcadeInfoSheet(work: $0) }
         .sheet(item: Bindable(arcade).naming) { ArcadeNamingSheet(naming: $0) }
         .sheet(item: Bindable(arcade).editing) { ArcadeEditSheet(edit: $0) }
@@ -134,10 +161,11 @@ struct ArcadeSurface: View {
 private struct ArcadeArches: View {
     @Environment(AppEnvironment.self) private var env
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var width: CGFloat = .infinity
 
     var body: some View {
         let arcade = env.arcade
-        let m = ArchMetrics(arcade.arrangement.spacing)
+        let m = ArchMetrics(arcade.arrangement.spacing, available: max(0, width - 48))   // less the padding
         ScrollViewReader { proxy in
             ScrollView {
                 ArchRows(gap: m.gap) {
@@ -151,6 +179,7 @@ private struct ArcadeArches: View {
             }
             // Q7: a drop below every arch is an arch of its own at the end.
             .onDrop(of: [.text], delegate: SpaceDrop(arcade: arcade))
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
             .onChange(of: arcade.scrollTarget) { _, id in
                 guard let id else { return }
                 withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) }
@@ -269,39 +298,49 @@ private struct ArchView: View {
         let arcade = env.arcade
         let m = metrics
         let works = members.compactMap { arcade.work($0) }
-        let widths = works.map { m.coverHeight * ArcadeModel.aspect($0) }
-        let natural = widths.reduce(0, +) + m.coverGap * CGFloat(max(widths.count - 1, 0))
-        let inner = works.isEmpty ? m.coverHeight * 0.66 : min(natural, m.maxInner)
-        // Past the maximum the covers overlap, evenly, the first in front (TU-20).
-        let step: CGFloat = widths.count > 1 && natural > m.maxInner
-            ? (m.maxInner - (widths.last ?? 0)) / CGFloat(widths.count - 1) : 0
-        let xs: [CGFloat] = step > 0 ? widths.indices.map { CGFloat($0) * step }
-            : widths.indices.map { i in widths[..<i].reduce(0, +) + m.coverGap * CGFloat(i) }
+        let ids = works.map(\.collectedID)
+        let aspects = works.map { ArcadeModel.aspect($0) }
+        // SP-269: side by side, overlapping past the maximum, a carousel past the onset (the shared presenter; TU-20).
+        let geo = GroupGeometry(widths: aspects.map { $0 * m.coverHeight }, gap: m.coverGap, maxWidth: m.maxInner)
+        let widths = geo.widths
+        let xs = geo.lineXs
+        let inner = works.isEmpty ? m.coverHeight * 0.66 : geo.width
+        let front: Int? = arcade.carousels.contains(arch.id) ? (arcade.featured(arch.id).flatMap { ids.firstIndex(of: $0) } ?? 0) : nil
         let width = inner + 2 * (m.pier + m.inset)
         let rise = min(width / 2 * 0.95, m.coverHeight * 0.55)
         let coverTop = rise * 0.7
         let height = coverTop + m.coverHeight + m.plate + 14
-        let mids = widths.indices.map { m.pier + m.inset + xs[$0] + widths[$0] / 2 }
+        // Q10: a carousel takes a drop after its front only.
+        let mids = front != nil ? [] : widths.indices.map { m.pier + m.inset + xs[$0] + widths[$0] / 2 }
         let stone = scheme == .dark ? Color(red: 0.36, green: 0.37, blue: 0.42) : Color(red: 0.80, green: 0.77, blue: 0.70)
         let edge = scheme == .dark ? Color(red: 0.62, green: 0.60, blue: 0.54) : Color(red: 0.56, green: 0.52, blue: 0.43)
 
         ZStack(alignment: .topLeading) {
             ArchShape(pier: m.pier, rise: rise).fill(stone.gradient)
             ArchShape(pier: m.pier, rise: rise).stroke(hintsInto ? Color.accentColor : edge, lineWidth: hintsInto ? 2.5 : 0.8)
-            ZStack(alignment: .topLeading) {
-                ForEach(Array(works.enumerated().reversed()), id: \.element.collectedID) { i, w in
-                    ArcadeCoverCell(work: w, occurrence: ArcadeOccurrence(arch: arch.id, work: w.collectedID), height: m.coverHeight,
-                                    collectionName: collectionName)
-                        .offset(x: xs[i])
-                }
+            Group {
                 if works.isEmpty {
                     Text("Empty").font(.callout).foregroundStyle(.secondary)
                         .frame(width: inner, height: m.coverHeight)
+                } else {
+                    GroupPresenter(ids: ids, aspects: aspects, coverHeight: m.coverHeight, gap: m.coverGap, maxWidth: m.maxInner,
+                                   featured: arcade.featured(arch.id),
+                                   onFeature: { w in if case .collection(let c) = arch { arcade.feature(c.collectionID, w) } },
+                                   onMode: { on in
+                                       guard case .collection(let c) = arch else { return }
+                                       if on { arcade.carousels.insert(c.collectionID) } else { arcade.carousels.remove(c.collectionID) }
+                                   }) { id, _ in
+                        if let w = arcade.work(id) {
+                            ArcadeCoverCell(work: w, occurrence: ArcadeOccurrence(arch: arch.id, work: id), height: m.coverHeight,
+                                            collectionName: collectionName)
+                        }
+                    }
                 }
             }
             .offset(x: m.pier + m.inset, y: coverTop)
             plate.frame(width: width - 2 * m.pier, height: m.plate).offset(x: m.pier, y: height - m.plate - 6)
-            marker(width: width, mids: mids, top: coverTop)
+            marker(width: width, mids: mids, top: coverTop,
+                   frontEdge: front.map { m.pier + m.inset + inner / 2 + widths[$0] / 2 })
         }
         .frame(width: width, height: height, alignment: .topLeading)
         .recedes(recedesWhole)
@@ -309,7 +348,7 @@ private struct ArchView: View {
             arcade.coverCentres[arch.id] = $0
         }
         .onDrop(of: [.text], delegate: ArchDrop(arch: arch, index: index, width: width, edge: max(18, width * 0.16), mids: mids,
-                                                arcade: arcade, hint: $hint))
+                                                front: front, arcade: arcade, hint: $hint))
     }
 
     private var collectionName: String? { if case .collection(let c) = arch { c.name } else { nil } }
@@ -349,14 +388,14 @@ private struct ArchView: View {
     }
 
     /// Q7: where the drop lands — a bar at the arch's edge (an arch of its own there), or a caret between covers.
-    @ViewBuilder private func marker(width: CGFloat, mids: [CGFloat], top: CGFloat) -> some View {
+    @ViewBuilder private func marker(width: CGFloat, mids: [CGFloat], top: CGFloat, frontEdge: CGFloat?) -> some View {
         if let hint {
             switch hint.zone {
             case .before: Capsule().fill(Color.accentColor).frame(width: 4).offset(x: -metrics.gap / 2 - 2)
             case .after: Capsule().fill(Color.accentColor).frame(width: 4).offset(x: width + metrics.gap / 2 - 2)
             case .into(let i):
-                let x = i == 0 ? metrics.pier + metrics.inset / 2 : i >= mids.count ? width - metrics.pier - metrics.inset / 2
-                    : (mids[i - 1] + mids[i]) / 2
+                let x = frontEdge ?? (i == 0 ? metrics.pier + metrics.inset / 2 : i >= mids.count ? width - metrics.pier - metrics.inset / 2
+                    : (mids[i - 1] + mids[i]) / 2)
                 Capsule().fill(Color.accentColor).frame(width: 3, height: metrics.coverHeight).offset(x: x - 1.5, y: top)
             case .onto: EmptyView()
             }
@@ -417,7 +456,8 @@ struct ArcadeCoverArt: View {
     var body: some View {
         Group {
             if let path = work.coverPath, let image = EditionCover.image(path) {
-                image.resizable().scaledToFill()
+                // Fill the frame given, then clip: a scaledToFill image alone takes its own proportions, and a wide scan spilled past it.
+                Color.clear.overlay { image.resizable().scaledToFill() }
             } else {
                 let design = work.cover.seed.flatMap { env.arcade.design($0) }
                 VStack(spacing: 0) {
@@ -445,6 +485,8 @@ private struct ArchDrop: DropDelegate {
     let width: CGFloat
     let edge: CGFloat
     let mids: [CGFloat]
+    /// SP-269 Q10: a carousel's front index — a drop into it goes after the front.
+    let front: Int?
     let arcade: ArcadeModel
     @Binding var hint: ArchDropHint?
 
@@ -457,6 +499,7 @@ private struct ArchDrop: DropDelegate {
         switch arch {
         case .collection(let c):
             if d.arch != c.collectionID && c.members.contains(w) { return nil }
+            if let front { return .into(front + 1) }
             return .into(mids.filter { $0 < x }.count)
         case .work(let t):
             // Converging: a work standing alone onto another.
@@ -570,6 +613,74 @@ private struct SpaceDrop: DropDelegate {
 // MARK: — Sheets
 
 /// Q10: what Add a Work… found in the file, before anything is written.
+/// T-0811, T-0812 (SP-269 Q16, Q17): one sheet for many files — what each turned out to be, whether to skip what is already
+/// here, and where they all go.
+struct ArcadeBulkSheet: View {
+    @Environment(AppEnvironment.self) private var env
+    let bulk: ArcadeBulk
+    @State private var skipDuplicates = true
+    @State private var target: ArcadeBulkTarget = .ownArches
+    @State private var name = ""
+    @State private var adding = false
+
+    var body: some View {
+        let arcade = env.arcade
+        let live = arcade.bulk ?? bulk   // the rows fill in as the files are read
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Add \(live.items.count) Works").font(.title2.weight(.semibold))
+            if live.read < live.items.count {
+                ProgressView("Reading \(live.read) of \(live.items.count)…", value: Double(live.read), total: Double(live.items.count))
+            }
+            List(live.items) { item in
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.title).lineLimit(1)
+                        Text(item.url.lastPathComponent).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer()
+                    if let problem = item.problem {
+                        Text(problem).font(.caption).foregroundStyle(.red).lineLimit(1)
+                    } else {
+                        if item.already { Text("Already in the Arcade").font(.caption).foregroundStyle(.orange) }
+                        if item.isProtected { Text("Protected").font(.caption).foregroundStyle(.orange) }
+                        if let f = item.format { Text(HallModel.formatName(f)).font(.caption).foregroundStyle(.secondary) }
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+            .frame(minHeight: 220)
+            Toggle("Skip works already in the Arcade", isOn: $skipDuplicates)
+            Picker("Put them in", selection: $target) {
+                Text("Their own arches").tag(ArcadeBulkTarget.ownArches)
+                Text("A new Collection").tag(ArcadeBulkTarget.newCollection)
+                if !arcade.collections.isEmpty {
+                    Divider()
+                    ForEach(arcade.collections) { c in Text(c.name).tag(ArcadeBulkTarget.existing(c.collectionID)) }
+                }
+            }
+            if target == .newCollection {
+                TextField("Collection name", text: $name)
+            }
+            Text("They are added in file-name order; adding cannot be undone, but each can be removed.")
+                .font(.caption).foregroundStyle(.secondary)
+            HStack {
+                Spacer()
+                Button("Cancel") { arcade.cancelBulk() }.keyboardShortcut(.cancelAction)
+                Button("Add \(live.items.count)") {
+                    adding = true
+                    arcade.addBulk(target: target, name: name, skipDuplicates: skipDuplicates)
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(target == .newCollection && name.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        .padding(24)
+        .frame(minWidth: 560, minHeight: 520)
+        .onAppear { name = bulk.suggestedName.isEmpty ? (bulk.items.first?.title ?? "") : bulk.suggestedName }
+        .onDisappear { if !adding && env.arcade.bulk?.id == bulk.id { env.arcade.cancelBulk() } }
+    }
+}
+
 struct ArcadeAdmitSheet: View {
     @Environment(AppEnvironment.self) private var env
     @Environment(\.dismiss) private var dismiss

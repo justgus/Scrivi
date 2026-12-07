@@ -587,6 +587,7 @@ private struct ManuscriptEditorView: View {
         // contend, and this guard must fail on it.
         // ⚠️ SP-199: iOS too, at width regular. At width compact `.inspector` would become a sheet, and the ruled Inspector
         // there is the stack's third page (G3), so the column is never presented.
+        #if !os(visionOS)   // visionOS has no inspector column; its Inspector waits for the visionOS layer
         .inspector(isPresented: inspectorColumnPresented) {  // layout-ok: the single split-view Inspector ([SP-136]); a SECOND column would contend and must fail
             inspector(loader: loader)
                 // ⚠️ Q2: the PLATFORM owns the width now. `ideal:` is seeded ONCE from
@@ -598,6 +599,7 @@ private struct ManuscriptEditorView: View {
                                       ideal: SceneInspectorView.migratedIdealWidth,
                                       max: 560)
         }
+        #endif
         // ⚠️ T-0546 / [I-0245] — THE OBJECT DETAIL SHEET, AS A REAL SHEET.
         //
         // ⛔ IT WAS AN `HStack` SIBLING (D1-E). That made three views — manuscript,

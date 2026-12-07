@@ -162,6 +162,20 @@ struct TellTarget: Identifiable, Equatable {
         }
     }
 
+    /// SP-269 Q7, Q9: a Group's edition at the front of its carousel — Find…'s while it runs, else the one kept.
+    func featured(_ group: String, in tab: String) -> String? {
+        findFront[group] ?? arrangement.tabs.first { $0.id == tab }?.featured[group]
+    }
+
+    /// SP-269 Q7, Q8: the writer turned a Group's carousel — kept when the turn settles, not on the undo stack.
+    func feature(_ group: String, _ edition: String, in tab: String) {
+        findFront[group] = nil
+        write({ .setFeatured(tab: tab, group: group, edition: edition) }, entry: nil, failure: "The carousel could not be kept")
+    }
+
+    /// SP-269 Q9: the edition Find… has turned a Group's carousel to, until Find… ends — never saved.
+    private(set) var findFront: [String: String] = [:]
+
     /// The tab shown: the one chosen, else the one remembered (Q14), else the first.
     var shownTab: HallTab? {
         let all = tabs
@@ -440,7 +454,9 @@ struct TellTarget: Identifiable, Equatable {
     private func stepToMatch() {
         guard let tab = shownTab, matchIndex < matches.count else { return }
         let id = matches[matchIndex]
-        let cell = group(of: id, in: tab).map { openGroups.contains($0.id) ? id : $0.id } ?? id
+        let g = group(of: id, in: tab)
+        let cell = g.map { openGroups.contains($0.id) ? id : $0.id } ?? id
+        if let g, openGroups.contains(g.id) { findFront[g.id] = id }   // SP-269 Q9: an open Group's carousel turns to it
         selectedID = cell
         scrollTarget = cell
     }
@@ -457,6 +473,7 @@ struct TellTarget: Identifiable, Equatable {
         query = ""
         matches = []
         matchIndex = 0
+        findFront = [:]   // SP-269 Q9: each carousel turns back to the front it keeps
     }
 
     // MARK: — The Hall's own undo stack (Q11)
@@ -612,6 +629,7 @@ struct TellTarget: Identifiable, Equatable {
         case "scrivener": "Scrivener project"
         case "pdf": "PDF"
         case "epub": "EPUB"
+        case "image": "Image"   // I-0395
         default: format ?? "Unknown"
         }
     }

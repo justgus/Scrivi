@@ -40,7 +40,12 @@ struct HallTabInput {
 struct HallGroup {
     std::string name;
     std::vector<std::string> members;   // edition IDs, in order; never fewer than two once normalized
+    std::string featured;               // EP-064 S3 (SP-269 Q7): the member at the carousel's front; empty = the first
 };
+
+// SP-269 Q7: who is at the front once `featured` has left the Group — the member that took its place in order (the next, else the
+// previous), found from the members `before`; empty if none remains.
+std::string refeatured(const std::string& featured, const std::vector<std::string>& before, const std::vector<std::string>& after);
 
 struct HallTabState {
     std::vector<std::string> items;            // edition IDs and group IDs, in grid order
@@ -63,7 +68,8 @@ void normalizeHall(HallState& state, const std::vector<HallTabInput>& tabs);
 // Ops (field "op"); every tab op names its "tab":
 //   reorder {item, index}   group {name, members:[editionID…] (≥2, top-level), groupID?}   addToGroup {group, edition, index?}
 //   removeFromGroup {edition, index}   renameGroup {group, name}   ungroup {group}   organize {key: told|title|form|length,
-//   ascending}   restoreTab {state:{items, groups:[{groupID, name, members}]}}   showTab {tab}   setSpacing {spacing}
+//   ascending}   restoreTab {state:{items, groups:[{groupID, name, members, featured?}]}}   showTab {tab}   setSpacing {spacing}
+//   setFeatured {group, edition} (SP-269 Q7: the carousel's front; a member of the Group)
 //   batch {ops:[…]} (all or nothing; its inverse is the inverses in reverse order)
 // `state` must be normalized; it is changed only on success. `newGroupID` names a Group the op does not.
 Result<util::JsonDoc> applyHallOp(HallState& state, const util::JsonDoc& op, const std::vector<HallTabInput>& tabs,

@@ -9513,6 +9513,30 @@ struct AuthorshipInteropTests {
         #expect(hall.error == nil)
     }
 
+    @Test("SP-269 Q7, Q9, Q11: a Group's front is kept through HallModel; Find… turns it only while it runs; a band cuts the grid")
+    func hallGroupFront() async throws {
+        let (p, a, b) = try twoEditions()
+        let root = p.support.path
+        let tab = try #require(try p.engine.hallGet(appSupportRoot: root).tabs.first).id
+        let grouped = try p.engine.hallApply(appSupportRoot: root, .group(tab: tab, name: "Pair", members: [b, a])).hall
+        let g = try #require(grouped.tabs.first?.items.first).id
+        #expect(grouped.tabs.first?.featured.isEmpty == true)
+
+        let hall = HallModel(engine: p.engine, appSupportRoot: root)
+        await hall.load()
+        hall.feature(g, a, in: tab)
+        await hall.settle()
+        #expect(hall.featured(g, in: tab) == a)
+        #expect(try p.engine.hallGet(appSupportRoot: root).tabs.first?.featured[g] == a)   // kept
+        #expect(!hall.undoManager.canUndo)                                                 // Q8: not an Undo
+
+        let shown = try #require(hall.shownTab)
+        let cells = HallSurface.cells(shown, open: [])
+        let segments = HallSurface.segments(cells, banded: [g])
+        #expect(segments.map(\.id) == ["start", "after:" + g])
+        #expect(segments.first?.band?.id == g)
+    }
+
     @Test("SP-261 T-0776/T-0777: a Tell that changes nothing makes no edition; the second says \"2nd Edition\"")
     func editionNumbersAndUnchangedTell() throws {
         let p = try project(author: "Jane Doe")
@@ -11333,5 +11357,116 @@ struct ArcadeInteropTests {
         let undone = try engine.arcadeArrange(appSupportRoot: support, made.inverse)
         #expect(undone.arrangement == start)
         #expect(try engine.arcadeCollections(appSupportRoot: support).isEmpty)
+    }
+    @Test("SP-269 Q7, Q8: a Collection's front — set, read, handed on when it leaves, put back by the inverse")
+    func collectionFront() throws {
+        let a = try #require(try engine.arcadeAdmit(appSupportRoot: support, sourcePath: try file("Ash.md", "One.\n")).work).collectedID
+        let b = try #require(try engine.arcadeAdmit(appSupportRoot: support, sourcePath: try file("Beech.md", "Two.\n")).work).collectedID
+        let made = try engine.arcadeArrange(appSupportRoot: support, .collection(.create(name: "Trees", members: [a, b])))
+        let shelf = try #require(made.collectionID)
+        #expect(made.arrangement.featured.isEmpty)
+        #expect(try engine.arcadeArrange(appSupportRoot: support, .setFeatured(collection: shelf, work: a)).arrangement.featured == [shelf: a])
+        let left = try engine.arcadeArrange(appSupportRoot: support, .collection(.removeMember(collection: shelf, work: a)))
+        #expect(left.arrangement.featured == [shelf: b])
+        #expect(try engine.arcadeArrange(appSupportRoot: support, left.inverse).arrangement.featured == [shelf: a])
+        #expect(throws: ScriviError.self) { try engine.arcadeArrange(appSupportRoot: support, .setFeatured(collection: shelf, work: "collected_none")) }
+    }
+}
+
+/// SP-269 T-0811, T-0812, I-0395: many files at once, into one Collection; an image as a work.
+@MainActor struct ArcadeBulkInteropTests {
+    let base = FileManager.default.temporaryDirectory.appendingPathComponent("arcade-bulk-\(UUID().uuidString)")
+
+    func write(_ rel: String, _ text: String) throws {
+        let url = base.appendingPathComponent(rel)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    @Test("Q19, Q17: a folder brings its files, sub-folders too, hidden skipped, a .scriv as one — in file-name order, numbers as numbers")
+    func expandFolders() throws {
+        try write("Series/Book 10.md", "Ten.\n")
+        try write("Series/Book 2.md", "Two.\n")
+        try write("Series/.hidden.md", "No.\n")
+        try write("Series/Extras/Notes.txt", "Notes.\n")
+        try write("Series/Draft.scriv/Files/x.rtf", "inside")
+        let names = ArcadeModel.expand([base.appendingPathComponent("Series")]).map { $0.lastPathComponent }
+        #expect(names == ["Book 2.md", "Book 10.md", "Draft.scriv", "Notes.txt"])
+        #expect(ArcadeModel.isFolder(base.appendingPathComponent("Series")))
+        #expect(!ArcadeModel.isFolder(base.appendingPathComponent("Series/Draft.scriv")))
+    }
+
+    @Test("Q15–Q17: two files make the bulk sheet; added in order into a new Collection, one Undo; a duplicate skipped but joins it")
+    func bulkIntoCollection() async throws {
+        try write("Shelf/Vol 1.md", "One.\n")
+        try write("Shelf/Vol 2.md", "Two.\n")
+        let support = base.appendingPathComponent("support")
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        let engine = ScriviEngine()
+        _ = try engine.arcadeAdmit(appSupportRoot: support.path, sourcePath: base.appendingPathComponent("Shelf/Vol 2.md").path)
+        let arcade = ArcadeModel(engine: engine, appSupportRoot: support.path)
+        await arcade.load()
+
+        arcade.admit([base.appendingPathComponent("Shelf")])
+        let bulk = try #require(arcade.bulk)
+        #expect(bulk.items.map(\.url.lastPathComponent) == ["Vol 1.md", "Vol 2.md"])
+        #expect(bulk.suggestedName == "Shelf")
+        arcade.addBulk(target: .newCollection, name: "Shelf", skipDuplicates: true)
+        await arcade.settleBulk()
+
+        #expect(arcade.works.count == 2)                                     // the duplicate was skipped
+        let shelf = try #require(arcade.collections.first)
+        #expect(shelf.name == "Shelf")
+        #expect(shelf.members.compactMap { arcade.work($0)?.title } == ["Vol 1", "Vol 2"])
+        #expect(arcade.arrangement.arches.map(\.id) == [shelf.collectionID])  // neither stands alone now
+        #expect(arcade.undoManager.undoActionName == "New Collection")
+        #expect(arcade.bulkFailures.isEmpty && arcade.bulkProgress == nil)
+    }
+
+    @Test("I-0395: a PNG is an image work, its own cover, never read as text")
+    func imageWork() throws {
+        let support = base.appendingPathComponent("support-image")
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        let url = base.appendingPathComponent("Scan 1.png")
+        let ctx = CGContext(data: nil, width: 40, height: 60, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        ctx.setFillColor(CGColor(red: 0.9, green: 0.8, blue: 0.6, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: 40, height: 60))
+        let dest = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil)!
+        CGImageDestinationAddImage(dest, ctx.makeImage()!, nil)
+        #expect(CGImageDestinationFinalize(dest))
+        let w = try #require(try ScriviEngine().arcadeAdmit(appSupportRoot: support.path, sourcePath: url.path).work)
+        #expect(w.format == "image" && w.title == "Scan 1" && w.wordCount == nil)
+        #expect(w.coverPath != nil)
+        #expect(HallModel.formatName(w.format) == "Image")
+    }
+}
+
+/// SP-269 T-0807: the shared Group presenter's geometry — the thresholds (Q4) and the ring (Q3, Q6).
+struct GroupPresenterGeometryTests {
+    @Test("Q4: side by side while they fit; overlap past the width; a carousel below 30 % shown, back only above 38 %")
+    func thresholds() {
+        let fits = GroupGeometry(widths: [80, 80, 80], gap: 8, maxWidth: 400)
+        #expect(fits.step == nil && fits.width == 256 && fits.exposed == 1 && !fits.isCarousel(was: false))
+        #expect(fits.lineXs == [0, 88, 176])
+
+        let overlap = GroupGeometry(widths: Array(repeating: 80, count: 6), gap: 8, maxWidth: 400)
+        #expect(overlap.width == 400 && overlap.step == 64 && !overlap.isCarousel(was: false))
+
+        let crowded = GroupGeometry(widths: Array(repeating: 80, count: 15), gap: 8, maxWidth: 400)   // 320 / 14 ≈ 23 → 29 %
+        #expect(crowded.exposed < 0.30 && crowded.isCarousel(was: false))
+        let between = GroupGeometry(widths: Array(repeating: 80, count: 12), gap: 8, maxWidth: 400)   // 320 / 11 ≈ 29 → 36 %
+        #expect(!between.isCarousel(was: false) && between.isCarousel(was: true))                    // hysteresis
+        #expect(GroupGeometry(widths: [80], gap: 8, maxWidth: 40).width == 80)                       // one cover never squeezed
+    }
+
+    @Test("Q3, Q6: the ring — the front centred, offsets the short way round, the front's index from a rotation")
+    func ring() {
+        #expect(GroupGeometry.ring(0).sine == 0 && GroupGeometry.ring(0).depth == 1)
+        #expect(GroupGeometry.offset(9, rotation: 0, count: 10) == -1)     // just behind on the left
+        #expect(GroupGeometry.offset(1, rotation: 9, count: 10) == 2)
+        #expect(GroupGeometry.offset(5, rotation: 0, count: 10) == 5)      // the back
+        #expect(GroupGeometry.front(-1, count: 10) == 9)
+        #expect(GroupGeometry.front(12.4, count: 10) == 2)
     }
 }

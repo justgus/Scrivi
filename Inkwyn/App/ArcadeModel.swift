@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 #if os(iOS)
 import UIKit
 #endif
@@ -52,6 +53,32 @@ struct ArcadeAdmission: Identifiable, Equatable {
     var id: URL { url }
 }
 
+/// T-0811 (SP-269 Q16): one file of a bulk add — what its preview found.
+struct ArcadeBulkItem: Identifiable, Equatable {
+    let url: URL
+    var id: URL { url }
+    var title: String
+    var format: String?
+    var already = false
+    var isProtected = false
+    var problem: String?
+}
+
+/// T-0812 (SP-269 Q17): where one Add puts what it brings in.
+enum ArcadeBulkTarget: Hashable {
+    case ownArches
+    case newCollection
+    case existing(String)
+}
+
+/// T-0811: the files of one Add, in file-name order (numbers as numbers), and the name a new Collection is offered.
+struct ArcadeBulk: Identifiable {
+    let id = UUID()
+    var items: [ArcadeBulkItem]
+    let suggestedName: String
+    var read = 0
+}
+
 @Observable @MainActor final class ArcadeModel: WeaveSource {
 
     private(set) var works: [CollectedWork] = []
@@ -66,6 +93,10 @@ struct ArcadeAdmission: Identifiable, Equatable {
     var selecting = false
     /// Q7: what is being dragged — a work where it appears, or a Collection's plate.
     var dragging: ArcadeOccurrence?
+    /// SP-269 Q10: the Collections shown as carousels now (the presenter says so).
+    var carousels: Set<String> = []
+    /// SP-269 Q9: the work Find… has turned a carousel to, until Find… ends — never saved.
+    private(set) var findFront: [String: String] = [:]
     var dropChoice: ArcadeDropChoice?
     var naming: ArcadeNaming?
     var editing: ArcadeCollectionEdit?
@@ -112,6 +143,20 @@ struct ArcadeAdmission: Identifiable, Equatable {
 
     func collection(_ id: String) -> ArcadeCollection? { collections.first { $0.collectionID == id } }
 
+    /// SP-269 Q7, Q9: the work at a Collection's front — Find…'s while it runs, else the one kept.
+    func featured(_ collection: String) -> String? { findFront[collection] ?? arrangement.featured[collection] }
+
+    /// SP-269 Q7, Q8: the writer turned a carousel — kept when the turn settles, not on the undo stack.
+    func feature(_ collection: String, _ work: String) {
+        findFront[collection] = nil
+        enqueue([.arrange(.setFeatured(collection: collection, work: work))], entry: nil, failure: "The carousel could not be kept")
+    }
+
+    /// SP-269 Q10: a work dropped into a carousel comes to its front, in the same Undo.
+    private func fronting(_ op: ArcadeArrangeOp, _ collection: String, _ work: String) -> ArcadeArrangeOp {
+        carousels.contains(collection) ? .batch([op, .setFeatured(collection: collection, work: work)]) : op
+    }
+
     func archIndex(_ id: String) -> Int? { arrangement.arches.firstIndex { $0.id == id } }
 
     /// Whether `work` has an arch of its own.
@@ -131,10 +176,178 @@ struct ArcadeAdmission: Identifiable, Equatable {
 
     // MARK: — Add a Work… (Q10)
 
-    /// The files chosen: each read in its own sheet, in turn.
+    /// The files chosen (or dropped). One file: its own sheet (Q10). More, or a folder: one sheet for them all (SP-269 Q15, Q19).
     func admit(_ urls: [URL]) {
-        queue.append(contentsOf: urls)
-        if admitting == nil { next() }
+        let scoped = urls.filter { $0.startAccessingSecurityScopedResource() }
+        let files = Self.expand(urls)
+        if files.count == 1 && !urls.contains(where: Self.isFolder) {
+            scoped.forEach { $0.stopAccessingSecurityScopedResource() }   // the single sheet holds its own
+            queue.append(contentsOf: files)
+            if admitting == nil { next() }
+            return
+        }
+        guard !files.isEmpty else { scoped.forEach { $0.stopAccessingSecurityScopedResource() }; return }
+        bulkScopes += scoped
+        let folder = urls.count == 1 && Self.isFolder(urls[0]) ? urls[0].lastPathComponent : ""
+        let b = ArcadeBulk(items: files.map { ArcadeBulkItem(url: $0, title: $0.deletingPathExtension().lastPathComponent) },
+                           suggestedName: folder)
+        bulk = b
+        previewBulk(b.id, files)
+    }
+
+    // MARK: — Many at once (T-0811, T-0812; SP-269 Q15–Q19)
+
+    /// The bulk sheet.
+    var bulk: ArcadeBulk?
+    /// "Adding 37 of 214…" while a bulk add runs.
+    private(set) var bulkProgress: (done: Int, total: Int)?
+    /// Q16: what could not be added, listed when the add ends — never silent.
+    var bulkFailures: [String] = []
+    private var bulkScopes: [URL] = []
+    private var bulkPreview: Task<Void, Never>?
+    private var bulkRun: Task<Void, Never>?
+
+    /// Q19: a folder brings every file inside it, sub-folders too, hidden files skipped; a Scrivener project is one work.
+    /// In file-name order, numbers counted as numbers (Q17: "Book 2" before "Book 10").
+    nonisolated static func expand(_ urls: [URL]) -> [URL] {
+        var out: [URL] = []
+        for url in urls {
+            guard isFolder(url) else { out.append(url); continue }
+            let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey]
+            guard let e = FileManager.default.enumerator(at: url, includingPropertiesForKeys: keys,
+                                                         options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { continue }
+            for case let f as URL in e {
+                if isFolder(f) { continue }
+                if isScrivener(f) { e.skipDescendants() }
+                out.append(f)
+            }
+        }
+        return out.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+    }
+
+    /// A folder to look inside — not a Scrivener project, which is a work.
+    nonisolated static func isFolder(_ url: URL) -> Bool {
+        let v = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+        return v?.isDirectory == true && v?.isPackage != true && !isScrivener(url)
+    }
+
+    nonisolated static func isScrivener(_ url: URL) -> Bool { url.pathExtension.lowercased() == "scriv" }
+
+    /// Q16: each file previewed in turn, off the main thread, its row filled in as it is read.
+    private func previewBulk(_ id: UUID, _ files: [URL]) {
+        bulkPreview?.cancel()
+        let engine = engine, root = appSupportRoot
+        bulkPreview = Task { [weak self] in
+            for (i, url) in files.enumerated() {
+                guard !Task.isCancelled else { return }
+                let r = await Task.detached { () -> Result<ArcadeAdmitResult, Error> in
+                    let read = Self.isPDF(url) ? ArcadePDF.read(url, coverWidth: 64) : nil
+                    defer { if let p = read?.coverPath { try? FileManager.default.removeItem(atPath: p) } }
+                    return Result { try engine.arcadeAdmit(appSupportRoot: root, sourcePath: url.path(percentEncoded: false),
+                                                           pdf: read?.facts, preview: true) }
+                }.value
+                guard let self, self.bulk?.id == id else { return }
+                switch r {
+                case .success(let p):
+                    if let t = p.title, !t.isEmpty { self.bulk?.items[i].title = t }
+                    self.bulk?.items[i].format = p.format
+                    self.bulk?.items[i].already = p.alreadyCollected != nil
+                    self.bulk?.items[i].isProtected = p.protected == true
+                case .failure(let e):
+                    self.bulk?.items[i].problem = HallModel.reason(e)
+                }
+                self.bulk?.read = i + 1
+            }
+        }
+    }
+
+    nonisolated static func isPDF(_ url: URL) -> Bool { UTType(filenameExtension: url.pathExtension)?.conforms(to: .pdf) ?? false }
+
+    /// The bulk sheet cancelled: nothing added.
+    func cancelBulk() {
+        bulkPreview?.cancel()
+        bulk = nil
+        endBulkScopes()
+    }
+
+    /// Q16, Q17: adds them all in the background, in order; then, if asked, makes or fills one Collection with them — one Undo.
+    func addBulk(target: ArcadeBulkTarget, name: String, skipDuplicates: Bool) {
+        guard let b = bulk else { return }
+        bulkPreview?.cancel()
+        bulk = nil
+        let urls = b.items.map(\.url), total = b.items.count, engine = engine, root = appSupportRoot
+        bulkProgress = (0, total)
+        bulkFailures = []
+        bulkRun = Task { [weak self] in
+            var ids: [String] = []
+            var failures: [String] = []
+            for (i, url) in urls.enumerated() {
+                if Task.isCancelled { break }
+                let r = await Task.detached { () -> Result<String, Error> in
+                    Result {
+                        let read = Self.isPDF(url) ? ArcadePDF.read(url) : nil
+                        defer { if let p = read?.coverPath { try? FileManager.default.removeItem(atPath: p) } }
+                        let path = url.path(percentEncoded: false)
+                        let a = try engine.arcadeAdmit(appSupportRoot: root, sourcePath: path, pdf: read?.facts, coverPath: read?.coverPath)
+                        if let w = a.work { return w.collectedID }
+                        guard let already = a.alreadyCollected else { throw ScriviError(code: -1, message: "nothing was added") }
+                        if skipDuplicates { return already }   // Q17: still what was chosen — it joins the Collection
+                        let again = try engine.arcadeAdmit(appSupportRoot: root, sourcePath: path, pdf: read?.facts,
+                                                           coverPath: read?.coverPath, force: true)
+                        guard let w = again.work else { throw ScriviError(code: -1, message: "nothing was added") }
+                        return w.collectedID
+                    }
+                }.value
+                guard let self else { return }
+                switch r {
+                case .success(let id): if !ids.contains(id) { ids.append(id) }
+                case .failure(let e): failures.append("\(url.lastPathComponent): \(HallModel.reason(e))")
+                }
+                self.bulkProgress = (i + 1, total)
+                if (i + 1) % 20 == 0 { await self.load() }   // the arches fill in steps, not once per file
+            }
+            guard let self else { return }
+            await self.load()
+            self.place(ids, target: target, name: name)
+            self.bulkProgress = nil
+            self.bulkFailures = failures
+            self.endBulkScopes()
+        }
+    }
+
+    /// Q16: Stop — those added stay (and still go into the Collection asked for).
+    func stopBulk() { bulkRun?.cancel() }
+
+    /// Tests: waits for a bulk add, and the change it makes, to finish.
+    func settleBulk() async {
+        await bulkRun?.value
+        await lastChange?.value
+    }
+
+    private func endBulkScopes() {
+        bulkScopes.forEach { $0.stopAccessingSecurityScopedResource() }
+        bulkScopes = []
+    }
+
+    /// Q17: a new Collection of them (in the order added), or an existing one they join; any standing alone moves in.
+    private func place(_ ids: [String], target: ArcadeBulkTarget, name: String) {
+        guard !ids.isEmpty else { return }
+        let standing = Set(arrangement.arches.map(\.id))
+        switch target {
+        case .ownArches:
+            return
+        case .newCollection:
+            let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            let named = n.isEmpty ? (work(ids[0])?.title ?? "New Collection") : n
+            change(.batch([.collection(.create(name: named, members: ids, createdBy: createdBy), index: 0)]
+                          + ids.filter(standing.contains).map { .unstand(work: $0) }), undo: "New Collection")
+        case .existing(let c):
+            guard let col = collection(c) else { return }
+            let adds = ids.filter { !col.members.contains($0) }
+            guard !adds.isEmpty else { return }
+            change(.batch(adds.map { .collection(.add(collection: c, work: $0)) } + adds.filter(standing.contains).map { .unstand(work: $0) }),
+                   undo: "Add to Collection")
+        }
     }
 
     /// The sheet closed: the next file, if any.
@@ -184,7 +397,7 @@ struct ArcadeAdmission: Identifiable, Equatable {
             guard let i = c.members.firstIndex(of: work) else { return }
             let to = index > i ? index - 1 : index
             guard to != i else { return }
-            change(.collection(.reorder(collection: collection, work: work, index: to)), undo: "Reorder")
+            change(fronting(.collection(.reorder(collection: collection, work: work, index: to)), collection, work), undo: "Reorder")
         } else if !c.members.contains(work) {
             dropChoice = ArcadeDropChoice(work: work, from: from, target: .collection(collection, index: index))
         }
@@ -206,11 +419,11 @@ struct ArcadeAdmission: Identifiable, Equatable {
         switch choice.target {
         case .collection(let to, let index):
             if fromCollection {
-                change(.collection(copy ? .copy(to: to, work: w, index: index) : .move(from: from, to: to, work: w, index: index)),
+                change(fronting(.collection(copy ? .copy(to: to, work: w, index: index) : .move(from: from, to: to, work: w, index: index)), to, w),
                        undo: copy ? "Copy to Collection" : "Move to Collection")
             } else {
                 let add = ArcadeArrangeOp.collection(.add(collection: to, work: w, index: index))
-                change(copy ? add : .batch([add, .unstand(work: w)]), undo: copy ? "Copy to Collection" : "Move to Collection")
+                change(fronting(copy ? add : .batch([add, .unstand(work: w)]), to, w), undo: copy ? "Copy to Collection" : "Move to Collection")
             }
         case .space(let index):
             let stand = ArcadeArrangeOp.standAlone(work: w, index: adjusted(index, moving: w))
@@ -367,6 +580,7 @@ struct ArcadeAdmission: Identifiable, Equatable {
         let m = matches[matchIndex]
         selection = [ArcadeOccurrence(arch: m.arch, work: m.work.isEmpty ? nil : m.work)]
         scrollTarget = m.arch
+        if m.arch != m.work && !m.work.isEmpty { findFront[m.arch] = m.work }   // SP-269 Q9: a carousel turns to it
     }
 
     /// Whether `o` recedes: Find… has words and `o` is not a match (a Collection's plate: none of its occurrences match).
@@ -382,6 +596,7 @@ struct ArcadeAdmission: Identifiable, Equatable {
         query = ""
         matches = []
         matchIndex = 0
+        findFront = [:]   // SP-269 Q9: each carousel turns back to the front it keeps
     }
 
     // MARK: — The Ground (Q14): the Weave, seeded by the works shown

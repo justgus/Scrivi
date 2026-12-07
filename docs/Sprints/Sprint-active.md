@@ -1,5 +1,25 @@
 # Active Sprints
 
+*Last Updated: 2026-12-07 (**SP-269 ✅ Closed** → [`Closed/Sprint-SP-269.md`](Closed/Sprint-SP-269.md), T-0806–T-0812, I-0394, I-0395 ✅ Verified (user, 2026-12-07: *"Verify and close"*); ⚠️ Linux not built, CI not checked. No Sprint is active; EP-064 S4 next.)*
+
+*Last Updated: 2026-12-07 (**SP-269 live pass complete, steps 1–21** (user, 2026-12-07: *"Live Pass steps 13-21 pass on Mac, iPad and iPhone."*): T-0806–T-0812, I-0394, I-0395 await verification and the close.)*
+
+*Last Updated: 2026-12-07 (**SP-269: the findings built** (user, 2026-12-07: *"As recommended"*): [T-0810], [I-0395], [T-0811], [T-0812] 🟠; their live pass, steps 13–21, to run.)*
+
+*Last Updated: 2026-12-07 (**SP-269: two live-pass findings** (user, 2026-12-07: *"I have a couple of findings that will need to be addressed first."*): [T-0810] the swipe wipes sideways — built; [I-0395] images read as Markdown, [T-0811] bulk add, [T-0812] adding into one Collection — Q13–Q19 to rule.)*
+
+*Last Updated: 2026-12-07 (**SP-269 live pass complete** (user, 2026-12-07: *"Live Pass steps 1-12 pass on Mac, iPad and iPhone."*): steps 1–12 on Mac, iPad and iPhone; T-0806–T-0809 → `Task-unverified.md`; T-0806–T-0809 and I-0394 await verification and the close.)*
+
+*Last Updated: 2026-12-07 (**SP-269:** D1 accepted; [I-0394] the visionOS build fixed, 🟠 Resolved - Not Verified (user, 2026-12-07: *"Accept D1.  Fix the visionOS build.  Linux comes in another Epic.  Nothing was pushed yet, so CI hasn't run."*). The live pass next.)*
+
+*Last Updated: 2026-12-07 (**SP-269 built** (user, 2026-12-07: *"Implement SP-269"*): T-0806–T-0809 → 🟠 Implemented - Not Verified; ctest 982/982, Mac interop 436/436, iOS 41/41; one deviation to rule and the live pass next — see the Sprint.)*
+
+*Last Updated: 2026-12-07 (**SP-269 → 🟡 ACTIVE** (user, 2026-12-07: *"Implement SP-269"*); T-0806–T-0809 in Task-active.)*
+
+*Last Updated: 2026-12-07 (**SP-269 Q1–Q12 ruled as recommended** (user, 2026-12-07: *"As recommended"*); still 🔵 Planning, ready to activate.)*
+
+*Last Updated: 2026-12-07 (**SP-269 created in 🔵 Planning** → [`Sprint-SP-269.md`](Closed/Sprint-SP-269.md) — EP-064 S3: the shared Group presenter, overlap to radial carousel, in the Arcade and the Hall (T-0806–T-0809) (user, 2026-12-07: *"Plan S3"*); Q1–Q12 to rule. No Sprint is active.)*
+
 *Last Updated: 2026-12-07 (**SP-268 ✅ Closed** → [`Closed/Sprint-SP-268.md`](Closed/Sprint-SP-268.md), T-0801–T-0804 ✅ Verified (user, 2026-12-07: *"Verify and close"*); ⚠️ Linux not built, CI not checked. No Sprint is active; EP-064 S3 next.)*
 
 *Last Updated: 2026-12-07 (**SP-268 live pass complete** (user, 2026-12-07: *"Accept all three.  If no changes to the Live pass I'll also declare that the Live Pass passes for steps 1-15 on Mac iPad and iPhone."*): D1–D3 accepted; steps 1–15 on Mac, iPad and iPhone; T-0801–T-0804 → `Task-unverified.md`, awaiting verification and the close.)*

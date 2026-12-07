@@ -1,5 +1,15 @@
 # Active Tasks
 
+*Last Updated: 2026-12-07 (**T-0810–T-0812 → `Task-unverified.md`** ([SP-269] findings' live pass, steps 13–21) (user, 2026-12-07: *"Live Pass steps 13-21 pass on Mac, iPad and iPhone."*).)*
+
+*Last Updated: 2026-12-07 (**T-0810, T-0811, T-0812 → 🟠 Implemented - Not Verified** in [SP-269] — the live-pass findings; Q13–Q19 as recommended (user, 2026-12-07: *"As recommended"*).)*
+
+*Last Updated: 2026-12-07 (**T-0806–T-0809 → `Task-unverified.md`** — [SP-269]'s live pass complete (user, 2026-12-07: *"Live Pass steps 1-12 pass on Mac, iPad and iPhone."*).)*
+
+*Last Updated: 2026-12-07 (**T-0806–T-0809 → 🟠 Implemented - Not Verified** ([SP-269] built: ctest 982/982, Mac interop 436/436, iOS 41/41) (user, 2026-12-07: *"Implement SP-269"*).)*
+
+*Last Updated: 2026-12-07 (**T-0806–T-0809 → active** with [SP-269]'s activation (user, 2026-12-07: *"Implement SP-269"*).)*
+
 *Last Updated: 2026-12-07 (**T-0801–T-0804 → `Task-unverified.md`** — [SP-268]'s deviations accepted and live pass complete (user, 2026-12-07: *"Accept all three.  If no changes to the Live pass I'll also declare that the Live Pass passes for steps 1-15 on Mac iPad and iPhone."*).)*
 
 *Last Updated: 2026-12-06 (**SP-268 built** (user, 2026-12-06: *"Implement SP-268"*): T-0801–T-0804 → 🟠 Implemented - Not Verified; ctest 980/980, Mac interop 432/432, iOS 41/41; three deviations to rule and the live pass next — see the Sprint.)*

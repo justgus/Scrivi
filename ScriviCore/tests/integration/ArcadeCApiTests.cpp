@@ -582,3 +582,61 @@ TEST_CASE("Arcade find: every word, folded, across title, contributors and Colle
     CHECK(find("  ").empty());
     CHECK(find("nothing").empty());
 }
+
+TEST_CASE("Arcade arrangement: a Collection's featured work — set, kept, handed on, undone with the Collection (SP-269 AC1, Q7, Q8)",
+          "[arcade][capi]") {
+    Arches a;
+    const auto w1 = a.work("a.md", "One.\n");
+    const auto w2 = a.work("b.md", "Two.\n");
+    const auto w3 = a.work("c.md", "Three.\n");
+    const JsonDoc made = a.arrange(R"({"op":"collection","collectionOp":{"op":"create","name":"Shelf","members":[)" + q(w1) + "," + q(w2) +
+                                   "," + q(w3) + "]}}");
+    const auto s = made.getString("collectionID");
+    const auto featured = [&] { return a.get().getSubDoc("featured").getString(s); };
+    CHECK(featured().empty());
+
+    CHECK(failed(scrivi_arcade_arrange(a.as(), (R"({"op":"setFeatured","collection":)" + q(s) + R"(,"work":"collected_none"})").c_str())));
+    CHECK(failed(scrivi_arcade_arrange(a.as(), (R"({"op":"setFeatured","collection":"collection_none","work":)" + q(w1) + "}").c_str())));
+    const JsonDoc set = a.arrange(R"({"op":"setFeatured","collection":)" + q(s) + R"(,"work":)" + q(w2) + "}");
+    CHECK(featured() == w2);
+    a.arrange(set.getSubDoc("inverse").dump(0));
+    CHECK(featured().empty());
+    a.arrange(R"({"op":"setFeatured","collection":)" + q(s) + R"(,"work":)" + q(w2) + "}");
+
+    // Q7: w2 leaves its Collection — w3 (the next) takes the front; the inverse restores both the membership and the front.
+    const JsonDoc removed = a.arrange(R"({"op":"collection","collectionOp":{"op":"removeMember","collection":)" + q(s) + R"(,"work":)" +
+                                      q(w2) + "}}");
+    CHECK(featured() == w3);
+    a.arrange(removed.getSubDoc("inverse").dump(0));
+    CHECK(featured() == w2);
+
+    // An S2 file (no `featured`) reads as before; one naming a non-member forgets it.
+    std::ofstream(a.support / "arcade.json") << R"({"schema":"scrivi.arcade.v1","spacing":"balanced","arches":[)" + q(s) +
+                                                R"(],"featured":{)" + q(s) + ":" + q("collected_gone") + "}}";
+    CHECK(featured().empty());
+    CHECK(a.order() == std::vector<std::string>{s});
+}
+
+TEST_CASE("Arcade: a PNG or JPEG is an image work — kept, its own cover, never read as text (I-0395, SP-269 Q14)", "[arcade][capi]") {
+    Arcade a;
+    const fs::path scan = a.file("Page 12.PNG", png(1240, 1754));
+    const JsonDoc preview = ok(scrivi_arcade_admit(a.as(), scan.c_str(), R"({"preview":true})"));
+    CHECK(preview.getString("format") == "image");
+    CHECK(preview.getString("title") == "Page 12");
+    CHECK(preview.getBool("hasCover"));
+    CHECK(preview.getInt("pixelWidth") == 1240);
+
+    const JsonDoc w = a.admit(scan);
+    CHECK(w.getString("format") == "image");
+    CHECK(w.getString("textFormat") == "none");
+    CHECK_FALSE(w.contains("wordCount"));
+    CHECK_FALSE(w.contains("textPath"));
+    CHECK(w.getSubDoc("cover").getString("kind") == "image");
+    CHECK(w.getSubDoc("cover").getInt("height") == 1754);
+    CHECK(w.getInt("pixelHeight") == 1754);
+    CHECK(slurp(w.getString("originalPath")) == slurp(scan));
+
+    CHECK(a.admit(a.file("leaf.jpeg", jpeg(800, 600))).getString("format") == "image");
+    CHECK(failed(scrivi_arcade_admit(a.as(), a.file("broken.jpg", "not an image").c_str(), "{}")));
+    CHECK(ok(scrivi_arcade_list(a.as())).arraySize("works") == 2);
+}

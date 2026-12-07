@@ -1,5 +1,11 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-07 (**T-0806–T-0812 → ✅ Verified**, archived to `Verified/` ([SP-269] closed) (user, 2026-12-07: *"Verify and close"*).)*
+
+*Last Updated: 2026-12-07 (**T-0810–T-0812 → 🟠 Implemented - Not Verified** — [SP-269]'s live-pass findings built; live pass steps 13–21 on Mac, iPad and iPhone (user, 2026-12-07: *"Live Pass steps 13-21 pass on Mac, iPad and iPhone."*).)*
+
+*Last Updated: 2026-12-07 (**T-0806–T-0809 → 🟠 Implemented - Not Verified** — [SP-269] built, D1 accepted, live pass steps 1–12 on Mac, iPad and iPhone (user, 2026-12-07: *"Live Pass steps 1-12 pass on Mac, iPad and iPhone."*).)*
+
 *Last Updated: 2026-12-07 (**T-0801–T-0804 → ✅ Verified**, archived to `Verified/` ([SP-268] closed) (user, 2026-12-07: *"Verify and close"*).)*
 
 *Last Updated: 2026-12-07 (**T-0801–T-0804 → 🟠 Implemented - Not Verified** — [SP-268] built, D1–D3 accepted, live pass steps 1–15 on Mac, iPad and iPhone (user, 2026-12-07: *"Accept all three.  If no changes to the Live pass I'll also declare that the Live Pass passes for steps 1-15 on Mac iPad and iPhone."*).)*
@@ -315,10 +321,6 @@
 *Last Updated: 2026-11-01 (**T-0647** filed in SP-200 and implemented → 🟠.)*
 
 Tasks that are **implemented and awaiting user verification** before being archived to `Verified/`.
-
-
-
-
 
 **Claude may mark a Task `Implemented - Not Verified`. Only the user can mark it Verified.**
 
