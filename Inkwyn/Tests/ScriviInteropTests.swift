@@ -9554,12 +9554,13 @@ struct AuthorshipInteropTests {
 
     @Test("SP-262 Q5: the swipe moves between the built destinations in the menu's order, no wrap-around")
     func destinationOrder() {
-        #expect(Destination.allCases.filter(\.isBuilt) == [.keep, .hall])
+        #expect(Destination.allCases.filter(\.isBuilt) == [.keep, .hall, .arcade])   // the Arcade since SP-268
         #expect(Destination.keep.neighbour(1) == .hall)
         #expect(Destination.hall.neighbour(-1) == .keep)
-        #expect(Destination.hall.neighbour(1) == nil, "past the last, nothing")
+        #expect(Destination.hall.neighbour(1) == .arcade)
+        #expect(Destination.arcade.neighbour(1) == nil, "past the last, nothing")
         #expect(Destination.keep.neighbour(-1) == nil, "before the first, nothing")
-        #expect(Destination.arcade.neighbour(1) == nil, "an unbuilt destination is not on the way")
+        #expect(Destination.trunk.neighbour(-1) == nil, "an unbuilt destination is not on the way")
     }
 
     @Test("SP-262 Q2: the reader's place is a character position, kept on this device by edition ID")
@@ -11314,5 +11315,23 @@ struct ArcadeInteropTests {
         try engine.arcadeRestore(appSupportRoot: support, collectedID: a)
         #expect(try engine.arcadeCollections(appSupportRoot: support) == before)
         #expect(try engine.arcadeHistory(appSupportRoot: support, objectID: shelf).first?.op == "create")
+    }
+
+    @Test("SP-268: a Collection made through the arches (as the model converges) is undone by the inverse; Find names the arch")
+    func archesRoundTrip() throws {
+        let a = try #require(try engine.arcadeAdmit(appSupportRoot: support, sourcePath: try file("Alder.md", "One.\n")).work).collectedID
+        let b = try #require(try engine.arcadeAdmit(appSupportRoot: support, sourcePath: try file("Birch.md", "Two.\n")).work).collectedID
+        let start = try engine.arcadeArrangement(appSupportRoot: support)
+        #expect(Set(start.arches.map(\.id)) == [a, b])
+
+        let made = try engine.arcadeArrange(appSupportRoot: support, .batch([.collection(.create(name: "Trees", members: [a, b]), index: 0),
+                                                                             .unstand(work: a), .unstand(work: b)]))
+        let shelf = try #require(made.collectionID)
+        #expect(made.arrangement.arches.map(\.id) == [shelf])
+        #expect(try engine.arcadeFind(appSupportRoot: support, query: "birch") == [ArcadeMatch(arch: shelf, work: b)])
+
+        let undone = try engine.arcadeArrange(appSupportRoot: support, made.inverse)
+        #expect(undone.arrangement == start)
+        #expect(try engine.arcadeCollections(appSupportRoot: support).isEmpty)
     }
 }

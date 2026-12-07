@@ -916,6 +916,11 @@ archive files reconstructed after the fact from secondary sources.
 | T-0798 | `[Cross]` EP-064 S1: Add a Work… — originals, metadata, covers, protected files (absorbs T-0783) | ✅ SP-267 | **EP-064** | ✅ Verified 2026-12-06 | [`Verified/Task-verified-0798.md`](Verified/Task-verified-0798.md) |
 | T-0799 | `[ScriviCore]` EP-064 S1: Collections — ops, inverses, History | ✅ SP-267 | **EP-064** | ✅ Verified 2026-12-06 | [`Verified/Task-verified-0799.md`](Verified/Task-verified-0799.md) |
 | T-0800 | `[Apple]` EP-064 S1: the `ScriviEngine` bindings, the PDF reading for Add a Work…, interop tests | ✅ SP-267 | **EP-064** | ✅ Verified 2026-12-06 | [`Verified/Task-verified-0800.md`](Verified/Task-verified-0800.md) |
+| T-0801 | `[ScriviCore]` EP-064 S2: the Arcade's arrangement in the core — `arcade.json`, arches, ops with inverses, Find | ✅ SP-268 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0801.md`](Verified/Task-verified-0801.md) |
+| T-0802 | `[Apple]` EP-064 S2: the Arcade drawn — arches, covers, the Weave, Add a Work…, Get Info… | ✅ SP-268 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0802.md`](Verified/Task-verified-0802.md) |
+| T-0803 | `[Apple]` EP-064 S2: arranging the Arcade — drag Move / Copy / Cancel, convergence, New Collection…, Undo | ✅ SP-268 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0803.md`](Verified/Task-verified-0803.md) |
+| T-0804 | `[Apple]` EP-064 S2: Organize…, Find… and Settings ▸ Arcade | ✅ SP-268 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0804.md`](Verified/Task-verified-0804.md) |
+| T-0805 | `[Cross]` Open the Arcade World and the Bibliography World in Worldbuilder | — | **EP-064** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |
@@ -966,6 +971,16 @@ archive files reconstructed after the fact from secondary sources.
 ⚠️ **This index ended at `T-0485 (next available)` until 2026-09-10 — ✅ that was STALE.** ⚠️ **T-0485–T-0498 had all been taken**, and T-0485–T-0490/T-0492–T-0496 are archived as Verified. ⚠️ **Rows for T-0486–T-0497 are NOT reconstructed here** — ✅ **their Sprints' closed records are authoritative** (`feedback_archive_on_close`).
 
 ---
+
+*Last Updated: 2026-12-07 (**T-0801–T-0804 → ✅ Verified** ([SP-268] closed) (user, 2026-12-07: *"Verify and close"*).)*
+
+*Last Updated: 2026-12-07 (**T-0801–T-0804 → `Task-unverified.md`** ([SP-268] live pass complete) (user, 2026-12-07: *"Accept all three.  If no changes to the Live pass I'll also declare that the Live Pass passes for steps 1-15 on Mac iPad and iPhone."*).)*
+
+*Last Updated: 2026-12-06 (**T-0801–T-0804 → 🟠 Implemented - Not Verified**, in `Task-active.md` ([SP-268] built) (user, 2026-12-06: *"Implement SP-268"*).)*
+
+*Last Updated: 2026-12-06 (**T-0805 filed** (user, 2026-12-06: *"As recommended"* — [SP-268] Q14).)*
+
+*Last Updated: 2026-12-06 (**T-0801–T-0804 filed** ([SP-268], 🔵 Planning) (user, 2026-12-06: *"Plan S2"*).)*
 
 *Last Updated: 2026-12-06 (**T-0783, T-0797–T-0800 → ✅ Verified** ([SP-267] closed) (user, 2026-12-06: *"Verify and close"*).)*
 

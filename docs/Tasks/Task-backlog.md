@@ -1,5 +1,13 @@
 # Task Backlog
 
+*Last Updated: 2026-12-06 (**T-0801–T-0804 removed** → `Task-active.md` ([SP-268] activated and built) (user, 2026-12-06: *"Implement SP-268"*).)*
+
+*Last Updated: 2026-12-06 (**T-0805 filed**, unscheduled (user, 2026-12-06: *"As recommended"* — [SP-268] Q14).)*
+
+*Last Updated: 2026-12-06 (**T-0801–T-0804:** [SP-268]'s Q1–Q14 ruled as recommended (user, 2026-12-06: *"As recommended"*).)*
+
+*Last Updated: 2026-12-06 (**T-0801–T-0804 filed** for [SP-268] (🔵 Planning), EP-064 S2 (user, 2026-12-06: *"Plan S2"*).)*
+
 *Last Updated: 2026-12-06 (**T-0783 → ✅ Verified** with [T-0798], which absorbed it, archived to `Verified/` ([SP-267] closed) (user, 2026-12-06: *"Verify and close"*).)*
 
 *Last Updated: 2026-12-05 (**T-0797–T-0800 removed** → `Task-active.md` ([SP-267] activated) (user, 2026-12-05: *"Implement SP-267"*).)*
@@ -307,6 +315,7 @@ status changes on its own layer.
 | T-0628 | `[Cross]` EP-052: keep a held queue on local disk and push it when the project returns | EP-052 (unscheduled) | 🔵 Backlog |
 | T-0663 | `[Cross]` Properties tab: the project's file facts (folder, path, dates, size) | ⚠️ None yet | 🔵 Backlog — Q1–Q5 ruled |
 | T-0667 | `[Cross]` EP-054: paste a Copy as HTML chapter into AO3 itself once it is back online | EP-054 | 🔵 Backlog — waits for the AO3 invitation (~2026-12-03) |
+| T-0805 | `[Cross]` Open the Arcade World and the Bibliography World in Worldbuilder | EP-064 (unscheduled) | 🔵 Backlog |
 | T-0784 | `[Cross]` Read an ePub as a manuscript (Import ▸ Manuscript…, a readable admission, its cover as the project's artwork) | ⚠️ None yet (EP-063 candidate) | 🔵 Backlog — Q1–Q3 open |
 
 > ✅ **T-0477 – T-0479 LEFT this file 2026-08-31 when SP-124 was ACTIVATED**, per the standing rule that
@@ -342,6 +351,16 @@ status changes on its own layer.
 
 
 
+
+## 🔵 T-0805 — `[Cross]` Open the Arcade World and the Bibliography World in Worldbuilder
+
+**Epic:** [EP-064] (unscheduled) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-06 (user, 2026-12-06: *"As recommended"* — [SP-268] Q14)
+
+**Today:** Worlds are reached only through a project's Worlds list (`Inkwyn/Views/WorldsView.swift`). The app-level Worlds — `<appSupportRoot>/Arcade.inkwynworld` (EP-064 I-Q1) and `Bibliography.inkwynworld` (EP-063) — have no path into Worldbuilder, though I-Q1 and A1 say the Arcade World is browsable there.
+
+**Wanted:** an *Open in Worldbuilder* command in the Arcade's menu (and the Hall's, for the Bibliography World) that browses the World without a project, its objects relatable to other Worlds' (H07, H08).
+
+**Open:** how Worldbuilder opens a World with no project — to be read from the code and ruled before it is scheduled.
 
 ## 🔵 T-0784 — `[Cross]` Read an ePub as a manuscript
 

@@ -1,5 +1,9 @@
 # Active Tasks
 
+*Last Updated: 2026-12-07 (**T-0801–T-0804 → `Task-unverified.md`** — [SP-268]'s deviations accepted and live pass complete (user, 2026-12-07: *"Accept all three.  If no changes to the Live pass I'll also declare that the Live Pass passes for steps 1-15 on Mac iPad and iPhone."*).)*
+
+*Last Updated: 2026-12-06 (**SP-268 built** (user, 2026-12-06: *"Implement SP-268"*): T-0801–T-0804 → 🟠 Implemented - Not Verified; ctest 980/980, Mac interop 432/432, iOS 41/41; three deviations to rule and the live pass next — see the Sprint.)*
+
 *Last Updated: 2026-12-06 (**T-0797–T-0800 → ✅ Verified**, archived to `Verified/` ([SP-267] closed) (user, 2026-12-06: *"Verify and close"*).)*
 
 *Last Updated: 2026-12-05 (**T-0797–T-0800 → 🟠 Implemented - Not Verified** ([SP-267] built: ctest 974/974, Mac interop 431, iOS 41).)*

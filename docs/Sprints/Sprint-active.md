@@ -1,5 +1,17 @@
 # Active Sprints
 
+*Last Updated: 2026-12-07 (**SP-268 ✅ Closed** → [`Closed/Sprint-SP-268.md`](Closed/Sprint-SP-268.md), T-0801–T-0804 ✅ Verified (user, 2026-12-07: *"Verify and close"*); ⚠️ Linux not built, CI not checked. No Sprint is active; EP-064 S3 next.)*
+
+*Last Updated: 2026-12-07 (**SP-268 live pass complete** (user, 2026-12-07: *"Accept all three.  If no changes to the Live pass I'll also declare that the Live Pass passes for steps 1-15 on Mac iPad and iPhone."*): D1–D3 accepted; steps 1–15 on Mac, iPad and iPhone; T-0801–T-0804 → `Task-unverified.md`, awaiting verification and the close.)*
+
+*Last Updated: 2026-12-06 (**SP-268 built** (user, 2026-12-06: *"Implement SP-268"*): T-0801–T-0804 → 🟠 Implemented - Not Verified; ctest 980/980, Mac interop 432/432, iOS 41/41; three deviations to rule and the live pass next — see the Sprint.)*
+
+*Last Updated: 2026-12-06 (**SP-268 → 🟡 ACTIVE** (user, 2026-12-06: *"Implement SP-268"*); T-0801–T-0804 in Task-active.)*
+
+*Last Updated: 2026-12-06 (**SP-268 Q1–Q14 ruled as recommended** (user, 2026-12-06: *"As recommended"*); still 🔵 Planning, ready to activate.)*
+
+*Last Updated: 2026-12-06 (**SP-268 created in 🔵 Planning** → [`Sprint-SP-268.md`](Closed/Sprint-SP-268.md) — EP-064 S2: the Arcade surface — arches, Collections, drag, Organize…, Find…, Undo (T-0801–T-0804) (user, 2026-12-06: *"Plan S2"*); Q1–Q14 to rule. No Sprint is active.)*
+
 *Last Updated: 2026-12-06 (**SP-267 ✅ Closed** → [`Closed/Sprint-SP-267.md`](Closed/Sprint-SP-267.md), T-0797–T-0800 and T-0783 ✅ Verified (user, 2026-12-06: *"Verify and close"*); ⚠️ Linux not built, CI not checked. No Sprint is active; EP-064 S2 next.)*
 
 *Last Updated: 2026-12-05 (**SP-267 built** — T-0797–T-0800 🟠 Implemented - Not Verified; ctest 974/974, Mac interop 431, iOS 41; four deviations to rule (see the Sprint).)*

@@ -654,7 +654,8 @@ struct HallGroundLayer: View {
                 // Keyed on the tree, not the tab: the tab changes before its tree arrives, and `TreeMotion` is made per tree.
                 .id(tree.penNameID + "|" + tree.detail).transition(.opacity)
             }
-            HallWeaveLayer()
+            DestinationWeaveLayer(source: hall, activityKey: HallModel.weaveActivityKey, restKey: HallModel.restKey,
+                                  responsivenessKey: HallModel.weaveResponsivenessKey)
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: tab)
         .allowsHitTesting(false)
@@ -753,36 +754,56 @@ private struct HallTreeLayer: View {
     }
 }
 
-/// Q9: the Hall's Weave — the Keep's look and ambient motion, over the tree; it answers the hand (SP-266 Q9). Paused whenever
-/// nothing would move (Q13): the app inactive, the window covered, Rest, Activity Still, Reduce Motion — except while it recomposes.
-private struct HallWeaveLayer: View {
-    @Environment(AppEnvironment.self) private var env
+/// What a destination's Weave layer draws (SP-268: the Hall's and the Arcade's share one layer).
+@MainActor protocol WeaveSource: AnyObject {
+    var weave: KeepWeave? { get }
+    var previousWeave: KeepWeave? { get }
+    var weaveChangedAt: Date? { get }
+    var weaveRecomposing: Bool { get }
+    var weaveTouches: [KeepModel.WeaveTouch] { get }
+    var coverWidth: CGFloat { get }
+}
+
+extension HallModel: WeaveSource {}
+
+/// Q9: a destination's Weave — the Keep's look and ambient motion, over its Ground; it answers the hand (SP-266 Q9). Paused
+/// whenever nothing would move (Q13): the app inactive, the window covered, Rest, Activity Still, Reduce Motion — except while it
+/// recomposes. The settings are the destination's own keys.
+struct DestinationWeaveLayer<Source: WeaveSource>: View {
+    let source: Source
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage(HallModel.weaveActivityKey) private var activity = GroundActivity.calm.rawValue
-    @AppStorage(HallModel.restKey) private var resting = false
-    @AppStorage(HallModel.weaveResponsivenessKey) private var responsiveness = WeaveResponsiveness.gentle.rawValue
+    @AppStorage private var activity: String
+    @AppStorage private var resting: Bool
+    @AppStorage private var responsiveness: String
     @State private var windowVisible = true
 
+    init(source: Source, activityKey: String, restKey: String, responsivenessKey: String) {
+        self.source = source
+        _activity = AppStorage(wrappedValue: GroundActivity.calm.rawValue, activityKey)
+        _resting = AppStorage(wrappedValue: false, restKey)
+        _responsiveness = AppStorage(wrappedValue: WeaveResponsiveness.gentle.rawValue, responsivenessKey)
+    }
+
     var body: some View {
-        let hall = env.hall
+        let src = source
         let scale = reduceMotion || resting ? 0 : (GroundActivity(rawValue: activity) ?? .calm).scale
         // SP-266 Q8, Q9: the hand's disturbance is not ambient motion — it plays at Rest too, until it has settled.
-        let paused = scenePhase != .active || !windowVisible || (scale == 0 && !hall.weaveRecomposing && hall.weaveTouches.isEmpty)
+        let paused = scenePhase != .active || !windowVisible || (scale == 0 && !src.weaveRecomposing && src.weaveTouches.isEmpty)
         TimelineView(.animation(minimumInterval: 1.0 / 20, paused: paused)) { timeline in
             Canvas { ctx, size in
                 let t = GroundClock.time(timeline.date), dark = scheme == .dark
-                if let old = hall.previousWeave, let at = hall.weaveChangedAt, !reduceMotion {
+                if let old = src.previousWeave, let at = src.weaveChangedAt, !reduceMotion {
                     let p = min(1, timeline.date.timeIntervalSince(at) / KeepModel.groundRecomposeDuration), q = p * p * (3 - 2 * p)
                     WeaveRenderer.draw(old, time: t, activity: scale, dark: dark, size: size, opacity: 1 - q, in: &ctx)
-                    if let w = hall.weave { WeaveRenderer.draw(w, time: t, activity: scale, dark: dark, size: size, opacity: q, in: &ctx) }
-                } else if let w = hall.weave {
+                    if let w = src.weave { WeaveRenderer.draw(w, time: t, activity: scale, dark: dark, size: size, opacity: q, in: &ctx) }
+                } else if let w = src.weave {
                     let amplitude = reduceMotion ? 0 : (WeaveResponsiveness(rawValue: responsiveness) ?? .gentle).amplitude
-                    let touches = amplitude == 0 ? [] : hall.weaveTouches.map { touch in
+                    let touches = amplitude == 0 ? [] : src.weaveTouches.map { touch in
                         (at: touch.at, amount: touch.envelope(timeline.date) * touch.strength * amplitude)
                     }
-                    WeaveRenderer.draw(w, time: t, activity: scale, dark: dark, size: size, touches: touches, reach: hall.coverWidth, in: &ctx)
+                    WeaveRenderer.draw(w, time: t, activity: scale, dark: dark, size: size, touches: touches, reach: src.coverWidth, in: &ctx)
                 }
             }
         }

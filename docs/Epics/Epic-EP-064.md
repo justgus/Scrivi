@@ -1,6 +1,6 @@
 # EP-064: `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"* — the Stage 0
+**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"* — the Stage 0
 inventory's Q1–Q14). Proposed 2026-11-28.
 **Goal:** The writer's reading has a home beside her writing. She adds the works she reads and studies, whatever she holds:
 EPUB, PDF, a manuscript. Each is kept as it came, with its cover and what can be known of it. She gathers them into Collections
@@ -137,10 +137,15 @@ fixed layouts (C-03); cross-device reconciliation beyond the World (O-12); the T
 | Sprint | Scope | Status |
 |---|---|---|
 | [SP-267] | S1 — the core: the Arcade World, `collected` / `collection` / `mark`, Add a Work…, Collections, the bindings (A1, A2, A4 core side) (T-0797–T-0800) | ✅ Closed 2026-12-06 → [`../Sprints/Closed/Sprint-SP-267.md`](../Sprints/Closed/Sprint-SP-267.md) |
-| — | S2–S8, as Q1 | ⏳ |
+| [SP-268] | S2 — the Arcade surface: arches, Collections, drag Move / Copy / Cancel, New Collection…, Organize…, Find…, Undo, Settings ▸ Arcade (A3, A4, A6) (T-0801–T-0804) | ✅ Closed 2026-12-07 → [`../Sprints/Closed/Sprint-SP-268.md`](../Sprints/Closed/Sprint-SP-268.md) |
+| — | S3–S8, as Q1 | ⏳ |
 
 ## Scope Notes
 
+- 2026-12-07 — [SP-268] ✅ closed (user, 2026-12-07: *"Verify and close"*): T-0801–T-0804 ✅ Verified; D1–D3 accepted. S3 next.
+- 2026-12-06 — [SP-268] built (user, 2026-12-06: *"Implement SP-268"*); three deviations from Q4, Q5 and Q13 — ✅ accepted 2026-12-07; live pass steps 1–15 on Mac, iPad and iPhone.
+- 2026-12-06 — [SP-268] Q1–Q14 ruled as recommended (user, 2026-12-06: *"As recommended"*): one Sprint; an arch is a Collection or a standalone work; `arcade.json` on the device; one core call per drag across both stores; the study's arch; Move / Copy / Cancel; Organize… without Last Accessed until S5; Worldbuilder access deferred.
+- 2026-12-06 — [SP-268] planned (user, 2026-12-06: *"Plan S2"*): S2, the Arcade surface; Q1–Q14 to rule.
 - 2026-12-06 — [SP-267] ✅ closed (user, 2026-12-06: *"Verify and close"*): T-0797–T-0800 and T-0783 ✅ Verified; its four deviations accepted. S2 next.
 - 2026-12-05 — [SP-267] activated (user, 2026-12-05: *"Implement SP-267"*).
 - 2026-12-05 — [SP-267] Q1–Q11 ruled as recommended (user, 2026-12-05: *"As recommended"*): a derived `home` for kinds (fixing Linux's `edition` leak); `collected`, `collection`, `mark`; a History log per object; `scrivi_arcade_*` endpoints; metadata from EPUB, .docx and the platform's PDF; covers own → first page → generated; protected files flagged; removal undoable; Collection ops with inverses; T-0783 closes with S1.

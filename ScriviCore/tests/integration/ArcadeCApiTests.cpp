@@ -3,6 +3,7 @@
 #include "scrivi/scrivi.h"
 #include "util/Json.hpp"
 #include <miniz.h>
+#include <algorithm>
 #include <atomic>
 #include <filesystem>
 #include <fstream>
@@ -398,4 +399,186 @@ TEST_CASE("Hall: an admitted EPUB's own cover is the edition's artwork (SP-267 Q
     REQUIRE(e.contains("artworkPath"));
     CHECK(fs::path(e.getString("artworkPath")).extension() == ".jpg");
     CHECK(slurp(e.getString("artworkPath")) == jpeg(300, 450));
+}
+
+// ===== EP-064 S2 (SP-268, T-0801): the arrangement — arcade.json, arches, one inverse across both stores, Organize…, Find…
+
+namespace {
+
+struct Arches : Arcade {
+    JsonDoc get() const { return ok(scrivi_arcade_arrangement(as())); }
+    JsonDoc arrange(const std::string& op) const { return ok(scrivi_arcade_arrange(as(), op.c_str())); }
+    // Each arch's ID, in order.
+    std::vector<std::string> order(const JsonDoc& view) const {
+        std::vector<std::string> out;
+        for (std::size_t i = 0; i < view.arraySize("arches"); ++i) {
+            const auto a = view.arrayItem("arches", i);
+            out.push_back(a.contains("collectionID") ? a.getString("collectionID") : a.getString("collectedID"));
+        }
+        return out;
+    }
+    std::vector<std::string> order() const { return order(get()); }
+    std::string state() const { return get().dump() + ok(scrivi_arcade_collections(as())).dump(); }
+    std::string work(const std::string& name, const std::string& text) const {
+        const auto id = admit(file(name, text)).getString("collectedID");
+        arrange(R"({"op":"setSpacing","spacing":"balanced"})");   // placed now, so a later admission is newer than it
+        return id;
+    }
+};
+
+std::string q(const std::string& s) { return "\"" + s + "\""; }
+
+}  // namespace
+
+TEST_CASE("Arcade arrangement: a new work stands alone at the front; a Collection has one arch; a member none of its own (SP-268 AC1)",
+          "[arcade][capi]") {
+    Arches a;
+    CHECK(a.get().arraySize("arches") == 0);
+    CHECK(a.get().getString("spacing") == "balanced");
+    const auto w1 = a.work("a.md", "One.\n");
+    const auto w2 = a.work("b.md", "Two.\n");
+    CHECK(a.order() == std::vector<std::string>{w2, w1});
+    CHECK(fs::exists(a.support / "arcade.json"));
+
+    // A Collection of w1, made through the arrangement at index 1: w1 is in it, so its own arch can go.
+    const JsonDoc made = a.arrange(R"({"op":"batch","ops":[{"op":"collection","index":1,"collectionOp":{"op":"create","name":"Shelf","members":[)" +
+                                   q(w1) + R"(]}},{"op":"unstand","work":)" + q(w1) + "}]}");
+    const auto s1 = made.getString("collectionID");
+    REQUIRE_FALSE(s1.empty());
+    CHECK(a.order(made) == std::vector<std::string>{w2, s1});
+    CHECK(made.arrayItem("arches", 1).getStringArray("members") == std::vector<std::string>{w1});
+    CHECK(made.arrayItem("arches", 1).getString("name") == "Shelf");
+
+    // A work in no Collection keeps its own arch.
+    CHECK(failed(scrivi_arcade_arrange(a.as(), (R"({"op":"unstand","work":)" + q(w2) + "}").c_str())));
+    // Copy out: w1 stands alone too, and stays a member; standAlone again only moves it.
+    a.arrange(R"({"op":"standAlone","work":)" + q(w1) + R"(,"index":0})");
+    a.arrange(R"({"op":"standAlone","work":)" + q(w1) + R"(,"index":3})");
+    CHECK(a.order() == std::vector<std::string>{w2, s1, w1});
+    a.arrange(R"({"op":"place","arch":)" + q(s1) + R"(,"index":0})");
+    CHECK(a.order() == std::vector<std::string>{s1, w2, w1});
+    // A Collection made elsewhere (S1's endpoint) appears at the front.
+    const auto s2 = a.apply(R"({"op":"create","name":"Other"})").getString("collectionID");
+    CHECK(a.order().front() == s2);
+}
+
+TEST_CASE("Arcade arrangement: every op's inverse restores the arches and the Collections together (SP-268 AC1, Q4)", "[arcade][capi]") {
+    Arches a;
+    const auto w1 = a.work("a.md", "One.\n");
+    const auto w2 = a.work("b.md", "Two.\n");
+    const auto w3 = a.work("c.md", "Three.\n");
+    const auto s1 = a.arrange(R"({"op":"batch","ops":[{"op":"collection","index":0,"collectionOp":{"op":"create","name":"Shelf","members":[)" +
+                              q(w1) + "," + q(w2) + R"(]}},{"op":"unstand","work":)" + q(w1) + R"(},{"op":"unstand","work":)" + q(w2) + "}]}")
+                        .getString("collectionID");
+    REQUIRE(a.order() == std::vector<std::string>{s1, w3});
+
+    for (const std::string& op : std::vector<std::string>{
+             // Move to empty space: its own arch, out of the Collection.
+             R"({"op":"batch","ops":[{"op":"standAlone","work":)" + q(w1) + R"(,"index":2},{"op":"collection","collectionOp":{"op":"removeMember","collection":)" + q(s1) + R"(,"work":)" + q(w1) + "}}]}",
+             // Convergence: two standalone works become a named Collection in the target's place.
+             R"({"op":"batch","ops":[{"op":"collection","index":1,"collectionOp":{"op":"create","name":"Pair","members":[)" + q(w3) + "," + q(w1) + R"(]}},{"op":"unstand","work":)" + q(w3) + "}]}",
+             R"({"op":"collection","collectionOp":{"op":"delete","collection":)" + q(s1) + "}}",
+             R"({"op":"place","arch":)" + q(w3) + R"(,"index":0})",
+             R"({"op":"organize","key":"title","ascending":true})",
+             R"({"op":"setSpacing","spacing":"spacious"})"}) {
+        INFO(op);
+        const auto before = a.state();
+        const JsonDoc done = a.arrange(op);
+        const auto after = a.state();
+        CHECK(after != before);
+        const JsonDoc undone = a.arrange(done.getSubDoc("inverse").dump());
+        CHECK(a.state() == before);
+        const JsonDoc redone = a.arrange(undone.getSubDoc("inverse").dump());   // redo: the same state again
+        CHECK(a.state() == after);
+        a.arrange(redone.getSubDoc("inverse").dump());
+        CHECK(a.state() == before);
+    }
+}
+
+TEST_CASE("Arcade arrangement: a deleted Collection's works take its place; a refused batch writes nothing (SP-268 AC1)", "[arcade][capi]") {
+    Arches a;
+    const auto w1 = a.work("a.md", "One.\n");
+    const auto w2 = a.work("b.md", "Two.\n");
+    const auto w3 = a.work("c.md", "Three.\n");
+    const auto s1 = a.arrange(R"({"op":"batch","ops":[{"op":"collection","index":1,"collectionOp":{"op":"create","name":"Shelf","members":[)" +
+                              q(w2) + "," + q(w1) + R"(]}},{"op":"unstand","work":)" + q(w1) + R"(},{"op":"unstand","work":)" + q(w2) + "}]}")
+                        .getString("collectionID");
+    REQUIRE(a.order() == std::vector<std::string>{w3, s1});
+    // w1 also in a second Collection: deleting the first leaves only w2 without a home.
+    const auto s2 = a.arrange(R"({"op":"collection","index":2,"collectionOp":{"op":"create","name":"Keep","members":[)" + q(w1) + "]}}")
+                        .getString("collectionID");
+    a.arrange(R"({"op":"collection","collectionOp":{"op":"delete","collection":)" + q(s1) + "}}");
+    CHECK(a.order() == std::vector<std::string>{w3, w2, s2});
+
+    const auto before = a.state();
+    const auto file = slurp(a.support / "arcade.json");
+    CHECK(failed(scrivi_arcade_arrange(a.as(), (R"({"op":"batch","ops":[{"op":"place","arch":)" + q(w3) +
+                                                R"(,"index":2},{"op":"collection","collectionOp":{"op":"add","collection":"collection_nope","work":)" + q(w3) + "}}]}").c_str())));
+    CHECK(failed(scrivi_arcade_arrange(a.as(), R"({"op":"organize","key":"colour"})")));
+    CHECK(failed(scrivi_arcade_arrange(a.as(), R"({"op":"setSpacing","spacing":"vast"})")));
+    CHECK(failed(scrivi_arcade_arrange(a.as(), R"({"op":"place","arch":"collected_nope","index":0})")));
+    CHECK(a.state() == before);
+    CHECK(slurp(a.support / "arcade.json") == file);
+}
+
+TEST_CASE("Arcade arrangement: a damaged or later arcade.json is reported and never overwritten (SP-268 AC1)", "[arcade][capi]") {
+    Arches a;
+    a.work("a.md", "One.\n");
+    for (const std::string bad : {std::string("{not json"), std::string(R"({"schema":"scrivi.arcade.v9","arches":[]})")}) {
+        a.file("x", "");
+        std::ofstream(a.support / "arcade.json") << bad;
+        CHECK(failed(scrivi_arcade_arrangement(a.as())));
+        CHECK(failed(scrivi_arcade_arrange(a.as(), R"({"op":"setSpacing","spacing":"compact"})")));
+        CHECK(slurp(a.support / "arcade.json") == bad);
+    }
+}
+
+TEST_CASE("Arcade arrangement: Organize… by title, author, date added and size; unknown last (SP-268 AC1, Q13)", "[arcade][capi]") {
+    Arches a;
+    const auto w1 = a.work("Beta.md", "A somewhat longer text than the others.\n");
+    const auto w2 = a.work("alpha.md", "Short.\n");
+    const auto w3 = a.work("Gamma.md", "Mid length.\n");
+    ok(scrivi_arcade_update(a.as(), w1.c_str(), R"({"contributors":[{"name":"Zed","role":"author"}]})"));
+    ok(scrivi_arcade_update(a.as(), w2.c_str(), R"({"contributors":[{"name":"Ámy","role":"author"}]})"));
+    const auto s1 = a.arrange(R"({"op":"collection","collectionOp":{"op":"create","name":"Aardvark","members":[)" + q(w3) + "]}}")
+                        .getString("collectionID");   // w3 stands alone too, and is the Collection's first member
+    // Title: the Collection by its name.
+    CHECK(a.order(a.arrange(R"({"op":"organize","key":"title","ascending":true})")) == std::vector<std::string>{s1, w2, w1, w3});
+    CHECK(a.order(a.arrange(R"({"op":"organize","key":"title","ascending":false})")) == std::vector<std::string>{w3, w1, w2, s1});
+    // Author: folded; w3 has none, so it and its Collection go last either way.
+    CHECK(a.order(a.arrange(R"({"op":"organize","key":"author","ascending":true})")) == std::vector<std::string>{w2, w1, w3, s1});
+    CHECK(a.order(a.arrange(R"({"op":"organize","key":"author","ascending":false})")) == std::vector<std::string>{w1, w2, w3, s1});
+    // Size: the originals' bytes; the Collection by w3.
+    const auto bySize = a.order(a.arrange(R"({"op":"organize","key":"size","ascending":true})"));
+    CHECK(bySize.front() == w2);
+    CHECK(bySize.back() == w1);
+    // Added: accepted (admissions within one second tie, and a tie keeps the current order, so no order is asserted here).
+    CHECK(a.order(a.arrange(R"({"op":"organize","key":"added","ascending":true})")).size() == 4);
+    // Manual leaves the order alone; the members' own order is never touched.
+    const auto manual = a.order();
+    CHECK(a.order(a.arrange(R"({"op":"organize","key":"manual"})")) == manual);
+}
+
+TEST_CASE("Arcade find: every word, folded, across title, contributors and Collection names, in arch order (SP-268 AC2)", "[arcade][capi]") {
+    Arches a;
+    const auto w1 = a.work("The Owl.md", "One.\n");
+    const auto w2 = a.work("Hawks.md", "Two.\n");
+    ok(scrivi_arcade_update(a.as(), w1.c_str(), R"({"contributors":[{"name":"Zoë Écrivain","role":"author"}]})"));
+    const auto s1 = a.arrange(R"({"op":"collection","index":0,"collectionOp":{"op":"create","name":"Birds of Prey","members":[)" + q(w2) + "]}}")
+                        .getString("collectionID");
+    const auto e1 = a.arrange(R"({"op":"collection","index":3,"collectionOp":{"op":"create","name":"Prey Studies"}})").getString("collectionID");
+    REQUIRE(a.order() == std::vector<std::string>{s1, w2, w1, e1});
+    const auto find = [&](const std::string& query) {
+        std::vector<std::string> out;
+        const auto r = ok(scrivi_arcade_find(a.as(), query.c_str()));
+        for (std::size_t i = 0; i < r.arraySize("matches"); ++i) out.push_back(r.arrayItem("matches", i).getString("arch") + "/" + r.arrayItem("matches", i).getString("work"));
+        return out;
+    };
+    CHECK(find("zoe ecrivain") == std::vector<std::string>{w1 + "/" + w1});
+    CHECK(find("OWL") == std::vector<std::string>{w1 + "/" + w1});
+    CHECK(find("hawks") == std::vector<std::string>{s1 + "/" + w2, w2 + "/" + w2});
+    CHECK(find("prey") == std::vector<std::string>{s1 + "/" + w2, e1 + "/"});
+    CHECK(find("hawks prey") == std::vector<std::string>{s1 + "/" + w2});
+    CHECK(find("  ").empty());
+    CHECK(find("nothing").empty());
 }

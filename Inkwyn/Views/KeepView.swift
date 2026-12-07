@@ -6,7 +6,7 @@ import AppKit
 
 // EP-061 S2 (SP-246): the destination shell and the Keep. Rulings: docs/Sprints/Sprint-SP-246.md.
 //   Q2 — the current destination's glyph IS its Menu Expansion: one control, top-leading; the four destinations are items in it.
-//   Q3 — the Arcade and the Trunk are skeletons (the Hall is drawn since SP-261 — HallView.swift): glyph, name, invitation, an empty surface, no buttons.
+//   Q3 — the Trunk is a skeleton (the Hall is drawn since SP-261 — HallView.swift; the Arcade since SP-268 — ArcadeView.swift): glyph, name, invitation, an empty surface, no buttons.
 //   Q6 — a work is a plain 3:2 card (title, pen name, words) until S3 draws the Folio.
 //   Q7 — an unreachable work stays, dimmed, and can be removed from the Keep (its place only — never the work).
 //   Q8 — the Keep's menu: Begin a Story…, Add a Work ▸, Inkwyn Settings…, and the four destinations.
@@ -34,6 +34,7 @@ struct DestinationShell: View {
                 switch keep.destination {
                 case .keep: KeepSurface(actions: actions)
                 case .hall: HallSurface()   // EP-063 S2 (SP-261)
+                case .arcade: ArcadeSurface()   // EP-064 S2 (SP-268)
                 default: SkeletonSurface(destination: keep.destination)
                 }
             }
@@ -112,6 +113,28 @@ struct DestinationShell: View {
             if let shown, let id = hall.selectedID, hall.index(of: id, in: shown) != nil || hall.group(of: id, in: shown) != nil {
                 Divider()
                 HallActions.arrange(id, shown, env)   // SP-264 Q8: the chosen cover's or Group's
+            }
+            Divider()
+        }
+        if keep.destination == .arcade {   // SP-268 Q9: the Arcade's commands
+            let arcade = env.arcade
+            let _ = arcade.undoVersion   // Q14: the Arcade's own Undo / Redo
+            Button(arcade.undoManager.undoMenuItemTitle) { arcade.undoManager.undo() }.disabled(!arcade.undoManager.canUndo)
+            Button(arcade.undoManager.redoMenuItemTitle) { arcade.undoManager.redo() }.disabled(!arcade.undoManager.canRedo)
+            Divider()
+            Button("Add a Work…") { arcade.picking = true }   // Q10
+            Button("New Collection…") {   // Q8: from the chosen works
+                arcade.naming = ArcadeNaming(origin: .selection(arcade.selection.filter { $0.work != nil }), suggested: "")
+            }
+            Button("Organize…") { arcade.organizing = true }.disabled(arcade.arrangement.arches.isEmpty)   // Q13
+            Button("Find…") { arcade.finding = true }.disabled(arcade.arrangement.arches.isEmpty)
+            #if os(iOS)
+            Button(arcade.selecting ? "Done Selecting" : "Select Works") { arcade.selecting.toggle() }   // Q8
+            #endif
+            if arcade.selection.count == 1, let o = arcade.selection.first {
+                Divider()
+                if o.work != nil { ArcadeActions.work(o, arcade) }
+                else if let c = arcade.collection(o.arch) { ArcadeActions.collection(c, arcade) }
             }
             Divider()
         }

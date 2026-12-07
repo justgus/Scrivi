@@ -77,6 +77,7 @@
 #include "keep/ArtworkStore.hpp"
 #include "hall/HallStore.hpp"
 #include "hall/HallTree.hpp"
+#include "arcade/ArcadeArrangement.hpp"
 #include "arcade/ArcadeCollections.hpp"
 #include "arcade/ArcadeDocuments.hpp"
 #include "keep/FolioConstruction.hpp"
@@ -5666,6 +5667,116 @@ const char* scrivi_arcade_history(const char* appSupportRoot, const char* object
         for (std::string line; std::getline(lines, line);) {
             if (auto entry = scrivi::util::parseJson(line); entry.ok()) out.appendToArray("entries", std::move(entry.value()));   // a torn last line is skipped
         }
+    }
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+// ===== EP-064 S2 (SP-268, T-0801): the Arcade's arrangement — `<appSupportRoot>/arcade.json`, device-local (Q3) ==========
+
+extern "C++" {
+namespace {
+// Caller holds arcadeMutex. What Organize… and Find… read of each work.
+std::vector<scrivi::arcade::ArcadeWork> arcadeWorks(const std::string& pkg) {
+    std::vector<scrivi::arcade::ArcadeWork> out;
+    for (const auto& d : readArcadeObjects(pkg, scrivi::ObjectKind::collected, "addedAt")) {
+        scrivi::arcade::ArcadeWork w{.id = d.getString("objectID"), .title = d.getString("title"), .subtitle = d.getString("subtitle"),
+                                     .addedAt = d.getString("addedAt"), .bytes = d.getInt64("bytes", -1)};
+        for (std::size_t i = 0; i < d.arraySize("contributors"); ++i) w.contributors.push_back(d.arrayItem("contributors", i).getString("name"));
+        out.push_back(std::move(w));
+    }
+    return out;
+}
+
+// arcade.json as it is, or empty when there is none; a damaged or later-schema file is an error, never overwritten.
+scrivi::Result<scrivi::arcade::ArcadeState> readArcade(const std::string& appSupportRoot) {
+    using R = scrivi::Result<scrivi::arcade::ArcadeState>;
+    auto& fs = *abiServices().fileSystem;
+    const auto path = join(appSupportRoot, "arcade.json");
+    auto there = fs.exists(path);
+    if (!there.ok()) return R::failure(there.error());
+    if (!there.value()) return R::success({});
+    auto text = fs.readTextFile(path);
+    if (!text.ok()) return R::failure(text.error());
+    auto parsed = scrivi::arcade::parseArcade(text.value());
+    if (!parsed.ok()) return R::failure(scrivi::util::inFile(parsed.error(), path));
+    return parsed;
+}
+
+// The name a Collection's History gives the change: the first Collection op inside `op`.
+std::string collectionOpName(const JsonDoc& op) {
+    if (op.getString("op") == "collection") return op.getSubDoc("collectionOp").getString("op");
+    for (std::size_t i = 0; i < op.arraySize("ops"); ++i) {
+        if (auto n = collectionOpName(op.arrayItem("ops", i)); !n.empty()) return n;
+    }
+    return "";
+}
+}  // namespace
+}  // extern "C++"
+
+const char* scrivi_arcade_arrangement(const char* appSupportRoot) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    auto state = readArcade(S(appSupportRoot));
+    if (!state.ok()) return heap(errorEnvelope(state.error()));
+    const auto collections = loadCollections(pkg);
+    scrivi::arcade::normalizeArcade(state.value(), collections, arcadeWorks(pkg));
+    return heap(okEnvelope(scrivi::arcade::arrangementView(state.value(), collections)));
+  });
+}
+
+const char* scrivi_arcade_arrange(const char* appSupportRoot, const char* opJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    auto op = scrivi::util::parseJson(S(opJSON));
+    if (!op.ok() || !op.value().isObject()) return parsedObjectError("opJSON");
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    auto read = readArcade(S(appSupportRoot));
+    if (!read.ok()) return heap(errorEnvelope(read.error()));
+    auto state = std::move(read.value());
+    const auto works = arcadeWorks(pkg);
+    const auto before = loadCollections(pkg);
+    auto after = before;
+    scrivi::arcade::normalizeArcade(state, before, works);
+    std::string created;
+    auto inverse = scrivi::arcade::applyArrangementOp(state, after, op.value(), works, abiServices().clock->nowUTC(),
+                                                      [] { return "collection_" + newSuffix(); }, &created);
+    if (!inverse.ok()) return heap(errorEnvelope(inverse.error()));
+    // The World first (its History is the record), then this device's arches.
+    // shortcut: two files, not one transaction — a failed arcade.json write leaves the Collections changed and the arches as they
+    // were (normalized on the next read, so nothing is hidden); make it one write if that is ever seen.
+    if (auto r = saveCollections(pkg, world.value().worldID, before, after, collectionOpName(op.value())); !r.ok())
+        return heap(errorEnvelope(r.error()));
+    if (auto r = abiServices().fileSystem->atomicWriteTextFile(join(S(appSupportRoot), "arcade.json"), scrivi::arcade::serializeArcade(state));
+        !r.ok())
+        return heap(errorEnvelope(r.error()));
+    auto out = scrivi::arcade::arrangementView(state, after);
+    if (!created.empty()) out.setString("collectionID", created);
+    out.setSubDoc("inverse", std::move(inverse.value()));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_arcade_find(const char* appSupportRoot, const char* query) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    auto state = readArcade(S(appSupportRoot));
+    if (!state.ok()) return heap(errorEnvelope(state.error()));
+    const auto collections = loadCollections(pkg);
+    const auto works = arcadeWorks(pkg);
+    scrivi::arcade::normalizeArcade(state.value(), collections, works);
+    JsonDoc out;
+    out.copyMember("matches", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    for (const auto& m : scrivi::arcade::arcadeFind(state.value(), collections, works, S(query))) {
+        JsonDoc d;
+        d.setString("arch", m.arch);
+        d.setString("work", m.work);
+        out.appendToArray("matches", std::move(d));
     }
     return heap(okEnvelope(std::move(out)));
   });

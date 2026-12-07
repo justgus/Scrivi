@@ -527,6 +527,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-265** | `[Cross]` **[EP-063] S5a** — Yggdrasil: the tree and its season in the core, its render study, the Hall's Ground and Weave, Settings ▸ Hall (T-0789–T-0792) | EP-063 | 2026-12-04 | 2026-12-05 | ✅ **Closed** → [`Closed/Sprint-SP-265.md`](Closed/Sprint-SP-265.md) |
 | **SP-266** | `[Apple]` **[EP-063] S5b** — Yggdrasil in motion: the breeze, the fall, the awakening on a Tell, the Weave answers the hand (T-0793–T-0796) | EP-063 | 2026-12-05 | 2026-12-05 | ✅ **Closed** → [`Closed/Sprint-SP-266.md`](Closed/Sprint-SP-266.md) |
 | **SP-267** | `[Cross]` **[EP-064] S1** — the Arcade World, collected works, Add a Work…, Collections — the core (T-0797–T-0800) | EP-064 | 2026-12-05 | 2026-12-06 | ✅ **Closed** → [`Closed/Sprint-SP-267.md`](Closed/Sprint-SP-267.md) |
+| **SP-268** | `[Cross]` **[EP-064] S2** — the Arcade surface: arches, Collections, drag, Organize…, Find…, Undo (T-0801–T-0804) | EP-064 | 2026-12-06 | 2026-12-07 | ✅ **Closed** → [`Closed/Sprint-SP-268.md`](Closed/Sprint-SP-268.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |
@@ -575,6 +576,8 @@ by status, read the table.**
 > on neither time. **Do not reintroduce per-status counts here.**
 
 ---
+
+*Last Updated: 2026-12-06 (**SP-268 created in 🔵 Planning** — EP-064 S2 (user, 2026-12-06: *"Plan S2"*).)*
 
 *Last Updated: 2026-12-06 (**SP-267 ✅ Closed** → [`Closed/Sprint-SP-267.md`](Closed/Sprint-SP-267.md) (user, 2026-12-06: *"Verify and close"*).)*
 

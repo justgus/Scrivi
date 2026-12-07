@@ -20,11 +20,14 @@ import UniformTypeIdentifiers
     let keep: KeepModel
     /// EP-063 S2 (SP-261): the Hall — the told editions.
     let hall: HallModel
+    /// EP-064 S2 (SP-268): the Arcade — the collected works, in arches.
+    let arcade: ArcadeModel
 
     /// `keepRoot`: tests only — a folder for keep.json other than the app's own.
     init(keepRoot: String? = nil) {
         keep = KeepModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath)
         hall = HallModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath)
+        arcade = ArcadeModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath)
     }
 
     var identityResult: IdentityResult?

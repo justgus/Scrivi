@@ -1,5 +1,13 @@
 # Active Epics
 
+*Last Updated: 2026-12-07 (**EP-064: [SP-268] ✅ Closed** (user, 2026-12-07: *"Verify and close"*); S3 next.)*
+
+*Last Updated: 2026-12-07 (**EP-064: [SP-268] live pass complete** — D1–D3 accepted (user, 2026-12-07: *"Accept all three.  If no changes to the Live pass I'll also declare that the Live Pass passes for steps 1-15 on Mac iPad and iPhone."*).)*
+
+*Last Updated: 2026-12-06 (**EP-064: [SP-268] → 🟡 Active and built** (user, 2026-12-06: *"Implement SP-268"*); deviations and the live pass next.)*
+
+*Last Updated: 2026-12-06 (**EP-064: S2 = [SP-268] created in 🔵 Planning** (user, 2026-12-06: *"Plan S2"*).)*
+
 *Last Updated: 2026-12-06 (**EP-064: [SP-267] ✅ Closed** (user, 2026-12-06: *"Verify and close"*); S2 next.)*
 
 *Last Updated: 2026-12-05 (**EP-063 → ✅ CLOSED** (user, 2026-12-05: *"Close when green"*) → `Closed/Epic-EP-063.md`: CI green on `c20ecbd`; H1–H14 met.)*
@@ -301,7 +309,7 @@
 
 ## EP-064: `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"*). Proposed 2026-11-28.
+**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"*). Proposed 2026-11-28.
 **Record:** [`Epic-EP-064.md`](Epic-EP-064.md) · **Stage 0:** [`../Scrivi_Arcade_Integration_Inventory_v0_1.md`](../Scrivi_Arcade_Integration_Inventory_v0_1.md) · **Before:** [SP-228].
 
 ---

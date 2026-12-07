@@ -1,5 +1,9 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-07 (**T-0801–T-0804 → ✅ Verified**, archived to `Verified/` ([SP-268] closed) (user, 2026-12-07: *"Verify and close"*).)*
+
+*Last Updated: 2026-12-07 (**T-0801–T-0804 → 🟠 Implemented - Not Verified** — [SP-268] built, D1–D3 accepted, live pass steps 1–15 on Mac, iPad and iPhone (user, 2026-12-07: *"Accept all three.  If no changes to the Live pass I'll also declare that the Live Pass passes for steps 1-15 on Mac iPad and iPhone."*).)*
+
 *Last Updated: 2026-12-06 (**T-0797–T-0800 → ✅ Verified**, archived to `Verified/` straight from `Task-active.md` ([SP-267] closed) (user, 2026-12-06: *"Verify and close"*).)*
 
 *Last Updated: 2026-12-05 (**T-0793–T-0796 → ✅ Verified**, archived to `Verified/` ([SP-266] closed) (user, 2026-12-05: *"Verify and close"*).)*

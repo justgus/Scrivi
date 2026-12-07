@@ -1238,6 +1238,32 @@ public final class ScriviEngine: @unchecked Sendable {
         return r.entries
     }
 
+    // MARK: — The Arcade's arrangement (EP-064 S2, SP-268)
+
+    /// The arches in order (`<appSupportRoot>/arcade.json`, this device): each a Collection or a work standing alone.
+    public func arcadeArrangement(appSupportRoot: String) throws -> ArcadeArrangement {
+        try decodeC(appSupportRoot.withCString { scrivi_arcade_arrangement($0) })
+    }
+
+    /// Applies one op — the arches' and any Collection ops inside it, together — and returns the arrangement, the one op that
+    /// undoes it all, and the ID of a Collection it made. A refused op throws and changes nothing.
+    public func arcadeArrange(appSupportRoot: String, _ op: ArcadeArrangeOp) throws
+        -> (arrangement: ArcadeArrangement, inverse: ArcadeArrangeOp, collectionID: String?) {
+        struct Applied: Decodable { let inverse: JSONValue; let collectionID: String? }
+        let json = String(decoding: try JSONEncoder().encode(op), as: UTF8.self)
+        let raw: JSONValue = try decodeC(appSupportRoot.withCString { a in json.withCString { j in scrivi_arcade_arrange(a, j) } })
+        let data = try JSONEncoder().encode(raw)
+        let applied = try JSONDecoder().decode(Applied.self, from: data)
+        return (try JSONDecoder().decode(ArcadeArrangement.self, from: data), .inverse(applied.inverse), applied.collectionID)
+    }
+
+    /// Find…: every occurrence matching every word of `query`, in arch order.
+    public func arcadeFind(appSupportRoot: String, query: String) throws -> [ArcadeMatch] {
+        struct Found: Decodable { let matches: [ArcadeMatch] }
+        let r: Found = try decodeC(appSupportRoot.withCString { a in query.withCString { scrivi_arcade_find(a, $0) } })
+        return r.matches
+    }
+
     /// A project's title, authors and words WITHOUT opening it.
     public func projectSummary(projectRootPath: String) throws -> ProjectSummary {
         try decodeC(projectRootPath.withCString { scrivi_get_project_summary($0) })
@@ -2503,6 +2529,10 @@ public final class ScriviEngine: @unchecked Sendable {
     public func arcadeCollectionApply(appSupportRoot: String, _ op: ArcadeCollectionOp) throws
         -> (collections: [ArcadeCollection], inverse: ArcadeCollectionOp, collectionID: String?) { try unavailable() }
     public func arcadeHistory(appSupportRoot: String, objectID: String) throws -> [ArcadeHistoryEntry] { try unavailable() }
+    public func arcadeArrangement(appSupportRoot: String) throws -> ArcadeArrangement { try unavailable() }
+    public func arcadeArrange(appSupportRoot: String, _ op: ArcadeArrangeOp) throws
+        -> (arrangement: ArcadeArrangement, inverse: ArcadeArrangeOp, collectionID: String?) { try unavailable() }
+    public func arcadeFind(appSupportRoot: String, query: String) throws -> [ArcadeMatch] { try unavailable() }
     public func keepGet(appSupportRoot: String) throws -> KeepState { try unavailable() }
     @discardableResult public func keepApply(appSupportRoot: String, _ op: KeepOp) throws -> KeepState { try unavailable() }
     public func keepApplyUndoable(appSupportRoot: String, _ op: KeepOp) throws -> (keep: KeepState, inverse: KeepOp) { try unavailable() }
@@ -3328,6 +3358,12 @@ public struct ArcadePDFFacts: Codable, Sendable, Equatable {
 public struct ArcadeAdmitResult: Decodable, Sendable {
     public let work: CollectedWork?
     public let title: String?
+    public let subtitle: String?
+    public let contributors: [CollectedWork.Contributor]?
+    public let publisher: String?
+    public let published: String?
+    public let language: String?
+    public let identifiers: [CollectedWork.Identifier]?
     public let format: String?
     public let wordCount: Int64?
     public let `protected`: Bool?
@@ -3410,6 +3446,67 @@ public indirect enum ArcadeCollectionOp: Encodable, Sendable {
         }
     }
     private enum K: String, CodingKey { case op, name, description, members, createdBy, collection, work, index, from, to, ops }
+}
+
+/// The Arcade's arches, in order (SP-268 Q2): a Collection, or a work standing alone.
+public struct ArcadeArrangement: Decodable, Sendable, Equatable {
+    public enum Arch: Decodable, Sendable, Equatable, Identifiable {
+        case collection(ArcadeCollection)
+        case work(String)
+        public var id: String { switch self { case .collection(let c): c.collectionID; case .work(let w): w } }
+        public init(from decoder: Decoder) throws {
+            struct Work: Decodable { let collectedID: String }
+            if let w = try? Work(from: decoder) { self = .work(w.collectedID) } else { self = .collection(try ArcadeCollection(from: decoder)) }
+        }
+    }
+    public let spacing: String   // compact | balanced | spacious
+    public let arches: [Arch]
+    public init(spacing: String = "balanced", arches: [Arch] = []) { self.spacing = spacing; self.arches = arches }
+}
+
+/// One occurrence Find… found: the arch it is in, and the work (empty for an empty Collection matched by its name).
+public struct ArcadeMatch: Decodable, Sendable, Equatable {
+    public let arch: String
+    public let work: String
+}
+
+/// One arrangement op (scrivi.h, arcade_arrange). `collection` carries a Collection op, undone with the rest.
+public indirect enum ArcadeArrangeOp: Encodable, Sendable {
+    case place(arch: String, index: Int)
+    case standAlone(work: String, index: Int? = nil)
+    case unstand(work: String)
+    case organize(key: String, ascending: Bool)   // manual | title | author | added | size
+    case setSpacing(String)
+    case restore(arches: [String], spacing: String)
+    case collection(ArcadeCollectionOp, index: Int? = nil)
+    case batch([ArcadeArrangeOp])
+    /// An inverse the core returned, handed back as it came.
+    case inverse(JSONValue)
+
+    public func encode(to encoder: Encoder) throws {
+        if case .inverse(let v) = self { return try v.encode(to: encoder) }
+        var c = encoder.container(keyedBy: K.self)
+        switch self {
+        case let .place(arch, index):
+            try c.encode("place", forKey: .op); try c.encode(arch, forKey: .arch); try c.encode(index, forKey: .index)
+        case let .standAlone(work, index):
+            try c.encode("standAlone", forKey: .op); try c.encode(work, forKey: .work); try c.encodeIfPresent(index, forKey: .index)
+        case let .unstand(work):
+            try c.encode("unstand", forKey: .op); try c.encode(work, forKey: .work)
+        case let .organize(key, ascending):
+            try c.encode("organize", forKey: .op); try c.encode(key, forKey: .key); try c.encode(ascending, forKey: .ascending)
+        case let .setSpacing(spacing):
+            try c.encode("setSpacing", forKey: .op); try c.encode(spacing, forKey: .spacing)
+        case let .restore(arches, spacing):
+            try c.encode("restore", forKey: .op); try c.encode(arches, forKey: .arches); try c.encode(spacing, forKey: .spacing)
+        case let .collection(op, index):
+            try c.encode("collection", forKey: .op); try c.encode(op, forKey: .collectionOp); try c.encodeIfPresent(index, forKey: .index)
+        case let .batch(ops):
+            try c.encode("batch", forKey: .op); try c.encode(ops, forKey: .ops)
+        case .inverse: break
+        }
+    }
+    private enum K: String, CodingKey { case op, arch, arches, index, work, key, ascending, spacing, collectionOp, ops }
 }
 
 /// One Keep op (scrivi.h, keep_apply). Only the ones the app uses; the rest arrive with their Sprints.

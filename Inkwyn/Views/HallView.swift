@@ -61,7 +61,7 @@ struct HallSurface: View {
         }
         .task { await hall.load() }   // each time the Hall is shown (Q4: it refreshes when shown)
         // SP-264 Q11: the Hall's own undo stack answers Edit ▸ Undo / Redo (and ⌘Z) while the Hall is shown.
-        .background(HallUndoResponder(hall: hall, claim: !hall.finding, token: hall.selectedID))
+        .background(DestinationUndoResponder(undoManager: hall.undoManager, claim: !hall.finding, token: hall.selectedID))
         .background {   // SP-264 Q10: ⌘F (Find… is in the destination menu too)
             Button("Find…") { hall.finding = true }.keyboardShortcut("f", modifiers: .command)
                 .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true).disabled(tab == nil)
@@ -327,7 +327,7 @@ private struct HallDrop: DropDelegate {
     }
 }
 
-private extension View {
+extension View {
     /// Q10: Find… recedes what does not match — faded and desaturated; nothing moves.
     func recedes(_ yes: Bool) -> some View { opacity(yes ? 0.3 : 1).saturation(yes ? 0 : 1) }
 }
@@ -1550,22 +1550,22 @@ private struct HallFindBar: View {
     }
 }
 
-/// Q11: the Hall's own undo stack — never the window's, which is the Keep's (finding 3). A view that is first responder while
-/// the Hall shows (and nothing is being typed) and answers Undo / Redo from `hall.undoManager`.
+/// Q11: a destination's own undo stack — never the window's, which is the Keep's (finding 3). A view that is first responder while
+/// the destination shows (and nothing is being typed) and answers Undo / Redo from `undoManager`. The Hall's and the Arcade's.
 #if os(macOS)
-private struct HallUndoResponder: NSViewRepresentable {
-    let hall: HallModel
+struct DestinationUndoResponder: NSViewRepresentable {
+    let undoManager: UndoManager
     let claim: Bool
     let token: String?   // a new selection: a click on the grid may have taken first responder
-    func makeNSView(context: Context) -> Responder { Responder(hall: hall) }
+    func makeNSView(context: Context) -> Responder { Responder(undo: undoManager) }
     func updateNSView(_ view: Responder, context: Context) { if claim { view.claim() } }
 
     final class Responder: NSView, NSMenuItemValidation {
-        private weak var hall: HallModel?
-        init(hall: HallModel) { self.hall = hall; super.init(frame: .zero) }
+        private let undo: UndoManager
+        init(undo: UndoManager) { self.undo = undo; super.init(frame: .zero) }
         required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
         override var acceptsFirstResponder: Bool { true }
-        override var undoManager: UndoManager? { hall?.undoManager }
+        override var undoManager: UndoManager? { undo }
         override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); claim() }
 
         func claim() {
@@ -1575,33 +1575,32 @@ private struct HallUndoResponder: NSViewRepresentable {
             }
         }
 
-        @objc func undo(_ sender: Any?) { hall?.undoManager.undo() }
-        @objc func redo(_ sender: Any?) { hall?.undoManager.redo() }
+        @objc func undo(_ sender: Any?) { undo.undo() }
+        @objc func redo(_ sender: Any?) { undo.redo() }
 
         func validateMenuItem(_ item: NSMenuItem) -> Bool {
-            guard let um = hall?.undoManager else { return false }
             switch item.action {
-            case #selector(undo(_:)): item.title = um.undoMenuItemTitle; return um.canUndo
-            case #selector(redo(_:)): item.title = um.redoMenuItemTitle; return um.canRedo
+            case #selector(undo(_:)): item.title = undo.undoMenuItemTitle; return undo.canUndo
+            case #selector(redo(_:)): item.title = undo.redoMenuItemTitle; return undo.canRedo
             default: return false
             }
         }
     }
 }
 #else
-private struct HallUndoResponder: UIViewRepresentable {
-    let hall: HallModel
+struct DestinationUndoResponder: UIViewRepresentable {
+    let undoManager: UndoManager
     let claim: Bool
     let token: String?
-    func makeUIView(context: Context) -> Responder { Responder(hall: hall) }
+    func makeUIView(context: Context) -> Responder { Responder(undo: undoManager) }
     func updateUIView(_ view: Responder, context: Context) { if claim { view.claim() } }
 
     final class Responder: UIView {
-        private weak var hall: HallModel?
-        init(hall: HallModel) { self.hall = hall; super.init(frame: .zero) }
+        private let undo: UndoManager
+        init(undo: UndoManager) { self.undo = undo; super.init(frame: .zero) }
         required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
         override var canBecomeFirstResponder: Bool { true }
-        override var undoManager: UndoManager? { hall?.undoManager }
+        override var undoManager: UndoManager? { undo }
         override func didMoveToWindow() { super.didMoveToWindow(); claim() }
 
         func claim() {

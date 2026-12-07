@@ -157,6 +157,7 @@ target_sources(ScriviCore
         src/hall/HallTree.cpp              # EP-063 S5a (SP-265): Yggdrasil and its season
         src/arcade/ArcadeDocuments.cpp     # EP-064 S1 (SP-267): what a collected document says of itself
         src/arcade/ArcadeCollections.cpp   # EP-064 S1 (SP-267): Collections, ops and inverses
+        src/arcade/ArcadeArrangement.cpp   # EP-064 S2 (SP-268): arcade.json, the arches
         ${md4c_SOURCE_DIR}/src/md4c.c
         ${miniz_SOURCE_DIR}/miniz.c
         ${pugixml_SOURCE_DIR}/src/pugixml.cpp

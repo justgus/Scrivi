@@ -893,6 +893,22 @@ const char* scrivi_arcade_restore(const char* appSupportRoot, const char* collec
 const char* scrivi_arcade_collections(const char* appSupportRoot);
 const char* scrivi_arcade_collection_apply(const char* appSupportRoot, const char* opJSON);
 const char* scrivi_arcade_history(const char* appSupportRoot, const char* objectID);
+/* EP-064 S2 (SP-268, T-0801): the Arcade's arrangement — `<appSupport>/arcade.json` (scrivi.arcade.v1), on this device only: the
+   order of the arches and the spacing. An arch is a Collection (each has one) or a work standing alone (`collected_…`; a work in
+   no Collection always has one). A new or unplaced one goes to the front; a gone one is forgotten.
+   arcade_arrangement → {spacing, arches:[{collectionID, name, description, members, createdBy, createdAt} | {collectedID}]}.
+   arcade_arrange(op) → arcade_arrangement's result plus `inverse` (and `collectionID` when a Collection was made). Ops: place
+       {arch, index}; standAlone {work, index?} (moves it if it already stands alone); unstand {work} (refused if it would be in
+       no arch); organize {key: manual | title | author | added | size, ascending} (a Collection: its name for title, else its
+       first member's); setSpacing {spacing: compact | balanced | spacious}; restore {arches, spacing?}; collection
+       {collectionOp (any arcade_collection_apply op), index? (where a Collection it makes goes)}; batch {ops} (all or nothing).
+       A work a Collection op leaves in no arch gets its own where that Collection's stood. The inverse undoes the Collection
+       changes and the arches together. A damaged or later arcade.json is an error, never overwritten.
+   arcade_find(query) → {matches:[{arch, work}]} in arch order: every word in a work's title, subtitle, contributors or its
+       Collection's name, case and accents folded; an empty Collection matched by name has work "". */
+const char* scrivi_arcade_arrangement(const char* appSupportRoot);
+const char* scrivi_arcade_arrange(const char* appSupportRoot, const char* opJSON);
+const char* scrivi_arcade_find(const char* appSupportRoot, const char* query);
 /* EP-063 S4 (SP-264, T-0785): the Hall's arrangement — `<appSupport>/hall.json` (scrivi.hall.v1), on this device only: each
    pen-name tab's order of editions and Groups, its Groups, the spacing, the tab last shown. It never changes an edition.
    hall_get → {shownTab, spacing (compact | balanced | spacious), tabs:[{id (a pen name's ID, or "uncredited"), name,

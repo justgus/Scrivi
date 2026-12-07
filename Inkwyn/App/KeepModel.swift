@@ -12,7 +12,7 @@ import AppKit
 // reads it, admits works (Q4: ONLY Begin a Story, Add a Work… and the menu bar's New / Import — opening never admits), and
 // reads each work's summary off the main thread (Q6, AC5).
 
-/// The four destinations (UX-03). Hall, Arcade and Trunk are skeletons until their Epics (EP-063–EP-065).
+/// The four destinations (UX-03). The Trunk is a skeleton until its Epic (EP-065).
 enum Destination: String, CaseIterable, Identifiable, Sendable {
     case keep, hall, arcade, trunk
     var id: String { rawValue }
@@ -27,8 +27,8 @@ enum Destination: String, CaseIterable, Identifiable, Sendable {
     }
     /// Provisional glyphs (D-06), from `studies/later_interface_studies.html`.
     var glyph: String { "inkwyn.destination.\(rawValue)" }
-    /// SP-262 Q5: built destinations only — the Arcade and the Trunk join with EP-064 / EP-065.
-    var isBuilt: Bool { self == .keep || self == .hall }
+    /// SP-262 Q5: built destinations only — the Arcade since EP-064 S2 (SP-268); the Trunk joins with EP-065.
+    var isBuilt: Bool { self != .trunk }
     /// SP-262 Q5: the built destination `by` steps along the menu's order; nil past either end (no wrap-around).
     func neighbour(_ by: Int) -> Destination? {
         let built = Self.allCases.filter(\.isBuilt)
