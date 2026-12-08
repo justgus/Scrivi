@@ -11,6 +11,9 @@ skipped, never used** — the counter moved 383 → 393 at [SP-261]'s close (EP-
 | **I-0393** | `[Cross]` **An ePub left out the work's cover art** — the ePub writer had no cover; it now carries the work's artwork | Medium | [SP-263] | ✅ **Verified** |
 | **I-0394** | `[Apple]` **The visionOS app did not build** — two engine stubs, iOS-only swipe and haptics, the Inspector column left out, one body split | Medium | [SP-269] | ✅ **Verified** |
 | **I-0395** | `[Cross]` **A PNG or JPEG added to the Arcade was read as Markdown** — it is now an `image` work, its own cover, filled and clipped | Medium | [SP-269] | ✅ **Verified** |
+| **I-0396** | `[Apple]` **Export Collection… for a chosen Collection shows no picker, and its title did not name the Collection** | Low | [SP-270] | ✅ **Verified** |
+| **I-0397** | `[Apple]` **Remove from the Arcade acts on the clicked work only, not the selection** | Medium | [SP-270] | ✅ **Verified** |
+| **I-0398** | `[Apple]` **Associate a File… does nothing after the file is chosen** | High | [SP-270] | ✅ **Verified** |
 
 ---
 
@@ -110,3 +113,48 @@ a wide or tall image spilled past its cover's frame: `ArcadeCoverArt`'s `scaledT
 clipped nothing (the Hall's live-pass step 5 defect, fixed there in SP-266). Fixed: the image now fills the frame it is given and is
 clipped to it (`Inkwyn/Views/ArcadeView.swift`, `ArcadeCoverArt`). The frame keeps the cover's proportions, but no wider than
 1.6 : 1 and no narrower than 1 : 2 (`ArcadeModel.aspect`). Mac, iOS and visionOS build. ✅ Live pass step 14 on Mac, iPad and iPhone (user, 2026-12-07: *"Live Pass steps 13-21 pass on Mac, iPad and iPhone."*).
+
+---
+
+## I-0396: `[Apple]` Export Collection… does not name the Collection it exports
+
+**Status:** ✅ **Verified** 2026-12-07 ([SP-270] live pass on Mac, iPad and iPhone (user, 2026-12-07: *"When I said the steps pass I meant they pass for both Mac, iPad, and iPhone."*); closed (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*)) — was 🟠 Resolved - Not Verified 2026-12-07, in [SP-270]
+**Found:** 2026-12-07, [SP-270]'s live pass, step 1 (user, 2026-12-07: *"1.  When the Export Collection panel is displayed for a selected Collection, it does not display the Collection Picker.  In that case the name fo the Collection must appear in the title."*)
+**Cause:** `ArcadeExportSheet` (`Inkwyn/Views/ArcadeView.swift`) shows its Collection picker only when Export Collection… is asked with
+no Collection (Sprint Q14); from a Collection's menu, or with one chosen, there is no picker, and the title was always *Export
+Collection*, so nothing said which Collection would be exported.
+**Fix:** with no picker, the title is *Export “<name>”*; with the picker, it stays *Export Collection*.
+**Test:** none automated (a title); the live pass, step 1. Mac interop 441/441; iOS and visionOS build; no warnings.
+
+---
+## I-0397: `[Apple]` Remove from the Arcade acts on the clicked work only, not the selection
+
+**Status:** ✅ **Verified** 2026-12-07 ([SP-270] live pass on Mac, iPad and iPhone (user, 2026-12-07: *"When I said the steps pass I meant they pass for both Mac, iPad, and iPhone."*); closed (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*)) — was 🟠 Resolved - Not Verified 2026-12-07, in [SP-270] (user, 2026-12-07: *"Fix I-0398 and I-0397"*)
+**Found:** 2026-12-07, [SP-270]'s live pass, step 5 (user, 2026-12-07: *"Step 1-4 pass.  Step 5.  I am able to select multiple entries in the Arcade by using Cmd-Click.  Yet, when multiple items are selected and I select Remove from Archive, only the last item selected is removed."*)
+**Cause (read, not tested):** the work's menu (`ArcadeActions.work`, `Inkwyn/Views/ArcadeView.swift`) calls
+`arcade.remove(id)` with the right-clicked work's ID; `ArcadeModel.remove(_:)` takes one work. ⌘-click selection (S3 Q8) feeds
+only Put in a Collection. Not SP-270's code: it dates from the work menu's first version.
+**Fix:** `ArcadeModel.remove(_:)` takes the clicked occurrence: inside the selection it removes every selected work (a selected
+Collection is skipped), outside it the clicked work alone — the Finder's way. Several removals are **one Undo**; each step carries
+the arrangement from before any of them, so the last restore puts the arches back whole.
+~~Only Remove follows the selection~~ — ✅ **ruled otherwise** (user, 2026-12-07: *"All Live Pass steps pass.  The default is incorrect.  Actions like Copy and Move on Multiple selections should apply to all selected objects."*): `ArcadeModel.actedOn(_:)` gives every
+menu action its works — the selection when the clicked work is in it, else that work. **Move to / Copy to Collection** (an
+existing one, or **New Collection…**), **Remove from Collection**, **Stand Alone** and **Remove from the Arcade** take them all,
+each one Undo. Get Info…, Associate a File… and Move Earlier / Later stay on the clicked work (one work's sheet; a nudge of a
+scattered selection has no one meaning).
+**Test:** `ArcadeBulkInteropTests.removeSelection` and `menuFollowsSelection`. Mac interop 443/443 (one run of three lost 2
+expectations in the older T-0739 Weave timing test, `ScriviInteropTests.swift:10636`/`10643` — the flake SP-270 met before;
+clean on rerun); iOS 41/41; visionOS builds; no warnings.
+
+---
+## I-0398: `[Apple]` Associate a File… does nothing after the file is chosen
+
+**Status:** ✅ **Verified** 2026-12-07 ([SP-270] live pass on Mac, iPad and iPhone (user, 2026-12-07: *"When I said the steps pass I meant they pass for both Mac, iPad, and iPhone."*); closed (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*)) — was 🟠 Resolved - Not Verified 2026-12-07, in [SP-270] (user, 2026-12-07: *"Fix I-0398 and I-0397"*)
+**Found:** 2026-12-07, [SP-270]'s live pass, step 6 (user, 2026-12-07: *"Step 6 did not appear to work.  Tried it twice."*)
+**Likely cause (read, not tested):** the `.fileImporter` for it (`ArcadeView.swift`, in `.background`) is presented by a Binding
+over `arcade.associating`, and its result closure reads `arcade.associating` again. SwiftUI sets `isPresented` false — so the
+Binding's setter clears `associating` — before it calls the closure, which then finds nil and does nothing. The same path serves
+Get Info…'s button. The interop tests call `arcadeAssociate` directly, so they never saw it.
+**Fix:** the picker has its own flag, `ArcadeModel.choosingAssociation`, set with the work by `associateFile(for:)` (the work's
+menu and Get Info… both call it); the result closure reads `associating`, then clears it.
+**Test:** none automated (a system file picker); the live pass, step 6.

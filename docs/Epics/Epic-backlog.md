@@ -1,5 +1,7 @@
 # Epic Backlog
 
+*Last Updated: 2026-12-07 (**EP-067 created 🔵 Proposed** — the iPhone Duo's layouts (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*).)*
+
 *Last Updated: 2026-12-05 (**EP-064 → 🔵 Draft** (user, 2026-12-05: *"As recommended"*) → `Epic-active.md`, record [`Epic-EP-064.md`](Epic-EP-064.md).)*
 
 *Last Updated: 2026-12-05 (**EP-064:** the Stage 0 inventory written (user, 2026-12-05: *"Plan EP-064"*); ⏸ Q1–Q14 to rule.)*
@@ -44,6 +46,25 @@ Apple delivery by **TestFlight**; Linux as a **.deb**.
 - ✅ **[I-0308]** (the Linux Find-bar crash) stays in the backlog: not reproduced since the range refactor.
 - ✅ **One version: `1.0.<build>`** on every platform, the build indicator managed as development continues; the user
   asked whether GitHub can supply it, with the commit's hash at the end → [T-0622].
+
+---
+
+## EP-067: `[Apple]` **The iPhone Duo's layouts** — the side menu bar, compact covers, half-folded reading, nothing in the fold
+
+**Status:** 🔵 **Proposed** — created 2026-12-07 (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*). No acceptance criteria, no Sprint; *"a topic for another day."*
+**Origin:** raised at [SP-270]'s close (EP-064 S4) (user, 2026-12-07: *"The iPhone Duo has a number of different layout options available, and we should take advantage of these here."*). The real device is **Remus** (CLAUDE.md).
+**What the user asked for:**
+- **The menu bar along the right side.** It takes width there until the target panels extend under it; and with it on the right,
+  users will expect the controls on the right, not near the top left.
+- **Smaller covers in compact size classes**, so more works fit on screen — and so **Get Info…** shows a larger rendition of the
+  cover art.
+- **Half-folded, landscape (side by side)** — held like a book: the reader could show **two pages side by side**, like a
+  paperback.
+- **The Keep keeps works out of the fold**, where they are hard to select or move: works are **pushed away from the fold**, in
+  landscape (side by side) and in portrait (top and bottom).
+- **Open:** what the Hall and the Arcade do half-folded — the user *"would entertain ideas"*.
+**Related:** [EP-055] (iPad and iPhone; the Duo APIs need 27.1+, Q7); the app-resizability work for the Duo; [EP-061] the Keep,
+[EP-063] the Hall, [EP-064] the Arcade. **Before:** nothing ruled; TestFlight ([SP-228]) does not wait for it unless ruled so.
 
 ---
 

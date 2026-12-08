@@ -1264,6 +1264,48 @@ public final class ScriviEngine: @unchecked Sendable {
         return r.matches
     }
 
+    // MARK: — Export Collection… and Import Collection… (EP-064 S4, SP-270)
+
+    /// Writes the Collection to `destPath` as a `.inkwyncollection` (scrivi.h arcade_export_collection). ⚠️ Blocking: with its
+    /// documents it may take a while.
+    public func arcadeExportCollection(appSupportRoot: String, collectionID: String, destPath: String, history: Bool,
+                                       documents: Bool) throws -> ArcadeExportResult {
+        let json = #"{"history":\#(history),"documents":\#(documents)}"#
+        return try decodeC(appSupportRoot.withCString { a in collectionID.withCString { c in destPath.withCString { d in
+            json.withCString { j in scrivi_arcade_export_collection(a, c, d, j) } } } })
+    }
+
+    /// What importing the package would bring, writing nothing.
+    public func arcadeImportPreview(appSupportRoot: String, packagePath: String) throws -> ArcadeImportPreview {
+        try decodeC(appSupportRoot.withCString { a in packagePath.withCString { p in
+            scrivi_arcade_import_collection(a, p, #"{"preview":true}"#) } })
+    }
+
+    /// Imports the package as a new Collection (works already here are joined unless `copies`). ⚠️ Blocking (it unpacks).
+    public func arcadeImportCollection(appSupportRoot: String, packagePath: String, copies: Bool, createdBy: String) throws
+        -> ArcadeImportResult {
+        struct Options: Encodable { let copies: Bool; let createdBy: String }
+        struct Applied: Decodable { let inverse: JSONValue; let collectionID: String; let added, joined, missing: [String] }
+        let json = String(decoding: try JSONEncoder().encode(Options(copies: copies, createdBy: createdBy)), as: UTF8.self)
+        let raw: JSONValue = try decodeC(appSupportRoot.withCString { a in packagePath.withCString { p in json.withCString { j in
+            scrivi_arcade_import_collection(a, p, j) } } })
+        let data = try JSONEncoder().encode(raw)
+        let r = try JSONDecoder().decode(Applied.self, from: data)
+        return ArcadeImportResult(arrangement: try JSONDecoder().decode(ArcadeArrangement.self, from: data), collectionID: r.collectionID,
+                                  added: r.added, joined: r.joined, missing: r.missing, inverse: .inverse(r.inverse))
+    }
+
+    /// Associate a File… (SP-270 Q12): `nil` when the file is not the one exported and `force` is false (nothing written).
+    public func arcadeAssociate(appSupportRoot: String, collectedID: String, sourcePath: String, pdf: ArcadePDFFacts? = nil,
+                                force: Bool = false) throws -> CollectedWork? {
+        struct Options: Encodable { let pdf: ArcadePDFFacts?; let force: Bool }
+        struct Answer: Decodable { let work: CollectedWork?; let mismatch: Bool? }
+        let json = String(decoding: try JSONEncoder().encode(Options(pdf: pdf, force: force)), as: UTF8.self)
+        let r: Answer = try decodeC(appSupportRoot.withCString { a in collectedID.withCString { c in sourcePath.withCString { s in
+            json.withCString { j in scrivi_arcade_associate(a, c, s, j) } } } })
+        return r.work
+    }
+
     /// A project's title, authors and words WITHOUT opening it.
     public func projectSummary(projectRootPath: String) throws -> ProjectSummary {
         try decodeC(projectRootPath.withCString { scrivi_get_project_summary($0) })
@@ -2533,6 +2575,13 @@ public final class ScriviEngine: @unchecked Sendable {
     public func arcadeArrange(appSupportRoot: String, _ op: ArcadeArrangeOp) throws
         -> (arrangement: ArcadeArrangement, inverse: ArcadeArrangeOp, collectionID: String?) { try unavailable() }
     public func arcadeFind(appSupportRoot: String, query: String) throws -> [ArcadeMatch] { try unavailable() }
+    public func arcadeExportCollection(appSupportRoot: String, collectionID: String, destPath: String, history: Bool,
+                                       documents: Bool) throws -> ArcadeExportResult { try unavailable() }
+    public func arcadeImportPreview(appSupportRoot: String, packagePath: String) throws -> ArcadeImportPreview { try unavailable() }
+    public func arcadeImportCollection(appSupportRoot: String, packagePath: String, copies: Bool, createdBy: String) throws
+        -> ArcadeImportResult { try unavailable() }
+    public func arcadeAssociate(appSupportRoot: String, collectedID: String, sourcePath: String, pdf: ArcadePDFFacts? = nil,
+                                force: Bool = false) throws -> CollectedWork? { try unavailable() }
     public func keepGet(appSupportRoot: String) throws -> KeepState { try unavailable() }
     @discardableResult public func keepApply(appSupportRoot: String, _ op: KeepOp) throws -> KeepState { try unavailable() }
     public func keepApplyUndoable(appSupportRoot: String, _ op: KeepOp) throws -> (keep: KeepState, inverse: KeepOp) { try unavailable() }
@@ -3330,9 +3379,62 @@ public struct CollectedWork: Decodable, Sendable, Equatable, Identifiable {
     public let textFormat: String
     public let cover: ArcadeCover
     public let source: Source
-    public let originalPath: String
+    /// SP-270 Q11: absent when the work came in a Collection without its document (`document == "missing"`).
+    public let originalPath: String?
     public let textPath: String?
     public let coverPath: String?
+    /// SP-270: "missing" when imported without its document (Associate a File… makes it whole); absent otherwise.
+    public let document: String?
+    /// SP-270 Q8: where an imported work came from.
+    public let provenance: ArcadeProvenance?
+    public var isMissing: Bool { document == "missing" }
+}
+
+/// SP-270 Q8: an imported work's or Collection's origin — the package's file name, when it was exported and imported, and the
+/// object's ID in the Arcade it came from.
+public struct ArcadeProvenance: Codable, Sendable, Equatable {
+    public let package: String
+    public let exportedAt: String
+    public let importedAt: String
+    public let originalID: String
+}
+
+/// Export Collection…'s result (SP-270): what went in, and what was left out and why (`protected` | `missing`).
+public struct ArcadeExportResult: Decodable, Sendable, Equatable {
+    public struct Left: Decodable, Sendable, Equatable { public let collectedID: String; public let title: String; public let reason: String }
+    public let path: String
+    public let works: Int
+    public let documents: Int
+    public let bytes: Int64
+    public let notIncluded: [Left]
+}
+
+/// Import Collection…'s preview (SP-270 Q10): nothing written.
+public struct ArcadeImportPreview: Decodable, Sendable, Equatable {
+    public struct Work: Decodable, Sendable, Equatable, Identifiable {
+        public var id: String { title + format + (alreadyCollected ?? "") }
+        public let title: String
+        public let format: String
+        public let hasDocument: Bool
+        public let notIncluded: String?
+        public let alreadyCollected: String?
+    }
+    public let name: String
+    public let description: String
+    public let exportedAt: String
+    public let history: Bool
+    public let documents: Bool
+    public let works: [Work]
+}
+
+/// Import Collection…'s result: the arrangement after it, the new Collection, and the op that undoes it (removes the Collection).
+public struct ArcadeImportResult: Sendable {
+    public let arrangement: ArcadeArrangement
+    public let collectionID: String
+    public let added: [String]
+    public let joined: [String]
+    public let missing: [String]
+    public let inverse: ArcadeArrangeOp
 }
 
 /// An image the work came with or was given (`path` in its folder; `coverPath` on the work is absolute), or a generated one.
@@ -3392,6 +3494,7 @@ public struct ArcadeCollection: Decodable, Sendable, Equatable, Identifiable {
     public let members: [String]
     public let createdBy: String
     public let createdAt: String
+    public let provenance: ArcadeProvenance?   // SP-270 Q8: an imported Collection's
 }
 
 struct ArcadeCollectionsEnvelope: Decodable, Sendable {

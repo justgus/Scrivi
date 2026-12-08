@@ -23,6 +23,7 @@ struct Collection {
     std::vector<std::string> members;
     std::string createdBy;     // the identity in use when it was made ("" if none was given)
     std::string createdAt;     // ISO 8601
+    std::string provenance;    // SP-270 Q8: an imported Collection's {package, exportedAt, importedAt, originalID}, as JSON; "" if none
 };
 
 using Collections = std::map<std::string, Collection>;   // by ID

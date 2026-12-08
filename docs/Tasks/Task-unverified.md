@@ -1,5 +1,7 @@
 # Unverified Tasks
 
+*Last Updated: 2026-12-07 (**T-0813–T-0815 → ✅ Verified** straight from `Task-active.md`, archived to `Verified/` ([SP-270] closed; live pass on Mac, iPad and iPhone) (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*).)*
+
 *Last Updated: 2026-12-07 (**T-0806–T-0812 → ✅ Verified**, archived to `Verified/` ([SP-269] closed) (user, 2026-12-07: *"Verify and close"*).)*
 
 *Last Updated: 2026-12-07 (**T-0810–T-0812 → 🟠 Implemented - Not Verified** — [SP-269]'s live-pass findings built; live pass steps 13–21 on Mac, iPad and iPhone (user, 2026-12-07: *"Live Pass steps 13-21 pass on Mac, iPad and iPhone."*).)*

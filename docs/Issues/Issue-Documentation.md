@@ -119,7 +119,7 @@ never used). **This is not a filing defect** — do not re-open it as one.
 | 36 | I-0351 – I-0360 | [`Issue-verified-0351-0360.md`](Verified/Issue-verified-0351-0360.md) | 4 |
 | 37 | I-0361 – I-0370 | [`Issue-verified-0361-0370.md`](Verified/Issue-verified-0361-0370.md) | 7 |
 | 38 | I-0371 – I-0380 | [`Issue-verified-0371-0380.md`](Verified/Issue-verified-0371-0380.md) | 7 |
-| 40 | I-0391 – I-0400 | [`Issue-verified-0391-0400.md`](Verified/Issue-verified-0391-0400.md) | 5 |
+| 40 | I-0391 – I-0400 | [`Issue-verified-0391-0400.md`](Verified/Issue-verified-0391-0400.md) | 8 |
 
 ⚠️ **Rows 15 onward added 2026-09-30 ([SP-148] Audit Check A6)** — the table had stopped at batch 14. ✅ Each count is re-derived from the file (distinct IDs in its table rows ∪ `## I-0` sections), ⛔ never copied.
 
@@ -177,6 +177,8 @@ stands as a marker.**
 | [`Issue-closed-0375.md`](Closed/Issue-closed-0375.md) | I-0375 — ⚪ **Unreproducible** (the empty file an older build read opening a newer project — [I-0323]'s cause; investigated in [SP-244]; closed 2026-11-24) |
 
 ---
+
+*Last Updated: 2026-12-07 — batch 40 now 8: I-0396, I-0397, I-0398 verified with [SP-270]'s close (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*).*
 
 *Last Updated: 2026-12-07 — batch 40 now 5: I-0394, I-0395 verified with [SP-269]'s close (user, 2026-12-07: *"Verify and close"*).*
 

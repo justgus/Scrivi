@@ -1,5 +1,11 @@
 # Active Tasks
 
+*Last Updated: 2026-12-07 (**T-0813–T-0815 → ✅ Verified**, archived to `Verified/` ([SP-270] closed) (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*).)*
+
+*Last Updated: 2026-12-07 (**T-0813–T-0815 → 🟠 Implemented - Not Verified** ([SP-270] built: ctest 987/987, Mac interop 441/441, iOS 41/41) (user, 2026-12-07: *"Implement SP-270"*).)*
+
+*Last Updated: 2026-12-07 (**T-0813–T-0815 → active** with [SP-270]'s activation (user, 2026-12-07: *"Implement SP-270"*).)*
+
 *Last Updated: 2026-12-07 (**T-0810–T-0812 → `Task-unverified.md`** ([SP-269] findings' live pass, steps 13–21) (user, 2026-12-07: *"Live Pass steps 13-21 pass on Mac, iPad and iPhone."*).)*
 
 *Last Updated: 2026-12-07 (**T-0810, T-0811, T-0812 → 🟠 Implemented - Not Verified** in [SP-269] — the live-pass findings; Q13–Q19 as recommended (user, 2026-12-07: *"As recommended"*).)*
@@ -260,3 +266,4 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
+

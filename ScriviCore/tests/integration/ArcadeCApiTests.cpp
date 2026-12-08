@@ -640,3 +640,273 @@ TEST_CASE("Arcade: a PNG or JPEG is an image work — kept, its own cover, never
     CHECK(failed(scrivi_arcade_admit(a.as(), a.file("broken.jpg", "not an image").c_str(), "{}")));
     CHECK(ok(scrivi_arcade_list(a.as())).arraySize("works") == 2);
 }
+
+// ===== EP-064 S4 (SP-270): Export Collection…, Import Collection…, Associate a File… =====================================
+
+namespace {
+
+// Every entry name in a zip, in order; and one entry's bytes.
+std::vector<std::string> zipNames(const fs::path& p) {
+    mz_zip_archive z{};
+    REQUIRE(mz_zip_reader_init_file(&z, p.c_str(), 0));
+    std::vector<std::string> out;
+    for (mz_uint i = 0; i < mz_zip_reader_get_num_files(&z); ++i) {
+        mz_zip_archive_file_stat st;
+        REQUIRE(mz_zip_reader_file_stat(&z, i, &st));
+        out.emplace_back(st.m_filename);
+    }
+    mz_zip_reader_end(&z);
+    return out;
+}
+std::string zipEntry(const fs::path& p, const std::string& name) {
+    mz_zip_archive z{};
+    REQUIRE(mz_zip_reader_init_file(&z, p.c_str(), 0));
+    std::size_t size = 0;
+    void* data = mz_zip_reader_extract_file_to_heap(&z, name.c_str(), &size, 0);
+    REQUIRE(data != nullptr);
+    std::string out(static_cast<const char*>(data), size);
+    mz_free(data);
+    mz_zip_reader_end(&z);
+    return out;
+}
+bool hasName(const std::vector<std::string>& names, const std::string& n) { return std::ranges::find(names, n) != names.end(); }
+bool anyStarting(const std::vector<std::string>& names, const std::string& prefix) {
+    return std::ranges::any_of(names, [&](const std::string& n) { return n.starts_with(prefix); });
+}
+std::string detailOf(const char* raw) {
+    const JsonDoc env = envelope(raw);
+    REQUIRE_FALSE(env.getBool("ok"));
+    return env.getSubDoc("error").getString("detail");
+}
+
+const std::string kMarkdown = "# A Study\n\nSome words in a study.\n";
+
+// An Arcade that imports (another writer's, or the same).
+struct Elsewhere : Arches {
+    JsonDoc import(const fs::path& p, const std::string& options = "{}") const {
+        return ok(scrivi_arcade_import_collection(as(), p.c_str(), options.c_str()));
+    }
+    JsonDoc work(const std::string& id) const { return ok(scrivi_arcade_get(as(), id.c_str())).getSubDoc("work"); }
+};
+
+// A Collection of three: Markdown (readable), an EPUB with its own cover, a protected EPUB; made by "identity_me", one edit.
+struct Shelf : Elsewhere {
+    std::string md, epub, drm, coll;
+    Shelf() {
+        md = Arches::work("study.md", kMarkdown);
+        epub = admit(file("road.epub", epub3())).getString("collectedID");
+        drm = admit(file("drm.epub", epub3({{"META-INF/rights.xml", "<rights/>"}}))).getString("collectedID");
+        coll = apply(R"({"op":"create","name":"Research","description":"For the book","createdBy":"identity_me","members":[)" + q(md) + "," +
+                     q(epub) + "," + q(drm) + "]}")
+                   .getString("collectionID");
+        ok(scrivi_arcade_update(as(), md.c_str(), R"({"title":"A Study, Revised"})"));
+    }
+    fs::path exportTo(const std::string& name, bool history, bool documents) const {
+        const fs::path p = base / name;
+        const std::string o = std::string(R"({"history":)") + (history ? "true" : "false") + R"(,"documents":)" + (documents ? "true" : "false") + "}";
+        const JsonDoc r = ok(scrivi_arcade_export_collection(as(), coll.c_str(), p.c_str(), o.c_str()));
+        CHECK(r.getString("path") == p.string());
+        CHECK(r.getInt64("works") == 3);
+        return p;
+    }
+};
+
+
+}  // namespace
+
+TEST_CASE("Collection export: all four combinations hold exactly what was chosen; never a protected document or a person (SP-270 AC1)",
+          "[arcade][capi]") {
+    Shelf a;
+    for (bool history : {false, true}) {
+        for (bool documents : {false, true}) {
+            const auto p = a.exportTo(std::string("c") + (history ? "h" : "r") + (documents ? "d" : "n") + ".inkwyncollection", history, documents);
+            const auto names = zipNames(p);
+            INFO("history " << history << " documents " << documents);
+            REQUIRE(!names.empty());
+            CHECK(names.front() == "collection.json");
+            const JsonDoc m = std::move(parseJson(zipEntry(p, "collection.json")).value());
+            CHECK(m.getString("schema") == "scrivi.collection-package.v1");
+            CHECK(m.getBool("history") == history);
+            CHECK(m.getBool("documents") == documents);
+            CHECK(m.getSubDoc("collection").getString("name") == "Research");
+            CHECK(m.getSubDoc("collection").getStringArray("members") == std::vector<std::string>{a.md, a.epub, a.drm});
+            CHECK(m.arraySize("works") == 3);
+            for (const auto& id : {a.md, a.epub, a.drm}) CHECK(hasName(names, "collected/" + id + ".json"));
+            // Covers always: the EPUBs' own (the Markdown's is generated, so it has no file).
+            CHECK(anyStarting(names, "collected/" + a.epub + "/cover"));
+            CHECK(anyStarting(names, "collected/" + a.drm + "/cover"));
+            CHECK(anyStarting(names, "history/") == history);
+            if (history) {
+                for (const auto& id : {a.md, a.epub, a.drm, a.coll}) CHECK(hasName(names, "history/" + id + ".jsonl"));
+            }
+            CHECK(hasName(names, "collected/" + a.md + "/original.md") == documents);
+            CHECK(hasName(names, "collected/" + a.md + "/text.md") == documents);
+            CHECK(hasName(names, "collected/" + a.epub + "/original.epub") == documents);
+            CHECK_FALSE(hasName(names, "collected/" + a.drm + "/original.epub"));   // Q5
+            if (documents) {
+                CHECK(zipEntry(p, "collected/" + a.epub + "/original.epub") == slurp(a.base / "road.epub"));
+                CHECK(m.arrayItem("works", 2).getString("notIncluded") == "protected");
+                CHECK_FALSE(m.arrayItem("works", 2).getBool("hasDocument"));
+                CHECK(m.arrayItem("works", 0).getBool("hasDocument"));
+            }
+            // Q6: no person, no arrangement, no reading state.
+            const auto all = slurp(p);
+            CHECK(all.find("identity_me") == std::string::npos);
+            CHECK(all.find("createdBy") == std::string::npos);
+            CHECK_FALSE(hasName(names, "arcade.json"));
+        }
+    }
+    const JsonDoc r = ok(scrivi_arcade_export_collection(a.as(), a.coll.c_str(), (a.base / "x.inkwyncollection").c_str(), R"({"documents":true})"));
+    REQUIRE(r.arraySize("notIncluded") == 1);
+    CHECK(r.arrayItem("notIncluded", 0).getString("collectedID") == a.drm);
+    CHECK(r.arrayItem("notIncluded", 0).getString("reason") == "protected");
+    CHECK(r.getInt64("documents") == 2);
+    CHECK(detailOf(scrivi_arcade_export_collection(a.as(), "collection_nope", (a.base / "y.inkwyncollection").c_str(), "{}")) == "notFound");
+    CHECK_FALSE(fs::exists(a.base / "y.inkwyncollection"));
+}
+
+TEST_CASE("Collection import: an independent copy with provenance; missing documents; History rewritten; one Undo (SP-270 AC2)",
+          "[arcade][capi]") {
+    Shelf a;
+    const auto refs = a.exportTo("Research.inkwyncollection", false, false);
+    const auto full = a.exportTo("Research Full.inkwyncollection", true, true);
+
+    Elsewhere b;
+    const JsonDoc preview = ok(scrivi_arcade_import_collection(b.as(), refs.c_str(), R"({"preview":true})"));
+    CHECK(preview.getString("name") == "Research");
+    CHECK(preview.getString("description") == "For the book");
+    REQUIRE(preview.arraySize("works") == 3);
+    CHECK(preview.arrayItem("works", 0).getString("title") == "A Study, Revised");
+    CHECK_FALSE(preview.arrayItem("works", 0).getBool("hasDocument"));
+    CHECK_FALSE(preview.arrayItem("works", 0).contains("alreadyCollected"));
+    CHECK(ok(scrivi_arcade_list(b.as())).arraySize("works") == 0);   // nothing written
+
+    // References only: every work missing its document, each a new ID with provenance.
+    const JsonDoc r1 = b.import(refs, R"({"createdBy":"identity_b"})");
+    const auto missing = r1.getStringArray("missing");
+    REQUIRE(missing.size() == 3);
+    CHECK(r1.getStringArray("added").empty());
+    for (const auto& id : missing) {
+        CHECK(id != a.md);
+        CHECK(id != a.epub);
+        const JsonDoc w = b.work(id);
+        CHECK(w.getString("document") == "missing");
+        CHECK_FALSE(w.contains("originalPath"));
+        CHECK_FALSE(w.contains("textPath"));
+        CHECK(w.getSubDoc("provenance").getString("package") == "Research.inkwyncollection");
+        CHECK_FALSE(w.getSubDoc("provenance").getString("exportedAt").empty());
+        CHECK(b.history(id).arrayItem("entries", 0).getString("op") == "import");   // current revision: History starts here
+    }
+    CHECK(b.work(missing[1]).getSubDoc("cover").getString("kind") == "image");   // the EPUB's own cover came with it
+    CHECK(fs::exists(b.work(missing[1]).getString("coverPath")));
+    const std::string c1 = r1.getString("collectionID");
+    CHECK(c1 != a.coll);
+    CHECK(members(ok(scrivi_arcade_collections(b.as())), c1) == missing);
+    const JsonDoc coll = ok(scrivi_arcade_collections(b.as())).arrayItem("collections", 0);
+    CHECK(coll.getString("name") == "Research");
+    CHECK(coll.getString("createdBy") == "identity_b");
+    CHECK(coll.getSubDoc("provenance").getString("originalID") == a.coll);
+    CHECK(b.order().front() == c1);   // its arch at the front
+
+    // The full package, joined (not copied): the two documents fill in what was missing; the protected one stays missing.
+    const JsonDoc r2 = b.import(full);
+    CHECK(r2.getStringArray("joined") == missing);
+    CHECK(r2.getStringArray("added").empty());
+    CHECK(slurp(b.work(missing[0]).getString("originalPath")) == kMarkdown);
+    CHECK(fs::exists(b.work(missing[0]).getString("textPath")));
+    CHECK(slurp(b.work(missing[1]).getString("originalPath")) == slurp(a.base / "road.epub"));
+    CHECK(b.work(missing[2]).getString("document") == "missing");
+    CHECK(ok(scrivi_arcade_list(b.as())).arraySize("works") == 3);
+
+    // Into an empty Arcade: two whole, one missing; History is the package's, with its IDs rewritten, then `import`.
+    Elsewhere c;
+    const JsonDoc r3 = c.import(full);
+    REQUIRE(r3.getStringArray("added").size() == 2);
+    REQUIRE(r3.getStringArray("missing").size() == 1);
+    const auto mdHere = r3.getStringArray("added")[0];
+    const JsonDoc h = c.history(mdHere);
+    REQUIRE(h.arraySize("entries") == 3);
+    CHECK(h.arrayItem("entries", 0).getString("op") == "admit");
+    CHECK(h.arrayItem("entries", 1).getString("op") == "update");
+    CHECK(h.arrayItem("entries", 2).getString("op") == "import");
+    const JsonDoc ch = c.history(r3.getString("collectionID"));
+    CHECK(ch.arrayItem("entries", 0).getString("op") == "create");
+    CHECK(ch.arrayItem("entries", ch.arraySize("entries") - 1).getString("op") == "import");
+    const auto historyText = slurp(c.pkg() / "history" / (r3.getString("collectionID") + ".jsonl"));
+    CHECK(historyText.find(a.md) == std::string::npos);
+    CHECK(historyText.find(mdHere) != std::string::npos);
+
+    // Undo: the Collection goes; its works stay, each standing alone.
+    c.arrange(r3.getSubDoc("inverse").dump());
+    CHECK(ok(scrivi_arcade_collections(c.as())).arraySize("collections") == 0);
+    CHECK(ok(scrivi_arcade_list(c.as())).arraySize("works") == 3);
+    CHECK(c.order().size() == 3);
+
+    // Back into the Arcade it came from: joined, and the original Collection and works untouched; with copies, new works.
+    const auto worksBefore = ok(scrivi_arcade_list(a.as())).dump();
+    const JsonDoc r4 = a.import(full);
+    CHECK(r4.getStringArray("joined") == std::vector<std::string>{a.md, a.epub, a.drm});
+    CHECK(members(ok(scrivi_arcade_collections(a.as())), a.coll) == std::vector<std::string>{a.md, a.epub, a.drm});
+    CHECK(ok(scrivi_arcade_list(a.as())).dump() == worksBefore);
+    const JsonDoc r5 = a.import(full, R"({"copies":true})");
+    CHECK(r5.getStringArray("added").size() == 2);
+    CHECK(r5.getStringArray("missing").size() == 1);
+    CHECK(ok(scrivi_arcade_list(a.as())).arraySize("works") == 6);
+}
+
+TEST_CASE("Collection import: a non-package, a later version and an escaping path are refused with nothing written (SP-270 AC2)",
+          "[arcade][capi]") {
+    Elsewhere b;
+    const auto manifest = [](const std::string& schema) {
+        return R"({"schema":")" + schema + R"(","collection":{"name":"X","members":[]},"works":[]})";
+    };
+    CHECK(detailOf(scrivi_arcade_import_collection(b.as(), b.file("junk.inkwyncollection", "not a zip").c_str(), "{}")) == "notACollection");
+    CHECK(detailOf(scrivi_arcade_import_collection(b.as(), b.file("plain.zip", zip({{"readme.txt", "hi"}})).c_str(), "{}")) == "notACollection");
+    CHECK(detailOf(scrivi_arcade_import_collection(
+              b.as(), b.file("extra.zip", zip({{"collection.json", manifest("scrivi.collection-package.v1")}, {"elsewhere/x", "x"}})).c_str(),
+              "{}")) == "unsafeEntry");
+    CHECK(detailOf(scrivi_arcade_import_collection(b.as(), b.file("nomanifest.zip", zip({{"collected/x.json", "{}"}})).c_str(), "{}")) ==
+          "notACollection");
+    CHECK(detailOf(scrivi_arcade_import_collection(b.as(), b.file("later.zip", zip({{"collection.json", manifest("scrivi.collection-package.v2")}})).c_str(),
+                                                   "{}")) == "laterSchema");
+    CHECK(detailOf(scrivi_arcade_import_collection(
+              b.as(), b.file("evil.zip", zip({{"collection.json", manifest("scrivi.collection-package.v1")}, {"collected/../../evil", "x"}})).c_str(),
+              "{}")) == "unsafeEntry");
+    CHECK(detailOf(scrivi_arcade_import_collection(b.as(), b.file("other.zip", zip({{"collection.json", R"({"schema":"something.else"})"}})).c_str(),
+                                                   "{}")) == "notACollection");
+    CHECK(ok(scrivi_arcade_list(b.as())).arraySize("works") == 0);
+    CHECK(ok(scrivi_arcade_collections(b.as())).arraySize("collections") == 0);
+    CHECK_FALSE(fs::exists(b.base / "evil"));
+    // An empty Collection imports as one.
+    const JsonDoc r = b.import(b.file("empty.inkwyncollection", zip({{"collection.json", manifest("scrivi.collection-package.v1")}})));
+    CHECK(members(ok(scrivi_arcade_collections(b.as())), r.getString("collectionID")).empty());
+}
+
+TEST_CASE("Associate a File…: the very file makes a missing work whole; a different one is asked about first (SP-270 AC3, Q12)",
+          "[arcade][capi]") {
+    Shelf a;
+    const auto refs = a.exportTo("Research.inkwyncollection", false, false);
+    Elsewhere b;
+    const auto missing = b.import(refs).getStringArray("missing");
+    const std::string md = missing[0];
+
+    const JsonDoc odd = ok(scrivi_arcade_associate(b.as(), md.c_str(), b.file("other.md", "Something else.\n").c_str(), "{}"));
+    CHECK(odd.getBool("mismatch"));
+    CHECK(b.work(md).getString("document") == "missing");
+
+    const JsonDoc same = ok(scrivi_arcade_associate(b.as(), md.c_str(), (a.base / "study.md").c_str(), "{}")).getSubDoc("work");
+    CHECK_FALSE(same.contains("document"));
+    CHECK(slurp(same.getString("originalPath")) == kMarkdown);
+    CHECK(fs::exists(same.getString("textPath")));
+    CHECK(same.getString("title") == "A Study, Revised");   // the metadata stays
+    const JsonDoc h = b.history(md);
+    CHECK(h.arrayItem("entries", h.arraySize("entries") - 1).getString("op") == "associate");
+    CHECK(detailOf(scrivi_arcade_associate(b.as(), md.c_str(), (a.base / "study.md").c_str(), "{}")) == "notMissing");
+
+    // A different file, forced: kept, its digest the work's now.
+    const JsonDoc forced = ok(scrivi_arcade_associate(b.as(), missing[1].c_str(), b.file("other.epub", epub2()).c_str(), R"({"force":true})"))
+                               .getSubDoc("work");
+    CHECK(forced.getString("format") == "epub");
+    CHECK(slurp(forced.getString("originalPath")) == epub2());
+    CHECK(forced.getString("title") == "The Long Road");
+}

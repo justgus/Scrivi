@@ -913,6 +913,31 @@ const char* scrivi_arcade_history(const char* appSupportRoot, const char* object
 const char* scrivi_arcade_arrangement(const char* appSupportRoot);
 const char* scrivi_arcade_arrange(const char* appSupportRoot, const char* opJSON);
 const char* scrivi_arcade_find(const char* appSupportRoot, const char* query);
+/* EP-064 S4 (SP-270, T-0813/T-0814): Export Collection… and Import Collection… — a `.inkwyncollection`, a zip (ZIP64) whose first
+   entry is collection.json {schema: "scrivi.collection-package.v1", exportedAt, history, documents, collection:{collectionID, name,
+   description, members, createdAt}, works:[{collectedID, hasDocument, notIncluded?: protected | missing}]}, then
+   collected/<id>.json, collected/<id>/<cover>, and as chosen collected/<id>/<original> + text.md and history/<id>.jsonl.
+   Never in it (Q6): reading state, marks, the arrangement, createdBy.
+   arcade_export_collection(collectionID, destPath, {history?, documents?}) → {path, works, documents (included), bytes,
+       notIncluded:[{collectedID, title, reason: protected | missing}]}. Q5: a protected work's document is never included.
+       Refused "notFound". A failure leaves no file at destPath. The zip is written outside the Arcade's lock.
+   arcade_import_collection(packagePath, {preview?, copies?, createdBy?}) — Q7–Q11, Q13. preview → {name, description, exportedAt,
+       history, documents, works:[{title, format, hasDocument, notIncluded?, alreadyCollected?}]}, nothing written. Else every
+       object gets a new ID and `provenance` {package, exportedAt, importedAt, originalID}; a work whose originalSHA256 is already
+       here is joined, not copied (unless copies), its metadata untouched, and filled in when it is missing its document and the
+       package has it; a work without its document is `document: "missing"` (no originalPath / textPath, textFormat none).
+       History: the package's lines, their IDs rewritten, then "import". → arcade_arrangement's result plus {collectionID,
+       added:[id], joined:[id], missing:[id], inverse (an arcade_arrange op deleting the Collection: its works stay)}.
+       Refused, nothing written: "notACollection", "laterSchema", "unsafeEntry".
+   arcade_associate(collectedID, sourcePath, {force?, pdf?}) — Associate a File… (Q12), only for a missing work (else "notMissing").
+       A file whose SHA-256 is not the work's originalSHA256 → {mismatch: true}, nothing written, unless force. Else the file is
+       kept as the original (text and wordCount made when readable), format, bytes, protected and the digest set → {work}.
+       History: "associate". */
+const char* scrivi_arcade_export_collection(const char* appSupportRoot, const char* collectionID, const char* destPath,
+                                            const char* optionsJSON);
+const char* scrivi_arcade_import_collection(const char* appSupportRoot, const char* packagePath, const char* optionsJSON);
+const char* scrivi_arcade_associate(const char* appSupportRoot, const char* collectedID, const char* sourcePath,
+                                    const char* optionsJSON);
 /* EP-063 S4 (SP-264, T-0785): the Hall's arrangement — `<appSupport>/hall.json` (scrivi.hall.v1), on this device only: each
    pen-name tab's order of editions and Groups, its Groups, the spacing, the tab last shown. It never changes an edition.
    hall_get → {shownTab, spacing (compact | balanced | spacious), tabs:[{id (a pen name's ID, or "uncredited"), name,

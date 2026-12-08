@@ -80,6 +80,19 @@
 				<string>com.caposoft.scrivi.archive</string>
 			</array>
 		</dict>
+		<!-- [SP-270] Q14: a COLLECTION. Opening one shows Import Collection…'s preview in the Arcade. -->
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleTypeIconFile</key>
+			<string></string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.caposoft.scrivi.collection</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
@@ -174,6 +187,25 @@
 				<key>public.filename-extension</key>
 				<array>
 					<string>inkwynarchive</string>
+				</array>
+			</dict>
+		</dict>
+		<!-- [SP-270] the COLLECTION (EP-064 S4): one Arcade Collection, a zip. Opening one starts Import Collection…. -->
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.caposoft.scrivi.collection</string>
+			<key>UTTypeDescription</key>
+			<string>Inkwyn Collection</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.zip-archive</string>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>inkwyncollection</string>
 				</array>
 			</dict>
 		</dict>

@@ -135,6 +135,11 @@ struct DestinationShell: View {
             Button(arcade.undoManager.redoMenuItemTitle) { arcade.undoManager.redo() }.disabled(!arcade.undoManager.canRedo)
             Divider()
             Button("Add a Work…") { arcade.picking = true }   // Q10
+            Button("Import Collection…") { arcade.pickingPackage = true }   // SP-270 Q14
+            Button("Export Collection…") {
+                arcade.exporting = ArcadeExportRequest(collectionID: arcade.selection.first.flatMap { arcade.collection($0.arch) }?.collectionID)
+            }
+            .disabled(arcade.collections.isEmpty)
             Button("New Collection…") {   // Q8: from the chosen works
                 arcade.naming = ArcadeNaming(origin: .selection(arcade.selection.filter { $0.work != nil }), suggested: "")
             }

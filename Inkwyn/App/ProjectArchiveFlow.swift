@@ -275,6 +275,18 @@ extension AppEnvironment {
         }
     }
 
+    // MARK: — Export Collection… (EP-064 S4, SP-270)
+
+    static let collectionType = UTType("com.caposoft.scrivi.collection") ?? .zip
+
+    /// Q14: where, as every export asks (the Mac's save panel; iPad and iPhone share it); the core writes the package.
+    func exportCollection(_ c: ArcadeCollection, history: Bool, documents: Bool) async {
+        await exportFile(fileName: Self.fileSafe(c.name) + ".inkwyncollection", type: Self.collectionType, panelTitle: "Export Collection",
+                         failure: "The Collection could not be exported") { url in
+            _ = try await arcade.export(c.collectionID, to: url.path(percentEncoded: false), history: history, documents: documents)
+        }
+    }
+
     nonisolated static func fileSafe(_ name: String) -> String {
         name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
     }

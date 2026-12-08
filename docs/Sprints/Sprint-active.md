@@ -1,5 +1,15 @@
 # Active Sprints
 
+*Last Updated: 2026-12-07 (**SP-270 ✅ Closed** → [`Closed/Sprint-SP-270.md`](Closed/Sprint-SP-270.md), T-0813–T-0815, I-0396–I-0398 ✅ Verified (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*); live pass on Mac, iPad and iPhone (user, 2026-12-07: *"When I said the steps pass I meant they pass for both Mac, iPad, and iPhone."*); ⚠️ Linux not built, CI not checked. No Sprint is active; EP-064 S5 next.)*
+
+*Last Updated: 2026-12-07 (**SP-270 built** (user, 2026-12-07: *"Implement SP-270"*): T-0813–T-0815 → 🟠 Implemented - Not Verified; ctest 987/987, Mac interop 441/441, iOS 41/41, visionOS builds; the live pass next — see the Sprint.)*
+
+*Last Updated: 2026-12-07 (**SP-270 → 🟡 ACTIVE** (user, 2026-12-07: *"Implement SP-270"*); T-0813–T-0815 in Task-active.)*
+
+*Last Updated: 2026-12-07 (**SP-270 Q1–Q14 ruled as recommended** (user, 2026-12-07: *"As recommended"*); still 🔵 Planning, ready to activate.)*
+
+*Last Updated: 2026-12-07 (**SP-270 created in 🔵 Planning** → [`Sprint-SP-270.md`](Closed/Sprint-SP-270.md) — EP-064 S4: Export Collection… and Import Collection… (T-0813–T-0815) (user, 2026-12-07: *"Please plan S4"*); Q1–Q14 to rule. No Sprint is active.)*
+
 *Last Updated: 2026-12-07 (**SP-269 ✅ Closed** → [`Closed/Sprint-SP-269.md`](Closed/Sprint-SP-269.md), T-0806–T-0812, I-0394, I-0395 ✅ Verified (user, 2026-12-07: *"Verify and close"*); ⚠️ Linux not built, CI not checked. No Sprint is active; EP-064 S4 next.)*
 
 *Last Updated: 2026-12-07 (**SP-269 live pass complete, steps 1–21** (user, 2026-12-07: *"Live Pass steps 13-21 pass on Mac, iPad and iPhone."*): T-0806–T-0812, I-0394, I-0395 await verification and the close.)*

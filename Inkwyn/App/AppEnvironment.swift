@@ -893,6 +893,14 @@ import UniformTypeIdentifiers
             return
         }
 
+        // [SP-270] Q14: a Collection opens the Arcade, with Import Collection…'s preview.
+        if url.pathExtension.lowercased() == "inkwyncollection" {
+            openWelcomeAction?()
+            keep.choose(.arcade)
+            await arcade.offerImport(url)
+            return
+        }
+
         if url.pathExtension.lowercased() == "inkwynworld" {
             projectError = ScriviError(
                 code: -1,

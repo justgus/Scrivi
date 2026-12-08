@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-07 — **I-0396, I-0397, I-0398 → ✅ Verified**, archived → `Verified/Issue-verified-0391-0400.md` with [SP-270]'s close (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*).*
+
+*Last Updated: 2026-12-07 — **I-0397 widened**: every work-menu action follows the selection (user, 2026-12-07: *"All Live Pass steps pass.  The default is incorrect.  Actions like Copy and Move on Multiple selections should apply to all selected objects."*). Earlier: **I-0397, I-0398 → 🟠 Resolved - Not Verified** (user, 2026-12-07: *"Fix I-0398 and I-0397"*), in [SP-270] (its live pass, steps 5 and 6). Earlier: **I-0396 filed → 🟠 Resolved - Not Verified**, in [SP-270] (its live pass, step 1): the Export Collection sheet did not name the Collection it exports (user, 2026-12-07: *"1.  When the Export Collection panel is displayed for a selected Collection, it does not display the Collection Picker.  In that case the name fo the Collection must appear in the title."*).*
+
 *Last Updated: 2026-12-07 — **I-0394, I-0395 → ✅ Verified**, archived → `Verified/Issue-verified-0391-0400.md` with [SP-269]'s close (user, 2026-12-07: *"Verify and close"*).*
 
 *Last Updated: 2026-12-07 — **I-0395 🟠 Resolved - Not Verified**, in [SP-269]: an image added to the Arcade was read as Markdown (user, 2026-12-07: *"I have a couple of findings that will need to be addressed first."*).*

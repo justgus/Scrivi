@@ -11274,7 +11274,7 @@ struct ArcadeInteropTests {
         #expect(w.cover.width == 600)
         #expect(w.cover.height == 800)   // proportions kept
         #expect(!w.protected)
-        #expect(try Data(contentsOf: URL(fileURLWithPath: w.originalPath)) == Data(contentsOf: url))
+        #expect(try Data(contentsOf: URL(fileURLWithPath: try #require(w.originalPath))) == Data(contentsOf: url))
 
         let locked = pdf("locked.pdf", password: "secret")
         let lockedRead = try #require(ArcadePDF.read(locked))
@@ -11423,6 +11423,96 @@ struct ArcadeInteropTests {
         #expect(arcade.bulkFailures.isEmpty && arcade.bulkProgress == nil)
     }
 
+    @Test("I-0397: Remove on a selected work takes the whole selection, one Undo; on an unselected one, that work alone")
+    func removeSelection() async throws {
+        let support = base.appendingPathComponent("support-remove")
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        let engine = ScriviEngine()
+        var ids: [String] = []
+        for name in ["Ash", "Beech", "Cedar"] {
+            try write("\(name).md", "\(name).\n")
+            ids.append(try #require(try engine.arcadeAdmit(appSupportRoot: support.path,
+                                                           sourcePath: base.appendingPathComponent("\(name).md").path).work).collectedID)
+        }
+        let arcade = ArcadeModel(engine: engine, appSupportRoot: support.path)
+        await arcade.load()
+        let before = arcade.arrangement.arches.map(\.id)
+        let o = ids.map { ArcadeOccurrence(arch: $0, work: $0) }
+
+        arcade.select(o[0]); arcade.select(o[2], extend: true)
+        arcade.remove(o[2])
+        await arcade.settle()
+        #expect(arcade.works.map(\.collectedID) == [ids[1]])
+        #expect(arcade.selection.isEmpty)
+        #expect(arcade.undoManager.undoActionName == "Remove from the Arcade")
+        arcade.undoManager.undo()
+        await arcade.settle()
+        #expect(Set(arcade.works.map(\.collectedID)) == Set(ids))
+        #expect(arcade.arrangement.arches.map(\.id) == before)
+
+        arcade.select(o[0])
+        arcade.remove(o[1])                                   // not in the selection: it alone
+        await arcade.settle()
+        #expect(Set(arcade.works.map(\.collectedID)) == [ids[0], ids[2]])
+    }
+
+    @Test("I-0397: Move, Copy, New Collection…, Remove from Collection, Stand Alone take every selected work, each one Undo")
+    func menuFollowsSelection() async throws {
+        let support = base.appendingPathComponent("support-menu")
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        let engine = ScriviEngine()
+        var ids: [String] = []
+        for name in ["Ash", "Beech", "Cedar", "Damson"] {
+            try write("\(name).md", "\(name).\n")
+            ids.append(try #require(try engine.arcadeAdmit(appSupportRoot: support.path,
+                                                           sourcePath: base.appendingPathComponent("\(name).md").path).work).collectedID)
+        }
+        _ = try engine.arcadeArrange(appSupportRoot: support.path, .collection(.create(name: "Shelf", members: [ids[3]])))
+        _ = try engine.arcadeArrange(appSupportRoot: support.path, .unstand(work: ids[3]))
+        let arcade = ArcadeModel(engine: engine, appSupportRoot: support.path)
+        await arcade.load()
+        let shelf = try #require(arcade.collections.first).collectionID
+        let lone = ids.prefix(3).map { ArcadeOccurrence(arch: $0, work: $0) }
+        func members(_ id: String) -> [String] { arcade.collection(id)?.members ?? [] }
+
+        // Move: both selected go in, in selection order, and leave their own arches; one Undo puts them back.
+        arcade.select(lone[0]); arcade.select(lone[2], extend: true)
+        arcade.send(lone[2], to: shelf, copy: false)
+        await arcade.settle()
+        #expect(members(shelf) == [ids[3], ids[0], ids[2]])
+        #expect(!arcade.standsAlone(ids[0]) && !arcade.standsAlone(ids[2]) && arcade.standsAlone(ids[1]))
+        #expect(arcade.undoManager.undoActionName == "Move to Collection")
+        arcade.undoManager.undo()
+        await arcade.settle()
+        #expect(members(shelf) == [ids[3]] && arcade.standsAlone(ids[0]) && arcade.standsAlone(ids[2]))
+
+        // Copy: they go in and keep their own arches.
+        arcade.select(lone[0]); arcade.select(lone[1], extend: true)
+        arcade.send(lone[0], to: shelf, copy: true)
+        await arcade.settle()
+        #expect(members(shelf) == [ids[3], ids[0], ids[1]] && arcade.standsAlone(ids[0]) && arcade.standsAlone(ids[1]))
+
+        // Remove from Collection, then Stand Alone, on both members selected inside Shelf.
+        let inShelf = [ids[0], ids[3]].map { ArcadeOccurrence(arch: shelf, work: $0) }
+        arcade.select(inShelf[0]); arcade.select(inShelf[1], extend: true)
+        arcade.standAlone(inShelf[0])
+        await arcade.settle()
+        #expect(arcade.standsAlone(ids[3]) && members(shelf).contains(ids[3]))
+        arcade.select(inShelf[0]); arcade.select(inShelf[1], extend: true)
+        arcade.removeFromCollection(inShelf[1])
+        await arcade.settle()
+        #expect(members(shelf) == [ids[1]])
+        #expect(arcade.undoManager.undoActionName == "Remove from Collection")
+
+        // Copy to New Collection…: one Collection of both.
+        arcade.select(lone[1]); arcade.select(lone[2], extend: true)
+        arcade.name(ArcadeNaming(origin: .moveTo(arcade.actedOn(lone[1]), copy: true), suggested: ""), "Pair")
+        await arcade.settle()
+        let pair = try #require(arcade.collections.first { $0.name == "Pair" })
+        #expect(pair.members == [ids[1], ids[2]])
+        #expect(arcade.undoManager.undoActionName == "Copy to New Collection")
+    }
+
     @Test("I-0395: a PNG is an image work, its own cover, never read as text")
     func imageWork() throws {
         let support = base.appendingPathComponent("support-image")
@@ -11468,5 +11558,82 @@ struct GroupPresenterGeometryTests {
         #expect(GroupGeometry.offset(5, rotation: 0, count: 10) == 5)      // the back
         #expect(GroupGeometry.front(-1, count: 10) == 9)
         #expect(GroupGeometry.front(12.4, count: 10) == 2)
+    }
+}
+
+// MARK: - EP-064 S4 (SP-270): Export Collection…, Import Collection…, Associate a File…
+
+@MainActor struct ArcadeCollectionPackageInteropTests {
+    let base = FileManager.default.temporaryDirectory.appendingPathComponent("arcade-package-\(UUID().uuidString)")
+
+    func support(_ name: String) throws -> String {
+        let url = base.appendingPathComponent(name)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url.path
+    }
+
+    @Test("AC4: export decodes; import previews, then makes a missing work in a new Collection that one Undo takes away")
+    func exportImportUndo() async throws {
+        let engine = ScriviEngine()
+        let a = try support("a")
+        let file = base.appendingPathComponent("Notes.md")
+        try "# Notes\n\nA few words.\n".write(to: file, atomically: true, encoding: .utf8)
+        let w = try #require(try engine.arcadeAdmit(appSupportRoot: a, sourcePath: file.path).work)
+        let made = try engine.arcadeCollectionApply(appSupportRoot: a, .create(name: "Research", members: [w.collectedID], createdBy: "me"))
+        let id = try #require(made.collectionID)
+
+        let package = base.appendingPathComponent("Research.inkwyncollection").path
+        let exported = try engine.arcadeExportCollection(appSupportRoot: a, collectionID: id, destPath: package, history: true, documents: false)
+        #expect(exported.works == 1 && exported.documents == 0 && exported.notIncluded.isEmpty && exported.bytes > 0)
+
+        let b = try support("b")
+        let arcade = ArcadeModel(engine: engine, appSupportRoot: b)
+        await arcade.load()
+        await arcade.offerImport(URL(fileURLWithPath: package))
+        let pending = try #require(arcade.importing)
+        #expect(pending.preview.name == "Research")
+        #expect(pending.preview.history && !pending.preview.documents)
+        #expect(pending.preview.works.map(\.title) == ["Notes"])
+        #expect(arcade.works.isEmpty)   // nothing written by the preview
+
+        arcade.importPackage(pending, copies: false)
+        await arcade.settle()
+        let imported = try #require(arcade.collections.first)
+        #expect(imported.provenance?.package == "Research.inkwyncollection")
+        let copy = try #require(arcade.work(imported.members.first))
+        #expect(copy.collectedID != w.collectedID)
+        #expect(copy.isMissing && copy.originalPath == nil)
+        #expect(copy.provenance?.originalID == w.collectedID)
+        #expect(ArcadeModel.spokenLabel(copy, in: nil).hasSuffix("document missing"))
+        #expect(arcade.undoManager.undoActionName == "Import Collection")
+
+        arcade.undoManager.undo()
+        await arcade.settle()
+        #expect(arcade.collections.isEmpty)
+        #expect(arcade.works.count == 1)   // the work stays, standing alone
+
+        // Associate a File…: a different file is asked about; the very file makes it whole.
+        let other = base.appendingPathComponent("Other.md")
+        try "Something else.\n".write(to: other, atomically: true, encoding: .utf8)
+        await arcade.associate(copy, other)
+        #expect(arcade.mismatch != nil)
+        #expect(arcade.work(copy.collectedID)?.isMissing == true)
+        await arcade.associate(copy, file)
+        let whole = try #require(arcade.work(copy.collectedID))
+        #expect(!whole.isMissing)
+        #expect(try String(contentsOfFile: try #require(whole.originalPath), encoding: .utf8) == "# Notes\n\nA few words.\n")
+    }
+
+    @Test("AC4: a file that is not a Collection is refused with a reason, and nothing is added")
+    func refused() async throws {
+        let engine = ScriviEngine()
+        let b = try support("c")
+        let junk = base.appendingPathComponent("junk.inkwyncollection")
+        try "not a zip".write(to: junk, atomically: true, encoding: .utf8)
+        let arcade = ArcadeModel(engine: engine, appSupportRoot: b)
+        await arcade.offerImport(junk)
+        #expect(arcade.importing == nil)
+        #expect(arcade.error?.contains("junk.inkwyncollection") == true)
+        #expect(throws: ScriviError.self) { try engine.arcadeImportPreview(appSupportRoot: b, packagePath: junk.path) }
     }
 }

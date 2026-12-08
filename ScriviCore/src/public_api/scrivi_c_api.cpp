@@ -80,6 +80,7 @@
 #include "arcade/ArcadeArrangement.hpp"
 #include "arcade/ArcadeCollections.hpp"
 #include "arcade/ArcadeDocuments.hpp"
+#include "arcade/CollectionPackage.hpp"
 #include "keep/FolioConstruction.hpp"
 #include "keep/KeepGround.hpp"
 #include "keep/KeepWeave.hpp"
@@ -5088,8 +5089,10 @@ JsonDoc workView(const JsonDoc& stored, const std::string& pkg) {
     const std::string id = stored.getString("objectID");
     const auto folder = join(join(pkg, "collected"), id);
     w.setString("collectedID", id);
-    w.setString("originalPath", join(folder, stored.getSubDoc("source").getString("original")));
-    if (stored.getString("textFormat") == "markdown") w.setString("textPath", join(folder, "text.md"));
+    if (stored.getString("document") != "missing") {   // SP-270 Q11: imported without its document
+        w.setString("originalPath", join(folder, stored.getSubDoc("source").getString("original")));
+        if (stored.getString("textFormat") == "markdown") w.setString("textPath", join(folder, "text.md"));
+    }
     if (const auto p = stored.getSubDoc("cover").getString("path"); !p.empty()) w.setString("coverPath", join(folder, p));
     return w;
 }
@@ -5313,7 +5316,7 @@ scrivi::Result<void> saveCollections(const std::string& pkg, const std::string& 
             if (auto r = svc.fileSystem->atomicWriteTextFile(join(dir, id + ".json"), d.dump(2)); !r.ok()) return r;
             (void)indexObject(pkg, scrivi::ObjectKind::collection, d);
         }
-        const std::string line = pb == nullptr ? "create" : pa == nullptr ? "delete" : op;
+        const std::string line = pb == nullptr ? (op == "import" ? "import" : "create") : pa == nullptr ? "delete" : op;
         if (auto r = appendHistory(pkg, id, line, std::move(changes)); !r.ok()) return r;
     }
     return scrivi::Result<void>::success();
@@ -5327,6 +5330,29 @@ JsonDoc collectionsView(const scrivi::arcade::Collections& state) {
     for (const auto* c : all) out.appendToArray("collections", scrivi::arcade::collectionView(*c));
     if (all.empty()) out.copyMember("collections", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
     return out;
+}
+
+// A readable original's text, through the import into a scratch project, as the Hall's admit makes it. `title` shapes the
+// import when given. (SP-270: Add a Work… and Associate a File… alike.)
+struct ReadText {
+    std::string text, title;
+    int64_t words = 0;
+    JsonDoc report;
+};
+scrivi::Result<ReadText> readOriginalText(const std::filesystem::path& source, const std::string& title) {
+    using R = scrivi::Result<ReadText>;
+    Scratch scratch;
+    JsonDoc shape;
+    if (!title.empty()) shape.setString("title", title);
+    auto imported = importShaped(source.string(), scratch.newProject(), shape);
+    if (!imported.ok()) return R::failure(imported.error());
+    auto sum = takeResult(scrivi_get_project_summary(scratch.root.c_str()));
+    if (!sum.ok()) return R::failure(sum.error());
+    auto md = takeResult(scrivi_export_manuscript(scratch.root.c_str(), R"({"format":"markdown"})"));
+    if (!md.ok()) return R::failure(md.error());
+    ReadText r{.text = md.value().getString("text"), .title = sum.value().getString("title"), .words = sum.value().getInt64("wordCount")};
+    copyArray(imported.value(), "report", r.report, "report");
+    return R::success(std::move(r));
 }
 
 // Opens the call: the Arcade World found or made. → its package path, or an error envelope in `fail`.
@@ -5374,19 +5400,12 @@ const char* scrivi_arcade_admit(const char* appSupportRoot, const char* sourcePa
     int64_t words = 0;
     JsonDoc report;
     if (readable) {
-        Scratch scratch;
-        JsonDoc shape;
-        if (metadata.contains("title")) shape.setString("title", metadata.getString("title"));
-        auto imported = importShaped(source.string(), scratch.newProject(), shape);
-        if (!imported.ok()) return heap(errorEnvelope(imported.error()));
-        auto sum = takeResult(scrivi_get_project_summary(scratch.root.c_str()));
-        if (!sum.ok()) return heap(errorEnvelope(sum.error()));
-        auto md = takeResult(scrivi_export_manuscript(scratch.root.c_str(), R"({"format":"markdown"})"));
-        if (!md.ok()) return heap(errorEnvelope(md.error()));
-        if (!metadata.contains("title")) metadata.setString("title", sum.value().getString("title"));
-        words = sum.value().getInt64("wordCount");
-        text = md.value().getString("text");
-        copyArray(imported.value(), "report", report, "report");
+        auto read = readOriginalText(source, metadata.getString("title"));
+        if (!read.ok()) return heap(errorEnvelope(read.error()));
+        if (!metadata.contains("title")) metadata.setString("title", read.value().title);
+        words = read.value().words;
+        text = std::move(read.value().text);
+        copyArray(read.value().report, "report", report, "report");
     }
     if (metadata.getString("title").empty()) metadata.setString("title", source.stem().string());
 
@@ -5791,6 +5810,406 @@ const char* scrivi_arcade_find(const char* appSupportRoot, const char* query) {
         d.setString("work", m.work);
         out.appendToArray("matches", std::move(d));
     }
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+// ===== EP-064 S4 (SP-270, T-0813/T-0814): Export Collection…, Import Collection…, Associate a File… ==========================
+
+extern "C++" {
+namespace {
+JsonDoc emptyArrayIn(std::string_view key) {
+    JsonDoc d;
+    d.copyMember(key, scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    return d;
+}
+
+bool pathExists(const std::string& p) {
+    std::error_code ec;
+    return std::filesystem::exists(p, ec);
+}
+
+// Q8: every old ID in a History file's text becomes its new one (IDs are unique random strings, so text replacement is exact).
+std::string rewriteIDs(std::string text, const std::map<std::string, std::string>& ids) {
+    for (const auto& [from, to] : ids) {
+        for (auto at = text.find(from); at != std::string::npos; at = text.find(from, at + to.size())) text.replace(at, from.size(), to);
+    }
+    return text;
+}
+}  // namespace
+}  // extern "C++"
+
+const char* scrivi_arcade_export_collection(const char* appSupportRoot, const char* collectionID, const char* destPath,
+                                            const char* optionsJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    SCRIVI_REQUIRE_PATH(destPath, "destPath");
+    auto parsed = scrivi::util::parseJson(*S(optionsJSON) != '\0' ? S(optionsJSON) : "{}");
+    if (!parsed.ok() || !parsed.value().isObject()) return parsedObjectError("optionsJSON");
+    const bool withHistory = parsed.value().getBool("history");
+    const bool withDocuments = parsed.value().getBool("documents");
+    std::vector<scrivi::arcade::PackageEntry> entries(1);   // [0]: the manifest, written last
+    JsonDoc manifest, out = emptyArrayIn("notIncluded");
+    int64_t works = 0, documents = 0;
+    {   // What goes in is gathered under the lock; the zip, which may take minutes, is written without it.
+        std::lock_guard lock(arcadeMutex());
+        SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+        const auto collections = loadCollections(pkg);
+        const auto found = collections.find(S(collectionID));
+        if (found == collections.end())
+            return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "no Collection with that ID", {}, "notFound"}));
+        const auto& c = found->second;
+        manifest.setString("schema", scrivi::arcade::kPackageSchema);
+        manifest.setString("exportedAt", abiServices().clock->nowUTC());
+        manifest.setBool("history", withHistory);
+        manifest.setBool("documents", withDocuments);
+        JsonDoc coll = scrivi::arcade::collectionView(c);   // Q6: no person leaves the device
+        coll.erase("createdBy");
+        coll.erase("provenance");
+        manifest.setSubDoc("collection", std::move(coll));
+        manifest.copyMember("works", emptyArrayIn("works"), "works");
+        const auto history = [&](const std::string& id) {
+            const auto file = join(join(pkg, "history"), id + ".jsonl");
+            if (withHistory && pathExists(file)) entries.push_back({.name = "history/" + id + ".jsonl", .file = file});
+        };
+        for (const auto& id : c.members) {
+            auto read = readWork(pkg, id);
+            if (!read.ok()) return heap(errorEnvelope(read.error()));
+            JsonDoc w = std::move(read.value());
+            const auto folder = join(join(pkg, "collected"), id);
+            const auto inPkg = "collected/" + id;
+            w.erase("provenance");   // the importer's own is written on import
+            JsonDoc item;
+            item.setString("collectedID", id);
+            if (const auto cover = w.getSubDoc("cover"); cover.getString("kind") == "image" && pathExists(join(folder, cover.getString("path"))))
+                entries.push_back({.name = inPkg + "/" + cover.getString("path"), .file = join(folder, cover.getString("path")), .store = true});
+            bool has = false;
+            if (withDocuments) {   // Q5: never a protected document; one missing here cannot go
+                const auto original = w.getSubDoc("source").getString("original");
+                const std::string why = w.getBool("protected") ? "protected"
+                                      : (w.getString("document") == "missing" || original.empty() || !pathExists(join(folder, original))) ? "missing"
+                                                                                                                                          : "";
+                if (why.empty()) {
+                    entries.push_back({.name = inPkg + "/" + original, .file = join(folder, original), .store = true});
+                    if (w.getString("textFormat") == "markdown" && pathExists(join(folder, "text.md")))
+                        entries.push_back({.name = inPkg + "/text.md", .file = join(folder, "text.md")});
+                    has = true;
+                    ++documents;
+                } else {
+                    item.setString("notIncluded", why);
+                    JsonDoc left;
+                    left.setString("collectedID", id);
+                    left.setString("title", w.getString("title"));
+                    left.setString("reason", why);
+                    out.appendToArray("notIncluded", std::move(left));
+                }
+            }
+            item.setBool("hasDocument", has);
+            entries.push_back({.name = inPkg + ".json", .bytes = w.dump(2)});
+            manifest.appendToArray("works", std::move(item));
+            history(id);
+            ++works;
+        }
+        history(c.id);
+    }
+    entries[0] = {.name = std::string(scrivi::arcade::kPackageManifest), .bytes = manifest.dump(2)};
+    if (auto r = scrivi::arcade::writePackage(S(destPath), entries); !r.ok()) return heap(errorEnvelope(r.error()));
+    std::error_code ec;
+    out.setString("path", S(destPath));
+    out.setInt64("works", works);
+    out.setInt64("documents", documents);
+    out.setInt64("bytes", static_cast<int64_t>(std::filesystem::file_size(S(destPath), ec)));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_arcade_import_collection(const char* appSupportRoot, const char* packagePath, const char* optionsJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    SCRIVI_REQUIRE_PATH(packagePath, "packagePath");
+    auto parsed = scrivi::util::parseJson(*S(optionsJSON) != '\0' ? S(optionsJSON) : "{}");
+    if (!parsed.ok() || !parsed.value().isObject()) return parsedObjectError("optionsJSON");
+    const auto& o = parsed.value();
+    auto opened = scrivi::arcade::Package::open(S(packagePath));
+    if (!opened.ok()) return heap(errorEnvelope(opened.error()));
+    const auto& package = opened.value();
+    const auto& m = package.manifest();
+    auto damaged = [&](const std::string& why) {
+        return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "the Collection file is damaged: " + why,
+                                                S(packagePath), "notACollection"}));
+    };
+
+    // Every work the package holds, read and checked before anything is written.
+    struct Item {
+        std::string oldID, sha, notIncluded;
+        JsonDoc work;
+        bool hasDocument = false;
+    };
+    std::vector<Item> items;
+    for (std::size_t i = 0; i < m.arraySize("works"); ++i) {
+        const auto entry = m.arrayItem("works", i);
+        Item it{.oldID = entry.getString("collectedID"), .notIncluded = entry.getString("notIncluded")};
+        if (!safeArcadeID(it.oldID, "collected_")) return damaged("a work's ID");
+        auto text = package.read("collected/" + it.oldID + ".json");
+        if (!text.ok()) return heap(errorEnvelope(text.error()));
+        auto w = scrivi::util::parseJson(text.value());
+        if (!w.ok() || w.value().getString("objectID") != it.oldID || w.value().getString("title").empty()) return damaged(it.oldID);
+        it.work = std::move(w.value());
+        const auto original = it.work.getSubDoc("source").getString("original");
+        if (original.empty() || original.find('/') != std::string::npos) return damaged(it.oldID);
+        it.sha = it.work.getSubDoc("source").getString("originalSHA256");
+        it.hasDocument = entry.getBool("hasDocument") && package.has("collected/" + it.oldID + "/" + original);
+        items.push_back(std::move(it));
+    }
+    const auto coll = m.getSubDoc("collection");
+    if (trimmedPenName(coll.getString("name")).empty()) return damaged("the Collection's name");
+
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    std::map<std::string, JsonDoc> bySHA;   // Q9: the works already here, by their original's bytes
+    for (auto& w : readArcadeObjects(pkg, scrivi::ObjectKind::collected, "addedAt")) {
+        auto sha = w.getSubDoc("source").getString("originalSHA256");
+        if (!sha.empty() && !bySHA.contains(sha)) bySHA.emplace(std::move(sha), std::move(w));
+    }
+    const bool copies = o.getBool("copies");
+
+    if (o.getBool("preview")) {   // Q10: nothing written
+        JsonDoc out = emptyArrayIn("works");
+        out.setString("name", coll.getString("name"));
+        out.setString("description", coll.getString("description"));
+        out.setString("exportedAt", m.getString("exportedAt"));
+        out.setBool("history", m.getBool("history"));
+        out.setBool("documents", m.getBool("documents"));
+        for (const auto& it : items) {
+            JsonDoc d;
+            d.setString("title", it.work.getString("title"));
+            d.setString("format", it.work.getString("format"));
+            d.setBool("hasDocument", it.hasDocument);
+            if (!it.notIncluded.empty()) d.setString("notIncluded", it.notIncluded);
+            if (auto f = bySHA.find(it.sha); f != bySHA.end()) d.setString("alreadyCollected", f->second.getString("objectID"));
+            out.appendToArray("works", std::move(d));
+        }
+        return heap(okEnvelope(std::move(out)));
+    }
+
+    auto svc = abiServices();
+    const std::string now = svc.clock->nowUTC();
+    const std::string packageName = std::filesystem::path(S(packagePath)).filename().string();
+    const auto collectedDir = join(pkg, "collected");
+    const auto historyDir = join(pkg, "history");
+    const std::string newCollection = "collection_" + newSuffix();
+    auto provenance = [&](const std::string& originalID) {
+        JsonDoc p;
+        p.setString("package", packageName);
+        p.setString("exportedAt", m.getString("exportedAt"));
+        p.setString("importedAt", now);
+        p.setString("originalID", originalID);
+        return p;
+    };
+
+    // New IDs first, so History can be rewritten (Q8); a joined work keeps the one it has here (Q9).
+    std::map<std::string, std::string> ids{{coll.getString("collectionID"), newCollection}};
+    std::set<std::string> joinedIDs;
+    for (const auto& it : items) {
+        if (ids.contains(it.oldID)) return damaged("a work listed twice");
+        auto f = copies ? bySHA.end() : bySHA.find(it.sha);
+        if (f != bySHA.end()) joinedIDs.insert(f->second.getString("objectID"));
+        ids[it.oldID] = f != bySHA.end() ? f->second.getString("objectID") : "collected_" + newSuffix();
+    }
+    ids.erase("");
+    auto packageHistory = [&](const std::string& oldID, const std::string& newID) -> scrivi::Result<void> {
+        const auto name = "history/" + oldID + ".jsonl";
+        if (!package.has(name)) return scrivi::Result<void>::success();
+        auto text = package.read(name);
+        if (!text.ok()) return scrivi::Result<void>::failure(text.error());
+        if (auto r = svc.fileSystem->createDirectories(historyDir); !r.ok()) return r;
+        return svc.fileSystem->atomicWriteTextFile(join(historyDir, newID + ".jsonl"), rewriteIDs(text.value(), ids));
+    };
+
+    std::vector<std::string> made;   // removed again if a later step fails
+    auto fail = [&](const scrivi::Error& e) {
+        std::error_code ec;
+        for (const auto& id : made) {
+            std::filesystem::remove_all(join(collectedDir, id), ec);
+            std::filesystem::remove(join(collectedDir, id + ".json"), ec);
+            std::filesystem::remove(join(historyDir, id + ".jsonl"), ec);
+            (void)scrivi::objects::ObjectIndex{svc}.eraseWorld(pkg, scrivi::ObjectID{id});
+        }
+        std::filesystem::remove(join(historyDir, newCollection + ".jsonl"), ec);
+        return heap(errorEnvelope(e));
+    };
+    JsonDoc out = emptyArrayIn("added");
+    out.copyMember("joined", emptyArrayIn("joined"), "joined");
+    out.copyMember("missing", emptyArrayIn("missing"), "missing");
+    std::vector<std::string> members;
+    for (auto& it : items) {
+        const std::string id = ids.at(it.oldID);
+        const auto from = "collected/" + it.oldID + "/";
+        const auto original = it.work.getSubDoc("source").getString("original");
+        if (std::ranges::find(members, id) == members.end()) members.push_back(id);
+        if (joinedIDs.contains(id)) {
+            out.appendStringToArray("joined", id);
+            auto here = readWork(pkg, id);
+            if (!here.ok() || here.value().getString("document") != "missing" || !it.hasDocument) continue;
+            // Q9: the package carries the document this work is missing — it fills it in.
+            JsonDoc w = std::move(here.value());
+            const auto folder = join(collectedDir, id);
+            if (auto r = package.extract(from + original, std::filesystem::path(folder) / original); !r.ok()) return fail(r.error());
+            const bool text = it.work.getString("textFormat") == "markdown" && package.has(from + "text.md") &&
+                              package.extract(from + "text.md", std::filesystem::path(folder) / "text.md").ok();
+            JsonDoc src = w.getSubDoc("source");
+            src.setString("original", original);
+            w.setSubDoc("source", std::move(src));
+            w.setString("textFormat", text ? "markdown" : "none");
+            w.erase("document");
+            if (auto r = writeWork(pkg, w); !r.ok()) return fail(r.error());
+            JsonDoc changes, change;
+            change.setString("before", "missing");
+            changes.setSubDoc("document", std::move(change));
+            (void)appendHistory(pkg, id, "associate", std::move(changes));
+            continue;
+        }
+        JsonDoc w = copyOf(it.work);
+        stampObject(w, scrivi::ObjectKind::collected, id, w.getString("title"), world.value().worldID, now, now);
+        w.setString("addedAt", now);
+        w.setSubDoc("provenance", provenance(it.oldID));
+        const auto tmp = join(pkg, ".import-" + id);
+        auto undoTmp = [&] { std::error_code ec; std::filesystem::remove_all(tmp, ec); };
+        if (auto r = svc.fileSystem->createDirectories(tmp); !r.ok()) return fail(r.error());
+        if (const auto cover = w.getSubDoc("cover"); cover.getString("kind") == "image") {
+            const auto path = cover.getString("path");
+            const bool kept = !path.empty() && path.find('/') == std::string::npos && package.has(from + path) &&
+                              package.extract(from + path, std::filesystem::path(tmp) / path).ok();
+            if (!kept) w.setSubDoc("cover", generatedCover());
+        }
+        if (it.hasDocument) {
+            if (auto r = package.extract(from + original, std::filesystem::path(tmp) / original); !r.ok()) { undoTmp(); return fail(r.error()); }
+            const bool text = w.getString("textFormat") == "markdown" && package.has(from + "text.md") &&
+                              package.extract(from + "text.md", std::filesystem::path(tmp) / "text.md").ok();
+            if (!text) w.setString("textFormat", "none");
+            out.appendStringToArray("added", id);
+        } else {   // Q11
+            w.setString("document", "missing");
+            w.setString("textFormat", "none");
+            out.appendStringToArray("missing", id);
+        }
+        if (auto r = svc.fileSystem->createDirectories(collectedDir); !r.ok()) { undoTmp(); return fail(r.error()); }
+        if (auto r = svc.fileSystem->renamePath(tmp, join(collectedDir, id)); !r.ok()) { undoTmp(); return fail(r.error()); }
+        made.push_back(id);
+        if (auto r = svc.fileSystem->atomicWriteTextFile(join(collectedDir, id + ".json"), w.dump(2)); !r.ok()) return fail(r.error());
+        (void)indexObject(pkg, scrivi::ObjectKind::collected, w);
+        if (auto r = packageHistory(it.oldID, id); !r.ok()) return fail(r.error());
+        JsonDoc changes, change;
+        change.setSubDoc("after", provenance(it.oldID));
+        changes.setSubDoc("provenance", std::move(change));
+        if (auto r = appendHistory(pkg, id, "import", std::move(changes)); !r.ok()) return fail(r.error());
+    }
+
+    // The Collection: a new one, its History the package's then `import` (Q8); its arch goes to the front by itself.
+    if (auto r = packageHistory(coll.getString("collectionID"), newCollection); !r.ok()) return fail(r.error());
+    const auto before = loadCollections(pkg);
+    auto after = before;
+    after[newCollection] = scrivi::arcade::Collection{.id = newCollection, .name = trimmedPenName(coll.getString("name")),
+                                                      .description = coll.getString("description"), .members = members,
+                                                      .createdBy = o.getString("createdBy"), .createdAt = now,
+                                                      .provenance = provenance(coll.getString("collectionID")).dump(-1)};
+    if (auto r = saveCollections(pkg, world.value().worldID, before, after, "import"); !r.ok()) return fail(r.error());
+
+    auto state = readArcade(S(appSupportRoot));
+    if (!state.ok()) return heap(errorEnvelope(state.error()));
+    scrivi::arcade::normalizeArcade(state.value(), after, arcadeWorks(pkg));
+    JsonDoc view = scrivi::arcade::arrangementView(state.value(), after);
+    for (const char* key : {"added", "joined", "missing"}) view.copyMember(key, out, key);
+    view.setString("collectionID", newCollection);
+    JsonDoc inverse, del;   // Q13: one Undo takes the Collection away; its works stay
+    del.setString("op", "delete");
+    del.setString("collection", newCollection);
+    inverse.setString("op", "collection");
+    inverse.setSubDoc("collectionOp", std::move(del));
+    view.setSubDoc("inverse", std::move(inverse));
+    return heap(okEnvelope(std::move(view)));
+  });
+}
+
+const char* scrivi_arcade_associate(const char* appSupportRoot, const char* collectedID, const char* sourcePath, const char* optionsJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    SCRIVI_REQUIRE_PATH(sourcePath, "sourcePath");
+    auto parsed = scrivi::util::parseJson(*S(optionsJSON) != '\0' ? S(optionsJSON) : "{}");
+    if (!parsed.ok() || !parsed.value().isObject()) return parsedObjectError("optionsJSON");
+    const auto& o = parsed.value();
+    std::filesystem::path source{S(sourcePath)};
+    if (source.filename().empty()) source = source.parent_path();
+    if (!pathExists(source.string()))
+        return heap(errorEnvelope(scrivi::ErrorCode::ioError, "the file cannot be read: " + source.string()));
+    const std::string format = originalFormat(source);
+    const bool readable = readsAsText(format);
+    const std::uint64_t bytes = byteSize(source);
+    if (!readable && bytes > (512u << 20))
+        return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "the file is too large to keep", source.string(), "tooLarge"}));
+    const auto digest = originalDigest(source);
+    if (!digest) return heap(errorEnvelope(scrivi::ErrorCode::ioError, "the file cannot be read: " + source.string()));
+    std::string expected;
+    {
+        std::lock_guard lock(arcadeMutex());
+        SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+        auto w = readWork(pkg, S(collectedID));
+        if (!w.ok()) return heap(errorEnvelope(w.error()));
+        if (w.value().getString("document") != "missing")
+            return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "this work already has its document", {}, "notMissing"}));
+        expected = w.value().getSubDoc("source").getString("originalSHA256");
+    }
+    if (*digest != expected && !o.getBool("force")) {   // Q12: a different file is asked about first
+        JsonDoc out;
+        out.setBool("mismatch", true);
+        return heap(okEnvelope(std::move(out)));
+    }
+    ReadText read;   // the slow part, outside the lock, as Add a Work… does it
+    if (readable) {
+        auto r = readOriginalText(source, "");
+        if (!r.ok()) return heap(errorEnvelope(r.error()));
+        read = std::move(r.value());
+    }
+    const auto facts = documentFacts(format, source, o);
+
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    auto stored = readWork(pkg, S(collectedID));
+    if (!stored.ok()) return heap(errorEnvelope(stored.error()));
+    if (stored.value().getString("document") != "missing")
+        return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "this work already has its document", {}, "notMissing"}));
+    JsonDoc w = std::move(stored.value());
+    const auto folder = join(join(pkg, "collected"), S(collectedID));
+    const std::string original = "original" + source.extension().string();
+    auto svc = abiServices();
+    if (auto r = svc.fileSystem->createDirectories(folder); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = copyOriginal(source, std::filesystem::path(folder) / original); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (readable) {
+        if (auto r = svc.fileSystem->atomicWriteTextFile(join(folder, "text.md"), read.text); !r.ok()) return heap(errorEnvelope(r.error()));
+        w.setInt64("wordCount", read.words);
+    }
+    JsonDoc changes, change;
+    change.setString("before", "missing");
+    changes.setSubDoc("document", std::move(change));
+    JsonDoc src = w.getSubDoc("source");
+    if (src.getString("originalSHA256") != *digest) {
+        JsonDoc c;
+        c.setString("before", src.getString("originalSHA256"));
+        c.setString("after", *digest);
+        changes.setSubDoc("originalSHA256", std::move(c));
+    }
+    src.setString("original", original);
+    src.setString("originalSHA256", *digest);
+    w.setSubDoc("source", std::move(src));
+    w.setString("format", format);
+    w.setInt64("bytes", static_cast<int64_t>(bytes));
+    w.setString("textFormat", readable ? "markdown" : "none");
+    w.setBool("protected", facts.isProtected);
+    w.erase("document");
+    if (auto r = writeWork(pkg, w); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = appendHistory(pkg, S(collectedID), "associate", std::move(changes)); !r.ok()) return heap(errorEnvelope(r.error()));
+    JsonDoc out;
+    out.setSubDoc("work", workView(w, pkg));
     return heap(okEnvelope(std::move(out)));
   });
 }

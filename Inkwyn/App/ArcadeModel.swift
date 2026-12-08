@@ -32,7 +32,7 @@ struct ArcadeNaming: Identifiable, Equatable {
     enum Origin: Equatable {
         case converge(target: String, dragged: String)
         case selection([ArcadeOccurrence])
-        case moveTo(ArcadeOccurrence, copy: Bool)
+        case moveTo([ArcadeOccurrence], copy: Bool)
     }
     let origin: Origin
     let suggested: String
@@ -77,6 +77,27 @@ struct ArcadeBulk: Identifiable {
     var items: [ArcadeBulkItem]
     let suggestedName: String
     var read = 0
+}
+
+/// SP-270 Q14: Export Collection… asking — for this Collection, or (nil) one chosen in the sheet.
+struct ArcadeExportRequest: Identifiable {
+    let id = UUID()
+    let collectionID: String?
+}
+
+/// SP-270 Q10: a package read and previewed, waiting for Import or Cancel. Its security scope is held until then.
+struct ArcadeImportPending: Identifiable {
+    let id = UUID()
+    let url: URL
+    let preview: ArcadeImportPreview
+    let scoped: Bool
+}
+
+/// SP-270 Q12: a chosen file that is not the one exported — asked about before it is used.
+struct ArcadeAssociateMismatch: Identifiable {
+    let id = UUID()
+    let work: CollectedWork
+    let url: URL
 }
 
 @Observable @MainActor final class ArcadeModel: WeaveSource {
@@ -163,6 +184,12 @@ struct ArcadeBulk: Identifiable {
     func standsAlone(_ work: String) -> Bool { archIndex(work) != nil }
 
     func isSelected(_ o: ArcadeOccurrence) -> Bool { selection.contains(o) }
+
+    /// I-0397: what a work's menu acts on — the whole selection when the clicked work is in it (the Finder's way), else that work.
+    /// A selected Collection is not a work: skipped.
+    func actedOn(_ o: ArcadeOccurrence) -> [ArcadeOccurrence] {
+        isSelected(o) ? selection.filter { $0.work != nil } : [o]
+    }
 
     /// A click: chooses `o` alone; with `extend` (⌘ or ⇧, or Select on iPad and iPhone) adds or removes it.
     func select(_ o: ArcadeOccurrence, extend: Bool = false) {
@@ -362,6 +389,106 @@ struct ArcadeBulk: Identifiable {
         scrollTarget = work.collectedID
     }
 
+    // MARK: — Export Collection… and Import Collection… (SP-270)
+
+    var exporting: ArcadeExportRequest?
+    /// Q14: the file picker for Import Collection….
+    var pickingPackage = false
+    var importing: ArcadeImportPending?
+    /// "Exporting…" or "Importing…" while one runs (one core call: no Stop).
+    private(set) var working: String?
+    /// Q12: the missing work Associate a File… is choosing a file for, and a file that turned out to differ.
+    var associating: CollectedWork?
+    /// I-0398: the picker's own flag — dismissing it must not clear `associating` before its result is read.
+    var choosingAssociation = false
+    var mismatch: ArcadeAssociateMismatch?
+
+    func associateFile(for w: CollectedWork) {
+        associating = w
+        choosingAssociation = true
+    }
+
+    /// Q5: what Export Collection… with its documents would leave out — protected, and missing here.
+    func leftOut(_ c: ArcadeCollection) -> (protected: Int, missing: Int) {
+        let ws = c.members.compactMap { work($0) }
+        return (ws.filter(\.protected).count, ws.filter { !$0.protected && $0.isMissing }.count)
+    }
+
+    /// Writes the package at `path` (the caller asked where). Off the main thread.
+    func export(_ collectionID: String, to path: String, history: Bool, documents: Bool) async throws -> ArcadeExportResult {
+        let engine = engine, root = appSupportRoot
+        working = "Exporting…"
+        defer { working = nil }
+        return try await Task.detached {
+            try engine.arcadeExportCollection(appSupportRoot: root, collectionID: collectionID, destPath: path, history: history,
+                                              documents: documents)
+        }.value
+    }
+
+    /// Q10, Q14: a package chosen or opened — its preview, before anything is written.
+    func offerImport(_ url: URL) async {
+        let scoped = url.startAccessingSecurityScopedResource()
+        let engine = engine, root = appSupportRoot, path = url.path(percentEncoded: false)
+        do {
+            let preview = try await Task.detached { try engine.arcadeImportPreview(appSupportRoot: root, packagePath: path) }.value
+            importing = ArcadeImportPending(url: url, preview: preview, scoped: scoped)
+        } catch {
+            if scoped { url.stopAccessingSecurityScopedResource() }
+            self.error = "“\(url.lastPathComponent)” could not be imported: \(HallModel.reason(error))"
+        }
+    }
+
+    func cancelImport() {
+        if let p = importing, p.scoped { p.url.stopAccessingSecurityScopedResource() }
+        importing = nil
+    }
+
+    /// Q7, Q9, Q13: a new Collection at the front — one Undo takes it away (its works stay).
+    func importPackage(_ p: ArcadeImportPending, copies: Bool) {
+        importing = nil
+        let engine = engine, root = appSupportRoot, path = p.url.path(percentEncoded: false), by = createdBy
+        working = "Importing…"
+        let previous = lastChange
+        lastChange = Task { [weak self] in   // in the queue with every other change, so an Undo cannot overtake it
+            await previous?.value
+            let r = await Task.detached {
+                Result { try engine.arcadeImportCollection(appSupportRoot: root, packagePath: path, copies: copies, createdBy: by) }
+            }.value
+            if p.scoped { p.url.stopAccessingSecurityScopedResource() }
+            guard let self else { return }
+            self.working = nil
+            switch r {
+            case .success(let done):
+                self.record("Import Collection").steps = [.arrange(done.inverse)]
+                await self.load()
+                self.selection = [ArcadeOccurrence(arch: done.collectionID, work: nil)]
+                self.scrollTarget = done.collectionID
+            case .failure(let e):
+                self.error = "“\(p.url.lastPathComponent)” could not be imported: \(HallModel.reason(e))"
+            }
+        }
+    }
+
+    /// Q12: the file chosen for a missing work. The same file makes it whole; a different one is asked about first.
+    func associate(_ w: CollectedWork, _ url: URL, force: Bool = false) async {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let engine = engine, root = appSupportRoot, id = w.collectedID
+        let r = await Task.detached {
+            Result {
+                let facts = Self.isPDF(url) ? ArcadePDF.read(url, coverWidth: 64) : nil
+                defer { if let p = facts?.coverPath { try? FileManager.default.removeItem(atPath: p) } }
+                return try engine.arcadeAssociate(appSupportRoot: root, collectedID: id, sourcePath: url.path(percentEncoded: false),
+                                                  pdf: facts?.facts, force: force)
+            }
+        }.value
+        switch r {
+        case .success(let whole?): replace(whole)
+        case .success(nil): mismatch = ArcadeAssociateMismatch(work: w, url: url)
+        case .failure(let e): error = "The file could not be used: \(HallModel.reason(e))"
+        }
+    }
+
     // MARK: — Get Info… (Q11): not on the undo stack — its History is the record
 
     func update(_ id: String, patch: [String: JSONValue]) async throws {
@@ -414,21 +541,25 @@ struct ArcadeBulk: Identifiable {
 
     /// Q7: Move or Copy, as chosen.
     func resolve(_ choice: ArcadeDropChoice, copy: Bool) {
+        let (op, name) = dropOp(choice, copy: copy)
+        change(op, undo: name)
+    }
+
+    private func dropOp(_ choice: ArcadeDropChoice, copy: Bool) -> (ArcadeArrangeOp, String) {
         let w = choice.work, from = choice.from
         let fromCollection = from != w
         switch choice.target {
         case .collection(let to, let index):
+            let name = copy ? "Copy to Collection" : "Move to Collection"
             if fromCollection {
-                change(fronting(.collection(copy ? .copy(to: to, work: w, index: index) : .move(from: from, to: to, work: w, index: index)), to, w),
-                       undo: copy ? "Copy to Collection" : "Move to Collection")
-            } else {
-                let add = ArcadeArrangeOp.collection(.add(collection: to, work: w, index: index))
-                change(fronting(copy ? add : .batch([add, .unstand(work: w)]), to, w), undo: copy ? "Copy to Collection" : "Move to Collection")
+                return (fronting(.collection(copy ? .copy(to: to, work: w, index: index) : .move(from: from, to: to, work: w, index: index)), to, w), name)
             }
+            let add = ArcadeArrangeOp.collection(.add(collection: to, work: w, index: index))
+            return (fronting(copy ? add : .batch([add, .unstand(work: w)]), to, w), name)
         case .space(let index):
             let stand = ArcadeArrangeOp.standAlone(work: w, index: adjusted(index, moving: w))
-            change(copy ? stand : .batch([stand, .collection(.removeMember(collection: from, work: w))]),
-                   undo: copy ? "Copy to Its Own Arch" : "Move to Its Own Arch")
+            return (copy ? stand : .batch([stand, .collection(.removeMember(collection: from, work: w))]),
+                    copy ? "Copy to Its Own Arch" : "Move to Its Own Arch")
         }
     }
 
@@ -456,31 +587,59 @@ struct ArcadeBulk: Identifiable {
             change(.batch([.collection(.create(name: name, description: description, members: members, createdBy: createdBy), index: at)]
                           + unstands), undo: "New Collection")
             selection = []
-        case .moveTo(let o, let copy):
-            guard let w = o.work else { return }
-            var ops: [ArcadeArrangeOp] = [.collection(.create(name: name, description: description, members: [w], createdBy: createdBy),
-                                                      index: archIndex(o.arch).map { $0 + 1 })]
-            if !copy { ops.append(o.arch == w ? .unstand(work: w) : .collection(.removeMember(collection: o.arch, work: w))) }
+        case .moveTo(let picked, let copy):
+            var members: [String] = []
+            for o in picked { if let w = o.work, !members.contains(w) { members.append(w) } }
+            guard let first = picked.first, !members.isEmpty else { return }
+            var ops: [ArcadeArrangeOp] = [.collection(.create(name: name, description: description, members: members, createdBy: createdBy),
+                                                      index: archIndex(first.arch).map { $0 + 1 })]
+            if !copy {
+                for o in picked { if let w = o.work { ops.append(o.arch == w ? .unstand(work: w) : .collection(.removeMember(collection: o.arch, work: w))) } }
+            }
             change(.batch(ops), undo: copy ? "Copy to New Collection" : "Move to New Collection")
+            if picked.count > 1 { selection = [] }
         }
     }
 
     /// Q9: Move to Collection ▸ / Copy to Collection ▸ an existing one (at its end).
+    /// I-0397: every work the menu acts on, in selection order, one Undo; those already in it are skipped.
     func send(_ o: ArcadeOccurrence, to collection: String, copy: Bool) {
-        guard let w = o.work, let c = self.collection(collection), !c.members.contains(w) else { return }
-        resolve(ArcadeDropChoice(work: w, from: o.arch, target: .collection(collection, index: c.members.count)), copy: copy)
+        guard let c = self.collection(collection) else { return }
+        var sent: [String] = [], ops: [ArcadeArrangeOp] = [], name = ""
+        for p in actedOn(o) {
+            guard let w = p.work, !c.members.contains(w), !sent.contains(w) else { continue }
+            let (op, n) = dropOp(ArcadeDropChoice(work: w, from: p.arch, target: .collection(collection, index: c.members.count + sent.count)), copy: copy)
+            ops.append(op); name = n; sent.append(w)
+        }
+        guard !ops.isEmpty else { return }
+        change(ops.count == 1 ? ops[0] : .batch(ops), undo: name)
+        if sent.count > 1 { selection = [] }
     }
 
     /// Q9: Stand Alone — an arch of its own, after the one it is in.
+    /// I-0397: every work acted on; placed from the last arch back, so an earlier insertion never shifts a later place.
     func standAlone(_ o: ArcadeOccurrence) {
-        guard let w = o.work, !standsAlone(w) else { return }
-        change(.standAlone(work: w, index: archIndex(o.arch).map { $0 + 1 }), undo: "Stand Alone")
+        var seen: [String] = []
+        let placed = actedOn(o).compactMap { p -> (String, Int?)? in
+            guard let w = p.work, !standsAlone(w), !seen.contains(w) else { return nil }
+            seen.append(w)
+            return (w, archIndex(p.arch).map { $0 + 1 })
+        }
+        let ops = placed.enumerated().sorted { ($0.element.1 ?? .max, $0.offset) > ($1.element.1 ?? .max, $1.offset) }
+                        .map { ArcadeArrangeOp.standAlone(work: $0.element.0, index: $0.element.1) }
+        guard !ops.isEmpty else { return }
+        change(ops.count == 1 ? ops[0] : .batch(ops), undo: "Stand Alone")
     }
 
     /// Q9: Remove from Collection — the work stays collected (an arch of its own if it is in no other).
+    /// I-0397: every work acted on that is inside a Collection, one Undo.
     func removeFromCollection(_ o: ArcadeOccurrence) {
-        guard let w = o.work, o.arch != w else { return }
-        change(.collection(.removeMember(collection: o.arch, work: w)), undo: "Remove from Collection")
+        let ops = actedOn(o).compactMap { p -> ArcadeArrangeOp? in
+            guard let w = p.work, p.arch != w else { return nil }
+            return .collection(.removeMember(collection: p.arch, work: w))
+        }
+        guard !ops.isEmpty else { return }
+        change(ops.count == 1 ? ops[0] : .batch(ops), undo: "Remove from Collection")
     }
 
     /// Q9: Move Earlier / Later — a member within its Collection, or an arch among the arches.
@@ -523,10 +682,15 @@ struct ArcadeBulk: Identifiable {
     }
 
     /// Q12: the work leaves the Arcade and every Collection; one Undo puts it back where it was.
-    func remove(_ work: String) {
-        selection.removeAll { $0.work == work }
+    /// I-0397: every work the menu acts on (`actedOn`), still one Undo.
+    func remove(_ o: ArcadeOccurrence) {
+        var ids: [String] = []
+        for w in actedOn(o).compactMap(\.work) where !ids.contains(w) { ids.append(w) }
+        guard !ids.isEmpty else { return }
+        selection.removeAll { $0.work.map(ids.contains) ?? false }
+        // Each step's arrangement is the one before any removal: undone, the last restore puts it back whole.
         let arches = arrangement.arches.map(\.id), spacing = arrangement.spacing
-        enqueue([.remove(work, arches: arches, spacing: spacing)], entry: record("Remove from the Arcade"),
+        enqueue(ids.map { .remove($0, arches: arches, spacing: spacing) }, entry: record("Remove from the Arcade"),
                 failure: "It could not be removed", notice: "Removed from the Arcade.")
     }
 
@@ -805,6 +969,7 @@ struct ArcadeBulk: Identifiable {
         let by = (w.contributors ?? []).filter { $0.role == "author" }.map(\.name)
         let byline = by.isEmpty ? "" : ", by " + ListFormatter.localizedString(byJoining: by)
         return w.title + byline + (collection.map { ", in \($0)" } ?? "") + (w.protected ? ", protected" : "")
+            + (w.isMissing ? ", document missing" : "")
     }
 
     /// The cover's proportions (width ÷ height), from the image or 2:3 for a generated one — never cropped to portrait (AC-A07).

@@ -114,25 +114,6 @@ Result<std::int64_t> addTree(mz_zip_archive& z, const fs::path& root, const std:
     return Result<std::int64_t>::success(files);
 }
 
-// An entry name is safe when it stays inside the folder it is unpacked into: relative, no `..`, no drive or
-// backslash, no empty component.
-bool safeEntryName(std::string_view name) {
-    if (name.empty() || name.front() == '/' || name.find('\\') != std::string_view::npos ||
-        name.find(':') != std::string_view::npos) {
-        return false;
-    }
-    std::string_view rest = name;
-    if (rest.back() == '/') { rest.remove_suffix(1); }
-    while (!rest.empty()) {
-        const auto slash = rest.find('/');
-        const auto part = rest.substr(0, slash);
-        if (part.empty() || part == "." || part == "..") { return false; }
-        if (slash == std::string_view::npos) { break; }
-        rest.remove_prefix(slash + 1);
-    }
-    return true;
-}
-
 // A folder name the writer typed for Rename: one path component, given the package's extension if it lacks it.
 Result<std::string> folderName(std::string name, std::string_view ext) {
     if (name.empty() || name == "." || name == ".." || name.find('/') != std::string::npos ||
@@ -155,6 +136,25 @@ Result<std::string> readEntry(mz_zip_archive& z, const std::string& name) {
 }
 
 } // namespace
+
+// An entry name is safe when it stays inside the folder it is unpacked into: relative, no `..`, no drive or
+// backslash, no empty component.
+bool ProjectArchive::safeEntryName(std::string_view name) {
+    if (name.empty() || name.front() == '/' || name.find('\\') != std::string_view::npos ||
+        name.find(':') != std::string_view::npos) {
+        return false;
+    }
+    std::string_view rest = name;
+    if (rest.back() == '/') { rest.remove_suffix(1); }
+    while (!rest.empty()) {
+        const auto slash = rest.find('/');
+        const auto part = rest.substr(0, slash);
+        if (part.empty() || part == "." || part == "..") { return false; }
+        if (slash == std::string_view::npos) { break; }
+        rest.remove_prefix(slash + 1);
+    }
+    return true;
+}
 
 bool ProjectArchive::excluded(std::string_view rel) {
     // Q9 — the package spec's §17 list: rebuilt on open, or never content.

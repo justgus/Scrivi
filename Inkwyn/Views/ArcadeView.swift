@@ -83,6 +83,11 @@ struct ArcadeSurface: View {
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(.regularMaterial, in: Capsule())
                 }
+                if let working = arcade.working {   // SP-270: an export or import running
+                    HStack(spacing: 10) { ProgressView().controlSize(.small); Text(working) }
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .background(.regularMaterial, in: Capsule())
+                }
                 if let notice = arcade.notice {   // Q12: no question asked — one Undo puts it back
                     HStack {
                         Text(notice)
@@ -124,6 +129,28 @@ struct ArcadeSurface: View {
             return !files.isEmpty
         }
         .sheet(item: Bindable(arcade).informing) { ArcadeInfoSheet(work: $0) }
+        .sheet(item: Bindable(arcade).exporting) { ArcadeExportSheet(request: $0) }       // SP-270
+        .sheet(item: Bindable(arcade).importing) { ArcadeImportSheet(pending: $0) }
+        .background {   // ⚠️ one .fileImporter per view: these sit on views of their own
+            Color.clear
+                .fileImporter(isPresented: Bindable(arcade).pickingPackage, allowedContentTypes: [AppEnvironment.collectionType]) { result in
+                    if case .success(let url) = result { Task { await arcade.offerImport(url) } }
+                }
+            Color.clear
+                .fileImporter(isPresented: Bindable(arcade).choosingAssociation, allowedContentTypes: [.item, .folder]) { result in
+                    let w = arcade.associating
+                    arcade.associating = nil
+                    if case .success(let url) = result, let w { Task { await arcade.associate(w, url) } }
+                }
+        }
+        .alert("This is not the file that was exported", isPresented: Binding(get: { arcade.mismatch != nil },
+                                                                            set: { if !$0 { arcade.mismatch = nil } }),
+               presenting: arcade.mismatch) { m in
+            Button("Use It Anyway") { Task { await arcade.associate(m.work, m.url, force: true) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { m in
+            Text("“\(m.url.lastPathComponent)” differs from the document “\(m.work.title)” was exported with. Its title and details stay as they are.")
+        }
         .sheet(item: Bindable(arcade).naming) { ArcadeNamingSheet(naming: $0) }
         .sheet(item: Bindable(arcade).editing) { ArcadeEditSheet(edit: $0) }
         .sheet(isPresented: Bindable(arcade).organizing) { ArcadeOrganizeSheet() }
@@ -472,7 +499,14 @@ struct ArcadeCoverArt: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 3))
+        .saturation(work.isMissing ? 0 : 1).opacity(work.isMissing ? 0.45 : 1)   // SP-270 Q11: ghosted; the exact look is the live pass's
         .overlay { if work.protected { Image(systemName: "lock.fill").font(.caption).padding(4).foregroundStyle(.secondary) } }
+        .overlay(alignment: .bottomTrailing) {
+            if work.isMissing {
+                Image(systemName: "questionmark.circle.fill").font(.caption).padding(4).foregroundStyle(.secondary)
+                    .help("Document missing — Associate a File… makes it whole")
+            }
+        }
         .shadow(radius: 2, y: 1)
     }
 }
@@ -566,16 +600,17 @@ private struct SpaceDrop: DropDelegate {
             let inCollection = o.arch != id
             let others = arcade.collections.filter { $0.collectionID != o.arch && !$0.members.contains(id) }
             Button("Get Info…") { arcade.informing = w }
+            if w.isMissing { Button("Associate a File…") { arcade.associateFile(for: w) } }   // SP-270 Q12
             Divider()
             Menu("Move to Collection") {
                 ForEach(others) { c in Button(c.name) { arcade.send(o, to: c.collectionID, copy: false) } }
                 if !others.isEmpty { Divider() }
-                Button("New Collection…") { arcade.naming = ArcadeNaming(origin: .moveTo(o, copy: false), suggested: "") }
+                Button("New Collection…") { arcade.naming = ArcadeNaming(origin: .moveTo(arcade.actedOn(o), copy: false), suggested: "") }
             }
             Menu("Copy to Collection") {
                 ForEach(others) { c in Button(c.name) { arcade.send(o, to: c.collectionID, copy: true) } }
                 if !others.isEmpty { Divider() }
-                Button("New Collection…") { arcade.naming = ArcadeNaming(origin: .moveTo(o, copy: true), suggested: "") }
+                Button("New Collection…") { arcade.naming = ArcadeNaming(origin: .moveTo(arcade.actedOn(o), copy: true), suggested: "") }
             }
             if inCollection {
                 if !arcade.standsAlone(id) { Button("Stand Alone") { arcade.standAlone(o) } }
@@ -585,7 +620,7 @@ private struct SpaceDrop: DropDelegate {
             Button("Move Earlier") { arcade.nudge(o, by: -1) }.disabled(!earlier)
             Button("Move Later") { arcade.nudge(o, by: 1) }.disabled(!later)
             Divider()
-            Button("Remove from the Arcade", role: .destructive) { arcade.remove(id) }
+            Button("Remove from the Arcade", role: .destructive) { arcade.remove(o) }
         }
     }
 
@@ -596,6 +631,8 @@ private struct SpaceDrop: DropDelegate {
         let (earlier, later) = nudgeable(o, arcade)
         Button("Move Earlier") { arcade.nudge(o, by: -1) }.disabled(!earlier)
         Button("Move Later") { arcade.nudge(o, by: 1) }.disabled(!later)
+        Divider()
+        Button("Export Collection…") { arcade.exporting = ArcadeExportRequest(collectionID: c.collectionID) }   // SP-270 Q14
         Divider()
         Button("Delete Collection", role: .destructive) { arcade.deleteCollection(c.collectionID) }
     }
@@ -872,6 +909,13 @@ struct ArcadeInfoSheet: View {
                     LabeledContent("Size", value: ByteCountFormatter.string(fromByteCount: shown.bytes, countStyle: .file))
                     LabeledContent("Added", value: Self.date(shown.addedAt))
                     if shown.protected { Text("Protected — Inkwyn keeps it but cannot open it.").foregroundStyle(.secondary) }
+                    if let p = shown.provenance {   // SP-270 Q8
+                        LabeledContent("Imported from", value: "\(p.package), exported \(Self.date(p.exportedAt))")
+                    }
+                    if shown.isMissing {   // SP-270 Q11, Q12
+                        Text("Its document did not come with it.").foregroundStyle(.secondary)
+                        Button("Associate a File…") { env.arcade.associateFile(for: shown); dismiss() }
+                    }
                 }
                 Section("History") {
                     if history.isEmpty { Text("No changes yet.").foregroundStyle(.secondary) }
@@ -961,7 +1005,9 @@ struct ArcadeInfoSheet: View {
     private func ownCover(_ w: CollectedWork) -> String? {
         guard let first = history.first(where: { $0.op == "admit" }), case .object(let after)? = first.changes["cover"]?.after,
               case .string(let path)? = after["path"], path != w.cover.path else { return nil }
-        return URL(fileURLWithPath: w.originalPath).deletingLastPathComponent().appendingPathComponent(path).path(percentEncoded: false)
+        guard let inFolder = w.originalPath ?? w.coverPath else { return nil }   // SP-270: a missing work has no original
+        let own = URL(fileURLWithPath: inFolder).deletingLastPathComponent().appendingPathComponent(path).path(percentEncoded: false)
+        return FileManager.default.fileExists(atPath: own) ? own : nil
     }
 
     static func date(_ iso: String) -> String {
@@ -984,6 +1030,118 @@ struct ArcadeInfoSheet: View {
         case "restore": return "Put back in the Arcade"
         default: return fields.isEmpty ? e.op : "Changed " + ListFormatter.localizedString(byJoining: fields)
         }
+    }
+}
+
+/// SP-270 Q4, Q5: Export Collection…'s two choices, and what Include documents would leave out. Where to save is asked after.
+struct ArcadeExportSheet: View {
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.dismiss) private var dismiss
+    let request: ArcadeExportRequest
+    @State private var collectionID = ""
+    @State private var fullHistory = false
+    @State private var documents = false
+
+    var body: some View {
+        let arcade = env.arcade
+        NavigationStack {
+            Form {
+                if request.collectionID == nil {
+                    Picker("Collection", selection: $collectionID) {
+                        ForEach(arcade.collections) { Text($0.name).tag($0.collectionID) }
+                    }
+                }
+                Picker("History", selection: $fullHistory) {
+                    Text("Current revision").tag(false)
+                    Text("Full History").tag(true)
+                }
+                .pickerStyle(.inline)
+                Picker("Documents", selection: $documents) {
+                    Text("References only").tag(false)
+                    Text("Include documents").tag(true)
+                }
+                .pickerStyle(.inline)
+                if documents {
+                    Section {
+                        if let c = arcade.collection(collectionID) {
+                            let (prot, missing) = arcade.leftOut(c)
+                            if prot > 0 { Text("\(prot) will be left out: protected.") }
+                            if missing > 0 { Text("\(missing) will be left out: the document is not here.") }
+                        }
+                        Text("Include only documents you may share.").foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            // I-0396: with no picker, the title names the Collection being exported.
+            .navigationTitle(request.collectionID.flatMap { arcade.collection($0) }.map { "Export “\($0.name)”" } ?? "Export Collection")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Export…") {
+                        guard let c = arcade.collection(collectionID) else { return }
+                        let history = fullHistory, docs = documents
+                        dismiss()
+                        Task { await env.exportCollection(c, history: history, documents: docs) }
+                    }
+                    .disabled(arcade.collection(collectionID) == nil)
+                }
+            }
+        }
+        .frame(minWidth: 420, minHeight: 360)
+        .onAppear {
+            let chosen = arcade.selection.first.flatMap { arcade.collection($0.arch) }?.collectionID
+            collectionID = request.collectionID ?? chosen ?? arcade.collections.first?.collectionID ?? ""
+        }
+    }
+}
+
+/// SP-270 Q9, Q10: what a package would bring, before anything is written.
+struct ArcadeImportSheet: View {
+    @Environment(AppEnvironment.self) private var env
+    let pending: ArcadeImportPending
+    @State private var copies = false
+    @State private var done = false
+
+    var body: some View {
+        let p = pending.preview
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Import “\(p.name)”").font(.title2.weight(.semibold))
+            if !p.description.isEmpty { Text(p.description).foregroundStyle(.secondary) }
+            Text("Exported \(ArcadeInfoSheet.date(p.exportedAt)) · \(p.history ? "Full History" : "Current revision") · "
+                 + (p.documents ? "Documents included" : "References only"))
+                .font(.caption).foregroundStyle(.secondary)
+            List(p.works) { w in
+                HStack {
+                    Text(w.title).lineLimit(1)
+                    Spacer()
+                    if w.alreadyCollected != nil && !copies {
+                        Text("Already in the Arcade").font(.caption).foregroundStyle(.orange)
+                    } else if !w.hasDocument {
+                        Text(w.notIncluded == "protected" ? "Document not included: protected" : "Document not included")
+                            .font(.caption).foregroundStyle(.orange)
+                    } else {
+                        Text("New").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text(HallModel.formatName(w.format)).font(.caption).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            .frame(minHeight: 200)
+            if p.works.contains(where: { $0.alreadyCollected != nil }) {
+                Toggle("Add copies instead", isOn: $copies)
+                Text("Off: a work already in the Arcade joins the Collection as it is; its details are not changed.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel") { done = true; env.arcade.cancelImport() }.keyboardShortcut(.cancelAction)
+                Button("Import") { done = true; env.arcade.importPackage(pending, copies: copies) }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(24)
+        .frame(minWidth: 520, minHeight: 440)
+        .onDisappear { if !done && env.arcade.importing?.id == pending.id { env.arcade.cancelImport() } }
     }
 }
 

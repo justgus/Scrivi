@@ -1,6 +1,6 @@
 # EP-064: `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07; S3 = [SP-269] ✅ Closed 2026-12-07. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"* — the Stage 0
+**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07; S3 = [SP-269] ✅ Closed 2026-12-07; S4 = [SP-270] ✅ Closed 2026-12-07. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"* — the Stage 0
 inventory's Q1–Q14). Proposed 2026-11-28.
 **Goal:** The writer's reading has a home beside her writing. She adds the works she reads and studies, whatever she holds:
 EPUB, PDF, a manuscript. Each is kept as it came, with its cover and what can be known of it. She gathers them into Collections
@@ -139,10 +139,17 @@ fixed layouts (C-03); cross-device reconciliation beyond the World (O-12); the T
 | [SP-267] | S1 — the core: the Arcade World, `collected` / `collection` / `mark`, Add a Work…, Collections, the bindings (A1, A2, A4 core side) (T-0797–T-0800) | ✅ Closed 2026-12-06 → [`../Sprints/Closed/Sprint-SP-267.md`](../Sprints/Closed/Sprint-SP-267.md) |
 | [SP-268] | S2 — the Arcade surface: arches, Collections, drag Move / Copy / Cancel, New Collection…, Organize…, Find…, Undo, Settings ▸ Arcade (A3, A4, A6) (T-0801–T-0804) | ✅ Closed 2026-12-07 → [`../Sprints/Closed/Sprint-SP-268.md`](../Sprints/Closed/Sprint-SP-268.md) |
 | [SP-269] | S3 — the shared Group presenter: overlap to radial carousel, in the Arcade and the Hall (A5; A6's carousel turn) (T-0806–T-0809) | ✅ Closed 2026-12-07 → [`../Sprints/Closed/Sprint-SP-269.md`](../Sprints/Closed/Sprint-SP-269.md) |
-| — | S4–S8, as Q1 | ⏳ |
+| [SP-270] | S4 — Export Collection… and Import Collection… (A7) (T-0813–T-0815) | ✅ Closed 2026-12-07 → [`../Sprints/Closed/Sprint-SP-270.md`](../Sprints/Closed/Sprint-SP-270.md) |
+| — | S5–S8, as Q1 | ⏳ |
 
 ## Scope Notes
 
+- 2026-12-07 — [SP-270] ✅ Closed (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*); T-0813–T-0815, I-0396–I-0398 ✅ Verified. The iPhone Duo's layouts, raised at the close, are the backlog Epic [EP-067].
+- 2026-12-07 — [SP-270] live pass steps 1–10 on Mac, iPad and iPhone (user, 2026-12-07: *"When I said the steps pass I meant they pass for both Mac, iPad, and iPhone."*); I-0396 (the Export sheet's title), I-0397 (the work menu follows the selection), I-0398 (Associate a File…) found and fixed.
+- 2026-12-07 — [SP-270] built (user, 2026-12-07: *"Implement SP-270"*); T-0813–T-0815 🟠; the live pass next.
+- 2026-12-07 — [SP-270] activated (user, 2026-12-07: *"Implement SP-270"*).
+- 2026-12-07 — [SP-270] Q1–Q14 ruled as recommended (user, 2026-12-07: *"As recommended"*): one Collection per package, covers always; Current revision and References only by default; protected documents never included; nothing personal exported; import as new IDs with provenance, joined by SHA-256; a missing document ghosted, Associate a File…; one Undo removes the Collection.
+- 2026-12-07 — S4 = [SP-270] created in 🔵 Planning (user, 2026-12-07: *"Please plan S4"*); Q1–Q14 to rule.
 - 2026-12-07 — [SP-269] ✅ Closed (user, 2026-12-07: *"Verify and close"*); T-0806–T-0812, I-0394, I-0395 ✅ Verified.
 - 2026-12-07 — [SP-269] live pass steps 13–21 on Mac, iPad and iPhone (user, 2026-12-07: *"Live Pass steps 13-21 pass on Mac, iPad and iPhone."*).
 - 2026-12-07 — [SP-269] live-pass findings built (Q13–Q19 as recommended): the swipe wipes (T-0810), images as works (I-0395), bulk add (T-0811) into one Collection (T-0812).

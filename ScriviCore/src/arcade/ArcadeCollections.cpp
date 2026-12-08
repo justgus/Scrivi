@@ -190,6 +190,9 @@ util::JsonDoc collectionView(const Collection& c) {
     if (c.members.empty()) d.copyMember("members", util::parseJson(R"({"m":[]})").value(), "m");
     d.setString("createdBy", c.createdBy);
     d.setString("createdAt", c.createdAt);
+    if (!c.provenance.empty()) {
+        if (auto p = util::parseJson(c.provenance); p.ok()) d.setSubDoc("provenance", std::move(p.value()));
+    }
     return d;
 }
 
@@ -201,6 +204,7 @@ Collection collectionFrom(const util::JsonDoc& view) {
     c.members = view.getStringArray("members");
     c.createdBy = view.getString("createdBy");
     c.createdAt = view.getString("createdAt");
+    if (view.contains("provenance")) c.provenance = view.getSubDoc("provenance").dump(-1);
     return c;
 }
 

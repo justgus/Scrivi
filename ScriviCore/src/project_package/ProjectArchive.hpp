@@ -83,6 +83,10 @@ public:
     // Q9: true when a path inside a package (relative, '/'-separated) is left out of the archive.
     [[nodiscard]] static bool excluded(std::string_view relativePath);
 
+    // An entry name that stays inside the folder it is unpacked into: relative, no `..`, no drive or backslash, no empty
+    // component. (SP-270: the Collection package checks its entries with it too.)
+    [[nodiscard]] static bool safeEntryName(std::string_view name);
+
 private:
     CoreServices& services_;
 };

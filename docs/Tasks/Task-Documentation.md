@@ -928,6 +928,9 @@ archive files reconstructed after the fact from secondary sources.
 | T-0810 | `[Apple]` The two-finger swipe between destinations wipes sideways; the destination menu still fades | ✅ SP-269 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0810.md`](Verified/Task-verified-0810.md) |
 | T-0811 | `[Cross]` Add many works at once — one sheet for all, in the background, skipping duplicates | ✅ SP-269 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0811.md`](Verified/Task-verified-0811.md) |
 | T-0812 | `[Apple]` Put everything one Add brings in into one Collection — a new one or an existing one | ✅ SP-269 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0812.md`](Verified/Task-verified-0812.md) |
+| T-0813 | `[Cross]` EP-064 S4: the Collection package and Export Collection… in the core | ✅ SP-270 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0813.md`](Verified/Task-verified-0813.md) |
+| T-0814 | `[Cross]` EP-064 S4: Import Collection…, provenance, missing documents and Associate a File… in the core | ✅ SP-270 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0814.md`](Verified/Task-verified-0814.md) |
+| T-0815 | `[Apple]` EP-064 S4: the Arcade's Export Collection… and Import Collection…, the missing look, the file type | ✅ SP-270 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0815.md`](Verified/Task-verified-0815.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |
@@ -978,6 +981,8 @@ archive files reconstructed after the fact from secondary sources.
 ⚠️ **This index ended at `T-0485 (next available)` until 2026-09-10 — ✅ that was STALE.** ⚠️ **T-0485–T-0498 had all been taken**, and T-0485–T-0490/T-0492–T-0496 are archived as Verified. ⚠️ **Rows for T-0486–T-0497 are NOT reconstructed here** — ✅ **their Sprints' closed records are authoritative** (`feedback_archive_on_close`).
 
 ---
+
+*Last Updated: 2026-12-07 (**T-0813–T-0815 → ✅ Verified** ([SP-270] closed) (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*); rows added at the close — none were filed here at planning.)*
 
 *Last Updated: 2026-12-07 (**T-0810–T-0812 → 🟠 Implemented - Not Verified**; filed in [SP-269] — the live-pass findings (user, 2026-12-07: *"I have a couple of findings that will need to be addressed first."*).)*
 
