@@ -1,5 +1,11 @@
 # Active Tasks
 
+*Last Updated: 2026-12-08 (**T-0816–T-0819 → ✅ Verified**, archived to `Verified/` ([SP-271] closed) (user, 2026-12-08: *"Close SP-271"*).)*
+
+*Last Updated: 2026-12-08 (**T-0816–T-0819 → 🟠 Implemented - Not Verified** ([SP-271] built) (user, 2026-12-08: *"Implement SP-271"*).)*
+
+*Last Updated: 2026-12-08 (**T-0816–T-0819 → active** with [SP-271]'s activation (user, 2026-12-08: *"Implement SP-271"*).)*
+
 *Last Updated: 2026-12-07 (**T-0813–T-0815 → ✅ Verified**, archived to `Verified/` ([SP-270] closed) (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*).)*
 
 *Last Updated: 2026-12-07 (**T-0813–T-0815 → 🟠 Implemented - Not Verified** ([SP-270] built: ctest 987/987, Mac interop 441/441, iOS 41/41) (user, 2026-12-07: *"Implement SP-270"*).)*
@@ -266,4 +272,3 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
-

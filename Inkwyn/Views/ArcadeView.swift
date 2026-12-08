@@ -1,5 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
+#if !os(macOS)
+import QuickLook   // ⚠️ never on the Mac: it brings ImageKit's NSObject `isSelectable`, which ManuscriptFinderClient then overrides
+#endif
 #if os(macOS)
 import AppKit
 #else
@@ -108,6 +111,11 @@ struct ArcadeSurface: View {
         .background {   // Q13: ⌘F (Find… is in the destination menu too)
             Button("Find…") { arcade.finding = true }.keyboardShortcut("f", modifiers: .command)
                 .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
+            // SP-271 Q13: Return reads the chosen work (not while Find…'s Return steps through matches).
+            let chosen = arcade.selection.count == 1 ? arcade.work(arcade.selection.first?.work) : nil
+            Button("Read") { if let chosen { Task { await arcade.read(chosen) } } }.keyboardShortcut(.return, modifiers: [])
+                .disabled(chosen == nil || chosen?.isMissing == true || arcade.finding)
+                .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
         }
         // SP-269 Q19: folders as well as files.
         .fileImporter(isPresented: Bindable(arcade).picking, allowedContentTypes: [.item, .folder], allowsMultipleSelection: true) { result in
@@ -129,6 +137,16 @@ struct ArcadeSurface: View {
             return !files.isEmpty
         }
         .sheet(item: Bindable(arcade).informing) { ArcadeInfoSheet(work: $0) }
+        // SP-271: the Reader full screen on iPad and iPhone (Q11); a protected work's reason (Q13); Quick Look for the rest (Q8).
+        .alert(arcade.refused.map { "“\($0.title)” is protected by its publisher" } ?? "",
+               isPresented: Binding(get: { arcade.refused != nil }, set: { if !$0 { arcade.refused = nil } }), presenting: arcade.refused) { w in
+            if let path = w.originalPath { Button(ArcadeModel.externalName(w)) { arcade.openExternally(URL(fileURLWithPath: path)) } }
+            Button("OK", role: .cancel) {}
+        } message: { _ in Text("It uses DRM. Inkwyn can keep it, but cannot open it.") }
+        #if !os(macOS)
+        .fullScreenCover(item: Bindable(arcade).readerSession) { ArcadeReaderView(session: $0) }
+        .quickLookPreview(Bindable(arcade).quickLook)
+        #endif
         .sheet(item: Bindable(arcade).exporting) { ArcadeExportSheet(request: $0) }       // SP-270
         .sheet(item: Bindable(arcade).importing) { ArcadeImportSheet(pending: $0) }
         .background {   // ⚠️ one .fileImporter per view: these sit on views of their own
@@ -450,7 +468,7 @@ private struct ArcadeCoverCell: View {
                 arcade.coverWidth = height * ArcadeModel.aspect(work)
             }
             .contentShape(Rectangle())
-            .onTapGesture(count: 2) { arcade.informing = work }   // the Reader is S5; until then, Get Info…
+            .onTapGesture(count: 2) { Task { await arcade.read(work) } }   // SP-271 Q13: Read
             .onTapGesture { arcade.select(occurrence, extend: Self.extending) }
             .onDrag {   // Q7: one drag, one op; a cancelled one changes nothing
                 arcade.dragging = occurrence
@@ -507,7 +525,39 @@ struct ArcadeCoverArt: View {
                     .help("Document missing — Associate a File… makes it whole")
             }
         }
+        .overlay(alignment: .top) { ArcadeRibbon(work: work) }   // SP-271 Q12
         .shadow(radius: 2, y: 1)
+    }
+}
+
+/// SP-271 Q12 (AC-A08): the reading ribbon across the cover's top — none when unread, filled to the fraction read, full with a
+/// check when read (the completed look is P, ruled in the live pass). A click resumes. Its measures are TU-21.
+private struct ArcadeRibbon: View {
+    @Environment(AppEnvironment.self) private var env
+    let work: CollectedWork
+    static let height: CGFloat = 5
+
+    var body: some View {
+        if let r = work.reading, !r.isUnread {
+            let fraction = r.isRead ? 1 : min(max(r.fraction ?? 0, 0.03), 1)   // a work just begun still shows it is begun
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(.black.opacity(0.25))
+                    Rectangle().fill(Color.accentColor).frame(width: g.size.width * fraction)
+                }
+                .frame(height: Self.height)
+                .overlay(alignment: .trailing) {
+                    if r.isRead {
+                        Image(systemName: "checkmark.circle.fill").font(.system(size: 11)).foregroundStyle(.white, Color.accentColor)
+                            .offset(x: -3, y: Self.height + 4)
+                    }
+                }
+            }
+            .frame(height: Self.height + 8, alignment: .top)   // a taller target than the band itself
+            .contentShape(Rectangle())
+            .onTapGesture { Task { await env.arcade.read(work) } }
+            .accessibilityHidden(true)   // the cover's label says it
+        }
     }
 }
 
@@ -599,6 +649,15 @@ private struct SpaceDrop: DropDelegate {
         if let id = o.work, let w = arcade.work(id) {
             let inCollection = o.arch != id
             let others = arcade.collections.filter { $0.collectionID != o.arch && !$0.members.contains(id) }
+            // SP-271 Q13: Read / Resume, Open for Reference, Restart, Mark as Read / Unread, and the system's viewer.
+            let started = w.reading.map { !$0.isUnread && $0.position != nil } ?? false
+            Button(started ? "Resume" : "Read") { Task { await arcade.read(w) } }.disabled(w.isMissing)
+            Button("Open for Reference") { Task { await arcade.read(w, mode: .reference) } }.disabled(w.isMissing)
+            if started { Button("Restart") { Task { await arcade.read(w, restart: true) } }.disabled(w.isMissing) }
+            if w.reading?.isRead == true { Button("Mark as Unread") { arcade.mark(o, read: false) } }
+            else { Button("Mark as Read") { arcade.mark(o, read: true) } }
+            if let path = w.originalPath { Button(ArcadeModel.externalName(w)) { arcade.openExternally(URL(fileURLWithPath: path)) } }
+            Divider()
             Button("Get Info…") { arcade.informing = w }
             if w.isMissing { Button("Associate a File…") { arcade.associateFile(for: w) } }   // SP-270 Q12
             Divider()
@@ -1216,7 +1275,7 @@ struct ArcadeOrganizeSheet: View {
             Form {
                 Picker("Order by", selection: $key) {
                     Text("Manual").tag("manual"); Text("Title").tag("title"); Text("Author").tag("author")
-                    Text("Date Added").tag("added"); Text("Size").tag("size")
+                    Text("Date Added").tag("added"); Text("Last Accessed").tag("accessed"); Text("Size").tag("size")
                 }
                 if key != "manual" {
                     Picker("Order", selection: $ascending) {
@@ -1229,7 +1288,7 @@ struct ArcadeOrganizeSheet: View {
                         Text("Compact").tag("compact"); Text("Balanced").tag("balanced"); Text("Spacious").tag("spacious")
                     }
                 } footer: {
-                    Text("A Collection is ordered by its name for Title, and by its first work otherwise. The order inside each Collection is kept.")
+                    Text("A Collection is ordered by its name for Title, by its most recently opened work for Last Accessed, and by its first work otherwise. The order inside each Collection is kept.")
                 }
             }
             .formStyle(.grouped)
@@ -1243,12 +1302,13 @@ struct ArcadeOrganizeSheet: View {
         }
         .frame(minWidth: 380, minHeight: 300)
         .onAppear { spacing = env.arcade.arrangement.spacing }
-        .onChange(of: key) { ascending = key != "added" }   // A to Z; newest first; smallest first
+        .onChange(of: key) { ascending = key != "added" && key != "accessed" }   // A to Z; newest first; smallest first
     }
 
     static func direction(_ key: String, ascending: Bool) -> String {
         switch key {
         case "added": ascending ? "Oldest First" : "Newest First"
+        case "accessed": ascending ? "Least Recent First" : "Most Recent First"
         case "size": ascending ? "Smallest First" : "Largest First"
         default: ascending ? "A to Z" : "Z to A"
         }

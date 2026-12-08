@@ -1,5 +1,7 @@
 # Task — Index
 
+*Last Updated: 2026-12-08 (**T-0816–T-0819 → ✅ Verified** ([SP-271] closed) (user, 2026-12-08: *"Close SP-271"*); rows added at the close.)*
+
 The complete register of every Task ID in the project.
 
 > **Rebuilt 2026-08-15 from the filesystem and the Sprint records.** The previous index carried **239**
@@ -931,6 +933,10 @@ archive files reconstructed after the fact from secondary sources.
 | T-0813 | `[Cross]` EP-064 S4: the Collection package and Export Collection… in the core | ✅ SP-270 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0813.md`](Verified/Task-verified-0813.md) |
 | T-0814 | `[Cross]` EP-064 S4: Import Collection…, provenance, missing documents and Associate a File… in the core | ✅ SP-270 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0814.md`](Verified/Task-verified-0814.md) |
 | T-0815 | `[Apple]` EP-064 S4: the Arcade's Export Collection… and Import Collection…, the missing look, the file type | ✅ SP-270 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0815.md`](Verified/Task-verified-0815.md) |
+| T-0816 | `[Cross]` EP-064 S5: reading state and *open* in the core (`scrivi_arcade_open`, `scrivi_arcade_set_reading`, Last Accessed) | ✅ SP-271 | **EP-064** | ✅ Verified 2026-12-08 | [`Verified/Task-verified-0816.md`](Verified/Task-verified-0816.md) |
+| T-0817 | `[Apple]` EP-064 S5: the Reader for PDF and the readable formats — windows, Reading and Reference | ✅ SP-271 | **EP-064** | ✅ Verified 2026-12-08 | [`Verified/Task-verified-0817.md`](Verified/Task-verified-0817.md) |
+| T-0818 | `[Apple]` EP-064 S5: the EPUB Reader — reflowable and fixed layout, the book's scripts off | ✅ SP-271 | **EP-064** | ✅ Verified 2026-12-08 | [`Verified/Task-verified-0818.md`](Verified/Task-verified-0818.md) |
+| T-0819 | `[Apple]` EP-064 S5: the Arcade's side — the ribbon, Read / Resume / Restart / Mark as Read, Open for Reference, Last Accessed | ✅ SP-271 | **EP-064** | ✅ Verified 2026-12-08 | [`Verified/Task-verified-0819.md`](Verified/Task-verified-0819.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

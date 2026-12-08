@@ -3,6 +3,7 @@ import Synchronization
 import Foundation
 import SwiftUI
 import ImageIO
+import WebKit
 @testable import ScriviApp
 
 
@@ -9615,6 +9616,11 @@ struct AuthorshipInteropTests {
         #expect(try #require(ReaderPages(text: NSAttributedString(), pageSize: CGSize(width: 400, height: 500))).count == 1,
                 "an empty text: one page")
         #expect(ReaderPages(text: text, pageSize: CGSize(width: 400, height: 500)) { _ in false } == nil, "stopped: no pages")
+        // SP-271 live pass: wider than tall, a page is two columns; the pages still cover the text in order.
+        let wide = try #require(ReaderPages(text: text, pageSize: CGSize(width: 848, height: 500)))
+        #expect(wide.columns == 2 && wide.columnStep == 400 + ReaderPages.gutter && pages.columns == 1)
+        #expect(wide.count < pages.count && NSMaxRange(wide.ranges.last!) == text.length)
+        for (a, b) in zip(wide.ranges, wide.ranges.dropFirst()) { #expect(NSMaxRange(a) == b.location) }
 
         // No line across two: each page's lines fit its height, measured on the page's own layout.
         let probe = NSLayoutManager(), storage = NSTextStorage(attributedString: text)
@@ -11637,3 +11643,144 @@ struct GroupPresenterGeometryTests {
         #expect(throws: ScriviError.self) { try engine.arcadeImportPreview(appSupportRoot: b, packagePath: junk.path) }
     }
 }
+
+// MARK: — EP-064 S5 (SP-271): the Reader and reading state
+
+@MainActor struct ArcadeReaderInteropTests {
+    let base = FileManager.default.temporaryDirectory.appendingPathComponent("arcade-reader-\(UUID().uuidString)")
+
+    func support(_ name: String) throws -> String {
+        let url = base.appendingPathComponent(name)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url.path
+    }
+
+    func notes(_ engine: ScriviEngine, _ root: String) throws -> CollectedWork {
+        let file = base.appendingPathComponent("Notes.md")
+        try "# Notes\n\nA few words to read.\n".write(to: file, atomically: true, encoding: .utf8)
+        return try #require(try engine.arcadeAdmit(appSupportRoot: root, sourcePath: file.path).work)
+    }
+
+    @Test("AC2: open and set_reading decode; the state is on the work, and VoiceOver says it")
+    func bindings() throws {
+        let engine = ScriviEngine()
+        let root = try support("a")
+        let w = try notes(engine, root)
+        #expect(w.reading == nil)
+        let opened = try engine.arcadeOpen(appSupportRoot: root, collectedID: w.collectedID)
+        #expect(opened.kind == "readable" && opened.path == w.textPath && opened.epub == nil)
+        #expect(opened.reading.isUnread && opened.reading.lastOpenedAt != nil)
+        let r = try engine.arcadeSetReading(appSupportRoot: root, collectedID: w.collectedID, position: ArcadeLocator(offset: 7), fraction: 0.3)
+        #expect(r.status == "reading" && r.position?.offset == 7)
+        let again = try engine.arcadeGet(appSupportRoot: root, collectedID: w.collectedID)
+        #expect(again.reading?.fraction == 0.3)
+        #expect(ArcadeModel.spokenLabel(again, in: nil).hasSuffix(", 30 % read"))
+        try engine.arcadeSetReading(appSupportRoot: root, collectedID: w.collectedID, status: "read")
+        #expect(ArcadeModel.spokenLabel(try engine.arcadeGet(appSupportRoot: root, collectedID: w.collectedID), in: nil).hasSuffix(", read"))
+        #expect(throws: ScriviError.self) { try engine.arcadeOpen(appSupportRoot: root, collectedID: "collected_nope") }
+    }
+
+    @Test("AC2: Reading writes the place; Reference never does; Continue Reading from Here writes it once; the last page is read")
+    func modes() async throws {
+        let engine = ScriviEngine()
+        let root = try support("b")
+        let arcade = ArcadeModel(engine: engine, appSupportRoot: root)
+        let w = try notes(engine, root)
+        await arcade.load()
+        let opened = try engine.arcadeOpen(appSupportRoot: root, collectedID: w.collectedID)
+
+        let reference = ArcadeReaderSession(work: w, opened: opened, mode: .reference, model: arcade)
+        reference.moved(to: ArcadeLocator(offset: 20), fraction: 0.8, atEnd: false)
+        reference.flush()
+        await arcade.settleReading()
+        #expect(arcade.work(w.collectedID)?.reading?.position == nil, "Reference never moves the place")
+
+        reference.continueReadingFromHere()
+        await arcade.settleReading()
+        #expect(reference.mode == .reading)
+        #expect(arcade.work(w.collectedID)?.reading?.position?.offset == 20)
+        #expect(arcade.work(w.collectedID)?.reading?.status == "reading")
+
+        let reading = ArcadeReaderSession(work: w, opened: opened, mode: .reading, model: arcade)
+        reading.moved(to: ArcadeLocator(offset: 25), fraction: 1, atEnd: true)
+        reading.toReference()   // leaving Reading writes the latest place first
+        reading.moved(to: ArcadeLocator(offset: 2), fraction: 0.1, atEnd: false)
+        reading.flush()
+        await arcade.settleReading()
+        let saved = try #require(arcade.work(w.collectedID)?.reading)
+        #expect(saved.position?.offset == 25 && saved.isRead)
+    }
+
+    @Test("AC4: Mark as Read / Unread follows the selection; a protected work is refused with its reason; a missing one does nothing")
+    func commands() async throws {
+        let engine = ScriviEngine()
+        let root = try support("c")
+        let arcade = ArcadeModel(engine: engine, appSupportRoot: root)
+        let w = try notes(engine, root)
+        let other = base.appendingPathComponent("Other.md")
+        try "Other words.\n".write(to: other, atomically: true, encoding: .utf8)
+        let v = try #require(try engine.arcadeAdmit(appSupportRoot: root, sourcePath: other.path).work)
+        await arcade.load()
+        let a = ArcadeOccurrence(arch: w.collectedID, work: w.collectedID), b = ArcadeOccurrence(arch: v.collectedID, work: v.collectedID)
+        arcade.select(a)
+        arcade.select(b, extend: true)
+        arcade.mark(a, read: true)
+        await arcade.settleReading()
+        #expect(arcade.work(w.collectedID)?.reading?.isRead == true && arcade.work(v.collectedID)?.reading?.isRead == true)
+        arcade.mark(b, read: false)
+        await arcade.settleReading()
+        #expect(arcade.work(w.collectedID)?.reading?.isUnread == true && arcade.work(v.collectedID)?.reading?.position == nil)
+
+        // Organize… by Last Accessed is accepted (its order is the core's, tested there).
+        arcade.organize(key: "accessed", ascending: false, spacing: arcade.arrangement.spacing)
+        await arcade.settle()
+        #expect(arcade.error == nil)
+    }
+
+    /// Q7, Q8: the real EPUB controller over an unpacked book — the book's own script never runs, the Reader's does, the
+    /// chapter paginates, Find… goes across chapters, and the place is {href, progression}.
+    @Test("AC3: the EPUB Reader runs its own script with the book's off, pages, and finds across chapters", .timeLimit(.minutes(1)))
+    func epub() async throws {
+        let engine = ScriviEngine()
+        let root = try support("d")
+        let w = try notes(engine, root)
+        let book = base.appendingPathComponent("book", isDirectory: true)
+        try FileManager.default.createDirectory(at: book.appendingPathComponent("text"), withIntermediateDirectories: true)
+        let long = String(repeating: "<p>Words upon words in the first chapter, filling page after page of it.</p>", count: 200)
+        let xhtml = #"<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml">"#
+        try (xhtml + "<head><title>One</title><script>document.title = 'ran'</script></head><body>\(long)</body></html>")
+            .write(to: book.appendingPathComponent("text/one.xhtml"), atomically: true, encoding: .utf8)
+        try (xhtml + "<head><title>Two</title></head><body><p>The lighthouse keeper waited.</p>"
+             + #"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" preserveAspectRatio="none"></svg></body></html>"#)
+            .write(to: book.appendingPathComponent("text/two.xhtml"), atomically: true, encoding: .utf8)
+        let json = #"{"kind":"epub","path":"x","reading":{"status":"unread"},"epub":{"root":"\#(book.path)","layout":"reflowable","spine":[{"href":"text/one.xhtml","bytes":15000},{"href":"text/two.xhtml","bytes":100}]}}"#
+        let opened = try JSONDecoder().decode(ArcadeOpened.self, from: Data(json.utf8))
+        let arcade = ArcadeModel(engine: engine, appSupportRoot: root)
+        let session = ArcadeReaderSession(work: w, opened: opened, mode: .reference, model: arcade)
+        let c = ArcadeEpubController(session: session, book: try #require(opened.epub), dark: false)
+        c.web.frame = CGRect(x: 0, y: 0, width: 600, height: 500)
+        await c.start()
+        #expect(session.failure == nil)
+        let title = try await c.web.callAsyncJavaScript("return document.title", arguments: [:], in: nil, contentWorld: .defaultClient) as? String
+        #expect(title == "One", "the book's own script must not run")
+        #expect(c.pages > 1, "the long chapter is cut into pages")
+        await c.turn(1)
+        #expect(c.page == 1)
+        #expect(session.place?.href == "text/one.xhtml" && (session.place?.progression ?? 0) > 0)
+        #expect(await c.find("lighthouse", forward: true))
+        #expect(c.chapter == 1)
+        #expect(session.atEnd)
+        let fit = try await c.web.callAsyncJavaScript("return document.querySelector('svg').getAttribute('preserveAspectRatio')",
+                                                      arguments: [:], in: nil, contentWorld: .defaultClient) as? String
+        #expect(fit == "xMidYMid meet", "a cover told to stretch keeps its proportions (live pass)")
+        #expect(await c.find("nowhere in this book", forward: true) == false)
+
+        // Live pass: wider than tall, a page is two columns, each under half the width.
+        c.web.frame = CGRect(x: 0, y: 0, width: 1000, height: 500)
+        #expect(await c.load(0))
+        let column = try await c.web.callAsyncJavaScript("return parseFloat(getComputedStyle(document.documentElement).columnWidth)",
+                                                         arguments: [:], in: nil, contentWorld: .defaultClient) as? Double
+        #expect((column ?? 1000) < 500)
+    }
+}
+

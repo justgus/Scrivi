@@ -5083,10 +5083,39 @@ JsonDoc workChanges(const JsonDoc& before, const JsonDoc& after) {
     return changes;
 }
 
-// A stored work as the endpoints return it: `collectedID`, and its paths made absolute.
+scrivi::Result<JsonDoc> readJsonFile(const std::string& path);
+
+// SP-271 Q4: a work's reading state, beside `collected/` and never in it — a page turn never rewrites the work, and a
+// Collection package (which copies `collected/`) leaves it out by construction. No History: reading is not authoring.
+std::string readingPath(const std::string& pkg, const std::string& id) { return join(join(pkg, "reading"), id + ".json"); }
+
+// Absent (never opened, never marked) = nullopt.
+std::optional<JsonDoc> readReading(const std::string& pkg, const std::string& id) {
+    auto d = readJsonFile(readingPath(pkg, id));
+    if (!d.ok() || !d.value().isObject()) return std::nullopt;
+    return std::move(d.value());
+}
+
+scrivi::Result<void> writeReading(const std::string& pkg, const std::string& id, JsonDoc& r) {
+    auto svc = abiServices();
+    r.setString("schema", "scrivi.arcade-reading.v1");
+    if (auto made = svc.fileSystem->createDirectories(join(pkg, "reading")); !made.ok()) return made;
+    return svc.fileSystem->atomicWriteTextFile(readingPath(pkg, id), r.dump(2));
+}
+
+// The state as the endpoints return it: without its schema tag.
+JsonDoc readingView(const JsonDoc& r) {
+    JsonDoc v = copyOf(r);
+    v.erase("schema");
+    if (!v.contains("status")) v.setString("status", "unread");
+    return v;
+}
+
+// A stored work as the endpoints return it: `collectedID`, its paths made absolute, and its reading state (SP-271).
 JsonDoc workView(const JsonDoc& stored, const std::string& pkg) {
     JsonDoc w = copyOf(stored);
     const std::string id = stored.getString("objectID");
+    if (const auto r = readReading(pkg, id)) w.setSubDoc("reading", readingView(*r));
     const auto folder = join(join(pkg, "collected"), id);
     w.setString("collectedID", id);
     if (stored.getString("document") != "missing") {   // SP-270 Q11: imported without its document
@@ -5601,6 +5630,7 @@ const char* scrivi_arcade_remove(const char* appSupportRoot, const char* collect
         return heap(errorEnvelope(r.error()));
     }
     (void)scrivi::objects::ObjectIndex{svc}.eraseWorld(pkg, scrivi::ObjectID{id});
+    if (readReading(pkg, id)) (void)svc.fileSystem->renamePath(readingPath(pkg, id), join(removed, "reading.json"));   // SP-271 Q4
     if (auto r = saveCollections(pkg, world.value().worldID, before, after, "removeMember"); !r.ok()) return heap(errorEnvelope(r.error()));
     (void)appendHistory(pkg, id, "remove", JsonDoc{});
     JsonDoc inverse;
@@ -5633,6 +5663,10 @@ const char* scrivi_arcade_restore(const char* appSupportRoot, const char* collec
     auto w = readWork(pkg, id);
     if (!w.ok()) return heap(errorEnvelope(w.error()));
     (void)indexObject(pkg, scrivi::ObjectKind::collected, w.value());
+    if (std::error_code rec; std::filesystem::exists(join(removed, "reading.json"), rec)) {   // SP-271 Q4: its reading state comes back with it
+        (void)svc.fileSystem->createDirectories(join(pkg, "reading"));
+        (void)svc.fileSystem->renamePath(join(removed, "reading.json"), readingPath(pkg, id));
+    }
     // Each membership back in its place; a Collection deleted meanwhile is skipped.
     const auto before = loadCollections(pkg);
     auto after = before;
@@ -5714,6 +5748,7 @@ std::vector<scrivi::arcade::ArcadeWork> arcadeWorks(const std::string& pkg) {
     for (const auto& d : readArcadeObjects(pkg, scrivi::ObjectKind::collected, "addedAt")) {
         scrivi::arcade::ArcadeWork w{.id = d.getString("objectID"), .title = d.getString("title"), .subtitle = d.getString("subtitle"),
                                      .addedAt = d.getString("addedAt"), .bytes = d.getInt64("bytes", -1)};
+        if (const auto r = readReading(pkg, w.id)) w.lastOpenedAt = r->getString("lastOpenedAt");   // SP-271 Q14
         for (std::size_t i = 0; i < d.arraySize("contributors"); ++i) w.contributors.push_back(d.arrayItem("contributors", i).getString("name"));
         out.push_back(std::move(w));
     }
@@ -6218,6 +6253,135 @@ const char* scrivi_arcade_associate(const char* appSupportRoot, const char* coll
 
 // EP-063 S4 (SP-264, T-0785): the Hall's arrangement — `hall.json`, device-local (Q2). Locks: pen names, then the Bibliography,
 // then this, as Export Bibliography takes the first two.
+// MARK: — EP-064 S5 (SP-271, T-0816): the Reader's open and reading state
+
+extern "C++" {
+namespace {
+// The cache key: the work and its bytes, so a document associated afresh (SP-270 Q12) is unpacked afresh.
+std::string epubCacheName(const std::string& id, const JsonDoc& work) {
+    return id + "-" + work.getSubDoc("source").getString("originalSHA256").substr(0, 12);
+}
+
+// Q6: the book unpacked once into the World's cache, reused while its bytes are the same; any older copy of it removed.
+scrivi::Result<std::string> unpackedEpub(const std::string& pkg, const std::string& id, const JsonDoc& work, const std::string& bytes) {
+    using R = scrivi::Result<std::string>;
+    const auto cache = std::filesystem::path(join(join(pkg, ".scrivi-cache"), "epub"));
+    const auto name = epubCacheName(id, work);
+    const auto root = cache / name;
+    std::error_code ec;
+    if (std::filesystem::is_directory(root, ec)) return R::success(root.string());
+    if (std::filesystem::is_directory(cache, ec)) {
+        for (const auto& e : std::filesystem::directory_iterator(cache, ec)) {
+            if (e.path().filename().string().starts_with(id + "-")) std::filesystem::remove_all(e.path(), ec);
+        }
+    }
+    const auto partial = cache / (name + ".partial");
+    std::filesystem::remove_all(partial, ec);
+    if (auto r = scrivi::arcade::unpackEpub(bytes, partial); !r.ok()) return R::failure(r.error());
+    std::filesystem::rename(partial, root, ec);
+    if (ec) {
+        std::filesystem::remove_all(partial, ec);
+        return R::failure({.code = scrivi::ErrorCode::ioError, .message = "the reading cache cannot be written", .path = root.string()});
+    }
+    return R::success(root.string());
+}
+}  // namespace
+}  // extern "C++"
+
+const char* scrivi_arcade_open(const char* appSupportRoot, const char* collectedID) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    const std::string id = S(collectedID);
+    auto read = readWork(pkg, id);
+    if (!read.ok()) {
+        auto e = read.error();
+        if (e.code != scrivi::ErrorCode::invalidArgument) e.detail = "notFound";
+        return heap(errorEnvelope(e));
+    }
+    const JsonDoc& stored = read.value();
+    const auto refuse = [](const std::string& why, const char* reason) {
+        return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, why, {}, reason}));
+    };
+    // Q13: a missing document cannot be opened (SP-270 Q11); a protected one opens nowhere in Inkwyn (I-Q8).
+    if (stored.getString("document") == "missing") return refuse("the work's document is not on this device", "missing");
+    if (stored.getBool("protected")) return refuse("the work is protected by its publisher", "protected");
+    const JsonDoc view = workView(stored, pkg);
+    const std::string format = stored.getString("format");
+    const std::string kind = format == "pdf" ? "pdf"
+                           : format == "epub" ? "epub"
+                           : stored.getString("textFormat") == "markdown" ? "readable" : "external";
+    JsonDoc out;
+    out.setString("kind", kind);
+    out.setString("path", view.getString(kind == "readable" ? "textPath" : "originalPath"));
+    if (kind == "epub") {
+        const auto bytes = fileBytes(view.getString("originalPath"));
+        if (!bytes) return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::ioError, "the book cannot be read", view.getString("originalPath"), "unreadable"}));
+        auto book = scrivi::arcade::readEpubSpine(*bytes);
+        if (!book.ok()) return refuse("the book cannot be read as an EPUB", "unreadable");
+        auto root = unpackedEpub(pkg, id, stored, *bytes);
+        if (!root.ok()) {
+            auto e = root.error();
+            if (e.detail != "unsafeEntry") e.detail = "unreadable";
+            return heap(errorEnvelope(e));
+        }
+        JsonDoc epub;
+        epub.setString("root", root.value());
+        epub.setString("layout", book.value().fixedLayout ? "fixed" : "reflowable");
+        epub.copyMember("spine", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+        for (const auto& item : book.value().spine) {
+            JsonDoc i;
+            i.setString("href", item.href);
+            i.setInt64("bytes", static_cast<int64_t>(item.bytes));
+            epub.appendToArray("spine", std::move(i));
+        }
+        out.setSubDoc("epub", std::move(epub));
+    }
+    // Q14: any opening is an access, Reading or Reference.
+    JsonDoc r = readReading(pkg, id).value_or(JsonDoc{});
+    r.setString("lastOpenedAt", abiServices().clock->nowUTC());
+    if (!r.contains("status")) r.setString("status", "unread");
+    if (auto w = writeReading(pkg, id, r); !w.ok()) return heap(errorEnvelope(w.error()));
+    out.setSubDoc("reading", readingView(r));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_arcade_set_reading(const char* appSupportRoot, const char* collectedID, const char* optionsJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    auto parsed = scrivi::util::parseJson(S(optionsJSON));
+    if (!parsed.ok() || !parsed.value().isObject()) return parsedObjectError("optionsJSON");
+    const auto& o = parsed.value();
+    const std::string status = o.getString("status");
+    if (!status.empty() && status != "unread" && status != "reading" && status != "read")
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "status is unread, reading or read"));
+    if (o.contains("position") && !o.getSubDoc("position").isObject())
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "position is a JSON object"));
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    const std::string id = S(collectedID);
+    if (auto w = readWork(pkg, id); !w.ok()) {
+        auto e = w.error();
+        if (e.code != scrivi::ErrorCode::invalidArgument) e.detail = "notFound";
+        return heap(errorEnvelope(e));
+    }
+    JsonDoc r = readReading(pkg, id).value_or(JsonDoc{});
+    if (o.contains("position")) r.copyMember("position", o, "position");
+    if (o.contains("fraction")) r.setDouble("fraction", std::clamp(o.getDouble("fraction"), 0.0, 1.0));
+    // Q2: a place without a status starts the reading; unread clears the place.
+    if (!status.empty()) r.setString("status", status);
+    else if (o.contains("position") && r.getString("status", "unread") == "unread") r.setString("status", "reading");
+    if (r.getString("status") == "unread") { r.erase("position"); r.erase("fraction"); }
+    if (!r.contains("status")) r.setString("status", "unread");
+    if (auto w = writeReading(pkg, id, r); !w.ok()) return heap(errorEnvelope(w.error()));
+    JsonDoc out;
+    out.setSubDoc("reading", readingView(r));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
 static std::mutex& hallMutex() { static std::mutex m; return m; }
 
 extern "C++" {

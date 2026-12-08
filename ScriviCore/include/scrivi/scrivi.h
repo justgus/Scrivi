@@ -938,6 +938,18 @@ const char* scrivi_arcade_export_collection(const char* appSupportRoot, const ch
 const char* scrivi_arcade_import_collection(const char* appSupportRoot, const char* packagePath, const char* optionsJSON);
 const char* scrivi_arcade_associate(const char* appSupportRoot, const char* collectedID, const char* sourcePath,
                                     const char* optionsJSON);
+/* EP-064 S5 (SP-271, T-0816): the Reader. Every work from list / get / … gains `reading: {status (unread | reading | read),
+   position? (a locator: {page} PDF, {offset} readable, {href, progression} EPUB), fraction? (0…1, the whole work),
+   lastOpenedAt?}` once it has been opened or marked; absent = never. Kept in the World's `reading/<id>.json`, never in a
+   Collection package, no History; it leaves and returns with its work (remove / restore). Organize… gains key "accessed".
+   arcade_open(collectedID) → {kind: pdf | readable | epub | external, path (the original; for readable, text.md), reading,
+       epub?: {root (the book unpacked in the World's .scrivi-cache), layout: reflowable | fixed, spine:[{href, bytes}]}};
+       stamps lastOpenedAt. Refused (detail): protected, missing, notFound; an EPUB that cannot be read or unpacked
+       `unreadable` (`unsafeEntry` for a path that would leave the cache), with nothing left in the cache.
+   arcade_set_reading(collectedID, {position?, fraction?, status?}) → {reading}. A position on an unread work makes it
+       `reading`; status unread clears position and fraction. Refused: notFound. */
+const char* scrivi_arcade_open(const char* appSupportRoot, const char* collectedID);
+const char* scrivi_arcade_set_reading(const char* appSupportRoot, const char* collectedID, const char* optionsJSON);
 /* EP-063 S4 (SP-264, T-0785): the Hall's arrangement — `<appSupport>/hall.json` (scrivi.hall.v1), on this device only: each
    pen-name tab's order of editions and Groups, its Groups, the spacing, the tab last shown. It never changes an edition.
    hall_get → {shownTab, spacing (compact | balanced | spacious), tabs:[{id (a pen name's ID, or "uncredited"), name,

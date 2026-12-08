@@ -910,3 +910,147 @@ TEST_CASE("Associate a File…: the very file makes a missing work whole; a diff
     CHECK(slurp(forced.getString("originalPath")) == epub2());
     CHECK(forced.getString("title") == "The Long Road");
 }
+
+// MARK: — EP-064 S5 (SP-271, T-0816): the Reader's open and reading state
+
+namespace {
+// An EPUB with a spine of two chapters (and an unlisted third file), reflowable or fixed layout; `extra` adds entries.
+std::string spinedEpub(bool fixed, const std::vector<std::pair<std::string, std::string>>& extra = {}) {
+    const std::string layout = fixed ? R"(<meta property="rendition:layout">pre-paginated</meta>)" : "";
+    std::vector<std::pair<std::string, std::string>> parts{
+        {"mimetype", "application/epub+zip"},
+        {"META-INF/container.xml", kContainer},
+        {"OEBPS/content.opf",
+         R"(<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">)"
+         R"(<dc:title>Two Chapters</dc:title>)" + layout +
+             R"(</metadata><manifest><item id="c2" href="text/ch%202.xhtml" media-type="application/xhtml+xml"/>)"
+             R"(<item id="c1" href="text/ch1.xhtml" media-type="application/xhtml+xml"/><item id="gone" href="text/gone.xhtml" media-type="application/xhtml+xml"/>)"
+             R"(</manifest><spine><itemref idref="c1"/><itemref idref="gone"/><itemref idref="c2"/></spine></package>)"},
+        {"OEBPS/text/ch1.xhtml", "<html><body><p>One.</p></body></html>"},
+        {"OEBPS/text/ch 2.xhtml", "<html><body><p>Two, which is longer.</p></body></html>"},
+        {"OEBPS/style.css", "p{}"}};
+    for (const auto& e : extra) parts.push_back(e);
+    return zip(parts);
+}
+}  // namespace
+
+TEST_CASE("Reader: open says how each work is read, unpacks an EPUB once, and refuses what cannot be opened (SP-271 AC1, Q5, Q6)",
+          "[arcade][capi]") {
+    Elsewhere a;
+    const auto md = a.Arches::work("notes.md", "# Notes\n\nA line.\n");
+    const auto pdf = a.admit(a.file("scan.pdf", "%PDF-1.7 not really"), R"({"pdf":{"title":"Scan"}})").getString("collectedID");
+    const auto book = a.admit(a.file("two.epub", spinedEpub(false))).getString("collectedID");
+    const auto fixed = a.admit(a.file("fixed.epub", spinedEpub(true))).getString("collectedID");
+    const auto drm = a.admit(a.file("drm.epub", spinedEpub(false, {{"META-INF/rights.xml", "<rights/>"}}))).getString("collectedID");
+    const auto image = a.admit(a.file("pic.png", png(20, 30))).getString("collectedID");
+
+    const JsonDoc m = ok(scrivi_arcade_open(a.as(), md.c_str()));
+    CHECK(m.getString("kind") == "readable");
+    CHECK(m.getString("path") == a.work(md).getString("textPath"));
+    CHECK(m.getSubDoc("reading").getString("status") == "unread");
+    CHECK_FALSE(m.getSubDoc("reading").getString("lastOpenedAt").empty());   // Q14: any opening is an access
+    CHECK(a.work(md).getSubDoc("reading").getString("status") == "unread");
+    CHECK_FALSE(a.work(pdf).contains("reading"));   // never opened: no state
+
+    const JsonDoc p = ok(scrivi_arcade_open(a.as(), pdf.c_str()));
+    CHECK(p.getString("kind") == "pdf");
+    CHECK(p.getString("path") == a.work(pdf).getString("originalPath"));
+    CHECK(ok(scrivi_arcade_open(a.as(), image.c_str())).getString("kind") == "external");
+
+    const JsonDoc e = ok(scrivi_arcade_open(a.as(), book.c_str()));
+    CHECK(e.getString("kind") == "epub");
+    const JsonDoc epub = e.getSubDoc("epub");
+    CHECK(epub.getString("layout") == "reflowable");
+    REQUIRE(epub.arraySize("spine") == 2);   // in reading order; an item the package lacks is left out
+    CHECK(epub.arrayItem("spine", 0).getString("href") == "OEBPS/text/ch1.xhtml");
+    CHECK(epub.arrayItem("spine", 1).getString("href") == "OEBPS/text/ch 2.xhtml");
+    CHECK(epub.arrayItem("spine", 1).getInt64("bytes") > epub.arrayItem("spine", 0).getInt64("bytes"));
+    const fs::path root = epub.getString("root");
+    CHECK(root.string().starts_with(a.pkg().string()));
+    CHECK(slurp(root / "OEBPS/text/ch1.xhtml") == "<html><body><p>One.</p></body></html>");
+    CHECK(fs::exists(root / "OEBPS/style.css"));
+    CHECK(ok(scrivi_arcade_open(a.as(), book.c_str())).getSubDoc("epub").getString("root") == root.string());   // reused
+    CHECK(slurp(a.work(book).getString("originalPath")) == spinedEpub(false));   // the original never altered
+    CHECK(ok(scrivi_arcade_open(a.as(), fixed.c_str())).getSubDoc("epub").getString("layout") == "fixed");
+
+    CHECK(detailOf(scrivi_arcade_open(a.as(), drm.c_str())) == "protected");
+    CHECK(detailOf(scrivi_arcade_open(a.as(), "collected_nope")) == "notFound");
+    // A book with a path that would leave the cache: refused, nothing left behind.
+    const auto evil = a.admit(a.file("evil.epub", spinedEpub(false, {{"OEBPS/../../evil.txt", "x"}}))).getString("collectedID");
+    CHECK(detailOf(scrivi_arcade_open(a.as(), evil.c_str())) == "unsafeEntry");
+    for (const auto& f : fs::directory_iterator(a.pkg() / ".scrivi-cache" / "epub"))
+        CHECK_FALSE(f.path().filename().string().starts_with(evil));
+    CHECK_FALSE(fs::exists(a.pkg() / ".scrivi-cache" / "evil.txt"));
+}
+
+TEST_CASE("Reader: reading state is set, shared, cleared, kept through remove and restore, and never exported (SP-271 AC1, Q2–Q4)",
+          "[arcade][capi]") {
+    Shelf a;
+    const std::string id = a.md;
+    const JsonDoc r = ok(scrivi_arcade_set_reading(a.as(), id.c_str(), R"({"position":{"offset":12},"fraction":0.4})")).getSubDoc("reading");
+    CHECK(r.getString("status") == "reading");   // a place starts the reading
+    CHECK(r.getSubDoc("position").getInt64("offset") == 12);
+    CHECK(r.getDouble("fraction") == 0.4);
+    CHECK_FALSE(r.contains("schema"));
+    // One state per work: list and get agree, whatever Collection it appears in.
+    const JsonDoc list = ok(scrivi_arcade_list(a.as()));
+    for (std::size_t i = 0; i < list.arraySize("works"); ++i) {
+        const auto w = list.arrayItem("works", i);
+        if (w.getString("collectedID") == id) CHECK(w.getSubDoc("reading").getDouble("fraction") == 0.4);
+    }
+    CHECK(ok(scrivi_arcade_set_reading(a.as(), id.c_str(), R"({"fraction":7})")).getSubDoc("reading").getDouble("fraction") == 1.0);
+    CHECK(ok(scrivi_arcade_set_reading(a.as(), id.c_str(), R"({"status":"read"})")).getSubDoc("reading").getString("status") == "read");
+    // A place while read leaves it read (Reading mode near the end does not unread it).
+    CHECK(ok(scrivi_arcade_set_reading(a.as(), id.c_str(), R"({"position":{"offset":3}})")).getSubDoc("reading").getString("status") == "read");
+    // No History: reading is not authoring.
+    const auto entries = a.history(id).arraySize("entries");
+    ok(scrivi_arcade_set_reading(a.as(), id.c_str(), R"({"fraction":0.5})"));
+    CHECK(a.history(id).arraySize("entries") == entries);
+
+    // Remove and restore: the state leaves and returns with the work.
+    ok(scrivi_arcade_remove(a.as(), id.c_str()));
+    CHECK_FALSE(fs::exists(a.pkg() / "reading" / (id + ".json")));
+    ok(scrivi_arcade_restore(a.as(), id.c_str()));
+    CHECK(a.work(id).getSubDoc("reading").getDouble("fraction") == 0.5);
+
+    // Never in a package, so an imported copy starts unread.
+    const auto p = a.exportTo("r.inkwyncollection", true, true);
+    for (const auto& n : zipNames(p)) CHECK_FALSE(n.starts_with("reading/"));
+    CHECK(slurp(p).find("\"fraction\"") == std::string::npos);
+    Elsewhere b;
+    for (const auto& w : b.import(p).getStringArray("added")) CHECK_FALSE(b.work(w).contains("reading"));
+
+    // Unread clears the place.
+    const JsonDoc u = ok(scrivi_arcade_set_reading(a.as(), id.c_str(), R"({"status":"unread"})")).getSubDoc("reading");
+    CHECK(u.getString("status") == "unread");
+    CHECK_FALSE(u.contains("position"));
+    CHECK_FALSE(u.contains("fraction"));
+    CHECK(failed(scrivi_arcade_set_reading(a.as(), id.c_str(), R"({"status":"skimmed"})")));
+    CHECK(failed(scrivi_arcade_set_reading(a.as(), id.c_str(), R"({"position":3})")));
+    CHECK(detailOf(scrivi_arcade_set_reading(a.as(), "collected_nope", R"({"fraction":0.1})")) == "notFound");
+
+    // A work imported without its document cannot be opened.
+    Elsewhere c;
+    const auto missing = c.import(a.exportTo("refs.inkwyncollection", false, false), R"({"copies":true})").getStringArray("missing");
+    REQUIRE_FALSE(missing.empty());
+    CHECK(detailOf(scrivi_arcade_open(c.as(), missing[0].c_str())) == "missing");
+}
+
+TEST_CASE("Arcade arrangement: Organize… by Last Accessed — the latest opening first; never opened last (SP-271 AC1, Q14)",
+          "[arcade][capi]") {
+    Arches a;
+    const auto w1 = a.work("one.md", "One.\n");
+    const auto w2 = a.work("two.md", "Two.\n");
+    const auto w3 = a.work("three.md", "Three.\n");
+    // lastOpenedAt is stamped by the clock; set it directly so the order does not rest on one-second ticks.
+    for (const auto& [id, at] : std::vector<std::pair<std::string, std::string>>{{w1, "2026-01-02T00:00:00Z"}, {w2, "2026-03-04T00:00:00Z"}}) {
+        fs::create_directories(a.pkg() / "reading");
+        std::ofstream(a.pkg() / "reading" / (id + ".json")) << R"({"schema":"scrivi.arcade-reading.v1","status":"reading","lastOpenedAt":")" + at + "\"}";
+    }
+    CHECK(a.order(a.arrange(R"({"op":"organize","key":"accessed","ascending":false})")) == std::vector<std::string>{w2, w1, w3});
+    CHECK(a.order(a.arrange(R"({"op":"organize","key":"accessed","ascending":true})")) == std::vector<std::string>{w1, w2, w3});
+    // A Collection is as recent as its latest work.
+    const auto c = a.arrange(R"({"op":"collection","collectionOp":{"op":"create","name":"Pair","members":[)" + q(w3) + "," + q(w2) + "]}}")
+                       .getString("collectionID");
+    CHECK(a.order(a.arrange(R"({"op":"organize","key":"accessed","ascending":false})")).front() == c);
+}

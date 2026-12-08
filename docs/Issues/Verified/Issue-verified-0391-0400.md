@@ -158,3 +158,30 @@ Get Info…'s button. The interop tests call `arcadeAssociate` directly, so they
 **Fix:** the picker has its own flag, `ArcadeModel.choosingAssociation`, set with the work by `associateFile(for:)` (the work's
 menu and Get Info… both call it); the result closure reads `associating`, then clears it.
 **Test:** none automated (a system file picker); the live pass, step 6.
+
+---
+## I-0399: `[Apple]` An EPUB's cover stretches to the Reader's shape
+
+**Status:** ✅ **Verified** 2026-12-08 (user, 2026-12-08: *"Both fixes pass on Mac, iPad and iPhone"*); [SP-271] closed (user, 2026-12-08: *"Close SP-271"*) — was 🟠 Resolved - Not Verified 2026-12-08, in [SP-271]
+**Found:** 2026-12-08, [SP-271]'s live pass (user, 2026-12-08: *"Live Pass steps 1-12 pass on Mac, iPad and iPhone.  I have a finding though.  First, the cover artwork is distorted for any reader that is not in the same aspect ratio as the original cover art.  I have verified this on ePub.  PDF and docx seem to be ok.  Now, when the reader is wider than it is tall (i.e. in a landscape orientation on the iPad or iPhone, or resized on the Mac, or in full screen on the Mac), the text becomes a bit difficult for the eyes to track.  Therefore I propose that the reader, when it detects this condition, shift to a two column layout."*)
+**Cause (read, not seen — the book was not at hand):** many EPUB covers are an `<svg>` with `preserveAspectRatio="none"` (Calibre
+writes one by default), which fills whatever box it is given. The Reader's stylesheet sizes that box to the page, so the cover takes
+the page's proportions. `object-fit: contain` on `img` was set without `!important`, so a book's own rule could also win.
+**Fix:** `inkwyn.layout` (`Inkwyn/Views/ArcadeEpubReader.swift`) turns any `preserveAspectRatio` of `none` on an `svg` or `image`
+into `xMidYMid meet`, and `object-fit: contain` is now `!important`. Fixed-layout books were already scaled uniformly.
+**Test:** `ArcadeReaderInteropTests.epub` — a chapter's `preserveAspectRatio="none"` SVG reads `xMidYMid meet` once laid out. Mac interop 447/447.
+
+---
+## I-0400: `[Apple]` In a Reader wider than tall, a line is too long to follow
+
+**Status:** ✅ **Verified** 2026-12-08 (user, 2026-12-08: *"Both fixes pass on Mac, iPad and iPhone"*); [SP-271] closed (user, 2026-12-08: *"Close SP-271"*) — was 🟠 Resolved - Not Verified 2026-12-08, in [SP-271]
+**Found:** 2026-12-08, [SP-271]'s live pass — the user's proposal (user, 2026-12-08: *"Live Pass steps 1-12 pass on Mac, iPad and iPhone.  I have a finding though.  First, the cover artwork is distorted for any reader that is not in the same aspect ratio as the original cover art.  I have verified this on ePub.  PDF and docx seem to be ok.  Now, when the reader is wider than it is tall (i.e. in a landscape orientation on the iPad or iPhone, or resized on the Mac, or in full screen on the Mac), the text becomes a bit difficult for the eyes to track.  Therefore I propose that the reader, when it detects this condition, shift to a two column layout."*)
+**Fix:** wider than tall, a page is **two columns**:
+- EPUB (reflowable): `inkwyn.layout` sets the CSS column width to half the viewport less the margins; a page is still one
+  viewport, so page turns, Find… and places are unchanged.
+- Markdown and `.docx`: `ReaderPages` (`Inkwyn/Views/HallView.swift`) lays the text out one column wide (48 pt gutter) and makes
+  each page two columns; the place is still a character, so rotating keeps it. ⚠️ **This is the Hall's reader too** — the same
+  class, so an edition read in a wide window is in two columns as well. "Page 3 of 41" counts two-column pages.
+- PDF and fixed-layout EPUB: unchanged — their pages are scaled whole, so a line never grows.
+**Test:** `AuthorshipInteropTests.readerPages` (a wide page is two columns covering the text in order); `ArcadeReaderInteropTests.epub`
+(a 1000 × 500 view lays out columns under half its width). Mac interop 447/447.

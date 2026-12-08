@@ -49,7 +49,7 @@ std::map<std::string, std::string> featuredFrom(const util::JsonDoc& d) {
     return out;
 }
 
-// Q13: Title is a Collection's name; every other key is its first member's. Unknown values sort last either way.
+// Q13: Title is a Collection's name; Last Accessed its latest member's (SP-271 Q14); every other key is its first member's. Unknown values sort last either way.
 void organize(ArcadeState& s, const Collections& c, const std::vector<ArcadeWork>& works, const std::string& key, bool ascending) {
     struct Key { bool known; std::string text; int64_t number; };
     const auto keyOf = [&](const std::string& arch) -> Key {
@@ -58,6 +58,11 @@ void organize(ArcadeState& s, const Collections& c, const std::vector<ArcadeWork
             const auto it = c.find(arch);
             if (it == c.end()) return {false, {}, 0};
             if (key == "title") return {true, hall::foldForSearch(it->second.name), 0};
+            if (key == "accessed") {   // SP-271 Q14: a Collection was last accessed when any of its works was
+                std::string latest;
+                for (const auto& m : it->second.members) if (const auto* mw = workIn(works, m)) latest = std::max(latest, mw->lastOpenedAt);
+                return {!latest.empty(), latest, 0};
+            }
             if (!it->second.members.empty()) w = workIn(works, it->second.members.front());
         } else {
             w = workIn(works, arch);
@@ -66,6 +71,7 @@ void organize(ArcadeState& s, const Collections& c, const std::vector<ArcadeWork
         if (key == "title") return {true, hall::foldForSearch(w->title), 0};
         if (key == "author") return {!w->contributors.empty(), w->contributors.empty() ? "" : hall::foldForSearch(w->contributors.front()), 0};
         if (key == "added") return {!w->addedAt.empty(), w->addedAt, 0};
+        if (key == "accessed") return {!w->lastOpenedAt.empty(), w->lastOpenedAt, 0};
         return {w->bytes >= 0, {}, w->bytes};
     };
     std::map<std::string, Key> keys;
@@ -108,8 +114,8 @@ Result<void> apply(ArcadeState& s, Collections& c, const util::JsonDoc& op, cons
     }
     if (kind == "organize") {
         const std::string key = op.getString("key");
-        if (key != "manual" && key != "title" && key != "author" && key != "added" && key != "size")
-            return fail("organize by manual, title, author, added or size");
+        if (key != "manual" && key != "title" && key != "author" && key != "added" && key != "accessed" && key != "size")
+            return fail("organize by manual, title, author, added, accessed or size");
         if (key != "manual") organize(s, c, works, key, op.getBool("ascending", true));
         return Result<void>::success();
     }

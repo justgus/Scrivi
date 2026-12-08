@@ -1,5 +1,21 @@
 # Active Sprints
 
+*Last Updated: 2026-12-08 (**SP-271 ✅ Closed** → [`Closed/Sprint-SP-271.md`](Closed/Sprint-SP-271.md), T-0816–T-0819, I-0399, I-0400 ✅ Verified (user, 2026-12-08: *"Close SP-271"*); live pass on Mac, iPad and iPhone; ⚠️ Linux not built, CI not checked. No Sprint is active; EP-064 S6 next.)*
+
+*Last Updated: 2026-12-08 (**SP-271: I-0399, I-0400 → ✅ Verified** (user, 2026-12-08: *"Both fixes pass on Mac, iPad and iPhone"*); ready to close on the user's word.)*
+
+*Last Updated: 2026-12-08 (**SP-271 live pass steps 1–12 pass on Mac, iPad and iPhone**; findings I-0399 (EPUB cover stretched) and I-0400 (two columns when wide) → 🟠 Resolved - Not Verified — see the Sprint.)*
+
+*Last Updated: 2026-12-08 (**SP-271: D1 and D2 accepted** (user, 2026-12-08: *"Accept both"*); the live pass next.)*
+
+*Last Updated: 2026-12-08 (**SP-271 built** (user, 2026-12-08: *"Implement SP-271"*): T-0816–T-0819 → 🟠 Implemented - Not Verified; ctest 990/990, Mac interop 447/447, iOS 41/41, visionOS builds; two deviations to rule and the live pass next — see the Sprint.)*
+
+*Last Updated: 2026-12-08 (**SP-271 → 🟡 ACTIVE** (user, 2026-12-08: *"Implement SP-271"*); T-0816–T-0819 in Task-active.)*
+
+*Last Updated: 2026-12-08 (**SP-271 Q1–Q14 ruled as recommended** (user, 2026-12-08: *"As recommended"*); still 🔵 Planning, ready to activate.)*
+
+*Last Updated: 2026-12-08 (**SP-271 created in 🔵 Planning** → [`Sprint-SP-271.md`](Closed/Sprint-SP-271.md) — EP-064 S5: the Reader and reading state (T-0816–T-0819) (user, 2026-12-08: *"We are working EP-064 and just closed SP-0270.  Next is planning for S5.  Please begin."*); Q1–Q14 to rule. No Sprint is active.)*
+
 *Last Updated: 2026-12-07 (**SP-270 ✅ Closed** → [`Closed/Sprint-SP-270.md`](Closed/Sprint-SP-270.md), T-0813–T-0815, I-0396–I-0398 ✅ Verified (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*); live pass on Mac, iPad and iPhone (user, 2026-12-07: *"When I said the steps pass I meant they pass for both Mac, iPad, and iPhone."*); ⚠️ Linux not built, CI not checked. No Sprint is active; EP-064 S5 next.)*
 
 *Last Updated: 2026-12-07 (**SP-270 built** (user, 2026-12-07: *"Implement SP-270"*): T-0813–T-0815 → 🟠 Implemented - Not Verified; ctest 987/987, Mac interop 441/441, iOS 41/41, visionOS builds; the live pass next — see the Sprint.)*

@@ -9,10 +9,13 @@
 #include "scrivi/Result.hpp"
 #include "util/Json.hpp"
 
+#include <cstdint>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace scrivi::arcade {
 
@@ -32,6 +35,24 @@ struct DocumentFacts {
 
 // invalidArgument "notEpub" when it is not a readable EPUB package.
 [[nodiscard]] Result<DocumentFacts> readEpub(std::string_view bytes);
+
+// EP-064 S5 (SP-271 Q5): what the Reader needs of an EPUB — its spine in reading order (each item's path in the package and its
+// uncompressed size, which weighs the whole-book fraction) and whether it is fixed layout (`rendition:layout pre-paginated`).
+struct EpubSpineItem {
+    std::string href;          // the path inside the package, as unpacked
+    std::uint64_t bytes = 0;
+};
+struct EpubBook {
+    std::vector<EpubSpineItem> spine;
+    bool fixedLayout = false;
+};
+
+// invalidArgument "notEpub" when it is not a readable EPUB package, or has no spine.
+[[nodiscard]] Result<EpubBook> readEpubSpine(std::string_view bytes);
+
+// SP-271 Q6: every entry written below `dest` (which must not exist), with the archive's safe-entry rule: invalidArgument
+// "unsafeEntry" when a name would leave it. On failure `dest` is removed. The caller renames `dest` into place.
+[[nodiscard]] Result<void> unpackEpub(std::string_view bytes, const std::filesystem::path& dest);
 
 // Its core properties; empty metadata when it has none (or is not a .docx).
 [[nodiscard]] DocumentFacts readDocxProperties(std::string_view bytes);

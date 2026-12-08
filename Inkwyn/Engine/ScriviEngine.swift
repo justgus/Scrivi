@@ -1306,6 +1306,26 @@ public final class ScriviEngine: @unchecked Sendable {
         return r.work
     }
 
+    // MARK: — The Reader (EP-064 S5, SP-271)
+
+    /// What the Reader needs to show the work (scrivi.h arcade_open); stamps its last access. Throws `protected`, `missing`,
+    /// `notFound` or `unreadable` (the error's `detail`). ⚠️ Blocking: the first open of an EPUB unpacks it.
+    public func arcadeOpen(appSupportRoot: String, collectedID: String) throws -> ArcadeOpened {
+        try decodeC(appSupportRoot.withCString { a in collectedID.withCString { scrivi_arcade_open(a, $0) } })
+    }
+
+    /// Sets the work's place, fraction or status (scrivi.h arcade_set_reading). `status: "unread"` clears the place.
+    @discardableResult
+    public func arcadeSetReading(appSupportRoot: String, collectedID: String, position: ArcadeLocator? = nil, fraction: Double? = nil,
+                                 status: String? = nil) throws -> ArcadeReading {
+        struct Options: Encodable { let position: ArcadeLocator?; let fraction: Double?; let status: String? }
+        struct Answer: Decodable { let reading: ArcadeReading }
+        let json = String(decoding: try JSONEncoder().encode(Options(position: position, fraction: fraction, status: status)), as: UTF8.self)
+        let r: Answer = try decodeC(appSupportRoot.withCString { a in collectedID.withCString { c in json.withCString { j in
+            scrivi_arcade_set_reading(a, c, j) } } })
+        return r.reading
+    }
+
     /// A project's title, authors and words WITHOUT opening it.
     public func projectSummary(projectRootPath: String) throws -> ProjectSummary {
         try decodeC(projectRootPath.withCString { scrivi_get_project_summary($0) })
@@ -2582,6 +2602,10 @@ public final class ScriviEngine: @unchecked Sendable {
         -> ArcadeImportResult { try unavailable() }
     public func arcadeAssociate(appSupportRoot: String, collectedID: String, sourcePath: String, pdf: ArcadePDFFacts? = nil,
                                 force: Bool = false) throws -> CollectedWork? { try unavailable() }
+    public func arcadeOpen(appSupportRoot: String, collectedID: String) throws -> ArcadeOpened { try unavailable() }
+    @discardableResult
+    public func arcadeSetReading(appSupportRoot: String, collectedID: String, position: ArcadeLocator? = nil, fraction: Double? = nil,
+                                 status: String? = nil) throws -> ArcadeReading { try unavailable() }
     public func keepGet(appSupportRoot: String) throws -> KeepState { try unavailable() }
     @discardableResult public func keepApply(appSupportRoot: String, _ op: KeepOp) throws -> KeepState { try unavailable() }
     public func keepApplyUndoable(appSupportRoot: String, _ op: KeepOp) throws -> (keep: KeepState, inverse: KeepOp) { try unavailable() }
@@ -3388,6 +3412,46 @@ public struct CollectedWork: Decodable, Sendable, Equatable, Identifiable {
     /// SP-270 Q8: where an imported work came from.
     public let provenance: ArcadeProvenance?
     public var isMissing: Bool { document == "missing" }
+    /// SP-271: the reading state, absent until the work is first opened or marked.
+    public let reading: ArcadeReading?
+}
+
+/// SP-271 Q3: a place the Reader returns to exactly — `page` (PDF, 0-based), `offset` (a character in `text.md`), or `href` +
+/// `progression` (an EPUB spine item and the fraction through it).
+public struct ArcadeLocator: Codable, Sendable, Equatable {
+    public var page: Int?
+    public var offset: Int?
+    public var href: String?
+    public var progression: Double?
+    public init(page: Int? = nil, offset: Int? = nil, href: String? = nil, progression: Double? = nil) {
+        self.page = page; self.offset = offset; self.href = href; self.progression = progression
+    }
+}
+
+/// SP-271 Q2: one per work, shared by every appearance of it. `status` is unread | reading | read.
+public struct ArcadeReading: Codable, Sendable, Equatable {
+    public let status: String
+    public let position: ArcadeLocator?
+    public let fraction: Double?
+    public let lastOpenedAt: String?
+    public var isRead: Bool { status == "read" }
+    public var isUnread: Bool { status == "unread" }
+}
+
+/// SP-271 Q5: how the Reader shows a work. `kind` is pdf | readable | epub | external; `path` is the original (for readable,
+/// its `text.md`).
+public struct ArcadeOpened: Decodable, Sendable, Equatable {
+    public struct Epub: Decodable, Sendable, Equatable {
+        public struct Item: Decodable, Sendable, Equatable { public let href: String; public let bytes: Int64 }
+        public let root: String
+        public let layout: String   // reflowable | fixed
+        public let spine: [Item]
+        public var isFixed: Bool { layout == "fixed" }
+    }
+    public let kind: String
+    public let path: String
+    public let reading: ArcadeReading
+    public let epub: Epub?
 }
 
 /// SP-270 Q8: an imported work's or Collection's origin — the package's file name, when it was exported and imported, and the
@@ -3593,7 +3657,7 @@ public indirect enum ArcadeArrangeOp: Encodable, Sendable {
     case place(arch: String, index: Int)
     case standAlone(work: String, index: Int? = nil)
     case unstand(work: String)
-    case organize(key: String, ascending: Bool)   // manual | title | author | added | size
+    case organize(key: String, ascending: Bool)   // manual | title | author | added | accessed | size
     case setSpacing(String)
     case restore(arches: [String], spacing: String)
     case setFeatured(collection: String, work: String)   // SP-269 Q7

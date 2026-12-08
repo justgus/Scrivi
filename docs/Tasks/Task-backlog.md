@@ -1,5 +1,11 @@
 # Task Backlog
 
+*Last Updated: 2026-12-08 (**T-0816–T-0819 removed** → `Task-active.md` ([SP-271] activated) (user, 2026-12-08: *"Implement SP-271"*).)*
+
+*Last Updated: 2026-12-08 (**T-0816–T-0819:** [SP-271]'s Q1–Q14 ruled as recommended (user, 2026-12-08: *"As recommended"*).)*
+
+*Last Updated: 2026-12-08 (**T-0816–T-0819 filed** for [SP-271] (🔵 Planning), EP-064 S5 (user, 2026-12-08: *"We are working EP-064 and just closed SP-0270.  Next is planning for S5.  Please begin."*).)*
+
 *Last Updated: 2026-12-07 (**T-0813–T-0815 removed** → `Task-active.md` ([SP-270] activated) (user, 2026-12-07: *"Implement SP-270"*).)*
 
 *Last Updated: 2026-12-07 (**T-0813–T-0815 added** — [SP-270] (EP-064 S4) in 🔵 Planning (user, 2026-12-07: *"Please plan S4"*).)*
@@ -356,11 +362,6 @@ status changes on its own layer.
 ---
 
 ## Detail
-
-
-
-
-
 
 ## 🔵 T-0805 — `[Cross]` Open the Arcade World and the Bibliography World in Worldbuilder
 

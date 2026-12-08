@@ -1,5 +1,7 @@
 #include "arcade/ArcadeDocuments.hpp"
 
+#include "project_package/ProjectArchive.hpp"
+
 #include "miniz.h"
 #include "pugixml.hpp"
 
@@ -119,6 +121,19 @@ bool isbnDigits(std::string_view s) {
     return d.size() == 10 || d.size() == 13;
 }
 
+// The package document: its path in the zip, parsed. False when there is none.
+bool openPackage(Zip& zip, std::string& opfPath, pugi::xml_document& opf) {
+    const auto containerXml = zip.read("META-INF/container.xml");
+    pugi::xml_document container;
+    if (!containerXml || !parse(container, *containerXml)) return false;
+    for (const auto& n : descendants(container, "rootfile")) {
+        opfPath = attr(n, "full-path");
+        if (!opfPath.empty()) break;
+    }
+    const auto opfXml = opfPath.empty() ? std::nullopt : zip.read(opfPath);
+    return opfXml && parse(opf, *opfXml);
+}
+
 // Font obfuscation (IDPF and Adobe's) hides a font's bytes; it locks nothing a reader shows, so it is not DRM.
 bool isFontObfuscation(std::string_view algorithm) {
     return algorithm == "http://www.idpf.org/2008/embedding" || algorithm == "http://ns.adobe.com/pdf/enc#RC";
@@ -189,18 +204,9 @@ Result<DocumentFacts> readEpub(std::string_view bytes) {
         return Result<DocumentFacts>::failure(Error{ErrorCode::invalidArgument, "the file is not a readable EPUB", {}, "notEpub"});
     };
     Zip zip(bytes);
-    if (!zip.open) return notEpub();
-    const auto containerXml = zip.read("META-INF/container.xml");
-    pugi::xml_document container;
-    if (!containerXml || !parse(container, *containerXml)) return notEpub();
     std::string opfPath;
-    for (const auto& n : descendants(container, "rootfile")) {
-        opfPath = attr(n, "full-path");
-        if (!opfPath.empty()) break;
-    }
-    const auto opfXml = opfPath.empty() ? std::nullopt : zip.read(opfPath);
     pugi::xml_document opf;
-    if (!opfXml || !parse(opf, *opfXml)) return notEpub();
+    if (!zip.open || !openPackage(zip, opfPath, opf)) return notEpub();
 
     DocumentFacts facts;
     pugi::xml_node package = opf.document_element(), metadata, manifest;
@@ -278,6 +284,73 @@ Result<DocumentFacts> readEpub(std::string_view bytes) {
         }
     }
     return Result<DocumentFacts>::success(std::move(facts));
+}
+
+Result<EpubBook> readEpubSpine(std::string_view bytes) {
+    const auto notEpub = [] {
+        return Result<EpubBook>::failure(Error{ErrorCode::invalidArgument, "the file is not a readable EPUB", {}, "notEpub"});
+    };
+    Zip zip(bytes);
+    std::string opfPath;
+    pugi::xml_document opf;
+    if (!zip.open || !openPackage(zip, opfPath, opf)) return notEpub();
+    EpubBook book;
+    std::map<std::string, std::string> hrefs;   // manifest id → href
+    pugi::xml_node spine;
+    for (auto child : opf.document_element().children()) {
+        const auto name = local(child.name());
+        if (name == "manifest") {
+            for (auto item : child.children()) if (local(item.name()) == "item") hrefs[attr(item, "id")] = attr(item, "href");
+        } else if (name == "spine") {
+            spine = child;
+        } else if (name == "metadata") {
+            for (auto m : child.children()) {
+                if (local(m.name()) == "meta" && attr(m, "property") == "rendition:layout")
+                    book.fixedLayout = trimmed(m.text().get()) == "pre-paginated";
+            }
+        }
+    }
+    for (auto ref : spine.children()) {
+        if (local(ref.name()) != "itemref") continue;
+        const auto it = hrefs.find(attr(ref, "idref"));
+        if (it == hrefs.end() || it->second.empty()) continue;
+        EpubSpineItem item{.href = packagePath(opfPath, it->second)};
+        if (const int index = mz_zip_reader_locate_file(&zip.z, item.href.c_str(), nullptr, 0); index >= 0) {
+            mz_zip_archive_file_stat st;
+            if (mz_zip_reader_file_stat(&zip.z, static_cast<mz_uint>(index), &st)) item.bytes = st.m_uncomp_size;
+        } else {
+            continue;   // a spine item the package does not hold cannot be shown
+        }
+        book.spine.push_back(std::move(item));
+    }
+    if (book.spine.empty()) return notEpub();
+    return Result<EpubBook>::success(std::move(book));
+}
+
+Result<void> unpackEpub(std::string_view bytes, const std::filesystem::path& dest) {
+    const auto fail = [&](ErrorCode code, const std::string& why, const char* reason) {
+        std::error_code ec;
+        std::filesystem::remove_all(dest, ec);
+        return Result<void>::failure(Error{code, why, dest.string(), reason});
+    };
+    Zip zip(bytes);
+    if (!zip.open) return fail(ErrorCode::invalidArgument, "the file is not a readable EPUB", "notEpub");
+    std::error_code ec;
+    if (!std::filesystem::create_directories(dest, ec) || ec) return fail(ErrorCode::ioError, "the reading cache cannot be made", "");
+    const mz_uint n = mz_zip_reader_get_num_files(&zip.z);
+    for (mz_uint i = 0; i < n; ++i) {
+        mz_zip_archive_file_stat st;
+        if (!mz_zip_reader_file_stat(&zip.z, i, &st)) return fail(ErrorCode::invalidArgument, "the file is not a readable EPUB", "notEpub");
+        const std::string name = st.m_filename;
+        if (!project_package::ProjectArchive::safeEntryName(name))
+            return fail(ErrorCode::invalidArgument, "the book holds a path that leaves it: " + name, "unsafeEntry");
+        const auto target = dest / std::filesystem::path(name);
+        if (st.m_is_directory) { std::filesystem::create_directories(target, ec); continue; }
+        std::filesystem::create_directories(target.parent_path(), ec);
+        if (!mz_zip_reader_extract_to_file(&zip.z, i, target.string().c_str(), 0))
+            return fail(ErrorCode::ioError, "the book cannot be unpacked: " + name, "unreadable");
+    }
+    return Result<void>::success();
 }
 
 DocumentFacts readDocxProperties(std::string_view bytes) {

@@ -2,6 +2,8 @@ import Foundation
 import UniformTypeIdentifiers
 #if os(iOS)
 import UIKit
+#elseif os(macOS)
+import AppKit
 #endif
 
 // EP-064 S2 (SP-268): the Arcade — the works the writer collects, in arches. Rulings: docs/Sprints/Sprint-SP-268.md.
@@ -489,6 +491,95 @@ struct ArcadeAssociateMismatch: Identifiable {
         }
     }
 
+    // MARK: — The Reader (EP-064 S5, SP-271): not on the undo stack — reading is not authoring (Q4)
+
+    /// iPad and iPhone: the Reader shown full screen, one at a time (Q11). The Mac opens windows instead.
+    var readerSession: ArcadeReaderSession?
+    /// Q13: a protected work asked to be read — the sheet that says why.
+    var refused: CollectedWork?
+    /// iPad and iPhone: a file handed to Quick Look (an `external` work, or Open in… for any).
+    var quickLook: URL?
+    @ObservationIgnored private var readingSave: Task<Void, Never>?
+
+    /// Q13: Read (the saved place, or the beginning if unread), Open for Reference, or Restart. Missing: nothing (disabled).
+    func read(_ w: CollectedWork, mode: ArcadeReaderMode = .reading, restart: Bool = false) async {
+        guard !w.isMissing else { return }
+        if w.protected { refused = w; return }
+        #if os(macOS)
+        if mode == .reading, !restart, ArcadeReaderWindows.focus(w.collectedID) { return }
+        #endif
+        await readingSave?.value   // a closing window's last place first
+        let engine = engine, root = appSupportRoot, id = w.collectedID
+        let r = await Task.detached {
+            Result {
+                if restart {   // from the beginning, and reading
+                    try engine.arcadeSetReading(appSupportRoot: root, collectedID: id, status: "unread")
+                    try engine.arcadeSetReading(appSupportRoot: root, collectedID: id, fraction: 0, status: "reading")
+                }
+                let opened = try engine.arcadeOpen(appSupportRoot: root, collectedID: id)
+                return (opened, try engine.arcadeGet(appSupportRoot: root, collectedID: id))
+            }
+        }.value
+        switch r {
+        case .success(let (opened, fresh)):
+            replace(fresh)
+            if opened.kind == "external" { openExternally(URL(fileURLWithPath: opened.path)); return }
+            let session = ArcadeReaderSession(work: fresh, opened: opened, mode: mode, model: self)
+            #if os(macOS)
+            ArcadeReaderWindows.show(session)
+            #else
+            readerSession = session
+            #endif
+        case .failure(let e):
+            if (e as? ScriviError)?.detail == "protected" { refused = w; return }
+            error = "“\(w.title)” could not be opened: \(HallModel.reason(e))"
+        }
+    }
+
+    /// The Reader's place, written in order (a later page never overtaken by an earlier one).
+    func saveReading(_ id: String, position: ArcadeLocator?, fraction: Double?, status: String? = nil) {
+        let engine = engine, root = appSupportRoot, previous = readingSave
+        readingSave = Task { [weak self] in
+            await previous?.value
+            let fresh = await Task.detached { () -> CollectedWork? in
+                _ = try? engine.arcadeSetReading(appSupportRoot: root, collectedID: id, position: position, fraction: fraction, status: status)
+                return try? engine.arcadeGet(appSupportRoot: root, collectedID: id)
+            }.value
+            if let fresh { self?.replace(fresh) }
+        }
+    }
+
+    /// Q13: Mark as Read / Unread — the selection, as every multi-work command (SP-270).
+    func mark(_ o: ArcadeOccurrence, read: Bool) {
+        var ids: [String] = []
+        for w in actedOn(o).compactMap(\.work) where !ids.contains(w) { ids.append(w) }
+        for id in ids { saveReading(id, position: nil, fraction: read ? 1 : nil, status: read ? "read" : "unread") }
+    }
+
+    /// Q8, Q13: what Inkwyn does not open itself goes to the system — the default app on the Mac, Quick Look elsewhere.
+    func openExternally(_ url: URL) {
+        #if os(macOS)
+        NSWorkspace.shared.open(url)
+        #else
+        quickLook = url
+        #endif
+    }
+
+    /// The menu's name for it: "Open in Preview" on the Mac (its default app), "Quick Look" elsewhere.
+    nonisolated static func externalName(_ w: CollectedWork) -> String {
+        #if os(macOS)
+        if let path = w.originalPath, let app = NSWorkspace.shared.urlForApplication(toOpen: URL(fileURLWithPath: path)) {
+            return "Open in \(FileManager.default.displayName(atPath: app.path).replacingOccurrences(of: ".app", with: ""))"
+        }
+        return "Open in Another App"
+        #else
+        return "Quick Look"
+        #endif
+    }
+
+    /// Tests: waits for every reading write made so far.
+    func settleReading() async { await readingSave?.value }
+
     // MARK: — Get Info… (Q11): not on the undo stack — its History is the record
 
     func update(_ id: String, patch: [String: JSONValue]) async throws {
@@ -969,7 +1060,14 @@ struct ArcadeAssociateMismatch: Identifiable {
         let by = (w.contributors ?? []).filter { $0.role == "author" }.map(\.name)
         let byline = by.isEmpty ? "" : ", by " + ListFormatter.localizedString(byJoining: by)
         return w.title + byline + (collection.map { ", in \($0)" } ?? "") + (w.protected ? ", protected" : "")
-            + (w.isMissing ? ", document missing" : "")
+            + (w.isMissing ? ", document missing" : "") + readingPhrase(w.reading)
+    }
+
+    /// Q12: ", 40 % read" while reading, ", read" when read, nothing when unread.
+    nonisolated static func readingPhrase(_ r: ArcadeReading?) -> String {
+        guard let r, !r.isUnread else { return "" }
+        if r.isRead { return ", read" }
+        return ", \(Int(((r.fraction ?? 0) * 100).rounded())) % read"
     }
 
     /// The cover's proportions (width ÷ height), from the image or 2:3 for a generated one — never cropped to portrait (AC-A07).

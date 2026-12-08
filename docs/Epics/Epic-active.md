@@ -1,5 +1,17 @@
 # Active Epics
 
+*Last Updated: 2026-12-08 (**EP-064: [SP-271] ✅ Closed** (user, 2026-12-08: *"Close SP-271"*); S6 next.)*
+
+*Last Updated: 2026-12-08 (**EP-064: [SP-271] D1, D2 accepted** (user, 2026-12-08: *"Accept both"*); the live pass next.)*
+
+*Last Updated: 2026-12-08 (**EP-064: [SP-271] built** (user, 2026-12-08: *"Implement SP-271"*); deviations and the live pass next.)*
+
+*Last Updated: 2026-12-08 (**EP-064: [SP-271] → 🟡 Active** (user, 2026-12-08: *"Implement SP-271"*).)*
+
+*Last Updated: 2026-12-08 (**EP-064: [SP-271] Q1–Q14 ruled as recommended** (user, 2026-12-08: *"As recommended"*); ready to activate.)*
+
+*Last Updated: 2026-12-08 (**EP-064: S5 = [SP-271] created in 🔵 Planning** (user, 2026-12-08: *"We are working EP-064 and just closed SP-0270.  Next is planning for S5.  Please begin."*).)*
+
 *Last Updated: 2026-12-07 (**EP-064: [SP-270] ✅ Closed** (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*); S5 next. [EP-067] logged in the backlog.)*
 
 *Last Updated: 2026-12-07 (**EP-064: [SP-270] Q1–Q14 ruled as recommended** (user, 2026-12-07: *"As recommended"*); ready to activate.)*
@@ -323,7 +335,7 @@
 
 ## EP-064: `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07; S3 = [SP-269] ✅ Closed 2026-12-07; S4 = [SP-270] ✅ Closed 2026-12-07. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"*). Proposed 2026-11-28.
+**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07; S3 = [SP-269] ✅ Closed 2026-12-07; S4 = [SP-270] ✅ Closed 2026-12-07; S5 = [SP-271] ✅ Closed 2026-12-08. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"*). Proposed 2026-11-28.
 **Record:** [`Epic-EP-064.md`](Epic-EP-064.md) · **Stage 0:** [`../Scrivi_Arcade_Integration_Inventory_v0_1.md`](../Scrivi_Arcade_Integration_Inventory_v0_1.md) · **Before:** [SP-228].
 
 ---

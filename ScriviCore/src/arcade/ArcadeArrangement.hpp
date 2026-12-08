@@ -29,6 +29,7 @@ struct ArcadeWork {
     std::vector<std::string> contributors;   // names, in order
     std::string addedAt;                     // ISO 8601
     int64_t bytes = -1;                      // the original's size; -1 unknown
+    std::string lastOpenedAt;                // ISO 8601; empty = never opened (SP-271 Q14)
 };
 
 struct ArcadeState {

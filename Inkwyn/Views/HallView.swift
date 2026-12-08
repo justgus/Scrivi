@@ -1024,7 +1024,7 @@ struct EditionReaderView: View {
 
 // MARK: — The paginated reader (SP-262 T-0775; Q2–Q4)
 
-/// Q2: the edition laid out ONCE in a single page-wide container, then cut into pages at line boundaries, so no line is ever
+/// Q2: the edition laid out ONCE in a single column-wide container, then cut into pages at line boundaries, so no line is ever
 /// cut across two. (One container per page was ~30× slower: 10.6 s against 0.33 s for 3.3 million characters — SP-262 live
 /// pass, step 5.) Built off the main thread; read only on it once built.
 final class ReaderPages: @unchecked Sendable {
@@ -1032,14 +1032,22 @@ final class ReaderPages: @unchecked Sendable {
     private let layout = NSLayoutManager()
     /// Each page's characters, in order; together, the whole text.
     private(set) var ranges: [NSRange] = []
-    private var glyphs: [NSRange] = []
-    private var tops: [CGFloat] = []   // each page's top within the one container
+    /// SP-271 live pass: a page wider than tall is two columns side by side, so a line stays short enough to follow.
+    let columns: Int
+    /// From one column's left edge to the next's.
+    let columnStep: CGFloat
+    nonisolated static let gutter: CGFloat = 48
+    private var glyphs: [NSRange] = []   // per column
+    private var tops: [CGFloat] = []     // each column's top within the one container
 
     /// Nil when `keepGoing` says stop (a newer size, or the reader closed). `keepGoing` hears the fraction laid out so far.
     init?(text: NSAttributedString, pageSize: CGSize, keepGoing: (Double) -> Bool = { _ in true }) {
         storage = NSTextStorage(attributedString: text)
         storage.addLayoutManager(layout)
-        let size = CGSize(width: max(pageSize.width, 120), height: max(pageSize.height, 120))
+        columns = pageSize.width > pageSize.height ? 2 : 1
+        let columnWidth = (pageSize.width - CGFloat(columns - 1) * Self.gutter) / CGFloat(columns)
+        columnStep = columnWidth + Self.gutter
+        let size = CGSize(width: max(columnWidth, 120), height: max(pageSize.height, 120))
         layout.addTextContainer(NSTextContainer(size: CGSize(width: size.width, height: .greatestFiniteMagnitude)))
         let n = storage.length
         var laid = 0
@@ -1057,9 +1065,12 @@ final class ReaderPages: @unchecked Sendable {
         }
         for (k, st) in starts.enumerated() {
             let end = k + 1 < starts.count ? starts[k + 1].glyph : layout.numberOfGlyphs
-            let g = NSRange(location: st.glyph, length: end - st.glyph)
-            glyphs.append(g)
+            glyphs.append(NSRange(location: st.glyph, length: end - st.glyph))
             tops.append(st.top)
+        }
+        for first in stride(from: 0, to: glyphs.count, by: columns) {
+            let last = min(first + columns, glyphs.count) - 1
+            let g = NSRange(location: glyphs[first].location, length: NSMaxRange(glyphs[last]) - glyphs[first].location)
             ranges.append(layout.characterRange(forGlyphRange: g, actualGlyphRange: nil))
         }
     }
@@ -1075,9 +1086,11 @@ final class ReaderPages: @unchecked Sendable {
 
     /// Draws `page` with its top-left at `origin`, in a flipped (text-view) context.
     func draw(_ page: Int, at origin: CGPoint) {
-        let at = CGPoint(x: origin.x, y: origin.y - tops[page])
-        layout.drawBackground(forGlyphRange: glyphs[page], at: at)
-        layout.drawGlyphs(forGlyphRange: glyphs[page], at: at)
+        for (i, c) in (page * columns..<min(page * columns + columns, glyphs.count)).enumerated() {
+            let at = CGPoint(x: origin.x + CGFloat(i) * columnStep, y: origin.y - tops[c])
+            layout.drawBackground(forGlyphRange: glyphs[c], at: at)
+            layout.drawGlyphs(forGlyphRange: glyphs[c], at: at)
+        }
     }
 }
 
@@ -1085,8 +1098,8 @@ final class ReaderPages: @unchecked Sendable {
 /// Pagination runs in the background; the host waits for a resize to finish before asking (user, 2026-12-03).
 @MainActor final class ReaderPager {
     let text: NSAttributedString
-    let editionID: String
-    private let defaults: UserDefaults
+    /// Where the place is kept as pages turn: the Hall's on this device, the Arcade's in its World (SP-271).
+    private let keep: @MainActor (Int) -> Void
     private(set) var pages: ReaderPages?
     private(set) var current = 0
     /// The character the reader arrived at: kept across re-layouts, so repeated resizes never drift.
@@ -1102,11 +1115,16 @@ final class ReaderPages: @unchecked Sendable {
 
     private final class Stop: Sendable { let flag = Atomic<Bool>(false) }
 
-    init(text: NSAttributedString, editionID: String, defaults: UserDefaults = .standard) {
+    convenience init(text: NSAttributedString, editionID: String, defaults: UserDefaults = .standard) {
+        self.init(text: text, place: HallModel.readerPlace(editionID: editionID, defaults: defaults)) { place in
+            HallModel.setReaderPlace(place, editionID: editionID, defaults: defaults)
+        }
+    }
+
+    init(text: NSAttributedString, place: Int, keep: @escaping @MainActor (Int) -> Void) {
         self.text = text
-        self.editionID = editionID
-        self.defaults = defaults
-        place = HallModel.readerPlace(editionID: editionID, defaults: defaults)
+        self.place = min(max(place, 0), max(text.length - 1, 0))
+        self.keep = keep
     }
 
     deinit { stop?.flag.store(true, ordering: .relaxed) }
@@ -1161,9 +1179,25 @@ final class ReaderPages: @unchecked Sendable {
         guard next != current else { return false }
         current = next
         place = p.ranges[next].location
-        HallModel.setReaderPlace(place, editionID: editionID, defaults: defaults)
+        keep(place)
         return true
     }
+
+    /// SP-271 Q9: Find… — shows the page holding `location`, which becomes the place kept.
+    func go(to location: Int) {
+        place = min(max(location, 0), max(text.length - 1, 0))
+        if let p = pages { current = p.page(containing: place) }
+        keep(place)
+        changed()
+    }
+
+    /// The whole work's fraction read: the last page's start is the end (1).
+    var fraction: Double {
+        guard let p = pages, p.count > 1 else { return pages == nil ? 0 : 1 }
+        return Double(current) / Double(p.count - 1)
+    }
+
+    var isLastPage: Bool { pages.map { current == $0.count - 1 } ?? false }
 
     /// Q4: the quiet "page 3 of 41".
     var label: String { pages.map { "Page \(current + 1) of \($0.count)" } ?? "Laying out the pages" }
@@ -1295,6 +1329,13 @@ private struct PagedReader: NSViewRepresentable {
     func updateNSView(_ nsView: PagedReaderHost, context: Context) {}
 }
 
+/// SP-271: the same reader over a pager its owner keeps (the Arcade's Reader, for Find… and the text size).
+struct PagerView: NSViewRepresentable {
+    let pager: ReaderPager
+    func makeNSView(context: Context) -> PagedReaderHost { PagedReaderHost(pager: pager) }
+    func updateNSView(_ nsView: PagedReaderHost, context: Context) {}
+}
+
 /// Q5: one reader window per edition, reused when it is read again.
 @MainActor enum EditionReaderWindows {
     private static var open: [String: NSWindow] = [:]
@@ -1419,6 +1460,13 @@ private struct PagedReader: UIViewRepresentable {
     let text: NSAttributedString
     let editionID: String
     func makeUIView(context: Context) -> PagedReaderHost { PagedReaderHost(pager: ReaderPager(text: text, editionID: editionID)) }
+    func updateUIView(_ uiView: PagedReaderHost, context: Context) {}
+}
+
+/// SP-271: the same reader over a pager its owner keeps (the Arcade's Reader, for Find… and the text size).
+struct PagerView: UIViewRepresentable {
+    let pager: ReaderPager
+    func makeUIView(context: Context) -> PagedReaderHost { PagedReaderHost(pager: pager) }
     func updateUIView(_ uiView: PagedReaderHost, context: Context) {}
 }
 #endif
