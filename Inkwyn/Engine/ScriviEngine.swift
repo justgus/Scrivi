@@ -1154,6 +1154,30 @@ public final class ScriviEngine: @unchecked Sendable {
         return try decodeC(json.withCString { scrivi_hall_season($0) })
     }
 
+    // MARK: — The Arcade's sky (EP-064 S7, SP-274): pure, no I/O, no time zone
+
+    /// The sky at `instant`. With `reference`, the actual sky there; without, the simplified cycle on the local clock that
+    /// `utcOffsetMinutes` gives (the device's). Stars and constellation lines only when asked.
+    public func arcadeSky(instant: Date, utcOffsetMinutes: Int = TimeZone.current.secondsFromGMT() / 60,
+                          reference: ArcadeSkyReference? = nil, stars: Bool = false, constellations: Bool = false) throws -> ArcadeSky {
+        struct Input: Encodable {
+            let instant: String, utcOffsetMinutes: Int, reference: ArcadeSkyReference?, stars: Bool, constellations: Bool
+        }
+        let json = String(decoding: try JSONEncoder().encode(Input(instant: ISO8601DateFormatter().string(from: instant),
+                                                                     utcOffsetMinutes: utcOffsetMinutes, reference: reference,
+                                                                     stars: stars, constellations: constellations)), as: UTF8.self)
+        return try decodeC(json.withCString { scrivi_arcade_sky($0) })
+    }
+
+    /// The reference places whose name matches `query` (case- and accent-insensitive), at most 50, by name.
+    public func arcadeSkyPlaces(query: String) throws -> [ArcadeSkyPlace] {
+        struct Input: Encodable { let query: String }
+        struct Places: Decodable { let places: [ArcadeSkyPlace] }
+        let json = String(decoding: try JSONEncoder().encode(Input(query: query)), as: UTF8.self)
+        let r: Places = try decodeC(json.withCString { scrivi_arcade_sky_places($0) })
+        return r.places
+    }
+
     // MARK: — The Arcade (EP-064 S1, SP-267): collected works, Collections, History
 
     /// Add a Work… — or, `preview`, what it would be, writing nothing (`alreadyCollected` set when the original is). A PDF's
@@ -2662,6 +2686,9 @@ public final class ScriviEngine: @unchecked Sendable {
     public func hallFind(appSupportRoot: String, tabID: String, query: String) throws -> [String] { try unavailable() }
     public func hallTree(penNameID: String, detail: String) throws -> HallTree { try unavailable() }
     public func hallSeason(date: String, hemisphere: String) throws -> HallSeason { try unavailable() }
+    public func arcadeSky(instant: Date, utcOffsetMinutes: Int = 0, reference: ArcadeSkyReference? = nil, stars: Bool = false,
+                          constellations: Bool = false) throws -> ArcadeSky { try unavailable() }
+    public func arcadeSkyPlaces(query: String) throws -> [ArcadeSkyPlace] { try unavailable() }
     public func arcadeAdmit(appSupportRoot: String, sourcePath: String, title: String? = nil, pdf: ArcadePDFFacts? = nil,
                             coverPath: String? = nil, preview: Bool = false, force: Bool = false) throws -> ArcadeAdmitResult { try unavailable() }
     public func arcadeList(appSupportRoot: String) throws -> [CollectedWork] { try unavailable() }
@@ -3984,6 +4011,48 @@ public struct HallSeason: Decodable, Sendable, Equatable {
     public let position: Double, month: Double
     public let hemisphere: String
     public let bud: Double, leafOut: Double, blossom: Double, turn: Double, fall: Double
+}
+
+/// SP-274 (T-0828, T-0829): `scrivi_arcade_sky` — the sky, normative for every renderer (arcade/ArcadeSky.hpp). Degrees;
+/// altitudes apparent; azimuth from north through east. A hand-made sky (several suns and moons, D-01) decodes into the same type.
+public struct ArcadeSky: Decodable, Sendable, Equatable {
+    public struct Body: Decodable, Sendable, Equatable {
+        public let id: String, kind: String
+        public let altitude: Double, azimuth: Double, angularDiameter: Double
+        public let illuminatedFraction: Double
+        /// Where the lit limb points, on a sky drawn azimuth-right: degrees from straight up, clockwise.
+        public let brightLimbAngle: Double
+    }
+    /// One key light: a continuous blend of the bodies' directions and the zenith's. `warmth` −1 (cool) … +1 (warm);
+    /// `directional` 0 (no shadows) … 1 (one body's full shadows).
+    public struct Light: Decodable, Sendable, Equatable {
+        public let source: String
+        public let altitude: Double, azimuth: Double, intensity: Double, warmth: Double, directional: Double
+    }
+    public struct Star: Decodable, Sendable, Equatable { public let altitude: Double, azimuth: Double, magnitude: Double, colour: Double }
+    /// A polyline, `points` flat as [alt, az, alt, az, …]; whole — the renderer clips at the horizon.
+    public struct Constellation: Decodable, Sendable, Equatable { public let id: String; public let points: [Double] }
+    public let environment: String
+    public let simplified: Bool
+    /// "day" | "civil" | "nautical" | "astronomical" | "night"
+    public let twilight: String
+    public let bodies: [Body]
+    public let light: Light
+    public let stars: [Star]?
+    public let constellations: [Constellation]?
+}
+
+public struct ArcadeSkyReference: Codable, Sendable, Equatable {
+    public let latitude: Double, longitude: Double
+    public init(latitude: Double, longitude: Double) { self.latitude = latitude; self.longitude = longitude }
+}
+
+/// SP-274 (T-0828): a reference place — the tz database's principal city for a zone.
+public struct ArcadeSkyPlace: Decodable, Sendable, Equatable, Identifiable {
+    public let name: String, zone: String, countryCode: String
+    public let latitude: Double, longitude: Double
+    public var id: String { zone }
+    public var reference: ArcadeSkyReference { .init(latitude: latitude, longitude: longitude) }
 }
 
 /// SP-252 (T-0734): `scrivi_keep_ground` — the Ground's primitives, back to front, each with its motion; x, y fractions of the

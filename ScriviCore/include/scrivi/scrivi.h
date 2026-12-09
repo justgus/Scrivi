@@ -1014,6 +1014,14 @@ const char* scrivi_hall_find(const char* appSupportRoot, const char* tabID, cons
    blossom, turn, fall}. The geometry, and how a site reads the season (normative for every renderer): hall/HallTree.hpp. */
 const char* scrivi_hall_tree(const char* inputJson);
 const char* scrivi_hall_season(const char* inputJson);
+/* EP-064 S7 (SP-274, T-0828, T-0829): the Arcade's sky (A11, A12; AC-A12–A15). Pure, no I/O, no time zone.
+   arcade_sky {instant: ISO-8601 with Z or an offset, utcOffsetMinutes?, reference?: {latitude, longitude}, stars?, constellations?}
+   → {environment, simplified, twilight, bodies:[{id, kind, altitude, azimuth, angularDiameter, illuminatedFraction,
+   brightLimbAngle}], light:{source, altitude, azimuth, intensity, warmth, directional}, stars?:[…], constellations?:[…]};
+   refused invalidInstant, invalidReference. Without a reference, an explicitly simplified cycle on the local clock.
+   arcade_sky_places {query} → {places:[{name, zone, countryCode, latitude, longitude}]} (≤ 50). Normative: arcade/ArcadeSky.hpp. */
+const char* scrivi_arcade_sky(const char* inputJson);
+const char* scrivi_arcade_sky_places(const char* inputJson);
 const char* scrivi_set_project_literary(const char* projectRootPath, const char* literaryJson);
 const char* scrivi_folio_construction(const char* inputJson);
 /* EP-061 S5a (SP-250, T-0729): the Folio's generated character — resembling Chinese characters / kanji, never copying one.

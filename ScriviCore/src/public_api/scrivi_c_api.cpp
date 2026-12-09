@@ -83,6 +83,7 @@
 #include "arcade/ArcadeCollections.hpp"
 #include "arcade/ArcadeDocuments.hpp"
 #include "arcade/ArcadeMarks.hpp"
+#include "arcade/ArcadeSky.hpp"
 #include "arcade/CollectionPackage.hpp"
 #include "keep/FolioConstruction.hpp"
 #include "keep/KeepGround.hpp"
@@ -7041,6 +7042,31 @@ const char* scrivi_hall_season(const char* inputJson) {
         return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "inputJson must be a JSON object"));
     }
     auto r = scrivi::hall::season(in.value());
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    return heap(okEnvelope(std::move(r.value())));
+  });
+}
+
+// EP-064 S7 (SP-274, T-0828): the Arcade's sky and its reference places. Pure, no I/O (arcade/ArcadeSky.hpp).
+const char* scrivi_arcade_sky(const char* inputJson) {
+  return guarded([&]() -> const char* {
+    auto in = scrivi::util::parseJson(S(inputJson));
+    if (!in.ok() || !in.value().isObject()) {
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "inputJson must be a JSON object"));
+    }
+    auto r = scrivi::arcade::sky(in.value());
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    return heap(okEnvelope(std::move(r.value())));
+  });
+}
+
+const char* scrivi_arcade_sky_places(const char* inputJson) {
+  return guarded([&]() -> const char* {
+    auto in = scrivi::util::parseJson(S(inputJson));
+    if (!in.ok() || !in.value().isObject()) {
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "inputJson must be a JSON object"));
+    }
+    auto r = scrivi::arcade::skyPlaces(in.value());
     if (!r.ok()) return heap(errorEnvelope(r.error()));
     return heap(okEnvelope(std::move(r.value())));
   });

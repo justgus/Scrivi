@@ -533,6 +533,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-271** | `[Cross]` **[EP-064] S5** — the Reader and reading state (T-0816–T-0819; I-0399, I-0400) | EP-064 | 2026-12-08 | 2026-12-08 | ✅ **Closed** → [`Closed/Sprint-SP-271.md`](Closed/Sprint-SP-271.md) |
 | **SP-272** | `[Cross]` **[EP-064] S6** — marks in the Reader (T-0820–T-0823; I-0401–I-0404) | EP-064 | 2026-12-08 | 2026-12-08 | ✅ **Closed** → [`Closed/Sprint-SP-272.md`](Closed/Sprint-SP-272.md) |
 | **SP-273** | `[Cross]` **[EP-064] S6b** — links: marks linked into projects, links inside documents, a Collection's titles (T-0824–T-0827, T-0459) | EP-064 | 2026-12-09 | 2026-12-09 | ✅ **Closed** → [`Closed/Sprint-SP-273.md`](Closed/Sprint-SP-273.md) |
+| **SP-274** | `[Cross]` **[EP-064] S7** — the sky in the core: Sun, Moon, twilight, stars, and the render study (T-0828–T-0830) | EP-064 | 2026-12-09 | — | 🟡 **Active** (built; study ruled) → [`Sprint-SP-274.md`](Sprint-SP-274.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |
@@ -581,6 +582,14 @@ by status, read the table.**
 > on neither time. **Do not reintroduce per-status counts here.**
 
 ---
+
+*Last Updated: 2026-12-09 (**SP-274 built** (user, 2026-12-09: *"Implement SP-274"*): T-0828–T-0830 🟠 Implemented - Not Verified; ctest **1005/1005**, Mac interop **457/457**, iOS **41/41**, visionOS builds, no new warnings, `scripts/check-*.sh` clean. ⏸ The render study for your eye.)*
+
+*Last Updated: 2026-12-09 (**SP-274 → 🟡 Active** (user, 2026-12-09: *"Implement SP-274"*).)*
+
+*Last Updated: 2026-12-09 (**SP-274 Q1–Q12 ruled as recommended** (user, 2026-12-09: *"As recommended"*).)*
+
+*Last Updated: 2026-12-09 (**SP-274 created in 🔵 Planning** → [`Sprint-SP-274.md`](Sprint-SP-274.md) (user, 2026-12-09: *"Please plan S7"*).)*
 
 *Last Updated: 2026-12-09 (**SP-273 ✅ Closed** → [`Closed/Sprint-SP-273.md`](Closed/Sprint-SP-273.md) (user, 2026-12-09: *"Close SP-273"*).)*
 

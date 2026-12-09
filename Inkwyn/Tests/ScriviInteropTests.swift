@@ -12058,3 +12058,321 @@ struct GroupPresenterGeometryTests {
         }
     }
 }
+
+// MARK: — The Arcade's sky (EP-064 S7, SP-274)
+
+@Suite("The Arcade's sky through the engine (EP-064 S7, SP-274)")
+struct ArcadeSkyInteropTests {
+    static let newYork = ArcadeSkyReference(latitude: 40.7128, longitude: -74.006)
+    static func at(_ s: String) -> Date { ISO8601DateFormatter().date(from: s)! }
+
+    @Test("T-0828: the sky decodes — referenced, simplified, stars, constellations; the places; a refusal")
+    func bindings() throws {
+        let engine = ScriviEngine()
+        let noon = try engine.arcadeSky(instant: Self.at("2026-06-21T16:00:00Z"), reference: Self.newYork)
+        #expect(!noon.simplified)
+        #expect(noon.twilight == "day")
+        #expect(noon.bodies.map(\.id) == ["sun", "moon"])
+        let sun = try #require(noon.bodies.first)
+        #expect(abs(sun.altitude - 68.886) < 0.05)   // JPL Horizons
+        #expect(abs(sun.azimuth - 140.488) < 0.1)
+        #expect(noon.light.source == "sun")
+        #expect(noon.stars == nil && noon.constellations == nil)
+
+        // The simplified cycle: noon on the device's clock, wherever that is.
+        let local = try engine.arcadeSky(instant: Self.at("2026-01-10T17:00:00Z"), utcOffsetMinutes: -300)
+        #expect(local.simplified)
+        #expect(abs((local.bodies.first?.altitude ?? 0) - 50) < 0.01)
+
+        let night = try engine.arcadeSky(instant: Self.at("2026-12-21T04:00:00Z"), reference: Self.newYork, stars: true,
+                                         constellations: true)
+        #expect(night.twilight == "night")
+        #expect((night.stars?.count ?? 0) > 250)
+        #expect(night.constellations?.count == 150)
+
+        let places = try engine.arcadeSkyPlaces(query: "york")
+        #expect(places.map(\.zone) == ["America/New_York"])
+        #expect(places.first?.reference == ArcadeSkyReference(latitude: 40.7142, longitude: -74.0064))
+        #expect(try engine.arcadeSkyPlaces(query: "").count == 50)
+
+        #expect(throws: (any Error).self) {
+            try engine.arcadeSky(instant: .now, reference: ArcadeSkyReference(latitude: 95, longitude: 0))
+        }
+    }
+
+    @Test("T-0828 (D-01, AC-A15): a hand-made sky of two suns and three moons decodes into the same type")
+    func multiBody() throws {
+        let sky = try JSONDecoder().decode(ArcadeSky.self, from: Data(ArcadeSkyStudy.multiBodyJSON.utf8))
+        #expect(sky.bodies.filter { $0.kind == "sun" }.count == 2)
+        #expect(sky.bodies.filter { $0.kind == "moon" }.count == 3)
+    }
+
+    @Test("T-0830: the sky study — ten hours × light and dark, the multi-body sky, real size, a day's time-lapse",
+          .enabled(if: ProcessInfo.processInfo.environment["SCRIVI_STUDY"] != nil)) @MainActor
+    func skyStudy() throws {
+        let engine = ScriviEngine()
+        let longyearbyen = ArcadeSkyReference(latitude: 78.2232, longitude: 15.6267)
+        let hours: [(String, String, ArcadeSkyReference)] = [
+            ("pre-dawn", "2026-03-20T10:00:00Z", Self.newYork), ("civil dawn", "2026-03-20T10:45:00Z", Self.newYork),
+            ("morning", "2026-03-20T13:30:00Z", Self.newYork), ("noon", "2026-06-21T17:00:00Z", Self.newYork),
+            ("evening", "2026-06-21T23:00:00Z", Self.newYork), ("dusk", "2026-06-22T01:10:00Z", Self.newYork),
+            ("night, full Moon up", "2026-12-24T05:00:00Z", Self.newYork), ("night, Moon down", "2026-05-16T04:00:00Z", Self.newYork),
+            ("daytime crescent", "2026-05-20T21:30:00Z", Self.newYork), ("polar noon, December", "2026-12-21T11:00:00Z", longyearbyen)]
+        func sky(_ i: String, _ r: ArcadeSkyReference, constellations: Bool = false) throws -> ArcadeSky {
+            try engine.arcadeSky(instant: Self.at(i), reference: r, stars: true, constellations: constellations)
+        }
+        func send(_ name: String, _ data: Data) {   // numbered chunks: the app's own log lines can break one long line
+            let b64 = Array(data.base64EncodedString())
+            for (n, i) in stride(from: 0, to: b64.count, by: 2000).enumerated() {
+                print("[STUDY-\(name) \(n)] " + String(b64[i..<min(i + 2000, b64.count)]))
+            }
+        }
+        func emit(_ name: String, _ v: some View, scale: CGFloat = 2) throws {
+            let r = ImageRenderer(content: v); r.scale = scale
+            let cg = try #require(r.cgImage)
+            send("sky-\(name).png", try #require(GlyphArt.pngData(cg)))
+        }
+        func tile(_ s: ArcadeSky, dark: Bool, size: CGSize, constellations: Bool = false) -> some View {
+            Canvas { ctx, size in ArcadeSkyStudy.draw(s, dark: dark, constellations: constellations, size: size, in: &ctx) }
+                .frame(width: size.width, height: size.height).clipped()
+        }
+        let skies = try hours.map { try sky($0.1, $0.2) }
+        let multi = try JSONDecoder().decode(ArcadeSky.self, from: Data(ArcadeSkyStudy.multiBodyJSON.utf8))
+        for dark in [false, true] {
+            let sheet = VStack(alignment: .leading, spacing: 10) {
+                ForEach(0..<4, id: \.self) { row in
+                    HStack(spacing: 10) {
+                        ForEach(0..<3, id: \.self) { col in
+                            let i = row * 3 + col
+                            if i <= hours.count {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(i < hours.count ? "\(hours[i].0) — \(skies[i].twilight)" : "two suns, three moons (D-01)")
+                                        .font(.system(size: 11)).foregroundStyle(dark ? .white : .black)
+                                    tile(i < hours.count ? skies[i] : multi, dark: dark, size: CGSize(width: 420, height: 270))
+                                }
+                            }
+                        }
+                    }
+                }
+            }.padding(16).background(dark ? Color(white: 0.1) : .white).fixedSize()
+            try emit("hours-\(dark ? "dark" : "light")", sheet)
+        }
+        // Real size, a Mac window: noon in dark mode, midnight in light mode (A03: the theme is independent of the sky).
+        try emit("mac-noon-dark", tile(skies[3], dark: true, size: CGSize(width: 1100, height: 720)), scale: 1)
+        try emit("mac-moon-light", tile(skies[6], dark: false, size: CGSize(width: 1100, height: 720)), scale: 1)
+        try emit("mac-constellations", tile(try sky(hours[7].1, Self.newYork, constellations: true), dark: true,
+                                            size: CGSize(width: 1100, height: 720), constellations: true), scale: 1)
+        // A day in eight seconds: New York, 30–31 May, one frame every 20 minutes.
+        let data = NSMutableData(), frames = 72
+        let dest = try #require(CGImageDestinationCreateWithData(data, "com.compuserve.gif" as CFString, frames, nil))
+        CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+        let start = Self.at("2026-05-30T20:00:00Z")
+        for f in 0..<frames {
+            let s = try engine.arcadeSky(instant: start.addingTimeInterval(Double(f) * 1200), reference: Self.newYork, stars: true)
+            let r = ImageRenderer(content: tile(s, dark: false, size: CGSize(width: 560, height: 360))); r.scale = 1
+            CGImageDestinationAddImage(dest, try #require(r.cgImage),
+                                       [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.11]] as CFDictionary)
+        }
+        #expect(CGImageDestinationFinalize(dest))
+        send("sky-day.gif", data as Data)
+    }
+}
+
+/// T-0830: the study's renderer — what S8 will lift into the Arcade once its look is ruled. Appearance only: every position and
+/// the light come from `scrivi_arcade_sky`.
+enum ArcadeSkyStudy {
+    static let multiBodyJSON = """
+    {"environment":"study","simplified":false,"twilight":"day",
+     "bodies":[{"id":"sun-a","kind":"sun","altitude":38,"azimuth":150,"angularDiameter":0.53,"illuminatedFraction":1,"brightLimbAngle":0},
+               {"id":"sun-b","kind":"sun","altitude":12,"azimuth":232,"angularDiameter":0.3,"illuminatedFraction":1,"brightLimbAngle":0},
+               {"id":"moon-a","kind":"moon","altitude":52,"azimuth":200,"angularDiameter":0.9,"illuminatedFraction":0.62,"brightLimbAngle":250},
+               {"id":"moon-b","kind":"moon","altitude":25,"azimuth":110,"angularDiameter":0.5,"illuminatedFraction":0.18,"brightLimbAngle":110},
+               {"id":"moon-c","kind":"moon","altitude":8,"azimuth":265,"angularDiameter":0.3,"illuminatedFraction":0.95,"brightLimbAngle":300}],
+     "light":{"source":"sun","altitude":34,"azimuth":162,"intensity":0.97,"warmth":0.35,"directional":0.95}}
+    """
+
+    struct RGB { var r, g, b: Double
+        func mix(_ o: RGB, _ t: Double) -> RGB { RGB(r: r + (o.r - r) * t, g: g + (o.g - g) * t, b: b + (o.b - b) * t) }
+        var color: Color { Color(red: r, green: g, blue: b) }
+    }
+    /// The sky's two washes by the Sun's height: (altitude, zenith, horizon).
+    static let washes: [(Double, RGB, RGB)] = [
+        (-20, RGB(r: 0.03, g: 0.04, b: 0.10), RGB(r: 0.06, g: 0.07, b: 0.14)),
+        (-14, RGB(r: 0.05, g: 0.07, b: 0.17), RGB(r: 0.12, g: 0.13, b: 0.25)),
+        (-8, RGB(r: 0.10, g: 0.14, b: 0.30), RGB(r: 0.36, g: 0.30, b: 0.45)),
+        (-4, RGB(r: 0.18, g: 0.24, b: 0.45), RGB(r: 0.85, g: 0.52, b: 0.45)),
+        (0, RGB(r: 0.32, g: 0.42, b: 0.65), RGB(r: 0.98, g: 0.68, b: 0.45)),
+        (5, RGB(r: 0.42, g: 0.60, b: 0.85), RGB(r: 0.98, g: 0.85, b: 0.66)),
+        (20, RGB(r: 0.36, g: 0.58, b: 0.86), RGB(r: 0.74, g: 0.85, b: 0.95))]
+    static func wash(_ alt: Double) -> (RGB, RGB) {
+        guard let hi = washes.firstIndex(where: { $0.0 >= alt }) else { return (washes.last!.1, washes.last!.2) }
+        if hi == 0 { return (washes[0].1, washes[0].2) }
+        let a = washes[hi - 1], b = washes[hi], t = (alt - a.0) / (b.0 - a.0)
+        return (a.1.mix(b.1, t), a.2.mix(b.2, t))
+    }
+    static let gold = RGB(r: 0.86, g: 0.68, b: 0.30), silver = RGB(r: 0.88, g: 0.89, b: 0.93)
+
+    static func openingPath(x0: CGFloat, top: CGFloat, archW: CGFloat, inset: CGFloat, horizonY: CGFloat) -> Path {
+        var opening = Path()
+        opening.move(to: CGPoint(x: x0 + inset, y: horizonY)); opening.addLine(to: CGPoint(x: x0 + inset, y: top + archW / 2))
+        opening.addArc(center: CGPoint(x: x0 + archW / 2, y: top + archW / 2), radius: archW / 2 - inset, startAngle: .degrees(180),
+                       endAngle: .degrees(0), clockwise: false)
+        opening.addLine(to: CGPoint(x: x0 + archW - inset, y: horizonY)); opening.closeSubpath()
+        return opening
+    }
+
+    /// The view faces the equator across 220° of azimuth; altitude to the same scale up from the horizon.
+    static func draw(_ sky: ArcadeSky, dark: Bool, constellations: Bool, size: CGSize, in ctx: inout GraphicsContext) {
+        let span = 220.0, centre = 180.0
+        let horizonY = size.height * 0.74, scale = size.width / span
+        func point(_ alt: Double, _ az: Double) -> CGPoint {
+            CGPoint(x: size.width / 2 + CGFloat(remainder(az - centre, 360)) * scale, y: horizonY - CGFloat(alt) * scale)
+        }
+        let suns = sky.bodies.filter { $0.kind == "sun" }, moons = sky.bodies.filter { $0.kind == "moon" }
+        let sunAlt = suns.map(\.altitude).max() ?? -30
+        var (zenith, horizon) = wash(sunAlt)
+        let moonGlow = moons.filter { $0.altitude > 0 }.map { $0.illuminatedFraction * min(1, $0.altitude / 15) }.max() ?? 0
+        let night = max(0, min(1, (-sunAlt - 4) / 10))
+        zenith = zenith.mix(RGB(r: 0.14, g: 0.20, b: 0.34), 0.35 * moonGlow * night)
+        horizon = horizon.mix(RGB(r: 0.20, g: 0.26, b: 0.40), 0.35 * moonGlow * night)
+        let skyRect = CGRect(x: 0, y: 0, width: size.width, height: horizonY)
+        ctx.fill(Path(skyRect), with: .linearGradient(Gradient(colors: [zenith.color, horizon.color]),
+                                                       startPoint: .zero, endPoint: CGPoint(x: 0, y: horizonY)))
+        // Glow about each sun near or over the horizon.
+        for s in suns where s.altitude > -12 {
+            let p = point(max(s.altitude, -2), s.azimuth), r = size.width * 0.35
+            let strength = 0.55 * (1 - max(0, min(1, s.altitude / 40))) * min(1, (s.altitude + 12) / 10)
+            ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)),
+                     with: .radialGradient(Gradient(colors: [Color(red: 1, green: 0.78, blue: 0.5).opacity(strength), .clear]),
+                                           center: p, startRadius: 0, endRadius: r))
+        }
+        // Stars: small gilt points, fading in below civil twilight; constellation lines if asked.
+        let starAlpha = max(0, min(1, (-sunAlt - 5) / 8)) * (1 - 0.6 * moonGlow)
+        if starAlpha > 0 {
+            if constellations, let lines = sky.constellations {
+                for c in lines {
+                    var path = Path(), pen = false
+                    for i in stride(from: 0, to: c.points.count - 1, by: 2) {
+                        let p = point(c.points[i], c.points[i + 1])
+                        if c.points[i] > 0, abs(remainder(c.points[i + 1] - centre, 360)) < span / 2 {
+                            if pen { path.addLine(to: p) } else { path.move(to: p) }; pen = true
+                        } else { pen = false }
+                    }
+                    ctx.stroke(path, with: .color(gold.color.opacity(0.35 * starAlpha)), lineWidth: 0.6)
+                }
+            }
+            for st in sky.stars ?? [] where abs(remainder(st.azimuth - centre, 360)) < span / 2 {
+                let p = point(st.altitude, st.azimuth), r = CGFloat(max(0.6, 2.6 - 0.45 * st.magnitude))
+                let tint = st.colour > 1.0 ? RGB(r: 1, g: 0.85, b: 0.7) : st.colour < 0.2 ? RGB(r: 0.85, g: 0.9, b: 1) : RGB(r: 1, g: 0.95, b: 0.82)
+                var spark = Path()
+                spark.move(to: CGPoint(x: p.x, y: p.y - 2.2 * r)); spark.addLine(to: CGPoint(x: p.x + 0.45 * r, y: p.y))
+                spark.addLine(to: CGPoint(x: p.x, y: p.y + 2.2 * r)); spark.addLine(to: CGPoint(x: p.x - 0.45 * r, y: p.y))
+                spark.closeSubpath()
+                spark.move(to: CGPoint(x: p.x - 2.2 * r, y: p.y)); spark.addLine(to: CGPoint(x: p.x, y: p.y + 0.45 * r))
+                spark.addLine(to: CGPoint(x: p.x + 2.2 * r, y: p.y)); spark.addLine(to: CGPoint(x: p.x, y: p.y - 0.45 * r))
+                spark.closeSubpath()
+                ctx.fill(spark, with: .color(tint.color.opacity(starAlpha * min(1, 1.6 - 0.25 * st.magnitude))))
+            }
+        }
+        // The bodies, painted larger than life (a writer's sky, not a planetarium): a gilt sun, a silver moon.
+        let base = size.width / 42
+        for m in moons where m.altitude > -2 {
+            let p = point(m.altitude, m.azimuth), r = base * 0.8 * CGFloat(max(0.6, min(1.6, m.angularDiameter / 0.52)))
+            var inner = ctx
+            inner.translateBy(x: p.x, y: p.y)
+            inner.rotate(by: .degrees(m.brightLimbAngle - 90))   // +x → the lit limb
+            let disc = Path(ellipseIn: CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r))
+            inner.fill(disc, with: .color(silver.mix(zenith, 0.75).color.opacity(0.55 * night)))   // earthshine: by night only
+            let k = m.illuminatedFraction, w = r * CGFloat(abs(1 - 2 * k))
+            var lit = Path()
+            lit.addArc(center: .zero, radius: r, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
+            lit.addArc(center: .zero, radius: 1, startAngle: .degrees(90), endAngle: .degrees(-90), clockwise: k < 0.5,
+                       transform: CGAffineTransform(scaleX: max(w, 0.01), y: r))
+            lit.closeSubpath()
+            inner.fill(lit, with: .linearGradient(Gradient(colors: [silver.color, RGB(r: 0.78, g: 0.8, b: 0.86).color]),
+                                                  startPoint: CGPoint(x: r, y: -r), endPoint: CGPoint(x: -r, y: r)))
+            inner.clip(to: lit)
+            for (dx, dy, mr) in [(0.25, -0.3, 0.28), (-0.15, 0.1, 0.22), (0.35, 0.25, 0.16), (-0.35, -0.35, 0.12)] as [(CGFloat, CGFloat, CGFloat)] {
+                inner.fill(Path(ellipseIn: CGRect(x: (dx - mr) * r, y: (dy - mr) * r, width: 2 * mr * r, height: 2 * mr * r)),
+                           with: .color(Color(white: 0.55).opacity(0.22)))   // faint maria
+            }
+            ctx.stroke(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)),
+                       with: .color(silver.color.opacity(0.35 * night)), lineWidth: 0.6)
+        }
+        for s in suns where s.altitude > -2 {
+            let p = point(s.altitude, s.azimuth), r = base * CGFloat(max(0.6, min(1.4, s.angularDiameter / 0.53)))
+            var rays = Path()
+            for i in 0..<24 {
+                let a = Double(i) / 24 * 2 * .pi, long = i % 2 == 0
+                let r0 = r * 1.15, r1 = r * (long ? 1.75 : 1.45)
+                rays.move(to: CGPoint(x: p.x + r0 * CGFloat(cos(a)), y: p.y + r0 * CGFloat(sin(a))))
+                rays.addLine(to: CGPoint(x: p.x + r1 * CGFloat(cos(a)), y: p.y + r1 * CGFloat(sin(a))))
+            }
+            ctx.stroke(rays, with: .color(gold.color.opacity(0.85)), lineWidth: max(0.8, r * 0.06))
+            ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)),
+                     with: .radialGradient(Gradient(colors: [Color(red: 1, green: 0.93, blue: 0.62), gold.color,
+                                                             Color(red: 0.72, green: 0.52, blue: 0.2)]),
+                                           center: CGPoint(x: p.x - r * 0.3, y: p.y - r * 0.3), startRadius: 0, endRadius: r * 1.2))
+            ctx.stroke(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)),
+                       with: .color(Color(red: 0.55, green: 0.38, blue: 0.12)), lineWidth: max(0.8, r * 0.05))
+        }
+        // The light: a colour from warmth, a level from intensity.
+        let l = sky.light
+        let warm = RGB(r: 1, g: 0.82, b: 0.6), cool = RGB(r: 0.7, g: 0.8, b: 1), neutral = RGB(r: 1, g: 1, b: 1)
+        let lightColour = l.warmth >= 0 ? neutral.mix(warm, l.warmth) : neutral.mix(cool, -l.warmth)
+        let level = 0.25 + 0.75 * l.intensity
+        // Ground: the arches stand on it.
+        let groundBase = RGB(r: 0.46, g: 0.42, b: 0.36)
+        let ground = RGB(r: groundBase.r * level * lightColour.r, g: groundBase.g * level * lightColour.g, b: groundBase.b * level * lightColour.b)
+        ctx.fill(Path(CGRect(x: 0, y: horizonY, width: size.width, height: size.height - horizonY)), with: .color(ground.color))
+        // Shadows fall away from the light, longer as it lowers; strength from how directional it is.
+        let sx = -CGFloat(sin(remainder(l.azimuth - centre, 360) * .pi / 180)), lowness = CGFloat(1 / tan(max(l.altitude, 6) * .pi / 180))
+        let shadowAlpha = 0.45 * l.directional * min(1, l.intensity * 1.4)
+        let archW = size.width * 0.2, archH = horizonY * 0.62
+        for (i, cx) in [0.2, 0.5, 0.8].enumerated() {
+            let x0 = size.width * CGFloat(cx) - archW / 2, top = horizonY - archH
+            var shadow = Path()
+            let reach = min(archW * 1.8, archH * 0.35 * lowness)
+            shadow.move(to: CGPoint(x: x0, y: horizonY)); shadow.addLine(to: CGPoint(x: x0 + archW, y: horizonY))
+            shadow.addLine(to: CGPoint(x: x0 + archW + sx * reach, y: horizonY + min(size.height - horizonY, reach * 0.25)))
+            shadow.addLine(to: CGPoint(x: x0 + sx * reach, y: horizonY + min(size.height - horizonY, reach * 0.25)))
+            shadow.closeSubpath()
+            ctx.fill(shadow, with: .color(.black.opacity(shadowAlpha)))
+            // The arch: stone lit by the key light; the face towards the light brighter.
+            var arch = Path()
+            arch.move(to: CGPoint(x: x0, y: horizonY)); arch.addLine(to: CGPoint(x: x0, y: top + archW / 2))
+            arch.addArc(center: CGPoint(x: x0 + archW / 2, y: top + archW / 2), radius: archW / 2, startAngle: .degrees(180),
+                        endAngle: .degrees(0), clockwise: false)
+            arch.addLine(to: CGPoint(x: x0 + archW, y: horizonY)); arch.closeSubpath()
+            let stone = RGB(r: 0.80, g: 0.75, b: 0.66)
+            let lit = RGB(r: stone.r * level * lightColour.r, g: stone.g * level * lightColour.g, b: stone.b * level * lightColour.b)
+            let shade = lit.mix(RGB(r: 0, g: 0, b: 0), 0.35 * l.directional)
+            arch.addPath(openingPath(x0: x0, top: top, archW: archW, inset: archW * 0.1, horizonY: horizonY))
+            ctx.fill(arch, with: .linearGradient(Gradient(colors: sx < 0 ? [shade.color, lit.color] : [lit.color, shade.color]),
+                                                 startPoint: CGPoint(x: x0, y: 0), endPoint: CGPoint(x: x0 + archW, y: 0)),
+                     style: FillStyle(eoFill: true))
+            let inset = archW * 0.1
+            let opening = openingPath(x0: x0, top: top, archW: archW, inset: inset, horizonY: horizonY)
+            ctx.fill(opening, with: .color(Color(white: 0.06).opacity(0.12)))   // an arcade is open: the sky shows through
+            // Covers: never tinted past 15 %, never darker than 85 % — legible at any hour.
+            let covers: [RGB] = [RGB(r: 0.62, g: 0.12, b: 0.14), RGB(r: 0.12, g: 0.28, b: 0.5), RGB(r: 0.9, g: 0.85, b: 0.72)]
+            let cw = (archW - 2 * inset) / 3.6
+            for (j, c) in covers.enumerated() {
+                let tinted = c.mix(lightColour, 0.15)
+                let shown = RGB(r: tinted.r * (0.85 + 0.15 * l.intensity), g: tinted.g * (0.85 + 0.15 * l.intensity), b: tinted.b * (0.85 + 0.15 * l.intensity))
+                let rect = CGRect(x: x0 + inset + cw * 0.2 + CGFloat(j) * cw * 1.15, y: horizonY - archH * 0.42, width: cw, height: archH * 0.36)
+                ctx.fill(Path(rect), with: .color(shown.color))
+                ctx.draw(Text("Book \(i * 3 + j + 1)").font(.system(size: max(6, cw * 0.18), design: .serif))
+                            .foregroundStyle(c.r + c.g + c.b > 2 ? Color.black : Color.white), at: CGPoint(x: rect.midX, y: rect.minY + rect.height * 0.2))
+            }
+            // The Collection's plate: the app's own appearance, light or dark, whatever the hour.
+            let plate = CGRect(x: x0 + archW * 0.15, y: horizonY + 6, width: archW * 0.7, height: max(14, size.height * 0.045))
+            ctx.fill(Path(roundedRect: plate, cornerRadius: 3), with: .color(dark ? Color(white: 0.15).opacity(0.9) : Color(white: 0.97).opacity(0.9)))
+            ctx.draw(Text("Collection \(i + 1)").font(.system(size: max(7, plate.height * 0.55), design: .serif))
+                        .foregroundStyle(dark ? .white : .black), at: CGPoint(x: plate.midX, y: plate.midY))
+        }
+        if sky.simplified {
+            ctx.draw(Text("simplified").font(.caption2).foregroundStyle(.white.opacity(0.7)), at: CGPoint(x: 40, y: 12))
+        }
+    }
+}
