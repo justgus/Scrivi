@@ -5,11 +5,13 @@
 
 # Active Sprints
 
+*Last Updated: 2026-12-09 (**SP-273 ✅ Closed** → [`Closed/Sprint-SP-273.md`](Closed/Sprint-SP-273.md), T-0824–T-0827, T-0459 ✅ Verified (user, 2026-12-09: *"Close SP-273"*); live pass on Mac, iPad and iPhone; ⚠️ Linux not built, CI not checked. No Sprint is active; EP-064 S7 next.)*
+
 *Last Updated: 2026-12-09 (**SP-273 → 🟡 ACTIVE** (user, 2026-12-09: *"Implement SP-273"*); T-0824–T-0827, T-0459 in Task-active.)*
 
 *Last Updated: 2026-12-09 (**SP-273 Q1–Q14 ruled as recommended** (user, 2026-12-09: *"As recommended"*); still 🔵 Planning, ready to activate.)*
 
-*Last Updated: 2026-12-09 (**SP-273 created in 🔵 Planning** → [`Sprint-SP-273.md`](Sprint-SP-273.md) — EP-064 S6b: marks linked into projects, links inside documents, a Collection's titles (T-0824–T-0827, T-0459) (user, 2026-12-09: *"Yes, Plan 6b."*); Q1–Q14 to rule. No Sprint is active.)*
+*Last Updated: 2026-12-09 (**SP-273 created in 🔵 Planning** → [`Sprint-SP-273.md`](Closed/Sprint-SP-273.md) — EP-064 S6b: marks linked into projects, links inside documents, a Collection's titles (T-0824–T-0827, T-0459) (user, 2026-12-09: *"Yes, Plan 6b."*); Q1–Q14 to rule. No Sprint is active.)*
 
 *Last Updated: 2026-12-08 (**SP-272 ✅ Closed** → [`Closed/Sprint-SP-272.md`](Closed/Sprint-SP-272.md), T-0820–T-0823, I-0401–I-0404 ✅ Verified (user, 2026-12-08: *"Close SP-272"*); live pass on Mac, iPad and iPhone; ⚠️ Linux not built, CI not checked.)*
 

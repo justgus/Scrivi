@@ -1,15 +1,15 @@
 ---
 sprint: SP-273
 epic: EP-064
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-09
 ---
 
 # SP-273 — `[Cross]` [EP-064] S6b: links — marks linked into projects, links inside documents, a Collection's titles
 
-**Status:** 🟡 **ACTIVE** 2026-12-09 (user, 2026-12-09: *"Implement SP-273"*). Planned 2026-12-09 (user, 2026-12-09: *"Yes, Plan 6b."*) — ✅ Q1–Q14 ruled as recommended (user, 2026-12-09: *"As recommended"*).
-**Epic:** [EP-064] → [`../Epics/Epic-EP-064.md`](../Epics/Epic-EP-064.md) — S6b of nine (SP-272 Q1): **A10**'s links. Two
+**Status:** ✅ **CLOSED** 2026-12-09 (user, 2026-12-09: *"Close SP-273"*). Active 2026-12-09 (user, 2026-12-09: *"Implement SP-273"*). Planned 2026-12-09 (user, 2026-12-09: *"Yes, Plan 6b."*) — ✅ Q1–Q14 ruled as recommended (user, 2026-12-09: *"As recommended"*).
+**Epic:** [EP-064] → [`../../Epics/Epic-EP-064.md`](../../Epics/Epic-EP-064.md) — S6b of nine (SP-272 Q1): **A10**'s links. Two
 requests added at planning (user, 2026-12-09): **links inside a document** work in the Reader (*"Hyperlinks in each format are
 shown, as in the browser, as underlined and active … External hyperlinks should open the computer's default browser. Internal
 hyperlinks should simply go to that id in the document."* — and *"I don't want a contents menu. I don't want any special
@@ -127,8 +127,12 @@ a manuscript (Copy as Quotation and paste does that, Q7); footnotes from citatio
    the character selected. Close the project; the link still lists; choosing it opens the project.
 4. Make a **Quotation**; **Link to…** a scene → *quotes*. **Copy as Quotation**; paste into the scene: *“…” — Author, Title*.
 5. **Unlink** the quotation; the scene's relations no longer show it.
-6. Cite a source from a character (Detail ▸ Sources): type a note *ch. 3*; it shows in the citation popover; change it. A project
-   with an old source `page`: each citation of it now carries that page, and the source no longer does.
+6. **The locator lives on each citation, not on the source (T-0459).** (a) A character's Detail ▸ Sources ▸ **New Source…** (in a
+   project with no sources, *Cite* has nothing to offer: it only picks existing ones); on the new citation's row, **Edit Note…** →
+   *ch. 3*: the row shows *ch. 3*, and so does its citation popover; change it to *ch. 4*: both follow. Cite the **same** source from a
+   second character with a note *p. 12*: each row keeps its own note. (b) Only if one of your projects has a source saved before
+   SP-273 with a **Page** (the app can no longer set one): open it; every citation of that source that had no note now shows that page,
+   and the source's Detail no longer has it. No such project → skip (b); `ArcadeCApiTests` covers it.
 7. Add a `.docx` with a table of contents and a web link to the Arcade. In the Reader the contents entries and the web link are
    underlined; choose a contents entry: the page with its heading; choose the web link: the default browser opens.
 8. A Markdown work with `[x](https://…)` and `[y](#some-heading)`: both underlined, both followed. iPad and iPhone: a tap on a link
@@ -173,3 +177,8 @@ a manuscript (Copy as Quotation and paste does that, Q7); footnotes from citatio
   *Landing Page* is the window; the Keep, the Hall, the Arcade and the Trunk are its content. Results: core **997/997**, iOS 41
   passed, visionOS builds, `scripts/check-*.sh` clean, the Mac app and its test bundle build. ⚠️ **The Mac interop suite was not
   run this time**: Inkwyn was running from Xcode, so the test host could not launch.
+- 2026-12-09 — Step 6 rewritten (it asked to *Cite* in a project with no sources; *New Source…* makes the first one; the old-`page`
+  half needs a project saved before SP-273, else skipped — `ArcadeCApiTests` covers it).
+- 2026-12-09 — ✅ **Live pass passed on Mac, iPad and iPhone** (user, 2026-12-09: *"Steps 1-5 Pass on the Mac. … 7-12 pass."*;
+  *"Step 6 passes on the Mac. all steps pass on iPad and iPhone"*).
+- 2026-12-09 — ✅ **Closed** (user, 2026-12-09: *"Close SP-273"*); T-0824–T-0827 and T-0459 ✅ Verified, archived to `Tasks/Verified/`. ⚠️ Linux not built, CI not checked; the Mac interop suite last ran before the Q4 amendment.

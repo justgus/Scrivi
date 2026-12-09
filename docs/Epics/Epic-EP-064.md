@@ -1,6 +1,6 @@
 # EP-064: `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07; S3 = [SP-269] ✅ Closed 2026-12-07; S4 = [SP-270] ✅ Closed 2026-12-07; S5 = [SP-271] ✅ Closed 2026-12-08; S6 = [SP-272] ✅ Closed 2026-12-08; S6b = [SP-273] 🟡 Active 2026-12-09. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"* — the Stage 0
+**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07; S3 = [SP-269] ✅ Closed 2026-12-07; S4 = [SP-270] ✅ Closed 2026-12-07; S5 = [SP-271] ✅ Closed 2026-12-08; S6 = [SP-272] ✅ Closed 2026-12-08; S6b = [SP-273] ✅ Closed 2026-12-09. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"* — the Stage 0
 inventory's Q1–Q14). Proposed 2026-11-28.
 **Goal:** The writer's reading has a home beside her writing. She adds the works she reads and studies, whatever she holds:
 EPUB, PDF, a manuscript. Each is kept as it came, with its cover and what can be known of it. She gathers them into Collections
@@ -142,11 +142,12 @@ fixed layouts (C-03); cross-device reconciliation beyond the World (O-12); the T
 | [SP-270] | S4 — Export Collection… and Import Collection… (A7) (T-0813–T-0815) | ✅ Closed 2026-12-07 → [`../Sprints/Closed/Sprint-SP-270.md`](../Sprints/Closed/Sprint-SP-270.md) |
 | [SP-271] | S5 — the Reader and reading state: EPUB, PDF and the readable formats, Reading and Reference, the ribbon, *Last Accessed* (A8, A9) (T-0816–T-0819) | ✅ Closed 2026-12-08 → [`../Sprints/Closed/Sprint-SP-271.md`](../Sprints/Closed/Sprint-SP-271.md) |
 | [SP-272] | S6 — marks in the Reader: the five kinds, their positions and History, side tabs, the core's clustering (A10 without links, which are S6b) (T-0820–T-0823) | ✅ Closed 2026-12-08 → [`../Sprints/Closed/Sprint-SP-272.md`](../Sprints/Closed/Sprint-SP-272.md) |
-| [SP-273] | S6b — links: a mark linked into a project (the Arcade World bound), seen from both ends, *Copy as Quotation*, a citation's locator on its edge (T-0459); links inside a document followed in the Reader; a Collection's selected or front title (T-0824–T-0827) | 🟡 Active → [`../Sprints/Sprint-SP-273.md`](../Sprints/Sprint-SP-273.md) |
+| [SP-273] | S6b — links: a mark linked into a project (the Arcade World bound), seen from both ends, *Copy as Quotation*, a citation's locator on its edge (T-0459); links inside a document followed in the Reader; a Collection's selected or front title (T-0824–T-0827) | ✅ Closed 2026-12-09 → [`../Sprints/Closed/Sprint-SP-273.md`](../Sprints/Closed/Sprint-SP-273.md) |
 | — | S7–S8, as Q1 | ⏳ |
 
 ## Scope Notes
 
+- 2026-12-09 — [SP-273] ✅ Closed (user, 2026-12-09: *"Close SP-273"*); T-0824–T-0827, T-0459 ✅ Verified.
 - 2026-12-09 — [SP-273] implemented, not verified (T-0824–T-0827, T-0459 🟠); the live pass is the user's.
 - 2026-12-09 — [SP-273] activated (user, 2026-12-09: *"Implement SP-273"*).
 - 2026-12-09 — [SP-273] Q1–Q14 ruled as recommended (user, 2026-12-09: *"As recommended"*): one Sprint; T-0805 stays in the backlog (amends SP-272 Q1).
