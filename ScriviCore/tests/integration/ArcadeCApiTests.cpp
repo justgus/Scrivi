@@ -1224,6 +1224,11 @@ TEST_CASE("Links: a mark linked into a project, the Arcade World bound once, see
         if (ok(scrivi_list_worlds(root.c_str())).arrayItem("worlds", i).getString("displayName") == "Arcade") ++arcadeBindings;
     CHECK(arcadeBindings == 1);
 
+    // Q4 (amended): a project's scenes read without opening it — what Link to… offers.
+    const JsonDoc listed = ok(scrivi_list_scenes(root.c_str()));
+    REQUIRE(listed.arraySize("scenes") >= 1);
+    CHECK(listed.arrayItem("scenes", 0).getString("sceneID") == scene);
+
     // From the project: the mark is an endpoint like any other.
     const JsonDoc fromMyton = ok(scrivi_list_edges_for(root.c_str(), myton.c_str()));
     REQUIRE(fromMyton.arraySize("edges") == 1);

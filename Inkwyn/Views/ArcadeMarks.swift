@@ -465,62 +465,69 @@ struct ArcadeLinkTarget: Identifiable, Hashable {
     let kind: String
 }
 
-extension ProjectSession {
-    var linkTitle: String {
-        let t = openProjectResult?.projectTitle.trimmingCharacters(in: .whitespaces) ?? ""
-        return t.isEmpty ? "Untitled" : t
-    }
+/// SP-273 (Q4 amended): a project on the Keep that a mark can be linked into — open or not.
+struct ArcadeLinkProject: Identifiable, Hashable {
+    let id: String   // its projectID
+    let title: String
 }
 
 extension ArcadeModel {
-    /// Q4: the open projects, by title.
-    var linkableProjects: [ProjectSession] {
-        (app?.openProjects.sessions.values.filter { $0.projectRootPath != nil } ?? [])
-            .sorted { $0.linkTitle.localizedStandardCompare($1.linkTitle) == .orderedAscending }
-    }
-
-    func session(at path: String) -> ProjectSession? {
-        app?.openProjects.sessions.values.first { $0.projectRootPath == path }
-    }
-
-    /// Q2: the project's scenes (as the Navigator names them) and its objects — what *Link to…* offers.
-    func linkTargets(in p: ProjectSession) -> [ArcadeLinkTarget] {
-        var out: [ArcadeLinkTarget] = []
-        if let loader = p.viewportLoader {
-            for (i, s) in loader.allScenes.enumerated() {
-                let live = (loader.liveTitles[s.sceneID] ?? "").trimmingCharacters(in: .whitespaces)
-                let name = s.title.trimmingCharacters(in: .whitespaces).isEmpty ? (live.isEmpty ? "Scene \(i + 1)" : live) : s.title
-                out.append(ArcadeLinkTarget(id: s.sceneID, name: name, kind: ""))
-            }
+    /// Q4 (amended): every project on the Keep that can be read, by title — open or not, since a project's window and the
+    /// Landing Page are not up together.
+    var linkableProjects: [ArcadeLinkProject] {
+        guard let keep = app?.keep else { return [] }
+        return keep.works.compactMap { w -> ArcadeLinkProject? in
+            guard case .ready(let s)? = keep.cards[w.projectID] else { return nil }
+            return ArcadeLinkProject(id: w.projectID, title: s.title.isEmpty ? "Untitled" : s.title)
         }
+        .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    }
+
+    /// The project's folder for `body`: an open project's own, else the Keep's, with the sandbox's grant held.
+    private func withProject<T>(_ projectID: String, _ body: (String) throws -> T) throws -> T {
+        if let root = app?.openProjects.session(for: projectID)?.projectRootPath { return try body(root) }
+        guard let w = app?.keep.works.first(where: { $0.projectID == projectID }) else {
+            throw ScriviError(code: -1, message: "That project is no longer on the Keep.")
+        }
+        return try KeepModel.withProjectPath(of: w, body)
+    }
+
+    /// Q2: the project's scenes (title, else "Scene N") and its objects — what *Link to…* offers.
+    func linkTargets(in projectID: String) throws -> [ArcadeLinkTarget] {
         // The app's own kind table (ObjectCard.swift), so Arcade kinds and sources are not offered.
         let kinds = Set(ObjectCardKind.all.map(\.kind))
-        if let root = p.projectRootPath, let objects = try? engine.listObjects(projectRootPath: root).objects {
-            out += objects.filter { kinds.contains($0.kind) }
+        return try withProject(projectID) { root in
+            let scenes = try engine.listScenes(projectRootPath: root).enumerated().map { i, s in
+                ArcadeLinkTarget(id: s.sceneID, name: s.title.trimmingCharacters(in: .whitespaces).isEmpty ? "Scene \(i + 1)" : s.title,
+                                 kind: "")
+            }
+            let objects = try engine.listObjects(projectRootPath: root).objects.filter { kinds.contains($0.kind) }
                 .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
                 .map { ArcadeLinkTarget(id: $0.objectID, name: $0.displayName, kind: $0.kind) }
+            return scenes + objects
         }
-        return out
     }
 
-    func relationTypes(in p: ProjectSession) -> [RelationTypeEntry] {
-        guard let root = p.projectRootPath else { return [] }
-        return (try? engine.listRelationTypes(projectRootPath: root).types) ?? []
+    func relationTypes(in projectID: String) -> [RelationTypeEntry] {
+        (try? withProject(projectID) { try engine.listRelationTypes(projectRootPath: $0).types }) ?? []
     }
 
-    /// Q2, Q3: the link written into the open project (the Arcade World bound on the first).
-    func link(_ markID: String, from t: ArcadeLinkTarget, in p: ProjectSession, type: String) throws {
-        guard let root = p.projectRootPath else { return }
-        _ = try engine.arcadeLink(projectRootPath: root, appSupportRoot: appSupportRoot, markID: markID, fromID: t.id,
+    /// Q2, Q3: the link written into the project (the Arcade World bound on the first); an open one's window refreshes.
+    func link(_ markID: String, from t: ArcadeLinkTarget, in projectID: String, type: String) throws {
+        _ = try withProject(projectID) { root in
+            try engine.arcadeLink(projectRootPath: root, appSupportRoot: appSupportRoot, markID: markID, fromID: t.id,
                                   relationTypeCode: type)
-        p.bumpWorldRevision()   // its Worlds list and inspector cards reload
+        }
+        app?.openProjects.session(for: projectID)?.bumpWorldRevision()   // its Worlds list and inspector cards reload
         NotificationCenter.default.post(name: .arcadeLinksChanged, object: markID)
     }
 
-    /// Q5: Unlink — open projects only (Q4).
+    /// Q5: Unlink — in any project on the Keep (Q4 amended).
     func unlink(_ l: ArcadeMarkLink, markID: String) throws {
-        try engine.arcadeUnlink(projectRootPath: l.projectPath, appSupportRoot: appSupportRoot, edgeID: l.edgeID)
-        session(at: l.projectPath)?.bumpWorldRevision()
+        try withProject(l.projectID) { root in
+            try engine.arcadeUnlink(projectRootPath: root, appSupportRoot: appSupportRoot, edgeID: l.edgeID)
+        }
+        app?.openProjects.session(for: l.projectID)?.bumpWorldRevision()
         NotificationCenter.default.post(name: .arcadeLinksChanged, object: markID)
     }
 
@@ -596,12 +603,12 @@ extension ArcadeModel {
     }
 }
 
-/// Q2, Q4: *Link to…* — an open project, one of its scenes or objects, a relation.
+/// Q2, Q4 (amended): *Link to…* — a project on the Keep, one of its scenes or objects, a relation.
 struct ArcadeLinkPicker: View {
     let model: ArcadeModel
     let mark: ArcadeMark
     let done: () -> Void
-    @State private var projectPath: String?
+    @State private var projectID: String?
     @State private var targets: [ArcadeLinkTarget] = []
     @State private var types: [RelationTypeEntry] = []
     @State private var targetID: String?
@@ -609,7 +616,6 @@ struct ArcadeLinkPicker: View {
     @State private var find = ""
     @State private var failure: String?
 
-    private var project: ProjectSession? { projectPath.flatMap(model.session(at:)) }
     private var target: ArcadeLinkTarget? { targets.first { $0.id == targetID } }
     private var citesScene: Bool { type == "cites" && target?.kind.isEmpty == true }
 
@@ -617,10 +623,10 @@ struct ArcadeLinkPicker: View {
         let projects = model.linkableProjects
         Form {
             if projects.isEmpty {
-                Text("Open a project to link this passage into it.").foregroundStyle(.secondary)
+                Text("There is no project on the Keep to link this passage into.").foregroundStyle(.secondary)
             } else {
-                Picker("Project", selection: $projectPath) {
-                    ForEach(projects, id: \.projectRootPath) { Text($0.linkTitle).tag($0.projectRootPath) }
+                Picker("Project", selection: $projectID) {
+                    ForEach(projects) { Text($0.title).tag(Optional($0.id)) }
                 }
                 Section {
                     TextField("Find", text: $find)
@@ -648,28 +654,29 @@ struct ArcadeLinkPicker: View {
                 Spacer()
                 Button("Cancel", action: done).keyboardShortcut(.cancelAction)
                 Button("Link") { commit() }.keyboardShortcut(.defaultAction)
-                    .disabled(project == nil || target == nil || type.isEmpty || citesScene)
+                    .disabled(projectID == nil || target == nil || type.isEmpty || citesScene)
             }
         }
         .formStyle(.grouped)
         .frame(minWidth: 360, minHeight: 440)
         .onAppear {
-            if projectPath == nil { projectPath = projects.first?.projectRootPath }
+            if projectID == nil { projectID = projects.first?.id }
             if type.isEmpty { type = mark.kind == .citation ? "cites" : "quotes" }
         }
-        .task(id: projectPath) {
+        .task(id: projectID) {
             targetID = nil
-            guard let project else { targets = []; types = []; return }
-            targets = model.linkTargets(in: project)
-            types = model.relationTypes(in: project)
+            failure = nil
+            guard let projectID else { targets = []; types = []; return }
+            do { targets = try model.linkTargets(in: projectID) } catch { targets = []; failure = HallModel.reason(error) }
+            types = model.relationTypes(in: projectID)
             if !types.contains(where: { $0.code == type }) { type = types.first?.code ?? "" }
         }
     }
 
     private func commit() {
-        guard let project, let target else { return }
+        guard let projectID, let target else { return }
         do {
-            try model.link(mark.markID, from: target, in: project, type: type)
+            try model.link(mark.markID, from: target, in: projectID, type: type)
             done()
         } catch {
             failure = (error as? ScriviError)?.detail == "duplicateEdge" ? "Already linked so." : HallModel.reason(error)
@@ -701,12 +708,10 @@ struct ArcadeMarkLinks: View {
                         .buttonStyle(.plain)
                         .accessibilityHint("Opens it in its project")
                         Spacer()
-                        if model.session(at: l.projectPath) != nil {
-                            Button("Unlink", role: .destructive) {
-                                do { try model.unlink(l, markID: markID) } catch { failure = HallModel.reason(error) }
-                            }
-                            .buttonStyle(.borderless)
+                        Button("Unlink", role: .destructive) {
+                            do { try model.unlink(l, markID: markID) } catch { failure = HallModel.reason(error) }
                         }
+                        .buttonStyle(.borderless)
                     }
                 }
                 if let failure { Text(failure).font(.caption).foregroundStyle(.orange) }

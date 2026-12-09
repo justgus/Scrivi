@@ -63,8 +63,8 @@ a link layer in the shared paged reader; one line under an arch.
 | **Q1** | **One Sprint.** | **One:** marks linked (T-0824, T-0825, T-0459), links inside documents (T-0826), the Collection's title (T-0827). The last two are small and touch other files. *Alternative:* links inside documents as their own Sprint (S6c). |
 | **Q2** | **What a mark links to, and with which relation.** | The link runs **from the project's scene or object to the mark** (the project cites the passage). **Citation** → `cites` (from an object only, §3.4). **Quotation** → a new seeded type **`quotes`** (*quotes* / *quoted in*), unconstrained, so a **scene** can say it uses the passage. Every other kind, and any of them on request → a choice of the project's types. The edge's note holds anything more (T-0459). |
 | **Q3** | **Binding the Arcade World into a project.** | **The core binds it on the first link**, idempotently, as `scrivi_add_world` does; it then shows in the project's Worlds list like any bound world. Its objects stay out of ordinary kind lists (its kinds' `home` is `arcade`, SP-267 Q1). Unbinding it makes its links *pending*, as any world (no new rule). |
-| **Q4** | **Which projects *Link to…* offers.** | **The open projects only.** A link is written into the project, so a closed one would leave an open window's graph stale; to link into a closed project, open it first. |
-| **Q5** | **A mark's links, seen from the Reader.** | The mark's popover lists **its links in every project the Keep knows**, read-only (*"Documents Myton — The Lone Golem"*); choosing one **opens the project** (if closed) and selects the scene or object. *Unlink* there (open projects only, as Q4). A mark in the Marks list shows a link glyph. |
+| **Q4** | **Which projects *Link to…* offers.** | ~~The open projects only.~~ ✅ **Amended: every project on the Keep, open or not** (user, 2026-12-09: *"The Arcade lives next to the Keep.  We should call the entire structure the "Landing Page" to distinguish the window from the window's content.  Yes, make the changes as described."*). A project's window and the Landing Page (the window that holds the Keep, the Hall, the Arcade and the Trunk) are not up together — on iPad and iPhone never — so "open only" left *Link to…* with nothing to offer. The core writes the link into the project's folder; a project that happens to be open (the Mac's Reader is its own window) refreshes. Its scenes are read unopened (`scrivi_list_scenes`). |
+| **Q5** | **A mark's links, seen from the Reader.** | The mark's popover lists **its links in every project the Keep knows**, read-only (*"Documents Myton — The Lone Golem"*); choosing one **opens the project** (if closed) and selects the scene or object. *Unlink* there (any project on the Keep, as Q4 amended). A mark in the Marks list shows a link glyph. |
 | **Q6** | **A mark, seen from the project.** | Where an edge's far end is a mark, it shows as **“excerpt…” — *Work title*, label** in the Sources section and `CitationPopover` (`cites`) and the relations list (any other type), with **Open in Reader**, which opens the Arcade's Reader at the mark. |
 | **Q7** | **Copy as Quotation.** | In the mark's popover and its selection menu: **“excerpt” — Author, *Title*, label** (label only when there is one), as plain text and Markdown on the pasteboard. Built by the core from the work's metadata. A bookmark has no excerpt: not offered. |
 | **Q8** | **T-0459: the locator on the edge.** | **`scrivi_update_edge(projectRoot, edgeID, note)`**; the note is **shown and edited** when citing in `ObjectSourcesSection` and shown in `CitationPopover`. **`attributes["page"]` on a source:** the core copies it into the note of each `cites` edge to that source whose note is empty, the first time the project opens, then removes it, with History. *Alternative:* leave `page` where it is and show both. |
@@ -84,6 +84,8 @@ a link layer in the shared paged reader; one line under an arch.
   otherDisplayName, otherKind, label, note}]}` — read-only; a project that cannot be read is skipped and named in `unreadable`.
 - `scrivi_arcade_quotation(appSupportRoot, markID)` → `{text, markdown}`.
 - `scrivi_update_edge(projectRootPath, edgeID, note)` → `{edge}` (T-0459).
+- `scrivi_arcade_mark(appSupportRoot, markID)` → `{mark, work:{collectedID, title}}` — for Open in Reader (added in the build).
+- `scrivi_list_scenes(projectRootPath)` → `{scenes:[{sceneID, title, chapterTitle}]}` — a project's scenes unopened (Q4 amended).
 - Seeded relation type `quotes` (*quotes* / *quoted in*).
 - `readOriginalText` (internal): `.docx` links and bookmarks kept, behind the Arcade's flag.
 
@@ -118,8 +120,8 @@ a manuscript (Copy as Quotation and paste does that, Q7); footnotes from citatio
 
 ## Live pass (Mac, then iPad and iPhone) — to run
 
-1. Open a project and an EPUB in the Arcade's Reader. Make a **Citation** labelled *p. 12*; **Link to…** → the open project → a
-   character → *cites*. The project's Worlds list now shows the Arcade World.
+1. On the Landing Page, with no project open: in the Arcade, open an EPUB in the Reader. Make a **Citation** labelled *p. 12*;
+   **Link to…** → a project on the Keep → a character → *cites*. Open that project: its Worlds list now shows the Arcade World.
 2. In the project, the character's Sources: the passage, *The Book*, *p. 12*; **Open in Reader** opens the book at it.
 3. Back in the Reader, the citation's popover lists *Cites <character> — <project>* (the stored direction, see Progress); choose it: the project comes forward with
    the character selected. Close the project; the link still lists; choosing it opens the project.
@@ -164,3 +166,10 @@ a manuscript (Copy as Quotation and paste does that, Q7); footnotes from citatio
   - **The link glyph** in the Marks list reads every known project once per mark when the list opens (`shortcut:` comment).
   - **Readable marks** are ranges of the laid-out text: a Markdown work whose `[x](url)` brackets used to show now hides them, so a
     mark made on such a work before this Sprint may sit a few characters off.
+- 2026-12-09 — ✅ **Q4 amended** (user, 2026-12-09: *"The Arcade lives next to the Keep.  We should call the entire structure the "Landing Page" to distinguish the window from the window's content.  Yes, make the changes as described."*): the live pass found that opening a project closes the Landing Page, so the
+  Arcade and an open project are never up together (on iPad and iPhone, by construction). *Link to…* and Unlink now reach **every
+  project on the Keep**, open or not, with the sandbox's grant held for the write (`ArcadeModel.withProject`, `ArcadeMarks.swift`); a
+  new read-only `scrivi_list_scenes` gives a closed project's scenes (core and interop tests). Step 1 rewritten. **Term:** the
+  *Landing Page* is the window; the Keep, the Hall, the Arcade and the Trunk are its content. Results: core **997/997**, iOS 41
+  passed, visionOS builds, `scripts/check-*.sh` clean, the Mac app and its test bundle build. ⚠️ **The Mac interop suite was not
+  run this time**: Inkwyn was running from Xcode, so the test host could not launch.

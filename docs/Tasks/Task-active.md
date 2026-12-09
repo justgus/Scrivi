@@ -305,7 +305,8 @@ type run project → mark as ruled. Tests: `ArcadeCApiTests.cpp` (links, quotati
 relation; citation → `cites`, else `quotes`), `ArcadeMarkLinks` (a mark's links in every project with a bookmark; follow; Unlink in
 open ones), Copy as Quotation in the popover and the selection menu (it keeps the passage as a quotation), a link glyph in the
 Marks list, History reading *Linked into / Unlinked from <project>*; `ArcadeModel` link verbs (same file) and `read(at:)`
-(`App/ArcadeModel.swift`). Project side: a cited mark in Sources (`Detail/ObjectSourcesSection.swift`, click or **Open in Reader**),
+(`App/ArcadeModel.swift`). **Q4 amended:** *Link to…* and Unlink reach every project on the Keep, open or not
+(`ArcadeModel.withProject`; scenes from `scrivi_list_scenes`). Project side: a cited mark in Sources (`Detail/ObjectSourcesSection.swift`, click or **Open in Reader**),
 the relations list via `ObjectDetailSheet.onOpenMark` → `EditorView`; following a link opens the object's Detail Sheet
 (`ProjectSession.pendingNavigationObject`) or selects the scene. iOS: the Reader presents over the Detail Sheet.
 

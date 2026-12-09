@@ -1405,6 +1405,13 @@ public final class ScriviEngine: @unchecked Sendable {
         return (r.text, r.markdown)
     }
 
+    /// SP-273: a project's scenes in manuscript order WITHOUT opening it (scrivi.h list_scenes).
+    public func listScenes(projectRootPath: String) throws -> [ListedScene] {
+        struct Answer: Decodable { let scenes: [ListedScene]? }
+        let r: Answer = try decodeC(projectRootPath.withCString { scrivi_list_scenes($0) })
+        return r.scenes ?? []
+    }
+
     /// A project's title, authors and words WITHOUT opening it.
     public func projectSummary(projectRootPath: String) throws -> ProjectSummary {
         try decodeC(projectRootPath.withCString { scrivi_get_project_summary($0) })
@@ -2705,6 +2712,7 @@ public final class ScriviEngine: @unchecked Sendable {
     @discardableResult public func keepApply(appSupportRoot: String, _ op: KeepOp) throws -> KeepState { try unavailable() }
     public func keepApplyUndoable(appSupportRoot: String, _ op: KeepOp) throws -> (keep: KeepState, inverse: KeepOp) { try unavailable() }
     public func projectSummary(projectRootPath: String) throws -> ProjectSummary { try unavailable() }
+    public func listScenes(projectRootPath: String) throws -> [ListedScene] { try unavailable() }
     public func keepOrganize(_ input: KeepOrganizeInput) throws -> [KeepPosition] { try unavailable() }
     public func keepMakeRoom(_ input: KeepMakeRoomInput) throws -> KeepMakeRoomResult { try unavailable() }
     public func keepRummage(dragged: KeepSizedWork, works: [KeepSizedWork]) throws -> [KeepPosition] { try unavailable() }
@@ -3531,6 +3539,13 @@ public struct ArcadeLocator: Codable, Sendable, Equatable {
 }
 
 /// SP-272 Q2, Q3: one mark at an exact place in one collected work.
+/// SP-273: one scene as `list_scenes` gives it.
+public struct ListedScene: Decodable, Sendable, Equatable {
+    public let sceneID: String
+    public let title: String
+    public let chapterTitle: String
+}
+
 public struct ArcadeMark: Codable, Sendable, Equatable, Identifiable {
     public enum Kind: String, Codable, Sendable, CaseIterable { case bookmark, highlight, annotation, quotation, citation }
     public let markID: String

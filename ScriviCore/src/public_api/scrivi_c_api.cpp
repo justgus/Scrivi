@@ -6914,6 +6914,26 @@ const char* scrivi_get_project_summary(const char* projectRootPath) {
   });
 }
 
+const char* scrivi_list_scenes(const char* projectRootPath) {
+    SCRIVI_PROJECT_READ(projectRootPath);
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
+    auto services = abiServices();
+    services.sceneLocator = nullptr;   // as the summary: reading the order must not open the project
+    auto scenes = scrivi::manuscript::ManuscriptOrderResolver{services}.resolve(S(projectRootPath));
+    if (!scenes.ok()) return heap(errorEnvelope(scenes.error()));
+    JsonDoc out;   // `scenes` omitted when there are none
+    for (const auto& s : scenes.value()) {
+        JsonDoc e;
+        e.setString("sceneID", s.sceneID.value);
+        e.setString("title", s.title);
+        e.setString("chapterTitle", s.chapterTitle);
+        out.appendToArray("scenes", std::move(e));
+    }
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
 const char* scrivi_set_project_literary(const char* projectRootPath, const char* literaryJson) {
     SCRIVI_PROJECT_WRITE(projectRootPath);
   return guarded([&]() -> const char* {

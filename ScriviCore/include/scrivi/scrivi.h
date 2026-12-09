@@ -807,6 +807,9 @@ const char* scrivi_set_project_title(const char* projectRootPath, const char* ti
 const char* scrivi_keep_get(const char* appSupportRoot);
 const char* scrivi_keep_apply(const char* appSupportRoot, const char* opJson);
 const char* scrivi_get_project_summary(const char* projectRootPath);
+/* SP-273 (Q4 amended): a project's scenes in manuscript order WITHOUT opening it → {scenes:[{sceneID, title, chapterTitle}]} —
+   what the Arcade's Link to… offers from a project that is not open. Read-only. */
+const char* scrivi_list_scenes(const char* projectRootPath);
 /* EP-063 S1 (SP-260): the Bibliography World — one `<appSupportRoot>/Bibliography.inkwynworld`, found or created by these
    calls alone (no project, no binding). An edition is a told story, preserved: `editions/<editionID>.json` (kind `edition`,
    scrivi.object.edition.v1 — the generic object fields, so world object views read it, plus its own) and `editions/<editionID>/`

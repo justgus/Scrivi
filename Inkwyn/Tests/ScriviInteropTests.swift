@@ -11890,6 +11890,7 @@ struct GroupPresenterGeometryTests {
         let quote = try #require(try engine.arcadeMarkApply(appSupportRoot: root, .create(
             collectedID: w.collectedID, kind: .quotation, locator: ArcadeLocator(offset: 10, length: 5), fraction: 0.5, excerpt: "words")).mark)
         let sceneID = project.firstScene.sceneID
+        #expect(try engine.listScenes(projectRootPath: projectRoot).map(\.sceneID) == [sceneID])   // Q4 amended: read unopened
 
         let made = try engine.arcadeLink(projectRootPath: projectRoot, appSupportRoot: root, markID: quote.markID, fromID: sceneID,
                                          relationTypeCode: "quotes")
