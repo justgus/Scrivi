@@ -2,6 +2,8 @@
 
 *Last Updated: 2026-12-08 — batch 40 now 10: I-0399, I-0400 verified with [SP-271]'s close (user, 2026-12-08: *"Close SP-271"*).*
 
+*Last Updated: 2026-12-08 — batch 41 opened: I-0401–I-0404 verified with [SP-272]'s close (user, 2026-12-08: *"Close SP-272"*).*
+
 The main index for all Scrivi Issues. Issues track bugs and unintended system behavior.
 
 > For planned improvements and new features, see [Tasks (T)](../Tasks/Task-Documentation.md).
@@ -122,6 +124,7 @@ never used). **This is not a filing defect** — do not re-open it as one.
 | 37 | I-0361 – I-0370 | [`Issue-verified-0361-0370.md`](Verified/Issue-verified-0361-0370.md) | 7 |
 | 38 | I-0371 – I-0380 | [`Issue-verified-0371-0380.md`](Verified/Issue-verified-0371-0380.md) | 7 |
 | 40 | I-0391 – I-0400 | [`Issue-verified-0391-0400.md`](Verified/Issue-verified-0391-0400.md) | 10 |
+| 41 | I-0401 – I-0410 | [`Issue-verified-0401-0410.md`](Verified/Issue-verified-0401-0410.md) | 4 |
 
 ⚠️ **Rows 15 onward added 2026-09-30 ([SP-148] Audit Check A6)** — the table had stopped at batch 14. ✅ Each count is re-derived from the file (distinct IDs in its table rows ∪ `## I-0` sections), ⛔ never copied.
 

@@ -1,5 +1,7 @@
 # Task — Index
 
+*Last Updated: 2026-12-08 (**T-0820–T-0823 → ✅ Verified** ([SP-272] closed) (user, 2026-12-08: *"Close SP-272"*); rows added at the close.)*
+
 *Last Updated: 2026-12-08 (**T-0816–T-0819 → ✅ Verified** ([SP-271] closed) (user, 2026-12-08: *"Close SP-271"*); rows added at the close.)*
 
 The complete register of every Task ID in the project.
@@ -937,6 +939,10 @@ archive files reconstructed after the fact from secondary sources.
 | T-0817 | `[Apple]` EP-064 S5: the Reader for PDF and the readable formats — windows, Reading and Reference | ✅ SP-271 | **EP-064** | ✅ Verified 2026-12-08 | [`Verified/Task-verified-0817.md`](Verified/Task-verified-0817.md) |
 | T-0818 | `[Apple]` EP-064 S5: the EPUB Reader — reflowable and fixed layout, the book's scripts off | ✅ SP-271 | **EP-064** | ✅ Verified 2026-12-08 | [`Verified/Task-verified-0818.md`](Verified/Task-verified-0818.md) |
 | T-0819 | `[Apple]` EP-064 S5: the Arcade's side — the ribbon, Read / Resume / Restart / Mark as Read, Open for Reference, Last Accessed | ✅ SP-271 | **EP-064** | ✅ Verified 2026-12-08 | [`Verified/Task-verified-0819.md`](Verified/Task-verified-0819.md) |
+| T-0820 | `[Cross]` EP-064 S6: marks and the clustering rule in the core (`scrivi_arcade_marks`, `scrivi_arcade_mark_apply`, `scrivi_cluster_positions`) | ✅ SP-272 | **EP-064** | ✅ Verified 2026-12-08 | [`Verified/Task-verified-0820.md`](Verified/Task-verified-0820.md) |
+| T-0821 | `[Apple]` EP-064 S6: positions and highlights in the Reader's three hosts, and a selection for the readable formats | ✅ SP-272 | **EP-064** | ✅ Verified 2026-12-08 | [`Verified/Task-verified-0821.md`](Verified/Task-verified-0821.md) |
+| T-0822 | `[Apple]` EP-064 S6: the marks in the Reader — commands, the popover, side tabs, the Marks list, Undo | ✅ SP-272 | **EP-064** | ✅ Verified 2026-12-08 | [`Verified/Task-verified-0822.md`](Verified/Task-verified-0822.md) |
+| T-0823 | `[Apple]` EP-064 S6: the timeline's dots clustered by the core | ✅ SP-272 | **EP-064** | ✅ Verified 2026-12-08 | [`Verified/Task-verified-0823.md`](Verified/Task-verified-0823.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

@@ -200,10 +200,11 @@ struct ArcadeReaderView: View {
         .overlay(alignment: .topLeading) {   // SP-272 Q9: the popover, pointing at the marked passage
             let r = session.inspected?.rect ?? .zero
             Color.clear
-                .frame(width: max(r.width, 1), height: max(r.height, 1))
-                .padding(.leading, max(r.minX, 0)).padding(.top, max(r.minY, 0))
                 .allowsHitTesting(false)
+                .frame(width: max(r.width, 1), height: max(r.height, 1))
+                // I-0402: attached BEFORE the padding — after it, the popover pointed at the middle of the padded area
                 .popover(item: $session.inspected) { ArcadeMarkPopover(session: session, markIDs: $0.markIDs) }
+                .padding(.leading, max(r.minX, 0)).padding(.top, max(r.minY, 0))
         }
         .overlay(alignment: .trailing) {   // SP-272 Q11
             if !session.marks.isEmpty { ArcadeSideTabs(session: session) }

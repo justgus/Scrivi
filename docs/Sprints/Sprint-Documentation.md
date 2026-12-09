@@ -531,7 +531,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-269** | `[Cross]` **[EP-064] S3** — the shared Group presenter: overlap to radial carousel, in the Arcade and the Hall (T-0806–T-0812; I-0394, I-0395) | EP-064 | 2026-12-07 | 2026-12-07 | ✅ **Closed** → [`Closed/Sprint-SP-269.md`](Closed/Sprint-SP-269.md) |
 | **SP-270** | `[Cross]` **[EP-064] S4** — Export Collection… and Import Collection… (T-0813–T-0815; I-0396–I-0398) | EP-064 | 2026-12-07 | 2026-12-07 | ✅ **Closed** → [`Closed/Sprint-SP-270.md`](Closed/Sprint-SP-270.md) |
 | **SP-271** | `[Cross]` **[EP-064] S5** — the Reader and reading state (T-0816–T-0819; I-0399, I-0400) | EP-064 | 2026-12-08 | 2026-12-08 | ✅ **Closed** → [`Closed/Sprint-SP-271.md`](Closed/Sprint-SP-271.md) |
-| **SP-272** | `[Cross]` **[EP-064] S6** — marks in the Reader (T-0820–T-0823) | EP-064 | 2026-12-08 | — | 🟡 **Active** (built; ⏳ live pass) → [`Sprint-SP-272.md`](Sprint-SP-272.md) |
+| **SP-272** | `[Cross]` **[EP-064] S6** — marks in the Reader (T-0820–T-0823; I-0401–I-0404) | EP-064 | 2026-12-08 | 2026-12-08 | ✅ **Closed** → [`Closed/Sprint-SP-272.md`](Closed/Sprint-SP-272.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |
@@ -581,13 +581,15 @@ by status, read the table.**
 
 ---
 
+*Last Updated: 2026-12-08 (**SP-272 ✅ Closed** → [`Closed/Sprint-SP-272.md`](Closed/Sprint-SP-272.md) (user, 2026-12-08: *"Close SP-272"*).)*
+
 *Last Updated: 2026-12-08 (**SP-272 built** (user, 2026-12-08: *"Implement SP-272"*): T-0820–T-0823 🟠 Implemented - Not Verified; ctest **993/993**, Mac interop **451/451**, iOS **41/41**, visionOS builds, no warnings, `scripts/check-*.sh` pass. ⏳ The live pass.)*
 
 *Last Updated: 2026-12-08 (**SP-272 → 🟡 Active** (user, 2026-12-08: *"Implement SP-272"*).)*
 
 *Last Updated: 2026-12-08 (**SP-272 Q1–Q14 ruled as recommended** (user, 2026-12-08: *"As recommended"*).)*
 
-*Last Updated: 2026-12-08 (**SP-272 created in 🔵 Planning** → [`Sprint-SP-272.md`](Sprint-SP-272.md) (user, 2026-12-08: *"Please plan S6"*).)*
+*Last Updated: 2026-12-08 (**SP-272 created in 🔵 Planning** → [`Sprint-SP-272.md`](Closed/Sprint-SP-272.md) (user, 2026-12-08: *"Please plan S6"*).)*
 
 *Last Updated: 2026-12-08 (**SP-271 ✅ Closed** → [`Closed/Sprint-SP-271.md`](Closed/Sprint-SP-271.md) (user, 2026-12-08: *"Close SP-271"*).)*
 

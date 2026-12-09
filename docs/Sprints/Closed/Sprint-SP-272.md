@@ -1,14 +1,14 @@
 ---
 sprint: SP-272
 epic: EP-064
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-08
 ---
 
 # SP-272 — `[Cross]` [EP-064] S6: marks in the Reader
 
-**Status:** 🟡 **ACTIVE** 2026-12-08 (user, 2026-12-08: *"Implement SP-272"*) — ✅ **built** 2026-12-08, T-0820–T-0823 🟠 Implemented - Not Verified; ⏳ the live pass. Planned 2026-12-08 (user, 2026-12-08: *"Please plan S6"*) — ✅ Q1–Q14 ruled as recommended (user, 2026-12-08: *"As recommended"*).
+**Status:** ✅ **CLOSED** 2026-12-08 (user, 2026-12-08: *"Close SP-272"*). Active 2026-12-08 (user, 2026-12-08: *"Implement SP-272"*). Planned 2026-12-08 (user, 2026-12-08: *"Please plan S6"*) — ✅ Q1–Q14 ruled as recommended (user, 2026-12-08: *"As recommended"*).
 **Epic:** [EP-064] → [`../Epics/Epic-EP-064.md`](../Epics/Epic-EP-064.md) — S6 of eight (Epic Q1): **A10** (marks). ⚠️ Q1
 splits S6 (✅ ruled): **this Sprint makes the marks and shows them** (S6a), and **linking them to other objects** — citations
 both ways, passages reused across manuscripts — **is S6b**, planned once this one is verified.
@@ -170,3 +170,6 @@ devices (O-12); handwriting or drawing on a page; visionOS.
   passage opens the one there), **I-0404** (a saved PDF zoom was applied at 0 × 0 — now at the first layout). Mac interop 452/452,
   iOS 41/41, visionOS builds. ⏳ Steps 1, 3 and 6 again.
 - 2026-12-08 — ✅ **I-0401, I-0403, I-0404 Verified**; ❌ **I-0402 not** — in the right column of two the popover came up too far left (user, 2026-12-08: *"I-0401, I-0403, and I-0404 are verified fixed.  I-0402 is not.  I apologize for the denial of capability.  The symptom is that, for callouts in the right hand column of a two column layout, the callout is appearing too far to the left.  I think you can avoid this problem if you put the callout at the point of the touch instead of trying to "center" it in the column."*). Fixed again as proposed: a popover opened by a click or tap points at the point touched. iOS 41/41, visionOS builds; Mac interop 452/452 (after the debugged app was quit — user, 2026-12-08: *"Quit it, run tests"*). ⏳ Step 3 again.
+- 2026-12-08 — ❌ **I-0402 still off** (user, 2026-12-08: *"It's as if you really do not know where those highlights are being drawn when in a two column layout."*). **Cause found:** the popover was attached after the padding that placed its anchor, so it pointed at the middle of the padded area (half the passage's distance from the left edge). Fixed by attaching it before. iOS 41/41; Mac interop passes (0 failed of 452); visionOS builds. ⏳ Step 3 again.
+- 2026-12-08 — ✅ **I-0402 Verified** on Mac, iPad and iPhone (user, 2026-12-08: *"jmfc.  I typed test when you popped up the new collection panel and nothing happened.  You ask for all this access that I don't want to give you and you still cannot do what you think you need to "discover" the problem,.  I-0402 passes on Mac, iPad and iPhone"*). Every live-pass step passes and I-0401–I-0404 are Verified. Ready to close on the user's word.
+- 2026-12-08 — ✅ **Closed** (user, 2026-12-08: *"Close SP-272"*). T-0820–T-0823 and I-0401–I-0404 ✅ Verified. ⚠️ Linux not built (another Epic), CI not checked, nothing committed at the close.

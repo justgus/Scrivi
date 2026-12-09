@@ -1,5 +1,7 @@
 # Active Epics
 
+*Last Updated: 2026-12-08 (**EP-064: [SP-272] ✅ Closed** (user, 2026-12-08: *"Close SP-272"*)); S6b next.)*
+
 *Last Updated: 2026-12-08 (**EP-064: [SP-272] built** (user, 2026-12-08: *"Implement SP-272"*); ⏳ its live pass.)*
 
 *Last Updated: 2026-12-08 (**EP-064: [SP-272] → 🟡 Active** (user, 2026-12-08: *"Implement SP-272"*).)*
@@ -343,7 +345,7 @@
 
 ## EP-064: `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07; S3 = [SP-269] ✅ Closed 2026-12-07; S4 = [SP-270] ✅ Closed 2026-12-07; S5 = [SP-271] ✅ Closed 2026-12-08; S6 = [SP-272] 🟡 Active. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"*). Proposed 2026-11-28.
+**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07; S3 = [SP-269] ✅ Closed 2026-12-07; S4 = [SP-270] ✅ Closed 2026-12-07; S5 = [SP-271] ✅ Closed 2026-12-08; S6 = [SP-272] ✅ Closed 2026-12-08. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"*). Proposed 2026-11-28.
 **Record:** [`Epic-EP-064.md`](Epic-EP-064.md) · **Stage 0:** [`../Scrivi_Arcade_Integration_Inventory_v0_1.md`](../Scrivi_Arcade_Integration_Inventory_v0_1.md) · **Before:** [SP-228].
 
 ---
