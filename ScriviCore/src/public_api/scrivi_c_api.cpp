@@ -46,6 +46,7 @@
 #include "manuscript/FragmentPaster.hpp"
 #include "manuscript/RangeOperations.hpp"
 #include "workspace/WorkspaceStateService.hpp"
+#include "util/PositionClusters.hpp"
 #include "util/AtomicWrite.hpp"
 #include "util/PathUtils.hpp"
 #include "util/ReadThroughCache.hpp"
@@ -80,6 +81,7 @@
 #include "arcade/ArcadeArrangement.hpp"
 #include "arcade/ArcadeCollections.hpp"
 #include "arcade/ArcadeDocuments.hpp"
+#include "arcade/ArcadeMarks.hpp"
 #include "arcade/CollectionPackage.hpp"
 #include "keep/FolioConstruction.hpp"
 #include "keep/KeepGround.hpp"
@@ -5058,6 +5060,8 @@ scrivi::Result<void> appendHistory(const std::string& pkg, const std::string& id
     JsonDoc line;
     line.setString("at", svc.clock->nowUTC());
     line.setString("op", op);
+    // An op that changes no field (a remove, a delete, a restore) still writes an OBJECT, never null — every reader decodes a map.
+    if (!changes.isObject()) changes = std::move(scrivi::util::parseJson("{}").value());
     line.setSubDoc("changes", std::move(changes));
     return svc.fileSystem->appendTextFile(join(dir, id + ".jsonl"), line.dump(-1) + "\n");
 }
@@ -5384,6 +5388,49 @@ scrivi::Result<ReadText> readOriginalText(const std::filesystem::path& source, c
     return R::success(std::move(r));
 }
 
+// SP-272 Q3: a mark is `marks/<id>.json`, stamped and indexed as every World object is (so S6b can link it); its History is
+// `history/<id>.jsonl`. Outside `collected/`, so a Collection package never carries one.
+std::string markPath(const std::string& pkg, const std::string& id) {
+    return join(join(pkg, std::string(scrivi::objectKindSubdir(scrivi::ObjectKind::mark))), id + ".json");
+}
+
+std::optional<JsonDoc> readMark(const std::string& pkg, const std::string& id) {
+    auto d = readJsonFile(markPath(pkg, id));
+    if (!d.ok() || !d.value().isObject()) return std::nullopt;
+    return std::move(d.value());
+}
+
+// The stored marks of one work (or of every work when `work` is empty), by position, then when made.
+std::vector<JsonDoc> marksOf(const std::string& pkg, const std::string& work) {
+    std::vector<JsonDoc> out;
+    for (auto& m : readArcadeObjects(pkg, scrivi::ObjectKind::mark, "createdAt"))
+        if (work.empty() || m.getString("collectedID") == work) out.push_back(std::move(m));
+    std::ranges::stable_sort(out, [](const JsonDoc& a, const JsonDoc& b) { return a.getDouble("fraction") < b.getDouble("fraction"); });
+    return out;
+}
+
+// A mark as the endpoints return it: its own fields, no object stamp.
+JsonDoc markView(const JsonDoc& stored) {
+    JsonDoc m = copyOf(stored);
+    for (auto f : {"schema", "objectID", "slug", "displayName", "status", "worldID"}) m.erase(f);
+    return m;
+}
+
+// The name the World's index shows: the citation's label, else the passage's opening, else the kind.
+std::string markName(const JsonDoc& m) {
+    if (auto l = m.getString("label"); !l.empty()) return l;
+    std::string e = m.getString("excerpt");
+    if (e.size() > 60) {
+        std::size_t n = 60;
+        while (n > 0 && (static_cast<unsigned char>(e[n]) & 0xC0) == 0x80) --n;
+        e = e.substr(0, n) + "…";
+    }
+    if (!e.empty()) return e;
+    std::string k = m.getString("kind");
+    if (!k.empty()) k[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(k[0])));
+    return k;
+}
+
 // Opens the call: the Arcade World found or made. → its package path, or an error envelope in `fail`.
 #define SCRIVI_ARCADE_WORLD(world, appSupportRoot)                                   \
     auto world = arcadeWorld(S(appSupportRoot));                                     \
@@ -5631,6 +5678,12 @@ const char* scrivi_arcade_remove(const char* appSupportRoot, const char* collect
     }
     (void)scrivi::objects::ObjectIndex{svc}.eraseWorld(pkg, scrivi::ObjectID{id});
     if (readReading(pkg, id)) (void)svc.fileSystem->renamePath(readingPath(pkg, id), join(removed, "reading.json"));   // SP-271 Q4
+    for (const auto& m : marksOf(pkg, id)) {   // SP-272 Q3: its marks wait with it
+        const auto mid = m.getString("markID");
+        (void)svc.fileSystem->createDirectories(join(removed, "marks"));
+        if (svc.fileSystem->renamePath(markPath(pkg, mid), join(join(removed, "marks"), mid + ".json")).ok())
+            (void)scrivi::objects::ObjectIndex{svc}.eraseWorld(pkg, scrivi::ObjectID{mid});
+    }
     if (auto r = saveCollections(pkg, world.value().worldID, before, after, "removeMember"); !r.ok()) return heap(errorEnvelope(r.error()));
     (void)appendHistory(pkg, id, "remove", JsonDoc{});
     JsonDoc inverse;
@@ -5663,9 +5716,20 @@ const char* scrivi_arcade_restore(const char* appSupportRoot, const char* collec
     auto w = readWork(pkg, id);
     if (!w.ok()) return heap(errorEnvelope(w.error()));
     (void)indexObject(pkg, scrivi::ObjectKind::collected, w.value());
+    std::error_code ec0;
     if (std::error_code rec; std::filesystem::exists(join(removed, "reading.json"), rec)) {   // SP-271 Q4: its reading state comes back with it
         (void)svc.fileSystem->createDirectories(join(pkg, "reading"));
         (void)svc.fileSystem->renamePath(join(removed, "reading.json"), readingPath(pkg, id));
+    }
+    if (auto parked = join(removed, "marks"); std::filesystem::exists(parked, ec0)) {   // SP-272 Q3: its marks come back with it
+        (void)svc.fileSystem->createDirectories(join(pkg, std::string(scrivi::objectKindSubdir(scrivi::ObjectKind::mark))));
+        if (auto files = svc.fileSystem->listDirectory(parked); files.ok()) {
+            for (const auto& f : files.value()) {
+                const auto mid = std::filesystem::path(f).stem().string();
+                if (!safeArcadeID(mid, "mark_") || !svc.fileSystem->renamePath(f, markPath(pkg, mid)).ok()) continue;
+                if (auto m = readMark(pkg, mid)) (void)indexObject(pkg, scrivi::ObjectKind::mark, *m);
+            }
+        }
     }
     // Each membership back in its place; a Collection deleted meanwhile is skipped.
     const auto before = loadCollections(pkg);
@@ -5733,6 +5797,84 @@ const char* scrivi_arcade_history(const char* appSupportRoot, const char* object
         for (std::string line; std::getline(lines, line);) {
             if (auto entry = scrivi::util::parseJson(line); entry.ok()) out.appendToArray("entries", std::move(entry.value()));   // a torn last line is skipped
         }
+    }
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+// ===== EP-064 S6 (SP-272, T-0820): marks, and the shared clustering rule ===========================================================
+
+const char* scrivi_arcade_marks(const char* appSupportRoot, const char* collectedID) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    const std::string id = S(collectedID);
+    if (auto w = readWork(pkg, id); !w.ok()) {
+        auto e = w.error();
+        if (e.code != scrivi::ErrorCode::invalidArgument) e.detail = "notFound";
+        return heap(errorEnvelope(e));
+    }
+    JsonDoc out;
+    out.copyMember("marks", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    for (const auto& m : marksOf(pkg, id)) out.appendToArray("marks", markView(m));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_arcade_mark_apply(const char* appSupportRoot, const char* opJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    auto op = scrivi::util::parseJson(S(opJSON));
+    if (!op.ok() || !op.value().isObject()) return parsedObjectError("opJSON");
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    const std::string id = scrivi::arcade::markIDOf(op.value());
+    if (!id.empty() && !safeArcadeID(id, "mark_")) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "not a mark's ID"));
+    auto svc = abiServices();
+    const auto current = id.empty() ? std::nullopt : readMark(pkg, id);
+    auto change = scrivi::arcade::applyMarkOp(current, op.value(), workIDs(pkg), svc.clock->nowUTC(), [] { return "mark_" + newSuffix(); });
+    if (!change.ok()) return heap(errorEnvelope(change.error()));
+    auto& c = change.value();
+    JsonDoc out;
+    if (c.after) {
+        JsonDoc& m = *c.after;
+        const auto mid = m.getString("markID");
+        stampObject(m, scrivi::ObjectKind::mark, mid, markName(m), world.value().worldID, m.getString("createdAt"), m.getString("modifiedAt"));
+        if (auto r = svc.fileSystem->createDirectories(join(pkg, std::string(scrivi::objectKindSubdir(scrivi::ObjectKind::mark)))); !r.ok())
+            return heap(errorEnvelope(r.error()));
+        if (auto r = svc.fileSystem->atomicWriteTextFile(markPath(pkg, mid), m.dump(2)); !r.ok()) return heap(errorEnvelope(r.error()));
+        (void)indexObject(pkg, scrivi::ObjectKind::mark, m);
+        if (auto r = appendHistory(pkg, mid, c.historyOp, std::move(c.changes)); !r.ok()) return heap(errorEnvelope(r.error()));
+        out.setSubDoc("mark", markView(m));
+    } else {
+        if (auto r = svc.fileSystem->removeFile(markPath(pkg, id)); !r.ok()) return heap(errorEnvelope(r.error()));
+        (void)scrivi::objects::ObjectIndex{svc}.eraseWorld(pkg, scrivi::ObjectID{id});
+        (void)appendHistory(pkg, id, c.historyOp, JsonDoc{});
+    }
+    out.setSubDoc("inverse", std::move(c.inverse));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_cluster_positions(const char* itemsJSON) {
+  return guarded([&]() -> const char* {
+    auto in = scrivi::util::parseJson(S(itemsJSON));
+    if (!in.ok() || !in.value().isObject()) return parsedObjectError("itemsJSON");
+    const auto& d = in.value();
+    std::vector<scrivi::util::PositionItem> items;
+    for (std::size_t i = 0; i < d.arraySize("items"); ++i) {
+        const auto it = d.arrayItem("items", i);
+        items.push_back({it.getString("id"), it.getInt64("at")});
+    }
+    JsonDoc out;
+    out.copyMember("clusters", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    for (const auto& c : scrivi::util::clusterPositions(items, d.getInt64("min"), d.getInt64("max"), d.getInt64("slices", 1))) {
+        JsonDoc cd;
+        cd.setInt64("slice", c.slice);
+        cd.setInt64("anchor", c.anchor);
+        for (const auto& m : c.members) cd.appendStringToArray("members", m);
+        out.appendToArray("clusters", std::move(cd));
     }
     return heap(okEnvelope(std::move(out)));
   });

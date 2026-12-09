@@ -306,7 +306,7 @@ struct ScriviApp: App {
                 .keyboardShortcut("l", modifiers: [.command, .option])
                 .disabled(focusedSession?.formatAction == nil)
             Button("Numbered List") { focusedSession?.formatAction?(.numberedList) }
-                .keyboardShortcut("n", modifiers: [.command, .option])
+                .keyboardShortcut(ArcadeReaderFocus.yields("n", [.command, .option]))
                 .disabled(focusedSession?.formatAction == nil)
         }
     }
@@ -468,7 +468,7 @@ struct ScriviApp: App {
                 if let prefs = session.projectPreferences {
                     Divider()
                     Toggle("Show Markup Hints", isOn: Bindable(prefs).markupHints)
-                        .keyboardShortcut("h", modifiers: [.command, .shift])
+                        .keyboardShortcut(ArcadeReaderFocus.yields("h", [.command, .shift]))
                 }
                 // [SP-226] Q6: the Navigator's chapters; Collapse All keeps the current one open.
                 Divider()
@@ -490,7 +490,7 @@ struct ScriviApp: App {
                     .disabled(true)
                 Divider()
                 Toggle("Show Markup Hints", isOn: .constant(true))
-                    .keyboardShortcut("h", modifiers: [.command, .shift])
+                    .keyboardShortcut(ArcadeReaderFocus.yields("h", [.command, .shift]))
                     .disabled(true)
                 Divider()
                 Button("Expand All Chapters") {}.disabled(true)
@@ -541,7 +541,10 @@ struct ScriviApp: App {
         CommandGroup(replacing: .appInfo) {
             Button("About Inkwyn") { AboutPanel.show() }
         }
-        HelpCommands(env: env)   // ⚠️ one entry: a `CommandsBuilder` takes at most ten
+        Group {   // ⚠️ one entry: a `CommandsBuilder` takes at most ten
+            HelpCommands(env: env)
+            ArcadeMarksCommands()   // SP-272 Q14
+        }
     }
     #endif
 
@@ -676,7 +679,7 @@ struct ScriviApp: App {
             Divider()
             Button("Bulleted List") { format?(.bulletList) }.keyboardShortcut("l", modifiers: [.command, .option])
                 .disabled(format == nil)
-            Button("Numbered List") { format?(.numberedList) }.keyboardShortcut("n", modifiers: [.command, .option])
+            Button("Numbered List") { format?(.numberedList) }.keyboardShortcut(ArcadeReaderFocus.yields("n", [.command, .option]))
                 .disabled(format == nil)
         }
 
@@ -699,10 +702,10 @@ struct ScriviApp: App {
             // ✅ EP-047 S4 ([T-0589], P11): ⇧⌘H, per project. ⛔ It was not on iOS at all, so the branch marks could not be shown.
             if let prefs = session?.projectPreferences {
                 Toggle("Show Markup Hints", isOn: Bindable(prefs).markupHints)
-                    .keyboardShortcut("h", modifiers: [.command, .shift])
+                    .keyboardShortcut(ArcadeReaderFocus.yields("h", [.command, .shift]))
             } else {
                 Toggle("Show Markup Hints", isOn: .constant(true))
-                    .keyboardShortcut("h", modifiers: [.command, .shift])
+                    .keyboardShortcut(ArcadeReaderFocus.yields("h", [.command, .shift]))
                     .disabled(true)
             }
             // [SP-226] Q6: the Navigator's chapters; Collapse All keeps the current one open.

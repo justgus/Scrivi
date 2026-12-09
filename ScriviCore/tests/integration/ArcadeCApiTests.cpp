@@ -939,7 +939,8 @@ TEST_CASE("Reader: open says how each work is read, unpacks an EPUB once, and re
     Elsewhere a;
     const auto md = a.Arches::work("notes.md", "# Notes\n\nA line.\n");
     const auto pdf = a.admit(a.file("scan.pdf", "%PDF-1.7 not really"), R"({"pdf":{"title":"Scan"}})").getString("collectedID");
-    const auto book = a.admit(a.file("two.epub", spinedEpub(false))).getString("collectedID");
+    const auto bookBytes = spinedEpub(false);   // once: the zip stamps the time, so a second build can differ
+    const auto book = a.admit(a.file("two.epub", bookBytes)).getString("collectedID");
     const auto fixed = a.admit(a.file("fixed.epub", spinedEpub(true))).getString("collectedID");
     const auto drm = a.admit(a.file("drm.epub", spinedEpub(false, {{"META-INF/rights.xml", "<rights/>"}}))).getString("collectedID");
     const auto image = a.admit(a.file("pic.png", png(20, 30))).getString("collectedID");
@@ -970,7 +971,7 @@ TEST_CASE("Reader: open says how each work is read, unpacks an EPUB once, and re
     CHECK(slurp(root / "OEBPS/text/ch1.xhtml") == "<html><body><p>One.</p></body></html>");
     CHECK(fs::exists(root / "OEBPS/style.css"));
     CHECK(ok(scrivi_arcade_open(a.as(), book.c_str())).getSubDoc("epub").getString("root") == root.string());   // reused
-    CHECK(slurp(a.work(book).getString("originalPath")) == spinedEpub(false));   // the original never altered
+    CHECK(slurp(a.work(book).getString("originalPath")) == bookBytes);   // the original never altered
     CHECK(ok(scrivi_arcade_open(a.as(), fixed.c_str())).getSubDoc("epub").getString("layout") == "fixed");
 
     CHECK(detailOf(scrivi_arcade_open(a.as(), drm.c_str())) == "protected");
@@ -1053,4 +1054,141 @@ TEST_CASE("Arcade arrangement: Organize… by Last Accessed — the latest openi
     const auto c = a.arrange(R"({"op":"collection","collectionOp":{"op":"create","name":"Pair","members":[)" + q(w3) + "," + q(w2) + "]}}")
                        .getString("collectionID");
     CHECK(a.order(a.arrange(R"({"op":"organize","key":"accessed","ascending":false})")).front() == c);
+}
+
+// MARK: — EP-064 S6 (SP-272, T-0820): marks and the shared clustering rule
+
+namespace {
+JsonDoc markOp(const Arches& a, const std::string& op) { return ok(scrivi_arcade_mark_apply(a.as(), op.c_str())); }
+std::vector<std::string> markIDs(const Arches& a, const std::string& work) {
+    std::vector<std::string> ids;
+    const JsonDoc l = ok(scrivi_arcade_marks(a.as(), work.c_str()));
+    for (std::size_t i = 0; i < l.arraySize("marks"); ++i) ids.push_back(l.arrayItem("marks", i).getString("markID"));
+    return ids;
+}
+}  // namespace
+
+TEST_CASE("Marks: the five kinds made, listed by position, changed, deleted and restored, each with its History (SP-272 AC1, Q2–Q5)",
+          "[arcade][capi]") {
+    Shelf a;
+    const std::string w = a.md;
+    const auto make = [&](const std::string& kind, double fraction, const std::string& more = "") {
+        return markOp(a, R"({"op":"create","collectedID":)" + q(w) + R"(,"kind":")" + kind + R"(","locator":{"offset":)" +
+                             std::to_string(static_cast<int>(fraction * 100)) + R"(,"length":5},"fraction":)" + std::to_string(fraction) + more + "}");
+    };
+    const JsonDoc h = make("highlight", 0.5, R"(,"excerpt":"some words")");
+    const JsonDoc m = h.getSubDoc("mark");
+    const auto hid = m.getString("markID");
+    CHECK(hid.starts_with("mark_"));
+    CHECK(m.getString("collectedID") == w);
+    CHECK(m.getString("excerpt") == "some words");
+    CHECK(m.getSubDoc("locator").getInt64("length") == 5);
+    CHECK_FALSE(m.contains("schema"));
+    CHECK(h.getSubDoc("inverse").getString("op") == "delete");
+    const auto bid = make("bookmark", 0.1).getSubDoc("mark").getString("markID");
+    const auto cid = make("citation", 0.9, R"(,"excerpt":"x","label":"p. 12")").getSubDoc("mark").getString("markID");
+    make("annotation", 0.3, R"(,"note":"why")");
+    make("quotation", 0.7);
+    // Listed by position, whatever order they were made in.
+    const auto ids = markIDs(a, w);
+    REQUIRE(ids.size() == 5);
+    CHECK(ids.front() == bid);
+    CHECK(ids.back() == cid);
+    CHECK(markIDs(a, a.epub).empty());   // another work's are its own
+
+    // A change, and its inverse undoes it exactly; History records both.
+    const JsonDoc u = markOp(a, R"({"op":"update","markID":)" + q(hid) + R"(,"kind":"annotation","note":"a thought"})");
+    CHECK(u.getSubDoc("mark").getString("kind") == "annotation");
+    CHECK(u.getSubDoc("mark").getString("note") == "a thought");
+    const JsonDoc back = markOp(a, u.getSubDoc("inverse").dump(0));
+    CHECK(back.getSubDoc("mark").getString("kind") == "highlight");
+    CHECK_FALSE(back.getSubDoc("mark").contains("note"));
+    const JsonDoc hist = a.history(hid);
+    REQUIRE(hist.arraySize("entries") == 3);
+    CHECK(hist.arrayItem("entries", 0).getString("op") == "create");
+    CHECK(hist.arrayItem("entries", 1).getSubDoc("changes").getSubDoc("kind").getString("after") == "annotation");
+
+    // Delete, then its inverse restores it whole, History kept.
+    const JsonDoc d = markOp(a, R"({"op":"delete","markID":)" + q(hid) + "}");
+    CHECK_FALSE(d.contains("mark"));
+    CHECK(markIDs(a, w).size() == 4);
+    CHECK(ok(scrivi_arcade_mark_apply(a.as(), d.getSubDoc("inverse").dump(0).c_str())).getSubDoc("mark").getString("excerpt") == "some words");
+    CHECK(markIDs(a, w).size() == 5);
+    CHECK(a.history(hid).arraySize("entries") == 5);   // create, update, update, delete, restore
+
+    // The refusals write nothing.
+    CHECK(detailOf(scrivi_arcade_mark_apply(a.as(), R"({"op":"create","collectedID":"collected_nope","kind":"highlight","locator":{"page":1}})")) == "notFound");
+    CHECK(detailOf(scrivi_arcade_mark_apply(a.as(), (R"({"op":"create","collectedID":)" + q(w) + R"(,"kind":"doodle","locator":{"page":1}})").c_str())) == "invalidKind");
+    CHECK(detailOf(scrivi_arcade_mark_apply(a.as(), (R"({"op":"create","collectedID":)" + q(w) + R"(,"kind":"highlight"})").c_str())) == "missingLocator");
+    CHECK(detailOf(scrivi_arcade_mark_apply(a.as(), R"({"op":"update","markID":"mark_nope","note":"x"})")) == "notFound");
+    CHECK(failed(scrivi_arcade_mark_apply(a.as(), R"({"op":"delete","markID":"../collected/x"})")));
+    CHECK(detailOf(scrivi_arcade_marks(a.as(), "collected_nope")) == "notFound");
+    CHECK(markIDs(a, w).size() == 5);
+
+    // An excerpt keeps 1,000 characters, cut between characters.
+    std::string longText;
+    for (int i = 0; i < 1200; ++i) longText += "é";
+    const auto ex = markOp(a, R"({"op":"create","collectedID":)" + q(w) + R"(,"kind":"quotation","locator":{"offset":0},"excerpt":")" + longText + R"("})")
+                        .getSubDoc("mark").getString("excerpt");
+    CHECK(ex.size() == 2000);
+
+    // Remove and restore: the marks leave and return with their work.
+    ok(scrivi_arcade_remove(a.as(), w.c_str()));
+    CHECK_FALSE(fs::exists(a.pkg() / "marks" / (hid + ".json")));
+    ok(scrivi_arcade_restore(a.as(), w.c_str()));
+    CHECK(markIDs(a, w).size() == 6);
+    CHECK(a.history(hid).arraySize("entries") == 5);
+
+    // Never in a package, so an imported copy has none.
+    const auto p = a.exportTo("m.inkwyncollection", true, true);
+    for (const auto& n : zipNames(p)) CHECK_FALSE(n.starts_with("marks/"));
+    CHECK(slurp(p).find("some words") == std::string::npos);
+    Elsewhere b;
+    for (const auto& added : b.import(p).getStringArray("added")) CHECK(markIDs(b, added).empty());
+}
+
+TEST_CASE("Clustering: the timeline's ruled rule — equal slices, empty ones absent, anchors at slice centres (SP-272 AC1, Q5, Q13)",
+          "[arcade][capi][timeline]") {
+    const auto run = [](const std::string& in) {
+        const JsonDoc r = ok(scrivi_cluster_positions(in.c_str()));
+        std::vector<std::tuple<std::int64_t, std::int64_t, std::vector<std::string>>> out;
+        for (std::size_t i = 0; i < r.arraySize("clusters"); ++i) {
+            const auto c = r.arrayItem("clusters", i);
+            out.emplace_back(c.getInt64("slice"), c.getInt64("anchor"), c.getStringArray("members"));
+        }
+        return out;
+    };
+    // Ten slices of 0…100: width 10. Members keep the order given; slices come in order; the end falls in the last.
+    const auto c = run(R"({"min":0,"max":100,"slices":10,"items":[{"id":"e","at":95},{"id":"a","at":1},{"id":"b","at":9},{"id":"c","at":10},{"id":"f","at":100}]})");
+    REQUIRE(c.size() == 3);
+    CHECK(c[0] == std::make_tuple(std::int64_t{0}, std::int64_t{5}, std::vector<std::string>{"a", "b"}));
+    CHECK(c[1] == std::make_tuple(std::int64_t{1}, std::int64_t{15}, std::vector<std::string>{"c"}));
+    CHECK(c[2] == std::make_tuple(std::int64_t{9}, std::int64_t{95}, std::vector<std::string>{"e", "f"}));
+    // Integer slices, as the timeline's: 7 into 3 gives width 2; the remainder lands in the last slice.
+    const auto r = run(R"({"min":0,"max":7,"slices":3,"items":[{"id":"x","at":6},{"id":"y","at":7}]})");
+    REQUIRE(r.size() == 1);
+    CHECK(std::get<0>(r[0]) == 2);
+    CHECK(std::get<1>(r[0]) == 5);
+    // More slices never merge what fewer kept apart (R3: zooming in refines).
+    const std::string items = R"("items":[{"id":"1","at":3},{"id":"2","at":40},{"id":"3","at":41},{"id":"4","at":77}])";
+    std::size_t last = 0;
+    for (int n : {1, 2, 4, 8, 16, 64}) {
+        const auto k = run(R"({"min":0,"max":100,"slices":)" + std::to_string(n) + "," + items + "}");
+        CHECK(k.size() >= last);
+        last = k.size();
+    }
+    CHECK(last == 4);
+    // A degenerate span and no slices are safe; nothing in, nothing out.
+    CHECK(run(R"({"min":5,"max":5,"slices":0,"items":[{"id":"a","at":5}]})").size() == 1);
+    CHECK(run(R"({"min":0,"max":10,"slices":3,"items":[]})").empty());
+    CHECK(failed(scrivi_cluster_positions("[]")));
+}
+
+TEST_CASE("History: a line that changes no field still carries an object of changes (SP-272)", "[arcade][capi]") {
+    Shelf a;
+    ok(scrivi_arcade_remove(a.as(), a.md.c_str()));
+    ok(scrivi_arcade_restore(a.as(), a.md.c_str()));
+    const JsonDoc h = a.history(a.md);
+    REQUIRE(h.arraySize("entries") >= 2);
+    for (std::size_t i = 0; i < h.arraySize("entries"); ++i) CHECK(h.arrayItem("entries", i).getSubDoc("changes").isObject());
 }

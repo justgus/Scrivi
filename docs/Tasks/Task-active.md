@@ -1,5 +1,9 @@
 # Active Tasks
 
+*Last Updated: 2026-12-08 (**T-0820–T-0823 → 🟠 Implemented - Not Verified** ([SP-272] built: ctest **993/993**, Mac interop **451/451**, iOS **41/41**, visionOS builds, no warnings, `scripts/check-*.sh` pass) (user, 2026-12-08: *"Implement SP-272"*).)*
+
+*Last Updated: 2026-12-08 (**T-0820–T-0823 → active** with [SP-272]'s activation (user, 2026-12-08: *"Implement SP-272"*).)*
+
 *Last Updated: 2026-12-08 (**T-0816–T-0819 → ✅ Verified**, archived to `Verified/` ([SP-271] closed) (user, 2026-12-08: *"Close SP-271"*).)*
 
 *Last Updated: 2026-12-08 (**T-0816–T-0819 → 🟠 Implemented - Not Verified** ([SP-271] built) (user, 2026-12-08: *"Implement SP-271"*).)*
@@ -272,3 +276,36 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
+
+## 🟠 T-0820 — `[Cross]` EP-064 S6: marks and the clustering rule in the core (`scrivi_arcade_marks`, `scrivi_arcade_mark_apply`, `scrivi_cluster_positions`)
+
+**Epic:** [EP-064] · **Sprint:** [SP-272] (🟡 Active) · **Status:** 🟠 Implemented - Not Verified 2026-12-08 (user, 2026-12-08: *"Implement SP-272"*) · **Date Requested:** 2026-12-08 (user, 2026-12-08: *"Please plan S6"*)
+
+**Scope:** `marks/<id>.json` with the five kinds and their locators (Q2–Q4), create / update / delete / restore with inverses and History (Q5), marks moved with their work on remove / restore and never exported (Q3); `scrivi_cluster_positions`, the timeline's ruled rule (Q5, Q13); core tests; `ScriviEngine` bindings, visionOS stubs, interop tests. AC1.
+
+**Implemented:** `ScriviCore/src/arcade/ArcadeMarks.{hpp,cpp}` (`applyMarkOp`: create / update / delete / restore, refusals `notFound`, `invalidKind`, `missingLocator`, an excerpt kept to 1,000 characters); `ScriviCore/src/util/PositionClusters.{hpp,cpp}` (the timeline's rule: equal slices, the slice's centre, members in given order); `scrivi_arcade_marks`, `scrivi_arcade_mark_apply`, `scrivi_cluster_positions` in `scrivi_c_api.cpp` / `scrivi.h`; a work's marks move to `removed/<id>/marks/` and back. Fixed on the way: a History line with no changed field wrote `null` for `changes` (a work's remove / restore History did too) — it is now `{}`. `ScriviEngine.arcadeMarks` / `arcadeMarkApply` / `clusterPositions`, stubs, `ArcadeMark`, `ArcadeMarkOp`, `PositionCluster`; core tests `ArcadeCApiTests.cpp` ("Marks: the five kinds…", "Clustering…", "History: a line that changes no field…"); interop `ArcadeMarksInteropTests.bindings`.
+
+## 🟠 T-0821 — `[Apple]` EP-064 S6: positions and highlights in the Reader's three hosts, and a selection for the readable formats
+
+**Epic:** [EP-064] · **Sprint:** [SP-272] (🟡 Active) · **Status:** 🟠 Implemented - Not Verified 2026-12-08 (user, 2026-12-08: *"Implement SP-272"*) · **Date Requested:** 2026-12-08 (user, 2026-12-08: *"Please plan S6"*)
+
+**Scope:** EPUB range CFIs made and resolved by the Reader's script, CSS Custom Highlights; PDF `{page, quads}` and in-memory `PDFAnnotation`s; selection in `ReaderPages` / `PagedReaderHost` (Mac drag, iOS long-press) with Find…'s match shown, highlights as a background (Q4, Q6, Q7). The original never altered. AC2.
+
+**Implemented:** readable — `ReaderPages` / `ReaderPager` in `Inkwyn/Views/HallView.swift` gain a selection, `ReaderHighlight`s drawn behind the glyphs (a dotted underline when the mark has a note), hit-testing and VoiceOver's `spokenMarks`; `PagedReaderHost` selects by drag, double-click, Shift-click, ⌘C and a menu (Mac) and long-press-and-drag with an edit menu (iOS); a click or tap on a marked passage opens it; Find… shows its match selected. The Hall's reader gets selection and Copy only. PDF — `ArcadePDFView` and `ArcadePDFCoordinator` in `ArcadeReaderView.swift`: `{page, quads}` from the selection's lines, highlight (and underline for a noted mark) `PDFAnnotation`s in memory only, the menu, a click or tap on a mark. EPUB — `ArcadeEpubReader.swift`: the Reader's script makes and resolves range CFIs (`/6/{2(i+1)}!` + element and text steps), draws marks with CSS Custom Highlights, reports the selection as it changes (`ReaderMessages`), hit-tests marks; the menus (Mac `willOpenMenu`, iOS `buildMenu`). Interop: `ArcadeMarksInteropTests.pagerSelection`; `ArcadeReaderInteropTests.epub` extended (the CFI round trip, drawn, hit, gone to across chapters).
+
+## 🟠 T-0822 — `[Apple]` EP-064 S6: the marks in the Reader — commands, the popover, side tabs, the Marks list, Undo
+
+**Epic:** [EP-064] · **Sprint:** [SP-272] (🟡 Active) · **Status:** 🟠 Implemented - Not Verified 2026-12-08 (user, 2026-12-08: *"Implement SP-272"*) · **Date Requested:** 2026-12-08 (user, 2026-12-08: *"Please plan S6"*)
+
+**Scope:** The Marks menu and toolbar (Q8, Q14), the mark's popover with its History (Q9), the Reader's undo stack (Q10), the side-tab strip on `scrivi_cluster_positions` (Q11), the Marks list (Q12), a mark shown in every open window of its work, VoiceOver. Mac, iPad and iPhone. AC3.
+
+**Implemented:** `Inkwyn/Views/ArcadeMarks.swift` (new; in the project for all three app targets): kinds' colours and symbols, the session's commands (`perform` with its inverse on the Reader's `UndoManager`, `make`, `update`, `delete`, `stepMark`), `ArcadeMarkPopover` (kind, excerpt, label, note, Copy Excerpt, Delete, History), `ArcadeSideTabs` on `scrivi_cluster_positions` (28 pt Mac / 44 pt iOS, the page shown marked), `ArcadeMarksList` with its kind filter, `ArcadeReaderFocus` and the Mac's **Marks** menu (`ArcadeMarksCommands`). `ArcadeReaderView.swift`: the popover anchored at the passage, the tabs, the toolbar's Marks menu, iOS shortcuts and Undo / Redo, VoiceOver actions; the Mac window's delegate hands Edit ▸ Undo the Reader's stack. `ArcadeModel.marks` / `applyMark` / `clusters`; `.arcadeMarksChanged` reloads every window of the work. Interop: `ArcadeMarksInteropTests.session`.
+
+## 🟠 T-0823 — `[Apple]` EP-064 S6: the timeline's dots clustered by the core
+
+**Epic:** [EP-064] · **Sprint:** [SP-272] (🟡 Active) · **Status:** 🟠 Implemented - Not Verified 2026-12-08 (user, 2026-12-08: *"Implement SP-272"*) · **Date Requested:** 2026-12-08 (user, 2026-12-08: *"Please plan S6"*)
+
+**Scope:** `TimelineStripView.buildClusters` asks `scrivi_cluster_positions` for the partition, its pitch, zoom and drawing unchanged; an interop test on a fixture project proves the clusters unchanged (Q13). Linux keeps its copy until the Linux Arcade (R4). AC4.
+
+
+**Implemented:** `TimelineStripView.buildClusters` (`Inkwyn/Views/TimelineStripView.swift`) asks `engine.clusterPositions` for the partition; pitch, zoom and drawing unchanged. Interop `ArcadeMarksInteropTests.timelinePartitionUnchanged`: 40 random trials × 7 slice counts against the old loop — identical. Linux keeps its copy (R4).

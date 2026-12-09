@@ -11680,6 +11680,30 @@ struct GroupPresenterGeometryTests {
         #expect(throws: ScriviError.self) { try engine.arcadeOpen(appSupportRoot: root, collectedID: "collected_nope") }
     }
 
+    @Test("SP-272 live pass: a PDF zoomed in before it was closed reopens at that zoom, not the smallest")
+    func pdfZoomReopens() throws {
+        let engine = ScriviEngine()
+        let root = try support("z")
+        let w = try notes(engine, root)
+        let url = base.appendingPathComponent("z.pdf")
+        var box = CGRect(x: 0, y: 0, width: 300, height: 400)
+        let ctx = try #require(CGContext(url as CFURL, mediaBox: &box, nil))
+        ctx.beginPDFPage(nil); ctx.endPDFPage(); ctx.closePDF()
+        let key = ArcadeReaderSession.stepKey("pdf"), was = UserDefaults.standard.object(forKey: key)
+        defer { UserDefaults.standard.set(was, forKey: key) }
+        UserDefaults.standard.set(3, forKey: key)   // 2× the fit
+        let json = #"{"kind":"pdf","path":"\#(url.path)","reading":{"status":"unread"}}"#
+        let session = ArcadeReaderSession(work: w, opened: try JSONDecoder().decode(ArcadeOpened.self, from: Data(json.utf8)),
+                                          mode: .reference, model: nil)
+        let v = ArcadePDFView(frame: .zero)   // as the host makes it: no size yet
+        let c = ArcadePDFCoordinator(session: session)
+        c.attach(v)
+        v.frame = CGRect(x: 0, y: 0, width: 600, height: 800)
+        v.needsLayout = true
+        v.layoutSubtreeIfNeeded()
+        #expect(abs(v.scaleFactor - v.scaleFactorForSizeToFit * 2) < 0.01)
+    }
+
     @Test("AC2: Reading writes the place; Reference never does; Continue Reading from Here writes it once; the last page is read")
     func modes() async throws {
         let engine = ScriviEngine()
@@ -11781,6 +11805,187 @@ struct GroupPresenterGeometryTests {
         let column = try await c.web.callAsyncJavaScript("return parseFloat(getComputedStyle(document.documentElement).columnWidth)",
                                                          arguments: [:], in: nil, contentWorld: .defaultClient) as? Double
         #expect((column ?? 1000) < 500)
+
+        // SP-272 (T-0821): a selection becomes a range CFI that resolves to the same words; its highlight is drawn and hit.
+        func js(_ code: String) async throws -> Any? {
+            try await c.web.callAsyncJavaScript(code, arguments: [:], in: nil, contentWorld: .defaultClient)
+        }
+        _ = try await js("""
+            const t = document.body.children[2].firstChild, r = document.createRange();
+            r.setStart(t, 6); r.setEnd(t, 19); getSelection().removeAllRanges(); getSelection().addRange(r);
+            """)
+        for _ in 0..<100 where c.selection == nil { try await Task.sleep(for: .milliseconds(10)) }
+        let sel = try #require(c.selection)
+        #expect(sel.excerpt == "upon words in" && sel.locator.href == "text/one.xhtml")
+        #expect(sel.locator.cfi == "epubcfi(/6/2!/4/6,/1:6,/1:19)")
+        let back = try await js("return inkwyn.rangeFor('\(sel.locator.cfi!)').toString()") as? String
+        #expect(back == "upon words in", "the CFI resolves to the same words")
+        #expect(try await js("return inkwyn.rangeFor('epubcfi(/6/2!/4/6/1:6)').startOffset") as? Int == 6, "a point CFI")
+        session.make(.highlight, on: sel)
+        for _ in 0..<100 where (try await js("return CSS.highlights.has('inkwyn-highlight')") as? Bool) != true {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        _ = try await js("getSelection().removeAllRanges()")
+        #expect(await c.hit(CGPoint(x: sel.rect.midX, y: sel.rect.midY)))
+        #expect(session.inspected?.markIDs == session.marks.map(\.markID))
+        #expect(await c.hit(CGPoint(x: 2, y: 2)) == false, "the margin holds no mark")
+        await c.load(1)
+        await c.go(to: try #require(session.marks.first))
+        #expect(c.chapter == 0 && c.page == 0, "a mark in another chapter: there, on its page")
     }
 }
 
+
+// MARK: — EP-064 S6 (SP-272): marks and the shared clustering rule
+
+@MainActor struct ArcadeMarksInteropTests {
+    let base = FileManager.default.temporaryDirectory.appendingPathComponent("arcade-marks-\(UUID().uuidString)")
+
+    func work(_ engine: ScriviEngine) throws -> (root: String, work: CollectedWork) {
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        let file = base.appendingPathComponent("Notes.md")
+        try "# Notes\n\nA few words to mark.\n".write(to: file, atomically: true, encoding: .utf8)
+        let root = base.appendingPathComponent("support").path
+        return (root, try #require(try engine.arcadeAdmit(appSupportRoot: root, sourcePath: file.path).work))
+    }
+
+    @Test("T-0820 AC1: marks are made, listed, changed and undone through the bindings; refusals throw")
+    func bindings() throws {
+        let engine = ScriviEngine()
+        let (root, w) = try work(engine)
+        let made = try engine.arcadeMarkApply(appSupportRoot: root, .create(
+            collectedID: w.collectedID, kind: .highlight, locator: ArcadeLocator(offset: 10, length: 5), fraction: 0.5, excerpt: "words"))
+        let m = try #require(made.mark)
+        #expect(m.kind == .highlight && m.locator.length == 5 && m.excerpt == "words" && m.note == nil)
+        _ = try engine.arcadeMarkApply(appSupportRoot: root, .create(
+            collectedID: w.collectedID, kind: .bookmark, locator: ArcadeLocator(href: "a.xhtml", cfi: "epubcfi(/6/2!/4/2:0)"), fraction: 0.1))
+        let listed = try engine.arcadeMarks(appSupportRoot: root, collectedID: w.collectedID)
+        #expect(listed.map(\.kind) == [.bookmark, .highlight])
+        #expect(listed.first?.locator.cfi == "epubcfi(/6/2!/4/2:0)")
+
+        let changed = try engine.arcadeMarkApply(appSupportRoot: root, .update(markID: m.markID, kind: .citation, label: "p. 3"))
+        #expect(changed.mark?.kind == .citation && changed.mark?.label == "p. 3")
+        let undone = try engine.arcadeMarkApply(appSupportRoot: root, changed.inverse)
+        #expect(undone.mark?.kind == .highlight && undone.mark?.label == nil)
+        let deleted = try engine.arcadeMarkApply(appSupportRoot: root, .delete(markID: m.markID))
+        #expect(deleted.mark == nil)
+        #expect(try engine.arcadeMarkApply(appSupportRoot: root, deleted.inverse).mark?.excerpt == "words")
+        #expect(try engine.arcadeHistory(appSupportRoot: root, objectID: m.markID).map(\.op) == ["create", "update", "update", "delete", "restore"])
+
+        #expect(throws: ScriviError.self) {
+            try engine.arcadeMarkApply(appSupportRoot: root, .create(collectedID: w.collectedID, kind: .highlight, locator: ArcadeLocator(), fraction: 0))
+        }
+        #expect(throws: ScriviError.self) { try engine.arcadeMarks(appSupportRoot: root, collectedID: "collected_nope") }
+    }
+
+    /// One undo step, as an event would make it (a test has no run loop to group them).
+    private func step(_ s: ArcadeReaderSession, _ act: () -> Void) {
+        s.undo.beginUndoGrouping(); act(); s.undo.endUndoGrouping()
+    }
+
+    @Test("T-0822 AC3: a mark made in one window shows in the other; Undo and Redo are the Reader's; marks are stepped through in order")
+    func session() async throws {
+        let engine = ScriviEngine()
+        let (root, w) = try work(engine)
+        let arcade = ArcadeModel(engine: engine, appSupportRoot: root)
+        let opened = try engine.arcadeOpen(appSupportRoot: root, collectedID: w.collectedID)
+        let one = ArcadeReaderSession(work: w, opened: opened, mode: .reading, model: arcade)
+        let two = ArcadeReaderSession(work: w, opened: opened, mode: .reference, model: arcade)
+        one.undo.groupsByEvent = false
+        let target = ArcadeMarkTarget(locator: ArcadeLocator(offset: 10, length: 5), fraction: 0.6, excerpt: "words", rect: .zero)
+
+        step(one) { one.make(.annotation, on: target, open: true) }
+        let m = try #require(one.marks.first)
+        #expect(m.kind == .annotation && m.excerpt == "words")
+        #expect(one.inspected?.markIDs == [m.markID], "Add Note… opens the mark to write in")
+        for _ in 0..<100 where two.marks.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(two.marks.map(\.markID) == [m.markID], "the other window of the work has it")
+
+        step(one) { one.update(m, note: "Look again") }
+        #expect(one.mark(m.markID)?.note == "Look again" && one.undo.undoActionName == "Edit Mark")
+        one.update(one.mark(m.markID)!, note: "Look again")   // registers nothing (outside a group, a registration would throw)
+        #expect(one.undo.undoActionName == "Edit Mark", "no change, no step")
+        one.undo.undo()
+        #expect(one.mark(m.markID)?.note == nil)
+        one.undo.undo()
+        #expect(one.marks.isEmpty && one.inspected == nil, "undone: gone, and its popover with it")
+        one.undo.redo()
+        #expect(one.mark(m.markID)?.excerpt == "words", "redone: the same mark back")
+
+        step(one) { one.make(.highlight, on: ArcadeMarkTarget(locator: ArcadeLocator(offset: 2, length: 3), fraction: 0.1, excerpt: "No", rect: .zero)) }
+        step(one) { one.make(.citation, on: ArcadeMarkTarget(locator: ArcadeLocator(offset: 20, length: 4), fraction: 0.9, excerpt: "mark", rect: .zero)) }
+        #expect(one.marks.map(\.fraction) == [0.1, 0.6, 0.9], "in order through the work")
+        var went: [String] = []
+        one.goHandler = { went.append($0.markID) }
+        one.moved(to: ArcadeLocator(offset: 12), fraction: 0.5, atEnd: false)
+        one.stepMark(1); one.stepMark(1); one.stepMark(1)
+        one.stepMark(-1)
+        #expect(went == [one.marks[1].markID, one.marks[2].markID, one.marks[1].markID], "from the page shown, then mark to mark; none past the last")
+
+        step(one) { one.delete(one.marks[0]) }
+        #expect(one.marks.count == 2 && one.undo.undoActionName == "Delete Highlight")
+        one.undo.undo()
+        #expect(one.marks.count == 3)
+    }
+
+    @Test("T-0821 AC2: the paged reader selects words and ranges, finds the marks at a character, and speaks a page's marks")
+    func pagerSelection() async throws {
+        let text = NSAttributedString(string: "The quick brown fox jumps over the lazy dog.", attributes: [.font: PlatformFont.systemFont(ofSize: 16)])
+        let pager = ReaderPager(text: text, place: 0) { _ in }
+        await pager.layout(CGSize(width: 400, height: 500))?.value
+        #expect(pager.wordRange(at: 6) == NSRange(location: 4, length: 5), "a word: quick")
+        pager.extendSelection(from: 16, to: 4)
+        #expect(pager.selectedText == "quick brown ", "either way")
+        #expect(!pager.box(for: pager.selection!, inset: CGSize(width: 48, height: 40)).isNull)
+        pager.extendSelection(from: 7, to: 7)
+        #expect(pager.selection == nil, "nothing between: no selection")
+
+        pager.highlights = [ReaderHighlight(id: "mark_a", range: NSRange(location: 4, length: 11), color: .systemYellow, underlined: false, spoken: "Highlight: quick brown"),
+                            ReaderHighlight(id: "mark_b", range: NSRange(location: 10, length: 9), color: .systemBlue, underlined: true, spoken: "Quotation: brown fox, with a note")]
+        #expect(pager.highlights(at: 12).map(\.id) == ["mark_a", "mark_b"])
+        #expect(pager.highlights(at: 30).isEmpty)
+        #expect(pager.spokenMarks.contains("Quotation: brown fox, with a note"))
+        let i = try #require(pager.characterIndex(at: CGPoint(x: 49, y: 45), inset: CGSize(width: 48, height: 40)))
+        #expect(i == 0, "the page's first character, just inside the margin")
+        pager.show(NSRange(location: 20, length: 5))
+        #expect(pager.selectedText == "jumps", "Find… shows its match selected")
+    }
+
+    /// The timeline's partition before SP-272 (`TimelineStripView.buildClusters`, I-0208 round 3), kept here as the reference the
+    /// core must reproduce exactly.
+    static func legacyPartition(_ items: [(id: String, at: Int64)], min storyMin: Int64, span: Int64, slices sliceCount: Int)
+        -> [(anchor: Int64, members: [String])] {
+        let storySpan = max(span, 1)
+        let sliceMs = max(storySpan / Int64(sliceCount), 1)
+        var buckets: [Int: [String]] = [:]
+        var order: [Int] = []
+        for p in items {
+            let idx = min(max(Int((p.at - storyMin) / sliceMs), 0), sliceCount - 1)
+            if buckets[idx] == nil { buckets[idx] = []; order.append(idx) }
+            buckets[idx]?.append(p.id)
+        }
+        return order.map { (storyMin + Int64($0) * sliceMs + sliceMs / 2, buckets[$0]!) }
+    }
+
+    @Test("T-0823 AC4: the core's partition is the timeline's — same clusters, members and anchors, at every slice count")
+    func timelinePartitionUnchanged() throws {
+        let engine = ScriviEngine()
+        var rng = SystemRandomNumberGenerator()
+        for trial in 0..<40 {
+            let minMs = Int64.random(in: -3_000_000_000_000...3_000_000_000_000, using: &rng)
+            let span = trial == 0 ? 0 : Int64.random(in: 1...500_000_000_000, using: &rng)
+            // Sorted by position, as the timeline hands them over; ties and both ends included.
+            var items = (0..<Int.random(in: 0...1200, using: &rng)).map { i in
+                (id: "s:\(i)", at: minMs + (span == 0 ? 0 : Int64.random(in: 0...span, using: &rng)))
+            }
+            items += [(id: "first", at: minMs), (id: "last", at: minMs + span)]
+            items.sort { $0.at < $1.at }
+            for slices in [1, 2, 7, 33, 120, 1_000, 25_000] {
+                let legacy = Self.legacyPartition(items, min: minMs, span: span, slices: slices)
+                let core = try engine.clusterPositions(items, min: minMs, max: minMs + max(span, 1), slices: slices)
+                #expect(core.map(\.anchor) == legacy.map(\.anchor), "trial \(trial), \(slices) slices")
+                #expect(core.map(\.members) == legacy.map(\.members), "trial \(trial), \(slices) slices")
+            }
+        }
+    }
+}

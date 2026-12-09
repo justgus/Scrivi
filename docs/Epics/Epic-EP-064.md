@@ -1,6 +1,6 @@
 # EP-064: `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07; S3 = [SP-269] ✅ Closed 2026-12-07; S4 = [SP-270] ✅ Closed 2026-12-07; S5 = [SP-271] ✅ Closed 2026-12-08. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"* — the Stage 0
+**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07; S3 = [SP-269] ✅ Closed 2026-12-07; S4 = [SP-270] ✅ Closed 2026-12-07; S5 = [SP-271] ✅ Closed 2026-12-08; S6 = [SP-272] 🟡 Active. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"* — the Stage 0
 inventory's Q1–Q14). Proposed 2026-11-28.
 **Goal:** The writer's reading has a home beside her writing. She adds the works she reads and studies, whatever she holds:
 EPUB, PDF, a manuscript. Each is kept as it came, with its cover and what can be known of it. She gathers them into Collections
@@ -141,10 +141,16 @@ fixed layouts (C-03); cross-device reconciliation beyond the World (O-12); the T
 | [SP-269] | S3 — the shared Group presenter: overlap to radial carousel, in the Arcade and the Hall (A5; A6's carousel turn) (T-0806–T-0809) | ✅ Closed 2026-12-07 → [`../Sprints/Closed/Sprint-SP-269.md`](../Sprints/Closed/Sprint-SP-269.md) |
 | [SP-270] | S4 — Export Collection… and Import Collection… (A7) (T-0813–T-0815) | ✅ Closed 2026-12-07 → [`../Sprints/Closed/Sprint-SP-270.md`](../Sprints/Closed/Sprint-SP-270.md) |
 | [SP-271] | S5 — the Reader and reading state: EPUB, PDF and the readable formats, Reading and Reference, the ribbon, *Last Accessed* (A8, A9) (T-0816–T-0819) | ✅ Closed 2026-12-08 → [`../Sprints/Closed/Sprint-SP-271.md`](../Sprints/Closed/Sprint-SP-271.md) |
-| — | S6–S8, as Q1 | ⏳ |
+| [SP-272] | S6 — marks in the Reader: the five kinds, their positions and History, side tabs, the core's clustering (A10 without links, which are S6b) (T-0820–T-0823) | 🟡 Active (built; ⏳ live pass) → [`../Sprints/Sprint-SP-272.md`](../Sprints/Sprint-SP-272.md) |
+| — | S6b — links: a mark linked to any object, the Arcade World bound into a project, citations both ways, *Copy as Quotation* (A10's links; T-0805, T-0459) — planned when [SP-272] is verified | ⏳ |
+| — | S7–S8, as Q1 | ⏳ |
 
 ## Scope Notes
 
+- 2026-12-08 — [SP-272] built (user, 2026-12-08: *"Implement SP-272"*): T-0820–T-0823 🟠 Implemented - Not Verified; ctest **993/993**, Mac interop **451/451**, iOS **41/41**, visionOS builds, no warnings, `scripts/check-*.sh` pass. ⏳ The live pass.
+- 2026-12-08 — [SP-272] activated (user, 2026-12-08: *"Implement SP-272"*).
+- 2026-12-08 — [SP-272] Q1–Q14 ruled as recommended (user, 2026-12-08: *"As recommended"*): **S6 splits** — marks in the Reader now, links in **S6b** after; the Epic is now **nine Sprints** (amends Q1). The Mac's timeline moves onto the core's clustering in S6; Linux's at the Linux Arcade.
+- 2026-12-08 — S6 = [SP-272] created in 🔵 Planning (user, 2026-12-08: *"Please plan S6"*); Q1–Q14 to rule. Its Q1 recommends splitting S6: marks now, links (S6b) after.
 - 2026-12-08 — [SP-271] ✅ Closed (user, 2026-12-08: *"Close SP-271"*); T-0816–T-0819, I-0399, I-0400 ✅ Verified.
 - 2026-12-08 — [SP-271] live pass steps 1–12 on Mac, iPad and iPhone; I-0399 (an EPUB cover stretched) and I-0400 (two columns when wider than tall) found, fixed and verified.
 - 2026-12-08 — [SP-271] D1 and D2 ✅ accepted (user, 2026-12-08: *"Accept both"*).

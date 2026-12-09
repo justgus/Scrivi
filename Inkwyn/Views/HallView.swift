@@ -1039,6 +1039,7 @@ final class ReaderPages: @unchecked Sendable {
     nonisolated static let gutter: CGFloat = 48
     private var glyphs: [NSRange] = []   // per column
     private var tops: [CGFloat] = []     // each column's top within the one container
+    private var columnHeight: CGFloat = 0
 
     /// Nil when `keepGoing` says stop (a newer size, or the reader closed). `keepGoing` hears the fraction laid out so far.
     init?(text: NSAttributedString, pageSize: CGSize, keepGoing: (Double) -> Bool = { _ in true }) {
@@ -1048,6 +1049,7 @@ final class ReaderPages: @unchecked Sendable {
         let columnWidth = (pageSize.width - CGFloat(columns - 1) * Self.gutter) / CGFloat(columns)
         columnStep = columnWidth + Self.gutter
         let size = CGSize(width: max(columnWidth, 120), height: max(pageSize.height, 120))
+        columnHeight = size.height
         layout.addTextContainer(NSTextContainer(size: CGSize(width: size.width, height: .greatestFiniteMagnitude)))
         let n = storage.length
         var laid = 0
@@ -1084,14 +1086,96 @@ final class ReaderPages: @unchecked Sendable {
 
     func string(_ page: Int) -> String { (storage.string as NSString).substring(with: ranges[page]) }
 
-    /// Draws `page` with its top-left at `origin`, in a flipped (text-view) context.
-    func draw(_ page: Int, at origin: CGPoint) {
-        for (i, c) in (page * columns..<min(page * columns + columns, glyphs.count)).enumerated() {
+    /// Draws `page` with its top-left at `origin`, in a flipped (text-view) context; `marks` (SP-272) behind the glyphs.
+    func draw(_ page: Int, at origin: CGPoint, marks: [ReaderHighlight] = []) {
+        for (i, c) in pageColumns(page).enumerated() {
             let at = CGPoint(x: origin.x + CGFloat(i) * columnStep, y: origin.y - tops[c])
             layout.drawBackground(forGlyphRange: glyphs[c], at: at)
+            for m in marks {
+                for r in columnRects(m.range, column: c) {
+                    let box = r.offsetBy(dx: at.x, dy: at.y)
+                    m.color.setFill()
+                    currentGraphicsContext()?.fill(box)
+                    if m.underlined {   // SP-272 Q7: a mark with a note is underlined, dotted
+                        let cg = currentGraphicsContext()
+                        cg?.saveGState()
+                        cg?.setStrokeColor(m.color.withAlphaComponent(1).cgColor)
+                        cg?.setLineWidth(1.5)
+                        cg?.setLineDash(phase: 0, lengths: [2, 2])
+                        cg?.move(to: CGPoint(x: box.minX, y: box.maxY - 1))
+                        cg?.addLine(to: CGPoint(x: box.maxX, y: box.maxY - 1))
+                        cg?.strokePath()
+                        cg?.restoreGState()
+                    }
+                }
+            }
             layout.drawGlyphs(forGlyphRange: glyphs[c], at: at)
         }
     }
+
+    private func pageColumns(_ page: Int) -> Range<Int> { page * columns..<min(page * columns + columns, glyphs.count) }
+
+    /// The boxes the characters `chars` fill within column `c`, in the container's coordinates.
+    private func columnRects(_ chars: NSRange, column c: Int) -> [CGRect] {
+        let g = NSIntersectionRange(layout.glyphRange(forCharacterRange: chars, actualCharacterRange: nil), glyphs[c])
+        guard g.length > 0, let container = layout.textContainers.first else { return [] }
+        var out: [CGRect] = []
+        layout.enumerateEnclosingRects(forGlyphRange: g, withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
+                                       in: container) { r, _ in out.append(r) }
+        return out
+    }
+
+    /// SP-272: the boxes `chars` fill on `page`, relative to the page's top-left.
+    func rects(for chars: NSRange, page: Int) -> [CGRect] {
+        pageColumns(page).enumerated().flatMap { i, c in
+            columnRects(chars, column: c).map { $0.offsetBy(dx: CGFloat(i) * columnStep, dy: -tops[c]) }
+        }
+    }
+
+    /// SP-272: the character nearest `p` (relative to the page's top-left) on `page`; nil outside the page's columns.
+    func characterIndex(at p: CGPoint, page: Int) -> Int? {
+        let cols = pageColumns(page)
+        guard !cols.isEmpty, let container = layout.textContainers.first, p.y >= 0, p.y <= columnHeight, p.x >= 0 else { return nil }
+        let i = min(Int(p.x / columnStep), cols.count - 1)
+        let c = cols.lowerBound + i
+        var fraction: CGFloat = 0
+        let point = CGPoint(x: p.x - CGFloat(i) * columnStep, y: p.y + tops[c])
+        let g = layout.glyphIndex(for: point, in: container, fractionOfDistanceThroughGlyph: &fraction)
+        let clamped = min(max(g, glyphs[c].location), max(NSMaxRange(glyphs[c]) - 1, glyphs[c].location))
+        return layout.characterIndexForGlyph(at: clamped) + (fraction > 0.5 && g == clamped ? 1 : 0)
+    }
+
+    /// SP-272: the word around character `i` (a double-click, a long press).
+    func wordRange(at i: Int) -> NSRange {
+        let ns = storage.string as NSString
+        guard ns.length > 0 else { return NSRange(location: 0, length: 0) }
+        let at = min(max(i, 0), ns.length - 1)
+        var found = NSRange(location: at, length: 1)
+        let para = ns.paragraphRange(for: NSRange(location: at, length: 0))
+        ns.enumerateSubstrings(in: para, options: .byWords) { _, r, _, stop in
+            if NSLocationInRange(at, r) { found = r; stop.pointee = true }
+        }
+        return found
+    }
+
+    func text(_ r: NSRange) -> String { (storage.string as NSString).substring(with: NSIntersectionRange(r, NSRange(location: 0, length: storage.length))) }
+}
+
+/// SP-272 Q7: a passage drawn marked — its characters, its kind's colour, and whether it has a note (dotted underline).
+struct ReaderHighlight {
+    let id: String
+    let range: NSRange
+    let color: PlatformColor
+    let underlined: Bool
+    let spoken: String
+}
+
+func currentGraphicsContext() -> CGContext? {
+    #if os(macOS)
+    NSGraphicsContext.current?.cgContext
+    #else
+    UIGraphicsGetCurrentContext()
+    #endif
 }
 
 /// The reader's state, shared by the Mac and iOS hosts: the pages at the current size, the page shown, and the place kept.
@@ -1108,6 +1192,14 @@ final class ReaderPages: @unchecked Sendable {
     private(set) var progress: Double?
     /// Called on the main thread whenever pages or progress change: the host redraws.
     var changed: () -> Void = {}
+    /// SP-272 Q6: the characters selected on this page, if any. A turn clears it.
+    var selection: NSRange? { didSet { if selection != oldValue { changed() } } }
+    /// SP-272 Q7: the marked passages (the Arcade's); none in the Hall.
+    var highlights: [ReaderHighlight] = [] { didSet { changed() } }
+    /// SP-272 Q9: a click or tap on marked passages — their IDs and where they are (host coordinates).
+    var marksHit: (([String], CGRect) -> Void)?
+    /// SP-272 Q8: the commands a selection offers beyond Copy (the Arcade's marks); nil in the Hall.
+    var selectionCommands: (() -> [(title: String, run: () -> Void)])?
     private var size = CGSize.zero
     private var started = Date.distantPast
     private var job: Task<Void, Never>?
@@ -1177,6 +1269,7 @@ final class ReaderPages: @unchecked Sendable {
         guard let p = pages else { return false }
         let next = min(max(current + by, 0), p.count - 1)
         guard next != current else { return false }
+        selection = nil
         current = next
         place = p.ranges[next].location
         keep(place)
@@ -1199,6 +1292,47 @@ final class ReaderPages: @unchecked Sendable {
 
     var isLastPage: Bool { pages.map { current == $0.count - 1 } ?? false }
 
+    // MARK: SP-272 — selection and marks (host coordinates: the page's top-left is `inset`)
+
+    func characterIndex(at p: CGPoint, inset: CGSize) -> Int? {
+        pages?.characterIndex(at: CGPoint(x: p.x - inset.width, y: p.y - inset.height), page: current)
+    }
+
+    func wordRange(at i: Int) -> NSRange { pages?.wordRange(at: i) ?? NSRange(location: i, length: 0) }
+
+    /// The selection from `anchor` to `i`, either way.
+    func extendSelection(from anchor: Int, to i: Int) {
+        let r = NSRange(location: min(anchor, i), length: abs(i - anchor))
+        selection = r.length > 0 ? r : nil
+    }
+
+    var selectedText: String? { selection.flatMap { r in pages?.text(r) } }
+
+    /// The box around `chars` on this page, in host coordinates (empty when none of it is here).
+    /// The first line of `chars` on this page — what a menu or popover points at (a union spans lines and column gaps).
+    func box(for chars: NSRange, inset: CGSize) -> CGRect {
+        (pages?.rects(for: chars, page: current).first ?? .null).offsetBy(dx: inset.width, dy: inset.height)
+    }
+
+    /// The marked passages holding character `i`.
+    func highlights(at i: Int) -> [ReaderHighlight] {
+        highlights.filter { NSLocationInRange(i, $0.range) || (i == NSMaxRange($0.range) && $0.range.length == 0) }
+    }
+
+    /// Find…'s match: shown selected, on its page.
+    func show(_ r: NSRange) {
+        go(to: r.location)
+        selection = r
+    }
+
+    /// VoiceOver: the page's marks, after its text.
+    var spokenMarks: String {
+        guard let p = pages else { return "" }
+        let page = p.ranges[current]
+        let here = highlights.filter { NSIntersectionRange($0.range, page).length > 0 || NSLocationInRange($0.range.location, page) }
+        return here.isEmpty ? "" : "\n" + here.map(\.spoken).joined(separator: "\n")
+    }
+
     /// Q4: the quiet "page 3 of 41".
     var label: String { pages.map { "Page \(current + 1) of \($0.count)" } ?? "Laying out the pages" }
 
@@ -1211,7 +1345,16 @@ final class ReaderPages: @unchecked Sendable {
 
     func draw(in bounds: CGRect, inset: CGSize) {
         guard let p = pages else { return }
-        p.draw(current, at: CGPoint(x: inset.width, y: inset.height))
+        var marks = highlights
+        if let sel = selection {
+            #if os(macOS)
+            let color = PlatformColor.selectedTextBackgroundColor
+            #else
+            let color = PlatformColor.tintColor.withAlphaComponent(0.3)
+            #endif
+            marks.append(ReaderHighlight(id: "", range: sel, color: color, underlined: false, spoken: ""))
+        }
+        p.draw(current, at: CGPoint(x: inset.width, y: inset.height), marks: marks)
         let label = NSAttributedString(string: self.label, attributes: [.font: PlatformFont.systemFont(ofSize: 11),
                                                                          .foregroundColor: PlatformColor.secondaryLabelColorCompat])
         let s = label.size()
@@ -1229,12 +1372,14 @@ private extension PlatformColor {
 
 #if os(macOS)
 /// Q3 on the Mac: the arrows, Page Up / Down, Space and ⇧Space; a two-finger trackpad swipe (or a mouse wheel).
-final class PagedReaderHost: NSView {
+final class PagedReaderHost: NSView, NSMenuItemValidation {
     private let pager: ReaderPager
     private var swipe = CGPoint.zero
+    private var anchor: Int?        // SP-272 Q6: where a drag began
+    private var dragged = false
     private var lastWheelTurn = Date.distantPast
     private let bar = NSProgressIndicator()
-    private static let inset = CGSize(width: 48, height: 40)
+    static let inset = CGSize(width: 48, height: 40)
 
     init(pager: ReaderPager) {
         self.pager = pager
@@ -1305,6 +1450,62 @@ final class PagedReaderHost: NSView {
 
     func turn(_ by: Int) { if pager.turn(by) { refresh(by) } }
 
+    // MARK: SP-272 Q6 — selecting: drag, double-click a word, Shift-click to extend; ⌘C. A click on a marked passage opens it.
+
+    override func mouseDown(with e: NSEvent) {
+        window?.makeFirstResponder(self)
+        let p = convert(e.locationInWindow, from: nil)
+        dragged = false
+        guard let i = pager.characterIndex(at: p, inset: Self.inset) else { anchor = nil; pager.selection = nil; return }
+        if e.clickCount >= 2 {
+            let w = pager.wordRange(at: i)
+            pager.selection = w.length > 0 ? w : nil
+            anchor = w.location
+            dragged = true
+        } else if e.modifierFlags.contains(.shift), let sel = pager.selection {
+            anchor = i < sel.location ? NSMaxRange(sel) : sel.location
+            pager.extendSelection(from: anchor!, to: i)
+            dragged = true
+        } else {
+            anchor = i
+            pager.selection = nil
+        }
+    }
+
+    override func mouseDragged(with e: NSEvent) {
+        guard let anchor, let i = pager.characterIndex(at: convert(e.locationInWindow, from: nil), inset: Self.inset) else { return }
+        dragged = true
+        pager.extendSelection(from: anchor, to: i)
+    }
+
+    override func mouseUp(with e: NSEvent) {
+        defer { anchor = nil }
+        guard !dragged, e.clickCount == 1, let i = anchor else { return }
+        let hits = pager.highlights(at: i)
+        guard !hits.isEmpty else { return }
+        let at = convert(e.locationInWindow, from: nil)   // I-0402: the popover points where the click was
+        pager.marksHit?(hits.map(\.id), CGRect(x: at.x, y: at.y, width: 1, height: 1))
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let m = NSMenu()
+        if pager.selection != nil {
+            m.addItem(withTitle: "Copy", action: #selector(copy(_:)), keyEquivalent: "")
+            for c in pager.selectionCommands?() ?? [] { m.addItem(ReaderMenuItem(c.title, c.run)) }
+        }
+        return m.items.isEmpty ? nil : m
+    }
+
+    @objc func copy(_ sender: Any?) {
+        guard let t = pager.selectedText else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(t, forType: .string)
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        item.action == #selector(copy(_:)) ? pager.selection != nil : true
+    }
+
     private func refresh(_ by: Int?) {
         if let by, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, let layer {   // Q3: a short slide
             let t = CATransition()
@@ -1317,9 +1518,21 @@ final class PagedReaderHost: NSView {
         bar.isHidden = pager.visibleProgress == nil
         bar.doubleValue = pager.progress ?? 0
         setAccessibilityLabel(pager.label)
-        setAccessibilityValue(pager.pages.map { $0.string(pager.current) })
+        setAccessibilityValue(pager.pages.map { $0.string(pager.current) + pager.spokenMarks })
         if by != nil { NSAccessibility.post(element: self, notification: .valueChanged) }
     }
+}
+
+/// A menu item that runs a closure (SP-272: the selection's mark commands).
+final class ReaderMenuItem: NSMenuItem {
+    private let run: () -> Void
+    init(_ title: String, _ run: @escaping () -> Void) {
+        self.run = run
+        super.init(title: title, action: #selector(fire), keyEquivalent: "")
+        target = self
+    }
+    required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
+    @objc private func fire() { run() }
 }
 
 private struct PagedReader: NSViewRepresentable {
@@ -1360,11 +1573,13 @@ struct PagerView: NSViewRepresentable {
 }
 #else
 /// Q3 on iPad and iPhone: a one-finger swipe, a tap in the right or left third, and a keyboard's arrows, Page keys and Space.
-final class PagedReaderHost: UIView {
+final class PagedReaderHost: UIView, @preconcurrency UIEditMenuInteractionDelegate {
     private let pager: ReaderPager
     private let bar = UIProgressView(progressViewStyle: .default)
+    private var anchor: Int?   // SP-272 Q6: the long press's first word
+    private lazy var editMenu = UIEditMenuInteraction(delegate: self)
     private var resize: Task<Void, Never>?
-    private static let inset = CGSize(width: 24, height: 32)
+    static let inset = CGSize(width: 24, height: 32)
 
     init(pager: ReaderPager) {
         self.pager = pager
@@ -1387,6 +1602,10 @@ final class PagedReaderHost: UIView {
             addGestureRecognizer(s)
         }
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
+        let press = UILongPressGestureRecognizer(target: self, action: #selector(pressed(_:)))
+        press.minimumPressDuration = 0.4
+        addGestureRecognizer(press)
+        addInteraction(editMenu)
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
@@ -1408,8 +1627,47 @@ final class PagedReaderHost: UIView {
     @objc private func swiped(_ s: UISwipeGestureRecognizer) { turn(s.direction == .left || s.direction == .up ? 1 : -1) }
 
     @objc private func tapped(_ t: UITapGestureRecognizer) {
-        let x = t.location(in: self).x
-        if x > bounds.width * 2 / 3 { turn(1) } else if x < bounds.width / 3 { turn(-1) }
+        let p = t.location(in: self)
+        if pager.selection != nil { pager.selection = nil; editMenu.dismissMenu(); return }   // a tap clears a selection
+        if let i = pager.characterIndex(at: p, inset: Self.inset) {   // SP-272 Q9: a tap on a marked passage opens it
+            let hits = pager.highlights(at: i)
+            if !hits.isEmpty {
+                pager.marksHit?(hits.map(\.id), CGRect(x: p.x, y: p.y, width: 1, height: 1))   // I-0402: where the tap was
+                return
+            }
+        }
+        if p.x > bounds.width * 2 / 3 { turn(1) } else if p.x < bounds.width / 3 { turn(-1) }
+    }
+
+    /// SP-272 Q6: a long press selects a word; dragging on extends it; letting go shows Copy and the marks.
+    @objc private func pressed(_ g: UILongPressGestureRecognizer) {
+        let p = g.location(in: self)
+        switch g.state {
+        case .began:
+            guard let i = pager.characterIndex(at: p, inset: Self.inset) else { return }
+            let w = pager.wordRange(at: i)
+            pager.selection = w.length > 0 ? w : nil
+            anchor = w.location
+        case .changed:
+            guard let anchor, let i = pager.characterIndex(at: p, inset: Self.inset) else { return }
+            pager.extendSelection(from: anchor, to: i)
+        case .ended:
+            anchor = nil
+            guard let sel = pager.selection else { return }
+            let box = pager.box(for: sel, inset: Self.inset)
+            editMenu.presentEditMenu(with: UIEditMenuConfiguration(identifier: nil, sourcePoint: CGPoint(x: box.midX, y: box.minY)))
+        default: anchor = nil
+        }
+    }
+
+    func editMenuInteraction(_ interaction: UIEditMenuInteraction, menuFor configuration: UIEditMenuConfiguration,
+                             suggestedActions: [UIMenuElement]) -> UIMenu? {
+        guard pager.selection != nil else { return nil }
+        let copy = UIAction(title: "Copy", image: UIImage(systemName: "doc.on.doc")) { [weak self] _ in
+            UIPasteboard.general.string = self?.pager.selectedText
+        }
+        let more = (pager.selectionCommands?() ?? []).map { c in UIAction(title: c.title) { _ in c.run() } }
+        return UIMenu(children: [copy] + more)
     }
 
     override var canBecomeFirstResponder: Bool { true }
@@ -1452,7 +1710,7 @@ final class PagedReaderHost: UIView {
         bar.isHidden = pager.visibleProgress == nil
         bar.progress = Float(pager.progress ?? 0)
         accessibilityLabel = pager.label
-        accessibilityValue = pager.pages.map { $0.string(pager.current) }
+        accessibilityValue = pager.pages.map { $0.string(pager.current) + pager.spokenMarks }
     }
 }
 

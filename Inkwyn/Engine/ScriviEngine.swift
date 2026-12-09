@@ -1326,6 +1326,35 @@ public final class ScriviEngine: @unchecked Sendable {
         return r.reading
     }
 
+    // MARK: — Marks (EP-064 S6, SP-272)
+
+    /// The work's marks, by position (scrivi.h arcade_marks). Throws `notFound`.
+    public func arcadeMarks(appSupportRoot: String, collectedID: String) throws -> [ArcadeMark] {
+        struct Answer: Decodable { let marks: [ArcadeMark] }
+        let r: Answer = try decodeC(appSupportRoot.withCString { a in collectedID.withCString { scrivi_arcade_marks(a, $0) } })
+        return r.marks
+    }
+
+    /// Applies one mark op; returns the mark (none after a delete) and the op that undoes it. A refused op throws (`notFound`,
+    /// `invalidKind`, `missingLocator`) and changes nothing.
+    public func arcadeMarkApply(appSupportRoot: String, _ op: ArcadeMarkOp) throws -> (mark: ArcadeMark?, inverse: ArcadeMarkOp) {
+        struct Answer: Decodable { let mark: ArcadeMark?; let inverse: JSONValue }
+        let json = String(decoding: try JSONEncoder().encode(op), as: UTF8.self)
+        let r: Answer = try decodeC(appSupportRoot.withCString { a in json.withCString { scrivi_arcade_mark_apply(a, $0) } })
+        return (r.mark, .inverse(r.inverse))
+    }
+
+    /// The timeline's ruled clustering (scrivi.h cluster_positions): `slices` equal slices of `min…max`; empty ones absent.
+    public func clusterPositions(_ items: [(id: String, at: Int64)], min: Int64, max: Int64, slices: Int) throws -> [PositionCluster] {
+        struct Item: Encodable { let id: String; let at: Int64 }
+        struct Input: Encodable { let items: [Item]; let min: Int64; let max: Int64; let slices: Int }
+        struct Answer: Decodable { let clusters: [PositionCluster] }
+        let json = String(decoding: try JSONEncoder().encode(Input(items: items.map { Item(id: $0.id, at: $0.at) }, min: min, max: max,
+                                                                   slices: slices)), as: UTF8.self)
+        let r: Answer = try decodeC(json.withCString { scrivi_cluster_positions($0) })
+        return r.clusters
+    }
+
     /// A project's title, authors and words WITHOUT opening it.
     public func projectSummary(projectRootPath: String) throws -> ProjectSummary {
         try decodeC(projectRootPath.withCString { scrivi_get_project_summary($0) })
@@ -2606,6 +2635,13 @@ public final class ScriviEngine: @unchecked Sendable {
     @discardableResult
     public func arcadeSetReading(appSupportRoot: String, collectedID: String, position: ArcadeLocator? = nil, fraction: Double? = nil,
                                  status: String? = nil) throws -> ArcadeReading { try unavailable() }
+    public func arcadeMarks(appSupportRoot: String, collectedID: String) throws -> [ArcadeMark] { try unavailable() }
+    public func arcadeMarkApply(appSupportRoot: String, _ op: ArcadeMarkOp) throws -> (mark: ArcadeMark?, inverse: ArcadeMarkOp) {
+        try unavailable()
+    }
+    public func clusterPositions(_ items: [(id: String, at: Int64)], min: Int64, max: Int64, slices: Int) throws -> [PositionCluster] {
+        try unavailable()
+    }
     public func keepGet(appSupportRoot: String) throws -> KeepState { try unavailable() }
     @discardableResult public func keepApply(appSupportRoot: String, _ op: KeepOp) throws -> KeepState { try unavailable() }
     public func keepApplyUndoable(appSupportRoot: String, _ op: KeepOp) throws -> (keep: KeepState, inverse: KeepOp) { try unavailable() }
@@ -3417,15 +3453,72 @@ public struct CollectedWork: Decodable, Sendable, Equatable, Identifiable {
 }
 
 /// SP-271 Q3: a place the Reader returns to exactly — `page` (PDF, 0-based), `offset` (a character in `text.md`), or `href` +
-/// `progression` (an EPUB spine item and the fraction through it).
+/// `progression` (an EPUB spine item and the fraction through it). SP-272 Q4, a mark's: readable `offset` + `length`; PDF `page`
+/// + `quads` (each `[x, y, width, height]` in page space); EPUB `href` + `cfi` (a range CFI, or a point for a bookmark).
 public struct ArcadeLocator: Codable, Sendable, Equatable {
     public var page: Int?
     public var offset: Int?
     public var href: String?
     public var progression: Double?
-    public init(page: Int? = nil, offset: Int? = nil, href: String? = nil, progression: Double? = nil) {
+    public var length: Int?
+    public var quads: [[Double]]?
+    public var cfi: String?
+    public init(page: Int? = nil, offset: Int? = nil, href: String? = nil, progression: Double? = nil, length: Int? = nil,
+                quads: [[Double]]? = nil, cfi: String? = nil) {
         self.page = page; self.offset = offset; self.href = href; self.progression = progression
+        self.length = length; self.quads = quads; self.cfi = cfi
     }
+}
+
+/// SP-272 Q2, Q3: one mark at an exact place in one collected work.
+public struct ArcadeMark: Codable, Sendable, Equatable, Identifiable {
+    public enum Kind: String, Codable, Sendable, CaseIterable { case bookmark, highlight, annotation, quotation, citation }
+    public let markID: String
+    public let collectedID: String
+    public let kind: Kind
+    public let locator: ArcadeLocator
+    public let fraction: Double
+    public let excerpt: String?
+    public let note: String?
+    public let label: String?
+    public let createdAt: String
+    public let modifiedAt: String
+    public var id: String { markID }
+}
+
+/// One mark op (scrivi.h arcade_mark_apply). In `update`, nil leaves a field as it is and "" clears a note or a label.
+public enum ArcadeMarkOp: Encodable, Sendable {
+    case create(collectedID: String, kind: ArcadeMark.Kind, locator: ArcadeLocator, fraction: Double, excerpt: String? = nil,
+                note: String? = nil, label: String? = nil)
+    case update(markID: String, kind: ArcadeMark.Kind? = nil, note: String? = nil, label: String? = nil)
+    case delete(markID: String)
+    /// An inverse the core returned, handed back as it came.
+    case inverse(JSONValue)
+
+    private enum K: String, CodingKey { case op, collectedID, kind, locator, fraction, excerpt, note, label, markID }
+    public func encode(to encoder: Encoder) throws {
+        if case .inverse(let v) = self { return try v.encode(to: encoder) }
+        var c = encoder.container(keyedBy: K.self)
+        switch self {
+        case let .create(collectedID, kind, locator, fraction, excerpt, note, label):
+            try c.encode("create", forKey: .op); try c.encode(collectedID, forKey: .collectedID); try c.encode(kind, forKey: .kind)
+            try c.encode(locator, forKey: .locator); try c.encode(fraction, forKey: .fraction)
+            try c.encodeIfPresent(excerpt, forKey: .excerpt); try c.encodeIfPresent(note, forKey: .note); try c.encodeIfPresent(label, forKey: .label)
+        case let .update(markID, kind, note, label):
+            try c.encode("update", forKey: .op); try c.encode(markID, forKey: .markID); try c.encodeIfPresent(kind, forKey: .kind)
+            try c.encodeIfPresent(note, forKey: .note); try c.encodeIfPresent(label, forKey: .label)
+        case let .delete(markID):
+            try c.encode("delete", forKey: .op); try c.encode(markID, forKey: .markID)
+        case .inverse: break
+        }
+    }
+}
+
+/// SP-272 Q5: one cluster from the shared rule — its slice, the slice's centre, and its members in the order given.
+public struct PositionCluster: Decodable, Sendable, Equatable {
+    public let slice: Int64
+    public let anchor: Int64
+    public let members: [String]
 }
 
 /// SP-271 Q2: one per work, shared by every appearance of it. `status` is unread | reading | read.

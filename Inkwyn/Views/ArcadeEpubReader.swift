@@ -27,6 +27,8 @@ import UIKit
     private var loaded: CheckedContinuation<Bool, Never>?
     private var lastFind: (query: String, chapter: Int, index: Int)?
     private var resizing: Task<Void, Never>?
+    /// SP-272: the selection as the script last told it (so a menu has it at once).
+    private(set) var selection: ArcadeMarkTarget?
 
     /// Q7: every load that is not the book's own is blocked.
     nonisolated static let noNetwork = #"""
@@ -46,11 +48,20 @@ import UIKit
         config.websiteDataStore = .nonPersistent()
         config.userContentController.addUserScript(WKUserScript(source: Self.script, injectionTime: .atDocumentEnd,
                                                                 forMainFrameOnly: true, in: .defaultClient))
+        let messages = ReaderMessages()
+        config.userContentController.add(messages, contentWorld: .defaultClient, name: "inkwyn")
         web = ArcadeEpubWebView(frame: .zero, configuration: config)
         super.init()
+        messages.received = { [weak self] body in self?.selectionChanged(body) }
         web.navigationDelegate = self
         web.turn = { [weak self] by in Task { await self?.turn(by) } }
+        web.commands = { [weak self] in
+            guard let self, let t = selection else { return [] }
+            return session.selectionCommands(t)
+        }
+        web.hit = { [weak self] p in await self?.hit(p) ?? false }
         #if !os(macOS)
+        web.selecting = { [weak self] in self?.selection != nil }
         web.scrollView.isScrollEnabled = false
         web.scrollView.bounces = false
         #endif
@@ -66,6 +77,10 @@ import UIKit
         web.configuration.userContentController.add(rules)
         session.findHandler = { [weak self] q, forward in await self?.find(q, forward: forward) ?? false }
         session.resize = { [weak self] _ in Task { await self?.relayout() } }
+        session.selectionHandler = { [weak self] in self?.selection }
+        session.bookmarkHandler = { [weak self] in await self?.bookmarkPlace() }
+        session.goHandler = { [weak self] m in Task { await self?.go(to: m) } }
+        session.marksChanged = { [weak self] in Task { await self?.drawMarks() } }
         let at = session.start.flatMap { s in book.spine.firstIndex { $0.href == s.href } } ?? 0
         await load(at, progression: session.start?.href == nil ? 0 : session.start?.progression ?? 0)
     }
@@ -74,7 +89,7 @@ import UIKit
 
     /// Opens spine item `i` and shows the page at `progression` (or its last page, or a fragment's).
     @discardableResult
-    func load(_ i: Int, progression: Double = 0, last: Bool = false, fragment: String? = nil) async -> Bool {
+    func load(_ i: Int, progression: Double = 0, last: Bool = false, fragment: String? = nil, cfi: String? = nil) async -> Bool {
         guard book.spine.indices.contains(i) else { return false }
         busy = true
         defer { busy = false }
@@ -87,8 +102,12 @@ import UIKit
         }
         guard ok else { session.failure = "This chapter could not be shown."; return false }
         session.failure = nil
+        selection = nil
         pages = await layout()
-        if last { page = pages - 1 } else if let fragment { page = await fragmentPage(fragment) } else { page = pageAt(progression) }
+        _ = try? await web.callAsyncJavaScript("inkwyn.watch(s)", arguments: ["s": spineStep(i)], in: nil, contentWorld: .defaultClient)
+        await drawMarks()
+        if last { page = pages - 1 } else if let cfi, let p = await cfiPage(cfi) { page = p }
+        else if let fragment { page = await fragmentPage(fragment) } else { page = pageAt(progression) }
         await show(page)
         return true
     }
@@ -126,15 +145,76 @@ import UIKit
         }
     }
 
-    private func report() {
+    /// Q3: the whole-book fraction, each chapter weighed by its size.
+    private func fraction(through: Double) -> Double {
         let total = max(book.spine.reduce(0) { $0 + $1.bytes }, 1)
         let before = book.spine[..<chapter].reduce(0) { $0 + $1.bytes }
-        let through = Double(page + 1) / Double(pages)
-        let fraction = (Double(before) + through * Double(book.spine[chapter].bytes)) / Double(total)
+        return min((Double(before) + through * Double(book.spine[chapter].bytes)) / Double(total), 1)
+    }
+
+    private func report() {
+        let fraction = fraction(through: Double(page + 1) / Double(pages))
         session.pageLabel = book.spine.count > 1 ? "Chapter \(chapter + 1) of \(book.spine.count) · page \(page + 1) of \(pages)"
                                                  : "Page \(page + 1) of \(pages)"
         session.moved(to: ArcadeLocator(href: book.spine[chapter].href, progression: Double(page) / Double(pages)),
-                      fraction: min(fraction, 1), atEnd: chapter == book.spine.count - 1 && page == pages - 1)
+                      fraction: fraction, atEnd: chapter == book.spine.count - 1 && page == pages - 1)
+    }
+
+    // MARK: SP-272 — marks (Q4: {href, cfi}; Q7: drawn with CSS highlights, never written)
+
+    /// The package's spine step for chapter `i`, as CFIs conventionally write it (the spine the package's third child).
+    private func spineStep(_ i: Int) -> String { "/6/\(2 * (i + 1))" }
+
+    private func selectionChanged(_ body: Any) {
+        guard let d = body as? [String: Any], let cfi = d["cfi"] as? String, let text = d["text"] as? String,
+              let b = d["box"] as? [NSNumber], b.count == 4 else { selection = nil; return }
+        let p = (d["page"] as? NSNumber)?.intValue ?? page
+        selection = ArcadeMarkTarget(locator: ArcadeLocator(href: book.spine[chapter].href, cfi: cfi),
+                                     fraction: fraction(through: Double(p) / Double(pages)), excerpt: text,
+                                     rect: CGRect(x: b[0].doubleValue, y: b[1].doubleValue, width: b[2].doubleValue, height: b[3].doubleValue))
+    }
+
+    func drawMarks() async {
+        let href = book.spine[chapter].href
+        let list: [[String: Any]] = session.marks.compactMap { m in
+            guard m.kind != .bookmark, m.locator.href == href, let cfi = m.locator.cfi else { return nil }
+            return ["id": m.markID, "kind": m.kind.rawValue, "cfi": cfi, "noted": m.hasNote]
+        }
+        let css = ArcadeMark.Kind.allCases.filter { $0 != .bookmark }
+            .map { "::highlight(inkwyn-\($0.rawValue)){background-color:\($0.css)}" }.joined()
+            + "::highlight(inkwyn-noted){text-decoration:underline dotted 1.5px;text-underline-offset:3px}"
+        _ = try? await web.callAsyncJavaScript("inkwyn.drawMarks(l, c)", arguments: ["l": list, "c": css], in: nil, contentWorld: .defaultClient)
+    }
+
+    private func cfiPage(_ cfi: String) async -> Int? {
+        let r = try? await web.callAsyncJavaScript("return inkwyn.pageOfCfi(c)", arguments: ["c": cfi], in: nil, contentWorld: .defaultClient)
+        guard let p = (r as? NSNumber)?.intValue, p >= 0 else { return nil }
+        return min(p, pages - 1)
+    }
+
+    private func bookmarkPlace() async -> ArcadeLocator {
+        let r = try? await web.callAsyncJavaScript("return inkwyn.firstVisibleCfi()", arguments: [:], in: nil, contentWorld: .defaultClient)
+        return ArcadeLocator(href: book.spine[chapter].href, progression: Double(page) / Double(pages), cfi: r as? String)
+    }
+
+    func go(to m: ArcadeMark) async {
+        guard let href = m.locator.href, let i = book.spine.firstIndex(where: { $0.href == href }) else { return }
+        if i != chapter {
+            await load(i, progression: m.locator.progression ?? 0, cfi: m.locator.cfi)
+        } else if let cfi = m.locator.cfi, let p = await cfiPage(cfi) {
+            await show(p)
+        } else if let pr = m.locator.progression {
+            await show(pageAt(pr))
+        }
+    }
+
+    /// Q9: a click or tap on a marked passage (web view coordinates, top-left): true when it opened one.
+    func hit(_ p: CGPoint) async -> Bool {
+        let r = try? await web.callAsyncJavaScript("return getSelection().isCollapsed ? inkwyn.marksAt(x, y) : null",
+                                                   arguments: ["x": p.x, "y": p.y], in: nil, contentWorld: .defaultClient)
+        guard let d = r as? [String: Any], let ids = d["ids"] as? [String], !ids.isEmpty else { return false }
+        session.inspected = ArcadeMarkInspection(markIDs: ids, rect: CGRect(x: p.x, y: p.y, width: 1, height: 1))   // I-0402: where it was touched
+        return true
     }
 
     // MARK: The Reader's script (its own content world; the DOM is shared with the page)
@@ -294,16 +374,168 @@ import UIKit
         if (!r) return -1;
         const s = getSelection(); s.removeAllRanges(); s.addRange(r);
         return this.pageOf(r.getBoundingClientRect());
-      }
+      },
+      // SP-272 Q4: EPUB CFIs within this chapter — even steps for elements, odd for the text between them, `:offset` in text.
+      steps(node, offset) {
+        const out = [];
+        if (node.nodeType === 3) {
+          let k = 0, chars = 0, c = node.parentNode.firstChild;
+          for (; c && c !== node; c = c.nextSibling) {
+            if (c.nodeType === 1) { k++; chars = 0; } else if (c.nodeType === 3) chars += c.data.length;
+          }
+          out.push(`/${2 * k + 1}:${chars + offset}`);
+          node = node.parentNode;
+        } else {   // a boundary between children: the child after it, or the end
+          const c = node.childNodes[offset];
+          if (c && c.nodeType === 3) return this.steps(c, 0);
+          if (c && c.nodeType === 1) node = c;
+          else out.push(`/${2 * Array.from(node.childNodes).filter(x => x.nodeType === 1).length + 1}:0`);
+        }
+        while (node && node !== document.documentElement && node.parentNode) {
+          const i = Array.from(node.parentNode.children).indexOf(node);
+          out.unshift(`/${2 * (i + 1)}`);
+          node = node.parentNode;
+        }
+        return out;
+      },
+      cfi(spine, r) {
+        const a = this.steps(r.startContainer, r.startOffset);
+        if (r.collapsed) return `epubcfi(${spine}!${a.join('')})`;
+        const b = this.steps(r.endContainer, r.endOffset);
+        let n = 0;
+        while (n < a.length - 1 && n < b.length - 1 && a[n] === b[n]) n++;
+        return `epubcfi(${spine}!${a.slice(0, n).join('')},${a.slice(n).join('')},${b.slice(n).join('')})`;
+      },
+      resolve(path) {
+        let node = document.documentElement, offset = 0;
+        for (const m of path.matchAll(/\/(\d+)(?::(\d+))?/g)) {
+          const step = +m[1];
+          if (step % 2 === 0) {
+            const e = node.children[step / 2 - 1];
+            if (!e) return null;
+            node = e;
+          } else {   // the text between elements: walk its nodes to the offset
+            const k = (step - 1) / 2;
+            let left = +(m[2] || 0), seen = 0, c = node.firstChild, last = null;
+            for (; c; c = c.nextSibling) {
+              if (c.nodeType === 1) { seen++; if (seen > k) break; continue; }
+              if (seen === k && c.nodeType === 3) {
+                last = c;
+                if (left <= c.data.length) return [c, left];
+                left -= c.data.length;
+              }
+            }
+            return last ? [last, last.data.length] : [node, Math.min(k, node.childNodes.length)];
+          }
+        }
+        return [node, offset];
+      },
+      rangeFor(cfi) {
+        const m = /^epubcfi\(([^!]*)!(.*)\)$/.exec(cfi || '');
+        if (!m) return null;
+        const parts = m[2].split(',');
+        const r = document.createRange();
+        try {
+          const a = this.resolve(parts[0] + (parts[1] || '')), b = parts.length > 2 ? this.resolve(parts[0] + parts[2]) : a;
+          if (!a || !b) return null;
+          r.setStart(a[0], a[1]); r.setEnd(b[0], b[1]);
+        } catch (e) { return null; }
+        return r;
+      },
+      pageOfCfi(cfi) { const r = this.rangeFor(cfi); return r ? this.pageOf(r.getClientRects()[0] || r.getBoundingClientRect()) : -1; },
+      // A popover points at the first line on this page — a whole range's box spans lines and the column gap.
+      box(r) {
+        const W = window.innerWidth, b = Array.from(r.getClientRects()).find(b => b.right > 0 && b.left < W && b.width > 0) || r.getBoundingClientRect();
+        return [b.left, b.top, b.width, b.height];
+      },
+      // The selection, told to the Reader as it changes, so its menus are ready when they open.
+      spine: '',
+      selectionInfo() {
+        const s = getSelection();
+        if (!s.rangeCount || s.isCollapsed || !s.toString().trim()) return null;
+        const r = s.getRangeAt(0);
+        return { cfi: this.cfi(this.spine, r), text: s.toString(), box: this.box(r), page: this.pageOf(r.getBoundingClientRect()) };
+      },
+      watch(spine) {
+        this.spine = spine;
+        if (this.watching) return;
+        this.watching = true;
+        document.addEventListener('selectionchange', () => {
+          window.webkit.messageHandlers.inkwyn.postMessage(this.selectionInfo());
+        });
+      },
+      firstVisibleCfi() {
+        const W = window.innerWidth, w = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
+        for (let n = w.nextNode(); n; n = w.nextNode()) {
+          if (!n.data.trim()) continue;
+          const r = document.createRange(); r.selectNodeContents(n);
+          const b = r.getClientRects()[0];
+          if (b && b.right > 0 && b.left < W) { r.collapse(true); return this.cfi(this.spine, r); }
+        }
+        return null;
+      },
+      // Q7: CSS Custom Highlights, one per kind and one for marks with notes — drawn, never written into the book.
+      marks: [],
+      drawMarks(list, css) {
+        this.marks = [];
+        if (!window.CSS || !CSS.highlights) return;
+        CSS.highlights.clear();
+        const byKind = {}, noted = [];
+        for (const m of list) {
+          const r = this.rangeFor(m.cfi);
+          if (!r) continue;
+          this.marks.push({ id: m.id, r });
+          (byKind[m.kind] = byKind[m.kind] || []).push(r);
+          if (m.noted) noted.push(r);
+        }
+        for (const k in byKind) CSS.highlights.set('inkwyn-' + k, new Highlight(...byKind[k]));
+        if (noted.length) CSS.highlights.set('inkwyn-noted', new Highlight(...noted));
+        if (!this.markStyle) { this.markStyle = document.createElement('style'); (document.head || document.documentElement).appendChild(this.markStyle); }
+        this.markStyle.textContent = css;
+      },
+      marksAt(x, y) {
+        const c = document.caretRangeFromPoint(x, y);
+        if (!c) return null;
+        const hits = this.marks.filter(m => m.r.isPointInRange(c.startContainer, c.startOffset));
+        return hits.length ? { ids: hits.map(h => h.id) } : null;
+      },
+      clearSelection() { getSelection().removeAllRanges(); }
     };
     """#
+}
+
+/// The script's messages (the selection as it changes). A separate object: the content controller keeps its handler.
+private final class ReaderMessages: NSObject, WKScriptMessageHandler {
+    var received: ((Any) -> Void)?
+    func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        MainActor.assumeIsolated { received?(message.body) }
+    }
 }
 
 /// The book's view: page turns from the keyboard, a trackpad swipe or wheel (Mac), and a swipe or a tap at either side (iOS).
 #if os(macOS)
 final class ArcadeEpubWebView: WKWebView {
     var turn: ((Int) -> Void)?
+    /// SP-272: the selection's mark commands, and a click on a mark.
+    var commands: (() -> [(title: String, run: () -> Void)])?
+    var hit: ((CGPoint) async -> Bool)?
     private var swipe = CGPoint.zero
+
+    override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {
+        super.willOpenMenu(menu, with: event)
+        let more = commands?() ?? []
+        guard !more.isEmpty else { return }
+        menu.insertItem(.separator(), at: 0)
+        for c in more.reversed() { menu.insertItem(ReaderMenuItem(c.title, c.run), at: 0) }
+    }
+
+    override func mouseUp(with e: NSEvent) {
+        super.mouseUp(with: e)
+        guard e.clickCount == 1 else { return }
+        let p = convert(e.locationInWindow, from: nil)
+        let top = isFlipped ? p : CGPoint(x: p.x, y: bounds.height - p.y)
+        Task { _ = await hit?(top) }
+    }
     private var lastWheelTurn = Date.distantPast
 
     override var acceptsFirstResponder: Bool { true }
@@ -355,6 +587,17 @@ private struct EpubWebView: NSViewRepresentable {
 #else
 final class ArcadeEpubWebView: WKWebView, UIGestureRecognizerDelegate {
     var turn: ((Int) -> Void)?
+    /// SP-272: the selection's mark commands, and a tap on a mark.
+    var commands: (() -> [(title: String, run: () -> Void)])?
+    var hit: ((CGPoint) async -> Bool)?
+    /// Text is selected: a drag of its handles reads as a swipe, so nothing turns (live pass, SP-272).
+    var selecting: (() -> Bool)?
+
+    override func buildMenu(with builder: any UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        let more = (commands?() ?? []).map { c in UIAction(title: c.title) { _ in c.run() } }
+        if !more.isEmpty { builder.insertChild(UIMenu(options: .displayInline, children: more), atEndOfMenu: .root) }
+    }
 
     override init(frame: CGRect, configuration: WKWebViewConfiguration) {
         super.init(frame: frame, configuration: configuration)
@@ -377,11 +620,17 @@ final class ArcadeEpubWebView: WKWebView, UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 
-    @objc private func swiped(_ s: UISwipeGestureRecognizer) { turn?(s.direction == .left ? 1 : -1) }
+    @objc private func swiped(_ s: UISwipeGestureRecognizer) {
+        if selecting?() != true { turn?(s.direction == .left ? 1 : -1) }
+    }
 
     @objc private func tapped(_ t: UITapGestureRecognizer) {
-        let x = t.location(in: self).x
-        if x > bounds.width * 2 / 3 { turn?(1) } else if x < bounds.width / 3 { turn?(-1) }
+        let p = t.location(in: self), w = bounds.width
+        if selecting?() == true { return }   // the tap clears the selection (WebKit's own); it turns nothing
+        Task {   // Q9: a tap on a marked passage opens it; elsewhere at either side it turns
+            if await hit?(p) == true { return }
+            if p.x > w * 2 / 3 { turn?(1) } else if p.x < w / 3 { turn?(-1) }
+        }
     }
 
     override var canBecomeFirstResponder: Bool { true }

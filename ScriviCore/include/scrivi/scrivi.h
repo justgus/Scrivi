@@ -950,6 +950,22 @@ const char* scrivi_arcade_associate(const char* appSupportRoot, const char* coll
        `reading`; status unread clears position and fraction. Refused: notFound. */
 const char* scrivi_arcade_open(const char* appSupportRoot, const char* collectedID);
 const char* scrivi_arcade_set_reading(const char* appSupportRoot, const char* collectedID, const char* optionsJSON);
+/* EP-064 S6 (SP-272, T-0820): marks — a bookmark, highlight, annotation, quotation or citation at an exact place in one collected
+   work, kept in the Arcade World (`marks/<id>.json`) with its History; never in a Collection package; moved with its work by
+   remove / restore. A mark: {markID, collectedID, kind: bookmark | highlight | annotation | quotation | citation, locator (EPUB
+   {href, cfi} · PDF {page, quads} · readable {offset, length}), fraction 0…1 of the whole work, excerpt? (≤ 1,000 characters),
+   note?, label?, createdAt, modifiedAt}.
+   arcade_marks(collectedID) → {marks:[…]} by fraction, then createdAt. Refused detail "notFound".
+   arcade_mark_apply(op) → {mark?, inverse}:
+     create {collectedID, kind, locator, fraction, excerpt?, note?, label?} · update {markID, kind?, note?, label?} ("" clears)
+     · delete {markID} · restore {state} (undoes a delete). Each writes the mark's History (arcade_history(markID)); a refused
+     op writes nothing — detail "notFound", "invalidKind" or "missingLocator".
+   cluster_positions({items:[{id, at (integer)}], min, max, slices}) → {clusters:[{slice, anchor, members:[id]}]}: the timeline's
+     ruled clustering (Scrivi_Timeline_Clustering_Design_v0_1.md §3.1a) — `slices` equal integer slices of [min, max], the last
+     catching the end; an empty slice yields no cluster; `anchor` is the slice's centre; members in the order given. No state. */
+const char* scrivi_arcade_marks(const char* appSupportRoot, const char* collectedID);
+const char* scrivi_arcade_mark_apply(const char* appSupportRoot, const char* opJSON);
+const char* scrivi_cluster_positions(const char* itemsJSON);
 /* EP-063 S4 (SP-264, T-0785): the Hall's arrangement — `<appSupport>/hall.json` (scrivi.hall.v1), on this device only: each
    pen-name tab's order of editions and Groups, its Groups, the spacing, the tab last shown. It never changes an edition.
    hall_get → {shownTab, spacing (compact | balanced | spacious), tabs:[{id (a pen name's ID, or "uncredited"), name,

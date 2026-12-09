@@ -1,5 +1,11 @@
 # Task Backlog
 
+*Last Updated: 2026-12-08 (**T-0820–T-0823 removed** → `Task-active.md` ([SP-272] activated) (user, 2026-12-08: *"Implement SP-272"*).)*
+
+*Last Updated: 2026-12-08 (**T-0820–T-0823:** [SP-272]'s Q1–Q14 ruled as recommended (user, 2026-12-08: *"As recommended"*).)*
+
+*Last Updated: 2026-12-08 (**T-0820–T-0823 filed** for [SP-272], EP-064 S6 in 🔵 Planning (user, 2026-12-08: *"Please plan S6"*); Q1–Q14 to rule.)*
+
 *Last Updated: 2026-12-08 (**T-0816–T-0819 removed** → `Task-active.md` ([SP-271] activated) (user, 2026-12-08: *"Implement SP-271"*).)*
 
 *Last Updated: 2026-12-08 (**T-0816–T-0819:** [SP-271]'s Q1–Q14 ruled as recommended (user, 2026-12-08: *"As recommended"*).)*

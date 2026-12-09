@@ -1,4 +1,14 @@
+*Last Updated: 2026-12-08 (**SP-272 live pass**: steps 2, 4, 5, 7–12 pass on Mac, iPad and iPhone; four findings I-0401–I-0404 fixed, 🟠 Resolved - Not Verified; Mac interop 452/452, iOS 41/41; ⏳ steps 1, 3, 6 again.)*
+
 # Active Sprints
+
+*Last Updated: 2026-12-08 (**SP-272 built** (user, 2026-12-08: *"Implement SP-272"*): T-0820–T-0823 🟠 Implemented - Not Verified; ctest **993/993**, Mac interop **451/451**, iOS **41/41**, visionOS builds, no warnings, `scripts/check-*.sh` pass. ⏳ The live pass.)*
+
+*Last Updated: 2026-12-08 (**SP-272 → 🟡 ACTIVE** (user, 2026-12-08: *"Implement SP-272"*); T-0820–T-0823 in Task-active.)*
+
+*Last Updated: 2026-12-08 (**SP-272 Q1–Q14 ruled as recommended** (user, 2026-12-08: *"As recommended"*); still 🔵 Planning, ready to activate.)*
+
+*Last Updated: 2026-12-08 (**SP-272 created in 🔵 Planning** → [`Sprint-SP-272.md`](Sprint-SP-272.md) — EP-064 S6: marks in the Reader (T-0820–T-0823) (user, 2026-12-08: *"Please plan S6"*); Q1–Q14 to rule, Q1 recommends splitting S6 (links in S6b). No Sprint is active.)*
 
 *Last Updated: 2026-12-08 (**SP-271 ✅ Closed** → [`Closed/Sprint-SP-271.md`](Closed/Sprint-SP-271.md), T-0816–T-0819, I-0399, I-0400 ✅ Verified (user, 2026-12-08: *"Close SP-271"*); live pass on Mac, iPad and iPhone; ⚠️ Linux not built, CI not checked. No Sprint is active; EP-064 S6 next.)*
 

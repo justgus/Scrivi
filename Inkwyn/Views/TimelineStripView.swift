@@ -1980,32 +1980,18 @@ struct TimelineStripView: View {
 
         let storySpan = max(model.spanMs, 1)
         let storyMin  = model.minOffsetMs
-        let sliceMs   = max(storySpan / Int64(sliceCount), 1)
 
-        var buckets: [Int: [MainRowItem]] = [:]
-        var bucketOrder: [Int] = []
-        for p in positioned {
-            let rel = p.item.offsetMs - storyMin
-            let idx = min(max(Int(rel / sliceMs), 0), sliceCount - 1)
-            if buckets[idx] == nil {
-                buckets[idx] = []
-                bucketOrder.append(idx)
-            }
-            buckets[idx]?.append(p.item)
-        }
-        // ⚠️ The clamp above is SAFE here, unlike round 2: `rel` is bounded by the STORY
-        // span (every item lies within it by definition of `minOffsetMs`/`maxEndMs`), so
-        // it only catches the final boundary item, never off-viewport accumulation.
-
-        // Empty slices produce NO cluster (ruled) — the timeline shows only where story is.
-        // `bucketOrder` is ascending because `positioned` is sorted by x.
-        let allClusters: [DotCluster] = bucketOrder.compactMap { idx in
-            guard let members = buckets[idx], let first = members.first else { return nil }
-            // Anchor at the SLICE centre so the dot does not drift as membership varies.
-            let anchor = storyMin + Int64(idx) * sliceMs + sliceMs / 2
-            return DotCluster(centerItemID: first.id,
-                              members: members,
-                              anchorOffsetMs: anchor)
+        // SP-272 Q13: the partition is the CORE's (`scrivi_cluster_positions`), the one rule the Reader's side tabs share —
+        // equal integer slices of the story, the last catching the end; empty slices produce NO cluster (ruled), so the
+        // timeline shows only where story is; each cluster anchored at its SLICE centre, so the dot does not drift as
+        // membership varies. Members come back in the order given (by x), clusters in slice order.
+        let byID = Dictionary(positioned.map { ($0.item.id, $0.item) }, uniquingKeysWith: { first, _ in first })
+        let partition = (try? engine.clusterPositions(positioned.map { ($0.item.id, $0.item.offsetMs) },
+                                                      min: storyMin, max: storyMin + storySpan, slices: sliceCount)) ?? []
+        let allClusters: [DotCluster] = partition.compactMap { c in
+            let members = c.members.compactMap { byID[$0] }
+            guard let first = members.first else { return nil }
+            return DotCluster(centerItemID: first.id, members: members, anchorOffsetMs: c.anchor)
         }
 
         // Drawing is viewport-limited, but MEMBERSHIP is not: a cluster whose anchor lies

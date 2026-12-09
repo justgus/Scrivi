@@ -600,6 +600,22 @@ struct ArcadeAssociateMismatch: Identifiable {
         return (try? await Task.detached { try engine.arcadeHistory(appSupportRoot: root, objectID: id) }.value) ?? []
     }
 
+    // MARK: — Marks (EP-064 S6, SP-272): synchronous, so the Reader's undo registers as it acts (Q10)
+
+    func marks(_ id: String) -> [ArcadeMark] { (try? engine.arcadeMarks(appSupportRoot: appSupportRoot, collectedID: id)) ?? [] }
+
+    /// One mark op; every open window of the work reloads its marks (Q8).
+    func applyMark(_ op: ArcadeMarkOp, work id: String) throws -> (mark: ArcadeMark?, inverse: ArcadeMarkOp) {
+        let r = try engine.arcadeMarkApply(appSupportRoot: appSupportRoot, op)
+        NotificationCenter.default.post(name: .arcadeMarksChanged, object: id)
+        return r
+    }
+
+    /// Q11: the shared clustering rule (the timeline's).
+    func clusters(_ items: [(id: String, at: Int64)], min: Int64, max: Int64, slices: Int) -> [PositionCluster] {
+        (try? engine.clusterPositions(items, min: min, max: max, slices: slices)) ?? []
+    }
+
     private func replace(_ w: CollectedWork) {
         if let i = works.firstIndex(where: { $0.collectedID == w.collectedID }) { works[i] = w }
         if informing?.collectedID == w.collectedID { informing = w }
