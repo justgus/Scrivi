@@ -27,6 +27,7 @@
 #include "objects/RelationTypes.hpp"
 #include "objects/RelationshipStore.hpp"
 #include "worlds/WorldStore.hpp"
+#include "objects/EndpointResolver.hpp"
 #include "schemas/WorldJson.hpp"
 #include "identity/AuthorStore.hpp"
 #include "history/BufferStore.hpp"
@@ -1479,7 +1480,7 @@ const char* scrivi_import_manuscript(const char* sourcePath, const char* options
             format = scrivi::manuscript::looksLikeZip(bytes.value()) ? "docx"
                    : ext == ".txt" || ext == ".text"                 ? "text"
                                                                      : "markdown";
-        read = format == "docx" ? scrivi::manuscript::importDocx(bytes.value())
+        read = format == "docx" ? scrivi::manuscript::importDocx(bytes.value(), o.getBool("links"))
                                 : scrivi::manuscript::importManuscript(bytes.value(), format == "markdown");
     }
     auto& imported = *read;
@@ -4300,6 +4301,7 @@ scrivi::Result<scrivi::util::JsonDoc> importShaped(const std::string& source, co
     using R = scrivi::Result<scrivi::util::JsonDoc>;
     scrivi::util::JsonDoc options;
     options.setSubDoc("newProject", copyOf(newProject));
+    if (shape.getBool("links")) options.setBool("links", true);   // SP-273 Q10: an Arcade work's readable text keeps its links
     auto imported = takeResult(scrivi_import_manuscript(source.c_str(), options.dump().c_str()));
     if (!imported.ok()) return imported;
     const std::string root = newProject.getString("projectRootPath");
@@ -5377,6 +5379,7 @@ scrivi::Result<ReadText> readOriginalText(const std::filesystem::path& source, c
     Scratch scratch;
     JsonDoc shape;
     if (!title.empty()) shape.setString("title", title);
+    shape.setBool("links", true);   // SP-273 Q10
     auto imported = importShaped(source.string(), scratch.newProject(), shape);
     if (!imported.ok()) return R::failure(imported.error());
     auto sum = takeResult(scrivi_get_project_summary(scratch.root.c_str()));
@@ -5416,19 +5419,26 @@ JsonDoc markView(const JsonDoc& stored) {
     return m;
 }
 
-// The name the World's index shows: the citation's label, else the passage's opening, else the kind.
-std::string markName(const JsonDoc& m) {
-    if (auto l = m.getString("label"); !l.empty()) return l;
+// The name the World's index shows, and so a project's link to the mark (SP-273 Q6): “excerpt…” — Work title, label
+// (the kind when there is no excerpt; the label only when there is one).
+// shortcut: stamped when the mark is written, so renaming the work leaves it stale until the mark is next edited.
+std::string markName(const std::string& pkg, const JsonDoc& m) {
     std::string e = m.getString("excerpt");
     if (e.size() > 60) {
         std::size_t n = 60;
         while (n > 0 && (static_cast<unsigned char>(e[n]) & 0xC0) == 0x80) --n;
-        e = e.substr(0, n) + "…";
+        e = e.substr(0, n) + "\xE2\x80\xA6";
     }
-    if (!e.empty()) return e;
-    std::string k = m.getString("kind");
-    if (!k.empty()) k[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(k[0])));
-    return k;
+    std::string name;
+    if (!e.empty()) name = "\xE2\x80\x9C" + e + "\xE2\x80\x9D";
+    else {
+        name = m.getString("kind");
+        if (!name.empty()) name[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(name[0])));
+    }
+    if (auto w = readWork(pkg, m.getString("collectedID")); w.ok() && !w.value().getString("title").empty())
+        name += " \xE2\x80\x94 " + w.value().getString("title");
+    if (auto l = m.getString("label"); !l.empty()) name += ", " + l;
+    return name;
 }
 
 // Opens the call: the Arcade World found or made. → its package path, or an error envelope in `fail`.
@@ -5840,7 +5850,7 @@ const char* scrivi_arcade_mark_apply(const char* appSupportRoot, const char* opJ
     if (c.after) {
         JsonDoc& m = *c.after;
         const auto mid = m.getString("markID");
-        stampObject(m, scrivi::ObjectKind::mark, mid, markName(m), world.value().worldID, m.getString("createdAt"), m.getString("modifiedAt"));
+        stampObject(m, scrivi::ObjectKind::mark, mid, markName(pkg, m), world.value().worldID, m.getString("createdAt"), m.getString("modifiedAt"));
         if (auto r = svc.fileSystem->createDirectories(join(pkg, std::string(scrivi::objectKindSubdir(scrivi::ObjectKind::mark)))); !r.ok())
             return heap(errorEnvelope(r.error()));
         if (auto r = svc.fileSystem->atomicWriteTextFile(markPath(pkg, mid), m.dump(2)); !r.ok()) return heap(errorEnvelope(r.error()));
@@ -5876,6 +5886,192 @@ const char* scrivi_cluster_positions(const char* itemsJSON) {
         for (const auto& m : c.members) cd.appendStringToArray("members", m);
         out.appendToArray("clusters", std::move(cd));
     }
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+// ===== EP-064 S6b (SP-273, T-0824, T-0459): a mark linked into a project; a citation's locator on its edge =====================
+
+const char* scrivi_update_edge(const char* projectRootPath, const char* edgeID, const char* note) {
+  SCRIVI_PROJECT_WRITE(projectRootPath);
+  return guarded([&]() -> const char* {
+    auto svc = abiServices();
+    auto r = scrivi::objects::RelationshipStore{svc}.updateNote(S(projectRootPath), S(edgeID), S(note));
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    JsonDoc doc;
+    doc.setString("edgeID", r.value().edgeID);
+    doc.setString("from", r.value().fromID);
+    doc.setString("to", r.value().toID);
+    doc.setString("relationType", r.value().relationType);
+    doc.setString("note", r.value().note);
+    doc.setDouble("sortIndex", r.value().sortIndex);
+    return heap(okEnvelope(std::move(doc)));
+  });
+}
+
+extern "C++" {
+namespace {
+// A project's {projectID, title}, read from project.json; empty when it cannot be read.
+std::pair<std::string, std::string> projectNameAt(const std::string& root) {
+    auto text = abiServices().fileSystem->readTextFile(join(root, "project.json"));
+    if (!text.ok()) return {};
+    auto p = scrivi::schemas::parseProject(text.value());
+    return p.ok() ? std::pair{p.value().projectID.value, p.value().title} : std::pair<std::string, std::string>{};
+}
+std::string projectTitleAt(const std::string& root) { return projectNameAt(root).second; }
+
+// A link's History entry, in History's {field: {before|after}} shape: the project, the relation, the scene or object.
+JsonDoc linkChanges(const char* side, const std::string& project, const std::string& type, const std::string& other) {
+    JsonDoc changes;
+    for (const auto& [field, value] : {std::pair{"project", project}, std::pair{"relationType", type}, std::pair{"other", other}}) {
+        JsonDoc c;
+        c.setString(side, value);
+        changes.setSubDoc(field, std::move(c));
+    }
+    return changes;
+}
+
+bool arcadeBoundTo(const std::string& projectRoot, const std::string& worldID) {
+    auto there = abiServices().fileSystem->exists(scrivi::worlds::WorldStore::bindingPath(projectRoot, worldID));
+    return there.ok() && there.value();
+}
+}  // namespace
+}  // extern "C++"
+
+const char* scrivi_arcade_link(const char* projectRootPath, const char* appSupportRoot, const char* opJSON) {
+  SCRIVI_PROJECT_WRITE(projectRootPath);
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    auto parsed = scrivi::util::parseJson(S(opJSON));
+    if (!parsed.ok() || !parsed.value().isObject()) return parsedObjectError("opJSON");
+    const auto& op = parsed.value();
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    auto svc = abiServices();
+    const std::string root = S(projectRootPath);
+    scrivi::objects::RelationshipStore graph{svc};
+    const auto kind = op.getString("op");
+    if (kind == "delete") {
+        const auto edgeID = op.getString("edgeID");
+        auto edges = graph.load(root);
+        if (!edges.ok()) return heap(errorEnvelope(edges.error()));
+        const auto it = std::ranges::find(edges.value(), edgeID, &scrivi::objects::Edge::edgeID);
+        if (it == edges.value().end())
+            return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "unknown edge: " + edgeID, {}, "notFound"}));
+        const auto markID = safeArcadeID(it->toID, "mark_") ? it->toID : it->fromID;
+        const JsonDoc changes = linkChanges("before", projectTitleAt(root), it->relationType,
+                                            markID == it->toID ? it->fromID : it->toID);
+        if (auto r = graph.remove(root, edgeID); !r.ok()) return heap(errorEnvelope(r.error()));
+        if (safeArcadeID(markID, "mark_")) (void)appendHistory(pkg, markID, "unlink", copyOf(changes));
+        JsonDoc out;
+        out.setString("edgeID", edgeID);
+        out.setBool("deleted", true);
+        return heap(okEnvelope(std::move(out)));
+    }
+    if (kind != "create") return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "op must be create or delete"));
+    const auto markID = op.getString("markID");
+    const auto fromID = op.getString("fromID");
+    const auto type = op.getString("relationTypeCode");
+    if (!safeArcadeID(markID, "mark_") || !readMark(pkg, markID))
+        return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "no such mark", {}, "notFound"}));
+    // §3.4, Q2: a citation documents an object, never a scene — refused before anything is bound.
+    if (type == "cites") {
+        if (const auto ep = scrivi::objects::EndpointResolver{svc}.resolve(root, fromID); ep.found && ep.isScene)
+            return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "a citation documents an object, not a scene", {}, "citesScene"}));
+    }
+    // Q3: the Arcade World bound on the first link — never re-bound (that would reset its epoch offset).
+    const bool bind = !arcadeBoundTo(root, world.value().worldID);
+    if (bind) {
+        if (auto r = scrivi::worlds::WorldStore{svc}.addWorld(root, pkg); !r.ok()) return heap(errorEnvelope(r.error()));
+    }
+    // A citation is stored as a source's is — the evidence cites the object (`ObjectSourcesSection`), so the object reads
+    // "documented by" the passage and the mark "cites" the object. Every other type runs from the project to the mark (Q2).
+    const bool evidence = type == "cites";
+    auto edge = graph.create(root, evidence ? markID : fromID, evidence ? fromID : markID, type, op.getString("note"));
+    if (!edge.ok()) return heap(errorEnvelope(edge.error()));
+    (void)appendHistory(pkg, markID, "link", linkChanges("after", projectTitleAt(root), type, fromID));
+    JsonDoc e;
+    e.setString("edgeID", edge.value().edgeID);
+    e.setString("from", edge.value().fromID);
+    e.setString("to", edge.value().toID);
+    e.setString("relationType", edge.value().relationType);
+    e.setString("note", edge.value().note);
+    JsonDoc out;
+    out.setSubDoc("edge", std::move(e));
+    out.setBool("bound", bind);
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_arcade_mark_links(const char* appSupportRoot, const char* markID, const char* projectPathsJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    auto parsed = scrivi::util::parseJson(S(projectPathsJSON));
+    if (!parsed.ok() || !parsed.value().isObject()) return parsedObjectError("projectPathsJSON");
+    const std::string mark = S(markID);
+    if (!safeArcadeID(mark, "mark_")) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "not a mark's ID"));
+    std::string worldID;
+    {
+        std::lock_guard lock(arcadeMutex());
+        SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+        worldID = world.value().worldID;
+    }
+    JsonDoc out;
+    out.copyMember("links", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    const auto& d = parsed.value();
+    for (const auto& root : d.getStringArray("projects")) {
+        if (root.empty() || !arcadeBoundTo(root, worldID)) continue;   // never bound: it holds no link
+        scrivi::abi::ProjectCallGuard guard(root.c_str(), scrivi::abi::ProjectCallGuard::Kind::read, __func__);
+        if (guard.refusedBehindHeldQueue()) { out.appendStringToArray("unreadable", root); continue; }
+        auto part = edgesForPart(root.c_str(), mark);
+        if (!part.ok) { out.appendStringToArray("unreadable", root); continue; }
+        const auto [projectID, title] = projectNameAt(root);
+        for (std::size_t k = 0; k < part.doc.arraySize("edges"); ++k) {
+            auto item = part.doc.arrayItem("edges", k);
+            item.setString("projectPath", root);
+            item.setString("projectID", projectID);
+            item.setString("projectTitle", title);
+            out.appendToArray("links", std::move(item));
+        }
+    }
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_arcade_mark(const char* appSupportRoot, const char* markID) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    const std::string id = S(markID);
+    const auto m = safeArcadeID(id, "mark_") ? readMark(pkg, id) : std::nullopt;
+    if (!m) return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "no such mark", {}, "notFound"}));
+    JsonDoc w;
+    w.setString("collectedID", m->getString("collectedID"));
+    if (auto work = readWork(pkg, m->getString("collectedID")); work.ok()) w.setString("title", work.value().getString("title"));
+    JsonDoc out;
+    out.setSubDoc("mark", markView(*m));
+    out.setSubDoc("work", std::move(w));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_arcade_quotation(const char* appSupportRoot, const char* markID) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(arcadeMutex());
+    SCRIVI_ARCADE_WORLD(world, appSupportRoot);
+    const std::string id = S(markID);
+    const auto m = safeArcadeID(id, "mark_") ? readMark(pkg, id) : std::nullopt;
+    if (!m) return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "no such mark", {}, "notFound"}));
+    const auto excerpt = m->getString("excerpt");
+    if (excerpt.empty()) return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "the mark has no passage", {}, "noExcerpt"}));
+    auto w = readWork(pkg, m->getString("collectedID"));
+    if (!w.ok()) return heap(errorEnvelope(w.error()));
+    const auto quotation = scrivi::arcade::quotationText(excerpt, w.value(), m->getString("label"));
+    JsonDoc out;
+    out.setString("text", quotation.text);
+    out.setString("markdown", quotation.markdown);
     return heap(okEnvelope(std::move(out)));
   });
 }

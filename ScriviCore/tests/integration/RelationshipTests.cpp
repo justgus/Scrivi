@@ -181,7 +181,7 @@ TEST_CASE("a new project seeds the four relation types", "[integration][T-0373]"
 
     auto r = store.load(fix.root());
     REQUIRE(r.ok());
-    REQUIRE(r.value().size() == 4);
+    REQUIRE(r.value().size() == scrivi::objects::RelationTypeStore::seedTypes().size());
 
     for (const char* code : {"appears-in", "located-at", "sibling-of", "cites"}) {
         CAPTURE(code);
@@ -223,7 +223,7 @@ TEST_CASE("a missing or corrupt relation-types.json is re-seeded",
     // A project must always be able to relate things.
     auto r = store.load(fix.root());
     REQUIRE(r.ok());
-    REQUIRE(r.value().size() == 4);
+    REQUIRE(r.value().size() == scrivi::objects::RelationTypeStore::seedTypes().size());
 }
 
 TEST_CASE("relation-type validation protects the duplicate rule",
@@ -392,7 +392,7 @@ TEST_CASE("S2 — reconciliation leaves writer-authored types alone and deletes 
     REQUIRE(mine.value().canonicalDirection == CanonicalDirection::lexical);
 
     // 4 seeded + 1 authored. Nothing added twice, nothing dropped.
-    REQUIRE(loaded.value().size() == 5);
+    REQUIRE(loaded.value().size() == scrivi::objects::RelationTypeStore::seedTypes().size() + 1);
 }
 
 TEST_CASE("S3 — a project whose vocabulary is already current is NOT rewritten",
@@ -440,7 +440,7 @@ TEST_CASE("S1b — a MISSING seeded type is restored without disturbing the rest
 
     auto loaded = store.load(fix.root());
     REQUIRE(loaded.ok());
-    REQUIRE(loaded.value().size() == 4);
+    REQUIRE(loaded.value().size() == scrivi::objects::RelationTypeStore::seedTypes().size());
     for (const char* code : {"appears-in", "located-at", "sibling-of", "cites"}) {
         CAPTURE(code);
         REQUIRE(store.find(fix.root(), code).ok());
@@ -573,13 +573,13 @@ TEST_CASE("upsert replaces by code", "[integration][T-0373]") {
 
     auto all = store.load(fix.root());
     REQUIRE(all.ok());
-    REQUIRE(all.value().size() == 5);                       // appended
+    REQUIRE(all.value().size() == scrivi::objects::RelationTypeStore::seedTypes().size() + 1);                       // appended
     REQUIRE(store.find(fix.root(), "references").value().forwardLabel == "references");
 
     // Replaced, not appended, on a second upsert of the same code.
     t.forwardLabel = "draws on";
     REQUIRE(store.upsert(fix.root(), t).ok());
-    REQUIRE(store.load(fix.root()).value().size() == 5);
+    REQUIRE(store.load(fix.root()).value().size() == scrivi::objects::RelationTypeStore::seedTypes().size() + 1);
     REQUIRE(store.find(fix.root(), "references").value().forwardLabel == "draws on");
 }
 

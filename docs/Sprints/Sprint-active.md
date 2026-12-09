@@ -1,8 +1,15 @@
+*Last Updated: 2026-12-09 (**SP-273 implemented, not verified** — T-0824–T-0827, T-0459 🟠; the live pass is the user's.)*
 *Last Updated: 2026-12-08 (**SP-272**: I-0401–I-0404 ✅ Verified; every live-pass step passes on Mac, iPad and iPhone — ready to close on the user's word.)*
 
 *Last Updated: 2026-12-08 (**SP-272 live pass**: steps 2, 4, 5, 7–12 pass on Mac, iPad and iPhone; four findings I-0401–I-0404 fixed, 🟠 Resolved - Not Verified; Mac interop 452/452, iOS 41/41; ⏳ steps 1, 3, 6 again.)*
 
 # Active Sprints
+
+*Last Updated: 2026-12-09 (**SP-273 → 🟡 ACTIVE** (user, 2026-12-09: *"Implement SP-273"*); T-0824–T-0827, T-0459 in Task-active.)*
+
+*Last Updated: 2026-12-09 (**SP-273 Q1–Q14 ruled as recommended** (user, 2026-12-09: *"As recommended"*); still 🔵 Planning, ready to activate.)*
+
+*Last Updated: 2026-12-09 (**SP-273 created in 🔵 Planning** → [`Sprint-SP-273.md`](Sprint-SP-273.md) — EP-064 S6b: marks linked into projects, links inside documents, a Collection's titles (T-0824–T-0827, T-0459) (user, 2026-12-09: *"Yes, Plan 6b."*); Q1–Q14 to rule. No Sprint is active.)*
 
 *Last Updated: 2026-12-08 (**SP-272 ✅ Closed** → [`Closed/Sprint-SP-272.md`](Closed/Sprint-SP-272.md), T-0820–T-0823, I-0401–I-0404 ✅ Verified (user, 2026-12-08: *"Close SP-272"*); live pass on Mac, iPad and iPhone; ⚠️ Linux not built, CI not checked.)*
 

@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <string>
 #include <unistd.h>
 #include <utility>
@@ -1191,4 +1192,183 @@ TEST_CASE("History: a line that changes no field still carries an object of chan
     const JsonDoc h = a.history(a.md);
     REQUIRE(h.arraySize("entries") >= 2);
     for (std::size_t i = 0; i < h.arraySize("entries"); ++i) CHECK(h.arrayItem("entries", i).getSubDoc("changes").isObject());
+}
+
+TEST_CASE("Links: a mark linked into a project, the Arcade World bound once, seen from both ends, unlinked (SP-273 AC1, Q2–Q5)",
+          "[arcade][capi]") {
+    Shelf a;
+    const fs::path root = a.base / "Golem.inkwyn";
+    const JsonDoc created = ok(scrivi_create_project(root.c_str(), a.as(), "The Lone Golem", "golem", "identity-001", "persona-001", "Kit"));
+    const std::string scene = created.getSubDoc("firstScene").getString("sceneID");
+    ok(scrivi_open_project(root.c_str(), a.as(), "identity-001"));
+    const std::string world = ok(scrivi_create_world(root.c_str(), (a.base / "Lands.inkwynworld").c_str(), "Lands", "")).getString("worldID");
+    const std::string myton = ok(scrivi_create_object(root.c_str(), "character", "Myton", "myton", "identity-001", "persona-001", "Kit",
+                                                      world.c_str())).getString("objectID");
+    const auto mark = [&](const std::string& kind, const std::string& more) {
+        return markOp(a, R"({"op":"create","collectedID":)" + q(a.md) + R"(,"kind":")" + kind +
+                             R"(","locator":{"offset":0,"length":4},"fraction":0.2)" + more + "}").getSubDoc("mark").getString("markID");
+    };
+    const auto cite = mark("citation", R"(,"excerpt":"The stair","label":"p. 12")");
+    const auto quote = mark("quotation", R"(,"excerpt":"Words worth keeping")");
+    const auto link = [&](const std::string& op) { return scrivi_arcade_link(root.c_str(), a.as(), op.c_str()); };
+
+    // The first link binds the Arcade World; the second does not bind it again.
+    const JsonDoc l1 = ok(link(R"({"op":"create","markID":)" + q(cite) + R"(,"fromID":)" + q(myton) + R"(,"relationTypeCode":"cites","note":"the stair"})"));
+    CHECK(l1.getBool("bound"));
+    CHECK(l1.getSubDoc("edge").getString("from") == cite);   // stored as a source's citation is
+    CHECK(l1.getSubDoc("edge").getString("to") == myton);
+    const JsonDoc l2 = ok(link(R"({"op":"create","markID":)" + q(quote) + R"(,"fromID":)" + q(scene) + R"(,"relationTypeCode":"quotes"})"));
+    CHECK_FALSE(l2.getBool("bound"));
+    std::size_t arcadeBindings = 0;
+    for (std::size_t i = 0; i < ok(scrivi_list_worlds(root.c_str())).arraySize("worlds"); ++i)
+        if (ok(scrivi_list_worlds(root.c_str())).arrayItem("worlds", i).getString("displayName") == "Arcade") ++arcadeBindings;
+    CHECK(arcadeBindings == 1);
+
+    // From the project: the mark is an endpoint like any other.
+    const JsonDoc fromMyton = ok(scrivi_list_edges_for(root.c_str(), myton.c_str()));
+    REQUIRE(fromMyton.arraySize("edges") == 1);
+    CHECK(fromMyton.arrayItem("edges", 0).getString("otherID") == cite);
+    CHECK(fromMyton.arrayItem("edges", 0).getString("otherKind") == "mark");
+    // Q6: shown as “excerpt…” — Work title, label.
+    CHECK(fromMyton.arrayItem("edges", 0).getString("otherDisplayName").find("\xE2\x80\x94 A Study, Revised, p. 12") != std::string::npos);
+    CHECK(fromMyton.arrayItem("edges", 0).getString("otherDisplayName").starts_with("\xE2\x80\x9C"));
+
+    // From the mark: its links in every project given; one never bound is skipped.
+    const fs::path other = a.base / "Other.inkwyn";
+    ok(scrivi_create_project(other.c_str(), a.as(), "Other", "other", "identity-001", "persona-001", "Kit"));
+    const std::string paths = R"({"projects":[)" + q(root.string()) + "," + q(other.string()) + "]}";
+    const JsonDoc links = ok(scrivi_arcade_mark_links(a.as(), cite.c_str(), paths.c_str()));
+    REQUIRE(links.arraySize("links") == 1);
+    CHECK(links.arrayItem("links", 0).getString("projectTitle") == "The Lone Golem");
+    CHECK(links.arrayItem("links", 0).getString("projectID") == created.getString("projectID"));
+    const JsonDoc one = ok(scrivi_arcade_mark(a.as(), cite.c_str()));
+    CHECK(one.getSubDoc("mark").getString("label") == "p. 12");
+    CHECK(one.getSubDoc("work").getString("collectedID") == a.md);
+    CHECK(one.getSubDoc("work").getString("title") == "A Study, Revised");
+    CHECK(detailOf(scrivi_arcade_mark(a.as(), "mark_nope")) == "notFound");
+    CHECK(links.arrayItem("links", 0).getString("otherID") == myton);
+    CHECK(links.arrayItem("links", 0).getString("label") == "cites");
+    CHECK(links.arrayItem("links", 0).getString("note") == "the stair");
+    CHECK_FALSE(links.contains("unreadable"));
+
+    // A citation documents an object, never a scene; a mark that does not exist; a duplicate.
+    CHECK(detailOf(link(R"({"op":"create","markID":)" + q(cite) + R"(,"fromID":)" + q(scene) + R"(,"relationTypeCode":"cites"})")) == "citesScene");
+    CHECK(detailOf(link(R"({"op":"create","markID":"mark_nope","fromID":)" + q(myton) + R"(,"relationTypeCode":"cites"})")) == "notFound");
+    CHECK(detailOf(link(R"({"op":"create","markID":)" + q(cite) + R"(,"fromID":)" + q(myton) + R"(,"relationTypeCode":"cites"})")) == "duplicateEdge");
+
+    // The note changes in place, its edge ID kept (T-0459).
+    const std::string edge = l1.getSubDoc("edge").getString("edgeID");
+    CHECK(ok(scrivi_update_edge(root.c_str(), edge.c_str(), "pp. 12-14")).getString("note") == "pp. 12-14");
+    const JsonDoc again = ok(scrivi_list_edges_for(root.c_str(), myton.c_str()));
+    REQUIRE(again.arraySize("edges") == 1);
+    CHECK(again.arrayItem("edges", 0).getString("edgeID") == edge);
+    CHECK(again.arrayItem("edges", 0).getString("note") == "pp. 12-14");
+    CHECK(failed(scrivi_update_edge(root.c_str(), "edge_nope", "x")));
+
+    // Unlink; the mark's History holds both.
+    ok(link(R"({"op":"delete","edgeID":)" + q(edge) + "}"));
+    CHECK(ok(scrivi_list_edges_for(root.c_str(), myton.c_str())).arraySize("edges") == 0);
+    const JsonDoc hist = a.history(cite);
+    const auto n = hist.arraySize("entries");
+    REQUIRE(n >= 3);
+    CHECK(hist.arrayItem("entries", n - 2).getString("op") == "link");
+    CHECK(hist.arrayItem("entries", n - 1).getString("op") == "unlink");
+    CHECK(hist.arrayItem("entries", n - 1).getSubDoc("changes").getSubDoc("project").getString("before") == "The Lone Golem");
+    scrivi_free(scrivi_close_project(root.c_str()));
+}
+
+TEST_CASE("Copy as Quotation: the excerpt, its authors, title and label (SP-273 AC1, Q7)", "[arcade][capi]") {
+    Shelf a;
+    ok(scrivi_arcade_update(a.as(), a.md.c_str(),
+                            R"({"title":"The *Stairs*","contributors":[{"name":"Ada Byron","role":"author"},{"name":"Ed","role":"editor"},{"name":"Cy","role":"author"}]})"));
+    const auto make = [&](const std::string& kind, const std::string& more) {
+        return markOp(a, R"({"op":"create","collectedID":)" + q(a.md) + R"(,"kind":")" + kind +
+                             R"(","locator":{"offset":0},"fraction":0.1)" + more + "}").getSubDoc("mark").getString("markID");
+    };
+    const JsonDoc c = ok(scrivi_arcade_quotation(a.as(), make("citation", R"(,"excerpt":"Up we go","label":"p. 12")").c_str()));
+    CHECK(c.getString("text") == "\xE2\x80\x9CUp we go\xE2\x80\x9D \xE2\x80\x94 Ada Byron and Cy, The *Stairs*, p. 12");
+    CHECK(c.getString("markdown") == "\xE2\x80\x9CUp we go\xE2\x80\x9D \xE2\x80\x94 Ada Byron and Cy, *The \\*Stairs\\**, p. 12");
+    const JsonDoc h = ok(scrivi_arcade_quotation(a.as(), make("highlight", R"(,"excerpt":"Down")").c_str()));
+    CHECK(h.getString("text") == "\xE2\x80\x9C" "Down\xE2\x80\x9D \xE2\x80\x94 Ada Byron and Cy, The *Stairs*");
+    CHECK(detailOf(scrivi_arcade_quotation(a.as(), make("bookmark", "").c_str())) == "noExcerpt");
+    CHECK(detailOf(scrivi_arcade_quotation(a.as(), "mark_nope")) == "notFound");
+}
+
+TEST_CASE("Citation pages: a source's page moves onto its citations' notes on open, once (SP-273 AC1, Q8, T-0459)", "[arcade][capi]") {
+    Arcade a;
+    const fs::path root = a.base / "P.inkwyn";
+    ok(scrivi_create_project(root.c_str(), a.as(), "P", "p", "identity-001", "persona-001", "Kit"));
+    const std::string world = ok(scrivi_create_world(root.c_str(), (a.base / "W.inkwynworld").c_str(), "W", "")).getString("worldID");
+    const auto character = [&](const char* name) {
+        return ok(scrivi_create_object(root.c_str(), "character", name, name, "identity-001", "persona-001", "Kit", world.c_str())).getString("objectID");
+    };
+    const auto myton = character("myton"), tin = character("tin");
+    const std::string src = ok(scrivi_create_object(root.c_str(), "source", "Stairs", "stairs", "identity-001", "persona-001", "Kit", "")).getString("objectID");
+    auto obj = std::move(parseJson(ok(scrivi_open_object(root.c_str(), "source", src.c_str(), "")).getString("objectJson")).value());
+    for (const auto& [k, v] : {std::pair{"page", "23"}, std::pair{"author", "A. Writer"}}) {   // attributes are [{k, v}]
+        JsonDoc kv;
+        kv.setString("k", k);
+        kv.setString("v", v);
+        obj.appendToArray("attributes", std::move(kv));
+    }
+    ok(scrivi_save_object(root.c_str(), "source", obj.dump().c_str(), "identity-001", "persona-001", "Kit"));
+    ok(scrivi_create_edge(root.c_str(), myton.c_str(), src.c_str(), "cites", ""));
+    ok(scrivi_create_edge(root.c_str(), tin.c_str(), src.c_str(), "cites", "ch. 3"));
+
+    ok(scrivi_open_project(root.c_str(), a.as(), "identity-001"));
+    std::map<std::string, std::string> notes;
+    const JsonDoc edges = ok(scrivi_list_edges_for(root.c_str(), src.c_str()));
+    for (std::size_t i = 0; i < edges.arraySize("edges"); ++i)
+        notes[edges.arrayItem("edges", i).getString("otherID")] = edges.arrayItem("edges", i).getString("note");
+    CHECK(notes[myton] == "23");     // the empty note took the page
+    CHECK(notes[tin] == "ch. 3");    // a note already there is kept
+    const auto after = std::move(parseJson(ok(scrivi_open_object(root.c_str(), "source", src.c_str(), "")).getString("objectJson")).value());
+    std::map<std::string, std::string> kept;
+    for (std::size_t i = 0; i < after.arraySize("attributes"); ++i)
+        kept[after.arrayItem("attributes", i).getString("k")] = after.arrayItem("attributes", i).getString("v");
+    CHECK_FALSE(kept.contains("page"));
+    CHECK(kept["author"] == "A. Writer");
+    // A second open changes nothing.
+    scrivi_free(scrivi_close_project(root.c_str()));
+    ok(scrivi_open_project(root.c_str(), a.as(), "identity-001"));
+    CHECK(ok(scrivi_list_edges_for(root.c_str(), myton.c_str())).arrayItem("edges", 0).getString("note") == "23");
+    scrivi_free(scrivi_close_project(root.c_str()));
+}
+
+TEST_CASE("Links inside a .docx: kept in an Arcade work's text, not by Import ▸ Manuscript… (SP-273 AC1, Q10)", "[arcade][capi]") {
+    Elsewhere a;
+    const std::string rels = R"(<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">)"
+                             R"x(<Relationship Id="rId9" Type="hyperlink" Target="https://example.com/a (b)" TargetMode="External"/>)x"
+                             R"(</Relationships>)";
+    const std::string body =
+        R"(<w:p><w:hyperlink w:anchor="_Toc1"><w:r><w:t>Chapter Two</w:t></w:r></w:hyperlink></w:p>)"
+        R"(<w:p><w:r><w:t xml:space="preserve">See </w:t></w:r><w:hyperlink r:id="rId9"><w:r><w:rPr><w:i/></w:rPr><w:t>the [site]</w:t></w:r></w:hyperlink>)"
+        R"(<w:r><w:t xml:space="preserve"> and </w:t></w:r><w:hyperlink w:anchor="here"><w:r><w:t>the note</w:t></w:r></w:hyperlink><w:r><w:t>.</w:t></w:r></w:p>)"
+        R"(<w:p><w:pPr><w:outlineLvl w:val="0"/></w:pPr><w:bookmarkStart w:id="1" w:name="_Toc1"/><w:r><w:t>Chapter Two</w:t></w:r></w:p>)"
+        R"(<w:p><w:bookmarkStart w:id="2" w:name="here"/><w:r><w:t>The note itself.</w:t></w:r><w:bookmarkStart w:id="3" w:name="_GoBack"/></w:p>)";
+    const auto make = [&] {
+        std::vector<std::pair<std::string, std::string>> parts{
+            {"[Content_Types].xml", "<?xml version=\"1.0\"?><Types/>"},
+            {"word/document.xml", std::string("<?xml version=\"1.0\" encoding=\"UTF-8\"?><w:document xmlns:w=\"") + kW +
+                                      "\" xmlns:r=\"r\"><w:body>" + body + "</w:body></w:document>"},
+            {"word/_rels/document.xml.rels", rels}};
+        return zip(parts);
+    };
+    const fs::path file = a.file("links.docx", make());
+    const auto id = a.admit(file).getString("collectedID");
+    const std::string text = slurp(ok(scrivi_arcade_open(a.as(), id.c_str())).getString("path"));
+    INFO(text);
+    CHECK(text.find("[Chapter Two](#chapter-two)") != std::string::npos);                     // to a heading: its slug
+    CHECK(text.find("See [*the [site\\]*](https://example.com/a%20%28b%29) and [the note](#here).") != std::string::npos);
+    CHECK(text.find("<a id=\"here\"></a>The note itself.") != std::string::npos);              // a bookmark in the text
+    CHECK(text.find("_GoBack") == std::string::npos);
+    CHECK(text.find("_Toc1") == std::string::npos);                                             // a heading keeps no anchor
+
+    // Import ▸ Manuscript… is unchanged: the words only, the links reported.
+    const JsonDoc read = ok(scrivi_import_manuscript(file.c_str(), "{}"));
+    CHECK(read.dump().find("](") == std::string::npos);
+    CHECK(read.dump().find("<a id") == std::string::npos);
+    bool reported = false;
+    for (std::size_t i = 0; i < read.arraySize("report"); ++i) reported = reported || read.arrayItem("report", i).getString("kind") == "link";
+    CHECK(reported);
 }

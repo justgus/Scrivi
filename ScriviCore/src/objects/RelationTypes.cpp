@@ -166,6 +166,13 @@ std::vector<RelationType> RelationTypeStore::seedTypes() {
     cites.inverseLabel = "documented by";
     out.push_back(std::move(cites));
 
+    // SP-273 Q2: a passage reused — a scene or object quotes a quotation mark. Unconstrained, as `cites`.
+    RelationType quotes;
+    quotes.code         = "quotes";
+    quotes.forwardLabel = "quotes";
+    quotes.inverseLabel = "quoted in";
+    out.push_back(std::move(quotes));
+
     return out;
 }
 

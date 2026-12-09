@@ -295,20 +295,28 @@ std::string escapedLineStart(std::string line) {
 std::string inlineMarkdown(const std::vector<Segment>& runs) {
     std::vector<Segment> merged;
     for (const auto& r : runs) {
-        if (!merged.empty() && merged.back().bold == r.bold && merged.back().italic == r.italic) { merged.back().text += r.text; }
+        if (!merged.empty() && merged.back().bold == r.bold && merged.back().italic == r.italic && merged.back().link == r.link &&
+            merged.back().anchor.empty() && r.anchor.empty()) { merged.back().text += r.text; }
         else { merged.push_back(r); }
     }
     std::string out;
-    for (const auto& seg : merged) {
+    for (auto seg : merged) {
+        if (!seg.anchor.empty()) { out += "<a id=\"" + seg.anchor + "\"></a>"; continue; }
+        if (!seg.link.empty()) { std::replace(seg.text.begin(), seg.text.end(), '\n', ' '); }   // a link is one line
         const std::string mark = seg.bold && seg.italic ? "***" : seg.bold ? "**" : seg.italic ? "*" : "";
         std::size_t start = 0;
         while (start <= seg.text.size()) {
             const std::size_t end = std::min(seg.text.find('\n', start), seg.text.size());
             const std::string piece = escapedText(std::string_view(seg.text).substr(start, end - start));
             const std::string_view core = trim(piece);
-            if (mark.empty() || core.empty()) { out += piece; }
+            const std::size_t lead = static_cast<std::size_t>(core.data() - piece.data());
+            if (!seg.link.empty() && !core.empty()) {
+                std::string words(core);
+                for (std::size_t at = 0; (at = words.find(']', at)) != std::string::npos; at += 2) { words.insert(at, "\\"); }
+                out += piece.substr(0, lead) + "[" + mark + words + mark + "](" + seg.link + ")" + piece.substr(lead + core.size());
+            }
+            else if (mark.empty() || core.empty()) { out += piece; }
             else {
-                const std::size_t lead = static_cast<std::size_t>(core.data() - piece.data());
                 out += piece.substr(0, lead) + mark + std::string(core) + mark + piece.substr(lead + core.size());
             }
             if (end == seg.text.size()) { break; }
@@ -328,7 +336,28 @@ std::string inlineMarkdown(const std::vector<Segment>& runs) {
     return result;
 }
 
+std::string headingSlug(std::string_view heading) {
+    std::string out;
+    for (const char ch : heading) {
+        const auto c = static_cast<unsigned char>(ch);
+        if (c >= 0x80) { out += ch; }
+        else if (std::isalnum(c) != 0) { out += static_cast<char>(std::tolower(c)); }
+        else if (c == ' ') { out += '-'; }
+        else if (c == '-' || c == '_') { out += ch; }
+    }
+    return out;
+}
+
 namespace {
+
+// A target as Markdown can hold it: spaces and parentheses percent-encoded.
+std::string linkTarget(std::string_view t) {
+    std::string out;
+    for (const char c : t) {
+        if (c == ' ') { out += "%20"; } else if (c == '(') { out += "%28"; } else if (c == ')') { out += "%29"; } else { out += c; }
+    }
+    return out;
+}
 
 std::string oneLine(std::string_view s) {
     std::string out(trim(s));
@@ -361,6 +390,11 @@ struct Writer {
     struct Faces { std::set<std::string> keys; bool other = false; std::string example; };
     std::vector<Faces> faces;
     std::map<std::string, std::size_t> faceChars;
+    // SP-273 Q10: links kept (the Arcade's readable text). `rels`: a hyperlink's r:id → its external target. `headings`: a
+    // bookmark in a heading → that heading's slug, found by a first walk so a contents page before its headings can use them.
+    bool links = false;
+    std::map<std::string, std::string> rels;
+    std::map<std::string, std::string> headings;
 
     // An item of the same list as the paragraph before stays on the next line, so the two are one Markdown list.
     void emit(const std::string& block, int list = 0) {
@@ -448,8 +482,26 @@ struct Writer {
         for (auto k : n.children()) {
             if (is(k, "r")) { run(k, ps, c); }
             else if (is(k, "hyperlink")) {
-                if (!attr(k, "id").empty()) { c.notes.push_back("link"); }
+                if (!links) {
+                    if (!attr(k, "id").empty()) { c.notes.push_back("link"); }
+                    collect(k, ps, c);
+                    continue;
+                }
+                std::string target;
+                const std::string anchor(attr(k, "anchor"));
+                if (const auto rel = rels.find(std::string(attr(k, "id"))); rel != rels.end()) {
+                    target = rel->second + (anchor.empty() ? "" : "#" + anchor);
+                } else if (!anchor.empty()) {
+                    const auto h = headings.find(anchor);
+                    target = "#" + (h != headings.end() ? h->second : anchor);
+                }
+                const std::size_t from = c.runs.size();
                 collect(k, ps, c);
+                for (std::size_t i = from; i < c.runs.size(); ++i) { c.runs[i].link = linkTarget(target); }
+            }
+            else if (is(k, "bookmarkStart") && links) {
+                const std::string name(attr(k, "name"));
+                if (!name.empty() && name != "_GoBack") { c.runs.push_back({"", false, false, "", name}); }
             }
             // Tracked insertions read as accepted; deletions (del, moveFrom) are left out.
             else if (is(k, "ins") || is(k, "moveTo") || is(k, "smartTag") || is(k, "fldSimple") || is(k, "customXml") ||
@@ -508,6 +560,7 @@ struct Writer {
         titlePage = -1;
 
         if (ps.kind == Kind::heading) {
+            for (const auto& r : c.runs) { if (!r.anchor.empty()) { headings.try_emplace(r.anchor, headingSlug(oneLine(text))); } }
             // A chapter title is stored raw; a writer's own heading is Markdown, so its text stays literal.
             emit(ps.level <= 1 ? "# " + oneLine(text) : std::string(static_cast<std::size_t>(ps.level), '#') + " " +
                                                            escapedText(oneLine(text)));
@@ -579,7 +632,7 @@ bool looksLikeLegacyDoc(std::string_view bytes) {
     return bytes.starts_with(std::string_view("\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1", 8));
 }
 
-Result<DocxMarkdown> docxToMarkdown(std::string_view bytes) {
+Result<DocxMarkdown> docxToMarkdown(std::string_view bytes, bool links) {
     using R = Result<DocxMarkdown>;
     Zip zip(bytes);
     if (!zip.open) { return R::failure(notDocx()); }
@@ -604,6 +657,19 @@ Result<DocxMarkdown> docxToMarkdown(std::string_view bytes) {
     const auto body = child(document.document_element(), "body");
     if (!body) { return R::failure(notDocx()); }
     Writer w{styles, numbering};
+    if (links) {
+        pugi::xml_document relsDoc;
+        if (auto e = part("word/_rels/document.xml.rels", relsDoc, false)) { return R::failure(*e); }
+        for (auto r : relsDoc.document_element().children()) {
+            if (is(r, "Relationship") && attr(r, "TargetMode") == "External") { w.rels[std::string(attr(r, "Id"))] = attr(r, "Target"); }
+        }
+        Writer first{styles, numbering};   // the headings' bookmarks, before any link is written
+        first.links = true;
+        first.rels = w.rels;
+        first.blocks(body);
+        w.links = true;
+        w.headings = std::move(first.headings);
+    }
     w.blocks(body);
     w.formattingNote();
 
@@ -631,9 +697,9 @@ Result<DocxMarkdown> docxToMarkdown(std::string_view bytes) {
     return R::success(std::move(out));
 }
 
-Result<ImportedManuscript> importDocx(std::string_view bytes) {
+Result<ImportedManuscript> importDocx(std::string_view bytes, bool links) {
     using R = Result<ImportedManuscript>;
-    auto converted = docxToMarkdown(bytes);
+    auto converted = docxToMarkdown(bytes, links);
     if (!converted.ok()) { return R::failure(converted.error()); }
     auto imported = importManuscript(converted.value().markdown, true, false);
     if (!imported.ok()) { return imported; }

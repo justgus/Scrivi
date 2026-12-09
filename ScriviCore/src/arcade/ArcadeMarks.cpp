@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <utility>
+#include <vector>
 
 namespace scrivi::arcade {
 
@@ -138,6 +139,34 @@ Result<MarkChange> applyMarkOp(const std::optional<util::JsonDoc>& current, cons
         return R::success(std::move(out));
     }
     return refused("not a mark op: " + kind);
+}
+
+Quotation quotationText(const std::string& excerpt, const util::JsonDoc& work, const std::string& label) {
+    std::vector<std::string> names;
+    for (std::size_t i = 0; i < work.arraySize("contributors"); ++i) {
+        const auto c = work.arrayItem("contributors", i);
+        const auto role = c.getString("role");
+        if (const auto n = c.getString("name"); !n.empty() && role == "author") names.push_back(n);
+    }
+    std::string authors;
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        if (i > 0) authors += i + 1 == names.size() ? " and " : ", ";
+        authors += names[i];
+    }
+    const auto title = work.getString("title");
+    auto tail = [&](const std::string& t) {
+        std::string out;
+        for (const auto& part : {authors, t, label}) {
+            if (part.empty()) continue;
+            out += out.empty() ? part : ", " + part;
+        }
+        return out;
+    };
+    std::string escaped;
+    for (const char c : title) { if (c == '*' || c == '_') escaped += '\\'; escaped += c; }
+    const std::string open = "\xE2\x80\x9C" + excerpt + "\xE2\x80\x9D";   // “ ”
+    const auto plain = tail(title), marked = tail(title.empty() ? "" : "*" + escaped + "*");
+    return {plain.empty() ? open : open + " \xE2\x80\x94 " + plain, marked.empty() ? open : open + " \xE2\x80\x94 " + marked};
 }
 
 }  // namespace scrivi::arcade

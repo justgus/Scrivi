@@ -100,6 +100,8 @@ import os
     // Scene a pending deep link wants selected once the project is open.
     // EditorView observes this and forwards it into its navigation.
     var pendingNavigationSceneID: String?
+    /// SP-273 Q5: an object a followed Arcade link wants opened (its Detail Sheet) once the project is open.
+    var pendingNavigationObject: ObjectDetailHistory.Entry?
 
     // Spotlight domain identifier (projectID) for this project — retained so we can
     // delete-by-domain on close after openProjectResult is cleared.

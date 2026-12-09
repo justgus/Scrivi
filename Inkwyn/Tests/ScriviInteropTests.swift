@@ -11879,6 +11879,43 @@ struct GroupPresenterGeometryTests {
     }
 
     /// One undo step, as an event would make it (a test has no run loop to group them).
+    @Test("T-0825 / T-0459: a mark linked into a project, listed from the mark, named from the project, quoted, unlinked; a note updated")
+    func linkBindings() throws {
+        let engine = ScriviEngine()
+        let (root, w) = try work(engine)
+        let ref = AuthorshipRef(identityID: "identity-001", personaID: "persona-001", displayName: "Kit")
+        let projectRoot = base.appendingPathComponent("Linked.inkwyn").path
+        let project = try engine.createProject(projectRootPath: projectRoot, appSupportRoot: root, title: "Linked", slug: "linked",
+                                               authorshipRef: ref)
+        let quote = try #require(try engine.arcadeMarkApply(appSupportRoot: root, .create(
+            collectedID: w.collectedID, kind: .quotation, locator: ArcadeLocator(offset: 10, length: 5), fraction: 0.5, excerpt: "words")).mark)
+        let sceneID = project.firstScene.sceneID
+
+        let made = try engine.arcadeLink(projectRootPath: projectRoot, appSupportRoot: root, markID: quote.markID, fromID: sceneID,
+                                         relationTypeCode: "quotes")
+        #expect(made.bound && made.edge.from == sceneID && made.edge.to == quote.markID)
+        let links = try engine.arcadeMarkLinks(appSupportRoot: root, markID: quote.markID, projects: [projectRoot])
+        #expect(links.unreadable.isEmpty)
+        #expect(links.links.map(\.label) == ["quoted in"] && links.links.first?.projectID == project.projectID)
+        #expect(links.links.first?.projectTitle == "Linked" && links.links.first?.otherID == sceneID)
+
+        let one = try engine.arcadeMark(appSupportRoot: root, markID: quote.markID)
+        #expect(one.collectedID == w.collectedID && one.mark.excerpt == "words" && !one.title.isEmpty)
+        let fromScene = try engine.listEdgesFor(projectRootPath: projectRoot, endpointID: sceneID).edges
+        #expect(fromScene.first?.otherKind == "mark" && fromScene.first?.otherDisplayName.hasPrefix("\u{201C}words\u{201D}") == true)
+        let q = try engine.arcadeQuotation(appSupportRoot: root, markID: quote.markID)
+        #expect(q.text.hasPrefix("\u{201C}words\u{201D} \u{2014} ") && q.markdown.contains("*"))
+
+        let updated = try engine.updateEdge(projectRootPath: projectRoot, edgeID: made.edge.edgeID, note: "ch. 3")
+        #expect(updated.note == "ch. 3" && updated.edgeID == made.edge.edgeID)
+        #expect(try engine.arcadeMarkLinks(appSupportRoot: root, markID: quote.markID, projects: [projectRoot]).links.first?.note == "ch. 3")
+
+        try engine.arcadeUnlink(projectRootPath: projectRoot, appSupportRoot: root, edgeID: made.edge.edgeID)
+        #expect(try engine.arcadeMarkLinks(appSupportRoot: root, markID: quote.markID, projects: [projectRoot]).links.isEmpty)
+        #expect(try engine.arcadeHistory(appSupportRoot: root, objectID: quote.markID).map(\.op).suffix(2) == ["link", "unlink"])
+        #expect(throws: ScriviError.self) { try engine.arcadeMark(appSupportRoot: root, markID: "mark_nope") }
+    }
+
     private func step(_ s: ArcadeReaderSession, _ act: () -> Void) {
         s.undo.beginUndoGrouping(); act(); s.undo.endUndoGrouping()
     }
@@ -11949,6 +11986,37 @@ struct GroupPresenterGeometryTests {
         #expect(i == 0, "the page's first character, just inside the margin")
         pager.show(NSRange(location: 20, length: 5))
         #expect(pager.selectedText == "jumps", "Find… shows its match selected")
+    }
+
+    @Test("T-0826 AC3: the readable reader hides link syntax, keeps each link's target on its words, and follows one inside")
+    func readerLinks() async throws {
+        let md = "# Chapter One\n\nSee [the *site*](https://example.com/x_y) and [the note](#here) or [the top](#chapter-one).\n\n"
+            + "<a id=\"here\"></a>The note itself, with an ![image](pic.png).\n"
+        let t = ManuscriptTypography(faceName: BundledFonts.manifest.default, size: ManuscriptTypography.defaultSize)
+        let text = EditionReaderText.attributed(md, t)
+        let s = text.string as NSString
+        #expect(text.string == "Chapter One\n\nSee the site and the note or the top.\n\nThe note itself, with an ![image](pic.png).",
+                "the brackets, targets, anchor and emphasis markers hidden; an image left as written")
+        let site = s.range(of: "the site"), note = s.range(of: "the note"), body = s.range(of: "The note itself")
+        #expect(text.attribute(.readerLink, at: site.location, effectiveRange: nil) as? String == "https://example.com/x_y")
+        #expect(text.attribute(.readerLink, at: NSMaxRange(site) - 1, effectiveRange: nil) as? String == "https://example.com/x_y")
+        #expect(text.attribute(.underlineStyle, at: note.location, effectiveRange: nil) as? Int == NSUnderlineStyle.single.rawValue)
+        #expect(text.attribute(.readerLink, at: s.range(of: "See").location, effectiveRange: nil) == nil)
+        #expect((text.attribute(.readerTargets, at: body.location, effectiveRange: nil) as? [String]) == ["here"])
+        #expect((text.attribute(.readerTargets, at: 0, effectiveRange: nil) as? [String]) == ["chapter-one"], "a heading by its slug")
+        #expect(ReaderLinkScan.slug("Chapter Two: The Return") == "chapter-two-the-return")
+
+        let pager = ReaderPager(text: text, place: 0) { _ in }
+        await pager.layout(CGSize(width: 400, height: 500))?.value
+        let inset = CGSize(width: 48, height: 40)
+        let box = pager.box(for: note, inset: inset)
+        #expect(pager.link(at: CGPoint(x: box.midX, y: box.midY), inset: inset) == "#here", "a click on its words")
+        #expect(pager.link(at: CGPoint(x: inset.width + 1, y: inset.height + 2), inset: inset) == nil, "the heading is no link")
+        #expect(pager.links(inset: inset).map(\.words) == ["the site", "the note", "the top"])
+        #expect(pager.follow("#here") == 0)
+        #expect(pager.place == body.location, "an inside link goes to its target")
+        #expect(pager.follow("#chapter-one") == 0 && pager.place == 0)
+        #expect(pager.follow("#nowhere") == nil && pager.follow("ftp://example.com/") == nil, "nothing to follow: nothing happens")
     }
 
     /// The timeline's partition before SP-272 (`TimelineStripView.buildClusters`, I-0208 round 3), kept here as the reference the

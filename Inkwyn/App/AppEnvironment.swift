@@ -28,6 +28,7 @@ import UniformTypeIdentifiers
         keep = KeepModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath)
         hall = HallModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath)
         arcade = ArcadeModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath)
+        arcade.app = self
     }
 
     var identityResult: IdentityResult?

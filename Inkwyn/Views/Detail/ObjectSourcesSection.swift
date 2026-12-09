@@ -72,6 +72,9 @@ struct ObjectSourcesSection: View {
     @State private var draftTitle = ""
     @State private var detailEntry: SourceEntry?
     @State private var isWorking = false
+    /// T-0459 (SP-273 Q8): the citation whose note is being written, and the words.
+    @State private var notingEdgeID: String?
+    @State private var noteDraft = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -116,7 +119,8 @@ struct ObjectSourcesSection: View {
         // aggregate card (§3.1.1).
         .popover(item: $detailEntry) { entry in
             CitationPopover(detail: detail(for: entry),
-                            attribution: attributionSentence(forSourceID: entry.sourceID))
+                            attribution: attributionSentence(forSourceID: entry.sourceID),
+                            note: citations.first { $0.otherID == entry.sourceID }?.note ?? "")
         }
     }
 
@@ -216,18 +220,27 @@ struct ObjectSourcesSection: View {
     @ViewBuilder
     private func row(_ edge: EdgeView) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: "text.book.closed")
+            Image(systemName: isMark(edge) ? "quote.opening" : "text.book.closed")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
 
-            Text(edge.otherDisplayName)
-                .font(.callout)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(edge.otherDisplayName)
+                    .font(.callout)
+                // T-0459: the locator lives on the citation (SP-273 Q8)
+                if !edge.note.isEmpty {
+                    Text(edge.note).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             Spacer(minLength: 4)
         }
         .contentShape(Rectangle())
+        .popover(isPresented: Binding(get: { notingEdgeID == edge.edgeID }, set: { if !$0 { notingEdgeID = nil } })) {
+            noteForm(edge)
+        }
         // ⚠️ T-0456: single click opens the citation record — the SAME popup the
         // aggregate card opens. Double-click navigates to the source's own sheet,
         // matching R7's verb everywhere else in this Epic.
@@ -240,16 +253,56 @@ struct ObjectSourcesSection: View {
         // `ObjectRelationsSection` already uses; copied, not re-derived
         // (`feedback_look_for_existing_pattern_first`).
         .onTapGesture(count: 2) { navigate(to: edge) }
-        .onTapGesture { detailEntry = entry(for: edge) }
+        .onTapGesture { if isMark(edge) { navigate(to: edge) } else { detailEntry = entry(for: edge) } }
         .contextMenu {
-            Button("Show Citation") { detailEntry = entry(for: edge) }
-            Button("Show Source") { navigate(to: edge) }
+            if isMark(edge) {
+                Button("Open in Reader") { navigate(to: edge) }   // SP-273 Q6
+            } else {
+                Button("Show Citation") { detailEntry = entry(for: edge) }
+                Button("Show Source") { navigate(to: edge) }
+            }
+            Button("Edit Note…") { noteDraft = edge.note; notingEdgeID = edge.edgeID }
+                .disabled(isReadOnly || edge.otherPending)
             Divider()
             Button("Remove Citation", role: .destructive) { uncite(edge) }
                 .disabled(isReadOnly)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Cites \(edge.otherDisplayName)")
+        .accessibilityLabel(edge.note.isEmpty ? "Cites \(edge.otherDisplayName)" : "Cites \(edge.otherDisplayName), \(edge.note)")
+    }
+
+    /// SP-273: a passage marked in the Arcade, cited as a source is.
+    private func isMark(_ edge: EdgeView) -> Bool { edge.otherKind == "mark" }
+
+    /// T-0459 (SP-273 Q8): the citation's note — where in the source ("p. 12", "ch. 3").
+    private func noteForm(_ edge: EdgeView) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Where in “\(edge.otherDisplayName)”").font(.headline).lineLimit(2)
+            TextField("Note", text: $noteDraft, prompt: Text("p. 12"))
+                .textFieldStyle(.roundedBorder)
+                .frame(minWidth: 240)
+                .onSubmit { saveNote(edge) }
+            HStack {
+                Spacer()
+                Button("Cancel") { notingEdgeID = nil }
+                Button("Save") { saveNote(edge) }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(12)
+    }
+
+    private func saveNote(_ edge: EdgeView) {
+        notingEdgeID = nil
+        let note = noteDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard note != edge.note else { return }
+        do {
+            _ = try engine.updateEdge(projectRootPath: projectRootPath, edgeID: edge.edgeID, note: note)
+            actionError = nil
+            load()
+            onChanged()
+        } catch {
+            actionError = (error as? ScriviError)?.message ?? "\(error)"
+        }
     }
 
     // MARK: — Reads
@@ -341,7 +394,7 @@ struct ObjectSourcesSection: View {
             citations = edges.filter {
                 $0.relationType == citesType
                 && $0.otherID != objectID
-                && $0.otherKind == sourceKind
+                && ($0.otherKind == sourceKind || $0.otherKind == "mark")   // SP-273 Q6: a cited passage too
             }
             loadError = nil
         } catch {
@@ -462,7 +515,7 @@ struct ObjectSourcesSection: View {
     private func navigate(to edge: EdgeView) {
         onNavigate(ObjectDetailHistory.Entry(
             objectID: edge.otherID,
-            kind: sourceKind,
+            kind: isMark(edge) ? "mark" : sourceKind,   // a mark: the host opens the Reader (SP-273 Q6)
             // ⚠️ Project-scoped: a source has no world, and saying otherwise
             // would send `openObject` looking for one.
             worldID: "",

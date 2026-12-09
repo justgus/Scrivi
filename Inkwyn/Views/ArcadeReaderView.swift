@@ -76,12 +76,12 @@ enum ArcadeReaderMode: Sendable { case reading, reference }
 
     nonisolated static func stepKey(_ kind: String) -> String { "inkwyn.arcade.reader.step.\(kind)" }
 
-    init(work: CollectedWork, opened: ArcadeOpened, mode: ArcadeReaderMode, model: ArcadeModel?) {
+    init(work: CollectedWork, opened: ArcadeOpened, mode: ArcadeReaderMode, model: ArcadeModel?, at: ArcadeLocator? = nil) {
         self.work = work
         self.opened = opened
         self.mode = mode
         self.model = model
-        start = opened.reading.isUnread ? nil : opened.reading.position
+        start = at ?? (opened.reading.isUnread ? nil : opened.reading.position)
         fraction = opened.reading.fraction ?? 0
         let saved = UserDefaults.standard.object(forKey: Self.stepKey(opened.kind)) as? Int
         step = min(max(saved ?? (opened.kind == "pdf" ? 1 : 2), 0), 4)

@@ -37,4 +37,9 @@ std::string markIDOf(const util::JsonDoc& op);
 
 bool isMarkKind(std::string_view kind);
 
+// SP-273 Q7: Copy as Quotation — “excerpt” — Author, Title, label. The authors: the work's contributors whose role is author
+// ("A and B", "A, B and C"), left out when there are none; the label only when given. Markdown italicises the title.
+struct Quotation { std::string text, markdown; };
+Quotation quotationText(const std::string& excerpt, const util::JsonDoc& work, const std::string& label);
+
 }  // namespace scrivi::arcade

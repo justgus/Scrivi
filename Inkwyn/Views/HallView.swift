@@ -921,18 +921,112 @@ extension ManuscriptTypography {
     }
 }
 
+extension NSAttributedString.Key {
+    /// SP-273 Q11: a link's target ("https://…", "#name") on its words.
+    static let readerLink = NSAttributedString.Key("inkwyn.reader.link")
+    /// The names a link inside the text can go to, on the first character there: its `<a id>` anchors, a heading's slug.
+    static let readerTargets = NSAttributedString.Key("inkwyn.reader.targets")
+}
+
+/// SP-273 Q10–Q11: a block's links and anchors taken out of its Markdown before it is styled — `[words](target)` leaves its
+/// words (a `\]` in them is a `]`), `<a id="name"></a>` (or `name=`) leaves nothing — so a target's `_` or `*` is never read
+/// as emphasis. An image (`![…](…)`) is left as it is.
+struct ReaderLinkScan {
+    var text: [UInt16] = []
+    /// Per character of `text`: the index into `targets` of the link it is part of.
+    var linkOf: [Int?] = []
+    var targets: [String] = []
+    /// Anchor names, by the index in `text` they precede.
+    var anchors: [Int: [String]] = [:]
+
+    init(_ b: [UInt16]) {
+        let n = b.count
+        var i = 0
+        func matches(_ s: String, at k: Int) -> Bool {
+            let u = Array(s.utf16)
+            return k + u.count <= n && Array(b[k..<k + u.count]) == u
+        }
+        while i < n {
+            let c = b[i]
+            if c == 0x5C, i + 1 < n { append(b[i]); append(b[i + 1]); i += 2; continue }   // an escape stays for the styling
+            if c == 0x3C, let (name, end) = anchor(b, at: i, matches) {   // <a id="…"></a>
+                anchors[text.count, default: []].append(name)
+                i = end
+                continue
+            }
+            if c == 0x5B, i == 0 || b[i - 1] != 0x21, let (words, target, end) = link(b, at: i) {
+                targets.append(target)
+                for w in words { append(w, link: targets.count - 1) }
+                i = end
+                continue
+            }
+            append(c)
+            i += 1
+        }
+    }
+
+    private mutating func append(_ u: UInt16, link: Int? = nil) { text.append(u); linkOf.append(link) }
+
+    private func anchor(_ b: [UInt16], at i: Int, _ matches: (String, Int) -> Bool) -> (String, Int)? {
+        guard matches("<a ", i) else { return nil }
+        var k = i + 3
+        guard matches("id=\"", k) || matches("name=\"", k) else { return nil }
+        k += matches("id=\"", k) ? 4 : 6
+        guard let close = b[k...].firstIndex(of: 0x22) else { return nil }
+        let name = String(decoding: b[k..<close], as: UTF16.self)
+        k = close + 1
+        if matches("></a>", k) { return (name, k + 5) }
+        if matches("/>", k) { return (name, k + 2) }
+        return nil
+    }
+
+    private func link(_ b: [UInt16], at i: Int) -> ([UInt16], String, Int)? {
+        var words: [UInt16] = []
+        var k = i + 1
+        while k < b.count, b[k] != 0x5D, b[k] != 0x0A {
+            if b[k] == 0x5C, k + 1 < b.count, b[k + 1] == 0x5D { words.append(0x5D); k += 2; continue }
+            words.append(b[k])
+            k += 1
+        }
+        guard k + 1 < b.count, b[k] == 0x5D, b[k + 1] == 0x28, !words.isEmpty,
+              let close = b[(k + 2)...].firstIndex(where: { $0 == 0x29 || $0 == 0x0A || $0 == 0x20 }), b[close] == 0x29, close > k + 2
+        else { return nil }
+        return (words, String(decoding: b[(k + 2)..<close], as: UTF16.self), close + 1)
+    }
+
+    /// GitHub's heading slug, as the core's `headingSlug`: ASCII letters lowercased, digits, `-` and `_` kept, a space a `-`,
+    /// other ASCII left out, anything else kept.
+    static func slug(_ heading: String) -> String {
+        var out = ""
+        for u in heading.unicodeScalars {
+            if !u.isASCII { out.unicodeScalars.append(u) }
+            else if u.properties.isAlphabetic || ("0"..."9").contains(u) { out += String(u).lowercased() }
+            else if u == " " { out += "-" }
+            else if u == "-" || u == "_" { out.unicodeScalars.append(u) }
+        }
+        return out
+    }
+}
+
 /// The edition's Markdown, drawn read-only: headings and emphasis through `MarkdownBlocks`, markers and heading prefixes
-/// hidden, the body indented as the writer chose.
+/// hidden, the body indented as the writer chose. SP-273: links underlined in the link colour, carrying their target.
 enum EditionReaderText {
     static func attributed(_ markdown: String, _ t: ManuscriptTypography) -> NSAttributedString {
         let out = NSMutableAttributedString()
         let u = Array(markdown.utf16)
         let color = PlatformColor.manuscriptText
         var previousBody = false
+        var pending: [String] = []   // anchors waiting for the next character drawn
+        func mark(_ names: [String], at location: Int) {
+            guard !names.isEmpty, location < out.length else { return }
+            let had = out.attribute(.readerTargets, at: location, effectiveRange: nil) as? [String] ?? []
+            out.addAttribute(.readerTargets, value: had + names, range: NSRange(location: location, length: 1))
+        }
         for (i, r) in MarkdownEmphasis.blocks(of: u).enumerated() {
             var end = NSMaxRange(r)
             if end > r.location, u[end - 1] == 0x0A { end -= 1 }   // a block keeps its last line's newline; the gap is added below
-            let b = Array(u[r.location..<end])
+            let scan = ReaderLinkScan(Array(u[r.location..<end]))
+            let b = scan.text
             let a = MarkdownBlocks.analyze(String(decoding: b, as: UTF16.self))
             var hidden = Set<Int>()
             for m in a.markers { hidden.formUnion(m.range.location..<NSMaxRange(m.range)) }
@@ -950,26 +1044,41 @@ enum EditionReaderText {
                 let indent = level == nil && lineStart == 0 && (t.indent == .every || (t.indent == .book && previousBody))
                 let style = level.map { t.paragraphStyle(lineFor: t.headingSize(level: $0), heading: true) }
                     ?? t.paragraphStyle(firstLineIndent: indent ? t.firstLineIndent : 0)
+                let lineOut = out.length
                 var k = lineStart
-                while k < lineEnd {   // runs of one style, skipping what the reader never sees
+                while k < lineEnd {   // runs of one style and one link, skipping what the reader never sees
+                    if let names = scan.anchors[k] { pending += names }
                     if hidden.contains(k) { k += 1; continue }
                     let s = a.style(at: k)
+                    let l = scan.linkOf[k]
                     var j = k
                     var run: [UInt16] = []
-                    while j < lineEnd, hidden.contains(j) || a.style(at: j) == s {
+                    while j < lineEnd, hidden.contains(j) || (a.style(at: j) == s && scan.linkOf[j] == l) {
+                        if j > k, let names = scan.anchors[j] { if run.isEmpty { pending += names } else { break } }
                         if !hidden.contains(j) { run.append(b[j]) }
                         j += 1
                     }
-                    out.append(NSAttributedString(string: String(decoding: run, as: UTF16.self),
-                                                  attributes: [.font: t.font(level: level, style: s), .paragraphStyle: style,
-                                                               .foregroundColor: color]))
+                    var attributes: [NSAttributedString.Key: Any] = [.font: t.font(level: level, style: s), .paragraphStyle: style,
+                                                                     .foregroundColor: color]
+                    if let l {
+                        attributes[.readerLink] = scan.targets[l]
+                        attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
+                        attributes[.foregroundColor] = PlatformColor.linkColorCompat
+                    }
+                    let at = out.length
+                    out.append(NSAttributedString(string: String(decoding: run, as: UTF16.self), attributes: attributes))
+                    if !run.isEmpty { mark(pending, at: at); pending = [] }
                     k = j
+                }
+                if level != nil, out.length > lineOut {   // a heading is a target by its slug
+                    mark([ReaderLinkScan.slug((out.string as NSString).substring(from: lineOut))], at: lineOut)
                 }
                 if lineEnd < b.count {
                     out.append(NSAttributedString(string: "\n", attributes: [.font: t.bodyFont, .paragraphStyle: style]))
                 }
                 lineStart = lineEnd + 1
             }
+            if let names = scan.anchors[b.count] { pending += names }   // an anchor at the block's end goes to the next one
             previousBody = a.headings.isEmpty
         }
         return out
@@ -1325,6 +1434,57 @@ func currentGraphicsContext() -> CGContext? {
         selection = r
     }
 
+    // MARK: SP-273 Q11 — links inside the text
+
+    /// The link at character `i`, when the point `p` (host coordinates) is on its words — not merely nearest to them.
+    func link(at p: CGPoint, inset: CGSize) -> String? {
+        guard let i = characterIndex(at: p, inset: inset), let pages else { return nil }
+        for k in [i, i - 1] where k >= 0 && k < text.length {
+            guard let target = text.attribute(.readerLink, at: k, effectiveRange: nil) as? String else { continue }
+            let box = pages.rects(for: NSRange(location: k, length: 1), page: current)
+                .map { $0.offsetBy(dx: inset.width, dy: inset.height).insetBy(dx: -2, dy: -2) }
+            if box.contains(where: { $0.contains(p) }) { return target }
+        }
+        return nil
+    }
+
+    /// The links on the page shown: each one's words, target and boxes (host coordinates).
+    func links(inset: CGSize) -> [(words: String, target: String, boxes: [CGRect])] {
+        guard let pages else { return [] }
+        var out: [(String, String, [CGRect])] = []
+        text.enumerateAttribute(.readerLink, in: pages.ranges[current]) { value, r, _ in
+            guard let target = value as? String else { return }
+            let boxes = pages.rects(for: r, page: current).map { $0.offsetBy(dx: inset.width, dy: inset.height) }
+            out.append(((text.string as NSString).substring(with: r), target, boxes))
+        }
+        return out
+    }
+
+    /// Q11: a link followed — another place in the work turns to its page (→ the direction turned, 0 when already there);
+    /// `http`, `https` and `mailto` go to the system (the default browser, mail); anything else, or a name found nowhere, does
+    /// nothing (nil).
+    func follow(_ target: String) -> Int? {
+        if target.hasPrefix("#") {
+            let name = String(target.dropFirst()).removingPercentEncoding ?? String(target.dropFirst())
+            var found: Int?
+            text.enumerateAttribute(.readerTargets, in: NSRange(location: 0, length: text.length)) { value, r, stop in
+                if (value as? [String])?.contains(name) == true { found = r.location; stop.pointee = true }
+            }
+            guard let found, let pages else { return nil }
+            let before = current
+            selection = nil
+            go(to: found)
+            return pages.page(containing: found) - before
+        }
+        guard let url = URL(string: target), ["http", "https", "mailto"].contains(url.scheme?.lowercased() ?? "") else { return nil }
+        #if os(macOS)
+        NSWorkspace.shared.open(url)
+        #else
+        UIApplication.shared.open(url)
+        #endif
+        return 0
+    }
+
     /// VoiceOver: the page's marks, after its text.
     var spokenMarks: String {
         guard let p = pages else { return "" }
@@ -1365,8 +1525,10 @@ func currentGraphicsContext() -> CGContext? {
 private extension PlatformColor {
     #if os(macOS)
     static var secondaryLabelColorCompat: NSColor { .secondaryLabelColor }
+    static var linkColorCompat: NSColor { .linkColor }
     #else
     static var secondaryLabelColorCompat: UIColor { .secondaryLabel }
+    static var linkColorCompat: UIColor { .link }
     #endif
 }
 
@@ -1481,10 +1643,19 @@ final class PagedReaderHost: NSView, NSMenuItemValidation {
     override func mouseUp(with e: NSEvent) {
         defer { anchor = nil }
         guard !dragged, e.clickCount == 1, let i = anchor else { return }
+        if let target = pager.link(at: convert(e.locationInWindow, from: nil), inset: Self.inset) {   // SP-273 Q11, Q12
+            if let by = pager.follow(target), by != 0 { refresh(by) }
+            return
+        }
         let hits = pager.highlights(at: i)
         guard !hits.isEmpty else { return }
         let at = convert(e.locationInWindow, from: nil)   // I-0402: the popover points where the click was
         pager.marksHit?(hits.map(\.id), CGRect(x: at.x, y: at.y, width: 1, height: 1))
+    }
+
+    /// SP-273 Q11: the pointing hand over a link.
+    override func resetCursorRects() {
+        for l in pager.links(inset: Self.inset) { for r in l.boxes { addCursorRect(r, cursor: .pointingHand) } }
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {
@@ -1519,7 +1690,22 @@ final class PagedReaderHost: NSView, NSMenuItemValidation {
         bar.doubleValue = pager.progress ?? 0
         setAccessibilityLabel(pager.label)
         setAccessibilityValue(pager.pages.map { $0.string(pager.current) + pager.spokenMarks })
+        setAccessibilityCustomActions(pageActions())
+        window?.invalidateCursorRects(for: self)
         if by != nil { NSAccessibility.post(element: self, notification: .valueChanged) }
+    }
+
+    /// Next / Previous Page, then each link on the page (SP-273 Q11: VoiceOver reads it as a link and follows it).
+    private func pageActions() -> [NSAccessibilityCustomAction] {
+        [NSAccessibilityCustomAction(name: "Next Page") { [weak self] in self?.turn(1); return true },
+         NSAccessibilityCustomAction(name: "Previous Page") { [weak self] in self?.turn(-1); return true }]
+        + pager.links(inset: Self.inset).map { l in
+            NSAccessibilityCustomAction(name: "Link: \(l.words)") { [weak self] in
+                guard let self, let by = self.pager.follow(l.target) else { return false }
+                if by != 0 { self.refresh(by) }
+                return true
+            }
+        }
     }
 }
 
@@ -1629,6 +1815,10 @@ final class PagedReaderHost: UIView, @preconcurrency UIEditMenuInteractionDelega
     @objc private func tapped(_ t: UITapGestureRecognizer) {
         let p = t.location(in: self)
         if pager.selection != nil { pager.selection = nil; editMenu.dismissMenu(); return }   // a tap clears a selection
+        if let target = pager.link(at: p, inset: Self.inset) {   // SP-273 Q11, Q12: a link wins over a mark and a turn
+            if let by = pager.follow(target), by != 0 { refresh(by) }
+            return
+        }
         if let i = pager.characterIndex(at: p, inset: Self.inset) {   // SP-272 Q9: a tap on a marked passage opens it
             let hits = pager.highlights(at: i)
             if !hits.isEmpty {
@@ -1711,6 +1901,16 @@ final class PagedReaderHost: UIView, @preconcurrency UIEditMenuInteractionDelega
         bar.progress = Float(pager.progress ?? 0)
         accessibilityLabel = pager.label
         accessibilityValue = pager.pages.map { $0.string(pager.current) + pager.spokenMarks }
+        accessibilityCustomActions = [
+            UIAccessibilityCustomAction(name: "Next Page") { [weak self] _ in self?.turn(1); return true },
+            UIAccessibilityCustomAction(name: "Previous Page") { [weak self] _ in self?.turn(-1); return true },
+        ] + pager.links(inset: Self.inset).map { l in   // SP-273 Q11: each link on the page
+            UIAccessibilityCustomAction(name: "Link: \(l.words)") { [weak self] _ in
+                guard let self, let by = self.pager.follow(l.target) else { return false }
+                if by != 0 { self.refresh(by) }
+                return true
+            }
+        }
     }
 }
 

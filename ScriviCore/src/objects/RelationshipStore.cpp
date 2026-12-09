@@ -1,4 +1,5 @@
 #include "objects/RelationshipStore.hpp"
+#include "objects/ObjectStore.hpp"
 
 #include "objects/EndpointResolver.hpp"
 #include "worlds/WorldStore.hpp"
@@ -7,6 +8,7 @@
 #include "worlds/WorldTypes.hpp"
 
 #include <algorithm>
+#include <map>
 #include <set>
 #include <sstream>
 
@@ -83,6 +85,7 @@ RelationshipStore::replay(const AbsolutePath& projectRoot) const {
     // replay survived only because of this property).
     std::vector<Edge>           ordered;
     std::set<std::string>       tombstoned;
+    std::map<std::string, std::size_t> position;
 
     std::istringstream ss(textR.value());
     std::string        line;
@@ -111,6 +114,9 @@ RelationshipStore::replay(const AbsolutePath& projectRoot) const {
             e.relationType = d.getString("relationType");
             e.note         = d.getString("note");
             e.sortIndex    = d.getDouble("sortIndex");
+            // SP-273 (T-0459): a later record of the same edge is its update — it replaces the earlier one in place.
+            if (auto at = position.find(e.edgeID); at != position.end()) { ordered[at->second] = std::move(e); continue; }
+            position.emplace(e.edgeID, ordered.size());
             ordered.push_back(std::move(e));
         } else if (rec == kRecTomb) {
             const std::string id = d.getString("edgeID");
@@ -326,6 +332,74 @@ Result<void> RelationshipStore::remove(const AbsolutePath& projectRoot,
     const std::int64_t seq = replayed.value().maxSeq + 1;
     return fs.appendTextFile(logPath(projectRoot),
                              serializeTombRecord(edgeID, seq) + "\n");
+}
+
+// SP-273 (T-0459): the edge again, its note changed — one appended record that replay reads as the update. As frozen toward an
+// unavailable world as a removal.
+Result<Edge> RelationshipStore::updateNote(const AbsolutePath& projectRoot,
+                                           const std::string& edgeID,
+                                           const std::string& note) const {
+    auto replayed = replay(projectRoot);
+    if (!replayed.ok()) { return Result<Edge>::failure(replayed.error()); }
+    const auto& edges = replayed.value().edges;
+    const auto  it    = std::find_if(edges.begin(), edges.end(), [&](const Edge& e) { return e.edgeID == edgeID; });
+    if (it == edges.end()) {
+        return Result<Edge>::failure({.code = ErrorCode::invalidArgument, .message = "unknown edge: " + edgeID});
+    }
+    EndpointResolver resolver{services_};
+    for (const auto& endpointID : {it->fromID, it->toID}) {
+        auto ep = resolver.resolve(projectRoot, endpointID);
+        if (!ep.pending()) { continue; }
+        return Result<Edge>::failure(
+            {.code    = ErrorCode::invalidArgument,
+             .message = "cannot change an edge to '" + ep.displayName + "': its world is " +
+                        worlds::worldStatusName(ep.worldStatus) + " — the graph is frozen toward that world until it returns",
+             .path    = {},
+             .detail  = worlds::worldUnavailableDetail(ep.worldStatus)});
+    }
+    Edge edge = *it;
+    if (edge.note == note) { return Result<Edge>::success(std::move(edge)); }
+    edge.note = note;
+    if (auto r = services_.fileSystem->appendTextFile(logPath(projectRoot),
+                                                      serializeEdgeRecord(edge, replayed.value().maxSeq + 1) + "\n"); !r.ok()) {
+        return Result<Edge>::failure(r.error());
+    }
+    return Result<Edge>::success(std::move(edge));
+}
+
+// SP-273 Q8 (T-0459): a source's one `page` becomes the note of each of its citations that has none, then leaves the source.
+// `source` is project-scoped, so no other project reads that page. Idempotent: a source with no page is untouched.
+Result<int> RelationshipStore::migrateCitationPages(const AbsolutePath& projectRoot) const {
+    auto loaded = load(projectRoot);
+    if (!loaded.ok()) { return Result<int>::failure(loaded.error()); }
+    ObjectStore objects{services_};
+    EndpointResolver resolver{services_};
+    std::map<std::string, std::vector<Edge>> bySource;
+    for (const auto& e : loaded.value()) {
+        if (e.relationType != "cites") { continue; }
+        for (const auto& id : {e.toID, e.fromID}) {
+            const auto ep = resolver.resolve(projectRoot, id);
+            if (ep.found && !ep.isScene && ep.kind == ObjectKind::source) { bySource[id].push_back(e); break; }
+        }
+    }
+    int moved = 0;
+    for (auto& [id, cites] : bySource) {
+        auto opened = objects.open({.projectRootPath = projectRoot, .objectKind = ObjectKind::source, .objectID = ObjectID{id}, .worldID = ""});
+        if (!opened.ok()) { continue; }
+        auto object = opened.value().object;
+        auto& attributes = std::get<SourceObject>(object).attributes;
+        const auto page = attributes.find("page");
+        if (page == attributes.end()) { continue; }
+        bool all = true;
+        for (const auto& e : cites) {
+            if (!e.note.empty()) { continue; }
+            if (updateNote(projectRoot, e.edgeID, page->second).ok()) { ++moved; } else { all = false; }
+        }
+        if (!all) { continue; }   // a citation the page could not reach keeps it on the source, for the next open
+        attributes.erase(page);
+        (void)objects.save({.projectRootPath = projectRoot, .object = std::move(object), .author = {}});
+    }
+    return Result<int>::success(moved);
 }
 
 Result<std::vector<PendingEdge>>

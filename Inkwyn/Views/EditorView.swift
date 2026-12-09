@@ -149,6 +149,7 @@ private struct ManuscriptEditorView: View {
         // .onChange covers a link that arrives while the editor is already shown.
         .onAppear { consumePendingNavigation() }
         .onChange(of: session.pendingNavigationSceneID) { _, _ in consumePendingNavigation() }
+        .onChange(of: session.pendingNavigationObject) { _, _ in consumePendingNavigation() }
         // §7.3: refresh the pending report when the editor appears, and again when
         // the writer returns to this window.
         //
@@ -642,6 +643,7 @@ private struct ManuscriptEditorView: View {
                     revealRequest = SceneRevealRequest(sceneID: sceneID,
                                                        token: revealToken)
                 },
+                onOpenMark: { id in Task { await env.arcade.openInReader(markID: id) } },   // SP-273 Q6
                 // I-0155: a save here must reach the inspector, which is
                 // showing the same object's name a few points to the left.
                 onDidSave: { objectRevision += 1 },
@@ -658,6 +660,10 @@ private struct ManuscriptEditorView: View {
                 externalNavigation: pendingDetailNavigation,
                 onExternalNavigationHandled: { pendingDetailNavigation = nil }
             )
+            #if os(iOS)
+            // SP-273 Q6: Open in Reader from here — the topmost presenter on the single window
+            .fullScreenCover(item: Bindable(env.arcade).readerSession) { ArcadeReaderView(session: $0) }
+            #endif
             // ⚠️ A macOS sheet hugs its content, so it needs an explicit size or it
             // renders cramped. 520 was the pane's `idealWidth`; the height is the
             // window's usual working height.
@@ -793,6 +799,10 @@ private struct ManuscriptEditorView: View {
     }
 
     private func consumePendingNavigation() {
+        if let entry = session.pendingNavigationObject {   // SP-273 Q5: as a double-click on the object opens it
+            session.pendingNavigationObject = nil
+            if showDetailSheet { pendingDetailNavigation = entry } else { detailHistory.visit(entry); showDetailSheet = true }
+        }
         guard let sceneID = session.pendingNavigationSceneID else { return }
         navigateToSceneID = sceneID
         session.pendingNavigationSceneID = nil

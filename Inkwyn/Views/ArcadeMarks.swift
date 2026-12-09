@@ -136,15 +136,17 @@ extension ArcadeReaderSession {
     }
 
     /// Q8: a mark of `kind` on the selection; Add Note… and Citation… open it to write in.
-    func make(_ kind: ArcadeMark.Kind, on t: ArcadeMarkTarget, open: Bool = false) {
+    @discardableResult
+    func make(_ kind: ArcadeMark.Kind, on t: ArcadeMarkTarget, open: Bool = false) -> ArcadeMark? {
         // the same kind on the same passage again: the one already there, not a second (live pass, SP-272)
         if let same = marks.first(where: { $0.kind == kind && $0.locator == t.locator }) {
-            inspected = ArcadeMarkInspection(markIDs: [same.markID], rect: t.rect)
-            return
+            if open { inspected = ArcadeMarkInspection(markIDs: [same.markID], rect: t.rect) }
+            return same
         }
         guard let m = perform(.create(collectedID: work.collectedID, kind: kind, locator: t.locator, fraction: t.fraction,
-                                      excerpt: t.excerpt), "Add \(kind.title)") else { return }
+                                      excerpt: t.excerpt), "Add \(kind.title)") else { return nil }
         if open { inspected = ArcadeMarkInspection(markIDs: [m.markID], rect: t.rect) }
+        return m
     }
 
     func markSelection(_ kind: ArcadeMark.Kind, open: Bool = false) async {
@@ -156,7 +158,10 @@ extension ArcadeReaderSession {
         [("Highlight", { [weak self] in self?.make(.highlight, on: t) }),
          ("Add Note…", { [weak self] in self?.make(.annotation, on: t, open: true) }),
          ("Quotation", { [weak self] in self?.make(.quotation, on: t) }),
-         ("Citation…", { [weak self] in self?.make(.citation, on: t, open: true) })]
+         ("Citation…", { [weak self] in self?.make(.citation, on: t, open: true) }),
+         // SP-273 Q7: the passage kept as a quotation, and copied as one
+         ("Copy as Quotation", { [weak self] in
+             if let m = self?.make(.quotation, on: t) { self?.model?.copyQuotation(m.markID) } })]
     }
 
     /// ⌘D: the place shown now.
@@ -222,6 +227,8 @@ struct ArcadeMarkPopover: View {
 
 struct ArcadeMarkRow: View {
     let mark: ArcadeMark
+    /// SP-273 Q5: linked into a project.
+    var linked = false
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: mark.kind.symbol).foregroundStyle(mark.kind.color).frame(width: 18)
@@ -229,9 +236,10 @@ struct ArcadeMarkRow: View {
                 Text(mark.name).lineLimit(2)
                 if let note = mark.note, !note.isEmpty { Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
             }
+            if linked { Spacer(); Image(systemName: "link").font(.caption).foregroundStyle(.secondary) }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(mark.spoken)
+        .accessibilityLabel(linked ? mark.spoken + ", linked" : mark.spoken)
     }
 }
 
@@ -241,6 +249,7 @@ private struct ArcadeMarkEditor: View {
     @State private var note = ""
     @State private var label = ""
     @State private var history: [ArcadeHistoryEntry]?
+    @State private var linking = false
     @FocusState private var focus: Field?
     private enum Field { case note, label }
 
@@ -260,15 +269,26 @@ private struct ArcadeMarkEditor: View {
             HStack {
                 if let excerpt = mark.excerpt, !excerpt.isEmpty {
                     Button("Copy Excerpt") { copy(excerpt) }
+                    Button("Copy as Quotation") { session.model?.copyQuotation(mark.markID) }   // SP-273 Q7
                 }
                 Spacer()
                 Button("Delete", role: .destructive) { session.delete(mark); session.inspected = nil }
+            }
+            // SP-273 Q5: its links, in every project; Link to… an open one (Q4)
+            if let model = session.model {
+                Section {
+                    ArcadeMarkLinks(model: model, markID: mark.markID)
+                    Button("Link to…") { commit(); linking = true }
+                } header: { Text("Links") }
+                .sheet(isPresented: $linking) {
+                    ArcadeLinkPicker(model: model, mark: mark) { linking = false }
+                }
             }
             DisclosureGroup("History") {
                 if let history {
                     ForEach(Array(history.enumerated().reversed()), id: \.offset) { _, e in
                         VStack(alignment: .leading) {
-                            Text(e.op.capitalized).font(.caption.bold())
+                            Text(Self.title(e)).font(.caption.bold())
                             Text(e.at).font(.caption2).foregroundStyle(.secondary)
                         }
                     }
@@ -285,6 +305,19 @@ private struct ArcadeMarkEditor: View {
             focus = mark.kind == .citation && label.isEmpty ? .label : (mark.kind == .annotation && note.isEmpty ? .note : nil)
         }
         .onDisappear(perform: commit)   // one undo step for the writing, not one per keystroke
+    }
+
+    /// SP-273: a link names its project.
+    private static func title(_ e: ArcadeHistoryEntry) -> String {
+        let p = e.changes["project"].flatMap { c -> String? in
+            if case .string(let s)? = c.after ?? c.before { return s }
+            return nil
+        }
+        switch (e.op, p) {
+        case ("link", let p?): return "Linked into \(p)"
+        case ("unlink", let p?): return "Unlinked from \(p)"
+        default: return e.op.capitalized
+        }
     }
 
     private func commit() {
@@ -384,6 +417,7 @@ extension PositionCluster: Identifiable { public var id: Int64 { slice } }
 struct ArcadeMarksList: View {
     let session: ArcadeReaderSession
     @State private var filter: ArcadeMark.Kind?
+    @State private var linked: Set<String> = []
 
     var body: some View {
         let shown = session.marks.filter { filter == nil || $0.kind == filter }
@@ -400,13 +434,289 @@ struct ArcadeMarksList: View {
                                        description: Text(session.marks.isEmpty ? "Select a passage to highlight it, or press ⌘D to bookmark the page." : ""))
             } else {
                 List(shown, id: \.markID) { m in
-                    Button { session.listing = false; session.go(to: m) } label: { ArcadeMarkRow(mark: m) }.buttonStyle(.plain)
+                    Button { session.listing = false; session.go(to: m) } label: {
+                        ArcadeMarkRow(mark: m, linked: linked.contains(m.markID))
+                    }.buttonStyle(.plain)
                 }
             }
+        }
+        .task(id: session.marks.map(\.markID)) {
+            let ids = session.marks.map(\.markID)
+            linked = Set((await session.model?.links(ids) ?? [:]).filter { !$0.value.isEmpty }.keys)
         }
         .frame(minWidth: 300, minHeight: 360)
         #if os(iOS)
         .presentationDetents([.medium, .large])
         #endif
+    }
+}
+
+// MARK: — SP-273 (T-0825): a mark linked into a project, and Copy as Quotation
+
+extension Notification.Name {
+    /// A mark's links changed (object: its markID) — its popover reloads them.
+    static let arcadeLinksChanged = Notification.Name("inkwyn.arcade.linksChanged")
+}
+
+/// A scene or object of an open project that a mark can be linked from. `kind` is empty for a scene.
+struct ArcadeLinkTarget: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let kind: String
+}
+
+extension ProjectSession {
+    var linkTitle: String {
+        let t = openProjectResult?.projectTitle.trimmingCharacters(in: .whitespaces) ?? ""
+        return t.isEmpty ? "Untitled" : t
+    }
+}
+
+extension ArcadeModel {
+    /// Q4: the open projects, by title.
+    var linkableProjects: [ProjectSession] {
+        (app?.openProjects.sessions.values.filter { $0.projectRootPath != nil } ?? [])
+            .sorted { $0.linkTitle.localizedStandardCompare($1.linkTitle) == .orderedAscending }
+    }
+
+    func session(at path: String) -> ProjectSession? {
+        app?.openProjects.sessions.values.first { $0.projectRootPath == path }
+    }
+
+    /// Q2: the project's scenes (as the Navigator names them) and its objects — what *Link to…* offers.
+    func linkTargets(in p: ProjectSession) -> [ArcadeLinkTarget] {
+        var out: [ArcadeLinkTarget] = []
+        if let loader = p.viewportLoader {
+            for (i, s) in loader.allScenes.enumerated() {
+                let live = (loader.liveTitles[s.sceneID] ?? "").trimmingCharacters(in: .whitespaces)
+                let name = s.title.trimmingCharacters(in: .whitespaces).isEmpty ? (live.isEmpty ? "Scene \(i + 1)" : live) : s.title
+                out.append(ArcadeLinkTarget(id: s.sceneID, name: name, kind: ""))
+            }
+        }
+        // The app's own kind table (ObjectCard.swift), so Arcade kinds and sources are not offered.
+        let kinds = Set(ObjectCardKind.all.map(\.kind))
+        if let root = p.projectRootPath, let objects = try? engine.listObjects(projectRootPath: root).objects {
+            out += objects.filter { kinds.contains($0.kind) }
+                .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+                .map { ArcadeLinkTarget(id: $0.objectID, name: $0.displayName, kind: $0.kind) }
+        }
+        return out
+    }
+
+    func relationTypes(in p: ProjectSession) -> [RelationTypeEntry] {
+        guard let root = p.projectRootPath else { return [] }
+        return (try? engine.listRelationTypes(projectRootPath: root).types) ?? []
+    }
+
+    /// Q2, Q3: the link written into the open project (the Arcade World bound on the first).
+    func link(_ markID: String, from t: ArcadeLinkTarget, in p: ProjectSession, type: String) throws {
+        guard let root = p.projectRootPath else { return }
+        _ = try engine.arcadeLink(projectRootPath: root, appSupportRoot: appSupportRoot, markID: markID, fromID: t.id,
+                                  relationTypeCode: type)
+        p.bumpWorldRevision()   // its Worlds list and inspector cards reload
+        NotificationCenter.default.post(name: .arcadeLinksChanged, object: markID)
+    }
+
+    /// Q5: Unlink — open projects only (Q4).
+    func unlink(_ l: ArcadeMarkLink, markID: String) throws {
+        try engine.arcadeUnlink(projectRootPath: l.projectPath, appSupportRoot: appSupportRoot, edgeID: l.edgeID)
+        session(at: l.projectPath)?.bumpWorldRevision()
+        NotificationCenter.default.post(name: .arcadeLinksChanged, object: markID)
+    }
+
+    /// Q5: the mark's links in every project this device knows — the open ones and every one it has a bookmark for.
+    func links(_ markID: String) async -> [ArcadeMarkLink] {
+        await links([markID])[markID] ?? []
+    }
+
+    /// The same for several marks at once (the Marks list's link glyph).
+    // shortcut: reads every known project's graph once per mark; fine for a Reader's marks, revisit if lists grow to hundreds.
+    func links(_ markIDs: [String]) async -> [String: [ArcadeMarkLink]] {
+        let open = app?.openProjects.sessions.values.compactMap(\.projectRootPath) ?? []
+        let engine = engine, root = appSupportRoot
+        return await Task.detached {
+            var grants: [URL] = []
+            var paths = open
+            for id in ProjectBookmarkStore.knownProjectIDs() {
+                guard let r = ProjectBookmarkStore.resolve(projectID: id) else { continue }
+                if r.didStartAccess { grants.append(r.url) }
+                paths.append(r.url.path(percentEncoded: false))
+            }
+            defer { grants.forEach { $0.stopAccessingSecurityScopedResource() } }
+            var out: [String: [ArcadeMarkLink]] = [:]
+            for id in markIDs {
+                var seen = Set<String>()   // one project can arrive by two spellings of its path
+                out[id] = ((try? engine.arcadeMarkLinks(appSupportRoot: root, markID: id, projects: paths).links) ?? [])
+                    .filter { seen.insert($0.projectID + "/" + $0.edgeID).inserted }
+            }
+            return out
+        }.value
+    }
+
+    /// Q5: the project forward (opened if closed), the scene or object selected.
+    func follow(_ l: ArcadeMarkLink) async {
+        guard let app, let s = await app.ensureOpenAndShow(projectID: l.projectID) else { return }
+        if let kind = l.otherKind, !kind.isEmpty {
+            s.pendingNavigationObject = ObjectDetailHistory.Entry(objectID: l.otherID, kind: kind, worldID: l.otherWorldID ?? "",
+                                                                  displayName: l.otherDisplayName)
+        } else {
+            s.pendingNavigationSceneID = l.otherID
+        }
+        #if !os(macOS)
+        app.activeSession = s   // the single window shows the project
+        #endif
+    }
+
+    /// Q6: Open in Reader — the mark's work, for reference, at the mark.
+    func openInReader(markID: String) async {
+        let engine = engine, root = appSupportRoot
+        let r = await Task.detached {
+            Result { () -> (CollectedWork, ArcadeLocator) in
+                let m = try engine.arcadeMark(appSupportRoot: root, markID: markID)
+                return (try engine.arcadeGet(appSupportRoot: root, collectedID: m.collectedID), m.mark.locator)
+            }
+        }.value
+        switch r {
+        case .success(let (w, at)): await read(w, mode: .reference, at: at)
+        case .failure(let e): error = "The passage could not be opened: \(HallModel.reason(e))"
+        }
+    }
+
+    /// Q7: Copy as Quotation — plain text and Markdown on the pasteboard.
+    func copyQuotation(_ markID: String) {
+        guard let q = try? engine.arcadeQuotation(appSupportRoot: appSupportRoot, markID: markID) else { return }
+        #if os(macOS)
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(q.text, forType: .string)
+        pb.setString(q.markdown, forType: NSPasteboard.PasteboardType("net.daringfireball.markdown"))
+        #else
+        UIPasteboard.general.items = [["public.utf8-plain-text": q.text, "net.daringfireball.markdown": q.markdown]]
+        #endif
+    }
+}
+
+/// Q2, Q4: *Link to…* — an open project, one of its scenes or objects, a relation.
+struct ArcadeLinkPicker: View {
+    let model: ArcadeModel
+    let mark: ArcadeMark
+    let done: () -> Void
+    @State private var projectPath: String?
+    @State private var targets: [ArcadeLinkTarget] = []
+    @State private var types: [RelationTypeEntry] = []
+    @State private var targetID: String?
+    @State private var type = ""
+    @State private var find = ""
+    @State private var failure: String?
+
+    private var project: ProjectSession? { projectPath.flatMap(model.session(at:)) }
+    private var target: ArcadeLinkTarget? { targets.first { $0.id == targetID } }
+    private var citesScene: Bool { type == "cites" && target?.kind.isEmpty == true }
+
+    var body: some View {
+        let projects = model.linkableProjects
+        Form {
+            if projects.isEmpty {
+                Text("Open a project to link this passage into it.").foregroundStyle(.secondary)
+            } else {
+                Picker("Project", selection: $projectPath) {
+                    ForEach(projects, id: \.projectRootPath) { Text($0.linkTitle).tag($0.projectRootPath) }
+                }
+                Section {
+                    TextField("Find", text: $find)
+                    ForEach(targets.filter { find.isEmpty || $0.name.localizedStandardContains(find) }) { t in
+                        Button { targetID = t.id } label: {
+                            HStack {
+                                Text(t.name).lineLimit(1)
+                                Text(t.kind.isEmpty ? "scene" : t.kind).font(.caption).foregroundStyle(.secondary)
+                                Spacer()
+                                if t.id == targetID { Image(systemName: "checkmark").accessibilityHidden(true) }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(t.id == targetID ? .isSelected : [])
+                    }
+                }
+                Picker("Relation", selection: $type) {
+                    ForEach(types) { Text($0.forwardLabel).tag($0.code) }
+                }
+                if citesScene { Text("A scene cannot cite: a citation documents an object.").font(.caption).foregroundStyle(.orange) }
+                if let failure { Text(failure).font(.caption).foregroundStyle(.orange) }
+            }
+            HStack {
+                Spacer()
+                Button("Cancel", action: done).keyboardShortcut(.cancelAction)
+                Button("Link") { commit() }.keyboardShortcut(.defaultAction)
+                    .disabled(project == nil || target == nil || type.isEmpty || citesScene)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(minWidth: 360, minHeight: 440)
+        .onAppear {
+            if projectPath == nil { projectPath = projects.first?.projectRootPath }
+            if type.isEmpty { type = mark.kind == .citation ? "cites" : "quotes" }
+        }
+        .task(id: projectPath) {
+            targetID = nil
+            guard let project else { targets = []; types = []; return }
+            targets = model.linkTargets(in: project)
+            types = model.relationTypes(in: project)
+            if !types.contains(where: { $0.code == type }) { type = types.first?.code ?? "" }
+        }
+    }
+
+    private func commit() {
+        guard let project, let target else { return }
+        do {
+            try model.link(mark.markID, from: target, in: project, type: type)
+            done()
+        } catch {
+            failure = (error as? ScriviError)?.detail == "duplicateEdge" ? "Already linked so." : HallModel.reason(error)
+        }
+    }
+}
+
+/// Q5: the mark's links, in every project this device knows; choosing one goes there.
+struct ArcadeMarkLinks: View {
+    let model: ArcadeModel
+    let markID: String
+    @State private var links: [ArcadeMarkLink]?
+    @State private var revision = 0
+    @State private var failure: String?
+
+    var body: some View {
+        Group {
+            if let links {
+                if links.isEmpty { Text("Not linked to a project.").font(.callout).foregroundStyle(.secondary) }
+                ForEach(links) { l in
+                    HStack {
+                        Button { Task { await model.follow(l) } } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(l.label.prefix(1).capitalized + l.label.dropFirst() + " " + l.otherDisplayName).lineLimit(2)
+                                Text(l.projectTitle).font(.caption).foregroundStyle(.secondary)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens it in its project")
+                        Spacer()
+                        if model.session(at: l.projectPath) != nil {
+                            Button("Unlink", role: .destructive) {
+                                do { try model.unlink(l, markID: markID) } catch { failure = HallModel.reason(error) }
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                    }
+                }
+                if let failure { Text(failure).font(.caption).foregroundStyle(.orange) }
+            } else {
+                ProgressView()
+            }
+        }
+        .task(id: revision) { links = await model.links(markID) }
+        .onReceive(NotificationCenter.default.publisher(for: .arcadeLinksChanged)) { n in
+            if n.object as? String == markID { revision += 1 }
+        }
     }
 }

@@ -1355,6 +1355,56 @@ public final class ScriviEngine: @unchecked Sendable {
         return r.clusters
     }
 
+    // MARK: — Links (EP-064 S6b, SP-273)
+
+    /// Links `fromID` (a scene or object of the project) to a mark, binding the Arcade World to the project first when it is
+    /// not (Q3). → the edge, and whether it bound. Throws `notFound`, `citesScene`, `duplicateEdge`, `worldPending:*`.
+    public func arcadeLink(projectRootPath: String, appSupportRoot: String, markID: String, fromID: String,
+                           relationTypeCode: String, note: String = "") throws -> (edge: ArcadeLinkEdge, bound: Bool) {
+        struct Op: Encodable { let op = "create"; let markID: String; let fromID: String; let relationTypeCode: String; let note: String }
+        struct Answer: Decodable { let edge: ArcadeLinkEdge; let bound: Bool }
+        let json = String(decoding: try JSONEncoder().encode(Op(markID: markID, fromID: fromID, relationTypeCode: relationTypeCode,
+                                                                note: note)), as: UTF8.self)
+        let r: Answer = try decodeC(projectRootPath.withCString { p in appSupportRoot.withCString { a in
+            json.withCString { scrivi_arcade_link(p, a, $0) } } })
+        return (r.edge, r.bound)
+    }
+
+    /// Removes a mark's link (the mark's History records it).
+    public func arcadeUnlink(projectRootPath: String, appSupportRoot: String, edgeID: String) throws {
+        struct Op: Encodable { let op = "delete"; let edgeID: String }
+        struct Answer: Decodable { let deleted: Bool }
+        let json = String(decoding: try JSONEncoder().encode(Op(edgeID: edgeID)), as: UTF8.self)
+        let _: Answer = try decodeC(projectRootPath.withCString { p in appSupportRoot.withCString { a in
+            json.withCString { scrivi_arcade_link(p, a, $0) } } })
+    }
+
+    /// Q5: a mark's links in each of `projects` (read-only); `unreadable` names the projects that could not be read.
+    public func arcadeMarkLinks(appSupportRoot: String, markID: String, projects: [String]) throws
+        -> (links: [ArcadeMarkLink], unreadable: [String]) {
+        struct Input: Encodable { let projects: [String] }
+        struct Answer: Decodable { let links: [ArcadeMarkLink]; let unreadable: [String]? }
+        let json = String(decoding: try JSONEncoder().encode(Input(projects: projects)), as: UTF8.self)
+        let r: Answer = try decodeC(appSupportRoot.withCString { a in markID.withCString { m in
+            json.withCString { scrivi_arcade_mark_links(a, m, $0) } } })
+        return (r.links, r.unreadable ?? [])
+    }
+
+    /// Q6: one mark and its work's title — the far end of a project's link. Throws `notFound`.
+    public func arcadeMark(appSupportRoot: String, markID: String) throws -> (mark: ArcadeMark, collectedID: String, title: String) {
+        struct Work: Decodable { let collectedID: String; let title: String? }
+        struct Answer: Decodable { let mark: ArcadeMark; let work: Work }
+        let r: Answer = try decodeC(appSupportRoot.withCString { a in markID.withCString { scrivi_arcade_mark(a, $0) } })
+        return (r.mark, r.work.collectedID, r.work.title ?? "")
+    }
+
+    /// Q7: Copy as Quotation — “excerpt” — Author, Title, label, as plain text and Markdown. Throws `noExcerpt` for a bookmark.
+    public func arcadeQuotation(appSupportRoot: String, markID: String) throws -> (text: String, markdown: String) {
+        struct Answer: Decodable { let text: String; let markdown: String }
+        let r: Answer = try decodeC(appSupportRoot.withCString { a in markID.withCString { scrivi_arcade_quotation(a, $0) } })
+        return (r.text, r.markdown)
+    }
+
     /// A project's title, authors and words WITHOUT opening it.
     public func projectSummary(projectRootPath: String) throws -> ProjectSummary {
         try decodeC(projectRootPath.withCString { scrivi_get_project_summary($0) })
@@ -2642,6 +2692,15 @@ public final class ScriviEngine: @unchecked Sendable {
     public func clusterPositions(_ items: [(id: String, at: Int64)], min: Int64, max: Int64, slices: Int) throws -> [PositionCluster] {
         try unavailable()
     }
+    public func arcadeLink(projectRootPath: String, appSupportRoot: String, markID: String, fromID: String,
+                           relationTypeCode: String, note: String = "") throws -> (edge: ArcadeLinkEdge, bound: Bool) { try unavailable() }
+    public func arcadeUnlink(projectRootPath: String, appSupportRoot: String, edgeID: String) throws { let _: Void = try unavailable() }
+    public func arcadeMarkLinks(appSupportRoot: String, markID: String, projects: [String]) throws
+        -> (links: [ArcadeMarkLink], unreadable: [String]) { try unavailable() }
+    public func arcadeMark(appSupportRoot: String, markID: String) throws -> (mark: ArcadeMark, collectedID: String, title: String) {
+        try unavailable()
+    }
+    public func arcadeQuotation(appSupportRoot: String, markID: String) throws -> (text: String, markdown: String) { try unavailable() }
     public func keepGet(appSupportRoot: String) throws -> KeepState { try unavailable() }
     @discardableResult public func keepApply(appSupportRoot: String, _ op: KeepOp) throws -> KeepState { try unavailable() }
     public func keepApplyUndoable(appSupportRoot: String, _ op: KeepOp) throws -> (keep: KeepState, inverse: KeepOp) { try unavailable() }
@@ -2757,6 +2816,7 @@ public final class ScriviEngine: @unchecked Sendable {
     // implementations are inside the same #if.
     public func createEdge(projectRootPath: String, fromID: String, toID: String, relationTypeCode: String, note: String = "") throws -> EdgeResult { try unavailable() }
     public func deleteEdge(projectRootPath: String, edgeID: String) throws -> DeleteEdgeResult { try unavailable() }
+    public func updateEdge(projectRootPath: String, edgeID: String, note: String) throws -> EdgeResult { try unavailable() }
     public func listEdgesFor(projectRootPath: String, endpointID: String) throws -> ListEdgesResult { try unavailable() }
     public func loadSceneInspector(projectRootPath: String, sceneID: String, includeCitations: Bool) throws -> SceneInspectorRead { try unavailable() }
     public func listPendingEdges(projectRootPath: String) throws -> ListPendingEdgesResult { try unavailable() }

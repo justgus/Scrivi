@@ -21,6 +21,8 @@ import UIKit
 struct ArchMetrics {
     let coverHeight: CGFloat, gap: CGFloat
     let pier: CGFloat = 12, inset: CGFloat = 10, plate: CGFloat = 30, coverGap: CGFloat = 8
+    /// SP-273 Q13: a Collection's plate carries a second line (its shown work's title), always, so the arch does not jump.
+    let subtitle: CGFloat = 14
     /// The width the arches' rows may use.
     var available: CGFloat = .infinity
     /// Past this inner width the covers overlap; SP-269 Q5: never wider than the surface allows.
@@ -354,7 +356,8 @@ private struct ArchView: View {
         let width = inner + 2 * (m.pier + m.inset)
         let rise = min(width / 2 * 0.95, m.coverHeight * 0.55)
         let coverTop = rise * 0.7
-        let height = coverTop + m.coverHeight + m.plate + 14
+        let plateHeight = m.plate + (collectionName == nil ? 0 : m.subtitle)
+        let height = coverTop + m.coverHeight + plateHeight + 14
         // Q10: a carousel takes a drop after its front only.
         let mids = front != nil ? [] : widths.indices.map { m.pier + m.inset + xs[$0] + widths[$0] / 2 }
         let stone = scheme == .dark ? Color(red: 0.36, green: 0.37, blue: 0.42) : Color(red: 0.80, green: 0.77, blue: 0.70)
@@ -383,7 +386,7 @@ private struct ArchView: View {
                 }
             }
             .offset(x: m.pier + m.inset, y: coverTop)
-            plate.frame(width: width - 2 * m.pier, height: m.plate).offset(x: m.pier, y: height - m.plate - 6)
+            plate.frame(width: width - 2 * m.pier, height: plateHeight).offset(x: m.pier, y: height - plateHeight - 6)
             marker(width: width, mids: mids, top: coverTop,
                    frontEdge: front.map { m.pier + m.inset + inner / 2 + widths[$0] / 2 })
         }
@@ -411,7 +414,11 @@ private struct ArchView: View {
         switch arch {
         case .collection(let c):
             let o = ArcadeOccurrence(arch: c.collectionID, work: nil)
-            Text(c.name).font(.system(.callout, design: .serif).weight(.semibold)).lineLimit(1)
+            VStack(spacing: 1) {
+                Text(c.name).font(.system(.callout, design: .serif).weight(.semibold)).lineLimit(1)
+                Text(shownTitle(c)).font(.system(.caption2, design: .serif)).foregroundStyle(.secondary).lineLimit(1)
+                    .frame(height: metrics.subtitle)
+            }
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background { if arcade.isSelected(o) { RoundedRectangle(cornerRadius: 4).stroke(Color.accentColor, lineWidth: 2) } }
@@ -430,6 +437,20 @@ private struct ArchView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityHidden(true)   // the cover says it
         }
+    }
+
+    /// SP-273 Q13: the title under a Collection's name — a carousel's front work, always; otherwise the work of this arch
+    /// selected most recently; else nothing. (VoiceOver: hidden — the plate's label is set above and each cover says its title.)
+    private func shownTitle(_ c: ArcadeCollection) -> String {
+        let arcade = env.arcade
+        let present = c.members.filter { arcade.work($0) != nil }
+        let id: String?
+        if arcade.carousels.contains(arch.id) {
+            id = arcade.featured(arch.id).flatMap { present.contains($0) ? $0 : nil } ?? present.first
+        } else {
+            id = arcade.selection.last { $0.arch == arch.id && $0.work != nil }?.work
+        }
+        return id.flatMap { arcade.work($0)?.title } ?? ""
     }
 
     /// Q7: where the drop lands — a bar at the arch's edge (an arch of its own there), or a caret between covers.

@@ -39,6 +39,8 @@ struct ObjectDetailSheet: View {
     /// I-0151 — take the writer to a related SCENE in the manuscript. A scene has
     /// no Detail Sheet, so the sheet hands this back to its host.
     var onSelectScene: (String) -> Void = { _ in }
+    /// SP-273 Q6 — a linked Arcade mark: the host opens the Reader at it (the sheet stays, so nothing needs saving first).
+    var onOpenMark: (String) -> Void = { _ in }
     /// I-0155 — announces a successful save so the host can refresh other surfaces
     /// showing the same object (the Scene Inspector's cards).
     ///
@@ -1002,6 +1004,7 @@ struct ObjectDetailSheet: View {
     /// ⚠️ A double-click on a related object. ⛔ Still guarded THREE-WAY: nothing has
     /// moved yet, so Cancel is meaningful — unlike a pop, which is already a fact.
     private func requestNavigate(_ entry: ObjectDetailHistory.Entry) {
+        if entry.kind == "mark" { onOpenMark(entry.objectID); return }
         if hasChanges && !isReadOnlyNow {
             pendingExit = .navigate(entry)
         } else {

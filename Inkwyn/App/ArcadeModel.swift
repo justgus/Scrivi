@@ -137,8 +137,10 @@ struct ArcadeAssociateMismatch: Identifiable {
     private(set) var matchIndex = 0
     var scrollTarget: String?
 
-    private let engine: ScriviEngine
+    let engine: ScriviEngine
     let appSupportRoot: String
+    /// SP-273: the app, for the open projects a mark links into and for following a link back.
+    @ObservationIgnored weak var app: AppEnvironment?
 
     init(engine: ScriviEngine, appSupportRoot: String) {
         self.engine = engine
@@ -502,7 +504,8 @@ struct ArcadeAssociateMismatch: Identifiable {
     @ObservationIgnored private var readingSave: Task<Void, Never>?
 
     /// Q13: Read (the saved place, or the beginning if unread), Open for Reference, or Restart. Missing: nothing (disabled).
-    func read(_ w: CollectedWork, mode: ArcadeReaderMode = .reading, restart: Bool = false) async {
+    /// `at`: SP-273 Q6 — open there (a mark) rather than at the saved place.
+    func read(_ w: CollectedWork, mode: ArcadeReaderMode = .reading, restart: Bool = false, at: ArcadeLocator? = nil) async {
         guard !w.isMissing else { return }
         if w.protected { refused = w; return }
         #if os(macOS)
@@ -524,7 +527,7 @@ struct ArcadeAssociateMismatch: Identifiable {
         case .success(let (opened, fresh)):
             replace(fresh)
             if opened.kind == "external" { openExternally(URL(fileURLWithPath: opened.path)); return }
-            let session = ArcadeReaderSession(work: fresh, opened: opened, mode: mode, model: self)
+            let session = ArcadeReaderSession(work: fresh, opened: opened, mode: mode, model: self, at: at)
             #if os(macOS)
             ArcadeReaderWindows.show(session)
             #else

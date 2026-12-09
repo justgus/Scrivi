@@ -80,6 +80,8 @@ Result<OpenProjectResult> ProjectOpener::open(const OpenProjectRequest& request)
     {
         objects::RelationshipStore graph{services_};
         (void)graph.repairDangling(request.projectRootPath);
+        // SP-273 Q8 (T-0459): a source's one page moves onto its citations' notes, once.
+        (void)graph.migrateCitationPages(request.projectRootPath);
     }
 
     // 1. Validate project package structure

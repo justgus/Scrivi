@@ -23,7 +23,11 @@ namespace scrivi::manuscript {
 struct Segment {
     std::string text;
     bool bold = false, italic = false;
+    std::string link;     // SP-273 Q10: the run's link target ("https://…" or "#name"), kept only when links are asked for
+    std::string anchor;   // a bookmark here: no text, written `<a id="name"></a>`
 };
+// GitHub's heading slug: ASCII letters lowercased, digits, `-` and `_` kept, spaces → `-`, other ASCII dropped, the rest kept.
+[[nodiscard]] std::string headingSlug(std::string_view heading);
 // Runs → one Markdown paragraph, the text kept literal: only what Scrivi would read as markup is escaped.
 [[nodiscard]] std::string inlineMarkdown(const std::vector<Segment>& runs);
 
@@ -34,13 +38,15 @@ struct Segment {
 
 // invalidArgument "notText" when it is not a Word document (no word/document.xml, or XML that does not parse);
 // "tooLarge" when a part is past the cap.
-[[nodiscard]] Result<ImportedManuscript> importDocx(std::string_view bytes);
+// `links` (SP-273 Q10, the Arcade's readable text only): hyperlinks kept as `[words](target)`, bookmarks as `<a id="name"></a>`,
+// a link to a bookmark in a heading as `#` + that heading's slug.
+[[nodiscard]] Result<ImportedManuscript> importDocx(std::string_view bytes, bool links = false);
 
 // The Markdown the document reads as, with the notes only a .docx has (exposed for the tests).
 struct DocxMarkdown {
     std::string markdown;
     std::vector<ImportNote> notes;
 };
-[[nodiscard]] Result<DocxMarkdown> docxToMarkdown(std::string_view bytes);
+[[nodiscard]] Result<DocxMarkdown> docxToMarkdown(std::string_view bytes, bool links = false);
 
 } // namespace scrivi::manuscript

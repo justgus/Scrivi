@@ -121,6 +121,15 @@ public:
     // A pure REPORT — it repairs nothing and modifies nothing, which is the
     // point: these edges are held, and only the writer decides what becomes of
     // them.
+    // SP-273 (T-0459): the edge's note changed (its locator), the edge ID kept. Refused toward an unavailable world.
+    [[nodiscard]] Result<Edge> updateNote(const AbsolutePath& projectRoot,
+                                          const std::string& edgeID,
+                                          const std::string& note) const;
+
+    // SP-273 Q8: each source's `attributes["page"]` copied into the note of its citations that have none, then removed
+    // from the source. Run on open; idempotent. → how many notes were written.
+    [[nodiscard]] Result<int> migrateCitationPages(const AbsolutePath& projectRoot) const;
+
     [[nodiscard]] Result<std::vector<PendingEdge>> listPending(
         const AbsolutePath& projectRoot) const;
 

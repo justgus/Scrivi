@@ -65,6 +65,11 @@ public extension ScriviEngine {
         return try decodeC(raw)
     }
 
+    /// SP-273 (T-0459): the edge's note — a citation's locator — changed, its ID kept. Frozen toward an unavailable world.
+    func updateEdge(projectRootPath: String, edgeID: String, note: String) throws -> EdgeResult {
+        try decodeC(projectRootPath.withCString { p in edgeID.withCString { e in note.withCString { scrivi_update_edge(p, e, $0) } } })
+    }
+
     /// Every edge touching `endpointID` in either direction, each already carrying
     /// the label that reads correctly *from that endpoint*. This is the object
     /// card's entire read path (Doc 2 §6): pass a sceneID, filter by kind.
@@ -362,6 +367,34 @@ public struct EdgeResult: Decodable, Sendable {
     public let relationType: String
     public let note:         String
     public let sortIndex:    Double
+}
+
+/// SP-273: the edge `scrivi_arcade_link` made (fromID → the mark).
+public struct ArcadeLinkEdge: Decodable, Sendable, Equatable {
+    public let edgeID: String
+    public let from: String
+    public let to: String
+    public let relationType: String
+    public let note: String
+}
+
+/// SP-273 Q5: one of a mark's links, in one project — the edge as read from the mark, and where it is.
+public struct ArcadeMarkLink: Decodable, Sendable, Identifiable, Equatable {
+    public let projectPath: String
+    public let projectID: String
+    public let projectTitle: String
+    public let edgeID: String
+    public let relationType: String
+    public let note: String
+    /// Reads from the mark: "documented by", "quoted in", or a writer's own type's inverse.
+    public let label: String
+    public let otherID: String
+    public let otherDisplayName: String
+    /// Empty for a scene.
+    public let otherKind: String?
+    public let otherWorldID: String?
+    public let otherPending: Bool
+    public var id: String { projectPath + "/" + edgeID }
 }
 
 public struct DeleteEdgeResult: Decodable, Sendable {

@@ -145,7 +145,9 @@ const char* scrivi_export_manuscript(const char* projectRootPath, const char* op
  *   project's scenes). A file past 64 MB is "tooLarge". The report adds: outsideDraft (Research, Trash, …), notCompiled
  *   (imported), parts (folders above a chapter), label, status (one Scrivi has no place for), documentNotes, snapshots,
  *   customMetadata, documentLink, media, notRtf; and picture, docxTable, footnote, comment, link, formatting as a .docx.
- *   WARNING: "range" / "report" are OMITTED when empty. */
+ *   WARNING: "range" / "report" are OMITTED when empty.
+ * SP-273 Q10: optionsJSON.links (the Arcade's readable text only) keeps a .docx's hyperlinks as `[words](target)` and its
+ *   bookmarks as `<a id="name"></a>`; a link to a bookmark in a heading points at that heading's GitHub-style slug. */
 const char* scrivi_import_manuscript(const char* sourcePath, const char* optionsJSON);
 
 /* Every scene whose story time is EXPLICITLY SET, in manuscript order.
@@ -339,6 +341,14 @@ const char* scrivi_create_edge(
 const char* scrivi_delete_edge(
     const char* projectRootPath,
     const char* edgeID);
+
+/* SP-273 (T-0459): the edge's note — a citation's locator ("p. 12", "ch. 3") — changed; its ID kept → {edgeID, from, to,
+ * relationType, note}. Refused toward an unavailable world, as delete. On open, a source's `attributes["page"]` is copied into
+ * the note of each of its `cites` edges that has none, then removed from the source (once). */
+const char* scrivi_update_edge(
+    const char* projectRootPath,
+    const char* edgeID,
+    const char* note);
 
 /* Every edge touching endpointID in either direction, each carrying the label
  * that reads correctly from that endpoint. An edge whose far endpoint lives in
@@ -966,6 +976,19 @@ const char* scrivi_arcade_set_reading(const char* appSupportRoot, const char* co
 const char* scrivi_arcade_marks(const char* appSupportRoot, const char* collectedID);
 const char* scrivi_arcade_mark_apply(const char* appSupportRoot, const char* opJSON);
 const char* scrivi_cluster_positions(const char* itemsJSON);
+/* EP-064 S6b (SP-273, T-0824): a mark linked into a project's relationship graph.
+   arcade_link(projectRoot, op): create {markID, fromID (a scene or object of the project), relationTypeCode, note?} binds the
+     Arcade World to the project when it is not bound (never re-binds), then creates the edge fromID → markID (`cites`: markID → fromID, as a source cites) → {edge, bound};
+     a `cites` edge from a scene is refused, detail "citesScene". delete {edgeID} → {edgeID, deleted}. Each writes the mark's
+     History ("link" / "unlink"). Refused "notFound", and the graph's own ("duplicateEdge", "worldPending:*").
+   arcade_mark_links(markID, {projects:[projectRoot…]}) → {links:[list_edges_for's edge + projectPath, projectID, projectTitle],
+     unreadable?:[projectRoot…]}: read-only; a project the Arcade World was never bound to is skipped.
+   arcade_mark(markID) → {mark, work:{collectedID, title}}: one mark, as a project shows the far end of its link. "notFound".
+   arcade_quotation(markID) → {text, markdown}: “excerpt” — Author, Title, label. Refused "notFound", "noExcerpt" (a bookmark). */
+const char* scrivi_arcade_link(const char* projectRootPath, const char* appSupportRoot, const char* opJSON);
+const char* scrivi_arcade_mark_links(const char* appSupportRoot, const char* markID, const char* projectPathsJSON);
+const char* scrivi_arcade_mark(const char* appSupportRoot, const char* markID);
+const char* scrivi_arcade_quotation(const char* appSupportRoot, const char* markID);
 /* EP-063 S4 (SP-264, T-0785): the Hall's arrangement — `<appSupport>/hall.json` (scrivi.hall.v1), on this device only: each
    pen-name tab's order of editions and Groups, its Groups, the spacing, the tab last shown. It never changes an edition.
    hall_get → {shownTab, spacing (compact | balanced | spacious), tabs:[{id (a pen name's ID, or "uncredited"), name,

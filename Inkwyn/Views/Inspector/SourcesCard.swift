@@ -316,6 +316,8 @@ private struct SourcesCardBody: View {
 struct CitationPopover: View {
     let detail: SourceDetail
     let attribution: String
+    /// T-0459 (SP-273 Q8): this citation's own note — where in the source.
+    var note: String = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -329,6 +331,9 @@ struct CitationPopover: View {
             Text(attribution)
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            if !note.isEmpty {
+                Text(note).font(.callout).textSelection(.enabled)
+            }
 
             // ⚠️ T-0457: the structured citation record. Shown above the notes
             // because it is the citation; the notes are commentary ON it.
