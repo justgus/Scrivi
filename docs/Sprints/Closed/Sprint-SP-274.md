@@ -1,15 +1,15 @@
 ---
 sprint: SP-274
 epic: EP-064
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-09
 ---
 
 # SP-274 — `[Cross]` [EP-064] S7: the sky in the core — Sun, Moon, twilight, stars, and the render study
 
-**Status:** 🟡 **ACTIVE** 2026-12-09 (user, 2026-12-09: *"Implement SP-274"*). Planned 2026-12-09 (user, 2026-12-09: *"Please plan S7"*) — ✅ Q1–Q12 ruled as recommended (user, 2026-12-09: *"As recommended"*).
-**Epic:** [EP-064] → [`../Epics/Epic-EP-064.md`](../Epics/Epic-EP-064.md) — S7 of nine (Epic Q1, with S6b): **A11** (the actual
+**Status:** ✅ **CLOSED** 2026-12-09 (user, 2026-12-09: *"Close SP-274"*). Active 2026-12-09 (user, 2026-12-09: *"Implement SP-274"*). Planned 2026-12-09 (user, 2026-12-09: *"Please plan S7"*) — ✅ Q1–Q12 ruled as recommended (user, 2026-12-09: *"As recommended"*).
+**Epic:** [EP-064] → [`../../Epics/Epic-EP-064.md`](../../Epics/Epic-EP-064.md) — S7 of nine (Epic Q1, with S6b): **A11** (the actual
 sky), **A12** (stars, if cheap) and A13's **render study, ruled first**. S8 draws the sky in the Arcade and adds Settings ▸ Arcade's
 sky controls (A13, A14).
 **Carries:** [T-0828] the sky in the core: the Sun, the Moon, twilight, the key light, the simplified cycle, reference places ·
@@ -122,4 +122,5 @@ the Linux Arcade (R4); visionOS.
   - **The study (round 1, `build-study/SP-274-round1/`):** the arches are **open** — the sky shows through them, else a body
     behind an arch's covers is hidden (the round's first draft lost the full Moon that way); the Sun and Moon are painted larger
     than life; earthshine only by night; the full Moon frame is 24 December (76° up), as May's sat behind the books. ⏸ **Your eye.**
-- 2026-12-09 — ✅ **The render study, round 1, ruled** (user, 2026-12-09: *"Looks right"*): the look S8 draws — open arches, a gilt Sun with rays, a silver Moon with its terminator and faint maria, gilt four-point stars, the painted washes, soft shadows from the key light, covers tinted ≤ 15 %. The study's live pass is done; ready to close on your word.
+- 2026-12-09 — ✅ **The render study, round 1, ruled** (user, 2026-12-09: *"Looks right"*): the look S8 draws — open arches, a gilt Sun with rays, a silver Moon with its terminator and faint maria, gilt four-point stars, the painted washes, soft shadows from the key light, covers tinted ≤ 15 %. The study's live pass is done;
+- 2026-12-09 — ✅ **Closed** (user, 2026-12-09: *"Close SP-274"*); T-0828–T-0830 ✅ Verified, archived to `Tasks/Verified/`. ⚠️ Linux not built, CI not checked; the BSD notice and the star catalogue's credit are owed in the app's acknowledgements before TestFlight.

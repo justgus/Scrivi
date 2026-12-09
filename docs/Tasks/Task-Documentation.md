@@ -1,5 +1,7 @@
 # Task — Index
 
+*Last Updated: 2026-12-09 (**T-0828–T-0830 → ✅ Verified** ([SP-274] closed) (user, 2026-12-09: *"Close SP-274"*); rows added at the close.)*
+
 *Last Updated: 2026-12-09 (**T-0824–T-0827, T-0459 → ✅ Verified** ([SP-273] closed) (user, 2026-12-09: *"Close SP-273"*); rows added at the close.)*
 
 *Last Updated: 2026-12-08 (**T-0820–T-0823 → ✅ Verified** ([SP-272] closed) (user, 2026-12-08: *"Close SP-272"*); rows added at the close.)*
@@ -950,6 +952,9 @@ archive files reconstructed after the fact from secondary sources.
 | T-0826 | `[Cross]` EP-064 S6b: links inside a document, underlined and followed in the Reader | ✅ SP-273 | **EP-064** | ✅ Verified 2026-12-09 | [`Verified/Task-verified-0826.md`](Verified/Task-verified-0826.md) |
 | T-0827 | `[Apple]` EP-064 S6b: a Collection's plate shows its selected work's title, a carousel its front work's | ✅ SP-273 | **EP-064** | ✅ Verified 2026-12-09 | [`Verified/Task-verified-0827.md`](Verified/Task-verified-0827.md) |
 | T-0459 | ⚠️ `[Cross]` Per-citation reference markers belong on the EDGE, not the source | ✅ SP-273 | **EP-032** | ✅ Verified 2026-12-09 | [`Verified/Task-verified-0459.md`](Verified/Task-verified-0459.md) |
+| T-0828 | `[Cross]` EP-064 S7: the sky in the core — the Sun, the Moon, twilight, the key light, reference places | ✅ SP-274 | **EP-064** | ✅ Verified 2026-12-09 | [`Verified/Task-verified-0828.md`](Verified/Task-verified-0828.md) |
+| T-0829 | `[Cross]` EP-064 S7: stars — the Yale Bright Star Catalogue if licensed, constellation lines only if licensed | ✅ SP-274 | **EP-064** | ✅ Verified 2026-12-09 | [`Verified/Task-verified-0829.md`](Verified/Task-verified-0829.md) |
+| T-0830 | `[Apple]` EP-064 S7: the sky's render study | ✅ SP-274 | **EP-064** | ✅ Verified 2026-12-09 | [`Verified/Task-verified-0830.md`](Verified/Task-verified-0830.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

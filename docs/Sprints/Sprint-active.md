@@ -5,6 +5,8 @@
 
 # Active Sprints
 
+*Last Updated: 2026-12-09 (**SP-274 ✅ Closed** → [`Closed/Sprint-SP-274.md`](Closed/Sprint-SP-274.md), T-0828–T-0830 ✅ Verified (user, 2026-12-09: *"Close SP-274"*); ⚠️ Linux not built, CI not checked. No Sprint is active; EP-064 S8 next.)*
+
 *Last Updated: 2026-12-09 (**SP-274**: the render study ruled (user, 2026-12-09: *"Looks right"*); ready to close on the user's word.)*
 
 *Last Updated: 2026-12-09 (**SP-274 built** (user, 2026-12-09: *"Implement SP-274"*): T-0828–T-0830 🟠 Implemented - Not Verified; ctest **1005/1005**, Mac interop **457/457**, iOS **41/41**, visionOS builds, no new warnings, `scripts/check-*.sh` clean. ⏸ The render study for your eye.)*
@@ -13,7 +15,7 @@
 
 *Last Updated: 2026-12-09 (**SP-274 Q1–Q12 ruled as recommended** (user, 2026-12-09: *"As recommended"*); still 🔵 Planning, ready to activate.)*
 
-*Last Updated: 2026-12-09 (**SP-274 created in 🔵 Planning** → [`Sprint-SP-274.md`](Sprint-SP-274.md) — EP-064 S7: the sky in the core, stars, the render study (T-0828–T-0830) (user, 2026-12-09: *"Please plan S7"*); Q1–Q12 to rule. No Sprint is active.)*
+*Last Updated: 2026-12-09 (**SP-274 created in 🔵 Planning** → [`Sprint-SP-274.md`](Closed/Sprint-SP-274.md) — EP-064 S7: the sky in the core, stars, the render study (T-0828–T-0830) (user, 2026-12-09: *"Please plan S7"*); Q1–Q12 to rule. No Sprint is active.)*
 
 *Last Updated: 2026-12-09 (**SP-273 ✅ Closed** → [`Closed/Sprint-SP-273.md`](Closed/Sprint-SP-273.md), T-0824–T-0827, T-0459 ✅ Verified (user, 2026-12-09: *"Close SP-273"*); live pass on Mac, iPad and iPhone; ⚠️ Linux not built, CI not checked. No Sprint is active; EP-064 S7 next.)*
 
