@@ -663,6 +663,21 @@ TEST_CASE("Hall: a tab per pen name — by ID after a rename, by trimmed name wi
     CHECK(w.get().arrayItem("tabs", 3).getString("id") == "uncredited");
 }
 
+TEST_CASE("Hall: a credit whose pen name is gone from the menu meets it again by name (I-0409)", "[hall][capi]") {
+    Told w;
+    const JsonDoc menu = ok(scrivi_get_pen_names(w.as()));
+    const std::string ada = menu.arrayItem("entries", 2).getString("id"), def = menu.getString("default");
+    // The bug: a rename by a whole-list save dropped Ada's ID; Ada came back as a NEW pen name, its old credits orphaned.
+    ok(scrivi_put_pen_names(w.as(), (R"({"penNames":["Kit Marlowe","J. R. Gustafson"],"default":")" + def + "\"}").c_str()));
+    ok(scrivi_put_pen_names(w.as(), (R"({"penNames":["Kit Marlowe","J. R. Gustafson","Ada"],"default":")" + def + "\"}").c_str()));
+    const JsonDoc after = ok(scrivi_get_pen_names(w.as()));
+    REQUIRE(after.arrayItem("entries", 2).getString("id") != ada);
+    const JsonDoc h = w.get();
+    CHECK(h.arraySize("tabs") == 3);                                          // no Uncredited: the orphans found Ada
+    CHECK(h.arrayItem("tabs", 2).getString("name") == "Ada");
+    CHECK(grid(h, 2) == std::vector<std::string>{w.c, w.b, w.a});
+}
+
 TEST_CASE("Hall: a Group's featured edition — set, kept, handed to its neighbour, undone (SP-269 AC1, Q7, Q8)", "[hall][capi]") {
     Told w;
     const JsonDoc grouped = w.apply(w.op("group", R"("name":"Three","members":[")" + w.a + "\",\"" + w.b + "\"]"));

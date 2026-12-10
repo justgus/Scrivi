@@ -61,6 +61,7 @@ struct HallSurface: View {
             }
         }
         .task { await hall.load() }   // each time the Hall is shown (Q4: it refreshes when shown)
+        .onChange(of: env.penNames) { Task { await hall.load() } }   // I-0409: a renamed pen name renames its tab now
         // SP-264 Q11: the Hall's own undo stack answers Edit ▸ Undo / Redo (and ⌘Z) while the Hall is shown.
         .background(DestinationUndoResponder(undoManager: hall.undoManager, claim: !hall.finding, token: hall.selectedID))
         .background {   // SP-264 Q10: ⌘F (Find… is in the destination menu too)

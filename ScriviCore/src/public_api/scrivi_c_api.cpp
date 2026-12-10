@@ -4378,11 +4378,14 @@ std::string joinedNames(const std::vector<std::string>& n) {
     return out;
 }
 
-// Whether `e` credits `pen`: by ID, or — an author the Tell could not match — by name (as the Hall's tabs, SP-261 Q2).
-bool credits(const scrivi::util::JsonDoc& e, const PenName& pen) {
+// Whether `e` credits `pen`: by ID, or by name — an author the Tell could not match (SP-261 Q2), or a credit whose pen name is no
+// longer in the menu (I-0409: a rename before the fix replaced the ID; the user ruled 2026-12-10 that such a credit is mended by name).
+bool credits(const scrivi::util::JsonDoc& e, const PenName& pen, const PenNames& menu) {
     for (std::size_t i = 0; i < e.arraySize("authors"); ++i) {
         const auto a = e.arrayItem("authors", i);
-        if (a.contains("penNameID") ? a.getString("penNameID") == pen.id : trimmedPenName(a.getString("displayName")) == pen.name) return true;
+        const std::string id = a.getString("penNameID");
+        const bool known = !id.empty() && std::ranges::find(menu.entries, id, &PenName::id) != menu.entries.end();
+        if (known ? id == pen.id : trimmedPenName(a.getString("displayName")) == pen.name) return true;
     }
     return false;
 }
@@ -4428,7 +4431,7 @@ std::string bibliographyMarkdown(const std::vector<scrivi::util::JsonDoc>& all, 
     if (!penNameID.empty()) {
         auto it = std::ranges::find(menu.entries, penNameID, &PenName::id);
         const PenName pen = it != menu.entries.end() ? *it : PenName{penNameID, ""};
-        std::string md = works([&](const auto& e) { return credits(e, pen); }, pen.name, "#");
+        std::string md = works([&](const auto& e) { return credits(e, pen, menu); }, pen.name, "#");
         return md.empty() ? "No works have been told.\n" : md;
     }
     std::vector<PenName> ordered;   // the Hall's tab order: the default first
@@ -4436,10 +4439,10 @@ std::string bibliographyMarkdown(const std::vector<scrivi::util::JsonDoc>& all, 
     for (const auto& p : menu.entries) if (p.name != menu.def) ordered.push_back(p);
     std::string md;
     for (const auto& p : ordered) {
-        const std::string part = works([&](const auto& e) { return credits(e, p); }, "", "##");
+        const std::string part = works([&](const auto& e) { return credits(e, p, menu); }, "", "##");
         if (!part.empty()) md += "# " + p.name + "\n\n" + part;
     }
-    const std::string unc = works([&](const auto& e) { return std::ranges::none_of(menu.entries, [&](const PenName& p) { return credits(e, p); }); },
+    const std::string unc = works([&](const auto& e) { return std::ranges::none_of(menu.entries, [&](const PenName& p) { return credits(e, p, menu); }); },
                                   "", "##");
     if (!unc.empty()) md += "# Uncredited\n\n" + unc;
     return md.empty() ? "No works have been told.\n" : md;
@@ -6742,14 +6745,6 @@ scrivi::Result<std::vector<scrivi::hall::HallTabInput>> hallTabs(const std::stri
     std::ranges::sort(newest, [](const auto* a, const auto* b) {
         return std::pair(a->getString("toldAt"), a->getString("objectID")) > std::pair(b->getString("toldAt"), b->getString("objectID"));
     });
-    const auto credits = [](const scrivi::util::JsonDoc& e, const PenName& p) {
-        for (std::size_t i = 0; i < e.arraySize("authors"); ++i) {
-            const auto a = e.arrayItem("authors", i);
-            const std::string id = a.getString("penNameID");
-            if (id.empty() ? trimmedPenName(a.getString("displayName")) == p.name : id == p.id) return true;
-        }
-        return false;
-    };
     const auto edition = [](const scrivi::util::JsonDoc& e) {
         scrivi::hall::HallEdition h{.id = e.getString("objectID"), .toldAt = e.getString("toldAt"), .title = e.getString("displayName"),
                                     .subtitle = e.getString("subtitle"), .form = e.getSubDoc("literary").getString("form"),
@@ -6763,12 +6758,12 @@ scrivi::Result<std::vector<scrivi::hall::HallTabInput>> hallTabs(const std::stri
     std::vector<scrivi::hall::HallTabInput> tabs;
     for (const auto& p : ordered) {
         scrivi::hall::HallTabInput t{.id = p.id, .name = p.name};
-        for (const auto* e : newest) if (credits(*e, p)) t.editions.push_back(edition(*e));
+        for (const auto* e : newest) if (credits(*e, p, menu.value())) t.editions.push_back(edition(*e));
         tabs.push_back(std::move(t));
     }
     scrivi::hall::HallTabInput uncredited{.id = "uncredited", .name = "Uncredited"};
     for (const auto* e : newest) {
-        if (std::ranges::none_of(ordered, [&](const PenName& p) { return credits(*e, p); })) uncredited.editions.push_back(edition(*e));
+        if (std::ranges::none_of(ordered, [&](const PenName& p) { return credits(*e, p, menu.value()); })) uncredited.editions.push_back(edition(*e));
     }
     if (!uncredited.editions.empty()) tabs.push_back(std::move(uncredited));
     return R::success(std::move(tabs));

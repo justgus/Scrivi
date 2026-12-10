@@ -145,3 +145,8 @@ the whole file list under bsdtar, so every file "cannot stat". The tree was ship
   name's ID (Apple and Linux); [T-0840] *Remove from the Keep* on any Folio and any Shelf spine (Apple and Linux). Both 🟠; the Mac
   and iOS apps build; `keep_smoke`, `authorship_smoke`, `hall_smoke`, `hall_bridge_smoke` pass on `scrivi-vm`. Steps 9 and 10
   reworded. Step 12 → [T-0841] (backlog, Q1–Q8 to rule) (user, 2026-12-10: *"Perhaps we can have a configurable folder where editions are kept and read.  Then the writer can maange that if she wants to have a unified platform.  Perhaps, when we first set up the Hall for the first time, we ask the writer where she wants to keep her editions.  Then, if she points the Hall at a folder that already has editions in it, we can load them and she can then share them between platforms."*).
+- **2026-12-10** — live pass on `86f4c0d` (user, 2026-12-10: *"Step 9 passes.  Step 10 no change in behavior.  There dosen't appear to be an \"Ok\" button on the popup in Linux that would actually call the rename function.  Hitting \"Return\" does not seem to do anything except rename the pen name in the settings."*): ✅ step 9. Step 10 still failed: the rename kept the ID, but the Hall did
+  not re-read its tabs until shown again. [I-0409] second fix: both Halls reload when the pen names change. ⚠️ *Aeolia* (16:06)
+  still credits the ID the pre-fix rename destroyed at 16:24 — a core ruling to mend it.
+- **2026-12-10** — (user, 2026-12-10: *"Yes, mend it"*): a credit whose pen name is gone from the menu meets it by name ([I-0409], `scrivi_c_api.cpp:4383`); core
+  1006/1006. *Aeolia* (16:06) returns to Dopat Kura's tab once `~/Dev/Scrivi` is rebuilt.
