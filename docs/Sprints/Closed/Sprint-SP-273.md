@@ -9,7 +9,7 @@ created: 2026-12-09
 # SP-273 — `[Cross]` [EP-064] S6b: links — marks linked into projects, links inside documents, a Collection's titles
 
 **Status:** ✅ **CLOSED** 2026-12-09 (user, 2026-12-09: *"Close SP-273"*). Active 2026-12-09 (user, 2026-12-09: *"Implement SP-273"*). Planned 2026-12-09 (user, 2026-12-09: *"Yes, Plan 6b."*) — ✅ Q1–Q14 ruled as recommended (user, 2026-12-09: *"As recommended"*).
-**Epic:** [EP-064] → [`../../Epics/Epic-EP-064.md`](../../Epics/Epic-EP-064.md) — S6b of nine (SP-272 Q1): **A10**'s links. Two
+**Epic:** [EP-064] → [`../../Epics/Epic-EP-064.md`](../../Epics/Closed/Epic-EP-064.md) — S6b of nine (SP-272 Q1): **A10**'s links. Two
 requests added at planning (user, 2026-12-09): **links inside a document** work in the Reader (*"Hyperlinks in each format are
 shown, as in the browser, as underlined and active … External hyperlinks should open the computer's default browser. Internal
 hyperlinks should simply go to that id in the document."* — and *"I don't want a contents menu. I don't want any special

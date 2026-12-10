@@ -9,7 +9,7 @@ created: 2026-12-06
 # SP-268 — `[Cross]` [EP-064] S2: the Arcade surface — arches, Collections, drag, Organize…, Find…, Undo
 
 **Status:** ✅ **CLOSED** 2026-12-07 (user, 2026-12-07: *"Verify and close"*) — T-0801–T-0804 ✅ Verified; ctest 980/980 (16 `[arcade]` cases), Mac interop 432/432, iOS 41/41; D1–D3 accepted and the live pass steps 1–15 on Mac, iPad and iPhone (user, 2026-12-07); ⚠️ visionOS fails on pre-existing errors outside the Arcade, Linux not built and CI not checked, nothing committed at the close. Was 🟡 **ACTIVE** 2026-12-06 (user, 2026-12-06: *"Implement SP-268"*). Planned 2026-12-06 (*"Plan S2"*); Q1–Q14 ruled as recommended (*"As recommended"*).
-**Epic:** [EP-064] → [`../Epics/Epic-EP-064.md`](../../Epics/Epic-EP-064.md) — S2 of eight (Epic Q1): **A3** (arches), **A4** (Collections,
+**Epic:** [EP-064] → [`../Epics/Epic-EP-064.md`](../../Epics/Closed/Epic-EP-064.md) — S2 of eight (Epic Q1): **A3** (arches), **A4** (Collections,
 the surface side) and **A6** (Organize… and Find…); Add a Work…'s sheet and a work's Get Info… make S1's core reachable (A2).
 **Carries:** [T-0801] the Arcade's arrangement in the core · [T-0802] the Arcade drawn: arches, covers, Add a Work…, Get Info… ·
 [T-0803] arranging: drag Move / Copy / Cancel, convergence, New Collection…, Undo · [T-0804] Organize…, Find…, Settings ▸ Arcade.

@@ -102,10 +102,12 @@ user-approved), ⛔ not from either copy.\*\* ⚠️ **The table is now ONE unbr
 | EP-061 | `[Apple]` **The Keep** — the launch panel from Revision 0.4: Folios (form, growth, artwork), Shelf, Organize, spatial undo, Ground and Weave; the four-destination shell (the Hall, Arcade and Trunk: EP-063–EP-065) | ✅ **CLOSED** 2026-11-30 (user-approved) → [`Closed/Epic-EP-061.md`](Closed/Epic-EP-061.md) | 2026-11-29 | 2026-11-30 |
 | EP-062 | `[ScriviCore]` **History Retention** — trace a project from its first word to its final edit: revisit the 20,000-event cap and the branch purges, with the load cost | 🔵 **Proposed** (backlog) 2026-11-28 | — | — |
 | EP-063 | `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name | ✅ **CLOSED** 2026-12-05 (user-approved) → [`Closed/Epic-EP-063.md`](Closed/Epic-EP-063.md) | 2026-12-02 | 2026-12-05 |
-| EP-064 | `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky | 🟡 **ACTIVE** 2026-12-05 → [record](Epic-EP-064.md) | — | — |
+| EP-064 | `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky | ✅ **CLOSED** 2026-12-09 (user-approved) → [`Closed/Epic-EP-064.md`](Closed/Epic-EP-064.md) | 2026-12-05 | 2026-12-09 |
 | EP-065 | `[Apple]` **The Trunk** — discovery and dormancy: full-text search across history, the Scriptorium, the Palimpsest, Mosaics | 🔵 **Proposed** (backlog) 2026-11-28 | — | — |
 | EP-066 | `[Linux]` **The Linux Keep** — EP-061's Keep on Linux: Folios, Shelf, Organize, spatial undo, artwork, Ground and Weave; the four-destination shell | ✅ **CLOSED** 2026-12-02 (user-approved) → [`Closed/Epic-EP-066.md`](Closed/Epic-EP-066.md) | 2026-12-01 | 2026-12-02 |
 | EP-067 | `[Apple]` **The iPhone Duo's layouts** — the side menu bar, compact covers with a larger one in Get Info…, half-folded two-page reading, nothing in the Keep's fold | 🔵 **Proposed** (backlog) 2026-12-07 | — | — |
+| EP-068 | `[Linux]` **The Linux Hall** — EP-063's Hall on Linux: the bibliography, a tab and a tree per pen name | 🔵 **DRAFT** 2026-12-09, Q1–Q9 ruled 2026-12-10 → [record](Epic-EP-068.md) | — | — |
+| EP-069 | `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: arches and Collections, the Reader and its marks, the sky | 🔵 **DRAFT** 2026-12-09, Q1–Q10 ruled 2026-12-10 → [record](Epic-EP-069.md) | — | — |
 
 ## Statistics
 
@@ -142,6 +144,12 @@ ruling **R-23(②)**. **To count Epics by status, read the table.**
 > been acted on. **Do not reintroduce per-status counts here.**
 
 ---
+
+*Last Updated: 2026-12-10 (**EP-068 Q1–Q9, EP-069 Q1–Q10 ruled as recommended** (user, 2026-12-10: *"As recommended"*).)*
+
+*Last Updated: 2026-12-09 (**EP-068, EP-069 → 🔵 Draft** (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*).)*
+
+*Last Updated: 2026-12-09 (**EP-064 → ✅ CLOSED** (user, 2026-12-09: *"Close EP-064 when CI is green"*) → `Closed/Epic-EP-064.md`: CI ✅ green on `64bbe3e` (runs 48463181217 Linux App, 48463180860 ScriviCore, 48463181107 Apple).)*
 
 *Last Updated: 2026-12-07 (**EP-067 created 🔵 Proposed** — the iPhone Duo's layouts, backlog (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*).)*
 

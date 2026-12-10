@@ -9,7 +9,7 @@ created: 2026-12-09
 # SP-274 — `[Cross]` [EP-064] S7: the sky in the core — Sun, Moon, twilight, stars, and the render study
 
 **Status:** ✅ **CLOSED** 2026-12-09 (user, 2026-12-09: *"Close SP-274"*). Active 2026-12-09 (user, 2026-12-09: *"Implement SP-274"*). Planned 2026-12-09 (user, 2026-12-09: *"Please plan S7"*) — ✅ Q1–Q12 ruled as recommended (user, 2026-12-09: *"As recommended"*).
-**Epic:** [EP-064] → [`../../Epics/Epic-EP-064.md`](../../Epics/Epic-EP-064.md) — S7 of nine (Epic Q1, with S6b): **A11** (the actual
+**Epic:** [EP-064] → [`../../Epics/Epic-EP-064.md`](../../Epics/Closed/Epic-EP-064.md) — S7 of nine (Epic Q1, with S6b): **A11** (the actual
 sky), **A12** (stars, if cheap) and A13's **render study, ruled first**. S8 draws the sky in the Arcade and adds Settings ▸ Arcade's
 sky controls (A13, A14).
 **Carries:** [T-0828] the sky in the core: the Sun, the Moon, twilight, the key light, the simplified cycle, reference places ·

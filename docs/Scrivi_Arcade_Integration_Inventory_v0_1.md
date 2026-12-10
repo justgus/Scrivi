@@ -76,7 +76,7 @@ Tunables TU-20–TU-23. This inventory is the input to [EP-064], not the Epic. R
 | The Weave over the sky, below the arches; ambient and responsive (T07) | 🟡 the engine | Reuse. The Arcade's seed membership is O-02; recommended: the shown works' IDs, as the Hall's (Epic Q5). |
 | Reduce Motion, keyboard, VoiceOver, nothing drawn while hidden; the astronomy advances while hidden (S04, S08) | 🟡 the Keep's and Hall's patterns | Reuse them. |
 
-## 3. Questions for the Arcade Epic — ✅ Q1–Q14 as recommended (user, 2026-12-05: *"As recommended"*) → [EP-064](Epics/Epic-EP-064.md)
+## 3. Questions for the Arcade Epic — ✅ Q1–Q14 as recommended (user, 2026-12-05: *"As recommended"*) → [EP-064](Epics/Closed/Epic-EP-064.md)
 
 - **Q1 — Where the Arcade World lives.** *Recommend:* `<appSupportRoot>/Arcade.inkwynworld`, found or created on first use, as the
   Bibliography World is. Additive endpoints open it by its root without a project. Worldbuilder reaches it from the Arcade's menu.

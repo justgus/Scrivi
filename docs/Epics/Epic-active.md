@@ -1,5 +1,9 @@
 # Active Epics
 
+*Last Updated: 2026-12-10 (**EP-068 Q1–Q9 and EP-069 Q1–Q10 ruled, every one as recommended** (user, 2026-12-10: *"As recommended"*); both still 🔵 Draft.)*
+
+*Last Updated: 2026-12-09 (**EP-068 (the Linux Hall) and EP-069 (the Linux Arcade) → 🔵 Draft** (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*); Q1–Q9 and Q1–Q10 to rule.)*
+*Last Updated: 2026-12-09 (**EP-064 → ✅ CLOSED** (user, 2026-12-09: *"Close EP-064 when CI is green"*) → `Closed/Epic-EP-064.md`: CI ✅ green on `64bbe3e` (runs 48463181217 Linux App, 48463180860 ScriviCore, 48463181107 Apple); A1–A15 met.)*
 *Last Updated: 2026-12-09 (**EP-064: T-0805 moved out** (user, 2026-12-09: *"Move it out of EP-064"*); A1 amended and ticked; only A15 (CI) remains.)*
 *Last Updated: 2026-12-09 (**EP-064: Audit Check fixed as recommended** (user, 2026-12-09: *"Fix as recommended"*): A1 – A14 ticked; A15 waits on CI at `64bbe3e`.)*
 *Last Updated: 2026-12-09 (**EP-064: [SP-275] ✅ Closed** (user, 2026-12-09: *"Close SP-275"*); all its Sprints closed — the Audit Check next, before 🟠 Complete.)*
@@ -69,7 +73,7 @@
 
 *Last Updated: 2026-12-05 (**EP-064 → 🟡 ACTIVE** (user, 2026-12-05: *"As recommended, plan S1"*): Q1–Q5 ruled; S1 = [SP-267] created in 🔵 Planning.)*
 
-*Last Updated: 2026-12-05 (**EP-064 → 🔵 Draft** (user, 2026-12-05: *"As recommended"*): the Arcade's Stage 0 Q1–Q14 ruled → [`Epic-EP-064.md`](Epic-EP-064.md); Q1–Q5 to rule before activation.)*
+*Last Updated: 2026-12-05 (**EP-064 → 🔵 Draft** (user, 2026-12-05: *"As recommended"*): the Arcade's Stage 0 Q1–Q14 ruled → [`Epic-EP-064.md`](Closed/Epic-EP-064.md); Q1–Q5 to rule before activation.)*
 
 *Last Updated: 2026-12-05 (**EP-063:** S5b = [SP-266] ✅ Closed (user, 2026-12-05: *"Verify and close"*) — every Sprint closed; the Audit Check, then the Epic's close.)*
 
@@ -362,10 +366,17 @@
 
 *Last Updated: 2026-11-06 (**EP-048 → ✅ CLOSED** (user, 2026-11-06: *"F1–F5 as recommended, close EP-048."*) → `Closed/Epic-EP-048.md`.)*
 
-## EP-064: `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky
+## EP-068: `[Linux]` **The Linux Hall** — EP-063's Hall on Linux: the writer's bibliography, a tab and a tree per pen name
 
-**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07; S3 = [SP-269] ✅ Closed 2026-12-07; S4 = [SP-270] ✅ Closed 2026-12-07; S5 = [SP-271] ✅ Closed 2026-12-08; S6 = [SP-272] ✅ Closed 2026-12-08; S6b = [SP-273] ✅ Closed 2026-12-09; S7 = [SP-274] ✅ Closed 2026-12-09; S8 = [SP-275] ✅ Closed 2026-12-09. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"*). Proposed 2026-11-28.
-**Record:** [`Epic-EP-064.md`](Epic-EP-064.md) · **Stage 0:** [`../Scrivi_Arcade_Integration_Inventory_v0_1.md`](../Scrivi_Arcade_Integration_Inventory_v0_1.md) · **Before:** [SP-228].
+**Status:** 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ Q1–Q9 ruled 2026-12-10, as recommended (user, 2026-12-10: *"As recommended"*).
+**Record:** [`Epic-EP-068.md`](Epic-EP-068.md) · **Reference:** [`Closed/Epic-EP-063.md`](Closed/Epic-EP-063.md) · **Before:** [EP-069].
+
+---
+
+## EP-069: `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: Collections in arches, the Reader and its marks, under the real sky
+
+**Status:** 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ Q1–Q10 ruled 2026-12-10, as recommended (user, 2026-12-10: *"As recommended"*).
+**Record:** [`Epic-EP-069.md`](Epic-EP-069.md) · **Reference:** [`Closed/Epic-EP-064.md`](Closed/Epic-EP-064.md) · **After:** [EP-068].
 
 ---
 

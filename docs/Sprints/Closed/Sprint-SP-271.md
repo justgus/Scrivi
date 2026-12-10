@@ -9,7 +9,7 @@ created: 2026-12-08
 # SP-271 — `[Cross]` [EP-064] S5: the Reader and reading state
 
 **Status:** ✅ **CLOSED** 2026-12-08 (user, 2026-12-08: *"Close SP-271"*). Active 2026-12-08 (user, 2026-12-08: *"Implement SP-271"*). Planned 2026-12-08 (user, 2026-12-08: *"We are working EP-064 and just closed SP-0270.  Next is planning for S5.  Please begin."*) — ✅ Q1–Q14 ruled as recommended (user, 2026-12-08: *"As recommended"*)
-**Epic:** [EP-064] → [`../Epics/Epic-EP-064.md`](../Epics/Epic-EP-064.md) — S5 of eight (Epic Q1): **A8** (the Reader) and **A9**
+**Epic:** [EP-064] → [`../Epics/Epic-EP-064.md`](../Epics/Closed/Epic-EP-064.md) — S5 of eight (Epic Q1): **A8** (the Reader) and **A9**
 (reading state).
 **Carries:** [T-0816] reading state and *open* in the core · [T-0817] the Reader for PDF and the readable formats, its windows and
 its two modes · [T-0818] the EPUB Reader · [T-0819] the Arcade's side: the ribbon, Read / Resume / Restart / Mark as Read, Open for

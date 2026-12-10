@@ -9,7 +9,7 @@ created: 2026-12-05
 # SP-267 — `[Cross]` [EP-064] S1: the Arcade World, collected works, Add a Work…, Collections — the core
 
 **Status:** ✅ **CLOSED** 2026-12-06 (user, 2026-12-06: *"Verify and close"*) — T-0797–T-0800 ✅ Verified, T-0783 with T-0798; ctest 974/974 (10 `[arcade]` cases), Mac interop 431/431 (4 `ArcadeInteropTests`), iOS 41/41; the four deviations accepted (user, 2026-12-06: *"Accept all four"*); ⚠️ Linux not built and CI not checked, nothing committed at the close; no UI yet (S2). Was 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"Implement SP-267"*). Planned 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); ✅ Q1–Q11 ruled as recommended (user, 2026-12-05: *"As recommended"*).
-**Epic:** [EP-064] → [`../Epics/Epic-EP-064.md`](../../Epics/Epic-EP-064.md) — S1 of eight (Epic Q1). It is the core side of **A1, A2
+**Epic:** [EP-064] → [`../Epics/Epic-EP-064.md`](../../Epics/Closed/Epic-EP-064.md) — S1 of eight (Epic Q1). It is the core side of **A1, A2
 and A4** and feeds A15. There is no Arcade surface yet (S2): this Sprint ends in endpoints, their tests, and the Swift bindings
 with interop tests.
 **Carries:** [T-0797] the Arcade World, its kinds and their History · [T-0798] Add a Work…: originals, metadata, covers ·

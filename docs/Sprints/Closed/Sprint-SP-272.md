@@ -9,7 +9,7 @@ created: 2026-12-08
 # SP-272 — `[Cross]` [EP-064] S6: marks in the Reader
 
 **Status:** ✅ **CLOSED** 2026-12-08 (user, 2026-12-08: *"Close SP-272"*). Active 2026-12-08 (user, 2026-12-08: *"Implement SP-272"*). Planned 2026-12-08 (user, 2026-12-08: *"Please plan S6"*) — ✅ Q1–Q14 ruled as recommended (user, 2026-12-08: *"As recommended"*).
-**Epic:** [EP-064] → [`../Epics/Epic-EP-064.md`](../Epics/Epic-EP-064.md) — S6 of eight (Epic Q1): **A10** (marks). ⚠️ Q1
+**Epic:** [EP-064] → [`../Epics/Epic-EP-064.md`](../Epics/Closed/Epic-EP-064.md) — S6 of eight (Epic Q1): **A10** (marks). ⚠️ Q1
 splits S6 (✅ ruled): **this Sprint makes the marks and shows them** (S6a), and **linking them to other objects** — citations
 both ways, passages reused across manuscripts — **is S6b**, planned once this one is verified.
 **Carries:** [T-0820] marks and the clustering rule in the core · [T-0821] positions and highlights in the three Reader hosts,

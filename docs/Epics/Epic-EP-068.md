@@ -1,0 +1,88 @@
+# EP-068: `[Linux]` **The Linux Hall** — EP-063's Hall on Linux: the writer's bibliography, a tab and a tree per pen name
+
+**Status:** 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q9 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*). Activation and S1's planning wait for your word.
+**Goal:** On Linux, as on the Mac, the Hall holds what the writer has finished: Tell this story preserves an edition, each pen name has
+its own tab and its own tree, and she reads, arranges, exports and returns to production from it. Today the Hall is a placeholder on
+Linux.
+**Date Created:** 2026-12-09
+**Target Close Date:** —
+
+## Authority and rulings
+
+- **The reference is the finished Apple Hall, [EP-063]** ([`Closed/Epic-EP-063.md`](Closed/Epic-EP-063.md)), and every ruling in its
+  Sprints [SP-260]–[SP-266]. ⚠️ **Linux adopts Apple's shape.** It differs only where Linux needs it: the Ubuntu desktop, mouse and
+  keyboard, and no pinch or swipe as the only way to do something. Mirror the FINISHED surface.
+- **Precedent:** [EP-066], the Linux Keep ([`Closed/Epic-EP-066.md`](Closed/Epic-EP-066.md)). Its rulings carry here unless a question
+  below says otherwise: Qt Widgets with one painted surface; Reduce Motion from GNOME's `enable-animations` plus a setting; a
+  `QUndoStack` per destination; menu commands for everything a gesture does; render studies beside the Mac before a look ships.
+- **Design:** `docs/Inkwyn_Revision_0.4/` (R1: existing contracts unchanged, new ADDITIVE `scrivi_*` allowed; R4: Apple first, Linux after).
+- **Porting order:** [`../Scrivi_Platform_Porting_Outline_v0_1.md`](../Scrivi_Platform_Porting_Outline_v0_1.md) — ABI binding → data
+  models → read-only surfaces → editing → navigation.
+- **Verification:** live passes on `scrivi-vm` count; a pass that needs the rig (x86_64, GPU) is held under [EP-057] and never holds a
+  Sprint open.
+
+## What exists (read 2026-12-09)
+
+- **The core is done.** The Hall's endpoints exist and are boundary-tested: `scrivi_hall_get` / `_apply` / `_find` / `_season` /
+  `_tree`; `scrivi_bibliography_tell` / `_admit` / `_list_editions` / `_get_edition` / `_export` / `_export_edition` /
+  `_make_working_copy` / `_find_duplicate_editions` / `_collapse_duplicate_editions`; the pen-name IDs (`scrivi_get_pen_names`,
+  `_put_pen_names`, `_rename_pen_name`). **Linux binds none of the Hall's or the Bibliography's.** `ScriviBridge` has the pen-name
+  calls only.
+- **Linux today:** the destination menu lists the Hall (`LandingWindow.cpp:42`), which shows the placeholder (EP-066 L1). The Keep's
+  Ground and Weave (`KeepGround.cpp`, `KeepWeave.cpp`) and the manuscript's typography (`ManuscriptTypography.cpp`) exist to reuse.
+- **Apple's Hall is ~3,700 lines of Swift:** `HallView.swift` (2,202), `HallTree.swift` (880), `HallModel.swift` (645). The tree's
+  shape comes from the core (`scrivi_hall_tree`: limbs; `scrivi_hall_season`: the season). ⚠️ **Drawing it is Swift:** the strands,
+  bark, leaves and palette, and the breeze (a seeded gust sequence). A Linux port translates these with their constants named alike.
+
+## Acceptance Criteria
+
+Each mirrors EP-063's criterion of the same number, on Linux (Ubuntu 26.04, Qt 6.4+).
+
+- [ ] **LH1 — The Bibliography World.** The same World as the Mac's, created on first use if absent. (Browsing it in Worldbuilder is
+      [T-0805], out of this Epic, as it is out of EP-064.)
+- [ ] **LH2 — Pen names have identities.** The tabs follow the pen-name IDs; renaming keeps the tab and its tree.
+- [ ] **LH3 — Tell this story….** From the Keep's context menu and the manuscript window: one call, no readiness gate, a failure writes nothing.
+- [ ] **LH4 — Editions are immutable.** Later edits, artwork or renames never change an edition; a later Tell is a second edition.
+- [ ] **LH5 — A tab per pen name**, equal status; a coauthored edition appears in each credited pen name's tab as one edition.
+- [ ] **LH6 — Read this Work.** Double-click reads an edition read-only in the manuscript's typography, its position remembered.
+- [ ] **LH7 — Return to Production….** Only when the working project exists; an absent project reported honestly.
+- [ ] **LH8 — Add a Completed Work….** The original kept unaltered; what the reading keeps reported; Make a Working Copy; provenance.
+- [ ] **LH9 — Edition History…, Literary Information…, Export Work…, Export Bibliography….**
+- [ ] **LH10 — Arrangement.** The scrollable grid; drag reorders; Group with…; Organize…; subtractive Find…; every operation one undo.
+- [ ] **LH11 — Ornament, not rank.** The singular and interwoven borders; artwork untouched; short works equal to long.
+- [ ] **LH12 — Yggdrasil.** A render study beside the Mac's first; the same tree as the Mac for the same pen name; the season from the
+      real date and hemisphere; the breeze, flutter and fall; the Weave over it; a Tell awakens it.
+- [ ] **LH13 — Settings ▸ Hall.** Tree Prominence, Botanical Detail, Ambient Activity, Rest, hemisphere, the Weave; scoped Restore Defaults.
+- [ ] **LH14 — Accessibility, motion, tests, CI.** Every gesture has a command; keyboard reachable; editions and pen names named to
+      AT-SPI; reduced motion shows final states; nothing drawn while hidden; a `ScriviBridge` binding test for every Hall endpoint; a
+      headless smoke per Sprint; live passes on `scrivi-vm`; CI green.
+
+## Questions (✅ ruled 2026-12-10, every one as recommended (user, 2026-12-10: *"As recommended"*))
+
+| # | Question | Recommendation |
+|---|---|---|
+| **Q1** | **What the Hall is built with.** | **Qt Widgets, one painted `HallSurface`** (the Ground, the tree, the Weave and the grid of covers), hit-testing itself, inside the Keep's window as a destination, as EP-066 Q1 did for the Keep. The tab bar a `QTabBar` above it. |
+| **Q2** | **The tree's drawing, which is Swift on the Mac.** | **Translate it** (`HallTree.swift`'s strands, bark, leaves, palette, breeze) into `HallTree.cpp` with the same constants, and **check it with a render study**: the Mac's image beside Linux's for the same tree, season and size, as the Keep's artwork was (EP-066 Q7). Nothing new in the core: the shape already comes from it, so the two trees cannot differ in form. |
+| **Q3** | **Read this Work (LH6).** | Reuse the manuscript view, read-only, with the edition's frozen text, in its own window; its position kept as the Mac keeps it. No paginated reader of Linux's own. |
+| **Q4** | **A completed work that is a PDF or an ePub (LH8)**, before the Linux Arcade's Reader exists. | Open it with the desktop's own viewer (`QDesktopServices`), which EP-063's H8 allows (*"or opened by the system viewer"*). The Linux Arcade's Reader ([EP-069]) takes over when it lands. |
+| **Q5** | **Groups of overlapping covers (LH10)** — on the Mac, the shared Group presenter that EP-064 S3 made. | Overlapping covers only, here. The carousel comes with the Linux Arcade, which builds the presenter for both, as the Mac did. |
+| **Q6** | **Reduce Motion, Rest and hidden windows.** | As the Keep (EP-066 Q3): GNOME's `enable-animations`, or Reduce Motion in Settings ▸ Hall, stills it. Nothing is drawn while the window is hidden or minimized; the calendar continues. |
+| **Q7** | **Tell this story… from the manuscript window.** | A File-menu command in `ScriviWindow`, beside the Keep's context menu, as on the Mac. |
+| **Q8** | **Sprints.** | Five, in porting order: **S1** the binding, the Hall destination, tabs and a read-only grid, Tell this story…, Read this Work, Return to Production… (LH1–LH7); **S2** Add a Completed Work…, Edition History…, Literary Information…, the exports (LH8, LH9); **S3** arrangement and ornaments (LH10, LH11); **S4** Yggdrasil still: its render study, the season, the Ground and Weave, Settings ▸ Hall (LH12 without motion, LH13); **S5** Yggdrasil in motion: the breeze, the fall, the awakening (LH12). LH14 in every Sprint. |
+| **Q9** | **Order against the other Linux Epics.** | **This first, then the Linux Arcade ([EP-069])**, as on the Mac: the Arcade's Group presenter then serves the Hall too. The Linux Trunk follows EP-065. [EP-056] (the `.deb`) waits for all four. |
+
+## Out of scope
+
+The Linux Arcade and its Reader ([EP-069]); opening the Bibliography World in Worldbuilder ([T-0805]); edition comparison (D-04);
+history retention ([EP-062]); [EP-056]'s packaging.
+
+## Sprints
+
+| Sprint | Scope | Status |
+|---|---|---|
+| — | S1–S5, as Q8 | ⏳ planned when the Epic is activated |
+
+## Scope Notes
+
+- 2026-12-09 — 🔵 drafted from the closed EP-063 and a read of the Linux app (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). Q1–Q9 to rule.
+- 2026-12-10 — ✅ Q1–Q9 ruled, every one as recommended (user, 2026-12-10: *"As recommended"*). Still 🔵 Draft: not activated, no Sprint created.

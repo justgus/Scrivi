@@ -1,0 +1,85 @@
+# EP-069: `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: Collections in arches, the Reader and its marks, under the real sky
+
+**Status:** 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*). Activation and S1's planning wait for your word.
+**Goal:** On Linux, as on the Mac, the Arcade is where the writer keeps what she reads. Works sit in arches and Collections under the
+actual sky. She reads EPUB and PDF in the Reader, which remembers her place and keeps her marks, each linkable to her own work.
+Today the Arcade is a placeholder on Linux.
+**Date Created:** 2026-12-09
+**Target Close Date:** —
+
+## Authority and rulings
+
+- **The reference is the finished Apple Arcade, [EP-064]** ([`Epic-EP-064.md`](Closed/Epic-EP-064.md)), and every ruling in its Sprints
+  [SP-267]–[SP-275]. ⚠️ **Linux adopts Apple's shape**, differing only where Linux needs it. Mirror the FINISHED surface.
+- **Precedent:** [EP-066], the Linux Keep, and [EP-068], the Linux Hall, which comes first (EP-068 Q9). Their rulings carry here
+  unless a question below says otherwise.
+- **Design:** `docs/Inkwyn_Revision_0.4/` (R1, R4); **porting order** and **verification** as EP-068.
+
+## What exists (read 2026-12-09)
+
+- **The core is done:** 26 `scrivi_arcade_*` endpoints, boundary-tested: the Arcade World, works, Collections, arrangement, Find,
+  export and import, reading state, marks and their links, quotations, the sky and its reference places. **Linux binds none of them.**
+- **Linux today:** the destination menu lists the Arcade (`LandingWindow.cpp:43`), which shows the placeholder. The Keep's Ground and
+  Weave exist to reuse. The Linux app links Qt Widgets, Concurrent and Svg only: **no PDF or web module.**
+- **Apple's Arcade is ~5,500 lines of Swift:** `ArcadeView.swift` (1,453), `ArcadeModel.swift` (1,122), `ArcadeMarks.swift` (727),
+  `ArcadeEpubReader.swift` (681), `ArcadeReaderView.swift` (654), `ArcadeSky.swift` (413), `GroupPresenter.swift` (353).
+  - The Mac's Reader stands on Apple frameworks: **PDFKit** for PDF, and **WebKit** for EPUB, driven by a reader script inlined in
+    `ArcadeEpubReader.swift` that paginates and places marks.
+  - ⚠️ **Some of the Swift is logic, not drawing,** and two platforms that must agree would each own a copy: the Group presenter's
+    overlap-to-carousel geometry, and the sky's lighting (`ArcadeLighting`: the stone's light and shade, shadow offset, cover and Weave
+    tints), its projection (`SkyFrame`) and its spoken description (`SkyDescription`).
+
+## Acceptance Criteria
+
+Each mirrors EP-064's criterion of the same number, on Linux (Ubuntu 26.04, Qt 6.4+).
+
+- [ ] **LA1 — The Arcade World.** The same World as the Mac's, created on first use. (Worldbuilder browsing is [T-0805], out.)
+- [ ] **LA2 — Add a Work….** The original kept unaltered; metadata read and editable with History; the cover chain; no grouping by resemblance.
+- [ ] **LA3 — Arches.** Each work its own arch; arches scroll with their Groups, upright, on a shared baseline; Ground and Weave fixed.
+- [ ] **LA4 — Collections.** Move / Copy / Cancel between arches, reorder within, a new arch on empty space, a name on converging; one undo each.
+- [ ] **LA5 — The Group presenter.** Overlap, then a radial carousel as a Group grows, and back; the same presenter serves the Linux Hall's Groups.
+- [ ] **LA6 — Organize… and Find….** The six orders, both directions, three spacings; Find… subtractive, a carousel turning to the match.
+- [ ] **LA7 — Export Collection… and Import Collection….** All four combinations; provenance; missing documents shown as missing.
+- [ ] **LA8 — The Reader.** EPUB and PDF, read-only, with search, magnification and typography where the format allows; several works open
+      at once, each in its own window; protected or unsupported files refused with the reason.
+- [ ] **LA9 — Reading state.** The ribbon, resume, restart, read/unread; Reference mode; Continue Reading from Here.
+- [ ] **LA10 — Marks.** The five kinds at exact positions, with History; side tabs clustered; links into projects; *Copy as Quotation*.
+      ⚠️ **A mark made on the Mac lands on the same words on Linux**, and the reverse.
+- [ ] **LA11, LA12 — The actual sky and stars** from the core, as the Mac; the same sky for the same instant and place.
+- [ ] **LA13 — The celestial Ground drawn.** A render study beside the Mac's first; the light on the stone, soft shadows, covers and text
+      readable; independent of the desktop's light/dark; Rest stops the motion, not the astronomy.
+- [ ] **LA14 — Settings ▸ Arcade**, as the Mac's, with Restore Defaults scoped to the section; the acknowledgements in About.
+- [ ] **LA15 — Accessibility, motion, tests, CI.** Every gesture a command; keyboard reachable; works, Collections and marks named to
+      AT-SPI; reduced motion; nothing drawn while hidden; a `ScriviBridge` binding test for every Arcade endpoint; a headless smoke per
+      Sprint; live passes on `scrivi-vm`; CI green.
+
+## Questions (✅ ruled 2026-12-10, every one as recommended (user, 2026-12-10: *"As recommended"*))
+
+| # | Question | Recommendation |
+|---|---|---|
+| **Q1** | **What the Arcade is built with.** | **Qt Widgets, one painted `ArcadeSurface`** (the sky, the arches, the covers, the Weave), as EP-066 Q1 and EP-068 Q1. |
+| **Q2** | **The PDF reader.** | **Qt PDF** (`QPdfDocument`, `QPdfView`, `QPdfSearchModel`; the `Qt6::Pdf` and `Qt6::PdfWidgets` modules, in Qt since 6.3). ⚠️ It adds a package to CI and the rig (`qt6-pdf-dev` on Ubuntu, **to be confirmed on 24.04 and 26.04** before S5 starts). |
+| **Q3** | **The EPUB reader.** | **Qt WebEngine** (`QWebEngineView`) running **the Mac's own reader script**, lifted out of `ArcadeEpubReader.swift` into one shared `.js` resource, with the Mac adopting it in the same Sprint. Then pagination and mark positions come from the same code on both platforms, which LA10 needs. ⚠️ WebEngine is Chromium: a large dependency, and under RDP/VNC it may need software rendering. **A spike on `scrivi-vm` comes first.** (The alternative, `QTextBrowser`, has no real CSS layout or pagination, so marks would land differently from the Mac's.) |
+| **Q4** | **The logic the Mac keeps in Swift.** | **Move what must agree into the core**, as additive endpoints, with the Mac adopting them in the same Sprint, as EP-066 Q2 did: the Group presenter's geometry (S3) and the sky's lighting, projection and description (S7). Translate the drawing. |
+| **Q5** | **Several works open at once (LA8).** | Each Reader is its own top-level window, as the manuscript's are; the Arcade stays in the Keep's window. |
+| **Q6** | **Reduce Motion, Rest and hidden windows.** | As EP-068 Q6. |
+| **Q7** | **The acknowledgements (LA14).** | Linux's About dialog gains the same text as the Mac's: the star catalogue's credit and the d3-celestial BSD notice. |
+| **Q8** | **The sky's test clock.** | `SCRIVI_HALL_DATE` sets the Linux sky too, as it now does on the Mac. It is never a user setting. |
+| **Q9** | **Sprints.** | Seven, in EP-064's order: **S1** the binding, the Arcade destination, arches and Collections read-only, Add a Work… (LA1–LA3); **S2** dragging, Collections, Organize…, Find…, Undo, Settings ▸ Arcade without the sky (LA4, LA6); **S3** the Group presenter, in the Arcade and the Linux Hall (LA5); **S4** Export and Import (LA7); **S5** the Reader and reading state, after Q2's and Q3's spike (LA8, LA9); **S6** marks and links (LA10); **S7** the sky drawn, its settings, the acknowledgements (LA11–LA14). LA15 in every Sprint. |
+| **Q10** | **Order.** | After the Linux Hall ([EP-068]). |
+
+## Out of scope
+
+Opening the Arcade World in Worldbuilder ([T-0805]); the Linux Trunk; [T-0784] (an ePub read as a manuscript); custom skies, weather;
+DRM removal; [EP-056]'s packaging.
+
+## Sprints
+
+| Sprint | Scope | Status |
+|---|---|---|
+| — | S1–S7, as Q9 | ⏳ planned when the Epic is activated, and after [EP-068] |
+
+## Scope Notes
+
+- 2026-12-09 — 🔵 drafted from EP-064 and a read of the Linux app (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). Q1–Q10 to rule.
+- 2026-12-10 — ✅ Q1–Q10 ruled, every one as recommended (user, 2026-12-10: *"As recommended"*). Still 🔵 Draft: not activated, no Sprint created.

@@ -9,7 +9,7 @@ created: 2026-12-07
 # SP-270 — `[Cross]` [EP-064] S4: Export Collection… and Import Collection…
 
 **Status:** ✅ **CLOSED** 2026-12-07 (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*). Active 2026-12-07 (user, 2026-12-07: *"Implement SP-270"*). Planned 2026-12-07 (user, 2026-12-07: *"Please plan S4"*) — ✅ Q1–Q14 ruled as recommended (user, 2026-12-07: *"As recommended"*); ready to activate.
-**Epic:** [EP-064] → [`../Epics/Epic-EP-064.md`](../../Epics/Epic-EP-064.md) — S4 of eight (Epic Q1): **A7** (Export Collection… and
+**Epic:** [EP-064] → [`../Epics/Epic-EP-064.md`](../../Epics/Closed/Epic-EP-064.md) — S4 of eight (Epic Q1): **A7** (Export Collection… and
 Import Collection…).
 **Carries:** [T-0813] the Collection package and Export in the core · [T-0814] Import, provenance, missing documents and Associate a
 File… in the core · [T-0815] the Arcade's Export Collection… and Import Collection…, the missing look, the file type · the live-pass

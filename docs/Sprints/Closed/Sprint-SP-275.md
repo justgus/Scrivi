@@ -9,7 +9,7 @@ created: 2026-12-09
 # SP-275 — `[Apple]` [EP-064] S8: the celestial Ground drawn — the sky in the Arcade, its light on the arches, Settings ▸ Arcade's sky
 
 **Status:** ✅ **CLOSED** 2026-12-09 (user, 2026-12-09: *"Close SP-275"*). Active 2026-12-09 (user, 2026-12-09: *"Implement SP-275"*). Planned 2026-12-09 (user, 2026-12-09: *"Please plan S8"*) — ✅ Q1–Q12 ruled as recommended (user, 2026-12-09: *"As recommended"*).
-**Epic:** [EP-064] → [`../../Epics/Epic-EP-064.md`](../../Epics/Epic-EP-064.md) — S8, **the Epic's last** (Q1): **A13** (the celestial
+**Epic:** [EP-064] → [`../../Epics/Epic-EP-064.md`](../../Epics/Closed/Epic-EP-064.md) — S8, **the Epic's last** (Q1): **A13** (the celestial
 Ground drawn), **A14** (Settings ▸ Arcade), and the closing **A15** sweep. Draws what SP-274's render study ruled (user, 2026-12-09:
 *"Looks right"*) from `scrivi_arcade_sky`.
 **Carries:** [T-0831] the sky as the Arcade's Ground, lighting the arches, covers and Weave · [T-0832] Settings ▸ Arcade's sky

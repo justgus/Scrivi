@@ -9,7 +9,7 @@ created: 2026-12-07
 # SP-269 — `[Cross]` [EP-064] S3: the shared Group presenter — overlap to radial carousel, in the Arcade and the Hall
 
 **Status:** ✅ **CLOSED** 2026-12-07 (user, 2026-12-07: *"Verify and close"*) — T-0806–T-0812 ✅ Verified, I-0394 and I-0395 ✅ Verified; ctest 983/983, Mac interop 439/439, iOS 41/41, visionOS builds, no warnings; D1 accepted; the live pass steps 1–21 on Mac, iPad and iPhone (user, 2026-12-07); ⚠️ Linux not built (another Epic) and CI not checked, nothing committed at the close.
-**Epic:** [EP-064] → [`../Epics/Epic-EP-064.md`](../../Epics/Epic-EP-064.md) — S3 of eight (Epic Q1): **A5** (the Group presenter), and A6's
+**Epic:** [EP-064] → [`../Epics/Epic-EP-064.md`](../../Epics/Closed/Epic-EP-064.md) — S3 of eight (Epic Q1): **A5** (the Group presenter), and A6's
 *"a carousel turns to the chosen match"*.
 **Carries:** [T-0806] the featured work in the core (`arcade.json`, `hall.json`) · [T-0807] the shared Group presenter: overlap, the
 carousel, rotation · [T-0808] the Arcade's arches through the presenter, Find… turning it · [T-0809] the Hall's open Groups through

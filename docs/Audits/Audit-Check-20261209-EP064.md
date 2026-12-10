@@ -10,7 +10,7 @@ complete"). (user, 2026-12-09: *"Run the audit check."*)
 
 | # | Check | Result |
 | - | ----- | ------ |
-| 1 | AC status agreement | ⚠️ **F-1** — `Epic-active.md` and `Epic-Documentation.md` agree EP-064 is 🟡 ACTIVE and defer to the record ([`Epic-EP-064.md`](../Epics/Epic-EP-064.md)). The record ticks **none** of A1 – A15; the Sprints beneath meet A1 – A14, and A15 all but CI |
+| 1 | AC status agreement | ⚠️ **F-1** — `Epic-active.md` and `Epic-Documentation.md` agree EP-064 is 🟡 ACTIVE and defer to the record ([`Epic-EP-064.md`](../Epics/Closed/Epic-EP-064.md)). The record ticks **none** of A1 – A15; the Sprints beneath meet A1 – A14, and A15 all but CI |
 | 2 | Evidence exists (archive entries) | ✅ T-0797 – T-0804, T-0806 – T-0834, T-0459: every one in `Tasks/Verified/` with one index row. ✅ T-0805: 🔵 in `Task-backlog.md`, with its index row. ✅ I-0394 – I-0408: an entry each in `Issue-verified-0391-0400.md` / `-0401-0410.md` |
 | 3 | Sprint status agreement | ✅ SP-267 – SP-275: front matter `Closed`, ✅ CLOSED status lines, Closed in `Sprint-Documentation.md` and both Epic files, absent from `Sprint-backlog.md` |
 | 4 | Counts, re-derived | ⚠️ **F-2** — `Issue-Documentation.md` says *"Currently: **129 verified Issues**"*; the batch files hold **273** |
@@ -62,7 +62,7 @@ on CI.
 
 ## Rulings (user, 2026-12-09: *"Fix as recommended"*)
 
-- **F-1: fixed as recommended**, 2026-12-09, with one correction. A2 – A14 are ticked. ⚠️ **A1 was ticked in error and then unticked:** its *"browsable as a World"* is T-0805 (open the Arcade World in Worldbuilder), which was deferred to the backlog at SP-268 and never built. This Check's F-1 table credited A1 to SP-267 without reading T-0805, so O-2 was really part of F-1. The others are ticked in [`Epic-EP-064.md`](../Epics/Epic-EP-064.md), each citing its
+- **F-1: fixed as recommended**, 2026-12-09, with one correction. A2 – A14 are ticked. ⚠️ **A1 was ticked in error and then unticked:** its *"browsable as a World"* is T-0805 (open the Arcade World in Worldbuilder), which was deferred to the backlog at SP-268 and never built. This Check's F-1 table credited A1 to SP-267 without reading T-0805, so O-2 was really part of F-1. The others are ticked in [`Epic-EP-064.md`](../Epics/Closed/Epic-EP-064.md), each citing its
   Sprints. A15 is noted ⏸, to be ticked when ScriviCore CI and Linux App CI are green at `64bbe3e`; **EP-064 closes then**, on your
   word. While the fixes were made, ScriviCore CI's `ubuntu-latest` job got past **Build** with ✅, so I-0407's fix compiles under
   GCC. Its tests and the Linux App run were still going.

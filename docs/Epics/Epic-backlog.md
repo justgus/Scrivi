@@ -2,7 +2,7 @@
 
 *Last Updated: 2026-12-07 (**EP-067 created 🔵 Proposed** — the iPhone Duo's layouts (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*).)*
 
-*Last Updated: 2026-12-05 (**EP-064 → 🔵 Draft** (user, 2026-12-05: *"As recommended"*) → `Epic-active.md`, record [`Epic-EP-064.md`](Epic-EP-064.md).)*
+*Last Updated: 2026-12-05 (**EP-064 → 🔵 Draft** (user, 2026-12-05: *"As recommended"*) → `Epic-active.md`, record [`Epic-EP-064.md`](Closed/Epic-EP-064.md).)*
 
 *Last Updated: 2026-12-05 (**EP-064:** the Stage 0 inventory written (user, 2026-12-05: *"Plan EP-064"*); ⏸ Q1–Q14 to rule.)*
 

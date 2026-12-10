@@ -1,6 +1,8 @@
-# EP-064: `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky
+# Epic EP-064 — CLOSED
 
-**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07; S3 = [SP-269] ✅ Closed 2026-12-07; S4 = [SP-270] ✅ Closed 2026-12-07; S5 = [SP-271] ✅ Closed 2026-12-08; S6 = [SP-272] ✅ Closed 2026-12-08; S6b = [SP-273] ✅ Closed 2026-12-09; S7 = [SP-274] ✅ Closed 2026-12-09; S8 = [SP-275] ✅ Closed 2026-12-09. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"* — the Stage 0
+## EP-064: `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky
+
+**Status:** ✅ **CLOSED** 2026-12-09 (user, 2026-12-09: *"Close EP-064 when CI is green"*) — A1–A15 met (A1 amended: Worldbuilder browsing is T-0805, out); CI ✅ green on `64bbe3e` (runs 48463181217 Linux App, 48463180860 ScriviCore, 48463181107 Apple). Complete 2026-12-09. Was 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07; S3 = [SP-269] ✅ Closed 2026-12-07; S4 = [SP-270] ✅ Closed 2026-12-07; S5 = [SP-271] ✅ Closed 2026-12-08; S6 = [SP-272] ✅ Closed 2026-12-08; S6b = [SP-273] ✅ Closed 2026-12-09; S7 = [SP-274] ✅ Closed 2026-12-09; S8 = [SP-275] ✅ Closed 2026-12-09. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"* — the Stage 0
 inventory's Q1–Q14). Proposed 2026-11-28.
 **Goal:** The writer's reading has a home beside her writing. She adds the works she reads and studies, whatever she holds:
 EPUB, PDF, a manuscript. Each is kept as it came, with its cover and what can be known of it. She gathers them into Collections
@@ -26,7 +28,7 @@ Sun and Moon where they are.
 - **Carried from [EP-063]:**
   - Hall Q5: the Arcade's Reader is the full one, and the Hall's adopts it later.
   - Hall Q7: the radial carousel is built with the Arcade and serves both.
-- **Stage 0:** [`../Scrivi_Arcade_Integration_Inventory_v0_1.md`](../Scrivi_Arcade_Integration_Inventory_v0_1.md), its Q1–Q14 ✅
+- **Stage 0:** [`../Scrivi_Arcade_Integration_Inventory_v0_1.md`](../../Scrivi_Arcade_Integration_Inventory_v0_1.md), its Q1–Q14 ✅
   ruled as recommended (user, 2026-12-05: *"As recommended"*):
   - **I-Q1** The Arcade World is `<appSupportRoot>/Arcade.inkwynworld`, found or created on first use, opened without a project.
     Worldbuilder reaches it from the Arcade's menu.
@@ -112,9 +114,9 @@ Each cites the Revision 0.4 criterion it carries.
 - [x] **A14 — Settings ▸ Arcade.** Celestial Environment, Geographic Reference, Celestial Prominence, Illumination, Shadows, Show
       Constellations (when available) and Rest, plus the Weave's and Groups' settings. Changes apply immediately, and Restore Defaults
       is scoped to the section (A03, S06). ✅ [SP-268] and [SP-275], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-09).
-- [ ] **A15 — Accessibility, motion, tests, CI.** Every gesture has a command. VoiceOver names works, Collections and marks. Reduce
+- [x] **A15 — Accessibility, motion, tests, CI.** Every gesture has a command. VoiceOver names works, Collections and marks. Reduce
       Motion shows final states. Nothing is drawn while hidden, and the astronomy advances regardless. Core tests for every new
-      endpoint, interop tests, live passes on the Mac, iPad and iPhone, and CI green (S04, S08). ⏸ every Sprint's live passes, core and interop tests, and [SP-275]'s sweep; **CI green** waits on ScriviCore CI and Linux App CI at `64bbe3e` (Apple CI ✅) (Audit Check F-1, 2026-12-09).
+      endpoint, interop tests, live passes on the Mac, iPad and iPhone, and CI green (S04, S08). ✅ every Sprint's live passes, core and interop tests, and [SP-275]'s sweep; CI ✅ green on `64bbe3e` (runs 48463181217 Linux App, 48463180860 ScriviCore, 48463181107 Apple) (Audit Check F-1, 2026-12-09).
 
 ## Questions to rule — ✅ Q1–Q5 as recommended (user, 2026-12-05: *"As recommended, plan S1"*)
 
@@ -136,20 +138,21 @@ fixed layouts (C-03); cross-device reconciliation beyond the World (O-12); the T
 
 | Sprint | Scope | Status |
 |---|---|---|
-| [SP-267] | S1 — the core: the Arcade World, `collected` / `collection` / `mark`, Add a Work…, Collections, the bindings (A1, A2, A4 core side) (T-0797–T-0800) | ✅ Closed 2026-12-06 → [`../Sprints/Closed/Sprint-SP-267.md`](../Sprints/Closed/Sprint-SP-267.md) |
-| [SP-268] | S2 — the Arcade surface: arches, Collections, drag Move / Copy / Cancel, New Collection…, Organize…, Find…, Undo, Settings ▸ Arcade (A3, A4, A6) (T-0801–T-0804) | ✅ Closed 2026-12-07 → [`../Sprints/Closed/Sprint-SP-268.md`](../Sprints/Closed/Sprint-SP-268.md) |
-| [SP-269] | S3 — the shared Group presenter: overlap to radial carousel, in the Arcade and the Hall (A5; A6's carousel turn) (T-0806–T-0809) | ✅ Closed 2026-12-07 → [`../Sprints/Closed/Sprint-SP-269.md`](../Sprints/Closed/Sprint-SP-269.md) |
-| [SP-270] | S4 — Export Collection… and Import Collection… (A7) (T-0813–T-0815) | ✅ Closed 2026-12-07 → [`../Sprints/Closed/Sprint-SP-270.md`](../Sprints/Closed/Sprint-SP-270.md) |
-| [SP-271] | S5 — the Reader and reading state: EPUB, PDF and the readable formats, Reading and Reference, the ribbon, *Last Accessed* (A8, A9) (T-0816–T-0819) | ✅ Closed 2026-12-08 → [`../Sprints/Closed/Sprint-SP-271.md`](../Sprints/Closed/Sprint-SP-271.md) |
-| [SP-272] | S6 — marks in the Reader: the five kinds, their positions and History, side tabs, the core's clustering (A10 without links, which are S6b) (T-0820–T-0823) | ✅ Closed 2026-12-08 → [`../Sprints/Closed/Sprint-SP-272.md`](../Sprints/Closed/Sprint-SP-272.md) |
-| [SP-273] | S6b — links: a mark linked into a project (the Arcade World bound), seen from both ends, *Copy as Quotation*, a citation's locator on its edge (T-0459); links inside a document followed in the Reader; a Collection's selected or front title (T-0824–T-0827) | ✅ Closed 2026-12-09 → [`../Sprints/Closed/Sprint-SP-273.md`](../Sprints/Closed/Sprint-SP-273.md) |
-| [SP-274] | S7 — the sky in the core: the Sun, the Moon, twilight, the key light, reference places; stars if licensed; the render study (A11, A12, A13's study) (T-0828–T-0830) | ✅ Closed 2026-12-09 → [`../Sprints/Closed/Sprint-SP-274.md`](../Sprints/Closed/Sprint-SP-274.md) |
-| [SP-275] | S8 — the celestial Ground drawn: the sky in the Arcade, its light on the arches, Settings ▸ Arcade's sky, the acknowledgements, the A15 sweep (A13, A14, A15) (T-0831–T-0834) | ✅ Closed 2026-12-09 → [`../Sprints/Closed/Sprint-SP-275.md`](../Sprints/Closed/Sprint-SP-275.md) |
+| [SP-267] | S1 — the core: the Arcade World, `collected` / `collection` / `mark`, Add a Work…, Collections, the bindings (A1, A2, A4 core side) (T-0797–T-0800) | ✅ Closed 2026-12-06 → [`../Sprints/Closed/Sprint-SP-267.md`](../../Sprints/Closed/Sprint-SP-267.md) |
+| [SP-268] | S2 — the Arcade surface: arches, Collections, drag Move / Copy / Cancel, New Collection…, Organize…, Find…, Undo, Settings ▸ Arcade (A3, A4, A6) (T-0801–T-0804) | ✅ Closed 2026-12-07 → [`../Sprints/Closed/Sprint-SP-268.md`](../../Sprints/Closed/Sprint-SP-268.md) |
+| [SP-269] | S3 — the shared Group presenter: overlap to radial carousel, in the Arcade and the Hall (A5; A6's carousel turn) (T-0806–T-0809) | ✅ Closed 2026-12-07 → [`../Sprints/Closed/Sprint-SP-269.md`](../../Sprints/Closed/Sprint-SP-269.md) |
+| [SP-270] | S4 — Export Collection… and Import Collection… (A7) (T-0813–T-0815) | ✅ Closed 2026-12-07 → [`../Sprints/Closed/Sprint-SP-270.md`](../../Sprints/Closed/Sprint-SP-270.md) |
+| [SP-271] | S5 — the Reader and reading state: EPUB, PDF and the readable formats, Reading and Reference, the ribbon, *Last Accessed* (A8, A9) (T-0816–T-0819) | ✅ Closed 2026-12-08 → [`../Sprints/Closed/Sprint-SP-271.md`](../../Sprints/Closed/Sprint-SP-271.md) |
+| [SP-272] | S6 — marks in the Reader: the five kinds, their positions and History, side tabs, the core's clustering (A10 without links, which are S6b) (T-0820–T-0823) | ✅ Closed 2026-12-08 → [`../Sprints/Closed/Sprint-SP-272.md`](../../Sprints/Closed/Sprint-SP-272.md) |
+| [SP-273] | S6b — links: a mark linked into a project (the Arcade World bound), seen from both ends, *Copy as Quotation*, a citation's locator on its edge (T-0459); links inside a document followed in the Reader; a Collection's selected or front title (T-0824–T-0827) | ✅ Closed 2026-12-09 → [`../Sprints/Closed/Sprint-SP-273.md`](../../Sprints/Closed/Sprint-SP-273.md) |
+| [SP-274] | S7 — the sky in the core: the Sun, the Moon, twilight, the key light, reference places; stars if licensed; the render study (A11, A12, A13's study) (T-0828–T-0830) | ✅ Closed 2026-12-09 → [`../Sprints/Closed/Sprint-SP-274.md`](../../Sprints/Closed/Sprint-SP-274.md) |
+| [SP-275] | S8 — the celestial Ground drawn: the sky in the Arcade, its light on the arches, Settings ▸ Arcade's sky, the acknowledgements, the A15 sweep (A13, A14, A15) (T-0831–T-0834) | ✅ Closed 2026-12-09 → [`../Sprints/Closed/Sprint-SP-275.md`](../../Sprints/Closed/Sprint-SP-275.md) |
 
 ## Scope Notes
 
+- 2026-12-09 — ✅ **CLOSED** (user, 2026-12-09: *"Close EP-064 when CI is green"*) → `Closed/Epic-EP-064.md`. A15 ticked: CI ✅ green on `64bbe3e` (runs 48463181217 Linux App, 48463180860 ScriviCore, 48463181107 Apple). 🟠 Complete and closed together.
 - 2026-12-09 — [T-0805] (open the Arcade World and the Bibliography World in Worldbuilder) **moved out of EP-064** (user, 2026-12-09: *"Move it out of EP-064"*); A1 amended and ticked. Only A15 remains: CI at `64bbe3e`.
-- 2026-12-09 — Audit Check ([`../Audits/Audit-Check-20261209-EP064.md`](../Audits/Audit-Check-20261209-EP064.md)) findings fixed as recommended (user, 2026-12-09: *"Fix as recommended"*): A2 – A14 ticked (A1 ticked in error, unticked: its *browsable* part is T-0805, unbuilt); A15 waits on ScriviCore CI and Linux App CI at `64bbe3e` (Apple ✅). T-0805 still to settle.
+- 2026-12-09 — Audit Check ([`../Audits/Audit-Check-20261209-EP064.md`](../../Audits/Audit-Check-20261209-EP064.md)) findings fixed as recommended (user, 2026-12-09: *"Fix as recommended"*): A2 – A14 ticked (A1 ticked in error, unticked: its *browsable* part is T-0805, unbuilt); A15 waits on ScriviCore CI and Linux App CI at `64bbe3e` (Apple ✅). T-0805 still to settle.
 - 2026-12-09 — [SP-275] ✅ Closed (user, 2026-12-09: *"Close SP-275"*); T-0831–T-0834, I-0405–I-0408 ✅ Verified. ⚠️ I-0407, I-0408 rest on CI at the next push. All eight Sprints (and S6b) closed: the Audit Check, then the acceptance criteria, before 🟠 Complete.
 - 2026-12-09 — [SP-275] built (T-0831–T-0834 🟠; I-0405–I-0408 🟠, two of them CI's Linux failures) (user, 2026-12-09: *"Implement SP-275"*); the live pass next.
 - 2026-12-09 — [SP-275] activated (user, 2026-12-09: *"Implement SP-275"*).
