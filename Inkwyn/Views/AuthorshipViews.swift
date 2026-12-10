@@ -125,9 +125,9 @@ struct PenNamesView: View {
 
     private func rename(_ index: Int, to name: String) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        update { names in
-            if names.default == names.penNames[index] { names.default = name }
-            names.penNames[index] = name
+        guard let id = env.penNames.entries.first(where: { $0.name == env.penNames.penNames[index] })?.id else { return }
+        do { try env.renamePenName(id: id, to: name); error = nil } catch let e as ScriviError { error = e.message } catch {
+            self.error = error.localizedDescription
         }
     }
 

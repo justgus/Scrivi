@@ -490,6 +490,8 @@ public:
     // The writer's pen-name menu, `<appSupportRoot>/pen-names.json`: {penNames?:[…], default}.
     Q_INVOKABLE QVariantMap getPenNames(const QString& appSupportRoot);
     Q_INVOKABLE QVariantMap putPenNames(const QString& appSupportRoot, const QStringList& penNames, const QString& defaultName);
+    /// SP-276 live pass: renames one pen name, keeping its ID (a whole-list put would make it a new pen name).
+    Q_INVOKABLE QVariantMap renamePenName(const QString& appSupportRoot, const QString& penNameID, const QString& newName);
     // Every later authored call through this bridge (and the workers it hands its identity to) is recorded as this author:
     // the open's `writingAs`, or the answer to a question on open.
     void adoptWritingAs(const QString& personaID, const QString& displayName);

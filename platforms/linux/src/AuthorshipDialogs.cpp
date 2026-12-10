@@ -147,15 +147,22 @@ PenNamesPane::PenNamesPane(QWidget* parent) : QWidget(parent)
         const QString gone = n.takeAt(i);
         save(n, defaultName_ == gone ? n.value(0) : defaultName_);
     });
-    connect(list_, &QListWidget::itemChanged, this, [this, names](QListWidgetItem* it) {
+    connect(list_, &QListWidget::itemChanged, this, [this](QListWidgetItem* it) {
         const QString old = it->data(Qt::UserRole).toString();
         const QString now = it->text().trimmed();
         if (now == old) {
             return;
         }
-        QStringList n = names();
-        n[list_->row(it)] = now;
-        save(n, defaultName_ == old ? now : defaultName_);
+        // A rename keeps the pen name's ID, so its editions keep their Hall tab (SP-276 live pass).
+        ScriviBridge bridge;
+        QString message;
+        connect(&bridge, &ScriviBridge::errorOccurred, this, [&message](int, const QString& m) { message = m; });
+        bridge.renamePenName(scrivi::linux_app::appSupportRoot(), it->data(Qt::UserRole + 1).toString(), now);
+        error_->setText(message);
+        error_->setVisible(!message.isEmpty());
+        const int row = list_->currentRow();
+        load();
+        list_->setCurrentRow(row);
     });
     load();
 }
@@ -167,9 +174,14 @@ void PenNamesPane::load()
     defaultName_ = menu.value(QStringLiteral("default")).toString();
     const QSignalBlocker block(list_);
     list_->clear();
+    QHash<QString, QString> ids;
+    for (const QVariant& e : menu.value(QStringLiteral("entries")).toList()) {
+        ids.insert(e.toMap().value(QStringLiteral("name")).toString(), e.toMap().value(QStringLiteral("id")).toString());
+    }
     for (const QString& n : menu.value(QStringLiteral("penNames")).toStringList()) {
         auto* it = new QListWidgetItem(n, list_);
         it->setData(Qt::UserRole, n);
+        it->setData(Qt::UserRole + 1, ids.value(n));
         if (n == defaultName_) {
             QFont bold = it->font();
             bold.setBold(true);

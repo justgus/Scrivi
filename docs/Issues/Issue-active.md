@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-10 — **I-0409 filed → 🟠 Resolved - Not Verified**, in [SP-276] (its live pass, step 10) (user, 2026-12-10: *"Step 9: the removal costs nothing since the project remains on disk and can be added again.  We should allow removals for any project on the keep or on the shelf.  Step 10: I can verify that it fails in practice as well as by analysis.  We should fix it."*).*
+
 *Last Updated: 2026-12-09 — **I-0405–I-0408** archived → `Verified/Issue-verified-0401-0410.md` with [SP-275]'s close (user, 2026-12-09: *"Close SP-275"*).*
 
 *Last Updated: 2026-12-09 — **I-0405–I-0408 filed → 🟠 Resolved - Not Verified**, in [SP-275] (its A15 sweep) (user, 2026-12-09: *"Implement SP-275"*).*
@@ -315,6 +317,29 @@ behaviour — **the manuscript not scrolling to that selection** — is differen
 Issue is retitled and rescoped rather than left implying the whole thing is broken. ⚠️ It is flagged to be
 scoped **together with I-0131 and I-0132**, which are the same underlying question — \*what does it mean to
 "be at" a scene?\* — across load, click, and quit. **Backlog is now 1.** Prior note follows.)\*
+
+---
+
+## I-0409: `[Cross]` Renaming a pen name in Settings makes it a new pen name — its Hall tab loses its covers
+
+**Status:** 🟠 **Resolved - Not Verified** 2026-12-10 — in [SP-276] (user, 2026-12-10: *"Step 9: the removal costs nothing since the project remains on disk and can be added again.  We should allow removals for any project on the keep or on the shelf.  Step 10: I can verify that it fails in practice as well as by analysis.  We should fix it."*)
+
+**Found:** 2026-12-10, [SP-276]'s live pass, step 10 — by reading, then confirmed by the user in practice. Settings ▸ Pen Names
+renamed by saving the WHOLE list (`put_pen_names`) on the Mac and iPad/iPhone (`AuthorshipViews.swift`, `rename`) and on Linux
+(`AuthorshipDialogs.cpp`, `itemChanged`). The core keeps the ID only of a name a PUT keeps unchanged — *"a changed name is a new pen
+name — use rename"* (`scrivi.h:752`) — so the renamed pen name got a new ID, and the editions crediting the old ID lost their tab.
+`rename_pen_name` (SP-260 Q5) was bound on Apple but called by no view, and not bound on Linux.
+
+**Fix:** a rename goes through `scrivi_rename_pen_name`, keeping the ID (and the default):
+- Apple: `AppEnvironment.renamePenName(id:to:)` (`Inkwyn/App/AppEnvironment.swift:728`); the pane finds the ID in `entries`
+  (`Inkwyn/Views/AuthorshipViews.swift:126`).
+- Linux: `ScriviBridge::renamePenName` (`platforms/linux/src/ScriviBridge.cpp:984`); each row carries its ID
+  (`AuthorshipDialogs.cpp`, `load`), and an edit renames it (`AuthorshipDialogs.cpp:160`).
+
+**Tests:** `authorship_smoke` §5 types over a name in Settings ▸ Pen Names and checks its ID is kept (passes on `scrivi-vm`).
+The Mac's engine-level rename is already tested (`ScriviInteropTests.swift:9395`); the view change is not under test.
+
+**Verify:** rename a pen name that has editions — on the Mac, iPad, iPhone and Linux: its Hall tab is renamed and keeps its covers.
 
 ---
 

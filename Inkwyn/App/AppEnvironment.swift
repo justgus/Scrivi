@@ -724,6 +724,12 @@ import UniformTypeIdentifiers
         penNames = (try? engine.getPenNames(appSupportRoot: appSupportRoot)) ?? names   // SP-260: with the core's IDs
     }
 
+    /// SP-276 live pass: a rename keeps the pen name's ID, so its editions keep their tab (a whole-list save would not).
+    func renamePenName(id: String, to name: String) throws {
+        try engine.renamePenName(appSupportRoot: appSupportRoot, id: id, newName: name)
+        penNames = try engine.getPenNames(appSupportRoot: appSupportRoot)
+    }
+
     /// SP-210 Q2/Q3: a name the writer types as an author joins the menu; the first one becomes the default.
     func rememberPenName(_ name: String) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)

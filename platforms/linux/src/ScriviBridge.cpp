@@ -981,6 +981,13 @@ QVariantMap ScriviBridge::putPenNames(const QString& appSupportRoot, const QStri
     return parseEnvelope(envelope.toQString());
 }
 
+QVariantMap ScriviBridge::renamePenName(const QString& appSupportRoot, const QString& penNameID, const QString& newName)
+{
+    const ScriviString envelope(scrivi_rename_pen_name(appSupportRoot.toUtf8().constData(), penNameID.toUtf8().constData(),
+                                                       newName.toUtf8().constData()));
+    return parseEnvelope(envelope.toQString());
+}
+
 void ScriviBridge::adoptWritingAs(const QString& personaID, const QString& displayName)
 {
     personaID_   = personaID;

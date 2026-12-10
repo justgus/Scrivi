@@ -674,6 +674,7 @@ void KeepModel::remove(const QString& id)
     if (!committed_.contains(id)) { return; }
     works_.erase(std::remove_if(works_.begin(), works_.end(), [&](const Work& w) { return w.projectID == id; }), works_.end());
     committed_.remove(id);
+    shelf_.removeAll(id);   // a shelved work leaves the Shelf too (the core's undo puts it back in its slot)
     cards_.remove(id);
     folios_.remove(id);
     ghosts_.remove(id);

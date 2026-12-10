@@ -1,5 +1,6 @@
 # Active Tasks
 
+*Last Updated: 2026-12-10 (**T-0840 filed → 🟠 Implemented - Not Verified**, in [SP-276] (its live pass, step 9) (user, 2026-12-10: *"Step 9: the removal costs nothing since the project remains on disk and can be added again.  We should allow removals for any project on the keep or on the shelf.  Step 10: I can verify that it fails in practice as well as by analysis.  We should fix it."*).)*
 *Last Updated: 2026-12-10 (**T-0835–T-0839 → 🟠 Implemented - Not Verified** ([SP-276] built: `hall_bridge_smoke` and `hall_smoke` pass on `scrivi-vm`; Mac ctest 1005/1005) (user, 2026-12-10: *"Implement SP-276"*); deviations D1–D4 and the live pass next.)*
 *Last Updated: 2026-12-10 (**T-0835–T-0839 → active** with [SP-276]'s activation (user, 2026-12-10: *"Implement SP-276"*).)*
 *Last Updated: 2026-12-09 (**T-0831–T-0834 → ✅ Verified**, archived to `Verified/` ([SP-275] closed) (user, 2026-12-09: *"Close SP-275"*).)*
@@ -340,3 +341,24 @@
 **Scope:** Return to Production… only when the Keep knows the work, through `openPath` (Q6); the duplicates offered and collapsed as the Mac (Q7). AC5, LH7.
 
 **Implemented:** `src/HallSurface.cpp:219` (the menu), `:239` (the duplicates); `hall_smoke` §5, §6.
+
+## T-0840 — `[Cross]` Remove from the Keep for any work, on the Keep and on the Shelf
+
+**Epic:** [EP-068] · **Sprint:** [SP-276] → [`../Sprints/Sprint-SP-276.md`](../Sprints/Sprint-SP-276.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-10 · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"Step 9: the removal costs nothing since the project remains on disk and can be added again.  We should allow removals for any project on the keep or on the shelf.  Step 10: I can verify that it fails in practice as well as by analysis.  We should fix it."*)
+
+**Was:** [SP-254] Q7 (amended) offered *Remove from the Keep* only on a dimmed Folio — a work that cannot be found — on every
+platform, so a healthy work could not leave the Keep at all.
+
+**Ruling:** removal costs nothing — the project stays on disk and can be added again — so any work may be removed, from the Keep
+or from the Shelf. It stays undoable (SP-255 Q3).
+
+**Implemented:**
+- Apple (Mac, iPad, iPhone): the Folio's menu (`Inkwyn/Views/KeepView.swift:633`); the Shelf spine's menu (`:1021`) and its
+  VoiceOver action (`:1009`).
+- Linux: the Folio's menu (`platforms/linux/src/KeepSurface.cpp:1012`), its command list (`:882`, which also lets Delete remove
+  any selected Folio, `:1111`); the Shelf spine's menu (`KeepShelf.cpp:587`); the model drops a removed work from the Shelf
+  (`KeepModel.cpp:677`).
+- `keep_smoke` §7 now expects an available Folio to offer it (passes on `scrivi-vm`).
+
+**Verify:** on each platform, remove a healthy Folio and a shelved work; Undo puts each back where it was; Return to Production…
+is no longer offered on their Hall covers.

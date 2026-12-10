@@ -629,9 +629,8 @@ private struct WorkCard: View {
         Button("Adjust Size…") { adjustingSize = true }
         Button("Restore Default Size") { keep.setScale(projectID: work.projectID, to: 1) }
             .disabled(work.scale == 1)
-        if isUnavailable {
-            Button("Remove from the Keep") { keep.remove(projectID: work.projectID) }
-        }
+        // SP-276 live pass: any work, not only a dimmed one — the project stays on disk and can be added again.
+        Button("Remove from the Keep") { keep.remove(projectID: work.projectID) }
     }
 
     private var isUnavailable: Bool { if case .unavailable = card { true } else { false } }
@@ -1007,6 +1006,7 @@ private struct ShelfView: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction(named: "Open Manuscript") { open(w.projectID) }
                 .accessibilityAction(named: "Return to the Keep") { keep.returnToKeep(projectID: w.projectID) }
+                .accessibilityAction(named: "Remove from the Keep") { keep.remove(projectID: w.projectID) }
                 .accessibilityAction(named: "Move Up") { move(w.projectID, by: -1) }
                 .accessibilityAction(named: "Move Down") { move(w.projectID, by: 1) }
         }
@@ -1018,6 +1018,7 @@ private struct ShelfView: View {
         if let s { Text("\(s.title.isEmpty ? "Untitled" : s.title) — \(s.wordCount.formatted()) words") }
         Button("Open Manuscript") { open(w.projectID) }
         Button("Return to the Keep") { keep.returnToKeep(projectID: w.projectID) }
+        Button("Remove from the Keep") { keep.remove(projectID: w.projectID) }   // SP-276 live pass: any work
         if let s {
             Divider()
             Menu("Literary Form") {

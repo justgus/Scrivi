@@ -583,6 +583,8 @@ void KeepShelf::showMenuFor(const QString& id, const QPoint& global)
     }
     menu.addAction(tr("Open Manuscript"), this, [this, id] { emit openRequested(id); });
     menu.addAction(tr("Return to the Keep"), this, [this, id] { model_->returnToKeep(id); });
+    // SP-276 live pass: any work leaves the Keep — the project stays on disk and can be added again.
+    menu.addAction(tr("Remove from the Keep"), this, [this, id] { model_->remove(id); });
     if (card.state == KeepModel::CardState::Ready) {
         menu.addSeparator();
         QMenu* forms = menu.addMenu(tr("Literary Form"));

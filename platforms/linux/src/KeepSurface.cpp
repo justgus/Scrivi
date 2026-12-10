@@ -879,7 +879,7 @@ QStringList KeepSurface::commandsFor(const QString& id) const
 {
     QStringList c{tr("Place on Shelf"), tr("Move Left"), tr("Move Right"), tr("Move Up"), tr("Move Down"), tr("Make Larger"), tr("Make Smaller"),
                   tr("Bring to Front"), tr("Send to Back")};
-    if (model_->card(id).state == KeepModel::CardState::Unavailable) { c.append(tr("Remove from the Keep")); }
+    c.append(tr("Remove from the Keep"));   // SP-276 live pass: any work — the project stays on disk and can be added again
     if (model_->card(id).state == KeepModel::CardState::Ready) { c.append(tr("Another Symbol")); }   // SP-257 Q3
     return c;
 }
@@ -1008,9 +1008,8 @@ void KeepSurface::showMenuFor(const QString& id, const QPoint& globalPos)
     menu.addAction(tr("Adjust Size…"), this, [this, id] { adjustSize(id); });
     menu.addAction(tr("Restore Default Size"), this, [this, id] { model_->setScale(id, 1.0); })
         ->setEnabled(model_->work(id).scale != 1.0);
-    if (card.state == KeepModel::CardState::Unavailable) {   // SP-254 Q7, amended: a dimmed Folio, easily removed
-        menu.addAction(tr("Remove from the Keep"), this, [this, id] { model_->remove(id); });
-    }
+    // SP-276 live pass: any work, not only a dimmed one — the project stays on disk and can be added again.
+    menu.addAction(tr("Remove from the Keep"), this, [this, id] { model_->remove(id); });
     menu.exec(globalPos);
 }
 
@@ -1109,7 +1108,7 @@ void KeepSurface::keyPressEvent(QKeyEvent* e)
         }
     }
     if (!sel.isEmpty() && (e->key() == Qt::Key_Delete || e->key() == Qt::Key_Backspace)) {
-        perform(sel, tr("Remove from the Keep"));   // only a dimmed one offers it (SP-255 Q3)
+        perform(sel, tr("Remove from the Keep"));   // undoable (SP-255 Q3); any work since SP-276
         return;
     }
     switch (e->key()) {

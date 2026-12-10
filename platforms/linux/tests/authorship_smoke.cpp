@@ -230,6 +230,19 @@ int main(int argc, char** argv)
             auto* d = qobject_cast<SettingsDialog*>(QApplication::activeModalWidget());
             auto* pane = d != nullptr ? d->findChild<PenNamesPane*>() : nullptr;
             check(pane != nullptr && pane->list()->count() >= 3, QStringLiteral("§5 Settings ▸ Pen Names lists the names"));
+            if (pane != nullptr && pane->list()->count() > 0) {   // SP-276 live pass: typing over a name keeps its ID
+                const auto idOf = [&](const QString& name) {
+                    for (const QVariant& e : bridge.getPenNames(appSupport).value(QStringLiteral("entries")).toList()) {
+                        if (e.toMap().value(QStringLiteral("name")).toString() == name) { return e.toMap().value(QStringLiteral("id")).toString(); }
+                    }
+                    return QString();
+                };
+                const QString was = pane->list()->item(0)->text();
+                const QString id = idOf(was);
+                pane->list()->item(0)->setText(was + QStringLiteral(" Renamed"));
+                check(!id.isEmpty() && idOf(was + QStringLiteral(" Renamed")) == id,
+                      QStringLiteral("§5 renaming a pen name in Settings keeps its ID"));
+            }
             ran = true;
             if (d != nullptr) {
                 d->reject();

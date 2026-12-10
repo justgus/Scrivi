@@ -346,8 +346,8 @@ int main(int argc, char** argv)
         keep->admit(gone, scratch + QStringLiteral("/never-here.inkwyn"));
         check(QTest::qWaitFor([&] { return keep->card(gone).state == KeepModel::CardState::Unavailable; }, 5000),
               QStringLiteral("§7 a work that cannot be found is dimmed"));
-        check(!surface->commandsFor(firstID).contains(QStringLiteral("Remove from the Keep")),
-              QStringLiteral("§7 an available Folio offers no Remove from the Keep"));
+        check(surface->commandsFor(firstID).contains(QStringLiteral("Remove from the Keep")),
+              QStringLiteral("§7 an available Folio offers Remove from the Keep too (SP-276 live pass)"));
         const QList<double> g0 = core(gone);
         keep->select(gone);
         surface->setFocus();

@@ -11,7 +11,8 @@ created: 2026-12-10
 **Status:** 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Implement SP-276"*). Planned 2026-12-10 — created with EP-068's activation (user, 2026-12-10: *"Activate and plan S1"*). ✅ **Q1–Q8 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"Continue planning SP-0276 with all questions ruled as recommended."*).
 **Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../Epics/Epic-EP-068.md) — S1 of five (Epic Q8). Closes **LH1–LH7**; feeds LH14.
 **Carries:** [T-0835] the Hall binding · [T-0836] the Hall surface: tabs and a read-only grid · [T-0837] Tell this story… ·
-[T-0838] Read this Work · [T-0839] Return to Production… and the duplicates.
+[T-0838] Read this Work · [T-0839] Return to Production… and the duplicates · from the live pass: [I-0409] a pen-name rename
+keeps its ID · [T-0840] Remove from the Keep for any work (both every platform).
 **Reference:** the closed Apple Sprints [SP-260] (the core and its bindings) and [SP-261] (the surface), and the finished Mac Hall
 as it stands after EP-063 (`Inkwyn/App/HallModel.swift`, `Inkwyn/Views/HallView.swift`). Linux mirrors the FINISHED surface (Epic,
 *Authority*), not SP-261's first version.
@@ -120,8 +121,9 @@ the whole file list under bsdtar, so every file "cannot stat". The tree was ship
 7. **Tell a Story** in the Hall: the Keep's works (the Shelf's too); choose one → the confirmation.
 8. A cover: double-click, Return, and the menu's **Read this Work** each open its window — headings drawn, no `#` or `*` showing, the
    project's typeface; opening again brings the same window. Scroll halfway, close, reopen: the same place; quit, relaunch: the same.
-9. A cover's menu ▸ **Return to Production…** opens the project (an open one comes forward). Remove the work from the Keep: no Return.
-10. Rename the pen name (app menu): its tab is renamed and keeps its covers.
+9. A cover's menu ▸ **Return to Production…** opens the project (an open one comes forward). Remove the work from the Keep (any
+   Folio's or spine's menu, [T-0840]): its cover no longer offers Return to Production….
+10. Rename the pen name (Edit ▸ Settings… ▸ Pen Names; type over it): its tab is renamed and keeps its covers ([I-0409]).
 11. Orca: each tab named by its pen name; each cover *"Title, by …, told on …"*; Tab to the grid, arrows, Return reads, Shift+F10 the
     menu.
 12. Side by side with the Mac's Hall for the same editions: the same tabs, the same order.
@@ -132,3 +134,14 @@ the whole file list under bsdtar, so every file "cannot stat". The tree was ship
 - **2026-12-10** — ✅ Q1–Q8 ruled, every one as recommended (user, 2026-12-10: *"Continue planning SP-0276 with all questions ruled as recommended."*): all 14 endpoints bound in S1 with `hall_bridge_smoke`; tabs from `scrivi_hall_get` in a `QTabBar`, *Uncredited* last; the grid in the core's order, read-only, a Group's members as ordinary covers until S3; Read this Work in its own window, a read-only `QTextEdit` with `ManuscriptPresenter`, the position in `QSettings`; Tell this story… from the Folio, the Shelf spine, File after Export and the Hall's Tell a Story, one confirmation, quiet after; Return to Production… only when the Keep knows the work, through `openPath`; the duplicates offered and collapsed as the Mac; AT-SPI names, keyboard, a smoke per Task, CI. Still 🔵 Planning: T-0835–T-0839 are written at activation.
 - **2026-12-10** — 🟡 activated (user, 2026-12-10: *"Implement SP-276"*); T-0835–T-0839 written to `Task-active.md`.
 - **2026-12-10** — 🟠 built (user, 2026-12-10: *"Implement SP-276"*): T-0835–T-0839 Implemented - Not Verified; four deviations (D1–D4) to rule; the live pass next.
+- **2026-12-10** — live pass (user, 2026-12-10): ✅ steps 1–8, 9 (its first sentence), 11. Open: **9b** — *Remove from the Keep* is
+  offered only for a dimmed (unreachable) Folio on every platform ([SP-254] Q7), so the step needs the project moved away first;
+  the user asks how a healthy work leaves the Keep (no command does, on Mac, iOS or Linux). **10** — not run; found by reading:
+  Settings ▸ Pen Names renames by saving the whole list (`put_pen_names`) on Mac (`AuthorshipViews.swift:126`) and Linux
+  (`AuthorshipDialogs.cpp:150`), which gives the renamed pen name a NEW ID (`scrivi.h:752`); `rename_pen_name` is bound on the
+  Mac but called by no view, and not bound on Linux. **12** — the Linux Hall was empty beside the Mac's: editions live in each
+  device's `<appSupportRoot>/Bibliography.inkwynworld` ([EP-063] Hall inventory Q1), not in the project, so a Hall is per device.
+- **2026-12-10** — the live pass's findings ruled and fixed (user, 2026-12-10: *"Step 9: the removal costs nothing since the project remains on disk and can be added again.  We should allow removals for any project on the keep or on the shelf.  Step 10: I can verify that it fails in practice as well as by analysis.  We should fix it."*): [I-0409] a rename through Settings keeps the pen
+  name's ID (Apple and Linux); [T-0840] *Remove from the Keep* on any Folio and any Shelf spine (Apple and Linux). Both 🟠; the Mac
+  and iOS apps build; `keep_smoke`, `authorship_smoke`, `hall_smoke`, `hall_bridge_smoke` pass on `scrivi-vm`. Steps 9 and 10
+  reworded. Step 12 → [T-0841] (backlog, Q1–Q8 to rule) (user, 2026-12-10: *"Perhaps we can have a configurable folder where editions are kept and read.  Then the writer can maange that if she wants to have a unified platform.  Perhaps, when we first set up the Hall for the first time, we ask the writer where she wants to keep her editions.  Then, if she points the Hall at a folder that already has editions in it, we can load them and she can then share them between platforms."*).
