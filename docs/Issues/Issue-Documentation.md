@@ -64,17 +64,9 @@ See: [`Issue-backlog.md`](Issue-backlog.md)
 
 ## Verified Issues
 
-Currently: **129 verified Issues**, archived in decade batches (122 before SP-115, **+6** on 2026-08-20,
-**+1** on 2026-08-25 — **I-0172**, which opens the new `0171-0180` decade file).
-
-⚠️ **129 is the prior provisional 128 plus one.** ⚠️ **It inherits that figure's uncertainty** — see the
-note below; incrementing a provisional number does not make it confirmed.
-
-> ⚠️ **This total is derived from the prior stated total plus this sprint's six — it was NOT confirmed by
-> counting the archives.** A mechanical count is unreliable here because the archive files use **two
-> different row formats** (older files use `## I-XXXX` headings, newer ones table rows) and because
-> cross-references to other Issues inside a file inflate any naive grep. ⚠️ **Treat this number as
-> provisional**; an Audit Check with a format-aware counter should confirm or correct it.
+⚠️ **No total is stated here** (EP-064 Audit Check F-2, 2026-12-09: *"Fix as recommended"*). The figure that stood here, *"129"*,
+was set in August and never moved. **The count is the batch table below: sum its last column.** A stated total goes stale at the next
+close; the table is updated at every close.
 
 ⚠️ **Counts below are DERIVED, never adjusted (P6).** Each is `grep -c '^## I-0'` on the file itself, run
 2026-08-19 after all archiving completed. **A batch file's table rows must equal its entry count (P4)** —

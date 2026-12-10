@@ -73,48 +73,48 @@ Sun and Moon where they are.
 
 Each cites the Revision 0.4 criterion it carries.
 
-- [ ] **A1 — The Arcade World.** One World in the app-support folder, separate from the Bibliography World, created on first use,
-      browsable as a World; its objects can be related to other Worlds' (H07, H08; I-Q1, I-Q2).
-- [ ] **A2 — Add a Work….** The original is kept unaltered. Metadata is read where the format has it, and every field is editable,
+- [x] **A1 — The Arcade World.** One World in the app-support folder, separate from the Bibliography World, created on first use,
+      browsable as a World; its objects can be related to other Worlds' (H07, H08; I-Q1, I-Q2). ⚠️ **Amended 2026-12-09** (user, 2026-12-09: *"Move it out of EP-064"*): *browsable as a World* is out of this Epic. It is [T-0805], unbuilt, in the backlog with no Epic. ✅ The rest by [SP-267], its Tasks verified and live passes on the Mac, iPad and iPhone. (Ticked in error at the Audit Check's F-1, unticked, then ticked as amended.)
+- [x] **A2 — Add a Work….** The original is kept unaltered. Metadata is read where the format has it, and every field is editable,
       with History; unknown fields are allowed and nothing is invented. The cover chain is the book's own, then its first page, then
       a generated cover, in its own proportions, and the writer can override it. Nothing is grouped or suggested by resemblance
-      (H05, AC-A07; I-Q3).
-- [ ] **A3 — Arches.** A new work has its own arch. Arches scroll with their Groups, upright, never overlapping, on a shared
-      baseline; the Ground and Weave stay fixed (A01, AC-A01; I-Q5).
-- [ ] **A4 — Collections.** Named, described and ordered, with History. Dragging between arches offers Move / Copy / Cancel;
+      (H05, AC-A07; I-Q3). ✅ [SP-267], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-09).
+- [x] **A3 — Arches.** A new work has its own arch. Arches scroll with their Groups, upright, never overlapping, on a shared
+      baseline; the Ground and Weave stay fixed (A01, AC-A01; I-Q5). ✅ [SP-268], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-09).
+- [x] **A4 — Collections.** Named, described and ordered, with History. Dragging between arches offers Move / Copy / Cancel;
       dragging within one reorders it; dropping on empty space makes a new arch; converging two works asks for a name. Nothing is
-      silently duplicated or deleted, and each operation is one Undo (H03, H04, AC-A03, AC-A04; I-Q4).
-- [ ] **A5 — The Group presenter.** Covers overlap, then a Group becomes a radial carousel as it grows, and back as it shrinks. Covers
+      silently duplicated or deleted, and each operation is one Undo (H03, H04, AC-A03, AC-A04; I-Q4). ✅ [SP-267] (core) and [SP-268], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-09).
+- [x] **A5 — The Group presenter.** Covers overlap, then a Group becomes a radial carousel as it grows, and back as it shrinks. Covers
       stay upright, rotation is deliberate, and the foreground work is kept. The same presenter serves the Hall's Groups (H03,
-      AC-A02; I-Q6).
-- [ ] **A6 — Organize… and Find….** Organize… orders by manual, title, author, date added, last accessed or size, ascending or
+      AC-A02; I-Q6). ✅ [SP-269], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-09).
+- [x] **A6 — Organize… and Find….** Organize… orders by manual, title, author, date added, last accessed or size, ascending or
       descending, with three spacings, separate from the order inside a Collection. Find… is subtractive: non-matches recede, nothing
-      moves, and a carousel turns to the chosen match (H04, AC-A04, AC-A06).
-- [ ] **A7 — Export Collection… and Import Collection….** All four combinations of the two choices; an independent copy with
-      provenance; rights respected; missing documents shown as missing (H03, AC-A05; I-Q7).
-- [ ] **A8 — The Reader.** EPUB, PDF and the readable formats, read-only, with search, magnification and typography where the format
+      moves, and a carousel turns to the chosen match (H04, AC-A04, AC-A06). ✅ [SP-268]; the carousel turn [SP-269], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-09).
+- [x] **A7 — Export Collection… and Import Collection….** All four combinations of the two choices; an independent copy with
+      provenance; rights respected; missing documents shown as missing (H03, AC-A05; I-Q7). ✅ [SP-270], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-09).
+- [x] **A8 — The Reader.** EPUB, PDF and the readable formats, read-only, with search, magnification and typography where the format
       allows. Several works open at once, in their own windows where the platform has them. Protected or unsupported files are
-      refused, with the reason (H06, AC-A11; I-Q8; C-03).
-- [ ] **A9 — Reading state.** A progress ribbon, or none if unread. Resume, restart, and explicit read/unread. One state for every
-      appearance of a work. Reference mode keeps it, and Continue Reading from Here updates it (H05, H06, AC-A08, AC-A10; I-Q9).
-- [ ] **A10 — Marks.** Bookmarks, highlights, annotations, citations and quotations at exact positions, with History. Side tabs sit in
+      refused, with the reason (H06, AC-A11; I-Q8; C-03). ✅ [SP-271], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-09).
+- [x] **A9 — Reading state.** A progress ribbon, or none if unread. Resume, restart, and explicit read/unread. One state for every
+      appearance of a work. Reference mode keeps it, and Continue Reading from Here updates it (H05, H06, AC-A08, AC-A10; I-Q9). ✅ [SP-271], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-09).
+- [x] **A10 — Marks.** Bookmarks, highlights, annotations, citations and quotations at exact positions, with History. Side tabs sit in
       proportion to position and cluster like the timeline's dots, expanding to each exact mark. A mark links to any object, and its
-      source is never altered (H05, H06, AC-A09, AC-A11; I-Q10).
-- [ ] **A11 — The actual sky.** The Sun's and Moon's positions, phases and twilight from the date, time and an optional reference,
+      source is never altered (H05, H06, AC-A09, AC-A11; I-Q10). ✅ [SP-272] and [SP-273] (links), their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-09).
+- [x] **A11 — The actual sky.** The Sun's and Moon's positions, phases and twilight from the date, time and an optional reference,
       offline and to the agreed tolerances against ephemeris fixtures. Midnight, twilight, the Moon by day and below the horizon,
       polar and DST cases are coherent. Without a reference, the cycle is labelled *simplified*. The renderer can draw several bodies
-      (A02, AC-A12, AC-A13, AC-A15; I-Q11, I-Q12).
-- [ ] **A12 — Stars, if cheap.** Bright stars from a free catalogue, or none and no claim of accuracy. Constellation lines only with
-      a licensed set. Off by default (A02.5, C-01, AC-A14; I-Q13).
-- [ ] **A13 — The celestial Ground drawn.** A render study is ruled first. Light changes continuously from dawn to day, dusk and night,
+      (A02, AC-A12, AC-A13, AC-A15; I-Q11, I-Q12). ✅ [SP-274], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-09).
+- [x] **A12 — Stars, if cheap.** Bright stars from a free catalogue, or none and no claim of accuracy. Constellation lines only with
+      a licensed set. Off by default (A02.5, C-01, AC-A14; I-Q13). ✅ [SP-274], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-09).
+- [x] **A13 — The celestial Ground drawn.** A render study is ruled first. Light changes continuously from dawn to day, dusk and night,
       with soft shadows on the arches, independent of light/dark mode. Covers and text stay readable. Rest stops the animation but not
-      the astronomy (A03, AC-A16; I-Q14).
-- [ ] **A14 — Settings ▸ Arcade.** Celestial Environment, Geographic Reference, Celestial Prominence, Illumination, Shadows, Show
+      the astronomy (A03, AC-A16; I-Q14). ✅ [SP-274] (the render study) and [SP-275], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-09).
+- [x] **A14 — Settings ▸ Arcade.** Celestial Environment, Geographic Reference, Celestial Prominence, Illumination, Shadows, Show
       Constellations (when available) and Rest, plus the Weave's and Groups' settings. Changes apply immediately, and Restore Defaults
-      is scoped to the section (A03, S06).
+      is scoped to the section (A03, S06). ✅ [SP-268] and [SP-275], their Tasks verified and live passes on the Mac, iPad and iPhone (Audit Check F-1, 2026-12-09).
 - [ ] **A15 — Accessibility, motion, tests, CI.** Every gesture has a command. VoiceOver names works, Collections and marks. Reduce
       Motion shows final states. Nothing is drawn while hidden, and the astronomy advances regardless. Core tests for every new
-      endpoint, interop tests, live passes on the Mac, iPad and iPhone, and CI green (S04, S08).
+      endpoint, interop tests, live passes on the Mac, iPad and iPhone, and CI green (S04, S08). ⏸ every Sprint's live passes, core and interop tests, and [SP-275]'s sweep; **CI green** waits on ScriviCore CI and Linux App CI at `64bbe3e` (Apple CI ✅) (Audit Check F-1, 2026-12-09).
 
 ## Questions to rule — ✅ Q1–Q5 as recommended (user, 2026-12-05: *"As recommended, plan S1"*)
 
@@ -148,6 +148,8 @@ fixed layouts (C-03); cross-device reconciliation beyond the World (O-12); the T
 
 ## Scope Notes
 
+- 2026-12-09 — [T-0805] (open the Arcade World and the Bibliography World in Worldbuilder) **moved out of EP-064** (user, 2026-12-09: *"Move it out of EP-064"*); A1 amended and ticked. Only A15 remains: CI at `64bbe3e`.
+- 2026-12-09 — Audit Check ([`../Audits/Audit-Check-20261209-EP064.md`](../Audits/Audit-Check-20261209-EP064.md)) findings fixed as recommended (user, 2026-12-09: *"Fix as recommended"*): A2 – A14 ticked (A1 ticked in error, unticked: its *browsable* part is T-0805, unbuilt); A15 waits on ScriviCore CI and Linux App CI at `64bbe3e` (Apple ✅). T-0805 still to settle.
 - 2026-12-09 — [SP-275] ✅ Closed (user, 2026-12-09: *"Close SP-275"*); T-0831–T-0834, I-0405–I-0408 ✅ Verified. ⚠️ I-0407, I-0408 rest on CI at the next push. All eight Sprints (and S6b) closed: the Audit Check, then the acceptance criteria, before 🟠 Complete.
 - 2026-12-09 — [SP-275] built (T-0831–T-0834 🟠; I-0405–I-0408 🟠, two of them CI's Linux failures) (user, 2026-12-09: *"Implement SP-275"*); the live pass next.
 - 2026-12-09 — [SP-275] activated (user, 2026-12-09: *"Implement SP-275"*).

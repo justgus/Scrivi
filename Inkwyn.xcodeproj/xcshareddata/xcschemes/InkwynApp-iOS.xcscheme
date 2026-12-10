@@ -64,17 +64,17 @@
          <EnvironmentVariable
             key = "SCRIVI_HALL_DATE"
             value = "2027-11-15"
-            isEnabled = "YES">
+            isEnabled = "NO">
          </EnvironmentVariable>
          <EnvironmentVariable
             key = ""
             value = ""
-            isEnabled = "YES">
+            isEnabled = "NO">
          </EnvironmentVariable>
          <EnvironmentVariable
             key = "SCRIVI_HALL_BREEZE"
             value = "often"
-            isEnabled = "YES">
+            isEnabled = "NO">
          </EnvironmentVariable>
       </EnvironmentVariables>
    </LaunchAction>

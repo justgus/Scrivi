@@ -1,5 +1,7 @@
 # Task — Index
 
+*Last Updated: 2026-12-09 (**T-0805 moved out of EP-064** (user, 2026-12-09: *"Move it out of EP-064"*).)*
+
 *Last Updated: 2026-12-09 (**T-0831–T-0834 → ✅ Verified** ([SP-275] closed) (user, 2026-12-09: *"Close SP-275"*); rows added at the close.)*
 
 *Last Updated: 2026-12-09 (**T-0828–T-0830 → ✅ Verified** ([SP-274] closed) (user, 2026-12-09: *"Close SP-274"*); rows added at the close.)*
@@ -930,7 +932,7 @@ archive files reconstructed after the fact from secondary sources.
 | T-0802 | `[Apple]` EP-064 S2: the Arcade drawn — arches, covers, the Weave, Add a Work…, Get Info… | ✅ SP-268 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0802.md`](Verified/Task-verified-0802.md) |
 | T-0803 | `[Apple]` EP-064 S2: arranging the Arcade — drag Move / Copy / Cancel, convergence, New Collection…, Undo | ✅ SP-268 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0803.md`](Verified/Task-verified-0803.md) |
 | T-0804 | `[Apple]` EP-064 S2: Organize…, Find… and Settings ▸ Arcade | ✅ SP-268 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0804.md`](Verified/Task-verified-0804.md) |
-| T-0805 | `[Cross]` Open the Arcade World and the Bibliography World in Worldbuilder | — | **EP-064** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
+| T-0805 | `[Cross]` Open the Arcade World and the Bibliography World in Worldbuilder | — | — (out of EP-064 2026-12-09) | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0806 | `[ScriviCore]` EP-064 S3: the featured work in `arcade.json` and `hall.json` — `setFeatured`, normalization, inverses | ✅ SP-269 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0806.md`](Verified/Task-verified-0806.md) |
 | T-0807 | `[Apple]` EP-064 S3: the shared Group presenter — side by side, overlap, the radial carousel, rotation | ✅ SP-269 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0807.md`](Verified/Task-verified-0807.md) |
 | T-0808 | `[Apple]` EP-064 S3: the Arcade's arches through the presenter; Find… turns the carousel | ✅ SP-269 | **EP-064** | ✅ Verified 2026-12-07 | [`Verified/Task-verified-0808.md`](Verified/Task-verified-0808.md) |

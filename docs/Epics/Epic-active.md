@@ -1,5 +1,7 @@
 # Active Epics
 
+*Last Updated: 2026-12-09 (**EP-064: T-0805 moved out** (user, 2026-12-09: *"Move it out of EP-064"*); A1 amended and ticked; only A15 (CI) remains.)*
+*Last Updated: 2026-12-09 (**EP-064: Audit Check fixed as recommended** (user, 2026-12-09: *"Fix as recommended"*): A1 – A14 ticked; A15 waits on CI at `64bbe3e`.)*
 *Last Updated: 2026-12-09 (**EP-064: [SP-275] ✅ Closed** (user, 2026-12-09: *"Close SP-275"*); all its Sprints closed — the Audit Check next, before 🟠 Complete.)*
 *Last Updated: 2026-12-09 (**EP-064: [SP-275] → 🟡 Active** (user, 2026-12-09: *"Implement SP-275"*).)*
 *Last Updated: 2026-12-09 (**EP-064: [SP-275] Q1–Q12 ruled as recommended** (user, 2026-12-09: *"As recommended"*); ready to activate.)*
