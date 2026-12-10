@@ -5,6 +5,16 @@
 
 # Active Sprints
 
+*Last Updated: 2026-12-09 (**SP-275 ✅ Closed** → [`Closed/Sprint-SP-275.md`](Closed/Sprint-SP-275.md), T-0831–T-0834 and I-0405–I-0408 ✅ Verified (user, 2026-12-09: *"Close SP-275"*); live pass on Mac, iPad and iPhone; ⚠️ Linux not run — CI at the next push. No Sprint is active; EP-064's Sprints are all closed.)*
+
+*Last Updated: 2026-12-09 (**SP-275 built** — T-0831–T-0834 🟠, I-0405–I-0408 🟠 (user, 2026-12-09: *"Implement SP-275"*); ⚠️ Linux not run; the live pass next.)*
+
+*Last Updated: 2026-12-09 (**SP-275 → 🟡 ACTIVE** (user, 2026-12-09: *"Implement SP-275"*); T-0831–T-0834 in Task-active.)*
+
+*Last Updated: 2026-12-09 (**SP-275 Q1–Q12 ruled as recommended** (user, 2026-12-09: *"As recommended"*); still 🔵 Planning, ready to activate.)*
+
+*Last Updated: 2026-12-09 (**SP-275 created in 🔵 Planning** → [`Sprint-SP-275.md`](Closed/Sprint-SP-275.md) — EP-064 S8: the celestial Ground drawn, Settings ▸ Arcade's sky, the acknowledgements, the A15 sweep (T-0831–T-0834) (user, 2026-12-09: *"Please plan S8"*); Q1–Q12 to rule. No Sprint is active.)*
+
 *Last Updated: 2026-12-09 (**SP-274 ✅ Closed** → [`Closed/Sprint-SP-274.md`](Closed/Sprint-SP-274.md), T-0828–T-0830 ✅ Verified (user, 2026-12-09: *"Close SP-274"*); ⚠️ Linux not built, CI not checked. No Sprint is active; EP-064 S8 next.)*
 
 *Last Updated: 2026-12-09 (**SP-274**: the render study ruled (user, 2026-12-09: *"Looks right"*); ready to close on the user's word.)*

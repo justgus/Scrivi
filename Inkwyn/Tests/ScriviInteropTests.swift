@@ -12180,6 +12180,85 @@ struct ArcadeSkyInteropTests {
 
 /// T-0830: the study's renderer — what S8 will lift into the Arcade once its look is ruled. Appearance only: every position and
 /// the light come from `scrivi_arcade_sky`.
+// MARK: — The sky drawn (EP-064 S8, SP-275)
+
+@Suite("The Arcade's sky drawn: its light, its words, its settings (EP-064 S8, SP-275)")
+@MainActor
+struct ArcadeSkyDrawnTests {
+    static let newYork = ArcadeSkyInteropTests.newYork
+    static func sky(_ s: String, _ r: ArcadeSkyReference? = newYork) throws -> ArcadeSky {
+        try ScriviEngine().arcadeSky(instant: ArcadeSkyInteropTests.at(s), reference: r, stars: true)
+    }
+
+    @Test("T-0831 Q10: VoiceOver's sky — the twilight, and the Moon waxing before the full Moon of 24 December, waning after")
+    func words() throws {
+        let evening = try Self.sky("2026-12-20T23:00:00Z")   // 18:00 in New York
+        let text = SkyDescription.text(evening, latitude: Self.newYork.latitude)
+        #expect(text.hasPrefix("Sky: "))
+        #expect(text.contains("waxing gibbous"), "\(text)")
+        let morning = try Self.sky("2026-12-28T10:00:00Z")   // 05:00
+        #expect(SkyDescription.text(morning, latitude: Self.newYork.latitude).contains("waning gibbous"))
+        let simplified = try Self.sky("2026-12-20T23:00:00Z", nil)
+        #expect(SkyDescription.text(simplified, latitude: 40).hasPrefix("Simplified sky: "))
+        #expect(SkyDescription.phaseName(0.5, waxing: true) == "first quarter")
+        #expect(SkyDescription.compass(350) == "north" && SkyDescription.compass(260) == "west")
+    }
+
+    @Test("T-0831 Q4, Q5, Q8: covers within the cap at any hour; a night floor on the stone; the light's side; Off is plain")
+    func lighting() throws {
+        for instant in ["2026-12-20T14:00:00Z", "2026-12-21T05:00:00Z", "2026-06-21T09:30:00Z", "2026-06-21T23:30:00Z"] {
+            for strength in [0.0, 0.5, 1, 1.25] {
+                let l = ArcadeLighting(try Self.sky(instant), latitude: 40.7, illumination: strength, shadow: 1.5)
+                for c in [l.cover.r, l.cover.g, l.cover.b] { #expect(c >= 0.85 * 0.85 && c <= 1, "\(instant) \(strength)") }
+                let stone = (l.stoneLit.r + l.stoneLit.g + l.stoneLit.b) / 3
+                #expect(stone >= 0.2, "an arch is always clearly seen: \(instant)")
+                #expect(l.shadowOpacity >= 0 && l.shadowOpacity <= 0.7)
+            }
+        }
+        let noon = ArcadeLighting(try Self.sky("2026-12-20T17:00:00Z"), latitude: 40.7, illumination: 1, shadow: 1)
+        let night = ArcadeLighting(try Self.sky("2026-12-21T05:00:00Z"), latitude: 40.7, illumination: 1, shadow: 1)
+        #expect(!noon.skyDark && night.skyDark)
+        #expect(noon.shadowOpacity > night.shadowOpacity)
+        let morning = ArcadeLighting(try Self.sky("2026-12-20T14:00:00Z"), latitude: 40.7, illumination: 1, shadow: 1)
+        let afternoon = ArcadeLighting(try Self.sky("2026-12-20T20:30:00Z"), latitude: 40.7, illumination: 1, shadow: 1)
+        #expect(morning.side < 0 && afternoon.side > 0, "facing south, the morning Sun is on the left")
+        let off = ArcadeLighting(try Self.sky("2026-12-20T14:00:00Z"), latitude: 40.7, illumination: 0, shadow: 0)
+        #expect(off.stoneLit == ArcadeLighting.stone && off.cover == .white && off.shadowOpacity == 0)
+    }
+
+    @Test("T-0832 Q7: coordinates refused outside ±90°, ±180°; the store round-trips and clears")
+    func settings() {
+        #expect(ArcadeSkyReferencePicker.coordinates("91", "0") == nil)
+        #expect(ArcadeSkyReferencePicker.coordinates("45", "-181") == nil)
+        #expect(ArcadeSkyReferencePicker.coordinates("north", "0") == nil)
+        #expect(ArcadeSkyReferencePicker.coordinates(" 45.5", "-73.6") == ArcadeSkyReference(latitude: 45.5, longitude: -73.6))
+        let d = UserDefaults.standard
+        let saved = (d.string(forKey: ArcadeSkySettings.referenceKey), d.string(forKey: ArcadeSkySettings.placeNameKey))
+        defer { d.set(saved.0, forKey: ArcadeSkySettings.referenceKey); d.set(saved.1, forKey: ArcadeSkySettings.placeNameKey) }
+        ArcadeSkySettings.store(Self.newYork, placeName: "New York")
+        #expect(ArcadeSkySettings.reference == Self.newYork)
+        #expect(d.string(forKey: ArcadeSkySettings.placeNameKey) == "New York")
+        ArcadeSkySettings.store(nil, placeName: "New York")
+        #expect(ArcadeSkySettings.reference == nil && d.string(forKey: ArcadeSkySettings.placeNameKey) == "")
+    }
+
+    @Test("T-0831 Q6: the model takes a new state when the sky moves on, and none when it has not")
+    func refresh() throws {
+        let support = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: support) }
+        let arcade = ArcadeModel(engine: ScriviEngine(), appSupportRoot: support.path)
+        let t = ArcadeSkyInteropTests.at("2026-12-20T23:00:00Z")
+        arcade.refreshSky(at: t)
+        let first = arcade.skyGeneration
+        #expect(arcade.sky != nil)
+        arcade.refreshSky(at: t)
+        #expect(arcade.skyGeneration == first)
+        arcade.refreshSky(at: t.addingTimeInterval(60))
+        #expect(arcade.skyGeneration == first + 1)
+    }
+}
+
 enum ArcadeSkyStudy {
     static let multiBodyJSON = """
     {"environment":"study","simplified":false,"twilight":"day",

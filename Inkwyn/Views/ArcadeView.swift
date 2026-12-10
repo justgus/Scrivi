@@ -53,6 +53,7 @@ struct ArcadeSurface: View {
                     Text("Add the works you read and study. Each stands in its own arch until you gather them into Collections.")
                         .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 420)
                 }
+                .padding(24).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))   // SP-275 Q4: legible over any sky
                 Spacer()
             } else {
                 ArcadeArches().padding(.top, arcade.finding ? 0 : 56)
@@ -60,11 +61,13 @@ struct ArcadeSurface: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .coordinateSpace(.named(ArcadeModel.groundSpace))
-        .background {   // Q14: a plain Ground (the sky is S7–S8) and the Weave, fixed while the arches scroll
+        .background {   // SP-275 Q2: the sky and the Weave, fixed while the arches scroll
             ZStack {
-                Rectangle().fill(.background)
+                ArcadeSkyLayer().allowsHitTesting(false)
                 DestinationWeaveLayer(source: arcade, activityKey: ArcadeModel.weaveActivityKey, restKey: ArcadeModel.restKey,
                                       responsivenessKey: ArcadeModel.weaveResponsivenessKey)
+                    .environment(\.colorScheme, arcade.lighting.skyDark ? .dark : .light)   // Q5: its palette by the sky
+                    .colorMultiply(arcade.lighting.weave.color)
                     .allowsHitTesting(false).accessibilityHidden(true)
                     .task(id: arcade.groundInputs) { arcade.refreshGround() }
             }
@@ -77,7 +80,9 @@ struct ArcadeSurface: View {
         .overlay(alignment: .top) {
             VStack(spacing: 8) {
                 if let error = arcade.error {
-                    Text(error).font(.callout).foregroundStyle(.red).onTapGesture { arcade.error = nil }
+                    // A15: a Button, so the keyboard and VoiceOver can dismiss it too.
+                    Button { arcade.error = nil } label: { Text(error).font(.callout).foregroundStyle(.red) }
+                        .buttonStyle(.plain).accessibilityHint("Dismisses the message")
                 }
                 if let p = arcade.bulkProgress {   // SP-269 Q16: a bulk add, in the background
                     HStack(spacing: 10) {
@@ -331,7 +336,6 @@ private struct ArchDropHint: Equatable {
 /// One arch: a Collection's members, or one work standing alone; the name on its baseline.
 private struct ArchView: View {
     @Environment(AppEnvironment.self) private var env
-    @Environment(\.colorScheme) private var scheme
     let arch: ArcadeArrangement.Arch
     let index: Int
     let metrics: ArchMetrics
@@ -360,15 +364,18 @@ private struct ArchView: View {
         let height = coverTop + m.coverHeight + plateHeight + 14
         // Q10: a carousel takes a drop after its front only.
         let mids = front != nil ? [] : widths.indices.map { m.pier + m.inset + xs[$0] + widths[$0] / 2 }
-        let stone = scheme == .dark ? Color(red: 0.36, green: 0.37, blue: 0.42) : Color(red: 0.80, green: 0.77, blue: 0.70)
-        let edge = scheme == .dark ? Color(red: 0.62, green: 0.60, blue: 0.54) : Color(red: 0.56, green: 0.52, blue: 0.43)
+        // SP-275 Q4: the stone lit by the sky, not the theme — the face towards the light brighter; its shadow falls away from it.
+        let light = arcade.lighting
+        let faces = light.side >= 0 ? [light.stoneShade.color, light.stoneLit.color] : [light.stoneLit.color, light.stoneShade.color]
 
         ZStack(alignment: .topLeading) {
-            ArchShape(pier: m.pier, rise: rise).fill(stone.gradient)
-            ArchShape(pier: m.pier, rise: rise).stroke(hintsInto ? Color.accentColor : edge, lineWidth: hintsInto ? 2.5 : 0.8)
+            ArchShape(pier: m.pier, rise: rise).fill(LinearGradient(colors: faces, startPoint: .leading, endPoint: .trailing))
+                .shadow(color: .black.opacity(light.shadowOpacity), radius: 6, x: light.shadowOffset.width, y: light.shadowOffset.height)
+            ArchShape(pier: m.pier, rise: rise).stroke(hintsInto ? Color.accentColor : light.edge.color, lineWidth: hintsInto ? 2.5 : 0.8)
             Group {
                 if works.isEmpty {
                     Text("Empty").font(.callout).foregroundStyle(.secondary)
+                        .padding(.horizontal, 8).padding(.vertical, 2).background(.regularMaterial, in: Capsule())
                         .frame(width: inner, height: m.coverHeight)
                 } else {
                     GroupPresenter(ids: ids, aspects: aspects, coverHeight: m.coverHeight, gap: m.coverGap, maxWidth: m.maxInner,
@@ -386,7 +393,9 @@ private struct ArchView: View {
                 }
             }
             .offset(x: m.pier + m.inset, y: coverTop)
-            plate.frame(width: width - 2 * m.pier, height: plateHeight).offset(x: m.pier, y: height - plateHeight - 6)
+            plate.frame(width: width - 2 * m.pier, height: plateHeight)
+                .background(.background.opacity(0.88), in: RoundedRectangle(cornerRadius: 4))   // Q4: the theme's, legible at any hour
+                .offset(x: m.pier, y: height - plateHeight - 6)
             marker(width: width, mids: mids, top: coverTop,
                    frontEdge: front.map { m.pier + m.inset + inner / 2 + widths[$0] / 2 })
         }
@@ -481,6 +490,7 @@ private struct ArcadeCoverCell: View {
         let arcade = env.arcade
         let selected = arcade.isSelected(occurrence)
         ArcadeCoverArt(work: work)
+            .colorMultiply(arcade.lighting.cover.color)   // SP-275 Q4: tinted ≤ 15 %, never below 85 %
             .frame(width: height * ArcadeModel.aspect(work), height: height)
             .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color.accentColor, lineWidth: selected ? 3 : 0))
             .recedes(arcade.recedes(occurrence))
@@ -1375,10 +1385,29 @@ struct ArcadeSettingsView: View {
     @AppStorage(ArcadeModel.weaveActivityKey) private var activity = GroundActivity.calm.rawValue
     @AppStorage(ArcadeModel.weaveDensityKey) private var density = ""   // "" — the device's default
     @AppStorage(ArcadeModel.weaveResponsivenessKey) private var responsiveness = WeaveResponsiveness.gentle.rawValue
+    @AppStorage(ArcadeModel.restKey) private var resting = false
+    @AppStorage(ArcadeSkySettings.prominenceKey) private var prominence = ArcadeSkySettings.Prominence.normal.rawValue
+    @AppStorage(ArcadeSkySettings.illuminationKey) private var illumination = ArcadeSkySettings.Strength.normal.rawValue
+    @AppStorage(ArcadeSkySettings.shadowKey) private var shadow = ArcadeSkySettings.Strength.normal.rawValue
+    @AppStorage(ArcadeSkySettings.constellationsKey) private var constellations = false
 
     var body: some View {
         let arcade = env.arcade
         Form {
+            Section("Sky") {   // SP-275 Q7, Q8
+                LabeledContent("Celestial Environment", value: "Earth")
+                ArcadeSkyReferencePicker()
+                Picker("Celestial Prominence", selection: $prominence) {
+                    ForEach(ArcadeSkySettings.Prominence.allCases) { Text($0.name).tag($0.rawValue) }
+                }
+                Picker("Illumination Strength", selection: $illumination) {
+                    ForEach(ArcadeSkySettings.Strength.allCases) { Text($0.name).tag($0.rawValue) }
+                }
+                Picker("Shadow Strength", selection: $shadow) {
+                    ForEach(ArcadeSkySettings.Strength.allCases) { Text($0.name).tag($0.rawValue) }
+                }
+                Toggle("Show Constellations", isOn: $constellations)
+            }
             Section("Weave") {
                 Picker("Activity", selection: $activity) {
                     ForEach(GroundActivity.allCases) { Text($0.name).tag($0.rawValue) }
@@ -1396,7 +1425,18 @@ struct ArcadeSettingsView: View {
                 }
             }
             Section {
+                Toggle("Rest", isOn: $resting)
+                Text("Rest stills the stars' twinkle and the Weave's ambient motion. The sky keeps following the clock.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
                 Button("Restore Arcade Defaults") {
+                    ArcadeSkySettings.store(nil)
+                    prominence = ArcadeSkySettings.Prominence.normal.rawValue
+                    illumination = ArcadeSkySettings.Strength.normal.rawValue
+                    shadow = ArcadeSkySettings.Strength.normal.rawValue
+                    constellations = false
+                    resting = false
                     activity = GroundActivity.calm.rawValue
                     density = ""
                     responsiveness = WeaveResponsiveness.gentle.rawValue

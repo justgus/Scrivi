@@ -278,13 +278,17 @@ struct TellTarget: Identifiable, Equatable {
     /// Q6, Q12: the season at `date` (local time). With `SCRIVI_HALL_DATE` set and well formed, the Hall's clock starts at that
     /// date when the app launched (so a day ahead of it — SP-266 Q4's loose leaves — is that date's tomorrow).
     func season(at date: Date, hemisphere: String) -> HallSeason? {
-        let d = Self.testDate.map { $0.addingTimeInterval(date.timeIntervalSince(Self.launched)) } ?? date
-        return try? engine.hallSeason(date: Self.localStamp(d), hemisphere: hemisphere)
+        return try? engine.hallSeason(date: Self.localStamp(Self.clock(date)), hemisphere: hemisphere)
     }
 
-    private static let launched = Date()
+    /// The time the Hall and the Arcade's sky (SP-275) show: `date`, or with `SCRIVI_HALL_DATE` set, that date plus the time since launch.
+    nonisolated static func clock(_ date: Date = Date()) -> Date {
+        testDate.map { $0.addingTimeInterval(date.timeIntervalSince(launched)) } ?? date
+    }
+
+    nonisolated private static let launched = Date()
     /// `SCRIVI_HALL_DATE` — `YYYY-MM-DD` (its midnight) or `YYYY-MM-DDTHH:MM[:SS]`, local time; never a user setting.
-    private static let testDate: Date? = {
+    nonisolated private static let testDate: Date? = {
         guard let s = ProcessInfo.processInfo.environment["SCRIVI_HALL_DATE"] else { return nil }
         let f = DateFormatter()
         f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.isLenient = false

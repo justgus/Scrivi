@@ -65,8 +65,8 @@ double separation(double alt1, double az1, double alt2, double az2) {   // degre
     return std::acos(std::clamp(c, -1.0, 1.0)) / kRad;
 }
 
-std::string iso(int64_t unix) {
-    const int64_t days = unix / 86400, secs = unix % 86400;
+std::string iso(int64_t unixSeconds) {
+    const int64_t days = unixSeconds / 86400, secs = unixSeconds % 86400;
     // civil from days (H. Hinnant)
     const int64_t z = days + 719468, era = z / 146097, doe = z - era * 146097;
     const int64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365, doy = doe - (365 * yoe + yoe / 4 - yoe / 100);

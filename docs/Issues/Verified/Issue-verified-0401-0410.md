@@ -1,5 +1,7 @@
 # Verified Issues — I-0401 – I-0410
 
+*Last Updated: 2026-12-09 — I-0405–I-0408 archived with [SP-275]'s close (user, 2026-12-09: *"Close SP-275"*).*
+
 *Last Updated: 2026-12-08 — I-0401–I-0404 archived with [SP-272]'s close (user, 2026-12-08: *"Close SP-272"*).*
 
 ---
@@ -70,3 +72,46 @@ is 0 and PDFKit clamps the scale to its smallest. The console's constraint messa
 and `ArcadePDFView` applies it at its first layout.
 **Test:** `ArcadeReaderInteropTests.pdfZoomReopens` — a PDF opened at no size with 2× saved is at 2× the fit once laid out
 (fails without the fix). Mac interop 452/452; iOS 41/41; visionOS builds.
+
+---
+
+## I-0405: `[Apple]` The Arcade's sky kept drawing while its window was covered
+
+**Status:** ✅ **Verified** 2026-12-09 (user, 2026-12-09: *"Close SP-275"*) — was 🟠 Resolved - Not Verified 2026-12-09, in [SP-275] (its A15 sweep, T-0834) (user, 2026-12-09: *"Implement SP-275"*).
+**Found:** 2026-12-09, the A15 sweep of the new sky: `ArcadeSkyLayer` paused its twinkle and minute clock only on `scenePhase`, so a
+Landing Page wholly covered or minimised on the Mac still redrew. The Hall's and the Keep's Grounds also watch `WindowOcclusion`.
+**Fix:** `Inkwyn/Views/ArcadeSky.swift` — `seen` = scene active **and** the window visible (`WindowOcclusion`, Mac); the twinkle and
+the minute's ask both wait on it; on return the present sky is asked at once (Q6).
+
+---
+
+## I-0406: `[Apple]` The Arcade's error message could be dismissed only by a tap
+
+**Status:** ✅ **Verified** 2026-12-09 (user, 2026-12-09: *"Close SP-275"*) — was 🟠 Resolved - Not Verified 2026-12-09, in [SP-275] (its A15 sweep, T-0834) (user, 2026-12-09: *"Implement SP-275"*).
+**Found:** 2026-12-09, A15 (*"every gesture has a command"*): the red message over the Arcade (`ArcadeView.swift`, overlay) was a
+`Text` with `onTapGesture` — no keyboard or VoiceOver route to dismiss it.
+**Fix:** a plain `Button` with the same look and the hint *"Dismisses the message"*.
+
+---
+
+## I-0407: `[Core]` The sky did not compile on Linux: `unix` is a predefined macro
+
+**Status:** ✅ **Verified** 2026-12-09 (user, 2026-12-09: *"Close SP-275"*) — was 🟠 Resolved - Not Verified 2026-12-09, in [SP-275] (its A15 sweep: *"CI green"*) (user, 2026-12-09: *"Implement SP-275"*).
+**Found:** 2026-12-09, ScriviCore CI and Linux App CI on `aae5f75` ("SP-0274 complete"): `ArcadeSky.cpp:50:49: expected ',' or '...'
+before numeric constant`. GCC in its GNU modes predefines `unix` (and `linux`) as `1`; [SP-274] named a variable `unix`, in
+`ArcadeSky.cpp` and in `ArcadeSkyCApiTests.cpp`. Apple Clang does not define it, so the Mac build, ctest and the Apple tests passed.
+**Fix:** renamed to `unixSeconds` in both. ✅ Checked on the Mac by compiling both with `-Dunix=1 -Dlinux=1` (the old file fails
+exactly as CI did; the new ones compile); ⚠️ verified at the close without a Linux run — CI on the next push confirms; reopen if it fails.
+
+---
+
+## I-0408: `[Linux]` The settings smoke restated the built-in relationship types' count
+
+**Status:** ✅ **Verified** 2026-12-09 (user, 2026-12-09: *"Close SP-275"*) — was 🟠 Resolved - Not Verified 2026-12-09, in [SP-275] (its A15 sweep: *"CI green"*) (user, 2026-12-09: *"Implement SP-275"*).
+**Found:** 2026-12-09, Linux App CI failing since `b8f83f5` ("SP-273 Live Pass"): §8 *"it lists the four built-in types (0)"*,
+*"Save adds the type to the list"*, *"… the same type, not a second one"*. [SP-273] seeded a fifth built-in (`quotes`, Q2) and
+updated the core's tests to derive the count, but `platforms/linux/tests/settings_smoke.cpp` still said 4 and 5 — the standing rule
+(*a list must be derived, never restated*) broken in a test. ⚠️ The *(0)* was misleading: GCC evaluates the message argument before
+the wait. The Linux app itself was right.
+**Fix:** the count is read from the seeded `objects/relation-types.json` once the list has loaded (`builtIns`), and the message
+reads the rows after the wait. ⚠️ Not run here (no Qt on the Mac; the VM unreachable) — verified at the close; CI on the next push confirms; reopen if it fails.

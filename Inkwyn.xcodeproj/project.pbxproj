@@ -95,6 +95,7 @@
 		C3U6_BF /* ArcadeEpubReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U6 /* ArcadeEpubReader.swift */; };
 		C3U5_BF /* ArcadeReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U5 /* ArcadeReaderView.swift */; };
 		C3U7_BF /* ArcadeMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U7 /* ArcadeMarks.swift */; };
+		C3S1_BF /* ArcadeSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3S1 /* ArcadeSky.swift */; };
 		C3T1_BF /* HallTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3T1 /* HallTree.swift */; };
 		CORPUS_BF /* manuscript_format_corpus.json in Resources */ = {isa = PBXBuildFile; fileRef = CORPUS_REF /* manuscript_format_corpus.json */; };
 		C_CITE_BF /* Citation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B022 /* Citation.swift */; };
@@ -184,6 +185,7 @@
 		D3U6_BF /* ArcadeEpubReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U6 /* ArcadeEpubReader.swift */; };
 		D3U5_BF /* ArcadeReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U5 /* ArcadeReaderView.swift */; };
 		D3U7_BF /* ArcadeMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U7 /* ArcadeMarks.swift */; };
+		D3S1_BF /* ArcadeSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3S1 /* ArcadeSky.swift */; };
 		D3T1_BF /* HallTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3T1 /* HallTree.swift */; };
 		D_CITE_BF /* Citation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B022 /* Citation.swift */; };
 		D_EAPICK_BF /* ExistingAssetPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B020 /* ExistingAssetPicker.swift */; };
@@ -272,6 +274,7 @@
 		E3U6_BF /* ArcadeEpubReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U6 /* ArcadeEpubReader.swift */; };
 		E3U5_BF /* ArcadeReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U5 /* ArcadeReaderView.swift */; };
 		E3U7_BF /* ArcadeMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U7 /* ArcadeMarks.swift */; };
+		E3S1_BF /* ArcadeSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3S1 /* ArcadeSky.swift */; };
 		E3T1_BF /* HallTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3T1 /* HallTree.swift */; };
 		E_CITE_BF /* Citation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B022 /* Citation.swift */; };
 		E_EAPICK_BF /* ExistingAssetPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B020 /* ExistingAssetPicker.swift */; };
@@ -392,6 +395,7 @@
 		C3U6 /* ArcadeEpubReader.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ArcadeEpubReader.swift; path = Inkwyn/Views/ArcadeEpubReader.swift; sourceTree = SOURCE_ROOT; };
 		C3U5 /* ArcadeReaderView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ArcadeReaderView.swift; path = Inkwyn/Views/ArcadeReaderView.swift; sourceTree = SOURCE_ROOT; };
 		C3U7 /* ArcadeMarks.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ArcadeMarks.swift; path = Inkwyn/Views/ArcadeMarks.swift; sourceTree = SOURCE_ROOT; };
+		C3S1 /* ArcadeSky.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ArcadeSky.swift; path = Inkwyn/Views/ArcadeSky.swift; sourceTree = SOURCE_ROOT; };
 		C3T1 /* HallTree.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = HallTree.swift; path = Inkwyn/Views/HallTree.swift; sourceTree = SOURCE_ROOT; };
 		CORPUS_REF /* manuscript_format_corpus.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = manuscript_format_corpus.json; path = ScriviCore/tests/fixtures/manuscript_format_corpus.json; sourceTree = SOURCE_ROOT; };
 		C_PRODUCT /* Inkwyn.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Inkwyn.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -509,6 +513,7 @@
 				C3U6 /* ArcadeEpubReader.swift */,
 				C3U5 /* ArcadeReaderView.swift */,
 				C3U7 /* ArcadeMarks.swift */,
+				C3S1 /* ArcadeSky.swift */,
 				C3T1 /* HallTree.swift */,
 				C2F1 /* KeepArtwork.swift */,
 				C2F2 /* KeepWeave.swift */,
@@ -853,6 +858,7 @@
 				C3U6_BF /* ArcadeEpubReader.swift in Sources */,
 				C3U5_BF /* ArcadeReaderView.swift in Sources */,
 				C3U7_BF /* ArcadeMarks.swift in Sources */,
+				C3S1_BF /* ArcadeSky.swift in Sources */,
 				C3T1_BF /* HallTree.swift in Sources */,
 				C2F1_BF /* KeepArtwork.swift in Sources */,
 				C2F2_BF /* KeepWeave.swift in Sources */,
@@ -948,6 +954,7 @@
 				D3U6_BF /* ArcadeEpubReader.swift in Sources */,
 				D3U5_BF /* ArcadeReaderView.swift in Sources */,
 				D3U7_BF /* ArcadeMarks.swift in Sources */,
+				D3S1_BF /* ArcadeSky.swift in Sources */,
 				D3T1_BF /* HallTree.swift in Sources */,
 				D2F1_BF /* KeepArtwork.swift in Sources */,
 				D2F2_BF /* KeepWeave.swift in Sources */,
@@ -1043,6 +1050,7 @@
 				E3U6_BF /* ArcadeEpubReader.swift in Sources */,
 				E3U5_BF /* ArcadeReaderView.swift in Sources */,
 				E3U7_BF /* ArcadeMarks.swift in Sources */,
+				E3S1_BF /* ArcadeSky.swift in Sources */,
 				E3T1_BF /* HallTree.swift in Sources */,
 				E2F1_BF /* KeepArtwork.swift in Sources */,
 				E2F2_BF /* KeepWeave.swift in Sources */,

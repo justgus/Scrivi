@@ -882,6 +882,31 @@ struct ArcadeAssociateMismatch: Identifiable {
     nonisolated static let restKey = "scrivi.arcade.rest.v1"
     nonisolated static let groundSpace = "arcade.ground"
 
+    // MARK: — The sky (SP-275, T-0831): the celestial Ground, from `scrivi_arcade_sky` once a minute while seen
+
+    private(set) var sky: ArcadeSky?
+    /// Bumped with each new state, so the layer crossfades between them (Q6).
+    private(set) var skyGeneration = 0
+    private(set) var lighting = ArcadeLighting()
+    /// The simplified sky is the equinox sky at 40°N (SP-274).
+    var skyLatitude: Double { ArcadeSkySettings.reference?.latitude ?? 40 }
+
+    func refreshSky(at now: Date = HallModel.clock()) {
+        let d = UserDefaults.standard
+        func strength(_ key: String) -> ArcadeSkySettings.Strength {
+            ArcadeSkySettings.Strength(rawValue: d.string(forKey: key) ?? "") ?? .normal
+        }
+        guard let next = try? engine.arcadeSky(instant: now, reference: ArcadeSkySettings.reference, stars: true,
+                                               constellations: d.bool(forKey: ArcadeSkySettings.constellationsKey)) else { return }
+        let light = ArcadeLighting(next, latitude: skyLatitude,
+                                   illumination: ArcadeSkySettings.illumination(strength(ArcadeSkySettings.illuminationKey)),
+                                   shadow: ArcadeSkySettings.shadow(strength(ArcadeSkySettings.shadowKey)))
+        guard next != sky || light != lighting else { return }
+        sky = next
+        lighting = light
+        skyGeneration += 1
+    }
+
     static var weaveDensity: String {
         if let d = UserDefaults.standard.string(forKey: weaveDensityKey), !d.isEmpty { return d }
         #if os(iOS)

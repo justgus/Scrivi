@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-09 — **I-0405–I-0408** archived → `Verified/Issue-verified-0401-0410.md` with [SP-275]'s close (user, 2026-12-09: *"Close SP-275"*).*
+
+*Last Updated: 2026-12-09 — **I-0405–I-0408 filed → 🟠 Resolved - Not Verified**, in [SP-275] (its A15 sweep) (user, 2026-12-09: *"Implement SP-275"*).*
+
 *Last Updated: 2026-12-08 — **I-0401–I-0404** archived → `Verified/Issue-verified-0401-0410.md` with [SP-272]'s close (user, 2026-12-08: *"Close SP-272"*).*
 
 *Last Updated: 2026-12-08 — **I-0402 → ✅ Verified** (user, 2026-12-08: *"jmfc.  I typed test when you popped up the new collection panel and nothing happened.  You ask for all this access that I don't want to give you and you still cannot do what you think you need to "discover" the problem,.  I-0402 passes on Mac, iPad and iPhone"*); I-0401–I-0404 archived when [SP-272] closes.*
@@ -311,10 +315,6 @@ behaviour — **the manuscript not scrolling to that selection** — is differen
 Issue is retitled and rescoped rather than left implying the whole thing is broken. ⚠️ It is flagged to be
 scoped **together with I-0131 and I-0132**, which are the same underlying question — \*what does it mean to
 "be at" a scene?\* — across load, click, and quit. **Backlog is now 1.** Prior note follows.)\*
-
-
-
-
 
 ---
 

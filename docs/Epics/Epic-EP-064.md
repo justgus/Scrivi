@@ -1,6 +1,6 @@
 # EP-064: `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07; S3 = [SP-269] ✅ Closed 2026-12-07; S4 = [SP-270] ✅ Closed 2026-12-07; S5 = [SP-271] ✅ Closed 2026-12-08; S6 = [SP-272] ✅ Closed 2026-12-08; S6b = [SP-273] ✅ Closed 2026-12-09; S7 = [SP-274] ✅ Closed 2026-12-09. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"* — the Stage 0
+**Status:** 🟡 **ACTIVE** 2026-12-05 (user, 2026-12-05: *"As recommended, plan S1"*); S1 = [SP-267] ✅ Closed 2026-12-06; S2 = [SP-268] ✅ Closed 2026-12-07; S3 = [SP-269] ✅ Closed 2026-12-07; S4 = [SP-270] ✅ Closed 2026-12-07; S5 = [SP-271] ✅ Closed 2026-12-08; S6 = [SP-272] ✅ Closed 2026-12-08; S6b = [SP-273] ✅ Closed 2026-12-09; S7 = [SP-274] ✅ Closed 2026-12-09; S8 = [SP-275] ✅ Closed 2026-12-09. Draft 2026-12-05 (user, 2026-12-05: *"As recommended"* — the Stage 0
 inventory's Q1–Q14). Proposed 2026-11-28.
 **Goal:** The writer's reading has a home beside her writing. She adds the works she reads and studies, whatever she holds:
 EPUB, PDF, a manuscript. Each is kept as it came, with its cover and what can be known of it. She gathers them into Collections
@@ -144,10 +144,15 @@ fixed layouts (C-03); cross-device reconciliation beyond the World (O-12); the T
 | [SP-272] | S6 — marks in the Reader: the five kinds, their positions and History, side tabs, the core's clustering (A10 without links, which are S6b) (T-0820–T-0823) | ✅ Closed 2026-12-08 → [`../Sprints/Closed/Sprint-SP-272.md`](../Sprints/Closed/Sprint-SP-272.md) |
 | [SP-273] | S6b — links: a mark linked into a project (the Arcade World bound), seen from both ends, *Copy as Quotation*, a citation's locator on its edge (T-0459); links inside a document followed in the Reader; a Collection's selected or front title (T-0824–T-0827) | ✅ Closed 2026-12-09 → [`../Sprints/Closed/Sprint-SP-273.md`](../Sprints/Closed/Sprint-SP-273.md) |
 | [SP-274] | S7 — the sky in the core: the Sun, the Moon, twilight, the key light, reference places; stars if licensed; the render study (A11, A12, A13's study) (T-0828–T-0830) | ✅ Closed 2026-12-09 → [`../Sprints/Closed/Sprint-SP-274.md`](../Sprints/Closed/Sprint-SP-274.md) |
-| — | S8, as Q1 | ⏳ |
+| [SP-275] | S8 — the celestial Ground drawn: the sky in the Arcade, its light on the arches, Settings ▸ Arcade's sky, the acknowledgements, the A15 sweep (A13, A14, A15) (T-0831–T-0834) | ✅ Closed 2026-12-09 → [`../Sprints/Closed/Sprint-SP-275.md`](../Sprints/Closed/Sprint-SP-275.md) |
 
 ## Scope Notes
 
+- 2026-12-09 — [SP-275] ✅ Closed (user, 2026-12-09: *"Close SP-275"*); T-0831–T-0834, I-0405–I-0408 ✅ Verified. ⚠️ I-0407, I-0408 rest on CI at the next push. All eight Sprints (and S6b) closed: the Audit Check, then the acceptance criteria, before 🟠 Complete.
+- 2026-12-09 — [SP-275] built (T-0831–T-0834 🟠; I-0405–I-0408 🟠, two of them CI's Linux failures) (user, 2026-12-09: *"Implement SP-275"*); the live pass next.
+- 2026-12-09 — [SP-275] activated (user, 2026-12-09: *"Implement SP-275"*).
+- 2026-12-09 — [SP-275] Q1–Q12 ruled as recommended (user, 2026-12-09: *"As recommended"*).
+- 2026-12-09 — S8 = [SP-275] created in 🔵 Planning (user, 2026-12-09: *"Please plan S8"*); Q1–Q12 to rule.
 - 2026-12-09 — [SP-274] ✅ Closed (user, 2026-12-09: *"Close SP-274"*); T-0828–T-0830 ✅ Verified.
 - 2026-12-09 — [SP-274]'s render study ruled (user, 2026-12-09: *"Looks right"*).
 - 2026-12-09 — [SP-274] built (T-0828–T-0830 🟠); ⏸ the render study for your eye.

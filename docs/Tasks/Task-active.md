@@ -1,5 +1,8 @@
 # Active Tasks
 
+*Last Updated: 2026-12-09 (**T-0831–T-0834 → ✅ Verified**, archived to `Verified/` ([SP-275] closed) (user, 2026-12-09: *"Close SP-275"*).)*
+*Last Updated: 2026-12-09 (**T-0831–T-0834 → 🟠 Implemented - Not Verified** ([SP-275]) (user, 2026-12-09: *"Implement SP-275"*).)*
+*Last Updated: 2026-12-09 (**T-0831–T-0834 → active** with [SP-275]'s activation (user, 2026-12-09: *"Implement SP-275"*).)*
 *Last Updated: 2026-12-09 (**T-0828–T-0830 → ✅ Verified**, archived to `Verified/` ([SP-274] closed) (user, 2026-12-09: *"Close SP-274"*).)*
 *Last Updated: 2026-12-09 (**T-0828–T-0830 → 🟠 Implemented - Not Verified** ([SP-274] built: ctest **1005/1005**, Mac interop **457/457**, iOS **41/41**, visionOS builds, no new warnings, `scripts/check-*.sh` clean); ⏸ T-0830's study for your eye.)*
 *Last Updated: 2026-12-09 (**T-0828–T-0830 → active** with [SP-274]'s activation (user, 2026-12-09: *"Implement SP-274"*).)*

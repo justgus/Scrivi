@@ -47,7 +47,7 @@ int64_t daysFromCivil(int y, unsigned m, unsigned d) {   // H. Hinnant's algorit
 }
 
 // "YYYY-MM-DDTHH:MM[:SS[.fff]](Z|±HH:MM)" → Unix seconds. False on anything else.
-bool parseInstant(const std::string& s, double& unix) {
+bool parseInstant(const std::string& s, double& unixSeconds) {
     int y, mo, d, h, mi, n = 0;
     if (std::sscanf(s.c_str(), "%4d-%2d-%2dT%2d:%2d%n", &y, &mo, &d, &h, &mi, &n) != 5 || n != 16) return false;
     double sec = 0;
@@ -72,7 +72,7 @@ bool parseInstant(const std::string& s, double& unix) {
     }
     static const int days[] = {31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
     if (mo < 1 || mo > 12 || d < 1 || d > days[mo - 1] || h > 23 || mi > 59 || sec >= 61) return false;
-    unix = static_cast<double>(daysFromCivil(y, static_cast<unsigned>(mo), static_cast<unsigned>(d))) * 86400.0 + h * 3600.0 +
+    unixSeconds = static_cast<double>(daysFromCivil(y, static_cast<unsigned>(mo), static_cast<unsigned>(d))) * 86400.0 + h * 3600.0 +
            mi * 60.0 + sec - offset * 60.0;
     return true;
 }
@@ -190,8 +190,8 @@ Vec unit(double alt, double az) { return {std::cos(rad(alt)) * std::sin(rad(az))
 R sky(const util::JsonDoc& input) {
     if (!input.isObject()) return bad("input must be a JSON object", "invalidInstant");
     const std::string instant = input.getString("instant");
-    double unix = 0;
-    if (!parseInstant(instant, unix)) return bad("instant must be YYYY-MM-DDTHH:MM[:SS] with Z or an offset: " + instant, "invalidInstant");
+    double unixSeconds = 0;
+    if (!parseInstant(instant, unixSeconds)) return bad("instant must be YYYY-MM-DDTHH:MM[:SS] with Z or an offset: " + instant, "invalidInstant");
     const bool referenced = input.contains("reference");
     double lat = 40.0, lon = 0.0;
     if (referenced) {
@@ -203,7 +203,7 @@ R sky(const util::JsonDoc& input) {
     }
     const int offsetMinutes = input.getInt("utcOffsetMinutes", 0);
 
-    const double jd = unix / 86400.0 + 2440587.5;
+    const double jd = unixSeconds / 86400.0 + 2440587.5;
     const double T = (jd + 69.0 / 86400.0 - 2451545.0) / 36525.0;
     const auto s = sun(T);
     const auto m = moon(T);
@@ -223,7 +223,7 @@ R sky(const util::JsonDoc& input) {
     } else {   // Q6: the equinox sky at 40° N, local mean noon at 12:00 on the device's clock; the Moon by its elongation
         lon = offsetMinutes / 4.0;
         lst = norm360(gmst(jd) + lon);
-        const double localHours = frac((unix / 3600.0 + offsetMinutes / 60.0) / 24.0) * 24.0;
+        const double localHours = frac((unixSeconds / 3600.0 + offsetMinutes / 60.0) / 24.0) * 24.0;
         sunH = (localHours - 12.0) * 15.0;  sunDec = 0;
         moonH = sunH - norm360(m.eclipticLongitude - s.eclipticLongitude);  moonDec = 0;
     }

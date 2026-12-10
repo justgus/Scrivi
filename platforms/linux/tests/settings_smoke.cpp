@@ -19,7 +19,7 @@
 //   §6 [SP-215] File ▸ Copy as HTML, Import ▸ and Export ▸ in the Mac's order; the formats as submenus (AC7), a chapter's
 //      without ePub; Current Chapter enabled at a chapter, and its PDF… straight to the save dialog.
 //   §7 [SP-216] the start window's menu bar is the project window's, item by item, with only Q3's items live; Ctrl+, there.
-//   §8 [SP-238] Relationship Types: the four built-ins marked Built in, with no Edit…; New Relationship Type… makes one, saved
+//   §8 [SP-238] Relationship Types: the built-ins (the core's seed) marked Built in, with no Edit…; New Relationship Type… makes one, saved
 //      to `objects/relation-types.json` under a code the core made; Edit… changes its kinds; Same both ways hides the other end.
 // ⚠️ NOT covered (live pass only): how the faces LOOK, GNOME's bindings, the rig's Qt 6.10.
 //
@@ -627,7 +627,11 @@ int main(int argc, char** argv)
             auto* box = d->findChild<RelationTypesBox*>();
             check(box != nullptr, QStringLiteral("§8 Project Settings has Relationship Types"));
             if (box == nullptr) { return; }
-            check(waitFor([&] { return rows(box).size() == 4; }), QStringLiteral("§8 it lists the four built-in types (%1)").arg(rows(box).size()));
+            // [I-0408]: the built-ins are the core's seed, read from disk, never restated (SP-273 added `quotes`: four became five).
+            waitFor([&] { return !rows(box).isEmpty(); });   // the list comes in one load
+            const qsizetype builtIns = typesOnDisk().size();
+            const bool listed = builtIns > 0 && rows(box).size() == builtIns;
+            check(listed, QStringLiteral("§8 it lists the %1 built-in types (%2)").arg(builtIns).arg(rows(box).size()));
             bool allBuiltIn = true;
             for (QWidget* r : rows(box)) {
                 allBuiltIn = allBuiltIn && r->findChild<QLabel*>(QStringLiteral("relationTypeBuiltIn")) != nullptr
@@ -655,7 +659,7 @@ int main(int argc, char** argv)
             check(form->inverseField()->isHidden() && form->toBox()->isHidden(), QStringLiteral("§8 Same both ways hides the other end and To"));
             form->symmetricBox()->setChecked(false);
             form->saveButton()->click();
-            check(waitFor([&] { return box->openForm() == nullptr && rows(box).size() == 5; }), QStringLiteral("§8 Save adds the type to the list"));
+            check(waitFor([&] { return box->openForm() == nullptr && rows(box).size() == builtIns + 1; }), QStringLiteral("§8 Save adds the type to the list"));
             QWidget* row = rowOf(box, QStringLiteral("mentor-of"));
             check(row != nullptr, QStringLiteral("§8 the core made its code from the label (mentor-of)"));
             if (row == nullptr) { return; }
@@ -678,7 +682,7 @@ int main(int argc, char** argv)
                              && r->findChild<QLabel*>(QStringLiteral("relationTypeEnds"))->text() == QStringLiteral("Character → Location");
                   }),
                   QStringLiteral("§8 Edit… changes its kinds: Character → Location"));
-            check(rows(box).size() == 5, QStringLiteral("§8 … the same type, not a second one"));
+            check(rows(box).size() == builtIns + 1, QStringLiteral("§8 … the same type, not a second one"));
         });
         bool onDisk = false;
         for (const QJsonValue& v : typesOnDisk()) {
