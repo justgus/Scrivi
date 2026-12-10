@@ -1,5 +1,7 @@
 # Active Tasks
 
+*Last Updated: 2026-12-10 (**T-0835–T-0839 → 🟠 Implemented - Not Verified** ([SP-276] built: `hall_bridge_smoke` and `hall_smoke` pass on `scrivi-vm`; Mac ctest 1005/1005) (user, 2026-12-10: *"Implement SP-276"*); deviations D1–D4 and the live pass next.)*
+*Last Updated: 2026-12-10 (**T-0835–T-0839 → active** with [SP-276]'s activation (user, 2026-12-10: *"Implement SP-276"*).)*
 *Last Updated: 2026-12-09 (**T-0831–T-0834 → ✅ Verified**, archived to `Verified/` ([SP-275] closed) (user, 2026-12-09: *"Close SP-275"*).)*
 *Last Updated: 2026-12-09 (**T-0831–T-0834 → 🟠 Implemented - Not Verified** ([SP-275]) (user, 2026-12-09: *"Implement SP-275"*).)*
 *Last Updated: 2026-12-09 (**T-0831–T-0834 → active** with [SP-275]'s activation (user, 2026-12-09: *"Implement SP-275"*).)*
@@ -288,3 +290,53 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
+
+---
+
+## T-0835 — `[Linux]` EP-068 S1: the Hall binding
+
+**Epic:** [EP-068] · **Sprint:** [SP-276] → [`../Sprints/Sprint-SP-276.md`](../Sprints/Sprint-SP-276.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-10 (user, 2026-12-10: *"Implement SP-276"*) · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*)
+
+**Scope:** Every Hall and Bibliography endpoint (14) bound in `ScriviBridge`, each reached by `hall_bridge_smoke` (wrapped, offscreen); a refused call returns its error, never a crash; the Bibliography World made on first use (Q1). AC1, LH1.
+
+**Implemented:** `platforms/linux/src/ScriviBridge.cpp:2329` (14 methods); `tests/hall_bridge_smoke.cpp`.
+
+---
+
+## T-0836 — `[Linux]` EP-068 S1: the Hall surface: tabs and a read-only grid
+
+**Epic:** [EP-068] · **Sprint:** [SP-276] → [`../Sprints/Sprint-SP-276.md`](../Sprints/Sprint-SP-276.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-10 (user, 2026-12-10: *"Implement SP-276"*) · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*)
+
+**Scope:** The Hall destination replaces the placeholder in the Keep's window: tabs from `scrivi_hall_get` (Q2), the grid in the core's order, read-only, a Group's members as ordinary covers (Q3), read off the UI thread on each showing; the empty Hall; Tell a Story at the bottom. AC2, LH2, LH5.
+
+**Implemented:** `src/HallSurface.cpp` (load :137, the grid, AT-SPI names); `src/LandingWindow.cpp:247` (the page); `tests/hall_smoke.cpp` §1, §3.
+
+---
+
+## T-0837 — `[Linux]` EP-068 S1: Tell this story…
+
+**Epic:** [EP-068] · **Sprint:** [SP-276] → [`../Sprints/Sprint-SP-276.md`](../Sprints/Sprint-SP-276.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-10 (user, 2026-12-10: *"Implement SP-276"*) · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*)
+
+**Scope:** From the Folio's and the Shelf spine's menus, File after Export, and the Hall's Tell a Story (a list of the Keep's works); one confirmation (title, subtitle, words, authors, the tabs it joins), quiet afterwards; *unchanged* reported; off the UI thread (Q5). AC3, LH3, LH4.
+
+**Implemented:** `src/HallTell.cpp:33` (TellDialog), `:148` (KeepWorkChooser); `src/LandingWindow.cpp:492`; `src/KeepSurface.cpp:992`, `src/KeepShelf.cpp:602`, `src/ScriviWindow.cpp:607`; `hall_smoke` §2, §7.
+
+---
+
+## T-0838 — `[Linux]` EP-068 S1: Read this Work
+
+**Epic:** [EP-068] · **Sprint:** [SP-276] → [`../Sprints/Sprint-SP-276.md`](../Sprints/Sprint-SP-276.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-10 (user, 2026-12-10: *"Implement SP-276"*) · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*)
+
+**Scope:** Its own window: a read-only manuscript view with `ManuscriptPresenter`, in the edition's typography; the place kept in `QSettings` by edition; one window per edition (Q4). AC4, LH6.
+
+**Implemented:** `src/HallReader.cpp` (open :45, place :136); `hall_smoke` §4.
+
+---
+
+## T-0839 — `[Linux]` EP-068 S1: Return to Production… and the duplicates
+
+**Epic:** [EP-068] · **Sprint:** [SP-276] → [`../Sprints/Sprint-SP-276.md`](../Sprints/Sprint-SP-276.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-10 (user, 2026-12-10: *"Implement SP-276"*) · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*)
+
+**Scope:** Return to Production… only when the Keep knows the work, through `openPath` (Q6); the duplicates offered and collapsed as the Mac (Q7). AC5, LH7.
+
+**Implemented:** `src/HallSurface.cpp:219` (the menu), `:239` (the duplicates); `hall_smoke` §5, §6.

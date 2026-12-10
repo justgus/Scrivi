@@ -69,6 +69,12 @@ qt_add_executable(scrivi_linux
     # with "undefined reference to ScriviWindow::flushEditor()".
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallSurface.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
     src/KeepModel.cpp
     src/KeepGround.cpp
     src/KeepWeave.cpp
@@ -938,6 +944,22 @@ target_link_libraries(scrivi_linux_keep_bridge_smoke PRIVATE ScriviCore Qt6::Cor
 target_include_directories(scrivi_linux_keep_bridge_smoke PRIVATE src)
 target_compile_features(scrivi_linux_keep_bridge_smoke PRIVATE cxx_std_23)
 
+# --- hall_bridge_smoke (EP-068 S1 / SP-276, T-0835) — the Hall's and the Bibliography's 14 endpoints through the bridge -----
+qt_add_executable(scrivi_linux_hall_bridge_smoke
+    tests/hall_bridge_smoke.cpp
+    src/AppSupport.cpp
+    src/AppSupport.hpp
+    src/AppEnvironment.hpp
+    src/SessionStore.cpp
+    src/SessionStore.hpp
+    src/ProjectWindowManager.hpp
+    src/ScriviBridge.cpp
+    src/ScriviBridge.hpp
+)
+target_link_libraries(scrivi_linux_hall_bridge_smoke PRIVATE ScriviCore Qt6::Core Qt6::Gui Qt6::Widgets)
+target_include_directories(scrivi_linux_hall_bridge_smoke PRIVATE src)
+target_compile_features(scrivi_linux_hall_bridge_smoke PRIVATE cxx_std_23)
+
 # --- artwork_study (EP-066 S4 / SP-257, T-0754, Q1) — on demand, not a test: the study seeds drawn by KeepArtwork into
 # <out>/linux-<name>.png, to sit beside the Mac's (ScriviInteropTests' artworkStudy). Run: scrivi_linux_artwork_study <out>.
 qt_add_executable(scrivi_linux_artwork_study
@@ -1639,6 +1661,12 @@ qt_add_executable(scrivi_linux_buffers_smoke
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallSurface.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
     src/KeepModel.cpp
     src/KeepGround.cpp
     src/KeepWeave.cpp
@@ -1757,6 +1785,12 @@ qt_add_executable(scrivi_linux_background_wait_smoke
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallSurface.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
     src/KeepModel.cpp
     src/KeepGround.cpp
     src/KeepWeave.cpp
@@ -1873,6 +1907,12 @@ qt_add_executable(scrivi_linux_settings_smoke
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallSurface.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
     src/KeepModel.cpp
     src/KeepGround.cpp
     src/KeepWeave.cpp
@@ -1989,6 +2029,12 @@ qt_add_executable(scrivi_linux_authorship_smoke
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallSurface.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
     src/KeepModel.cpp
     src/KeepGround.cpp
     src/KeepWeave.cpp
@@ -2104,6 +2150,12 @@ qt_add_executable(scrivi_linux_keep_smoke
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallSurface.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
     src/KeepModel.cpp
     src/KeepGround.cpp
     src/KeepWeave.cpp
@@ -2205,6 +2257,127 @@ target_include_directories(scrivi_linux_keep_smoke PRIVATE src ${CMAKE_CURRENT_B
 add_dependencies(scrivi_linux_keep_smoke scrivi_version)
 target_compile_features(scrivi_linux_keep_smoke PRIVATE cxx_std_23)
 
+# hall_smoke (EP-068 S1 / SP-276, T-0836–T-0839) — the Hall: the empty Hall, Tell this story…, tabs and covers and AT-SPI, Read
+# this Work and its place, Return to Production…, the duplicates. Driven by hall_smoke.sh (offscreen). Built from keep_smoke's list.
+qt_add_executable(scrivi_linux_hall_smoke
+    tests/hall_smoke.cpp
+    src/AppSupport.cpp
+    src/AppSupport.hpp
+    src/AppEnvironment.hpp
+    src/SessionStore.cpp
+    src/SessionStore.hpp
+    src/ProjectWindowManager.hpp
+    src/ScriviBridge.cpp
+    src/ScriviBridge.hpp
+    src/AppEnvironment.cpp
+    src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallSurface.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
+    src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepWeave.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
+    src/LandingWindow.hpp
+    src/ScriviWindow.cpp
+    src/DiagnosticLog.cpp
+    src/DiagnosticLog.hpp
+    src/ProjectSettingsDialog.cpp
+    src/ProjectSettingsDialog.hpp
+    src/ScriviWindow.hpp
+    src/BuffersPalette.cpp
+    src/BuffersPalette.hpp
+    src/EditorShell.cpp
+    src/ManuscriptTypography.cpp
+    src/ManuscriptTypography.hpp
+    src/ProjectPreferences.cpp
+    src/ProjectPreferences.hpp
+    src/HistoryCapture.cpp
+    src/HistoryCapture.hpp
+    src/BufferService.cpp
+    src/BufferService.hpp
+    src/EditorShell.hpp
+    src/ProjectSession.hpp
+    src/OpenProjectRegistry.cpp
+    src/OpenProjectRegistry.hpp
+    src/SceneDocument.cpp
+    src/SceneDocument.hpp
+    src/ManuscriptLayout.cpp
+    src/ManuscriptLayout.hpp
+    src/ManuscriptEditor.cpp
+    src/ManuscriptPresenter.cpp
+    src/ManuscriptPresenter.hpp
+    src/MarkdownAnalysis.hpp
+    src/ManuscriptEditor.hpp
+    src/ManuscriptEscapes.cpp
+    src/ManuscriptEscapes.hpp
+    src/FormatMenu.cpp
+    src/FormatMenu.hpp
+    src/FindBar.cpp
+    src/FindBar.hpp
+    src/ManuscriptFind.cpp
+    src/ManuscriptFind.hpp
+    src/NavigatorTree.cpp
+    src/NavigatorTree.hpp
+    src/SceneInspector.cpp
+    src/ObjectDetailDialog.cpp
+    src/ObjectDetailDialog.hpp
+    src/RelationTypes.cpp
+    src/RelationTypes.hpp
+    src/HistorySection.cpp
+    src/HistorySection.hpp
+    src/SceneInspector.hpp
+    src/ObjectKindScope.cpp
+    src/ObjectKindScope.hpp
+    src/InspectorLayoutStore.cpp
+    src/InspectorLayoutStore.hpp
+    src/WorldsDialog.cpp
+    src/WorldWarningStrip.cpp
+    src/AuthorshipDialogs.cpp
+    src/WorldsDialog.hpp
+    src/WorldStatusText.hpp
+    src/ThemeColours.hpp
+    src/PackageFolderDialog.hpp
+    src/TimelinePanel.cpp
+    src/TimelinePanel.hpp
+    src/TimeDeltaPicker.cpp
+    src/TimeDeltaPicker.hpp
+    src/StoryStructures.cpp
+    src/StoryStructures.hpp
+    src/HistoricalEventDialog.cpp
+    src/HistoricalEventDialog.hpp
+    src/EpochOffsetDialog.cpp
+    src/EpochOffsetDialog.hpp
+)
+
+target_link_libraries(scrivi_linux_hall_smoke
+    PRIVATE
+        ScriviCore
+        Qt6::Widgets
+        Qt6::Concurrent
+        Qt6::Test
+)
+
+target_include_directories(scrivi_linux_hall_smoke PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
+add_dependencies(scrivi_linux_hall_smoke scrivi_version)
+target_compile_features(scrivi_linux_hall_smoke PRIVATE cxx_std_23)
+
 # branch_smoke (EP-026 S3 / SP-204, T-0662) — branching undo: the chooser on Ctrl+Shift+Z, the branch mark in the gutter, a
 # branch written before the window opened, the History section, Undo History settings, the stale-branch purge. A REAL
 # EditorShell, real keys, every text claim read FROM DISK. Driven by branch_smoke.sh (offscreen).
@@ -2220,6 +2393,12 @@ qt_add_executable(scrivi_linux_branch_smoke
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallSurface.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
     src/KeepModel.cpp
     src/KeepGround.cpp
     src/KeepWeave.cpp
@@ -2337,6 +2516,12 @@ qt_add_executable(scrivi_linux_indent_smoke
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallSurface.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
     src/KeepModel.cpp
     src/KeepGround.cpp
     src/KeepWeave.cpp
@@ -2454,6 +2639,12 @@ qt_add_executable(scrivi_linux_chapter_titles_smoke
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallSurface.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
     src/KeepModel.cpp
     src/KeepGround.cpp
     src/KeepWeave.cpp
@@ -2570,6 +2761,12 @@ qt_add_executable(scrivi_linux_navigator_search_smoke
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallSurface.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
     src/KeepModel.cpp
     src/KeepGround.cpp
     src/KeepWeave.cpp
@@ -2686,6 +2883,12 @@ qt_add_executable(scrivi_linux_world_warning_smoke
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallSurface.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
     src/KeepModel.cpp
     src/KeepGround.cpp
     src/KeepWeave.cpp
@@ -2802,6 +3005,12 @@ qt_add_executable(scrivi_linux_toolbar_smoke
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallSurface.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
     src/KeepModel.cpp
     src/KeepGround.cpp
     src/KeepWeave.cpp
@@ -2918,6 +3127,12 @@ qt_add_executable(scrivi_linux_inspector_stack_smoke
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallSurface.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
     src/KeepModel.cpp
     src/KeepGround.cpp
     src/KeepWeave.cpp
@@ -3034,6 +3249,12 @@ qt_add_executable(scrivi_linux_inspector_objects_smoke
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallSurface.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
     src/KeepModel.cpp
     src/KeepGround.cpp
     src/KeepWeave.cpp
@@ -3149,6 +3370,12 @@ qt_add_executable(scrivi_linux_object_detail_smoke
     src/ScriviBridge.hpp
     src/AppEnvironment.cpp
     src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallSurface.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
     src/KeepModel.cpp
     src/KeepGround.cpp
     src/KeepWeave.cpp

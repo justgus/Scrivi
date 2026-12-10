@@ -2324,6 +2324,68 @@ QVariantMap ScriviBridge::artworkRestore(const QString& projectRootPath, const Q
     return parseEnvelope(envelope.toQString());
 }
 
+// ---------------------------------------------------------------------------
+// EP-068 S1 (SP-276, T-0835) — the Hall and the Bibliography.
+// ---------------------------------------------------------------------------
+static QByteArray utf8(const QString& s) { return s.toUtf8(); }
+#define SCRIVI_HALL_CALL(expr)                                                         \
+    const ScriviString envelope(expr);                                                 \
+    const QString json = envelope.toQString();                                         \
+    QVariantMap result = parseEnvelope(json);                                          \
+    return withErrorDetail(json, std::move(result), lastCallFailed())
+
+QVariantMap ScriviBridge::hallGet(const QString& root) { SCRIVI_HALL_CALL(scrivi_hall_get(utf8(root).constData())); }
+QVariantMap ScriviBridge::hallApply(const QString& root, const QVariantMap& op)
+{
+    SCRIVI_HALL_CALL(scrivi_hall_apply(utf8(root).constData(), keepJson(op).constData()));
+}
+QVariantMap ScriviBridge::hallFind(const QString& root, const QString& tabID, const QString& query)
+{
+    SCRIVI_HALL_CALL(scrivi_hall_find(utf8(root).constData(), utf8(tabID).constData(), utf8(query).constData()));
+}
+QVariantMap ScriviBridge::hallTree(const QVariantMap& input) { SCRIVI_HALL_CALL(scrivi_hall_tree(keepJson(input).constData())); }
+QVariantMap ScriviBridge::hallSeason(const QVariantMap& input) { SCRIVI_HALL_CALL(scrivi_hall_season(keepJson(input).constData())); }
+QVariantMap ScriviBridge::bibliographyTell(const QString& root, const QString& projectRootPath)
+{
+    SCRIVI_HALL_CALL(scrivi_bibliography_tell(utf8(root).constData(), utf8(projectRootPath).constData()));
+}
+QVariantMap ScriviBridge::bibliographyListEditions(const QString& root)
+{
+    SCRIVI_HALL_CALL(scrivi_bibliography_list_editions(utf8(root).constData()));
+}
+QVariantMap ScriviBridge::bibliographyGetEdition(const QString& root, const QString& editionID)
+{
+    SCRIVI_HALL_CALL(scrivi_bibliography_get_edition(utf8(root).constData(), utf8(editionID).constData()));
+}
+QVariantMap ScriviBridge::bibliographyFindDuplicateEditions(const QString& root)
+{
+    SCRIVI_HALL_CALL(scrivi_bibliography_find_duplicate_editions(utf8(root).constData()));
+}
+QVariantMap ScriviBridge::bibliographyCollapseDuplicateEditions(const QString& root, const QStringList& editionIDs)
+{
+    const QByteArray ids = keepJson({{QStringLiteral("editionIDs"), editionIDs}});
+    SCRIVI_HALL_CALL(scrivi_bibliography_collapse_duplicate_editions(utf8(root).constData(), ids.constData()));
+}
+QVariantMap ScriviBridge::bibliographyAdmit(const QString& root, const QString& sourcePath, const QVariantMap& options)
+{
+    SCRIVI_HALL_CALL(scrivi_bibliography_admit(utf8(root).constData(), utf8(sourcePath).constData(), keepJson(options).constData()));
+}
+QVariantMap ScriviBridge::bibliographyMakeWorkingCopy(const QString& root, const QString& editionID, const QVariantMap& options)
+{
+    SCRIVI_HALL_CALL(scrivi_bibliography_make_working_copy(utf8(root).constData(), utf8(editionID).constData(),
+                                                           keepJson(options).constData()));
+}
+QVariantMap ScriviBridge::bibliographyExportEdition(const QString& root, const QString& editionID, const QVariantMap& options)
+{
+    SCRIVI_HALL_CALL(scrivi_bibliography_export_edition(utf8(root).constData(), utf8(editionID).constData(),
+                                                        keepJson(options).constData()));
+}
+QVariantMap ScriviBridge::bibliographyExport(const QString& root, const QVariantMap& options)
+{
+    SCRIVI_HALL_CALL(scrivi_bibliography_export(utf8(root).constData(), keepJson(options).constData()));
+}
+#undef SCRIVI_HALL_CALL
+
 QVariantMap ScriviBridge::parseEnvelope(const QString& json)
 {
     // Cleared on entry and set on every failure path below, so lastCallFailed()

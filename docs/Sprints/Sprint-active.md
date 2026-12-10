@@ -5,6 +5,12 @@
 
 # Active Sprints
 
+*Last Updated: 2026-12-10 (**SP-276 → 🟡 Active** (user, 2026-12-10: *"Implement SP-276"*); T-0835–T-0839 active.)*
+
+*Last Updated: 2026-12-10 (**SP-276 Q1–Q8 ruled, every one as recommended** (user, 2026-12-10: *"Continue planning SP-0276 with all questions ruled as recommended."*); still 🔵 Planning — activation waits for your word.)*
+
+*Last Updated: 2026-12-10 (**SP-276 created in 🔵 Planning** → [`Sprint-SP-276.md`](Sprint-SP-276.md) — EP-068 S1: the Hall on Linux — the binding, pen-name tabs, the grid, Tell this story…, Read this Work, Return to Production… (T-0835–T-0839) (user, 2026-12-10: *"Activate and plan S1"*); Q1–Q8 to rule.)*
+
 *Last Updated: 2026-12-09 (**SP-275 ✅ Closed** → [`Closed/Sprint-SP-275.md`](Closed/Sprint-SP-275.md), T-0831–T-0834 and I-0405–I-0408 ✅ Verified (user, 2026-12-09: *"Close SP-275"*); live pass on Mac, iPad and iPhone; ⚠️ Linux not run — CI at the next push. No Sprint is active; EP-064's Sprints are all closed.)*
 
 *Last Updated: 2026-12-09 (**SP-275 built** — T-0831–T-0834 🟠, I-0405–I-0408 🟠 (user, 2026-12-09: *"Implement SP-275"*); ⚠️ Linux not run; the live pass next.)*

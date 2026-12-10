@@ -412,6 +412,18 @@ jobs:
           platforms/linux/tests/keep_smoke.sh \
             ./build/platforms/linux/scrivi_linux_keep_smoke
 
+      # The Hall's and the Bibliography's endpoints through the bridge (EP-068 / SP-276, T-0835).
+      - name: Hall binding smoke test
+        run: |
+          platforms/linux/tests/hall_bridge_smoke.sh \
+            ./build/platforms/linux/scrivi_linux_hall_bridge_smoke
+
+      # The Hall (EP-068 / SP-276, T-0836–T-0839).
+      - name: Hall smoke test
+        run: |
+          platforms/linux/tests/hall_smoke.sh \
+            ./build/platforms/linux/scrivi_linux_hall_smoke
+
       # Linux writes Apple's manuscript format: the shared corpus (EP-049 / SP-160, T-0586).
       - name: Manuscript storage format smoke test
         run: |

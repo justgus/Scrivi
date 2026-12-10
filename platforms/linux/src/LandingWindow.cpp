@@ -3,6 +3,9 @@
 #include "AppEnvironment.hpp"
 #include "BeginStoryDialog.hpp"
 #include "GlyphIcon.hpp"
+#include "HallReader.hpp"
+#include "HallSurface.hpp"
+#include "HallTell.hpp"
 #include "KeepModel.hpp"
 #include "KeepShelf.hpp"
 #include "KeepSurface.hpp"
@@ -79,6 +82,8 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     shelf_ = new KeepShelf(keep_, surface_, page_);
     surface_->setShelf(shelf_);
     connect(shelf_, &KeepShelf::openRequested, this, &LandingWindow::openWork);
+    connect(surface_, &KeepSurface::tellRequested, this, &LandingWindow::tellWork);   // SP-276 Q5
+    connect(shelf_, &KeepShelf::tellRequested, this, &LandingWindow::tellWork);
     connect(keep_, &KeepModel::shelfTransfer, this, &LandingWindow::morph);
     // SP-256 Q6: Ctrl+Shift+S opens the Shelf and takes the keyboard there; Escape gives it back to the Keep.
     auto* toShelf = new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S), this);
@@ -106,6 +111,15 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     sl->addStretch();
     stack_->addWidget(skeleton);
 
+    // EP-068 S1 (SP-276): the Hall — page 2; the skeleton (page 1) stands for it while it is empty (its glyph, name, invitation).
+    hall_ = new HallSurface(appSupport, stack_);
+    hall_->canReturn = [this](const QString& projectID) { return !keep_->work(projectID).lastPath.isEmpty(); };   // Q6
+    connect(hall_, &HallSurface::readRequested, this,
+            [appSupport](const QString& editionID) { HallReader::open(appSupport, editionID); });
+    connect(hall_, &HallSurface::returnRequested, this, &LandingWindow::openWork);   // the Keep's open: an open one comes forward
+    connect(hall_, &HallSurface::loaded, this, &LandingWindow::showDestinationPage);
+    stack_->addWidget(hall_);
+
     // SP-246 Q2/Q12: the current destination's glyph IS the menu — top-left, 32 px, its name beside it.
     destinationButton_ = new QToolButton(page_);
     destinationButton_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -128,6 +142,10 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     beginButton_->setFont(bf);
     beginButton_->setDefault(true);
     connect(beginButton_, &QPushButton::clicked, this, &LandingWindow::beginStory);
+    // SP-276 Q5 (SP-261 Q8): the Hall's Tell a Story, where the Keep's Begin a Story is.
+    tellButton_ = new QPushButton(tr("Tell a Story"), page_);
+    tellButton_->setFont(bf);
+    connect(tellButton_, &QPushButton::clicked, this, &LandingWindow::tellAStory);
 
     // ⚠️ SP-144 / [I-0232] — the HONEST WAIT, indeterminate on purpose: no scene count exists until the open returns.
     opening_ = new QWidget(page_);
@@ -213,15 +231,23 @@ void LandingWindow::setDestination(Destination d)
     destinationButton_->setAccessibleName(tr("%1 menu").arg(tr(info(d).name)));
     destinationButton_->adjustSize();
     const bool keep = d == Destination::Keep;
-    stack_->setCurrentIndex(keep ? 0 : 1);
     beginButton_->setVisible(keep);
+    tellButton_->setVisible(d == Destination::Hall);
     if (shelf_ != nullptr) { shelf_->setVisible(keep); }
     if (!keep) {
         skeletonGlyph_->setPixmap(GlyphIcon::icon(glyphName(d)).pixmap(64, 64));
         skeletonName_->setText(tr(info(d).name));
         skeletonInvitation_->setText(tr(info(d).invitation));
     }
+    showDestinationPage();
+    if (d == Destination::Hall) { hall_->load(); }   // read again each time it is shown (AC2)
     layoutOverlays();
+}
+
+void LandingWindow::showDestinationPage()
+{
+    const bool hall = destination_ == Destination::Hall && hall_->isLoaded() && !hall_->isEmpty();
+    stack_->setCurrentIndex(destination_ == Destination::Keep ? 0 : hall ? 2 : 1);
 }
 
 // SP-246 Q8 and the Mac's finished menu (KeepView.swift): the Keep's commands, Settings, then the four destinations.
@@ -256,6 +282,9 @@ void LandingWindow::buildDestinationMenu()
             sides->addAction(a);
         }
     }
+    if (destination_ == Destination::Hall) {
+        m->addAction(tr("Tell a Story…"), this, &LandingWindow::tellAStory);   // Q8: every action in a menu
+    }
     m->addAction(tr("Inkwyn Settings…"), this, [this] {
         if (auto* a = findChild<QAction*>(QStringLiteral("appSettingsAction"))) { a->trigger(); }
     });
@@ -284,6 +313,9 @@ void LandingWindow::layoutOverlays()
     beginButton_->adjustSize();
     beginButton_->move((s.width() - beginButton_->width()) / 2, s.height() - beginButton_->height() - 24);
     beginButton_->raise();
+    tellButton_->adjustSize();
+    tellButton_->move((s.width() - tellButton_->width()) / 2, s.height() - tellButton_->height() - 24);
+    tellButton_->raise();
     const int w = std::min(s.width() - 64, 560);
     opening_->setGeometry((s.width() - w) / 2, 64, w, opening_->sizeHint().height());
     opening_->raise();
@@ -445,10 +477,31 @@ void LandingWindow::openWork(const QString& projectID)
     if (!w.projectID.isEmpty()) { openPath(w.lastPath, false); }
 }
 
+void LandingWindow::tellWork(const QString& projectID)
+{
+    const KeepModel::Work w = keep_->work(projectID);
+    if (!w.projectID.isEmpty()) { tellProject(w.lastPath); }
+}
+
+void LandingWindow::tellAStory()
+{
+    KeepWorkChooser chooser(keep_, this);
+    if (chooser.exec() == QDialog::Accepted && !chooser.chosenPath().isEmpty()) { tellProject(chooser.chosenPath()); }
+}
+
+void LandingWindow::tellProject(const QString& path, QWidget* dialogParent)
+{
+    if (path.isEmpty()) { return; }
+    TellDialog dlg(&bridge_, env_ != nullptr ? env_->appSupportRoot() : QString(), path, dialogParent != nullptr ? dialogParent : this);
+    connect(&dlg, &TellDialog::told, this, [this] { hall_->load(); });   // quiet: no navigation, the Hall simply holds it
+    dlg.exec();
+}
+
 void LandingWindow::showEvent(QShowEvent* event)
 {
     QMainWindow::showEvent(event);
     keep_->load();   // each time the Keep appears: what the writer wrote while it was away grows here (SP-247 Q7)
+    if (destination_ == Destination::Hall) { hall_->load(); }
 }
 
 void LandingWindow::showRestored()

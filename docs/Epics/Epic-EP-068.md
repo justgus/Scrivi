@@ -1,6 +1,6 @@
 # EP-068: `[Linux]` **The Linux Hall** — EP-063's Hall on Linux: the writer's bibliography, a tab and a tree per pen name
 
-**Status:** 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q9 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*). Activation and S1's planning wait for your word.
+**Status:** 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*) — S1 = [SP-276] 🟡 Active. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q9 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
 **Goal:** On Linux, as on the Mac, the Hall holds what the writer has finished: Tell this story preserves an edition, each pen name has
 its own tab and its own tree, and she reads, arranges, exports and returns to production from it. Today the Hall is a placeholder on
 Linux.
@@ -80,9 +80,12 @@ history retention ([EP-062]); [EP-056]'s packaging.
 
 | Sprint | Scope | Status |
 |---|---|---|
-| — | S1–S5, as Q8 | ⏳ planned when the Epic is activated |
+| [SP-276] | S1: the binding, the Hall destination, tabs and a read-only grid, Tell this story…, Read this Work, Return to Production… (LH1–LH7) | 🟡 Active 2026-12-10 → [`../Sprints/Sprint-SP-276.md`](../Sprints/Sprint-SP-276.md) |
+| — | S2–S5, as Q8 | ⏳ each planned after the one before |
 
 ## Scope Notes
 
 - 2026-12-09 — 🔵 drafted from the closed EP-063 and a read of the Linux app (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). Q1–Q9 to rule.
 - 2026-12-10 — ✅ Q1–Q9 ruled, every one as recommended (user, 2026-12-10: *"As recommended"*). Still 🔵 Draft: not activated, no Sprint created.
+- 2026-12-10 — 🟡 activated; S1 = [SP-276] created in 🔵 Planning (user, 2026-12-10: *"Activate and plan S1"*).
+- 2026-12-10 — [SP-276]'s Q1–Q8 ruled, every one as recommended (user, 2026-12-10: *"Continue planning SP-0276 with all questions ruled as recommended."*).

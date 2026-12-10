@@ -599,6 +599,7 @@ void KeepShelf::showMenuFor(const QString& id, const QPoint& global)
         }
         menu.addAction(tr("Change the Bar…"), this, [this, id] { surface_->changeBar(id); });
         KeepArtworkMenu::add(&menu, model_, id, this);   // SP-257 Q3: on a spine's menu too
+        menu.addAction(tr("Tell this Story…"), this, [this, id] { emit tellRequested(id); });   // SP-276 Q5, as the Mac
     }
     menu.exec(global);
 }

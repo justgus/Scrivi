@@ -602,6 +602,17 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
             [=]() { if (ed() != nullptr) { w->flushEditor(); ed()->exportArchive(); } });
     editorOnlyActions.append(exportArchive);
 
+    // EP-068 S1 (SP-276 Q5, the Mac's SP-261 Q4): the project in THIS window, preserved in the Hall. Its own writes are flushed
+    // first; the core waits for any still queued.
+    QAction* tellStory = file->addAction(tr("Tell this Story…"));
+    tellStory->setObjectName(QStringLiteral("tellThisStoryAction"));
+    connect(tellStory, &QAction::triggered, host, [=]() {
+        if (ed() == nullptr || env == nullptr || env->landingWindow() == nullptr) { return; }
+        w->flushEditor();
+        env->landingWindow()->tellProject(ed()->currentProjectPath(), w);
+    });
+    editorOnlyActions.append(tellStory);
+
     file->addSeparator();
     QAction* quit = file->addAction(tr("Quit"));
     quit->setShortcut(QKeySequence::Quit);

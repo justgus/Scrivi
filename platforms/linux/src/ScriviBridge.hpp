@@ -646,6 +646,23 @@ public:
     QVariantMap artworkCommit(const QString& projectRootPath, const QVariantMap& commit, const QString& imagePath);
     QVariantMap artworkRestore(const QString& projectRootPath, const QString& entryID);
 
+    // EP-068 S1 (SP-276, T-0835) — the Hall and the Bibliography (14; contracts in scrivi.h). No identity needed: device state
+    // and the Bibliography World under appSupportRoot. A refusal sets lastCallFailed() and carries errorMessage / errorDetail.
+    QVariantMap hallGet(const QString& appSupportRoot);
+    QVariantMap hallApply(const QString& appSupportRoot, const QVariantMap& op);
+    QVariantMap hallFind(const QString& appSupportRoot, const QString& tabID, const QString& query);
+    QVariantMap hallTree(const QVariantMap& input);
+    QVariantMap hallSeason(const QVariantMap& input);
+    QVariantMap bibliographyTell(const QString& appSupportRoot, const QString& projectRootPath);
+    QVariantMap bibliographyListEditions(const QString& appSupportRoot);
+    QVariantMap bibliographyGetEdition(const QString& appSupportRoot, const QString& editionID);
+    QVariantMap bibliographyFindDuplicateEditions(const QString& appSupportRoot);
+    QVariantMap bibliographyCollapseDuplicateEditions(const QString& appSupportRoot, const QStringList& editionIDs);
+    QVariantMap bibliographyAdmit(const QString& appSupportRoot, const QString& sourcePath, const QVariantMap& options);
+    QVariantMap bibliographyMakeWorkingCopy(const QString& appSupportRoot, const QString& editionID, const QVariantMap& options);
+    QVariantMap bibliographyExportEdition(const QString& appSupportRoot, const QString& editionID, const QVariantMap& options);
+    QVariantMap bibliographyExport(const QString& appSupportRoot, const QVariantMap& options);
+
     // EP-048 L3 (SP-166) — `scrivi_analyze_markdown`: what one Markdown block is, in UTF-16 offsets.
     // ✅ STATIC: the endpoint is stateless (no project), and the manuscript presenter calls it per block
     // without a bridge instance. A failed call returns an empty analysis — the block is drawn as stored.

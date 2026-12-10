@@ -53,6 +53,7 @@ public:
 
 signals:
     void openRequested(const QString& projectID);
+    void tellRequested(const QString& projectID);   // SP-276 Q5: Tell this Story…
     // A right-click on the surface itself: the Keep's own commands there, as on the Mac (SP-246 Q8).
     void surfaceMenuRequested(const QPoint& globalPos);
 

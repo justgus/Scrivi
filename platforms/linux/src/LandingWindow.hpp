@@ -5,6 +5,7 @@
 #include "ScriviBridge.hpp"
 
 class AppEnvironment;
+class HallSurface;
 class KeepModel;
 class KeepShelf;
 class KeepSurface;
@@ -58,6 +59,11 @@ public:
     void openExisting(bool admit);
     // The one open flow (was Landing.qml's `openPath`): asynchronous; ready → (admit) → the editor; repair → the dialog.
     void openPath(const QString& path, bool admit);
+    // EP-068 S1 (SP-276 Q5): Tell this Story… for the project at `path` — from a Folio, a spine, a project window's File menu
+    // (`dialogParent`: that window), or the Hall's Tell a Story. The Hall is read again after a Tell.
+    void tellProject(const QString& path, QWidget* dialogParent = nullptr);
+    void tellAStory();   // the Hall's Tell a Story: the Keep's works, then the Tell
+    [[nodiscard]] HallSurface* hall() const { return hall_; }
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -68,6 +74,8 @@ private:
     void recordGeometry();
     void buildDestinationMenu();
     void openWork(const QString& projectID);
+    void tellWork(const QString& projectID);
+    void showDestinationPage();
     void showError(const QString& message);
     void layoutOverlays();
     void organize();                                         // Organize… (SP-249 Q7)
@@ -88,6 +96,8 @@ private:
     QToolButton*     destinationButton_ = nullptr;
     QMenu*           destinationMenu_ = nullptr;
     QPushButton*     beginButton_ = nullptr;
+    QPushButton*     tellButton_ = nullptr;
+    HallSurface*     hall_ = nullptr;
     QWidget*         opening_ = nullptr;
     QLabel*          error_ = nullptr;
     Destination      destination_ = Destination::Keep;

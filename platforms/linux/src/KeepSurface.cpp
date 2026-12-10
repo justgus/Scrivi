@@ -989,6 +989,7 @@ void KeepSurface::showMenuFor(const QString& id, const QPoint& globalPos)
         }
         menu.addAction(tr("Change the Bar…"), this, [this, id] { changeBar(id); });
         KeepArtworkMenu::add(&menu, model_, id, this);   // SP-257 Q3, after Change the Bar… as the Mac's
+        menu.addAction(tr("Tell this Story…"), this, [this, id] { emit tellRequested(id); });   // SP-276 Q5, as the Mac
         const QString next = s.value("suggestion").toString();
         if (!formName(next).isEmpty()) {   // only while there is a suggestion (K21.4–9)
             menu.addAction(tr("Make It a %1").arg(formName(next)), this,
