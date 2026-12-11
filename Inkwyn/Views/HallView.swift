@@ -1,4 +1,5 @@
 import SwiftUI
+import ImageIO
 import Synchronization
 import UniformTypeIdentifiers
 #if os(macOS)
@@ -550,18 +551,12 @@ struct EditionCover: View {
         // (the title card shows meanwhile); a cover that cannot be read has the Hall ask whether its folder is still there.
         .task(id: edition.artworkPath) {
             guard let path = edition.artworkPath else { art = nil; return }
-            let data = await HallModel.offPool { try? Data(contentsOf: URL(fileURLWithPath: path)) }
-            art = data.flatMap(Self.image(data:))
+            let decoded = await HallModel.offPool { () -> CGImage? in   // the path the core gave, decoded as NSImage(contentsOfFile:) did
+                CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+            }
+            art = decoded.map { Image(decorative: $0, scale: 1) }
             if art == nil { await env.hall.recheckFolder() }
         }
-    }
-
-    static func image(data: Data) -> Image? {
-        #if os(macOS)
-        NSImage(data: data).map { Image(nsImage: $0) }
-        #else
-        UIImage(data: data).map { Image(uiImage: $0) }
-        #endif
     }
 
     static func image(_ path: String) -> Image? {
