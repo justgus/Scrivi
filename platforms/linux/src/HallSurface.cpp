@@ -224,7 +224,7 @@ void HallSurface::load()
             askFolder();
             asking_ = false;
         }
-    }, [this] { loading_ = false; }, AsyncCall::kDefaultTimeoutMs);
+    }, [this] { loading_ = false; folderGone(); }, AsyncCall::kDefaultTimeoutMs);
 }
 
 void HallSurface::apply(const QVariantMap& r)
@@ -319,7 +319,17 @@ void HallSurface::recheckFolder()
     if (folder_.value(QStringLiteral("folder")).toString().isEmpty() || loading_) { return; }
     AsyncCall::run<QVariantMap>(this, [root = root_] { return ScriviBridge().hallFolderGet(root); }, [this](QVariantMap f) {
         if (f.contains(QStringLiteral("available")) && f.value(QStringLiteral("available")).toBool() == isUnavailable()) { load(); }
-    }, [] {}, AsyncCall::kDefaultTimeoutMs);
+    }, [this] { folderGone(); }, AsyncCall::kDefaultTimeoutMs);
+}
+
+// Live pass step 8: a share whose server has gone does not fail, it waits — 5 s without an answer is "not available" (R7).
+// shortcut: the waiting call keeps its pool thread until the kernel gives up; enough of them and later calls queue (and time
+// out here too) — move file work to its own threads if a hung share must leave the rest of the app untouched.
+void HallSurface::folderGone()
+{
+    if (folder_.value(QStringLiteral("folder")).toString().isEmpty() || isUnavailable()) { return; }
+    folder_.insert(QStringLiteral("available"), false);
+    apply(QVariantMap{});
 }
 
 void HallSurface::askWhere()

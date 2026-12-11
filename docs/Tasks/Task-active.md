@@ -1,5 +1,6 @@
 # Active Tasks
 
+*Last Updated: 2026-12-11 (**T-0842, T-0843: live pass 2 step 8 fixed** — a folder that does not answer in 5 s is "not available"; no project check on the Mac's main thread.)*
 *Last Updated: 2026-12-11 (**T-0842, T-0843: live pass 1 step 8 fixed** — covers read off the main thread; the folder asked again when the app comes forward.)*
 *Last Updated: 2026-12-11 (**T-0843 → 🟠 Implemented - Not Verified** — [SP-277] built; the live pass is next.)*
 *Last Updated: 2026-12-11 (**T-0842 → 🟠 Implemented - Not Verified** ([SP-277]'s Apple side; Mac interop 463/463, iOS 41/41, visionOS builds).)*
@@ -370,6 +371,11 @@ thread (the title card shows meanwhile) and, when it cannot, has the Hall ask ag
 main thread, when the app comes forward (`scenePhase`) and reads the Hall again only if the answer changed. Mac tests pass,
 iOS 41/41, visionOS builds.
 
+**Live pass 2, step 8 fix (2026-12-11):** a share whose server has gone waits instead of failing — so `HallModel.answer(within:)`
+gives the folder check 5 s (`folderDeadline`), then shows R7 (`folderGone()`); `returnable` (found off the main thread after each
+load) replaces `canReturn` in the Hall's menus, which resolved the project's bookmark on the main thread; `offPool` keeps blocking
+reads off Swift's cooperative pool.
+
 ## T-0843 — `[Linux]` The Hall's editions folder on Linux
 
 **Epic:** [EP-068] · **Sprint:** [SP-277] → [`../Sprints/Sprint-SP-277.md`](../Sprints/Sprint-SP-277.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-11 (user, 2026-12-11: *"complete the implementation of SP-277."*) · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*)
@@ -389,4 +395,5 @@ iOS 41/41, visionOS builds.
 **Live pass 1, step 8 fix (2026-12-11):** covers are read and scaled in `load()`'s worker, not in `rebuildGrid` on the UI thread
 (`HallSurface.cpp`, `art_`); `recheckFolder()` asks again when the app becomes active (`QGuiApplication::applicationStateChanged`),
 so an unmounted folder shows the `hallUnavailable` page without waiting for an edition to be opened.
+**Live pass 2 (2026-12-11):** a folder check or load that times out (`AsyncCall`'s 5 s) shows the page too (`folderGone()`).
 

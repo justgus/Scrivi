@@ -1,4 +1,5 @@
 import Foundation
+import os
 #if os(iOS)
 import UIKit
 #endif
@@ -107,21 +108,23 @@ struct TellTarget: Identifiable, Equatable {
     /// Reads where the Hall is kept, then every edition (the Bibliography World is made on first use). Off the main thread.
     func load() async {
         let engine = engine, root = appSupportRoot
-        let found: HallFolder? = await Task.detached {
+        let answered = await Self.answer(within: Self.folderDeadline) {
             Self.activateFolder()
             return try? engine.hallFolderGet(appSupportRoot: root)
-        }.value
+        }
+        guard let found = answered else { return folderGone() }   // live pass step 8: a share that stops answering
         if let f = found {
             folder = f
             if !f.asked { choosingFolder = true }   // SP-277 R2, Q7: every device, once
         }
         do {
-            (editions, duplicates, arrangement) = try await Task.detached {
-                (try engine.bibliographyListEditions(appSupportRoot: root).editions,
-                 try engine.bibliographyFindDuplicateEditions(appSupportRoot: root),
-                 try engine.hallGet(appSupportRoot: root))
-            }.value
+            (editions, duplicates, arrangement) = try await Self.offPool {
+                Result { (try engine.bibliographyListEditions(appSupportRoot: root).editions,
+                          try engine.bibliographyFindDuplicateEditions(appSupportRoot: root),
+                          try engine.hallGet(appSupportRoot: root)) }
+            }.get()
             error = nil
+            findReturnable()
         } catch let e as ScriviError where e.detail == HallFolder.unavailableDetail {
             (editions, duplicates, arrangement) = ([], [], HallArrangement())   // R7: the surface says where the Hall is
             folder.available = false
@@ -140,6 +143,46 @@ struct TellTarget: Identifiable, Equatable {
 
     private var rechecking = false
 
+    /// Live pass step 8: how long a chosen folder has to answer before the Hall says it is not there. A share whose server
+    /// has gone does not fail — it waits, for as long as the system's own timeout (minutes on macOS).
+    nonisolated static let folderDeadline: Double = 5
+
+    /// The Hall as R7 shows it: where it is kept, and that it is not there.
+    private func folderGone() {
+        (editions, duplicates, arrangement) = ([], [], HallArrangement())
+        folder.available = false
+        error = nil
+    }
+
+    /// Q7 (SP-262): the editions whose project this device can find — "Return to Production…" is offered for these. Found off the
+    /// main thread after each load: the projects may be on a share that has stopped answering (live pass step 8).
+    private(set) var returnable: Set<String> = []
+
+    private func findReturnable() {
+        let all = editions
+        Task {
+            returnable = await Self.offPool { Set(all.filter(Self.canReturn(to:)).map(\.editionID)) }
+        }
+    }
+
+    /// Blocking file work on a GCD thread, not Swift's cooperative pool: that pool has one thread per core, and a read held by a
+    /// share that stopped answering keeps its thread until the system gives up — enough of them stall every `await` in the app.
+    nonisolated static func offPool<T: Sendable>(_ op: @escaping @Sendable () -> T) async -> T {
+        await withCheckedContinuation { c in DispatchQueue.global(qos: .userInitiated).async { c.resume(returning: op()) } }
+    }
+
+    /// `op`'s answer, or nil when it has not answered within `seconds` (it runs on; its late answer is dropped).
+    nonisolated static func answer<T: Sendable>(within seconds: Double, _ op: @escaping @Sendable () -> T) async -> T? {
+        await withCheckedContinuation { (c: CheckedContinuation<T?, Never>) in
+            let pending = OSAllocatedUnfairLock<CheckedContinuation<T?, Never>?>(initialState: c)
+            let settle: @Sendable (T?) -> Void = { value in
+                pending.withLock { p -> CheckedContinuation<T?, Never>? in defer { p = nil }; return p }?.resume(returning: value)
+            }
+            DispatchQueue.global(qos: .userInitiated).async { settle(op()) }
+            DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { settle(nil) }
+        }
+    }
+
     /// SP-277 live pass step 8: the folder can go while the Hall is shown — asked again when the app comes forward and when a
     /// cover cannot be read; reads the Hall again only when the answer changed. Off the main thread: a hung share waits there.
     func recheckFolder() async {
@@ -147,8 +190,11 @@ struct TellTarget: Identifiable, Equatable {
         rechecking = true
         defer { rechecking = false }
         let engine = engine, root = appSupportRoot
-        let found = await Task.detached { try? engine.hallFolderGet(appSupportRoot: root) }.value
-        if let found, found.available != folder.available { await load() }
+        guard let answered = await Self.answer(within: Self.folderDeadline, { try? engine.hallFolderGet(appSupportRoot: root) }) else {
+            if folder.available { folderGone() }
+            return
+        }
+        if let found = answered, found.available != folder.available { await load() }
     }
 
     /// The folder's security-scoped bookmark, kept with the Worlds' (SP-104's store): access held for the process's life.

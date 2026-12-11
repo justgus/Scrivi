@@ -84,6 +84,7 @@ private:
     QWidget*                   unavailable_ = nullptr;   // R7: the folder is not there
     QLabel*                    unavailablePath_ = nullptr;
     QVariantMap                folder_;
+    void folderGone();   // the chosen folder did not answer in time: shown as R7
     QVariantMap                art_;   // editionID → its cover, read off the UI thread
     bool                       asking_ = false;
 

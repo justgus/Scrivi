@@ -449,7 +449,7 @@ private struct GroupCover: View {
 @MainActor enum HallActions {
     @ViewBuilder static func menu(_ e: Edition, _ env: AppEnvironment) -> some View {
         Button("Read this Work") { read(e, env) }
-        if HallModel.canReturn(to: e) {   // Q7: only when this device can find the project
+        if env.hall.returnable.contains(e.editionID) {   // Q7: only when this device can find the project (found off the main thread)
             Button("Return to Production…") { returnToProduction(e, env) }
         } else if e.isRead && e.originalPath != nil {   // SP-263 Q7: a readable admitted work with no project here
             Button("Make a Working Copy…") { Task { await env.makeWorkingCopy(e) } }
@@ -550,7 +550,7 @@ struct EditionCover: View {
         // (the title card shows meanwhile); a cover that cannot be read has the Hall ask whether its folder is still there.
         .task(id: edition.artworkPath) {
             guard let path = edition.artworkPath else { art = nil; return }
-            let data = await Task.detached { try? Data(contentsOf: URL(fileURLWithPath: path)) }.value
+            let data = await HallModel.offPool { try? Data(contentsOf: URL(fileURLWithPath: path)) }
             art = data.flatMap(Self.image(data:))
             if art == nil { await env.hall.recheckFolder() }
         }
@@ -643,7 +643,7 @@ struct EditionHistorySheet: View {
 
     var body: some View {
         let editions = HallModel.history(of: edition, in: env.hall.editions)
-        let projectExists = editions.first.map(HallModel.canReturn(to:)) ?? false   // one work, one project
+        let projectExists = editions.first.map { env.hall.returnable.contains($0.editionID) } ?? false   // one work, one project
         NavigationStack {
             List(editions) { e in
                 Button {
