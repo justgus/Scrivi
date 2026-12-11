@@ -26,6 +26,8 @@ public:
     explicit HallSurface(QString appSupportRoot, QWidget* parent = nullptr);
 
     void load();
+    /// SP-277 live pass step 8: asks whether the chosen folder is still there; reads the Hall again if that changed.
+    void recheckFolder();
     [[nodiscard]] bool isEmpty() const { return editions_.isEmpty(); }
     [[nodiscard]] bool isLoaded() const { return loaded_; }
     [[nodiscard]] QVariantMap edition(const QString& editionID) const { return editions_.value(editionID); }
@@ -82,6 +84,7 @@ private:
     QWidget*                   unavailable_ = nullptr;   // R7: the folder is not there
     QLabel*                    unavailablePath_ = nullptr;
     QVariantMap                folder_;
+    QVariantMap                art_;   // editionID → its cover, read off the UI thread
     bool                       asking_ = false;
 
     QString                    root_;

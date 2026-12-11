@@ -1,5 +1,6 @@
 # Active Tasks
 
+*Last Updated: 2026-12-11 (**T-0842, T-0843: live pass 1 step 8 fixed** — covers read off the main thread; the folder asked again when the app comes forward.)*
 *Last Updated: 2026-12-11 (**T-0843 → 🟠 Implemented - Not Verified** — [SP-277] built; the live pass is next.)*
 *Last Updated: 2026-12-11 (**T-0842 → 🟠 Implemented - Not Verified** ([SP-277]'s Apple side; Mac interop 463/463, iOS 41/41, visionOS builds).)*
 *Last Updated: 2026-12-11 (**T-0841 → 🟠 Implemented - Not Verified** ([SP-277]'s core: `hall-folder.json`, the 17 places through one resolver, `scrivi_hall_folder_get` / `_set` / `_copy_in`; ctest 1008/1008).)*
@@ -363,6 +364,12 @@ Larger than a Task — likely a Sprint of its own, or an Epic once Q5/Q6 are rul
 - Tests: `Inkwyn/Tests/ScriviInteropTests.swift:9497`, `:9526`. Mac interop **463/463** (one run had the T-0739 Weave timing test fail; it passed on the rerun, unrelated), iOS **41/41**, visionOS builds, `scripts/check-*.sh` clean.
 - ⚠️ The tests choose folders through the engine, not `HallModel.chooseFolder`: that touches the host app's real bookmark store.
 
+**Live pass 1, step 8 fix (2026-12-11, user: *"Yes, fix Step 8."*):** with File Sharing off the app stopped responding — every
+cover was read on the main thread, from the folder. `EditionCover` (`Inkwyn/Views/HallView.swift`) now reads its art off the main
+thread (the title card shows meanwhile) and, when it cannot, has the Hall ask again; `HallModel.recheckFolder()` asks, off the
+main thread, when the app comes forward (`scenePhase`) and reads the Hall again only if the answer changed. Mac tests pass,
+iOS 41/41, visionOS builds.
+
 ## T-0843 — `[Linux]` The Hall's editions folder on Linux
 
 **Epic:** [EP-068] · **Sprint:** [SP-277] → [`../Sprints/Sprint-SP-277.md`](../Sprints/Sprint-SP-277.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-11 (user, 2026-12-11: *"complete the implementation of SP-277."*) · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*)
@@ -378,4 +385,8 @@ Larger than a Task — likely a Sprint of its own, or an Epic once Q5/Q6 are rul
 - `LandingWindow::showDestinationPage` shows the Hall page while its folder is unavailable.
 - Tests: `platforms/linux/tests/hall_smoke.cpp:321` §8 (asked once; chosen, copied, Settings says where; gone: the page and Tell
   refused, nothing created; back; Use This Device). `keep_smoke` answers the question (it shows the Hall).
+
+**Live pass 1, step 8 fix (2026-12-11):** covers are read and scaled in `load()`'s worker, not in `rebuildGrid` on the UI thread
+(`HallSurface.cpp`, `art_`); `recheckFolder()` asks again when the app becomes active (`QGuiApplication::applicationStateChanged`),
+so an unmounted folder shows the `hallUnavailable` page without waiting for an edition to be opened.
 

@@ -18,6 +18,7 @@ import QuickLook
 struct HallSurface: View {
     @Environment(AppEnvironment.self) private var env
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -65,6 +66,9 @@ struct HallSurface: View {
             }
         }
         .task { await hall.load() }   // each time the Hall is shown (Q4: it refreshes when shown)
+        .onChange(of: scenePhase) { _, phase in   // SP-277 live pass step 8: the folder may have gone while the app was away
+            if phase == .active { Task { await hall.recheckFolder() } }
+        }
         .onChange(of: env.penNames) { Task { await hall.load() } }   // I-0409: a renamed pen name renames its tab now
         // SP-264 Q11: the Hall's own undo stack answers Edit ▸ Undo / Redo (and ⌘Z) while the Hall is shown.
         .background(DestinationUndoResponder(undoManager: hall.undoManager, claim: !hall.finding, token: hall.selectedID))
@@ -510,13 +514,15 @@ private struct GroupCover: View {
 struct EditionCover: View {
     let edition: Edition
     @Environment(\.colorScheme) private var scheme
+    @Environment(AppEnvironment.self) private var env
+    @State private var art: Image?
 
     var body: some View {
         // The 2:3 frame is fixed first and the art laid over it: a scaledToFill image inside the sized view grew the view to the
         // image's own proportions, so the clip clipped nothing (live pass step 5).
         Color.clear.aspectRatio(2.0 / 3.0, contentMode: .fit).overlay {
-            if let path = edition.artworkPath, let image = Self.image(path) {
-                image.resizable().scaledToFill()
+            if let art {
+                art.resizable().scaledToFill()
             } else {
                 (scheme == .dark ? Color(white: 0.32) : Color(red: 0.985, green: 0.972, blue: 0.945))   // as FolioShape's paper
                 VStack(spacing: 8) {
@@ -540,6 +546,22 @@ struct EditionCover: View {
                 .accessibilityHidden(true)
         }
         .shadow(radius: 2, y: 1)
+        // SP-277 live pass step 8: read off the main thread — on a shared folder that stops answering, a read waits there
+        // (the title card shows meanwhile); a cover that cannot be read has the Hall ask whether its folder is still there.
+        .task(id: edition.artworkPath) {
+            guard let path = edition.artworkPath else { art = nil; return }
+            let data = await Task.detached { try? Data(contentsOf: URL(fileURLWithPath: path)) }.value
+            art = data.flatMap(Self.image(data:))
+            if art == nil { await env.hall.recheckFolder() }
+        }
+    }
+
+    static func image(data: Data) -> Image? {
+        #if os(macOS)
+        NSImage(data: data).map { Image(nsImage: $0) }
+        #else
+        UIImage(data: data).map { Image(uiImage: $0) }
+        #endif
     }
 
     static func image(_ path: String) -> Image? {

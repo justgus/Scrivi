@@ -5,6 +5,7 @@
 
 #include <QContextMenuEvent>
 #include <QFileDialog>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
@@ -43,18 +44,15 @@ private:
     HallSurface* hall_;
 };
 
-// Q3: the edition's artwork, cut to the cover; else a title card — title, subtitle, byline.
-QPixmap cover(const QVariantMap& e, const QPalette& palette)
+// Q3: the edition's artwork (read and scaled off the UI thread by `load`), cut to the cover; else a title card.
+QPixmap cover(const QVariantMap& e, const QPalette& palette, const QImage& s)
 {
     QPixmap px(kCoverW, kCoverH);
     const bool dark = palette.color(QPalette::Window).lightness() < 128;
     px.fill(dark ? QColor::fromRgbF(0.30, 0.30, 0.30) : QColor::fromRgbF(0.985, 0.972, 0.945));
     QPainter g(&px);
     g.setRenderHint(QPainter::Antialiasing);
-    const QString artPath = e.value(QStringLiteral("artworkPath")).toString();
-    const QImage art = artPath.isEmpty() ? QImage() : QImage(artPath);
-    if (!art.isNull()) {
-        const QImage s = art.scaled(px.size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+    if (!s.isNull()) {
         g.drawImage(0, 0, s, (s.width() - kCoverW) / 2, (s.height() - kCoverH) / 2, kCoverW, kCoverH);
     } else {
         g.setPen(palette.color(QPalette::WindowText));
@@ -87,6 +85,10 @@ QPixmap cover(const QVariantMap& e, const QPalette& palette)
 
 HallSurface::HallSurface(QString appSupportRoot, QWidget* parent) : QWidget(parent), root_(std::move(appSupportRoot))
 {
+    // SP-277 live pass step 8: the folder may have gone while the app was away — asked again when it comes forward.
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (state == Qt::ApplicationActive) { recheckFolder(); }
+    });
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(16, 64, 16, 72);   // clear of the destination menu above and Tell a Story below
     tabBar_ = new QTabBar(this);
@@ -190,6 +192,18 @@ void HallSurface::load()
         r.insert(QStringLiteral("hall"), hall);
         r.insert(QStringLiteral("failed"), listFailed || b.lastCallFailed());
         r.insert(QStringLiteral("unavailable"), hall.value(QStringLiteral("errorDetail")).toString() == QLatin1String("hallFolderUnavailable"));
+        // SP-277 live pass step 8: the covers too — on a shared folder that stops answering, a read waits here, not in the window.
+        QVariantMap art;
+        for (const QVariant& v : r.value(QStringLiteral("editions")).toList()) {
+            const QVariantMap e = v.toMap();
+            const QString path = e.value(QStringLiteral("artworkPath")).toString();
+            const QImage image = path.isEmpty() ? QImage() : QImage(path);
+            if (!image.isNull()) {
+                art.insert(e.value(QStringLiteral("editionID")).toString(),
+                           image.scaled(QSize(kCoverW, kCoverH), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+            }
+        }
+        r.insert(QStringLiteral("art"), art);
         return r;
     }, [this](QVariantMap r) {
         loading_ = false;
@@ -221,6 +235,7 @@ void HallSurface::apply(const QVariantMap& r)
         editions_.insert(e.value(QStringLiteral("editionID")).toString(), e);
     }
     duplicates_ = r.value(QStringLiteral("duplicates")).toList();
+    art_ = r.value(QStringLiteral("art")).toMap();
     const QVariantMap hall = r.value(QStringLiteral("hall")).toMap();
     tabs_ = hall.value(QStringLiteral("tabs")).toList();
     if (shownTab_.isEmpty()) { shownTab_ = hall.value(QStringLiteral("shownTab")).toString(); }
@@ -265,7 +280,7 @@ void HallSurface::rebuildGrid()
             for (const QString& id : ids) {
                 const QVariantMap e = editions_.value(id);
                 if (e.isEmpty()) { continue; }
-                auto* it = new QListWidgetItem(QIcon(cover(e, palette())), titleOf(e) + QLatin1Char('\n') + toldDate(e), grid_);
+                auto* it = new QListWidgetItem(QIcon(cover(e, palette(), art_.value(id).value<QImage>())), titleOf(e) + QLatin1Char('\n') + toldDate(e), grid_);
                 it->setData(Qt::UserRole, id);
                 it->setData(Qt::AccessibleTextRole, spokenLabel(e));
                 it->setToolTip(spokenLabel(e));
@@ -297,6 +312,15 @@ void HallSurface::showMenuFor(const QString& editionID, const QPoint& globalPos)
 
 // Q7 (T-0777): when the load finds duplicates, offer to remove them — once per set the writer has not already kept.
 // ===== SP-277 (T-0843): the Hall's folder =====================================================================
+
+// Live pass step 8: reads the Hall again only when the folder's answer changed. Off the UI thread: a hung share waits there.
+void HallSurface::recheckFolder()
+{
+    if (folder_.value(QStringLiteral("folder")).toString().isEmpty() || loading_) { return; }
+    AsyncCall::run<QVariantMap>(this, [root = root_] { return ScriviBridge().hallFolderGet(root); }, [this](QVariantMap f) {
+        if (f.contains(QStringLiteral("available")) && f.value(QStringLiteral("available")).toBool() == isUnavailable()) { load(); }
+    }, [] {}, AsyncCall::kDefaultTimeoutMs);
+}
 
 void HallSurface::askWhere()
 {

@@ -138,6 +138,19 @@ struct TellTarget: Identifiable, Equatable {
     /// R2, Q7: the one-time choice is showing.
     var choosingFolder = false
 
+    private var rechecking = false
+
+    /// SP-277 live pass step 8: the folder can go while the Hall is shown — asked again when the app comes forward and when a
+    /// cover cannot be read; reads the Hall again only when the answer changed. Off the main thread: a hung share waits there.
+    func recheckFolder() async {
+        guard !folder.folder.isEmpty, !rechecking else { return }
+        rechecking = true
+        defer { rechecking = false }
+        let engine = engine, root = appSupportRoot
+        let found = await Task.detached { try? engine.hallFolderGet(appSupportRoot: root) }.value
+        if let found, found.available != folder.available { await load() }
+    }
+
     /// The folder's security-scoped bookmark, kept with the Worlds' (SP-104's store): access held for the process's life.
     nonisolated static let folderBookmarkKey = "hall.folder"
 
