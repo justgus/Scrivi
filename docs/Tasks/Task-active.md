@@ -1,5 +1,7 @@
 # Active Tasks
 
+*Last Updated: 2026-12-10 (**T-0835–T-0840 → ✅ Verified**, archived to `Verified/` ([SP-276] closed) (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*).)*
+*Last Updated: 2026-12-10 (**T-0840 → ✅ Verified** (user, 2026-12-10: *"Step 9 passes."*).)*
 *Last Updated: 2026-12-10 (**T-0840 filed → 🟠 Implemented - Not Verified**, in [SP-276] (its live pass, step 9) (user, 2026-12-10: *"Step 9: the removal costs nothing since the project remains on disk and can be added again.  We should allow removals for any project on the keep or on the shelf.  Step 10: I can verify that it fails in practice as well as by analysis.  We should fix it."*).)*
 *Last Updated: 2026-12-10 (**T-0835–T-0839 → 🟠 Implemented - Not Verified** ([SP-276] built: `hall_bridge_smoke` and `hall_smoke` pass on `scrivi-vm`; Mac ctest 1005/1005) (user, 2026-12-10: *"Implement SP-276"*); deviations D1–D4 and the live pass next.)*
 *Last Updated: 2026-12-10 (**T-0835–T-0839 → active** with [SP-276]'s activation (user, 2026-12-10: *"Implement SP-276"*).)*
@@ -76,7 +78,6 @@
 *Last Updated: 2026-12-03 (**T-0775, T-0778, T-0779** active with [SP-262]'s activation and built the same day → `Task-unverified.md` (user, 2026-12-03: *"Implement SP-262"*).)*
 
 *Last Updated: 2026-12-03 (**T-0770–T-0774, T-0776, T-0777 ✅ Verified** with [SP-261]'s close (user, 2026-12-03: *"Yes, verify and close"*) → `Verified/`.)*
-
 
 *Last Updated: 2026-12-03 (**T-0770–T-0774** active with [SP-261]'s activation and built the same day → `Task-unverified.md` (user, 2026-12-03: *"committed and pushed.  Implement SP-261."*).)*
 
@@ -293,72 +294,3 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
 
 ---
-
-## T-0835 — `[Linux]` EP-068 S1: the Hall binding
-
-**Epic:** [EP-068] · **Sprint:** [SP-276] → [`../Sprints/Sprint-SP-276.md`](../Sprints/Sprint-SP-276.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-10 (user, 2026-12-10: *"Implement SP-276"*) · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*)
-
-**Scope:** Every Hall and Bibliography endpoint (14) bound in `ScriviBridge`, each reached by `hall_bridge_smoke` (wrapped, offscreen); a refused call returns its error, never a crash; the Bibliography World made on first use (Q1). AC1, LH1.
-
-**Implemented:** `platforms/linux/src/ScriviBridge.cpp:2329` (14 methods); `tests/hall_bridge_smoke.cpp`.
-
----
-
-## T-0836 — `[Linux]` EP-068 S1: the Hall surface: tabs and a read-only grid
-
-**Epic:** [EP-068] · **Sprint:** [SP-276] → [`../Sprints/Sprint-SP-276.md`](../Sprints/Sprint-SP-276.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-10 (user, 2026-12-10: *"Implement SP-276"*) · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*)
-
-**Scope:** The Hall destination replaces the placeholder in the Keep's window: tabs from `scrivi_hall_get` (Q2), the grid in the core's order, read-only, a Group's members as ordinary covers (Q3), read off the UI thread on each showing; the empty Hall; Tell a Story at the bottom. AC2, LH2, LH5.
-
-**Implemented:** `src/HallSurface.cpp` (load :137, the grid, AT-SPI names); `src/LandingWindow.cpp:247` (the page); `tests/hall_smoke.cpp` §1, §3.
-
----
-
-## T-0837 — `[Linux]` EP-068 S1: Tell this story…
-
-**Epic:** [EP-068] · **Sprint:** [SP-276] → [`../Sprints/Sprint-SP-276.md`](../Sprints/Sprint-SP-276.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-10 (user, 2026-12-10: *"Implement SP-276"*) · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*)
-
-**Scope:** From the Folio's and the Shelf spine's menus, File after Export, and the Hall's Tell a Story (a list of the Keep's works); one confirmation (title, subtitle, words, authors, the tabs it joins), quiet afterwards; *unchanged* reported; off the UI thread (Q5). AC3, LH3, LH4.
-
-**Implemented:** `src/HallTell.cpp:33` (TellDialog), `:148` (KeepWorkChooser); `src/LandingWindow.cpp:492`; `src/KeepSurface.cpp:992`, `src/KeepShelf.cpp:602`, `src/ScriviWindow.cpp:607`; `hall_smoke` §2, §7.
-
----
-
-## T-0838 — `[Linux]` EP-068 S1: Read this Work
-
-**Epic:** [EP-068] · **Sprint:** [SP-276] → [`../Sprints/Sprint-SP-276.md`](../Sprints/Sprint-SP-276.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-10 (user, 2026-12-10: *"Implement SP-276"*) · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*)
-
-**Scope:** Its own window: a read-only manuscript view with `ManuscriptPresenter`, in the edition's typography; the place kept in `QSettings` by edition; one window per edition (Q4). AC4, LH6.
-
-**Implemented:** `src/HallReader.cpp` (open :45, place :136); `hall_smoke` §4.
-
----
-
-## T-0839 — `[Linux]` EP-068 S1: Return to Production… and the duplicates
-
-**Epic:** [EP-068] · **Sprint:** [SP-276] → [`../Sprints/Sprint-SP-276.md`](../Sprints/Sprint-SP-276.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-10 (user, 2026-12-10: *"Implement SP-276"*) · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*)
-
-**Scope:** Return to Production… only when the Keep knows the work, through `openPath` (Q6); the duplicates offered and collapsed as the Mac (Q7). AC5, LH7.
-
-**Implemented:** `src/HallSurface.cpp:219` (the menu), `:239` (the duplicates); `hall_smoke` §5, §6.
-
-## T-0840 — `[Cross]` Remove from the Keep for any work, on the Keep and on the Shelf
-
-**Epic:** [EP-068] · **Sprint:** [SP-276] → [`../Sprints/Sprint-SP-276.md`](../Sprints/Sprint-SP-276.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-10 · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"Step 9: the removal costs nothing since the project remains on disk and can be added again.  We should allow removals for any project on the keep or on the shelf.  Step 10: I can verify that it fails in practice as well as by analysis.  We should fix it."*)
-
-**Was:** [SP-254] Q7 (amended) offered *Remove from the Keep* only on a dimmed Folio — a work that cannot be found — on every
-platform, so a healthy work could not leave the Keep at all.
-
-**Ruling:** removal costs nothing — the project stays on disk and can be added again — so any work may be removed, from the Keep
-or from the Shelf. It stays undoable (SP-255 Q3).
-
-**Implemented:**
-- Apple (Mac, iPad, iPhone): the Folio's menu (`Inkwyn/Views/KeepView.swift:633`); the Shelf spine's menu (`:1021`) and its
-  VoiceOver action (`:1009`).
-- Linux: the Folio's menu (`platforms/linux/src/KeepSurface.cpp:1012`), its command list (`:882`, which also lets Delete remove
-  any selected Folio, `:1111`); the Shelf spine's menu (`KeepShelf.cpp:587`); the model drops a removed work from the Shelf
-  (`KeepModel.cpp:677`).
-- `keep_smoke` §7 now expects an available Folio to offer it (passes on `scrivi-vm`).
-
-**Verify:** on each platform, remove a healthy Folio and a shelved work; Undo puts each back where it was; Return to Production…
-is no longer offered on their Hall covers.

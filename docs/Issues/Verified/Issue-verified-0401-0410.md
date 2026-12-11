@@ -1,5 +1,7 @@
 # Verified Issues — I-0401 – I-0410
 
+*Last Updated: 2026-12-10 — I-0409 archived with [SP-276]'s close (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*).*
+
 *Last Updated: 2026-12-09 — I-0405–I-0408 archived with [SP-275]'s close (user, 2026-12-09: *"Close SP-275"*).*
 
 *Last Updated: 2026-12-08 — I-0401–I-0404 archived with [SP-272]'s close (user, 2026-12-08: *"Close SP-272"*).*
@@ -115,3 +117,38 @@ updated the core's tests to derive the count, but `platforms/linux/tests/setting
 the wait. The Linux app itself was right.
 **Fix:** the count is read from the seeded `objects/relation-types.json` once the list has loaded (`builtIns`), and the message
 reads the rows after the wait. ⚠️ Not run here (no Qt on the Mac; the VM unreachable) — verified at the close; CI on the next push confirms; reopen if it fails.
+
+---
+
+## I-0409: `[Cross]` Renaming a pen name in Settings makes it a new pen name — its Hall tab loses its covers
+
+**Status:** ✅ **Verified** 2026-12-10 — [SP-276] live pass, step 10 (user, 2026-12-10: *"Step 10 passes.  T-0841 as recommended"*); archived when [SP-276] closes. Was 🟠 2026-12-10 — in [SP-276] (user, 2026-12-10: *"Step 9: the removal costs nothing since the project remains on disk and can be added again.  We should allow removals for any project on the keep or on the shelf.  Step 10: I can verify that it fails in practice as well as by analysis.  We should fix it."*)
+
+**Found:** 2026-12-10, [SP-276]'s live pass, step 10 — by reading, then confirmed by the user in practice. Settings ▸ Pen Names
+renamed by saving the WHOLE list (`put_pen_names`) on the Mac and iPad/iPhone (`AuthorshipViews.swift`, `rename`) and on Linux
+(`AuthorshipDialogs.cpp`, `itemChanged`). The core keeps the ID only of a name a PUT keeps unchanged — *"a changed name is a new pen
+name — use rename"* (`scrivi.h:752`) — so the renamed pen name got a new ID, and the editions crediting the old ID lost their tab.
+`rename_pen_name` (SP-260 Q5) was bound on Apple but called by no view, and not bound on Linux.
+
+**Fix:** a rename goes through `scrivi_rename_pen_name`, keeping the ID (and the default):
+- Apple: `AppEnvironment.renamePenName(id:to:)` (`Inkwyn/App/AppEnvironment.swift:728`); the pane finds the ID in `entries`
+  (`Inkwyn/Views/AuthorshipViews.swift:126`).
+- Linux: `ScriviBridge::renamePenName` (`platforms/linux/src/ScriviBridge.cpp:984`); each row carries its ID
+  (`AuthorshipDialogs.cpp`, `load`), and an edit renames it (`AuthorshipDialogs.cpp:160`).
+
+**Tests:** `authorship_smoke` §5 types over a name in Settings ▸ Pen Names and checks its ID is kept (passes on `scrivi-vm`).
+The Mac's engine-level rename is already tested (`ScriviInteropTests.swift:9395`); the view change is not under test.
+
+**Second fix (2026-12-10)** (user, 2026-12-10: *"Step 9 passes.  Step 10 no change in behavior.  There dosen't appear to be an \"Ok\" button on the popup in Linux that would actually call the rename function.  Hitting \"Return\" does not seem to do anything except rename the pen name in the settings."*): the live pass on `86f4c0d` saw no change. The rename itself was right — `pen-names.json`
+on `scrivi-vm` shows the IDs kept after 17:00 — but **neither Hall re-read its tabs until it was next shown**, so the tab still read
+the old name. Now Linux reloads the Hall when Settings closes (`platforms/linux/src/ScriviWindow.cpp`, the Settings… action) and
+the Mac/iPad/iPhone Hall reloads when the pen names change (`Inkwyn/Views/HallView.swift:64`). Return is the commit: the pane
+saves each edit at once, as the Mac's does — there is no OK by design.
+⚠️ **Damage the first bug already did is not repaired:** on `scrivi-vm`, *Aeolia* told at 16:06 credits Dopat Kura's ORIGINAL ID
+(`…b75f-7e09…`), which the pre-fix rename at 16:24 replaced with a new one (`…d7-f041…`). That edition no longer meets Dopat Kura's
+tab. ✅ **Mended** (user, 2026-12-10: *"Yes, mend it"*): a credit whose pen-name ID is no longer in the menu now meets a pen name by its name — one rule for the
+Hall's tabs and Export Bibliography (`ScriviCore/src/public_api/scrivi_c_api.cpp:4383`, `credits`; the Hall's private copy of the
+rule removed). Test: `BibliographyCApiTests.cpp:666` reproduces the old bug (Ada dropped and re-added, a new ID) and finds every
+orphaned edition back in Ada's tab. Mac core suite 1006/1006 run serially (under `-j8` a different unrelated test fails each run).
+
+**Verify:** rename a pen name that has editions — on the Mac, iPad, iPhone and Linux: its Hall tab is renamed and keeps its covers.

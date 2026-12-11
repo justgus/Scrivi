@@ -1,15 +1,15 @@
 ---
 sprint: SP-276
 epic: EP-068
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-10
 ---
 
 # SP-276 — `[Linux]` [EP-068] S1: the Hall on Linux — the binding, pen-name tabs, the grid, Tell this story…, Read this Work, Return to Production…
 
-**Status:** 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Implement SP-276"*). Planned 2026-12-10 — created with EP-068's activation (user, 2026-12-10: *"Activate and plan S1"*). ✅ **Q1–Q8 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"Continue planning SP-0276 with all questions ruled as recommended."*).
-**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../Epics/Epic-EP-068.md) — S1 of five (Epic Q8). Closes **LH1–LH7**; feeds LH14.
+**Status:** ✅ **CLOSED** 2026-12-10 (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*); live-pass step 12 waived. Was 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Implement SP-276"*). Planned 2026-12-10 — created with EP-068's activation (user, 2026-12-10: *"Activate and plan S1"*). ✅ **Q1–Q8 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"Continue planning SP-0276 with all questions ruled as recommended."*).
+**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Epic-EP-068.md) — S1 of five (Epic Q8). Closes **LH1–LH7**; feeds LH14.
 **Carries:** [T-0835] the Hall binding · [T-0836] the Hall surface: tabs and a read-only grid · [T-0837] Tell this story… ·
 [T-0838] Read this Work · [T-0839] Return to Production… and the duplicates · from the live pass: [I-0409] a pen-name rename
 keeps its ID · [T-0840] Remove from the Keep for any work (both every platform).
@@ -62,22 +62,22 @@ as it stands after EP-063 (`Inkwyn/App/HallModel.swift`, `Inkwyn/Views/HallView.
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0835] every Hall and Bibliography endpoint (14) has a `ScriviBridge` method and a binding test through `scrivi_*`
+- [x] **AC1** — [T-0835] every Hall and Bibliography endpoint (14) has a `ScriviBridge` method and a binding test through `scrivi_*`
       (`hall_bridge_smoke`, wrapped, offscreen); a refused call returns its error, never a crash. The Bibliography World is made on first
       use, the same World as the Mac's (LH1).
-- [ ] **AC2** — [T-0836] the Hall destination replaces the placeholder in the Keep's window: tabs as Q2, the grid as Q3, read off the
+- [x] **AC2** — [T-0836] the Hall destination replaces the placeholder in the Keep's window: tabs as Q2, the grid as Q3, read off the
       UI thread on each showing; the empty Hall shows its glyph, name, invitation and the Tell a Story button; renaming a pen name keeps
       its tab and covers (LH2, LH5).
-- [ ] **AC3** — [T-0837] Tell this story… from all four places (Q5), one call, no readiness gate; the confirmation as Q5; Cancel writes
+- [x] **AC3** — [T-0837] Tell this story… from all four places (Q5), one call, no readiness gate; the confirmation as Q5; Cancel writes
       nothing; a failure writes nothing; a later Tell of a changed work is a second edition, of an unchanged one none; later edits,
       artwork or renames never change an edition (LH3, LH4).
-- [ ] **AC4** — [T-0838] Read this Work as Q4: read-only, the edition's typography, headings and emphasis drawn, the position back
+- [x] **AC4** — [T-0838] Read this Work as Q4: read-only, the edition's typography, headings and emphasis drawn, the position back
       after closing and reopening, and after a relaunch (LH6).
-- [ ] **AC5** — [T-0839] Return to Production… as Q6, honest when the project is absent (LH7); the duplicates offered and removed as Q7.
-- [ ] **AC6** — Q8's accessibility; a smoke per Task; ctest green on the Mac and on `scrivi-vm`; a live pass on `scrivi-vm`, with a
-      side-by-side with the Mac's Hall for the same editions; CI green.
+- [x] **AC5** — [T-0839] Return to Production… as Q6, honest when the project is absent (LH7); the duplicates offered and removed as Q7.
+- [x] **AC6** — Q8's accessibility; a smoke per Task; ctest green on the Mac and on `scrivi-vm`; a live pass on `scrivi-vm`; CI green. ⛔ **The
+      side-by-side with the Mac's Hall is WAIVED** (user, 2026-12-10: *"12 is not useful given the current implementation.  Even the pen names will have different ids and so there will be different seeds.  It is unlikely that you will get the same hall for the same editions on different platforms.  And it isn't necessary.  So let's wive it, close SP-276, and plan the next sprint with T-0841."*).
 
-## Implementation (2026-12-10) — 🟠 built, not verified
+## Implementation (2026-12-10) — ✅ verified at the close
 
 | Task | What | Where |
 |---|---|---|
@@ -95,7 +95,8 @@ duplicates collapsed, File ▸ Tell this Story…) — both in CI (`.github/work
 **#592** *"Hall: Organize… by told…"* (SP-264), which also fails **2 of 5 run alone** — ⚠️ a pre-existing core flake, not this Sprint's
 code: two editions told in the same second fall back to their ID (`ScriviCore/src/hall/HallStore.cpp:94`), which is not in the order
 told. Not filed yet — your word. Linux smokes **53/53** (`dumas_world_fixture` skipped: a fixture generator, rig doc §9.2).
-CI not run (nothing pushed).
+CI not run (nothing pushed). **At the close:** CI ✅ green on `aac113b` (*SP-276 Live Pass 3*) — ScriviCore CI, Scrivi Apple CI,
+Scrivi Linux App CI.
 
 **Deviations, for your ruling:**
 - **D1 — the reader is a `QPlainTextEdit`, not a `QTextEdit`** (Q4 said `QTextEdit`). `ManuscriptLayout`, which draws the manuscript's
@@ -126,7 +127,35 @@ the whole file list under bsdtar, so every file "cannot stat". The tree was ship
 10. Rename the pen name (Edit ▸ Settings… ▸ Pen Names; type over it): its tab is renamed and keeps its covers ([I-0409]).
 11. Orca: each tab named by its pen name; each cover *"Title, by …, told on …"*; Tab to the grid, arrows, Return reads, Shift+F10 the
     menu.
-12. Side by side with the Mac's Hall for the same editions: the same tabs, the same order.
+12. ~~Side by side with the Mac's Hall for the same editions: the same tabs, the same order.~~ ⛔ **Waived** — each device's pen names
+    have their own IDs, so the Halls cannot match ([T-0841] shares the folder) (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*).
+
+## Retrospective (2026-12-10)
+
+**Delivered:** T-0835–T-0839 ✅ Verified (live pass 1–11 on `scrivi-vm`); from the live pass, [I-0409] (a pen-name rename kept its
+ID, then the Hall re-read its tabs, then orphaned credits mended by name — Apple and Linux) and [T-0840] (Remove from the Keep for any
+work, Apple and Linux), both ✅ Verified. Step 12 waived; its cause became [T-0841] (Q1–Q8 ruled), planned next.
+
+**Went well:** binding all 14 endpoints first, with a smoke, meant every later Task only used them; the live pass found three real
+cross-platform defects the Mac's own passes had missed (the rename, the stale tab, removal only for dimmed works).
+
+**Went badly:**
+- **I-0409 took three fixes.** The first fixed the write but not the read: neither Hall re-read its tabs after Settings, so the live
+  pass saw no change. A fix to stored state is not done until whatever displays that state is checked too.
+- **I told the user a fix was there by reading code, not by running the flow.** The smoke checked the ID was kept; nothing checked
+  the Hall's tab. The first answer to "no change" should have been the binary and the data on disk, which it eventually was.
+- **I implied the user ran the wrong build.** They run `~/Dev/Scrivi` built from their own push — now a memory note.
+- **Questions were filed, not presented.** T-0841's questions went into the backlog file instead of in front of the user.
+
+**Deviations D1–D4:** recorded above, not ruled one by one; D4 is now automated (`authorship_smoke` §5) and passed live (step 10).
+D1–D3 stand as built — the steps that exercise them (5–8, 11) passed.
+
+**Left open, with owners:**
+- **#592** *"Hall: Organize… by told"* flakes (a `toldAt` tie broken by ID, `ScriviCore/src/hall/HallStore.cpp:94`) — not filed; the
+  user decides.
+- The Mac core suite under `ctest -j8` fails one different test per run (#585, #273); serial runs are 1006/1006 — not filed; the
+  user decides.
+- `platforms/linux/deploy-to-rig.sh` fails under the Mac's bsdtar — not fixed.
 
 ## Progress log
 
@@ -150,3 +179,6 @@ the whole file list under bsdtar, so every file "cannot stat". The tree was ship
   still credits the ID the pre-fix rename destroyed at 16:24 — a core ruling to mend it.
 - **2026-12-10** — (user, 2026-12-10: *"Yes, mend it"*): a credit whose pen name is gone from the menu meets it by name ([I-0409], `scrivi_c_api.cpp:4383`); core
   1006/1006. *Aeolia* (16:06) returns to Dopat Kura's tab once `~/Dev/Scrivi` is rebuilt.
+- **2026-12-10** — (user, 2026-12-10: *"Step 10 passes.  T-0841 as recommended"*): ✅ step 10 — [I-0409] ✅ Verified; [T-0840] ✅ Verified (step 9, user, 2026-12-10: *"Step 9 passes."*). Live pass: ✅ 1–11;
+  **step 12 cannot pass until [T-0841]** (a shared editions folder) is built — its Q1–Q8 ruled as recommended, not yet scheduled.
+- **2026-12-10** — ✅ **closed** (user, 2026-12-10: *"12 is not useful given the current implementation.  Even the pen names will have different ids and so there will be different seeds.  It is unlikely that you will get the same hall for the same editions on different platforms.  And it isn't necessary.  So let's wive it, close SP-276, and plan the next sprint with T-0841."*): step 12 waived; T-0835–T-0840 and I-0409 ✅ Verified and archived; CI green on `aac113b`.

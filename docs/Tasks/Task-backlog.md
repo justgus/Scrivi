@@ -1,5 +1,9 @@
 # Task Backlog
 
+*Last Updated: 2026-12-10 (**T-0841 planned in [SP-277]**, with T-0842 (Apple) and T-0843 (Linux) reserved (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*).)*
+
+*Last Updated: 2026-12-10 (**T-0841: Q1–Q8 ruled as recommended** (user, 2026-12-10: *"Step 10 passes.  T-0841 as recommended"*).)*
+
 *Last Updated: 2026-12-10 (**T-0841 filed** — the editions folder, Q1–Q8 to rule ([SP-276] live pass, step 12) (user, 2026-12-10: *"Perhaps we can have a configurable folder where editions are kept and read.  Then the writer can maange that if she wants to have a unified platform.  Perhaps, when we first set up the Hall for the first time, we ask the writer where she wants to keep her editions.  Then, if she points the Hall at a folder that already has editions in it, we can load them and she can then share them between platforms."*).)*
 
 *Last Updated: 2026-12-09 (**T-0805 moved out of EP-064**, unowned and unscheduled (user, 2026-12-09: *"Move it out of EP-064"*).)*
@@ -337,7 +341,7 @@ status changes on its own layer.
 
 | Task | Title | Epic | Status |
 | ---- | ----- | ---- | ------ |
-| T-0841 | `[Cross]` A folder the writer chooses for the Hall's editions, shared between platforms | ⚠️ None yet | 🔵 Backlog — Q1–Q8 to rule |
+| T-0841 | `[Cross]` A folder the writer chooses for the Hall's editions, shared between platforms | EP-068 (provisional) | 🔵 Backlog — Q1–Q8 ruled; planned in [SP-277] |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | EP-055 | 🔵 Backlog — [SP-228] |
 | T-0701 | `[Cross]` Delete a relationship type no edge uses (a new endpoint, every platform) | ⚠️ None yet | 🔵 Backlog — [SP-237] Q5 (ruled 2026-11-22) |
 | T-0118 | Scroll bar fidelity — per-scene character-ratio thumb position and size | EP-011 | 🔵 Backlog |
@@ -381,7 +385,7 @@ status changes on its own layer.
 
 ## 🔵 T-0841 — `[Cross]` A folder the writer chooses for the Hall's editions, shared between platforms
 
-**Epic:** none yet · **Status:** 🔵 Backlog — Q1–Q8 to rule · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"Perhaps we can have a configurable folder where editions are kept and read.  Then the writer can maange that if she wants to have a unified platform.  Perhaps, when we first set up the Hall for the first time, we ask the writer where she wants to keep her editions.  Then, if she points the Hall at a folder that already has editions in it, we can load them and she can then share them between platforms."*)
+**Epic:** [EP-068] (provisional, [SP-277] Q1) · **Sprint:** [SP-277] (🔵 Planning) → [`../Sprints/Sprint-SP-277.md`](../Sprints/Sprint-SP-277.md) · **Status:** 🔵 Backlog — ✅ **Q1–Q8 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"Step 10 passes.  T-0841 as recommended"*); not yet scheduled · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"Perhaps we can have a configurable folder where editions are kept and read.  Then the writer can maange that if she wants to have a unified platform.  Perhaps, when we first set up the Hall for the first time, we ask the writer where she wants to keep her editions.  Then, if she points the Hall at a folder that already has editions in it, we can load them and she can then share them between platforms."*)
 
 **Found:** [SP-276]'s live pass, step 12 — the Linux Hall was empty beside the Mac's for the same projects. Editions live in each
 device's `<appSupportRoot>/Bibliography.inkwynworld` ([EP-063] Hall inventory Q1), so each device has its own Hall. The user
@@ -398,7 +402,7 @@ folder that already holds editions is loaded, so pointing two platforms at one s
   `ScriviCore/src/hall/HallStore.hpp`), and each platform's reading place.
 - An edition is a write-once folder; the mutable files are what a sync service would make conflict copies of.
 
-**Questions (recommendations to rule):**
+**Questions** — ✅ all ruled as recommended (user, 2026-12-10: *"Step 10 passes.  T-0841 as recommended"*):
 - **Q1 — What the setting names.** *Recommend:* the folder that holds `Bibliography.inkwynworld`, kept per device in the app's
   settings; unset = today's app-support folder, so nothing changes for a writer who never chooses.
 - **Q2 — When she is asked.** *Recommend:* the first time the Hall is opened or a story is first told, a one-time choice: *Keep

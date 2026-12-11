@@ -1,5 +1,7 @@
 # Active Epics
 
+*Last Updated: 2026-12-10 (**EP-068: [SP-277] created in 🔵 Planning** (provisional — its Q1) (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*).)*
+*Last Updated: 2026-12-10 (**EP-068: [SP-276] ✅ Closed** (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*).)*
 *Last Updated: 2026-12-10 (**EP-068 → 🟡 Active**; S1 = [SP-276] created in 🔵 Planning (user, 2026-12-10: *"Activate and plan S1"*).)*
 
 *Last Updated: 2026-12-10 (**EP-068 Q1–Q9 and EP-069 Q1–Q10 ruled, every one as recommended** (user, 2026-12-10: *"As recommended"*); both still 🔵 Draft.)*
@@ -370,7 +372,7 @@
 
 ## EP-068: `[Linux]` **The Linux Hall** — EP-063's Hall on Linux: the writer's bibliography, a tab and a tree per pen name
 
-**Status:** 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*) — S1 = [SP-276] 🟡 Active (user, 2026-12-10: *"Implement SP-276"*). Was 🔵 DRAFT 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ Q1–Q9 ruled 2026-12-10, as recommended (user, 2026-12-10: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*) — S1 = [SP-276] ✅ Closed 2026-12-10 (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*). Was 🔵 DRAFT 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ Q1–Q9 ruled 2026-12-10, as recommended (user, 2026-12-10: *"As recommended"*).
 **Record:** [`Epic-EP-068.md`](Epic-EP-068.md) · **Reference:** [`Closed/Epic-EP-063.md`](Closed/Epic-EP-063.md) · **Before:** [EP-069].
 
 ---
