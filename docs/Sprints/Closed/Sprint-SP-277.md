@@ -1,15 +1,15 @@
 ---
 sprint: SP-277
 epic: EP-068
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-10
 ---
 
 # SP-277 — `[Cross]` The Hall's editions in a folder the writer chooses, shared between platforms
 
-**Status:** 🟡 **ACTIVE** 2026-12-11 (user, 2026-12-11: *"Activate SP-277"*). Planned 2026-12-10 (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*). ✅ **Q1–Q10 ruled 2026-12-11, every one as recommended** (user, 2026-12-11: *"As recommended"*).
-**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../Epics/Epic-EP-068.md) — ✅ an inserted Sprint (Q1, ruled 2026-12-11).
+**Status:** ✅ **CLOSED** 2026-12-11 (user, 2026-12-11: *"Verify and close"*; held until CI was green — *"After CI is Green."*). Was 🟡 **ACTIVE** 2026-12-11 (user, 2026-12-11: *"Activate SP-277"*). Planned 2026-12-10 (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*). ✅ **Q1–Q10 ruled 2026-12-11, every one as recommended** (user, 2026-12-11: *"As recommended"*).
+**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Epic-EP-068.md) — ✅ an inserted Sprint (Q1, ruled 2026-12-11).
 **Carries:** [T-0841] the core: the folder, what moves into it, the copy · [T-0842] Apple: the choice, Settings, the bookmark ·
 [T-0843] Linux: the choice, Settings.
 **Rulings it builds on:** T-0841's Q1–Q8, all ruled as recommended (user, 2026-12-10: *"Step 10 passes.  T-0841 as recommended"*) —
@@ -78,16 +78,16 @@ a security-scoped bookmark on Apple.
 
 ## Acceptance criteria (as recommended)
 
-- [ ] **AC1** — [T-0841] With no folder chosen, every Hall, Bibliography and pen-name call reads and writes exactly where it does
+- [x] **AC1** — [T-0841] With no folder chosen, every Hall, Bibliography and pen-name call reads and writes exactly where it does
       today (the existing core suite unchanged, green). With one chosen, all 17 places use it (a core test per kind of file).
-- [ ] **AC2** — [T-0841] A chosen folder that does not exist (or is unreadable) refuses Tell, admission and pen-name changes with the
+- [x] **AC2** — [T-0841] A chosen folder that does not exist (or is unreadable) refuses Tell, admission and pen-name changes with the
       reason, creates nothing, and leaves the Hall saying so; reading pen names falls back to the device's last copy (Q3).
-- [ ] **AC3** — [T-0841] Adopting a folder: pen names merged by name (Q4), the arrangement as Q5, `shownTab` per device; the copy
+- [x] **AC3** — [T-0841] Adopting a folder: pen names merged by name (Q4), the arrangement as Q5, `shownTab` per device; the copy
       (Q6) adds only editions not already there and never deletes the device's.
-- [ ] **AC4** — [T-0842] Mac, iPad, iPhone: the one-time choice (R2, Q7) off the main thread; the system folder picker; the bookmark
+- [x] **AC4** — [T-0842] Mac, iPad, iPhone: the one-time choice (R2, Q7) off the main thread; the system folder picker; the bookmark
       kept and access held across launches; Settings ▸ Hall ▸ Editions folder (Q9); the unavailable Hall (R7). visionOS builds.
-- [ ] **AC5** — [T-0843] Linux: the same choice, picker (`QFileDialog`), Settings tab and unavailable Hall; a smoke.
-- [ ] **AC6** — ctest green; Mac interop and iOS tests green; Linux smokes green; CI green; a live pass sharing one folder between the
+- [x] **AC5** — [T-0843] Linux: the same choice, picker (`QFileDialog`), Settings tab and unavailable Hall; a smoke.
+- [x] **AC6** — ctest green; Mac interop and iOS tests green; Linux smokes green; CI green; a live pass sharing one folder between the
       Mac and `scrivi-vm` (Q10).
 
 ## Tasks (written to `Task-active.md` at activation)
@@ -122,6 +122,33 @@ Use one folder both machines reach (Q10): a new folder on the share your project
 10. **iPad and iPhone.** Show the Hall: asked once. Either answer works (a folder must be one the Files app reaches); it is not asked
    again, and Settings ▸ Hall says where the editions are kept.
 
+## Retrospective (2026-12-11)
+
+**Delivered:** T-0841–T-0843 ✅ Verified: one Hall shared between platforms through a folder the writer chooses — the core's one
+resolver and three ADDITIVE endpoints, the one-time choice, the copy, Settings ▸ Hall and the unavailable Hall on Mac, iPad, iPhone and
+Linux. Live pass 1–10 passed; CI green (Apple `8c06d23`, Linux `8f2595e`).
+
+**Went well:** routing all 17 places through one `hallPlace` meant no call site decided where the Hall lives; the core tests for
+AC1–AC3 held through both rounds of fixes; Linux showed the unavailable page at once on an unmount.
+
+**Went badly:**
+- **Step 8 took three rounds.** The first build checked the folder only on load and read covers on the main thread; the second
+  moved the covers but its re-check waited forever on a share whose server had gone — **a vanished SMB server does not fail, it
+  waits.** I had planned for "not there", not "not answering". The third gave the check a deadline and found a main-thread project
+  check (`canReturn`) in the Hall's menu that had frozen Settings.
+- **I turned CI red twice** (Live Pass 2 and 3): the boundary guard refused `Data(contentsOf:)`, and I had not rerun
+  `scripts/check-*.sh` after the step 8 fix, though I had said they were clean. After any Swift change: the guards, every time.
+- **Linux CI's path filter hid it:** a Swift-only fix left Linux red until a Linux file was touched.
+
+**Left open, with owners:**
+- **Step 6 — what renaming a pen name reaches** (projects? editions?), and whether an edition stays fixed once told when an editor
+  asks for changes: to be rethought (user, 2026-12-11: *"No, we need to rethink this a little."*). Not filed; the user decides.
+- **The Keep's project checks run on the Mac's main thread** — a hung share could freeze the Keep the way it froze the Hall. Not filed.
+- **Linux:** a hung share holds a pool thread until the kernel gives up (`HallSurface.cpp`, the `shortcut:` note).
+- **Flakes, each passed on rerun, none filed:** ctest #590 and #592 (the Hall's newest-first order, a same-instant tie); `keep_smoke`
+  §9 (a Folio dropped on the Shelf); `accessibility_smoke`'s I-0346 timing ratio; one Mac interop run with 2 uncaptured issues.
+- From [SP-276], still: `ctest -j8` flakes on the Mac; `deploy-to-rig.sh` under bsdtar.
+
 ## Progress log
 
 - **2026-12-10** — planned (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*): T-0841's
@@ -138,3 +165,4 @@ Use one folder both machines reach (Q10): a new folder on the share your project
 - **2026-12-11** — Live pass 3 (user, 2026-12-11: *"Step 8 passes."*): steps 1–9 now pass (6 as written; its rename question is open). **Step 10** (iPad and iPhone: asked once; Settings ▸ Hall shows where) not yet reported.
 - **2026-12-11** — Step 10 passes (user, 2026-12-11: *"Step 10 passes"*). The live pass is complete: steps 1–10 pass (6 as written; the rename question stays open, outside this Sprint's ACs). Awaiting the word to verify T-0841–T-0843 and close.
 - **2026-12-11** — At the close (user, 2026-12-11: *"Verify and close"*), CI was found **red** on `a66d9a7` and `2acedc3` (Live Pass 2 and 3), Apple and Linux alike: `scripts/check-package-boundary.sh` refused the step 8 fix's `Data(contentsOf:)` in `EditionCover` — I had not rerun the `scripts/check-*.sh` guards after it. Fixed: the cover is decoded from the core's `artworkPath` with ImageIO (`CGImageSourceCreateWithURL`), off the main thread — the same read `NSImage(contentsOfFile:)` made before. All six guards pass; Mac 463/463, iOS 41/41, visionOS builds. AC6's CI waits for your push; the close is held on your word.
+- **2026-12-11** — CI green: Apple on `8c06d23` (*SP-277 Fix Red CI*), Linux on `8f2595e` (*SP-277 Fix Red CI 2* — a comment in `HallSurface.cpp`, so Linux CI would run). ✅ **Closed** (user, 2026-12-11: *"Verify and close"*, *"After CI is Green."*); T-0841–T-0843 ✅ Verified → `Tasks/Verified/`.

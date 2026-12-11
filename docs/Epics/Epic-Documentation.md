@@ -106,7 +106,7 @@ user-approved), ⛔ not from either copy.\*\* ⚠️ **The table is now ONE unbr
 | EP-065 | `[Apple]` **The Trunk** — discovery and dormancy: full-text search across history, the Scriptorium, the Palimpsest, Mosaics | 🔵 **Proposed** (backlog) 2026-11-28 | — | — |
 | EP-066 | `[Linux]` **The Linux Keep** — EP-061's Keep on Linux: Folios, Shelf, Organize, spatial undo, artwork, Ground and Weave; the four-destination shell | ✅ **CLOSED** 2026-12-02 (user-approved) → [`Closed/Epic-EP-066.md`](Closed/Epic-EP-066.md) | 2026-12-01 | 2026-12-02 |
 | EP-067 | `[Apple]` **The iPhone Duo's layouts** — the side menu bar, compact covers with a larger one in Get Info…, half-folded two-page reading, nothing in the Keep's fold | 🔵 **Proposed** (backlog) 2026-12-07 | — | — |
-| EP-068 | `[Linux]` **The Linux Hall** — EP-063's Hall on Linux: the bibliography, a tab and a tree per pen name | 🟡 **ACTIVE** 2026-12-10 (S1 = SP-276 ✅ Closed) → [record](Epic-EP-068.md) | — | — |
+| EP-068 | `[Linux]` **The Linux Hall** — EP-063's Hall on Linux: the bibliography, a tab and a tree per pen name | 🟡 **ACTIVE** 2026-12-10 (S1 = SP-276 ✅ Closed; SP-277 ✅ Closed) → [record](Epic-EP-068.md) | — | — |
 | EP-069 | `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: arches and Collections, the Reader and its marks, the sky | 🔵 **DRAFT** 2026-12-09, Q1–Q10 ruled 2026-12-10 → [record](Epic-EP-069.md) | — | — |
 
 ## Statistics
@@ -144,6 +144,8 @@ ruling **R-23(②)**. **To count Epics by status, read the table.**
 > been acted on. **Do not reintroduce per-status counts here.**
 
 ---
+
+*Last Updated: 2026-12-11 (**EP-068: SP-277 ✅ Closed** (user, 2026-12-11: *"Verify and close"*, after CI was green).)*
 
 *Last Updated: 2026-12-10 (**EP-068: SP-276 ✅ Closed** (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*).)*
 

@@ -1,5 +1,6 @@
 # Active Epics
 
+*Last Updated: 2026-12-11 (**EP-068: [SP-277] ✅ Closed** (user, 2026-12-11: *"Verify and close"*, after CI was green).)*
 *Last Updated: 2026-12-11 (**EP-068: [SP-277] → 🟡 Active** (user, 2026-12-11: *"Activate SP-277"*).)*
 *Last Updated: 2026-12-11 (**EP-068: [SP-277] Q1–Q10 ruled as recommended** — it is an inserted Sprint of this Epic (user, 2026-12-11: *"As recommended"*).)*
 *Last Updated: 2026-12-10 (**EP-068: [SP-277] created in 🔵 Planning** (provisional — its Q1) (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*).)*
@@ -374,7 +375,7 @@
 
 ## EP-068: `[Linux]` **The Linux Hall** — EP-063's Hall on Linux: the writer's bibliography, a tab and a tree per pen name
 
-**Status:** 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*) — S1 = [SP-276] ✅ Closed 2026-12-10 (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*). Was 🔵 DRAFT 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ Q1–Q9 ruled 2026-12-10, as recommended (user, 2026-12-10: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*) — S1 = [SP-276] ✅ Closed 2026-12-10 (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*); [SP-277] (inserted) ✅ Closed 2026-12-11 (user, 2026-12-11: *"Verify and close"*). Was 🔵 DRAFT 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ Q1–Q9 ruled 2026-12-10, as recommended (user, 2026-12-10: *"As recommended"*).
 **Record:** [`Epic-EP-068.md`](Epic-EP-068.md) · **Reference:** [`Closed/Epic-EP-063.md`](Closed/Epic-EP-063.md) · **Before:** [EP-069].
 
 ---

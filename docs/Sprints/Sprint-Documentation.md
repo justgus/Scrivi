@@ -536,7 +536,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-274** | `[Cross]` **[EP-064] S7** — the sky in the core: Sun, Moon, twilight, stars, and the render study (T-0828–T-0830) | EP-064 | 2026-12-09 | 2026-12-09 | ✅ **Closed** → [`Closed/Sprint-SP-274.md`](Closed/Sprint-SP-274.md) |
 | **SP-275** | `[Apple]` **[EP-064] S8** — the celestial Ground drawn: the sky in the Arcade, its light on the arches, Settings ▸ Arcade's sky, A15 (T-0831–T-0834; I-0405–I-0408) | EP-064 | 2026-12-09 | 2026-12-09 | ✅ **Closed** → [`Closed/Sprint-SP-275.md`](Closed/Sprint-SP-275.md) |
 | **SP-276** | `[Linux]` **[EP-068] S1** — the Hall on Linux: the binding, pen-name tabs, the grid, Tell this story…, Read this Work, Return to Production… (T-0835–T-0840; I-0409) | EP-068 | 2026-12-10 | 2026-12-10 | ✅ **Closed** → [`Closed/Sprint-SP-276.md`](Closed/Sprint-SP-276.md) |
-| **SP-277** | `[Cross]` **[EP-068]** (inserted, Q1) — the Hall's editions in a folder the writer chooses, shared between platforms (T-0841–T-0843) | EP-068 | 2026-12-10 | — | 🟡 **Active** 2026-12-11 → [`Sprint-SP-277.md`](Sprint-SP-277.md) |
+| **SP-277** | `[Cross]` **[EP-068]** (inserted, Q1) — the Hall's editions in a folder the writer chooses, shared between platforms (T-0841–T-0843) | EP-068 | 2026-12-10 | 2026-12-11 | ✅ **Closed** → [`Closed/Sprint-SP-277.md`](Closed/Sprint-SP-277.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |
@@ -586,7 +586,9 @@ by status, read the table.**
 
 ---
 
-*Last Updated: 2026-12-10 (**SP-277 created in 🔵 Planning** → [`Sprint-SP-277.md`](Sprint-SP-277.md) (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*).)*
+*Last Updated: 2026-12-11 (**SP-277 ✅ Closed** → [`Closed/Sprint-SP-277.md`](Closed/Sprint-SP-277.md) (user, 2026-12-11: *"Verify and close"*, after CI was green).)*
+
+*Last Updated: 2026-12-10 (**SP-277 created in 🔵 Planning** → [`Sprint-SP-277.md`](Closed/Sprint-SP-277.md) (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*).)*
 
 *Last Updated: 2026-12-10 (**SP-276 ✅ Closed** → [`Closed/Sprint-SP-276.md`](Closed/Sprint-SP-276.md) (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*).)*
 
