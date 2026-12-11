@@ -323,6 +323,7 @@ void HallSurface::recheckFolder()
 }
 
 // Live pass step 8: a share whose server has gone does not fail, it waits — 5 s without an answer is "not available" (R7).
+// The 5 s is AsyncCall's kDefaultTimeoutMs, the same deadline the Mac gives the folder (HallModel.folderDeadline).
 // shortcut: the waiting call keeps its pool thread until the kernel gives up; enough of them and later calls queue (and time
 // out here too) — move file work to its own threads if a hung share must leave the rest of the app untouched.
 void HallSurface::folderGone()
