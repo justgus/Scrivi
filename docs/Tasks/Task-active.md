@@ -1,5 +1,9 @@
 # Active Tasks
 
+*Last Updated: 2026-12-11 (**T-0843 → 🟠 Implemented - Not Verified** — [SP-277] built; the live pass is next.)*
+*Last Updated: 2026-12-11 (**T-0842 → 🟠 Implemented - Not Verified** ([SP-277]'s Apple side; Mac interop 463/463, iOS 41/41, visionOS builds).)*
+*Last Updated: 2026-12-11 (**T-0841 → 🟠 Implemented - Not Verified** ([SP-277]'s core: `hall-folder.json`, the 17 places through one resolver, `scrivi_hall_folder_get` / `_set` / `_copy_in`; ctest 1008/1008).)*
+*Last Updated: 2026-12-11 (**T-0841–T-0843 → active** with [SP-277]'s activation (user, 2026-12-11: *"Activate SP-277"*).)*
 *Last Updated: 2026-12-10 (**T-0835–T-0840 → ✅ Verified**, archived to `Verified/` ([SP-276] closed) (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*).)*
 *Last Updated: 2026-12-10 (**T-0840 → ✅ Verified** (user, 2026-12-10: *"Step 9 passes."*).)*
 *Last Updated: 2026-12-10 (**T-0840 filed → 🟠 Implemented - Not Verified**, in [SP-276] (its live pass, step 9) (user, 2026-12-10: *"Step 9: the removal costs nothing since the project remains on disk and can be added again.  We should allow removals for any project on the keep or on the shelf.  Step 10: I can verify that it fails in practice as well as by analysis.  We should fix it."*).)*
@@ -294,3 +298,84 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
 
 ---
+
+## T-0841 — `[Cross]` A folder the writer chooses for the Hall's editions, shared between platforms
+
+**Epic:** [EP-068] ([SP-277] Q1, ruled 2026-12-11) · **Sprint:** [SP-277] → [`../Sprints/Sprint-SP-277.md`](../Sprints/Sprint-SP-277.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-11 (core; the apps are T-0842 / T-0843) — ✅ Q1–Q8 ruled 2026-12-10 as recommended (user, 2026-12-10: *"Step 10 passes.  T-0841 as recommended"*); the Sprint's Q1–Q10 too · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"Perhaps we can have a configurable folder where editions are kept and read.  Then the writer can maange that if she wants to have a unified platform.  Perhaps, when we first set up the Hall for the first time, we ask the writer where she wants to keep her editions.  Then, if she points the Hall at a folder that already has editions in it, we can load them and she can then share them between platforms."*)
+
+**Found:** [SP-276]'s live pass, step 12 — the Linux Hall was empty beside the Mac's for the same projects. Editions live in each
+device's `<appSupportRoot>/Bibliography.inkwynworld` ([EP-063] Hall inventory Q1), so each device has its own Hall. The user
+rules out CloudKit (Apple only) and OneDrive-style sync as the answer, and does not want editions inside the project.
+
+**Wanted:** the Hall reads and writes its editions in a folder the writer chooses, asked the first time the Hall is set up; a
+folder that already holds editions is loaded, so pointing two platforms at one shared folder gives them one Hall.
+
+**What reading the code found:**
+- Every Bibliography endpoint takes `appSupportRoot` and derives the World from it (`scrivi.h:813`); the folder is not yet a
+  parameter of its own.
+- Three other things a shared Hall depends on are still per device: the pen names (`<appSupportRoot>/pen-names.json`, each with a
+  device-made ID), the Hall's arrangement (`<appSupportRoot>/hall.json`: tab order, Groups, the tab last shown —
+  `ScriviCore/src/hall/HallStore.hpp`), and each platform's reading place.
+- An edition is a write-once folder; the mutable files are what a sync service would make conflict copies of.
+
+**Questions** — ✅ all ruled as recommended (user, 2026-12-10: *"Step 10 passes.  T-0841 as recommended"*):
+- **Q1 — What the setting names.** *Recommend:* the folder that holds `Bibliography.inkwynworld`, kept per device in the app's
+  settings; unset = today's app-support folder, so nothing changes for a writer who never chooses.
+- **Q2 — When she is asked.** *Recommend:* the first time the Hall is opened or a story is first told, a one-time choice: *Keep
+  editions on this device* or *Choose a Folder…*; changeable afterwards in Settings.
+- **Q3 — A folder that already holds editions.** *Recommend:* use it as it is — its editions appear in the Hall.
+- **Q4 — Editions already on this device when she chooses a folder.** *Recommend:* offer to copy them in (editions are immutable,
+  their IDs unique; the existing duplicate detection catches the same telling made twice); never delete the local ones.
+- **Q5 — Pen names across devices.** Tabs are keyed by pen-name ID, and each device makes its own IDs, so "Jane Doe" on the Mac and
+  on Linux are two tabs. *Recommend:* the pen-name list moves into the chosen folder with the editions (the writer's names travel
+  with her works).
+- **Q6 — The Hall's arrangement (`hall.json`).** *Recommend:* it moves into the folder too, so the tabs and Groups match on every
+  platform; the tab last shown stays per device.
+- **Q7 — The folder is unavailable** (unmounted, offline, permission lost). *Recommend:* the Hall says so and Tell refuses with the
+  reason; nothing is written to the device instead.
+- **Q8 — Sandboxing.** On the Mac and iPad/iPhone a folder outside the app's container needs a security-scoped bookmark, chosen
+  through the system's folder picker. *Recommend:* accept that; on iPhone the folder must be one the Files app can reach.
+
+**Sizing:** a core change (the World's location, Q5, Q6), every platform's Hall and Settings, and a sandbox bookmark on Apple.
+Larger than a Task — likely a Sprint of its own, or an Epic once Q5/Q6 are ruled.
+
+**Scope in [SP-277]:** `hall-folder.json` and the one resolving function (Q2); the 17 places through it; no parent folder created; pen-name fallback and refusal (Q3); the merge by name (Q4); the `hall.json` split (Q5); the copy (Q6); `scrivi_hall_folder_get` / `_set` / `_copy_in`; tests (AC1–AC3).
+
+**Built (2026-12-11):**
+- `ScriviCore/src/public_api/scrivi_c_api.cpp:3883` `hallPlace` — reads `<appSupportRoot>/hall-folder.json`; one `is_directory` check of a chosen folder; `availableHall` / `SCRIVI_HALL_PLACE` refuse with detail `hallFolderUnavailable` (R7).
+- `:4008` `loadPenNames(place)` — the folder's list, the device's copy refreshed (Q3); while away, the device's copy. `:4016` `savePenNames(place)` refused while away.
+- `:4133` `bibliographyPkg(place)`; `bibliographyWorld(place)` creates the app-support folder only, never a chosen one (finding 2). Every Bibliography and pen-name endpoint goes through the place.
+- `:6886` `readHall(place)` / `writeHall` — the arrangement in the place's `hall.json`, `shownTab` in `<appSupportRoot>/hall-device.json` (Q5).
+- `:7017` `scrivi_hall_folder_get`, `:7026` `_set` (the merge by name, Q4; the arrangement, Q5; `editionsToCopy`), `:7072` `_copy_in` (Q6: missing editions copied as Tell lands one, re-homed in the folder's World; work links merged). Declared at `ScriviCore/include/scrivi/scrivi.h:1020`.
+- Tests: `ScriviCore/tests/integration/BibliographyCApiTests.cpp:719` (AC1, AC3: adopt, copy, a second device, per-device `shownTab`, a rename seen across) and `:769` (AC2: refused, nothing created, the pen-name fallback, back to This Device). ctest **1008/1008** (serial).
+
+## T-0842 — `[Apple]` The Hall's editions folder on Mac, iPad and iPhone
+
+**Epic:** [EP-068] · **Sprint:** [SP-277] → [`../Sprints/Sprint-SP-277.md`](../Sprints/Sprint-SP-277.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-11 (user, 2026-12-11: *"Start T-0842"*) · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*)
+
+**Scope:** the one-time choice (R2, Q7) off the main thread; the system folder picker; `HallFolderBookmark` on `WorldBookmarkStore`'s pattern, access held across launches; Settings ▸ Hall ▸ Editions folder (Q9); the unavailable Hall (R7); `ScriviEngine` bindings; interop tests; visionOS builds (AC4).
+
+**Built (2026-12-11):**
+- `Inkwyn/Engine/ScriviEngine.swift:1146` `hallFolderGet` / `hallFolderSet` / `hallFolderCopyIn`, `HallFolder` at `:3399`; visionOS stubs at `:2709` (parity check clean).
+- `Inkwyn/App/HallModel.swift:134` — the folder, `choosingFolder` (R2, Q7: set by `load()` while the device has not been asked), `chooseFolder` (the picker's URL bookmarked in `WorldBookmarkStore` under `hall.folder`, access held for the process), `copyIn`; `load()` shows an unavailable folder (detail `hallFolderUnavailable`) as R7, not as an error.
+- `Inkwyn/App/AppEnvironment.swift:259` — the bookmark activated, and the pen names read, off the main thread at launch.
+- `Inkwyn/Views/HallView.swift:2221` `HallFolderChoice` (the one-time choice, then the copy offer), shown by the Hall (`:76`) and by a first Tell (`:851`); `:2279` `HallFolderUnavailable` (R7); `:2297` `HallFolderSettings` — Settings ▸ Hall ▸ Editions Folder: where, **Change…**, **Use This Device**, the copy offer (Q9), at `Inkwyn/Views/HallTree.swift:831`.
+- Tests: `Inkwyn/Tests/ScriviInteropTests.swift:9497`, `:9526`. Mac interop **463/463** (one run had the T-0739 Weave timing test fail; it passed on the rerun, unrelated), iOS **41/41**, visionOS builds, `scripts/check-*.sh` clean.
+- ⚠️ The tests choose folders through the engine, not `HallModel.chooseFolder`: that touches the host app's real bookmark store.
+
+## T-0843 — `[Linux]` The Hall's editions folder on Linux
+
+**Epic:** [EP-068] · **Sprint:** [SP-277] → [`../Sprints/Sprint-SP-277.md`](../Sprints/Sprint-SP-277.md) · **Status:** 🟠 **Implemented - Not Verified** 2026-12-11 (user, 2026-12-11: *"complete the implementation of SP-277."*) · **Date Requested:** 2026-12-10 (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*)
+
+**Scope:** `ScriviBridge` bindings; the one-time choice; `QFileDialog`; a Settings ▸ Hall tab (Q9); the unavailable Hall (R7); a smoke; CI (AC5).
+
+**Built (2026-12-11):**
+- `platforms/linux/src/ScriviBridge.hpp:658` / `.cpp:2349` `hallFolderGet` / `hallFolderSet` / `hallFolderCopyIn`.
+- `platforms/linux/src/HallSurface.cpp` — `load()` reads the folder first; an unavailable one (`hallFolderUnavailable`) shows the
+  `hallUnavailable` page (R7, `:113`), not an error; `:301` `askWhere` (the one-time question, then `QFileDialog`; hook
+  `askFolder`); `:319` `whenAsked` (a first Tell asks too, Q7 — `LandingWindow.cpp:497`); `:329` `chooseFolder` (off the UI
+  thread; the copy offered through `confirmCopy`, R4); `:352` `settingsPane` — Settings ▸ Hall (Q9, `ScriviWindow.cpp:753`).
+- `LandingWindow::showDestinationPage` shows the Hall page while its folder is unavailable.
+- Tests: `platforms/linux/tests/hall_smoke.cpp:321` §8 (asked once; chosen, copied, Settings says where; gone: the page and Tell
+  refused, nothing created; back; Use This Device). `keep_smoke` answers the question (it shows the Hall).
+

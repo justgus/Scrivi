@@ -104,9 +104,17 @@ struct TellTarget: Identifiable, Equatable {
         self.appSupportRoot = appSupportRoot
     }
 
-    /// Reads every edition (the Bibliography World is made on first use). Off the main thread.
+    /// Reads where the Hall is kept, then every edition (the Bibliography World is made on first use). Off the main thread.
     func load() async {
         let engine = engine, root = appSupportRoot
+        let found: HallFolder? = await Task.detached {
+            Self.activateFolder()
+            return try? engine.hallFolderGet(appSupportRoot: root)
+        }.value
+        if let f = found {
+            folder = f
+            if !f.asked { choosingFolder = true }   // SP-277 R2, Q7: every device, once
+        }
         do {
             (editions, duplicates, arrangement) = try await Task.detached {
                 (try engine.bibliographyListEditions(appSupportRoot: root).editions,
@@ -114,9 +122,56 @@ struct TellTarget: Identifiable, Equatable {
                  try engine.hallGet(appSupportRoot: root))
             }.value
             error = nil
+        } catch let e as ScriviError where e.detail == HallFolder.unavailableDetail {
+            (editions, duplicates, arrangement) = ([], [], HallArrangement())   // R7: the surface says where the Hall is
+            folder.available = false
+            error = nil
         } catch {
             self.error = "The Hall could not be read: \((error as? ScriviError)?.message ?? error.localizedDescription)"
         }
+    }
+
+    // MARK: — The Hall's folder (SP-277, T-0842)
+
+    /// Where the Hall is kept (R1): a folder the writer chose, or this device.
+    private(set) var folder = HallFolder()
+    /// R2, Q7: the one-time choice is showing.
+    var choosingFolder = false
+
+    /// The folder's security-scoped bookmark, kept with the Worlds' (SP-104's store): access held for the process's life.
+    nonisolated static let folderBookmarkKey = "hall.folder"
+
+    /// Re-acquires access to the chosen folder, before the core first reads it (launch, and each load).
+    nonisolated static func activateFolder() { WorldBookmarkStore.activate(worldID: folderBookmarkKey) }
+
+    /// Chooses where the Hall is kept: `url` (picked in the system's folder picker), or this device when nil (Q9). The pen names
+    /// may have changed (Q4): the caller reads them again. Returns how many of this device's editions the folder lacks (R4).
+    @discardableResult func chooseFolder(_ url: URL?) async throws -> Int {
+        let engine = engine, root = appSupportRoot
+        if let url {
+            _ = url.startAccessingSecurityScopedResource()   // the picker's grant, until the bookmark's own is held
+            WorldBookmarkStore.forget(worldID: Self.folderBookmarkKey)
+            WorldBookmarkStore.record(worldID: Self.folderBookmarkKey, url: url)
+            Self.activateFolder()
+        }
+        let path = url?.path(percentEncoded: false) ?? ""
+        let set = try await Task.detached { try engine.hallFolderSet(appSupportRoot: root, folder: path) }.value
+        if url == nil { WorldBookmarkStore.forget(worldID: Self.folderBookmarkKey) }
+        folder = set
+        tabID = nil
+        await load()
+        return set.editionsToCopy ?? 0
+    }
+
+    /// R4, Q6: copies this device's editions the folder lacks into it. Nothing on the device is removed.
+    func copyIn() async {
+        let engine = engine, root = appSupportRoot
+        do {
+            _ = try await Task.detached { try engine.hallFolderCopyIn(appSupportRoot: root) }.value
+        } catch {
+            self.error = "The editions could not be copied: \((error as? ScriviError)?.message ?? error.localizedDescription)"
+        }
+        await load()
     }
 
     func edition(_ id: String?) -> Edition? { editions.first { $0.editionID == id } }

@@ -1008,6 +1008,18 @@ const char* scrivi_arcade_quotation(const char* appSupportRoot, const char* mark
 const char* scrivi_hall_get(const char* appSupportRoot);
 const char* scrivi_hall_apply(const char* appSupportRoot, const char* opJson);
 const char* scrivi_hall_find(const char* appSupportRoot, const char* tabID, const char* query);
+/* SP-277 (T-0841): the Hall's folder — where the editions (the Bibliography World), the pen names and the arrangement are kept,
+   so devices pointed at one shared folder share one Hall. Every Bibliography, pen-name and Hall call goes through it.
+   hall_folder_get → {folder ("" = this device's app-support folder), asked (the one-time choice was made), available}.
+   hall_folder_set {folder: path | ""} → hall_folder_get's result plus editionsToCopy (this device's editions the folder lacks).
+       A folder must exist (refused, detail "hallFolderUnavailable"); adopting one merges this device's pen names into its list by
+       name (a name there keeps its ID) and gives it this device's arrangement when it has none. Nothing is removed anywhere.
+   hall_folder_copy_in → {copied}: this device's editions the folder lacks, copied in; the device's own are left as they are.
+   While a chosen folder is not there, every call that needs it is refused with detail "hallFolderUnavailable" and creates nothing;
+   get_pen_names answers with this device's last copy, and changing pen names is refused. The tab last shown is per device. */
+const char* scrivi_hall_folder_get(const char* appSupportRoot);
+const char* scrivi_hall_folder_set(const char* appSupportRoot, const char* optionsJSON);
+const char* scrivi_hall_folder_copy_in(const char* appSupportRoot);
 /* EP-063 S5a (SP-265, T-0789): Yggdrasil — a pen name's tree (H13, AC-H08) and the season (AC-H09). Pure, no I/O.
    hall_tree {penNameID, detail?: "simple" | "balanced" | "rich"} → {version, penNameID, detail, bounds, limbs:[…], sites:{…}};
    hall_season {date: "YYYY-MM-DD[THH:MM[:SS]]" (local), hemisphere?: "northern" | "southern"} → {position, month, bud, leafOut,

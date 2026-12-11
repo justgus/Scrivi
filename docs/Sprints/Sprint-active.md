@@ -5,6 +5,9 @@
 
 # Active Sprints
 
+*Last Updated: 2026-12-11 (**SP-277 built**: T-0841–T-0843 → 🟠 Implemented - Not Verified; the live pass is next → [`Sprint-SP-277.md`](Sprint-SP-277.md).)*
+*Last Updated: 2026-12-11 (**SP-277 → 🟡 Active** (user, 2026-12-11: *"Activate SP-277"*); T-0841 first.)*
+*Last Updated: 2026-12-11 (**SP-277 Q1–Q10 ruled as recommended** (user, 2026-12-11: *"As recommended"*); still 🔵 Planning.)*
 *Last Updated: 2026-12-10 (**SP-277 created in 🔵 Planning** → [`Sprint-SP-277.md`](Sprint-SP-277.md) — the Hall's editions in a folder the writer chooses, shared between platforms (T-0841–T-0843) (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*); Q1–Q10 to rule.)*
 
 *Last Updated: 2026-12-10 (**SP-276 ✅ Closed** → [`Closed/Sprint-SP-276.md`](Closed/Sprint-SP-276.md), T-0835–T-0840 and I-0409 ✅ Verified (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*); live pass 1–11 on `scrivi-vm`, step 12 waived; CI green on `aac113b`.)*

@@ -828,6 +828,7 @@ struct HallSettingsView: View {
 
     var body: some View {
         Form {
+            HallFolderSettings()   // SP-277 Q9
             Section("Tree") {
                 Picker("Prominence", selection: $prominence) {
                     ForEach(TreeStyle.Prominence.allCases) { Text($0.name).tag($0.rawValue) }

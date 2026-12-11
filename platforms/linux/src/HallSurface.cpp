@@ -4,6 +4,10 @@
 #include "ScriviBridge.hpp"
 
 #include <QContextMenuEvent>
+#include <QFileDialog>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPushButton>
 #include <QDateTime>
 #include <QImage>
 #include <QLocale>
@@ -104,6 +108,42 @@ HallSurface::HallSurface(QString appSupportRoot, QWidget* parent) : QWidget(pare
     grid_->setSelectionMode(QAbstractItemView::SingleSelection);
     grid_->setFrameShape(QFrame::NoFrame);
     layout->addWidget(grid_, 1);
+    // SP-277 R7: the chosen folder is not there — the Hall says so, and where it looks.
+    unavailable_ = new QWidget(this);
+    unavailable_->setObjectName(QStringLiteral("hallUnavailable"));
+    auto* u = new QVBoxLayout(unavailable_);
+    auto* title = new QLabel(tr("The Hall's folder is not available"), unavailable_);
+    QFont big = title->font();
+    big.setPointSizeF(big.pointSizeF() * 1.4);
+    big.setBold(true);
+    title->setFont(big);
+    unavailablePath_ = new QLabel(unavailable_);
+    unavailablePath_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    auto* why = new QLabel(tr("Connect the drive or share it is on, or choose another folder in Settings ▸ Hall. Nothing is told "
+                              "or changed until it is back."), unavailable_);
+    why->setWordWrap(true);
+    auto* again = new QPushButton(tr("Try Again"), unavailable_);
+    connect(again, &QPushButton::clicked, this, &HallSurface::load);
+    u->addStretch();
+    for (QWidget* x : {static_cast<QWidget*>(title), static_cast<QWidget*>(unavailablePath_), static_cast<QWidget*>(why)}) {
+        u->addWidget(x, 0, Qt::AlignHCenter);
+    }
+    u->addWidget(again, 0, Qt::AlignHCenter);
+    u->addStretch();
+    unavailable_->hide();
+    layout->addWidget(unavailable_, 1);
+    askFolder = [this] { askWhere(); };
+    confirmCopy = [this](int n) {
+        QMessageBox box(QMessageBox::Question, tr("Copy Your Editions?"), QString(), QMessageBox::NoButton, this);
+        box.setText(n == 1 ? tr("This device has an edition the folder does not. Copy it in?")
+                           : tr("This device has %1 editions the folder does not. Copy them in?").arg(n));
+        box.setInformativeText(tr("They stay on this device too."));
+        box.addButton(tr("Not Now"), QMessageBox::RejectRole);
+        QPushButton* copy = box.addButton(tr("Copy"), QMessageBox::AcceptRole);
+        box.setDefaultButton(copy);
+        box.exec();
+        return box.clickedButton() == copy;
+    };
 
     connect(tabBar_, &QTabBar::currentChanged, this, [this](int i) {
         if (rebuilding_ || i < 0) { return; }
@@ -142,17 +182,34 @@ void HallSurface::load()
     AsyncCall::run<QVariantMap>(this, [root = root_] {
         ScriviBridge b;
         QVariantMap r;
+        r.insert(QStringLiteral("folder"), b.hallFolderGet(root));   // SP-277: where the Hall is kept, first
         r.insert(QStringLiteral("editions"), b.bibliographyListEditions(root).value(QStringLiteral("editions")));
         const bool listFailed = b.lastCallFailed();
         r.insert(QStringLiteral("duplicates"), b.bibliographyFindDuplicateEditions(root).value(QStringLiteral("duplicates")));
         const QVariantMap hall = b.hallGet(root);
         r.insert(QStringLiteral("hall"), hall);
         r.insert(QStringLiteral("failed"), listFailed || b.lastCallFailed());
+        r.insert(QStringLiteral("unavailable"), hall.value(QStringLiteral("errorDetail")).toString() == QLatin1String("hallFolderUnavailable"));
         return r;
     }, [this](QVariantMap r) {
         loading_ = false;
-        if (!r.value(QStringLiteral("failed")).toBool()) { apply(r); }
+        folder_ = r.value(QStringLiteral("folder")).toMap();
+        if (r.value(QStringLiteral("unavailable")).toBool()) {   // R7: shown as where it is, not as an error
+            folder_.insert(QStringLiteral("available"), false);
+            r.insert(QStringLiteral("editions"), QVariantList{});
+            r.insert(QStringLiteral("duplicates"), QVariantList{});
+            r.insert(QStringLiteral("hall"), QVariantMap{});
+            apply(r);
+        } else if (!r.value(QStringLiteral("failed")).toBool()) {
+            apply(r);
+        }
         if (again_) { again_ = false; load(); }
+        // R2, Q7: every device, once.
+        if (!folder_.isEmpty() && !folder_.value(QStringLiteral("asked")).toBool() && !asking_ && askFolder) {
+            asking_ = true;
+            askFolder();
+            asking_ = false;
+        }
     }, [this] { loading_ = false; }, AsyncCall::kDefaultTimeoutMs);
 }
 
@@ -182,6 +239,9 @@ void HallSurface::apply(const QVariantMap& r)
         shownTab_ = tabBar_->tabData(current).toString();
     }
     rebuilding_ = false;
+    unavailablePath_->setText(folder_.value(QStringLiteral("folder")).toString());
+    unavailable_->setVisible(isUnavailable());
+    grid_->setVisible(!isUnavailable());
     tabBar_->setVisible(!editions_.isEmpty());
     rebuildGrid();
     loaded_ = true;
@@ -236,6 +296,103 @@ void HallSurface::showMenuFor(const QString& editionID, const QPoint& globalPos)
 }
 
 // Q7 (T-0777): when the load finds duplicates, offer to remove them — once per set the writer has not already kept.
+// ===== SP-277 (T-0843): the Hall's folder =====================================================================
+
+void HallSurface::askWhere()
+{
+    for (;;) {
+        QMessageBox box(QMessageBox::Question, tr("The Hall"), QString(), QMessageBox::NoButton, this);
+        box.setText(tr("Where should the Hall keep your editions?"));
+        box.setInformativeText(tr("On this device, or in a folder you choose. Point Inkwyn on your other computers and devices at "
+                                  "the same shared folder, and they share one Hall. You can change this later in Settings ▸ Hall."));
+        QPushButton* device = box.addButton(tr("Keep Editions on This Device"), QMessageBox::RejectRole);
+        QPushButton* choose = box.addButton(tr("Choose a Folder…"), QMessageBox::AcceptRole);
+        box.setDefaultButton(choose);
+        box.setEscapeButton(device);
+        box.exec();
+        if (box.clickedButton() != choose) { chooseFolder(QString()); return; }
+        const QString dir = QFileDialog::getExistingDirectory(this, tr("Choose a Folder for the Hall"));
+        if (!dir.isEmpty()) { chooseFolder(dir); return; }
+    }
+}
+
+void HallSurface::whenAsked(const std::function<void()>& then)
+{
+    if (folder_.value(QStringLiteral("asked")).toBool()) { then(); return; }
+    AsyncCall::run<QVariantMap>(this, [root = root_] { return ScriviBridge().hallFolderGet(root); }, [this, then](QVariantMap f) {
+        folder_ = f;
+        if (!f.value(QStringLiteral("asked")).toBool() && askFolder) { askFolder(); }
+        then();
+    }, [then] { then(); }, AsyncCall::kDefaultTimeoutMs);
+}
+
+void HallSurface::chooseFolder(const QString& path)
+{
+    AsyncCall::run<QVariantMap>(this, [root = root_, path] { return ScriviBridge().hallFolderSet(root, path); }, [this](QVariantMap r) {
+        if (r.contains(QStringLiteral("errorMessage"))) {
+            QMessageBox::warning(this, tr("The Hall"), tr("That folder cannot be used: %1").arg(r.value(QStringLiteral("errorMessage")).toString()));
+            return;
+        }
+        folder_ = r;
+        shownTab_.clear();
+        emit folderChanged();
+        const int n = r.value(QStringLiteral("editionsToCopy")).toInt();
+        if (n > 0 && confirmCopy && confirmCopy(n)) {
+            // R4, Q6: a long copy is waited for — it is the writer's own request, and nothing is removed if it stops.
+            AsyncCall::run<int>(this, [root = root_] { ScriviBridge().hallFolderCopyIn(root); return 0; },
+                                [this](int) { load(); }, [this] { load(); }, AsyncCall::kProjectOpenTimeoutMs);
+            return;
+        }
+        load();
+    }, [this] {
+        QMessageBox::warning(this, tr("The Hall"), tr("That folder did not answer. Nothing was changed."));
+    }, AsyncCall::kDefaultTimeoutMs);
+}
+
+QWidget* HallSurface::settingsPane(QWidget* parent)
+{
+    auto* pane = new QWidget(parent);
+    auto* layout = new QVBoxLayout(pane);
+    auto* heading = new QLabel(tr("Editions folder"), pane);
+    QFont bold = heading->font();
+    bold.setBold(true);
+    heading->setFont(bold);
+    auto* where = new QLabel(pane);
+    where->setObjectName(QStringLiteral("hallFolderPath"));
+    where->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    where->setWordWrap(true);
+    auto* change = new QPushButton(tr("Change…"), pane);
+    auto* device = new QPushButton(tr("Use This Device"), pane);
+    auto* row = new QHBoxLayout;
+    row->addWidget(change);
+    row->addWidget(device);
+    row->addStretch();
+    auto* note = new QLabel(tr("Point Inkwyn on each of your computers and devices at one shared folder to share one Hall. If two "
+                               "of them change the pen names or the arrangement at the same moment, the last change is kept."), pane);
+    note->setWordWrap(true);
+    layout->addWidget(heading);
+    layout->addWidget(where);
+    layout->addLayout(row);
+    layout->addWidget(note);
+    layout->addStretch();
+    const auto show = [this, where, device] {
+        const QString f = folder_.value(QStringLiteral("folder")).toString();
+        where->setText((f.isEmpty() ? tr("Kept on this device") : tr("Kept in %1").arg(f)) +
+                       (isUnavailable() ? tr(" — not available") : QString()));
+        device->setEnabled(!f.isEmpty());
+    };
+    show();
+    connect(this, &HallSurface::loaded, where, show);
+    connect(this, &HallSurface::folderChanged, where, show);
+    connect(change, &QPushButton::clicked, pane, [this, pane] {
+        const QString dir = QFileDialog::getExistingDirectory(pane, tr("Choose a Folder for the Hall"));
+        if (!dir.isEmpty()) { chooseFolder(dir); }
+    });
+    connect(device, &QPushButton::clicked, pane, [this] { chooseFolder(QString()); });
+    load();   // the folder as it is now
+    return pane;
+}
+
 void HallSurface::offerDuplicates()
 {
     QStringList ids;

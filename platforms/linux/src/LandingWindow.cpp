@@ -11,6 +11,7 @@
 #include "KeepSurface.hpp"
 #include "ScriviWindow.hpp"
 
+#include <QPointer>
 #include <QAction>
 #include <QApplication>
 #include <QCloseEvent>
@@ -246,7 +247,7 @@ void LandingWindow::setDestination(Destination d)
 
 void LandingWindow::showDestinationPage()
 {
-    const bool hall = destination_ == Destination::Hall && hall_->isLoaded() && !hall_->isEmpty();
+    const bool hall = destination_ == Destination::Hall && hall_->isLoaded() && (!hall_->isEmpty() || hall_->isUnavailable());
     stack_->setCurrentIndex(destination_ == Destination::Keep ? 0 : hall ? 2 : 1);
 }
 
@@ -492,9 +493,13 @@ void LandingWindow::tellAStory()
 void LandingWindow::tellProject(const QString& path, QWidget* dialogParent)
 {
     if (path.isEmpty()) { return; }
-    TellDialog dlg(&bridge_, env_ != nullptr ? env_->appSupportRoot() : QString(), path, dialogParent != nullptr ? dialogParent : this);
-    connect(&dlg, &TellDialog::told, this, [this] { hall_->load(); });   // quiet: no navigation, the Hall simply holds it
-    dlg.exec();
+    QPointer<QWidget> parent = dialogParent != nullptr ? dialogParent : this;
+    hall_->whenAsked([this, path, parent] {   // SP-277 Q7: a first Tell asks where the Hall is kept
+        if (parent.isNull()) { return; }
+        TellDialog dlg(&bridge_, env_ != nullptr ? env_->appSupportRoot() : QString(), path, parent);
+        connect(&dlg, &TellDialog::told, this, [this] { hall_->load(); });   // quiet: no navigation, the Hall simply holds it
+        dlg.exec();
+    });
 }
 
 void LandingWindow::showEvent(QShowEvent* event)

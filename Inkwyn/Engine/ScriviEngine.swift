@@ -1140,6 +1140,27 @@ public final class ScriviEngine: @unchecked Sendable {
         return r.editionIDs ?? []
     }
 
+    // MARK: — The Hall's folder (SP-277, T-0842)
+
+    /// Where the Hall keeps its editions, pen names and arrangement: a folder the writer chose, or this device.
+    public func hallFolderGet(appSupportRoot: String) throws -> HallFolder {
+        try decodeC(appSupportRoot.withCString { scrivi_hall_folder_get($0) })
+    }
+
+    /// Chooses `folder` ("" = this device). Adopting a folder merges this device's pen names into its list and reports how many
+    /// of this device's editions it lacks (`editionsToCopy`). A folder that is not there throws, detail `hallFolderUnavailable`.
+    public func hallFolderSet(appSupportRoot: String, folder: String) throws -> HallFolder {
+        let json = String(decoding: try JSONEncoder().encode(["folder": folder]), as: UTF8.self)
+        return try decodeC(appSupportRoot.withCString { a in json.withCString { j in scrivi_hall_folder_set(a, j) } })
+    }
+
+    /// Copies this device's editions the folder lacks into it; returns how many. Nothing on the device is removed.
+    public func hallFolderCopyIn(appSupportRoot: String) throws -> Int {
+        struct Copied: Decodable { let copied: Int }
+        let r: Copied = try decodeC(appSupportRoot.withCString { scrivi_hall_folder_copy_in($0) })
+        return r.copied
+    }
+
     /// SP-265 (T-0789): a pen name's tree — seeded by its ID only, the same on every platform. Pure, no I/O.
     public func hallTree(penNameID: String, detail: String) throws -> HallTree {
         struct Input: Encodable { let penNameID: String, detail: String }
@@ -2685,6 +2706,9 @@ public final class ScriviEngine: @unchecked Sendable {
     public func hallApply(appSupportRoot: String, _ op: HallOp) throws -> (hall: HallArrangement, inverse: HallOp) { try unavailable() }
     public func hallFind(appSupportRoot: String, tabID: String, query: String) throws -> [String] { try unavailable() }
     public func hallTree(penNameID: String, detail: String) throws -> HallTree { try unavailable() }
+    public func hallFolderGet(appSupportRoot: String) throws -> HallFolder { try unavailable() }
+    public func hallFolderSet(appSupportRoot: String, folder: String) throws -> HallFolder { try unavailable() }
+    public func hallFolderCopyIn(appSupportRoot: String) throws -> Int { try unavailable() }
     public func hallSeason(date: String, hemisphere: String) throws -> HallSeason { try unavailable() }
     public func arcadeSky(instant: Date, utcOffsetMinutes: Int = 0, reference: ArcadeSkyReference? = nil, stars: Bool = false,
                           constellations: Bool = false) throws -> ArcadeSky { try unavailable() }
@@ -3371,6 +3395,16 @@ struct KeepEnvelope: Decodable, Sendable { let keep: KeepState; let inverse: JSO
 // MARK: — The Hall's arrangement (scrivi.h, hall_get / hall_apply; SP-264)
 
 /// The Hall's tabs as the core arranges them: the menu's order, each tab's editions and Groups in grid order.
+/// SP-277: the Hall's folder — `folder` "" is this device; `asked` once the writer has chosen; `editionsToCopy` only from a set.
+public struct HallFolder: Decodable, Sendable, Equatable {
+    public var folder = ""
+    public var asked = false
+    public var available = true
+    public var editionsToCopy: Int?
+    /// The core's refusal while a chosen folder is not there.
+    public static let unavailableDetail = "hallFolderUnavailable"
+}
+
 public struct HallArrangement: Decodable, Sendable, Equatable {
     public let shownTab: String
     public let spacing: String   // compact | balanced | spacious

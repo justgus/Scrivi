@@ -30,6 +30,7 @@
 #include "KeepModel.hpp"
 #include "KeepShelf.hpp"
 #include "KeepSurface.hpp"
+#include "HallSurface.hpp"
 #include "LandingWindow.hpp"
 #include "ScriviBridge.hpp"
 
@@ -124,6 +125,8 @@ int main(int argc, char** argv)
     // ── §1 the first launch ────────────────────────────────────────────────────────────────────────────────────────────
     AppEnvironment env(appSupport);
     LandingWindow keepWindow(&env, scratch);
+    // SP-277: the Hall asks once where it is kept — answered "this device", so no dialog waits offscreen.
+    keepWindow.hall()->askFolder = [h = keepWindow.hall()] { h->chooseFolder(QString()); };
     env.setLandingWindow(&keepWindow);
     keepWindow.show();
     KeepModel* keep = keepWindow.keep();

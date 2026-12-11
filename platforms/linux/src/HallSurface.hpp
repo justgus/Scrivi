@@ -8,6 +8,7 @@
 
 #include <functional>
 
+class QLabel;
 class QTabBar;
 
 // EP-068 S1 (SP-276, T-0836) — THE HALL on Linux: a tab per pen name over a grid of covers, as the finished Mac Hall
@@ -37,6 +38,20 @@ public:
     // Q7: asks before removing duplicates; the default is a dialog. Tests replace it.
     std::function<bool(const QString& message)> confirmCollapse;
 
+    // SP-277 (T-0843) — where the Hall is kept (R1): `folder` ("" = this device), `asked`, `available`, from the last load.
+    [[nodiscard]] QVariantMap folder() const { return folder_; }
+    [[nodiscard]] bool isUnavailable() const { return !folder_.value(QStringLiteral("available"), true).toBool(); }
+    // R2, Q7: asks once per device where the editions are kept; the default is a dialog, then the folder picker. Tests replace it.
+    std::function<void()> askFolder;
+    // R4: offers to copy this device's editions (how many) into the folder just chosen; the default is a dialog. Tests replace it.
+    std::function<bool(int count)> confirmCopy;
+    // A first Tell asks too (Q7): runs `then` at once when this device has been asked, else after the question.
+    void whenAsked(const std::function<void()>& then);
+    // Chooses `path` ("" = this device) off the UI thread, offers the copy, and reads the Hall again (Q4–Q6, Q9).
+    void chooseFolder(const QString& path);
+    // Q9: Settings ▸ Hall — where the editions are kept, Change…, Use This Device.
+    QWidget* settingsPane(QWidget* parent);
+
     // The cover's commands, also reached by the menu key (Q8).
     void showMenuFor(const QString& editionID, const QPoint& globalPos);
 
@@ -55,12 +70,19 @@ signals:
     void readRequested(const QString& editionID);
     void returnRequested(const QString& projectID);
     void loaded();
+    void folderChanged();
 
 private:
     void apply(const QVariantMap& result);
     void rebuildGrid();
     void offerDuplicates();
     void collapse(const QStringList& ids);
+    void askWhere();
+
+    QWidget*                   unavailable_ = nullptr;   // R7: the folder is not there
+    QLabel*                    unavailablePath_ = nullptr;
+    QVariantMap                folder_;
+    bool                       asking_ = false;
 
     QString                    root_;
     QTabBar*                   tabBar_ = nullptr;

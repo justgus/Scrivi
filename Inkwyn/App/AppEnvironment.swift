@@ -253,7 +253,12 @@ import UniformTypeIdentifiers
                 displayName: result.displayName
             )
             print("[Scrivi] Identity: \(result.identityID) (new: \(result.createdNewIdentity))")
-            penNames = (try? engine.getPenNames(appSupportRoot: appSupportRoot)) ?? PenNames()
+            // SP-277: off the main thread — the Hall's folder (its grant first) may be a share that is slow to answer.
+            let engine = engine, root = appSupportRoot
+            penNames = (try? await Task.detached {
+                HallModel.activateFolder()
+                return try engine.getPenNames(appSupportRoot: root)
+            }.value) ?? PenNames()
         } catch let e as ScriviError {
             bootstrapError = e
             print("[Scrivi] Bootstrap failed: \(e.message)")

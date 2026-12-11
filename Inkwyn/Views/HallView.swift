@@ -30,7 +30,11 @@ struct HallSurface: View {
         let tabs = hall.tabs   // SP-264: the core's, in its arrangement
         let tab = hall.shownTab
         VStack(spacing: 16) {
-            if let tab {
+            if !hall.folder.available {   // SP-277 R7: the Hall says where it is kept, and that it is not there
+                Spacer()
+                HallFolderUnavailable()
+                Spacer()
+            } else if let tab {
                 picker(tabs, shown: tab).padding(.top, 72).padding(.horizontal, 24)
                 if hall.finding { HallFindBar(tab: tab).padding(.horizontal, 24) }   // SP-264 Q10
                 grid(tab)
@@ -67,6 +71,9 @@ struct HallSurface: View {
         .background {   // SP-264 Q10: ⌘F (Find… is in the destination menu too)
             Button("Find…") { hall.finding = true }.keyboardShortcut("f", modifiers: .command)
                 .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true).disabled(tab == nil)
+        }
+        .sheet(isPresented: Bindable(hall).choosingFolder) {   // SP-277 R2, Q7: once per device
+            HallFolderChoice { hall.choosingFolder = false }.padding(24).frame(minWidth: 420).interactiveDismissDisabled()
         }
         .sheet(item: Bindable(hall).grouping) { HallGroupSheet(request: $0) }   // SP-264 Q6
         .sheet(item: Bindable(hall).renaming) { HallRenameSheet(rename: $0) }   // SP-264 Q8
@@ -840,7 +847,9 @@ struct TellSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if let told {
+            if env.hall.choosingFolder {   // SP-277 Q7: a first Tell asks where the Hall is kept, as the Hall's first opening does
+                HallFolderChoice { env.hall.choosingFolder = false }
+            } else if let told {
                 Text(told).font(.title3)
                 HStack { Spacer(); Button("Done", action: done).keyboardShortcut(.defaultAction) }
             } else {
@@ -867,7 +876,10 @@ struct TellSheet: View {
         }
         .padding(24)
         .frame(minWidth: 400)
-        .task { await load() }
+        .task {
+            await env.hall.load()   // SP-277: where the Hall is kept, and whether this device has been asked
+            await load()
+        }
     }
 
     /// The tabs this Tell joins: each credited author's (the Tell adds a name the pen-name menu lacks), else Uncredited.
@@ -2201,3 +2213,131 @@ struct DestinationUndoResponder: UIViewRepresentable {
     }
 }
 #endif
+
+// MARK: — The Hall's folder (SP-277, T-0842)
+
+/// R2, Q7: where the Hall keeps its editions — asked once per device (the Hall's first opening, or a first Tell). A folder that
+/// lacks this device's editions offers to copy them in (R4); nothing is ever removed.
+struct HallFolderChoice: View {
+    @Environment(AppEnvironment.self) private var env
+    let done: () -> Void
+    @State private var picking = false
+    @State private var toCopy = 0
+    @State private var busy = false
+    @State private var failure: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if toCopy > 0 {
+                Text("Copy Your Editions?").font(.title2.weight(.semibold))
+                Text("This device has \(toCopy == 1 ? "an edition" : "\(toCopy) editions") the folder does not. Copy them in? "
+                     + "They stay on this device too.").fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Spacer()
+                    Button("Not Now", action: done)
+                    Button("Copy") {
+                        busy = true
+                        Task { await env.hall.copyIn(); done() }
+                    }.keyboardShortcut(.defaultAction)
+                }
+            } else {
+                Text("Where should the Hall keep your editions?").font(.title2.weight(.semibold))
+                Text("On this device, or in a folder you choose. Point Inkwyn on your other computers and devices at the same "
+                     + "shared folder, and they share one Hall. You can change this later in Settings ▸ Hall.")
+                    .fixedSize(horizontal: false, vertical: true)
+                if let failure { Text(failure).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
+                HStack {
+                    Spacer()
+                    Button("Keep Editions on This Device") { choose(nil) }
+                    Button("Choose a Folder…") { picking = true }.keyboardShortcut(.defaultAction)
+                }
+            }
+        }
+        .disabled(busy)
+        .overlay { if busy { ProgressView() } }
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.folder]) { result in
+            if case .success(let url) = result { choose(url) }
+        }
+    }
+
+    private func choose(_ url: URL?) {
+        busy = true
+        Task {
+            do {
+                let n = try await env.hall.chooseFolder(url)
+                env.penNames = (try? env.engine.getPenNames(appSupportRoot: env.appSupportRoot)) ?? env.penNames   // Q4: merged
+                if n > 0 { toCopy = n } else { done() }
+            } catch {
+                failure = "That folder cannot be used: \((error as? ScriviError)?.message ?? error.localizedDescription)"
+            }
+            busy = false
+        }
+    }
+}
+
+/// R7: the chosen folder is not there — the Hall says so, and where it looks.
+struct HallFolderUnavailable: View {
+    @Environment(AppEnvironment.self) private var env
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "externaldrive.badge.questionmark").font(.system(size: 48)).foregroundStyle(.secondary)
+            Text("The Hall's folder is not available").font(.title2.weight(.semibold))
+            Text(env.hall.folder.folder).font(.callout.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+            Text("Connect the drive or share it is on, or choose another folder in Settings ▸ Hall. Nothing is told or changed "
+                 + "until it is back.").multilineTextAlignment(.center).frame(maxWidth: 420)
+            Button("Try Again") { Task { await env.hall.load() } }
+        }
+        .padding()
+    }
+}
+
+/// Q9: Settings ▸ Hall ▸ Editions folder — where it is, Change…, Use This Device. A change offers the copy (R4); nothing is ever
+/// removed from the old place.
+struct HallFolderSettings: View {
+    @Environment(AppEnvironment.self) private var env
+    @State private var picking = false
+    @State private var toCopy = 0
+    @State private var failure: String?
+
+    var body: some View {
+        let folder = env.hall.folder
+        Section("Editions Folder") {
+            LabeledContent("Kept in") {
+                Text(folder.folder.isEmpty ? "This device" : folder.folder).textSelection(.enabled)
+                    .foregroundStyle(folder.available ? .primary : .secondary)
+            }
+            if !folder.available { Text("Not available").foregroundStyle(.red) }
+            HStack {
+                Button("Change…") { picking = true }
+                Button("Use This Device") { choose(nil) }.disabled(folder.folder.isEmpty)
+            }
+            if let failure { Text(failure).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
+            Text("Point Inkwyn on each of your computers and devices at one shared folder to share one Hall. If two of them change "
+                 + "the pen names or the arrangement at the same moment, the last change is kept.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.folder]) { result in
+            if case .success(let url) = result { choose(url) }
+        }
+        .confirmationDialog("Copy your editions?", isPresented: Binding(get: { toCopy > 0 }, set: { if !$0 { toCopy = 0 } })) {
+            Button("Copy") { Task { await env.hall.copyIn() } }
+            Button("Not Now", role: .cancel) {}
+        } message: {
+            Text("This device has \(toCopy == 1 ? "an edition" : "\(toCopy) editions") the folder does not. They stay on this device too.")
+        }
+        .task { await env.hall.load() }
+    }
+
+    private func choose(_ url: URL?) {
+        Task {
+            do {
+                toCopy = try await env.hall.chooseFolder(url)
+                env.penNames = (try? env.engine.getPenNames(appSupportRoot: env.appSupportRoot)) ?? env.penNames
+                failure = nil
+            } catch {
+                failure = "That folder cannot be used: \((error as? ScriviError)?.message ?? error.localizedDescription)"
+            }
+        }
+    }
+}

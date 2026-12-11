@@ -81,7 +81,7 @@ history retention ([EP-062]); [EP-056]'s packaging.
 | Sprint | Scope | Status |
 |---|---|---|
 | [SP-276] | S1: the binding, the Hall destination, tabs and a read-only grid, Tell this story…, Read this Work, Return to Production… (LH1–LH7) | ✅ Closed 2026-12-10 → [`../Sprints/Closed/Sprint-SP-276.md`](../Sprints/Closed/Sprint-SP-276.md) |
-| [SP-277] | Inserted (provisional — its Q1): the Hall's editions in a folder the writer chooses, shared between platforms ([T-0841]–[T-0843]), `[Cross]` | 🔵 Planning 2026-12-10 → [`../Sprints/Sprint-SP-277.md`](../Sprints/Sprint-SP-277.md) |
+| [SP-277] | Inserted (its Q1, ruled 2026-12-11): the Hall's editions in a folder the writer chooses, shared between platforms ([T-0841]–[T-0843]), `[Cross]` | 🟡 Active 2026-12-11 → [`../Sprints/Sprint-SP-277.md`](../Sprints/Sprint-SP-277.md) |
 | — | S2–S5, as Q8 | ⏳ each planned after the one before |
 
 ## Scope Notes
@@ -92,3 +92,5 @@ history retention ([EP-062]); [EP-056]'s packaging.
 - 2026-12-10 — [SP-276]'s Q1–Q8 ruled, every one as recommended (user, 2026-12-10: *"Continue planning SP-0276 with all questions ruled as recommended."*).
 - 2026-12-10 — [SP-276] ✅ closed (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*); its live-pass side-by-side (AC6) waived — each device's pen names have their own IDs.
 - 2026-12-10 — [SP-277] created in 🔵 Planning for [T-0841] (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*); whether it belongs to this Epic is its Q1.
+- 2026-12-11 — [SP-277] Q1–Q10 ruled as recommended (user, 2026-12-11: *"As recommended"*): it stays in this Epic as an inserted Sprint, and the scope gains *"and the Hall's shared folder"*.
+- 2026-12-11 — [SP-277] 🟡 activated (user, 2026-12-11: *"Activate SP-277"*).

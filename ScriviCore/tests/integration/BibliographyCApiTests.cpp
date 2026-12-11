@@ -708,3 +708,86 @@ TEST_CASE("Hall: a Group's featured edition — set, kept, handed to its neighbo
     CHECK(scrivi::hall::refeatured("x", {"w", "x"}, {"w"}) == "w");
     CHECK(scrivi::hall::refeatured("x", {"x"}, {}).empty());
 }
+
+// ===== SP-277 (T-0841): the Hall's folder ============================================================================
+
+namespace {
+std::string detail(const char* raw) { return envelope(raw).getSubDoc("error").getString("detail"); }
+std::string folderOpt(const fs::path& p) { return R"({"folder":")" + p.string() + "\"}"; }
+}  // namespace
+
+TEST_CASE("Hall folder: adopting one carries the names and arrangement; the copy adds, never removes; a second device shares it (AC1, AC3)", "[hall][capi]") {
+    Told w;
+    const fs::path shared = w.base / "shared", other = w.base / "other";
+    fs::create_directories(shared);
+    fs::create_directories(other);
+    const JsonDoc none = ok(scrivi_hall_folder_get(w.as()));
+    CHECK(none.getString("folder").empty());
+    CHECK_FALSE(none.getBool("asked"));
+    CHECK(none.getBool("available"));
+    w.apply(w.op("reorder", R"("item":")" + w.c + R"(","index":2)"));          // [b, a, c]
+    const JsonDoc before = ok(scrivi_get_pen_names(w.as()));
+
+    const JsonDoc set = ok(scrivi_hall_folder_set(w.as(), folderOpt(shared).c_str()));
+    CHECK(set.getString("folder") == shared.string());
+    CHECK(set.getBool("asked"));
+    CHECK(set.getInt("editionsToCopy") == 3);
+    CHECK(ok(scrivi_get_pen_names(w.as())).dump() == before.dump());          // Q4: an empty folder takes the device's, IDs and all
+    CHECK(fs::exists(shared / "hall.json"));                                  // Q5: and its arrangement
+    CHECK(grid(w.get()).empty());                                             // the folder's Hall: nothing told there yet
+
+    CHECK(ok(scrivi_hall_folder_copy_in(w.as())).getInt("copied") == 3);
+    CHECK(grid(w.get()) == std::vector<std::string>{w.b, w.a, w.c});
+    CHECK(fs::exists(w.support / "Bibliography.inkwynworld" / "editions" / (w.a + ".json")));   // never removed from the device
+    CHECK(fs::exists(shared / "Bibliography.inkwynworld" / "editions" / w.a / "text.md"));
+    const JsonDoc listed = ok(scrivi_bibliography_list_editions(w.as()));
+    CHECK(listed.getString("worldPath") == (shared / "Bibliography.inkwynworld").string());
+    CHECK(listed.arrayItem("editions", 0).getString("worldID") == listed.getString("worldID"));   // re-homed in the folder's World
+    CHECK(ok(scrivi_hall_folder_copy_in(w.as())).getInt("copied") == 0);
+
+    // A second device, with its own names: a shared name keeps the folder's ID, its own is added, the folder's default stays.
+    ok(scrivi_put_pen_names(other.c_str(), R"({"penNames":["Other Name","Kit Marlowe"],"default":"Other Name"})"));
+    CHECK(ok(scrivi_hall_folder_set(other.c_str(), folderOpt(shared).c_str())).getInt("editionsToCopy") == 0);
+    const JsonDoc merged = ok(scrivi_get_pen_names(other.c_str()));
+    CHECK(merged.getStringArray("penNames") == std::vector<std::string>{"Kit Marlowe", "J. R. Gustafson", "Ada", "Other Name"});
+    CHECK(merged.getString("default") == before.getString("default"));
+    CHECK(merged.arrayItem("entries", 0).getString("id") == before.arrayItem("entries", 0).getString("id"));
+    const JsonDoc there = ok(scrivi_hall_get(other.c_str()));
+    CHECK(there.arrayItem("tabs", 0).getString("id") == w.tab);              // one Hall
+    CHECK(grid(there) == std::vector<std::string>{w.b, w.a, w.c});
+
+    // The tab last shown is each device's own; a rename on one is seen on the other.
+    const std::string ada = there.arrayItem("tabs", 2).getString("id");
+    ok(scrivi_hall_apply(other.c_str(), (R"({"op":"showTab","tab":")" + ada + "\"}").c_str()));
+    CHECK(ok(scrivi_hall_get(other.c_str())).getString("shownTab") == ada);
+    CHECK(w.get().getString("shownTab") != ada);
+    ok(scrivi_rename_pen_name(other.c_str(), ada.c_str(), "Ada L."));
+    CHECK(ok(scrivi_get_pen_names(w.as())).getStringArray("penNames")[2] == "Ada L.");
+    CHECK(slurp(w.support / "pen-names.json").find("Ada L.") != std::string::npos);   // Q3: the device's copy kept fresh
+}
+
+TEST_CASE("Hall folder: one that is not there refuses with the reason and creates nothing; pen names fall back (AC2)", "[hall][capi]") {
+    Told w;
+    const fs::path shared = w.base / "shared";
+    fs::create_directories(shared);
+    CHECK(detail(scrivi_hall_folder_set(w.as(), folderOpt(w.base / "nowhere").c_str())) == "hallFolderUnavailable");
+    CHECK_FALSE(fs::exists(w.support / "hall-folder.json"));
+    ok(scrivi_hall_folder_set(w.as(), folderOpt(shared).c_str()));
+    ok(scrivi_hall_folder_copy_in(w.as()));
+    fs::remove_all(shared);   // unmounted
+
+    CHECK_FALSE(ok(scrivi_hall_folder_get(w.as())).getBool("available"));
+    CHECK(ok(scrivi_get_pen_names(w.as())).arraySize("penNames") == 3);     // the device's last copy
+    CHECK(detail(scrivi_put_pen_names(w.as(), R"({"penNames":["Kit Marlowe"]})")) == "hallFolderUnavailable");
+    CHECK(detail(scrivi_rename_pen_name(w.as(), "penname_x", "Y")) == "hallFolderUnavailable");
+    CHECK(detail(scrivi_hall_get(w.as())) == "hallFolderUnavailable");
+    CHECK(detail(scrivi_hall_apply(w.as(), w.op("reorder", R"("item":")" + w.c + R"(","index":2)").c_str())) == "hallFolderUnavailable");
+    CHECK(detail(scrivi_bibliography_tell(w.as(), w.r())) == "hallFolderUnavailable");
+    CHECK(detail(scrivi_bibliography_list_editions(w.as())) == "hallFolderUnavailable");
+    CHECK(detail(scrivi_hall_folder_copy_in(w.as())) == "hallFolderUnavailable");
+    CHECK_FALSE(fs::exists(shared));                                          // nothing made in its place
+
+    ok(scrivi_hall_folder_set(w.as(), R"({"folder":""})"));                  // Use This Device: the device's Hall, as it was
+    CHECK(grid(w.get()) == std::vector<std::string>{w.c, w.b, w.a});
+    CHECK(ok(scrivi_hall_folder_get(w.as())).getBool("asked"));
+}

@@ -653,6 +653,11 @@ public:
     QVariantMap hallGet(const QString& appSupportRoot);
     QVariantMap hallApply(const QString& appSupportRoot, const QVariantMap& op);
     QVariantMap hallFind(const QString& appSupportRoot, const QString& tabID, const QString& query);
+    // SP-277 (T-0843): the Hall's folder — {folder ("" = this device), asked, available}; set {folder} also gives
+    // editionsToCopy; copy_in gives {copied}. A folder that is not there: errorDetail "hallFolderUnavailable".
+    QVariantMap hallFolderGet(const QString& appSupportRoot);
+    QVariantMap hallFolderSet(const QString& appSupportRoot, const QString& folder);
+    QVariantMap hallFolderCopyIn(const QString& appSupportRoot);
     QVariantMap hallTree(const QVariantMap& input);
     QVariantMap hallSeason(const QVariantMap& input);
     QVariantMap bibliographyTell(const QString& appSupportRoot, const QString& projectRootPath);

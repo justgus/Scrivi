@@ -6,6 +6,7 @@
 #include "KeepSettings.hpp"
 #include "HallSurface.hpp"
 #include "LandingWindow.hpp"
+#include <QTabWidget>
 #include <QUndoStack>
 
 #include "ScriviBuildStamp.hpp"
@@ -747,7 +748,10 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
     connect(appSettings, &QAction::triggered, host, [=]() {
         SettingsDialog dlg(host);
         // SP-258 (T-0760): General (At startup) and Keep — the Keep's model keeps them, wherever Settings… is chosen.
-        if (env != nullptr && env->landingWindow() != nullptr) { KeepSettings::addTabs(dlg.tabs(), env->landingWindow()->keep()); }
+        if (env != nullptr && env->landingWindow() != nullptr) {
+            KeepSettings::addTabs(dlg.tabs(), env->landingWindow()->keep());
+            dlg.tabs()->addTab(env->landingWindow()->hall()->settingsPane(dlg.tabs()), tr("Hall"));   // SP-277 Q9
+        }
         dlg.exec();
         // I-0409: a pen name renamed in Settings renames its Hall tab now, not at the Hall's next showing.
         if (env != nullptr && env->landingWindow() != nullptr) { env->landingWindow()->hall()->load(); }

@@ -9,6 +9,8 @@
 //   §5 Return to Production… only for a work the Keep knows; it asks the Keep to open it (AC5, Q6)
 //   §6 the duplicates: offered when the Hall finds them; Remove leaves the earliest (AC5, Q7)
 //   §7 File ▸ Tell this Story… exists, for a project window only
+//   §8 SP-277 (T-0843): asked once where the Hall is kept; a folder chosen, the copy offered and made; Settings ▸ Hall says where;
+//      the folder gone: the Hall says so and Tell is refused; back: the Hall again; Use This Device
 //
 //   argv[1] = scratch dir. $XDG_DATA_HOME drives appSupportRoot; offscreen (set by the script).
 
@@ -28,6 +30,7 @@
 #include <QApplication>
 #include <QDateTime>
 #include <QDialogButtonBox>
+#include <QLabel>
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
@@ -164,11 +167,15 @@ int main(int argc, char** argv)
     HallSurface* hall = w.hall();
     auto* stack = w.findChild<QStackedWidget*>();
     hall->confirmCollapse = [](const QString&) { return false; };   // §6 sets its own
+    int askedWhere = 0;   // §8: the one-time question, answered "this device"
+    hall->askFolder = [&] { ++askedWhere; hall->chooseFolder(QString()); };
 
     // ── §1 the empty Hall ─────────────────────────────────────────────────────────────────────────────────────────────
     w.setDestination(LandingWindow::Destination::Hall);
     check(QTest::qWaitFor([&] { return hall->isLoaded(); }, 10000) && hall->isEmpty(), QStringLiteral("§1 the Hall is read, empty"));
     check(stack->currentIndex() == 1, QStringLiteral("§1 the empty Hall shows its placeholder"));
+    check(QTest::qWaitFor([&] { return hall->folder().value(QStringLiteral("asked")).toBool(); }, 10000) && askedWhere == 1,
+          QStringLiteral("§8 the first Hall asks where its editions are kept, once"));
     check(button(&w, QStringLiteral("Tell a Story")) != nullptr && button(&w, QStringLiteral("Tell a Story"))->isVisible() &&
               !button(&w, QStringLiteral("Begin a Story"))->isVisible(),
           QStringLiteral("§1 Tell a Story, not Begin a Story"));
@@ -310,6 +317,43 @@ int main(int argc, char** argv)
     // ── §7 File ▸ Tell this Story… ────────────────────────────────────────────────────────────────────────────────────
     auto* fileTell = w.findChild<QAction*>(QStringLiteral("tellThisStoryAction"));
     check(fileTell != nullptr && !fileTell->isEnabled(), QStringLiteral("§7 File ▸ Tell this Story… exists, off without a project"));
+
+    // ── §8 the Hall's folder (SP-277) ──────────────────────────────────────────────────────────────────────────────────
+    check(askedWhere == 1, QStringLiteral("§8 never asked again (%1)").arg(askedWhere));
+    const QString shared = scratch + QStringLiteral("/shared");
+    QDir().mkpath(shared);
+    const int onDevice = static_cast<int>(editionIDs(bridge, appSupport).size());
+    int offered = 0;
+    hall->confirmCopy = [&](int n) { offered = n; return true; };
+    hall->chooseFolder(shared);
+    const QString copiedPath = shared + QStringLiteral("/Bibliography.inkwynworld/editions/") + original + QStringLiteral(".json");
+    check(QTest::qWaitFor([&] { return QFile::exists(copiedPath) && hall->grid()->count() > 0; }, 15000) && offered == onDevice &&
+              editionIDs(bridge, appSupport).size() == onDevice,
+          QStringLiteral("§8 a folder chosen: the copy offered (%1 of %2) and made; the Hall reads it").arg(offered).arg(onDevice));
+    const int shown = hall->grid()->count();
+    check(bridge.hallFolderGet(appSupport).value(QStringLiteral("folder")).toString() == shared, QStringLiteral("§8 the folder is kept"));
+    QWidget* pane = hall->settingsPane(nullptr);
+    auto* where = pane->findChild<QLabel*>(QStringLiteral("hallFolderPath"));
+    check(QTest::qWaitFor([&] { return where != nullptr && where->text().contains(shared); }, 10000),
+          QStringLiteral("§8 Settings ▸ Hall says where (%1)").arg(where != nullptr ? where->text() : QString()));
+    delete pane;
+
+    QDir().rename(shared, shared + QStringLiteral("-away"));   // unmounted
+    hall->load();
+    check(QTest::qWaitFor([&] { return hall->isUnavailable() && stack->currentIndex() == 2; }, 10000) &&
+              hall->findChild<QWidget*>(QStringLiteral("hallUnavailable"))->isVisible(),
+          QStringLiteral("§8 the folder gone: the Hall says so"));
+    check(bridge.bibliographyTell(appSupport, first).value(QStringLiteral("errorDetail")).toString() == QLatin1String("hallFolderUnavailable") &&
+              !QDir(shared).exists(),
+          QStringLiteral("§8 Tell refused with the reason; nothing made in the folder's place"));
+    QDir().rename(shared + QStringLiteral("-away"), shared);
+    hall->load();
+    check(QTest::qWaitFor([&] { return !hall->isUnavailable() && hall->grid()->count() == shown && hall->grid()->isVisible(); }, 10000),
+          QStringLiteral("§8 back: the Hall again"));
+    hall->chooseFolder(QString());
+    check(QTest::qWaitFor([&] { return bridge.hallFolderGet(appSupport).value(QStringLiteral("folder")).toString().isEmpty(); }, 10000) &&
+              QTest::qWaitFor([&] { return hall->grid()->count() == shown; }, 10000),
+          QStringLiteral("§8 Use This Device: this device's Hall, as it was"));
 
     if (failures != 0) { return 1; }
     std::puts("hall-ok");

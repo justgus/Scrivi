@@ -1,15 +1,15 @@
 ---
 sprint: SP-277
 epic: EP-068
-status: Planning
+status: Active
 platform: Cross
 created: 2026-12-10
 ---
 
 # SP-277 — `[Cross]` The Hall's editions in a folder the writer chooses, shared between platforms
 
-**Status:** 🔵 **PLANNING** 2026-12-10 (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*). Q1–Q10 to rule.
-**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../Epics/Epic-EP-068.md) — provisional, see **Q1**.
+**Status:** 🟡 **ACTIVE** 2026-12-11 (user, 2026-12-11: *"Activate SP-277"*). Planned 2026-12-10 (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*). ✅ **Q1–Q10 ruled 2026-12-11, every one as recommended** (user, 2026-12-11: *"As recommended"*).
+**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../Epics/Epic-EP-068.md) — ✅ an inserted Sprint (Q1, ruled 2026-12-11).
 **Carries:** [T-0841] the core: the folder, what moves into it, the copy · [T-0842] Apple: the choice, Settings, the bookmark ·
 [T-0843] Linux: the choice, Settings.
 **Rulings it builds on:** T-0841's Q1–Q8, all ruled as recommended (user, 2026-12-10: *"Step 10 passes.  T-0841 as recommended"*) —
@@ -61,7 +61,7 @@ a security-scoped bookmark on Apple.
 9. **Settings:** the Mac lists Arcade beside Pen Names (`AuthorshipViews.swift:41`); Linux adds the Keep's tabs to
    Edit ▸ Settings… (`KeepSettings::addTabs`). Neither has a Hall section yet.
 
-## Questions — to rule
+## Questions — ✅ ruled 2026-12-11, every one as recommended (user, 2026-12-11: *"As recommended"*)
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -98,7 +98,36 @@ a security-scoped bookmark on Apple.
 | [T-0842] | Apple: the first-time choice, the picker, `HallFolderBookmark` on `WorldBookmarkStore`'s pattern, Settings ▸ Hall, the unavailable Hall, `ScriviEngine` bindings; interop tests. |
 | [T-0843] | Linux: `ScriviBridge` bindings, the first-time choice, `QFileDialog`, Settings ▸ Hall tab, the unavailable Hall; a smoke; CI. |
 
+## Live pass (AC4–AC6) — Mac, iPad, iPhone and `scrivi-vm` (`~/Dev/Scrivi`, built after your push)
+
+Use one folder both machines reach (Q10): a new folder on the share your projects are on, e.g. `Inkwyn Hall`.
+1. **Mac — the one-time choice.** Show the Hall. It asks *Where should the Hall keep your editions?* Choose **Choose a Folder…** and
+   pick the shared folder. It offers to copy this Mac's editions (it says how many): **Copy**. The Hall shows your editions and tabs
+   as before.
+2. **Mac — kept across launches.** Quit and reopen Inkwyn; show the Hall. It is not asked again; the editions are there.
+3. **Mac — Settings ▸ Hall.** *Editions Folder* shows the shared folder's path, with **Change…** and **Use This Device**.
+4. **Linux — the same folder.** Show the Hall; it asks once. **Choose a Folder…** → the same share as mounted on `scrivi-vm`.
+   **Copy** the Linux editions in. The Hall now shows the Mac's editions and Linux's together, under one tab per pen name (a name on
+   both machines is one tab).
+5. **Tell on one, see on the other.** Tell a story on Linux; show the Hall on the Mac — it is there. (And the other way.)
+6. **Rename on one, see on the other.** Rename a pen name in Settings ▸ Pen Names on the Mac; show the Hall on Linux — the tab has
+   the new name.
+7. **One arrangement, a tab of each device's own.** Drag a cover on the Mac; show the Hall on Linux — the same order. Pick a
+   different tab on each machine: each keeps its own.
+8. **The folder goes away.** Unmount the share on Linux; show the Hall: *The Hall's folder is not available*, with its path.
+   Tell this Story… is refused with that reason; adding a pen name in Settings is refused too; New Project still offers your pen
+   names. Remount; **Try Again** — the Hall is back.
+9. **Use This Device.** Settings ▸ Hall ▸ **Use This Device** on Linux: the Hall shows Linux's own editions as they were before
+   step 4 (nothing was removed). Choose the shared folder again with **Change…**: no copy is offered for editions already there.
+10. **iPad and iPhone.** Show the Hall: asked once. Either answer works (a folder must be one the Files app reaches); it is not asked
+   again, and Settings ▸ Hall says where the editions are kept.
+
 ## Progress log
 
 - **2026-12-10** — planned (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*): T-0841's
   R1–R8 carried; Q1–Q10 to rule; T-0842 and T-0843 reserved.
+- **2026-12-11** — Q1–Q10 ruled, every one as recommended (user, 2026-12-11: *"As recommended"*). [EP-068]'s scope gains *"and the Hall's shared folder"* (Q1). Still 🔵 Planning.
+- **2026-12-11** — 🟡 activated (user, 2026-12-11: *"Activate SP-277"*); T-0841–T-0843 → `Task-active.md`, 🟡 Active.
+- **2026-12-11** — [T-0841] built → 🟠 Implemented - Not Verified: every Bibliography, pen-name and Hall call resolves its place through `hallPlace` (`scrivi_c_api.cpp:3883`); three ADDITIVE endpoints `scrivi_hall_folder_get` / `_set` / `_copy_in`; two core tests for AC1–AC3 (`BibliographyCApiTests.cpp:719`, `:769`); ctest 1008/1008 serial. Next: [T-0842] Apple, [T-0843] Linux.
+- **2026-12-11** — [T-0842] built → 🟠 Implemented - Not Verified (user, 2026-12-11: *"Start T-0842"*): engine bindings, the one-time choice and copy offer, the bookmark (in `WorldBookmarkStore`, key `hall.folder`), Settings ▸ Hall ▸ Editions Folder, the unavailable Hall; Mac interop 463/463, iOS 41/41, visionOS builds. Next: [T-0843] Linux.
+- **2026-12-11** — [T-0843] built → 🟠 Implemented - Not Verified (user, 2026-12-11: *"complete the implementation of SP-277."*): `ScriviBridge` bindings, the one-time question and the copy offer (`QFileDialog`), a first Tell asks too, the unavailable Hall, Settings ▸ Hall; `hall_smoke` §8; `keep_smoke` answers the question (it shows the Hall). On `scrivi-vm` (Scrivi-wip): every Linux smoke passes; ctest 1011/1013 at first — #590 and #592 (the Hall's newest-first order: Tells in the same instant, the known #592 tie) failed once and passed on the rerun. Mac ctest 1008/1008. SP-277 built; the live pass is next.

@@ -2346,6 +2346,12 @@ QVariantMap ScriviBridge::hallApply(const QString& root, const QVariantMap& op)
 {
     SCRIVI_HALL_CALL(scrivi_hall_apply(utf8(root).constData(), keepJson(op).constData()));
 }
+QVariantMap ScriviBridge::hallFolderGet(const QString& root) { SCRIVI_HALL_CALL(scrivi_hall_folder_get(utf8(root).constData())); }
+QVariantMap ScriviBridge::hallFolderSet(const QString& root, const QString& folder)
+{
+    SCRIVI_HALL_CALL(scrivi_hall_folder_set(utf8(root).constData(), keepJson({{QStringLiteral("folder"), folder}}).constData()));
+}
+QVariantMap ScriviBridge::hallFolderCopyIn(const QString& root) { SCRIVI_HALL_CALL(scrivi_hall_folder_copy_in(utf8(root).constData())); }
 QVariantMap ScriviBridge::hallFind(const QString& root, const QString& tabID, const QString& query)
 {
     SCRIVI_HALL_CALL(scrivi_hall_find(utf8(root).constData(), utf8(tabID).constData(), utf8(query).constData()));

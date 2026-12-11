@@ -9493,6 +9493,47 @@ struct AuthorshipInteropTests {
         #expect(throws: ScriviError.self) { try p.engine.hallApply(appSupportRoot: root, .setSpacing("huge")) }
     }
 
+    @Test("SP-277 (T-0842): the Hall's folder — chosen, copied into, unavailable, back to this device")
+    func hallFolder() async throws {
+        let (p, a, b) = try twoEditions()
+        let root = p.support.path
+        let shared = try TempDir()
+        #expect(try p.engine.hallFolderGet(appSupportRoot: root) == HallFolder())   // not asked, this device
+
+        let set = try p.engine.hallFolderSet(appSupportRoot: root, folder: shared.path)
+        #expect(set.folder == shared.path && set.asked && set.available && set.editionsToCopy == 2)
+        #expect(try p.engine.getPenNames(appSupportRoot: root).penNames == ["Jane Doe"])   // Q4: carried into the folder
+        #expect(try p.engine.hallFolderCopyIn(appSupportRoot: root) == 2)
+
+        let hall = HallModel(engine: p.engine, appSupportRoot: root)
+        await hall.load()
+        #expect(!hall.choosingFolder && hall.folder.available)
+        #expect(hall.shownTab?.editions.map(\.editionID) == [b, a])
+
+        try FileManager.default.removeItem(atPath: shared.path)   // R7: the folder goes away
+        await hall.load()
+        #expect(!hall.folder.available && hall.editions.isEmpty && hall.error == nil)
+        #expect(throws: ScriviError.self) { try p.engine.hallFolderSet(appSupportRoot: root, folder: shared.path) }
+
+        // Use This Device, through the engine: HallModel.chooseFolder touches the host app's real bookmark store.
+        _ = try p.engine.hallFolderSet(appSupportRoot: root, folder: "")
+        await hall.load()
+        #expect(hall.folder.folder.isEmpty && hall.folder.asked && hall.folder.available)
+        #expect(hall.shownTab?.editions.map(\.editionID) == [b, a])
+    }
+
+    @Test("SP-277 R2: a device never asked is asked once")
+    func hallFolderAsked() async throws {
+        let p = try project(author: "Jane Doe")
+        let hall = HallModel(engine: p.engine, appSupportRoot: p.support.path)
+        await hall.load()
+        #expect(hall.choosingFolder)
+        _ = try p.engine.hallFolderSet(appSupportRoot: p.support.path, folder: "")
+        hall.choosingFolder = false
+        await hall.load()
+        #expect(!hall.choosingFolder)
+    }
+
     @Test("SP-264 Q11: HallModel reads the arrangement; a move is one step on the Hall's own undo stack")
     func hallModelUndo() async throws {
         let (p, a, b) = try twoEditions()

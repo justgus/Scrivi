@@ -3864,6 +3864,64 @@ const char* scrivi_set_writing_as(const char* projectRootOrWorldPath, const char
   });
 }
 
+// SP-277 (T-0841) Q2: where the Hall keeps its editions, pen names and arrangement — `<appSupportRoot>/hall-folder.json`
+// ({schema, folder, asked}) names a folder the writer chose; none (or "") is the app-support folder itself, as before.
+// R7: a chosen folder that is not there is UNAVAILABLE — nothing is read from or written to the device in its place, except the
+// pen names' last copy (Q3), and nothing is created.
+static std::mutex& hallFolderMutex() { static std::mutex m; return m; }
+
+extern "C++" {
+namespace {
+struct HallPlace {
+    std::string device;   // appSupportRoot
+    std::string root;     // the chosen folder, or `device`
+    bool chosen = false;
+    bool asked = false;
+    bool available = true;
+};
+
+scrivi::Result<HallPlace> hallPlace(const std::string& appSupportRoot) {
+    using R = scrivi::Result<HallPlace>;
+    std::lock_guard lock(hallFolderMutex());
+    auto fs = abiServices().fileSystem;
+    HallPlace out{.device = appSupportRoot, .root = appSupportRoot};
+    const auto path = scrivi::util::join(appSupportRoot, "hall-folder.json");
+    auto there = fs->exists(path);
+    if (!there.ok()) return R::failure(there.error());
+    if (!there.value()) return R::success(std::move(out));
+    auto text = fs->readTextFile(path);
+    if (!text.ok()) return R::failure(text.error());
+    auto parsed = scrivi::util::parseJson(text.value());
+    if (!parsed.ok() || !parsed.value().isObject()) return R::failure(scrivi::util::inFile(
+        parsed.ok() ? scrivi::Error{scrivi::ErrorCode::parseError, "hall-folder.json is not a JSON object"} : parsed.error(), path));
+    out.asked = parsed.value().getBool("asked");
+    const std::string folder = parsed.value().getString("folder");
+    if (folder.empty()) return R::success(std::move(out));
+    out.root = folder;
+    out.chosen = true;
+    std::error_code ec;   // the one check of the folder; on a dead share it is the one wait
+    out.available = std::filesystem::is_directory(folder, ec);
+    return R::success(std::move(out));
+}
+
+scrivi::Error hallUnavailable(const HallPlace& place) {
+    return {scrivi::ErrorCode::ioError, "the Hall's folder is not available", place.root, "hallFolderUnavailable"};
+}
+
+// The place, refused with R7's reason when its folder is not there.
+scrivi::Result<HallPlace> availableHall(const std::string& appSupportRoot) {
+    auto place = hallPlace(appSupportRoot);
+    if (place.ok() && !place.value().available) return scrivi::Result<HallPlace>::failure(hallUnavailable(place.value()));
+    return place;
+}
+}  // namespace
+}  // extern "C++"
+
+#define SCRIVI_HALL_PLACE(place, appSupportRoot)                                     \
+    auto place##At = availableHall(S(appSupportRoot));                               \
+    if (!place##At.ok()) return heap(errorEnvelope(place##At.error()));              \
+    const HallPlace& place = place##At.value()
+
 // Q4: `<appSupport>/pen-names.json` — the writer's own menu, outside every package. Not a secret, so not the SecureStore.
 // SP-260 Q5: `entries:[{id, name}]` beside `penNames` (kept, same order) — a stable ID per pen name; a file without IDs gains
 // them on its first read.
@@ -3895,10 +3953,24 @@ std::vector<PenName> withIDs(const std::vector<std::string>& names, const std::v
     return out;
 }
 
+std::string penNamesText(const PenNames& menu) {
+    scrivi::util::JsonDoc doc;
+    doc.setString("schema", "scrivi.penNames.v1");
+    for (const auto& e : menu.entries) {
+        doc.appendStringToArray("penNames", e.name);
+        scrivi::util::JsonDoc item;
+        item.setString("id", e.id);
+        item.setString("name", e.name);
+        doc.appendToArray("entries", std::move(item));
+    }
+    doc.setString("default", menu.def);
+    return doc.dump(2);
+}
+
 // Caller holds penNamesMutex. A missing file is an empty menu; a file without (or with stale) IDs is upgraded and written.
-scrivi::Result<PenNames> loadPenNames(const std::string& appSupportRoot) {
+scrivi::Result<PenNames> loadPenNamesAt(const std::string& dir, bool upgrade) {
     auto fs = abiServices().fileSystem;
-    const auto path = scrivi::util::join(appSupportRoot, "pen-names.json");
+    const auto path = scrivi::util::join(dir, "pen-names.json");
     PenNames out;
     auto there = fs->exists(path);
     if (!there.ok()) return scrivi::Result<PenNames>::failure(there.error());
@@ -3915,36 +3987,41 @@ scrivi::Result<PenNames> loadPenNames(const std::string& appSupportRoot) {
     bool assigned = false;
     out.entries = withIDs(parsed.value().getStringArray("penNames"), prior, assigned);
     out.def = parsed.value().getString("default");
-    if (assigned) {
-        scrivi::util::JsonDoc doc;
-        doc.setString("schema", "scrivi.penNames.v1");
-        for (const auto& e : out.entries) {
-            doc.appendStringToArray("penNames", e.name);
-            scrivi::util::JsonDoc item;
-            item.setString("id", e.id);
-            item.setString("name", e.name);
-            doc.appendToArray("entries", std::move(item));
-        }
-        doc.setString("default", out.def);
-        if (auto r = fs->atomicWriteTextFile(path, doc.dump(2)); !r.ok()) return scrivi::Result<PenNames>::failure(r.error());
+    if (assigned && upgrade) {
+        if (auto r = fs->atomicWriteTextFile(path, penNamesText(out)); !r.ok()) return scrivi::Result<PenNames>::failure(r.error());
     }
     return scrivi::Result<PenNames>::success(std::move(out));
 }
 
-scrivi::Result<void> savePenNames(const std::string& appSupportRoot, const PenNames& menu) {
-    scrivi::util::JsonDoc doc;
-    doc.setString("schema", "scrivi.penNames.v1");
-    for (const auto& e : menu.entries) {
-        doc.appendStringToArray("penNames", e.name);
-        scrivi::util::JsonDoc item;
-        item.setString("id", e.id);
-        item.setString("name", e.name);
-        doc.appendToArray("entries", std::move(item));
-    }
-    doc.setString("default", menu.def);
+// Q3: the device keeps the last list it read from a chosen folder, so New Project and the author prompt have names while the
+// folder is away. A failed refresh costs only that copy.
+void keepDeviceCopy(const HallPlace& place, const PenNames& menu) {
+    if (!place.chosen) return;
     auto fs = abiServices().fileSystem;
-    if (auto r = fs->createDirectories(appSupportRoot); !r.ok()) return r;
-    return fs->atomicWriteTextFile(scrivi::util::join(appSupportRoot, "pen-names.json"), doc.dump(2));
+    const auto path = scrivi::util::join(place.device, "pen-names.json");
+    const std::string text = penNamesText(menu);
+    if (auto now = fs->readTextFile(path); now.ok() && now.value() == text) return;
+    if (fs->createDirectories(place.device).ok()) (void)fs->atomicWriteTextFile(path, text);
+}
+
+// Caller holds penNamesMutex. The folder's list; while it is away, the device's last copy (Q3).
+scrivi::Result<PenNames> loadPenNames(const HallPlace& place) {
+    if (!place.available) return loadPenNamesAt(place.device, false);
+    auto menu = loadPenNamesAt(place.root, true);
+    if (menu.ok()) keepDeviceCopy(place, menu.value());
+    return menu;
+}
+
+// Q3: changing pen names is refused while the folder is away.
+scrivi::Result<void> savePenNames(const HallPlace& place, const PenNames& menu) {
+    if (!place.available) return scrivi::Result<void>::failure(hallUnavailable(place));
+    auto fs = abiServices().fileSystem;
+    if (!place.chosen) {
+        if (auto r = fs->createDirectories(place.root); !r.ok()) return r;
+    }
+    if (auto r = fs->atomicWriteTextFile(scrivi::util::join(place.root, "pen-names.json"), penNamesText(menu)); !r.ok()) return r;
+    keepDeviceCopy(place, menu);
+    return scrivi::Result<void>::success();
 }
 }  // namespace
 }  // extern "C++"
@@ -3952,8 +4029,10 @@ scrivi::Result<void> savePenNames(const std::string& appSupportRoot, const PenNa
 const char* scrivi_get_pen_names(const char* appSupportRoot) {
   return guarded([&]() -> const char* {
     SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    auto place = hallPlace(S(appSupportRoot));
+    if (!place.ok()) return heap(errorEnvelope(place.error()));
     std::lock_guard lock(penNamesMutex());
-    auto menu = loadPenNames(S(appSupportRoot));
+    auto menu = loadPenNames(place.value());
     if (!menu.ok()) return heap(errorEnvelope(menu.error()));
     scrivi::util::JsonDoc out;
     for (const auto& e : menu.value().entries) {
@@ -3989,11 +4068,12 @@ const char* scrivi_put_pen_names(const char* appSupportRoot, const char* penName
     if (!def.empty() && std::ranges::find(names, def) == names.end()) {
         return heap(errorEnvelope(scrivi::ErrorCode::validationError, "the default is not one of the pen names"));
     }
+    SCRIVI_HALL_PLACE(place, appSupportRoot);
     std::lock_guard lock(penNamesMutex());
-    auto prior = loadPenNames(S(appSupportRoot));
+    auto prior = loadPenNames(place);
     if (!prior.ok()) return heap(errorEnvelope(prior.error()));
     bool assigned = false;
-    if (auto r = savePenNames(S(appSupportRoot), {withIDs(names, prior.value().entries, assigned), def}); !r.ok()) {
+    if (auto r = savePenNames(place, {withIDs(names, prior.value().entries, assigned), def}); !r.ok()) {
         return heap(errorEnvelope(r.error()));
     }
     scrivi::util::JsonDoc out;
@@ -4007,8 +4087,9 @@ const char* scrivi_rename_pen_name(const char* appSupportRoot, const char* penNa
     SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
     const std::string name = trimmedPenName(S(newName));
     if (name.empty()) return heap(errorEnvelope(scrivi::ErrorCode::validationError, "a pen name is empty"));
+    SCRIVI_HALL_PLACE(place, appSupportRoot);
     std::lock_guard lock(penNamesMutex());
-    auto menu = loadPenNames(S(appSupportRoot));
+    auto menu = loadPenNames(place);
     if (!menu.ok()) return heap(errorEnvelope(menu.error()));
     auto& entries = menu.value().entries;
     auto it = std::ranges::find(entries, std::string(S(penNameID)), &PenName::id);
@@ -4018,7 +4099,7 @@ const char* scrivi_rename_pen_name(const char* appSupportRoot, const char* penNa
     }
     if (menu.value().def == it->name) menu.value().def = name;
     it->name = name;
-    if (auto r = savePenNames(S(appSupportRoot), menu.value()); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = savePenNames(place, menu.value()); !r.ok()) return heap(errorEnvelope(r.error()));
     scrivi::util::JsonDoc out;
     out.setBool("saved", true);
     return heap(okEnvelope(std::move(out)));
@@ -4049,16 +4130,21 @@ scrivi::Result<scrivi::util::JsonDoc> takeResult(const char* raw) {
     return R::success(parsed.value().getSubDoc("result"));
 }
 
-// Caller holds bibliographyMutex. Finds or creates `<appSupportRoot>/Bibliography.inkwynworld`.
-scrivi::Result<scrivi::worlds::WorldRecord> bibliographyWorld(const std::string& appSupportRoot) {
+std::string bibliographyPkg(const HallPlace& place) { return scrivi::util::join(place.root, "Bibliography.inkwynworld"); }
+
+// Caller holds bibliographyMutex. Finds or creates the place's `Bibliography.inkwynworld`; the folder holding it is created only
+// when it is the app-support folder (a chosen one is never made — R7).
+scrivi::Result<scrivi::worlds::WorldRecord> bibliographyWorld(const HallPlace& place) {
     using R = scrivi::Result<scrivi::worlds::WorldRecord>;
     auto svc = abiServices();
-    const auto pkg = scrivi::util::join(appSupportRoot, "Bibliography.inkwynworld");
+    const auto pkg = bibliographyPkg(place);
     const auto worldJson = scrivi::worlds::WorldStore::worldJsonPath(pkg);
     auto there = svc.fileSystem->exists(worldJson);
     if (!there.ok()) return R::failure(there.error());
     if (!there.value()) {
-        if (auto r = svc.fileSystem->createDirectories(appSupportRoot); !r.ok()) return R::failure(r.error());
+        if (!place.chosen) {
+            if (auto r = svc.fileSystem->createDirectories(place.root); !r.ok()) return R::failure(r.error());
+        }
         return scrivi::worlds::WorldStore{svc}.createWorld("", pkg, "Bibliography", "");
     }
     auto text = svc.fileSystem->readTextFile(worldJson);
@@ -4193,7 +4279,7 @@ scrivi::Result<void> writeWorkLinks(const std::string& pkg, const std::map<std::
 
 // SP-261 (I-0392): a named author the pen-name menu lacks joins it, so it has a tab and an ID. A failed save only costs the
 // IDs: the credits keep their names. Caller holds penNamesMutex.
-void growPenNames(const std::string& appSupportRoot, PenNames& menu, const std::vector<std::string>& names) {
+void growPenNames(const HallPlace& place, PenNames& menu, const std::vector<std::string>& names) {
     PenNames grown = menu;
     for (const auto& raw : names) {
         const std::string name = trimmedPenName(raw);
@@ -4201,7 +4287,7 @@ void growPenNames(const std::string& appSupportRoot, PenNames& menu, const std::
         grown.entries.push_back({newPenNameID(), name});
         if (grown.def.empty()) grown.def = name;
     }
-    if (grown.entries.size() != menu.entries.size() && savePenNames(appSupportRoot, grown).ok()) menu = std::move(grown);
+    if (grown.entries.size() != menu.entries.size() && savePenNames(place, grown).ok()) menu = std::move(grown);
 }
 
 // Q6 (SP-260): a credit carries the pen name's ID when its name is one (exact, trimmed).
@@ -4482,13 +4568,14 @@ const char* scrivi_bibliography_tell(const char* appSupportRoot, const char* pro
         }
     }
 
+    SCRIVI_HALL_PLACE(place, appSupportRoot);
     std::lock_guard pens(penNamesMutex());
-    auto menu = loadPenNames(S(appSupportRoot));
+    auto menu = loadPenNames(place);
     if (!menu.ok()) return heap(errorEnvelope(menu.error()));
     std::lock_guard lock(bibliographyMutex());
-    auto world = bibliographyWorld(S(appSupportRoot));
+    auto world = bibliographyWorld(place);
     if (!world.ok()) return heap(errorEnvelope(world.error()));
-    const auto pkg = scrivi::util::join(S(appSupportRoot), "Bibliography.inkwynworld");
+    const auto pkg = bibliographyPkg(place);
     const auto editionsDir = scrivi::util::join(pkg, "editions");
 
     const std::string raw = svc.uuidProvider->newObjectID().value;
@@ -4518,7 +4605,7 @@ const char* scrivi_bibliography_tell(const char* appSupportRoot, const char* pro
             const auto a = sum.arrayItem("authors", i);
             if (!a.getBool("unnamed")) names.push_back(a.getString("displayName"));
         }
-        growPenNames(S(appSupportRoot), menu.value(), names);
+        growPenNames(place, menu.value(), names);
         for (const auto& n : names) ed.appendToArray("authors", creditFor(n, menu.value()));
     }
     // SP-262 Q11: a project linked to a work (an admitted one's working copy) tells as that work.
@@ -4608,10 +4695,11 @@ const char* scrivi_bibliography_tell(const char* appSupportRoot, const char* pro
 const char* scrivi_bibliography_list_editions(const char* appSupportRoot) {
   return guarded([&]() -> const char* {
     SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    SCRIVI_HALL_PLACE(place, appSupportRoot);
     std::lock_guard lock(bibliographyMutex());
-    auto world = bibliographyWorld(S(appSupportRoot));
+    auto world = bibliographyWorld(place);
     if (!world.ok()) return heap(errorEnvelope(world.error()));
-    const auto pkg = scrivi::util::join(S(appSupportRoot), "Bibliography.inkwynworld");
+    const auto pkg = bibliographyPkg(place);
     auto all = readEditions(pkg);
     if (!all.ok()) return heap(errorEnvelope(all.error()));
     scrivi::util::JsonDoc out;
@@ -4636,10 +4724,11 @@ const char* scrivi_bibliography_list_editions(const char* appSupportRoot) {
 const char* scrivi_bibliography_find_duplicate_editions(const char* appSupportRoot) {
   return guarded([&]() -> const char* {
     SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    SCRIVI_HALL_PLACE(place, appSupportRoot);
     std::lock_guard lock(bibliographyMutex());
-    auto world = bibliographyWorld(S(appSupportRoot));
+    auto world = bibliographyWorld(place);
     if (!world.ok()) return heap(errorEnvelope(world.error()));
-    const auto pkg = scrivi::util::join(S(appSupportRoot), "Bibliography.inkwynworld");
+    const auto pkg = bibliographyPkg(place);
     auto all = readEditions(pkg);
     if (!all.ok()) return heap(errorEnvelope(all.error()));
     scrivi::util::JsonDoc out;
@@ -4659,11 +4748,12 @@ const char* scrivi_bibliography_collapse_duplicate_editions(const char* appSuppo
     auto parsed = scrivi::util::parseJson(S(editionIDsJson));
     if (!parsed.ok()) return heap(errorEnvelope(parsed.error()));
     const auto asked = parsed.value().getStringArray("editionIDs");
+    SCRIVI_HALL_PLACE(place, appSupportRoot);
     std::lock_guard lock(bibliographyMutex());
-    auto world = bibliographyWorld(S(appSupportRoot));
+    auto world = bibliographyWorld(place);
     if (!world.ok()) return heap(errorEnvelope(world.error()));
     auto svc = abiServices();
-    const auto pkg = scrivi::util::join(S(appSupportRoot), "Bibliography.inkwynworld");
+    const auto pkg = bibliographyPkg(place);
     const auto dir = scrivi::util::join(pkg, "editions");
     auto all = readEditions(pkg);
     if (!all.ok()) return heap(errorEnvelope(all.error()));
@@ -4688,9 +4778,10 @@ const char* scrivi_bibliography_get_edition(const char* appSupportRoot, const ch
     SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
     const std::string id = S(editionID);
     if (!safeEditionID(id)) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "not an edition ID"));
+    SCRIVI_HALL_PLACE(place, appSupportRoot);
     std::lock_guard lock(bibliographyMutex());
     auto svc = abiServices();
-    const auto pkg = scrivi::util::join(S(appSupportRoot), "Bibliography.inkwynworld");
+    const auto pkg = bibliographyPkg(place);
     const auto dir = scrivi::util::join(pkg, "editions");
     auto text = svc.fileSystem->readTextFile(scrivi::util::join(dir, id + ".json"));
     if (!text.ok()) return heap(errorEnvelope(text.error()));
@@ -4772,13 +4863,14 @@ const char* scrivi_bibliography_admit(const char* appSupportRoot, const char* so
     if (form != "shortStory" && form != "novella" && form != "novel")
         return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "unknown literary form: " + form));
 
+    SCRIVI_HALL_PLACE(place, appSupportRoot);
     std::lock_guard pens(penNamesMutex());
-    auto menu = loadPenNames(S(appSupportRoot));
+    auto menu = loadPenNames(place);
     if (!menu.ok()) return heap(errorEnvelope(menu.error()));
     std::lock_guard lock(bibliographyMutex());
-    auto world = bibliographyWorld(S(appSupportRoot));
+    auto world = bibliographyWorld(place);
     if (!world.ok()) return heap(errorEnvelope(world.error()));
-    const auto pkg = scrivi::util::join(S(appSupportRoot), "Bibliography.inkwynworld");
+    const auto pkg = bibliographyPkg(place);
     const auto editionsDir = scrivi::util::join(pkg, "editions");
     auto told = readEditions(pkg);
     if (!told.ok()) return heap(errorEnvelope(told.error()));
@@ -4819,7 +4911,7 @@ const char* scrivi_bibliography_admit(const char* appSupportRoot, const char* so
     ed.setString("worldID", world.value().worldID);
     ed.setString("workID", "admission_" + suffix);
     ed.setString("toldAt", toldAt);
-    growPenNames(S(appSupportRoot), menu.value(), names);
+    growPenNames(place, menu.value(), names);
     for (const auto& n : names) ed.appendToArray("authors", creditFor(n, menu.value()));
     scrivi::util::JsonDoc src;
     src.setString("admittedFrom", source.filename().string());
@@ -4889,7 +4981,8 @@ const char* scrivi_bibliography_make_working_copy(const char* appSupportRoot, co
     if (!parsed.ok() || !parsed.value().isObject())
         return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "optionsJSON is not a JSON object"));
     const auto& o = parsed.value();
-    const auto pkg = scrivi::util::join(S(appSupportRoot), "Bibliography.inkwynworld");
+    SCRIVI_HALL_PLACE(place, appSupportRoot);
+    const auto pkg = bibliographyPkg(place);
     scrivi::util::JsonDoc e;
     {
         std::lock_guard lock(bibliographyMutex());
@@ -4935,7 +5028,8 @@ const char* scrivi_bibliography_export_edition(const char* appSupportRoot, const
     if (!parsed.ok() || !parsed.value().isObject())
         return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "optionsJSON is not a JSON object"));
     const auto& o = parsed.value();
-    const auto pkg = scrivi::util::join(S(appSupportRoot), "Bibliography.inkwynworld");
+    SCRIVI_HALL_PLACE(place, appSupportRoot);
+    const auto pkg = bibliographyPkg(place);
     scrivi::util::JsonDoc e;
     {
         std::lock_guard lock(bibliographyMutex());
@@ -4980,8 +5074,11 @@ const char* scrivi_bibliography_export(const char* appSupportRoot, const char* o
     const std::string penNameID = o.getString("penNameID");
     std::string markdown, byline;
     {
+        auto placeAt = availableHall(S(appSupportRoot));
+        if (!placeAt.ok()) return heap(errorEnvelope(placeAt.error()));
+        const HallPlace& place = placeAt.value();
         std::lock_guard pens(penNamesMutex());
-        auto menu = loadPenNames(S(appSupportRoot));
+        auto menu = loadPenNames(place);
         if (!menu.ok()) return heap(errorEnvelope(menu.error()));
         if (!penNameID.empty()) {
             auto it = std::ranges::find(menu.value().entries, penNameID, &PenName::id);
@@ -4989,9 +5086,9 @@ const char* scrivi_bibliography_export(const char* appSupportRoot, const char* o
             byline = it->name;
         }
         std::lock_guard lock(bibliographyMutex());
-        auto world = bibliographyWorld(S(appSupportRoot));
+        auto world = bibliographyWorld(place);
         if (!world.ok()) return heap(errorEnvelope(world.error()));
-        auto all = readEditions(scrivi::util::join(S(appSupportRoot), "Bibliography.inkwynworld"));
+        auto all = readEditions(bibliographyPkg(place));
         if (!all.ok()) return heap(errorEnvelope(all.error()));
         markdown = bibliographyMarkdown(all.value(), menu.value(), penNameID);
     }
@@ -6732,13 +6829,13 @@ namespace {
 // Q3: the Hall's tabs as S2 ruled them — the default pen name first, then the menu's order, "Uncredited" last and only while it
 // holds an edition; an author with no pen-name ID joins the pen name of the same name. Each tab's editions newest Tell first.
 // Caller holds penNamesMutex and bibliographyMutex.
-scrivi::Result<std::vector<scrivi::hall::HallTabInput>> hallTabs(const std::string& appSupportRoot) {
+scrivi::Result<std::vector<scrivi::hall::HallTabInput>> hallTabs(const HallPlace& place) {
     using R = scrivi::Result<std::vector<scrivi::hall::HallTabInput>>;
-    auto menu = loadPenNames(appSupportRoot);
+    auto menu = loadPenNames(place);
     if (!menu.ok()) return R::failure(menu.error());
-    auto world = bibliographyWorld(appSupportRoot);
+    auto world = bibliographyWorld(place);
     if (!world.ok()) return R::failure(world.error());
-    auto all = readEditions(scrivi::util::join(appSupportRoot, "Bibliography.inkwynworld"));
+    auto all = readEditions(bibliographyPkg(place));
     if (!all.ok()) return R::failure(all.error());
     std::vector<const scrivi::util::JsonDoc*> newest;
     for (const auto& e : all.value()) newest.push_back(&e);
@@ -6769,11 +6866,11 @@ scrivi::Result<std::vector<scrivi::hall::HallTabInput>> hallTabs(const std::stri
     return R::success(std::move(tabs));
 }
 
-// hall.json as it is, or empty when there is none; a damaged or later-schema file is an error, never overwritten. Caller holds hallMutex.
-scrivi::Result<scrivi::hall::HallState> readHall(const std::string& appSupportRoot) {
+// A hall.json as it is, or empty when there is none; a damaged or later-schema file is an error, never overwritten.
+scrivi::Result<scrivi::hall::HallState> readHallAt(const std::string& dir) {
     using R = scrivi::Result<scrivi::hall::HallState>;
     auto& fs = *abiServices().fileSystem;
-    const auto path = scrivi::util::join(appSupportRoot, "hall.json");
+    const auto path = scrivi::util::join(dir, "hall.json");
     auto there = fs.exists(path);
     if (!there.ok()) return R::failure(there.error());
     if (!there.value()) return R::success({});
@@ -6784,18 +6881,45 @@ scrivi::Result<scrivi::hall::HallState> readHall(const std::string& appSupportRo
     return parsed;
 }
 
+// SP-277 Q5: the arrangement is the place's `hall.json`; the tab last shown is this device's — `<appSupportRoot>/hall-device.json`
+// ({shownTab}), else (before its first write) the device's own hall.json. Caller holds hallMutex.
+scrivi::Result<scrivi::hall::HallState> readHall(const HallPlace& place) {
+    auto state = readHallAt(place.root);
+    if (!state.ok()) return state;
+    auto& fs = *abiServices().fileSystem;
+    if (auto text = fs.readTextFile(scrivi::util::join(place.device, "hall-device.json")); text.ok()) {
+        if (auto d = scrivi::util::parseJson(text.value()); d.ok() && d.value().isObject()) state.value().shownTab = d.value().getString("shownTab");
+    } else if (place.chosen) {
+        auto own = readHallAt(place.device);
+        state.value().shownTab = own.ok() ? own.value().shownTab : std::string{};
+    }
+    return state;
+}
+
+scrivi::Result<void> writeHall(const HallPlace& place, const scrivi::hall::HallState& state) {
+    auto& fs = *abiServices().fileSystem;
+    if (auto r = fs.createDirectories(place.device); !r.ok()) return r;
+    scrivi::util::JsonDoc device;
+    device.setString("shownTab", state.shownTab);
+    if (auto r = fs.atomicWriteTextFile(scrivi::util::join(place.device, "hall-device.json"), device.dump(2)); !r.ok()) return r;
+    auto shared = state;
+    if (place.chosen) shared.shownTab.clear();   // another device's choice is its own
+    return fs.atomicWriteTextFile(scrivi::util::join(place.root, "hall.json"), scrivi::hall::serializeHall(shared));
+}
+
 }  // namespace
 }  // extern "C++"
 
 const char* scrivi_hall_get(const char* appSupportRoot) {
   return guarded([&]() -> const char* {
     SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    SCRIVI_HALL_PLACE(place, appSupportRoot);
     std::lock_guard pens(penNamesMutex());
     std::lock_guard bib(bibliographyMutex());
     std::lock_guard lock(hallMutex());
-    auto tabs = hallTabs(S(appSupportRoot));
+    auto tabs = hallTabs(place);
     if (!tabs.ok()) return heap(errorEnvelope(tabs.error()));
-    auto state = readHall(S(appSupportRoot));
+    auto state = readHall(place);
     if (!state.ok()) return heap(errorEnvelope(state.error()));
     scrivi::hall::normalizeHall(state.value(), tabs.value());
     return heap(okEnvelope(scrivi::hall::hallView(state.value(), tabs.value())));
@@ -6807,12 +6931,13 @@ const char* scrivi_hall_apply(const char* appSupportRoot, const char* opJson) {
     SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
     auto op = scrivi::util::parseJson(S(opJson));
     if (!op.ok()) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "opJson is not valid JSON"));
+    SCRIVI_HALL_PLACE(place, appSupportRoot);
     std::lock_guard pens(penNamesMutex());
     std::lock_guard bib(bibliographyMutex());
     std::lock_guard lock(hallMutex());
-    auto tabs = hallTabs(S(appSupportRoot));
+    auto tabs = hallTabs(place);
     if (!tabs.ok()) return heap(errorEnvelope(tabs.error()));
-    auto read = readHall(S(appSupportRoot));
+    auto read = readHall(place);
     if (!read.ok()) return heap(errorEnvelope(read.error()));
     auto state = std::move(read.value());
     scrivi::hall::normalizeHall(state, tabs.value());
@@ -6822,10 +6947,7 @@ const char* scrivi_hall_apply(const char* appSupportRoot, const char* opJson) {
     };
     auto inverse = scrivi::hall::applyHallOp(state, op.value(), tabs.value(), newGroupID);
     if (!inverse.ok()) return heap(errorEnvelope(inverse.error()));
-    auto& fs = *abiServices().fileSystem;
-    if (auto r = fs.createDirectories(S(appSupportRoot)); !r.ok()) return heap(errorEnvelope(r.error()));
-    if (auto r = fs.atomicWriteTextFile(scrivi::util::join(S(appSupportRoot), "hall.json"), scrivi::hall::serializeHall(state)); !r.ok())
-        return heap(errorEnvelope(r.error()));
+    if (auto r = writeHall(place, state); !r.ok()) return heap(errorEnvelope(r.error()));
     auto out = scrivi::hall::hallView(state, tabs.value());
     out.setSubDoc("inverse", std::move(inverse.value()));
     return heap(okEnvelope(std::move(out)));
@@ -6835,18 +6957,175 @@ const char* scrivi_hall_apply(const char* appSupportRoot, const char* opJson) {
 const char* scrivi_hall_find(const char* appSupportRoot, const char* tabID, const char* query) {
   return guarded([&]() -> const char* {
     SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    SCRIVI_HALL_PLACE(place, appSupportRoot);
     std::lock_guard pens(penNamesMutex());
     std::lock_guard bib(bibliographyMutex());
     std::lock_guard lock(hallMutex());
-    auto tabs = hallTabs(S(appSupportRoot));
+    auto tabs = hallTabs(place);
     if (!tabs.ok()) return heap(errorEnvelope(tabs.error()));
-    auto state = readHall(S(appSupportRoot));
+    auto state = readHall(place);
     if (!state.ok()) return heap(errorEnvelope(state.error()));
     scrivi::hall::normalizeHall(state.value(), tabs.value());
     const auto tab = std::ranges::find(tabs.value(), std::string(S(tabID)), &scrivi::hall::HallTabInput::id);
     if (tab == tabs.value().end()) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "no such tab: " + std::string(S(tabID))));
     scrivi::util::JsonDoc out;
     for (const auto& id : scrivi::hall::hallFind(*tab, state.value().tabs[tab->id], S(query))) out.appendStringToArray("editionIDs", id);
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+// ===== SP-277 (T-0841): the Hall's folder ==========================================================================
+
+extern "C++" {
+namespace {
+scrivi::util::JsonDoc hallFolderView(const HallPlace& place) {
+    scrivi::util::JsonDoc out;
+    out.setString("folder", place.chosen ? place.root : std::string{});
+    out.setBool("asked", place.asked);
+    out.setBool("available", place.available);
+    return out;
+}
+
+scrivi::Result<void> writeHallFolder(const std::string& appSupportRoot, const std::string& folder) {
+    scrivi::util::JsonDoc d;
+    d.setString("schema", "scrivi.hallFolder.v1");
+    d.setString("folder", folder);
+    d.setBool("asked", true);
+    auto fs = abiServices().fileSystem;
+    if (auto r = fs->createDirectories(appSupportRoot); !r.ok()) return r;
+    std::lock_guard lock(hallFolderMutex());
+    return fs->atomicWriteTextFile(scrivi::util::join(appSupportRoot, "hall-folder.json"), d.dump(2));
+}
+
+// Q6: this device's editions the folder does not hold. Caller holds bibliographyMutex.
+scrivi::Result<std::vector<scrivi::util::JsonDoc>> editionsToCopy(const HallPlace& folder) {
+    using R = scrivi::Result<std::vector<scrivi::util::JsonDoc>>;
+    const HallPlace device{.device = folder.device, .root = folder.device};
+    auto mine = readEditions(bibliographyPkg(device));
+    if (!mine.ok()) return mine;
+    auto theirs = readEditions(bibliographyPkg(folder));
+    if (!theirs.ok()) return theirs;
+    std::set<std::string> held;
+    for (const auto& e : theirs.value()) held.insert(e.getString("objectID"));
+    std::vector<scrivi::util::JsonDoc> out;
+    for (auto& e : mine.value()) if (!held.contains(e.getString("objectID"))) out.push_back(std::move(e));
+    return R::success(std::move(out));
+}
+}  // namespace
+}  // extern "C++"
+
+const char* scrivi_hall_folder_get(const char* appSupportRoot) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    auto place = hallPlace(S(appSupportRoot));
+    if (!place.ok()) return heap(errorEnvelope(place.error()));
+    return heap(okEnvelope(hallFolderView(place.value())));
+  });
+}
+
+const char* scrivi_hall_folder_set(const char* appSupportRoot, const char* optionsJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    auto parsed = scrivi::util::parseJson(S(optionsJSON));
+    if (!parsed.ok() || !parsed.value().isObject()) return parsedObjectError("optionsJSON");
+    const std::string device = S(appSupportRoot);
+    const std::string folder = parsed.value().getString("folder");
+    const HallPlace chosen{.device = device, .root = folder.empty() ? device : folder, .chosen = !folder.empty(), .asked = true};
+    if (chosen.chosen) {
+        std::error_code ec;
+        if (!std::filesystem::is_directory(folder, ec)) return heap(errorEnvelope(hallUnavailable(chosen)));
+        std::lock_guard pens(penNamesMutex());
+        std::lock_guard lock(hallMutex());
+        // Q4: the device's names join the folder's by name; a name already there keeps the folder's ID; its default stays.
+        auto mine = loadPenNamesAt(device, false);
+        if (!mine.ok()) return heap(errorEnvelope(mine.error()));
+        auto theirs = loadPenNamesAt(folder, true);
+        if (!theirs.ok()) return heap(errorEnvelope(theirs.error()));
+        PenNames merged = theirs.value();
+        for (const auto& e : mine.value().entries) {
+            if (std::ranges::find(merged.entries, e.name, &PenName::name) == merged.entries.end()) merged.entries.push_back(e);
+        }
+        if (merged.def.empty()) merged.def = mine.value().def;
+        if (auto r = savePenNames(chosen, merged); !r.ok()) return heap(errorEnvelope(r.error()));
+        // Q5: a folder with no arrangement takes this device's; one that has one keeps it.
+        auto& fs = *abiServices().fileSystem;
+        if (auto there = fs.exists(scrivi::util::join(folder, "hall.json")); there.ok() && !there.value()) {
+            auto own = readHallAt(device);
+            if (!own.ok()) return heap(errorEnvelope(own.error()));
+            if (auto r = writeHall(chosen, own.value()); !r.ok()) return heap(errorEnvelope(r.error()));
+        }
+    }
+    if (auto r = writeHallFolder(device, folder); !r.ok()) return heap(errorEnvelope(r.error()));
+    auto out = hallFolderView(chosen);
+    int toCopy = 0;
+    if (chosen.chosen) {
+        std::lock_guard bib(bibliographyMutex());
+        auto copy = editionsToCopy(chosen);
+        if (!copy.ok()) return heap(errorEnvelope(copy.error()));
+        toCopy = static_cast<int>(copy.value().size());
+    }
+    out.setInt("editionsToCopy", toCopy);
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_hall_folder_copy_in(const char* appSupportRoot) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    SCRIVI_HALL_PLACE(place, appSupportRoot);
+    scrivi::util::JsonDoc out;
+    int copied = 0;
+    if (place.chosen) {
+        std::lock_guard bib(bibliographyMutex());
+        auto world = bibliographyWorld(place);
+        if (!world.ok()) return heap(errorEnvelope(world.error()));
+        auto copy = editionsToCopy(place);
+        if (!copy.ok()) return heap(errorEnvelope(copy.error()));
+        auto svc = abiServices();
+        const auto from = scrivi::util::join(bibliographyPkg({.device = place.device, .root = place.device}), "editions");
+        const auto pkg = bibliographyPkg(place);
+        const auto dir = scrivi::util::join(pkg, "editions");
+        if (auto r = svc.fileSystem->createDirectories(dir); !r.ok()) return heap(errorEnvelope(r.error()));
+        for (auto& e : copy.value()) {
+            // As Tell lands one: the folder whole under a temporary name, renamed into place, then the object, in the folder's World.
+            const std::string id = e.getString("objectID");
+            const auto tmp = scrivi::util::join(pkg, ".copy-" + id);
+            const auto folder = scrivi::util::join(dir, id);
+            std::error_code ec;
+            std::filesystem::remove_all(tmp, ec);
+            if (std::filesystem::is_directory(scrivi::util::join(from, id), ec)) {
+                std::filesystem::copy(scrivi::util::join(from, id), tmp, std::filesystem::copy_options::recursive, ec);
+                if (!ec) std::filesystem::rename(tmp, folder, ec);
+            } else {
+                std::filesystem::create_directories(folder, ec);
+            }
+            if (ec) {
+                std::filesystem::remove_all(tmp, ec);
+                return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::ioError, "an edition cannot be copied into the Hall's folder", folder}));
+            }
+            e.setString("worldID", world.value().worldID);
+            if (auto r = svc.fileSystem->atomicWriteTextFile(scrivi::util::join(dir, id + ".json"), e.dump(2)); !r.ok()) {
+                std::filesystem::remove_all(folder, ec);
+                return heap(errorEnvelope(r.error()));
+            }
+            scrivi::objects::ObjectIndexEntry entry;
+            entry.objectID = scrivi::ObjectID{id};
+            entry.kind = scrivi::ObjectKind::edition;
+            entry.slug = e.getString("slug");
+            entry.displayName = e.getString("displayName");
+            entry.worldID = world.value().worldID;
+            (void)scrivi::objects::ObjectIndex{svc}.upsertWorld(pkg, entry);
+            ++copied;
+        }
+        // A working copy's link travels with its work, unless the folder already links that work.
+        auto links = readWorkLinks(pkg);
+        bool grew = false;
+        for (const auto& [w, p] : readWorkLinks(bibliographyPkg({.device = place.device, .root = place.device}))) grew |= links.emplace(w, p).second;
+        if (grew) {
+            if (auto r = writeWorkLinks(pkg, links); !r.ok()) return heap(errorEnvelope(r.error()));
+        }
+    }
+    out.setInt("copied", copied);
     return heap(okEnvelope(std::move(out)));
   });
 }
