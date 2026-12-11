@@ -108,6 +108,8 @@ Have ready on `scrivi-vm`: a Markdown or Word file of a finished story, a PDF, a
 12. **Beside the Mac.** Admit the same Word file on the Mac: its title, words and form read the same as on Linux.
 13. **Orca.** With Orca on, Tab through the admission dialog: every field is spoken by name (Title, Subtitle, Authors, Add an
     author, Form).
+14. **I-0410 — which edition.** Change a told project and Tell it again. In the Hall its new cover reads *2nd Edition · <date>*; the
+    first still reads only its date. Read this Work on the new one: the window title ends *— 2nd Edition*.
 
 ## Progress log
 
@@ -120,3 +122,6 @@ Have ready on `scrivi-vm`: a Markdown or Word file of a finished story, a PDF, a
   `ScriviWindow.cpp`. `hall_smoke` §9 covers the commands, admit / admit again / a PDF, the copy read in the viewer, the working copy,
   both records, each export, The Original…, and both bibliographies. On `scrivi-vm`: all 53 Linux smokes pass; ctest #592 and #599
   failed under `-j4` and passed on rerun (core tests, not touched — #599 is new to the flake list). Live pass above is yours.
+- **2026-12-11** — Live pass steps 1–13 pass (user, 2026-12-11: *"Live Pass Steps 1-13 pass."*); CI green on `4de86fd`. The user noticed
+  later editions are not marked on Linux: **[I-0410]** filed and fixed here (user, 2026-12-11: *"Yes, file it and fix it in SP-278"*) — the caption under a cover and the reader's title now
+  say "2nd Edition", as the Mac's have since T-0776. `hall_smoke` passes. Live pass step 14 added for it.

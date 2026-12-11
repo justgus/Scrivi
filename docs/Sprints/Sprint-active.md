@@ -5,6 +5,7 @@
 
 # Active Sprints
 
+*Last Updated: 2026-12-11 (**SP-278**: live pass 1–13 pass; **I-0410** filed and fixed in it (user, 2026-12-11: *"Yes, file it and fix it in SP-278"*); step 14 to run.)*
 *Last Updated: 2026-12-11 (**SP-278 implemented** — T-0844–T-0847 → 🟠 Implemented - Not Verified; the live pass is in [`Sprint-SP-278.md`](Sprint-SP-278.md).)*
 *Last Updated: 2026-12-11 (**SP-278 → 🟡 Active** (user, 2026-12-11: *"activate and implement SP-278"*); T-0846 first.)*
 *Last Updated: 2026-12-11 (**SP-278 Q1–Q5 ruled as recommended** (user, 2026-12-11: *"As recommended"*); still 🔵 Planning.)*

@@ -330,7 +330,7 @@ void HallSurface::rebuildGrid()
             for (const QString& id : ids) {
                 const QVariantMap e = editions_.value(id);
                 if (e.isEmpty()) { continue; }
-                auto* it = new QListWidgetItem(QIcon(cover(e, palette(), art_.value(id).value<QImage>())), titleOf(e) + QLatin1Char('\n') + toldDate(e), grid_);
+                auto* it = new QListWidgetItem(QIcon(cover(e, palette(), art_.value(id).value<QImage>())), titleOf(e) + QLatin1Char('\n') + editionCaption(e), grid_);
                 it->setData(Qt::UserRole, id);
                 it->setData(Qt::AccessibleTextRole, spokenLabel(e));
                 it->setToolTip(spokenLabel(e));
@@ -588,6 +588,13 @@ QString failureOf(const QVariantMap& r)
 }
 
 } // namespace
+
+// I-0410 (the Mac's `editionLabel` · `toldDate`, T-0776): "2nd Edition · <date>" from the second edition on; the first, its date.
+QString HallSurface::editionCaption(const QVariantMap& e)
+{
+    const QString date = toldDate(e);
+    return e.value(QStringLiteral("editionNumber")).toInt() > 1 ? ordinalEdition(e) + QStringLiteral(" · ") + date : date;
+}
 
 QString HallSurface::ordinalEdition(const QVariantMap& e)
 {

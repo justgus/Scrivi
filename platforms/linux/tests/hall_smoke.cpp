@@ -516,6 +516,20 @@ int main(int argc, char** argv)
               historyProject == QStringLiteral("Its project is in the Keep.") && readSpy.count() == 1,
           QStringLiteral("§9 Edition History…: the editions, oldest first; where its project is; a row reads (%1)")
               .arg(historyRows.join(QStringLiteral(" / "))));
+    // I-0410: a later edition says so under its cover; the first, only its date. (An admission is its own work, so the
+    // caption is checked on every cover shown, and the label on a 2nd edition's record.)
+    bool captioned = hall->grid()->count() > 0;
+    for (int i = 0; i < hall->grid()->count(); ++i) {
+        const QVariantMap e = hall->edition(hall->grid()->item(i)->data(Qt::UserRole).toString());
+        captioned = captioned && hall->grid()->item(i)->text() == HallSurface::titleOf(e) + QLatin1Char('\n') + HallSurface::editionCaption(e);
+    }
+    QVariantMap second = hall->edition(original);
+    const QString firstCaption = HallSurface::editionCaption(second);
+    second.insert(QStringLiteral("editionNumber"), 2);
+    const QString laterCaption = HallSurface::editionCaption(second);
+    check(captioned && laterCaption == QStringLiteral("2nd Edition · ") + HallSurface::toldDate(second) &&
+              firstCaption == HallSurface::toldDate(second),
+          QStringLiteral("§9 I-0410: a 2nd edition says so under its cover (%1 / %2)").arg(firstCaption, laterCaption));
     QStringList sections;
     QStringList labels;
     hall->present = [&](QDialog* d) {

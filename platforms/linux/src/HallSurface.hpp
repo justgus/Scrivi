@@ -84,6 +84,8 @@ public:
     [[nodiscard]] QList<QVariantMap> history(const QString& editionID) const;
     // "1st Edition" — Literary Information names every edition, the first included.
     [[nodiscard]] static QString ordinalEdition(const QVariantMap& edition);
+    // I-0410: the line under a cover, and the reader's title.
+    [[nodiscard]] static QString editionCaption(const QVariantMap& edition);
 
     // The dialogs and pickers S2 opens — each a dialog by default. Tests replace them.
     std::function<QString()> chooseCompletedWork;                                      // Q1: a path, or "" to cancel

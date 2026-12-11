@@ -88,7 +88,10 @@ HallReader::HallReader(const QVariantMap& edition, const QString& text)
     : QWidget(nullptr, Qt::Window), editionID_(edition.value(QStringLiteral("editionID")).toString())
 {
     setAttribute(Qt::WA_DeleteOnClose);
-    setWindowTitle(HallSurface::titleOf(edition));
+    // I-0410 (the Mac's window subtitle, T-0776): which edition this is, from the second on.
+    const bool later = edition.value(QStringLiteral("editionNumber")).toInt() > 1;
+    setWindowTitle(later ? HallSurface::titleOf(edition) + QStringLiteral(" — ") + HallSurface::ordinalEdition(edition)
+                         : HallSurface::titleOf(edition));
     resize(720, 820);
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
