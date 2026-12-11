@@ -1,5 +1,7 @@
 # Task Backlog
 
+*Last Updated: 2026-12-11 (**T-0844–T-0847 → `Task-active.md`** with [SP-278]'s activation (user, 2026-12-11: *"activate and implement SP-278"*).)*
+*Last Updated: 2026-12-11 (**T-0844–T-0847 filed**, carried by [SP-278] (🔵 Planning) — EP-068 S2 (user, 2026-12-11: *"Plan S2"*).)*
 *Last Updated: 2026-12-11 (**T-0841 → `Task-active.md`** with [SP-277]'s activation (user, 2026-12-11: *"Activate SP-277"*).)*
 *Last Updated: 2026-12-10 (**T-0841 planned in [SP-277]**, with T-0842 (Apple) and T-0843 (Linux) reserved (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*).)*
 

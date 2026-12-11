@@ -1,5 +1,9 @@
 # Task — Index
 
+*Last Updated: 2026-12-11 (**T-0844–T-0847 → 🟠 Implemented - Not Verified** ([SP-278]).)*
+
+*Last Updated: 2026-12-11 (**T-0844–T-0847 filed** for [SP-278] (user, 2026-12-11: *"Plan S2"*).)*
+
 *Last Updated: 2026-12-11 (**T-0841–T-0843 → ✅ Verified** ([SP-277] closed) (user, 2026-12-11: *"Verify and close"*); rows added at the close.)*
 
 *Last Updated: 2026-12-10 (**T-0835–T-0840 → ✅ Verified** ([SP-276] closed) (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*); rows added at the close.)*
@@ -976,6 +980,10 @@ archive files reconstructed after the fact from secondary sources.
 | T-0841 | `[Cross]` A folder the writer chooses for the Hall's editions, shared between platforms | ✅ SP-277 | **EP-068** | ✅ Verified 2026-12-11 | [`Verified/Task-verified-0841.md`](Verified/Task-verified-0841.md) |
 | T-0842 | `[Apple]` The Hall's editions folder on Mac, iPad and iPhone | ✅ SP-277 | **EP-068** | ✅ Verified 2026-12-11 | [`Verified/Task-verified-0842.md`](Verified/Task-verified-0842.md) |
 | T-0843 | `[Linux]` The Hall's editions folder on Linux | ✅ SP-277 | **EP-068** | ✅ Verified 2026-12-11 | [`Verified/Task-verified-0843.md`](Verified/Task-verified-0843.md) |
+| T-0844 | `[Linux]` EP-068 S2: Add a Completed Work…, Make a Working Copy…, and reading a PDF or ePub original | 🔵 SP-278 | **EP-068** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0845 | `[Linux]` EP-068 S2: Edition History… and Literary Information… | 🔵 SP-278 | **EP-068** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0846 | `[Linux]` EP-068 S2: The shared export path, Export Work ▸ and Export Bibliography ▸ | 🔵 SP-278 | **EP-068** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0847 | `[Linux]` EP-068 S2: The Hall's commands in its menus, AT-SPI, the smoke and CI | 🔵 SP-278 | **EP-068** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

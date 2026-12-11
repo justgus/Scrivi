@@ -119,6 +119,8 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
             [appSupport](const QString& editionID) { HallReader::open(appSupport, editionID); });
     connect(hall_, &HallSurface::returnRequested, this, &LandingWindow::openWork);   // the Keep's open: an open one comes forward
     connect(hall_, &HallSurface::loaded, this, &LandingWindow::showDestinationPage);
+    // SP-278 (SP-263 Q7): a working copy opens, admitted to the Keep and linked to its work.
+    connect(hall_, &HallSurface::workingCopyMade, this, [this](const QString& path) { openPath(path, true); });
     stack_->addWidget(hall_);
 
     // SP-246 Q2/Q12: the current destination's glyph IS the menu — top-left, 32 px, its name beside it.
@@ -285,6 +287,8 @@ void LandingWindow::buildDestinationMenu()
     }
     if (destination_ == Destination::Hall) {
         m->addAction(tr("Tell a Story…"), this, &LandingWindow::tellAStory);   // Q8: every action in a menu
+        hall_->addHallCommands(m);   // SP-278 Q4: Add a Completed Work…, Export Bibliography ▸, the chosen cover's
+        m->addSeparator();
     }
     m->addAction(tr("Inkwyn Settings…"), this, [this] {
         if (auto* a = findChild<QAction*>(QStringLiteral("appSettingsAction"))) { a->trigger(); }

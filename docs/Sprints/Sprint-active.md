@@ -5,6 +5,10 @@
 
 # Active Sprints
 
+*Last Updated: 2026-12-11 (**SP-278 implemented** — T-0844–T-0847 → 🟠 Implemented - Not Verified; the live pass is in [`Sprint-SP-278.md`](Sprint-SP-278.md).)*
+*Last Updated: 2026-12-11 (**SP-278 → 🟡 Active** (user, 2026-12-11: *"activate and implement SP-278"*); T-0846 first.)*
+*Last Updated: 2026-12-11 (**SP-278 Q1–Q5 ruled as recommended** (user, 2026-12-11: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-11 (**SP-278 created in 🔵 Planning** → [`Sprint-SP-278.md`](Sprint-SP-278.md) — EP-068 S2: Add a Completed Work…, Edition History…, Literary Information…, the exports (T-0844–T-0847) (user, 2026-12-11: *"Plan S2"*); Q1–Q5 to rule.)*
 *Last Updated: 2026-12-11 (**SP-277 ✅ Closed** → [`Closed/Sprint-SP-277.md`](Closed/Sprint-SP-277.md), T-0841–T-0843 ✅ Verified (user, 2026-12-11: *"Verify and close"*, after CI was green); live pass 1–10 on Mac, iPad, iPhone and `scrivi-vm`; CI green on `8c06d23` (Apple) and `8f2595e` (Linux). No Sprint is active.)*
 *Last Updated: 2026-12-11 (**SP-277 built**: T-0841–T-0843 → 🟠 Implemented - Not Verified; the live pass is next → [`Sprint-SP-277.md`](Closed/Sprint-SP-277.md).)*
 *Last Updated: 2026-12-11 (**SP-277 → 🟡 Active** (user, 2026-12-11: *"Activate SP-277"*); T-0841 first.)*

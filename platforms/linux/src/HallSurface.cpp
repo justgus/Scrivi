@@ -1,6 +1,9 @@
 #include "HallSurface.hpp"
 
 #include "AsyncCall.hpp"
+#include "DocumentExport.hpp"
+#include "HallDialogs.hpp"
+#include "ImportNotes.hpp"
 #include "ScriviBridge.hpp"
 
 #include <QContextMenuEvent>
@@ -10,6 +13,11 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QDateTime>
+#include <QDesktopServices>
+#include <QDir>
+#include <QInputDialog>
+#include <QUrl>
+#include <QUuid>
 #include <QImage>
 #include <QLocale>
 #include <QMenu>
@@ -159,10 +167,7 @@ HallSurface::HallSurface(QString appSupportRoot, QWidget* parent) : QWidget(pare
         }, {}, {}, 0);
     });
     connect(grid_, &QListWidget::itemActivated, this, [this](QListWidgetItem* item) {   // double-click or Return
-        const QVariantMap e = editions_.value(item->data(Qt::UserRole).toString());
-        if (e.value(QStringLiteral("textFormat")).toString() == QLatin1String("markdown")) {
-            emit readRequested(e.value(QStringLiteral("editionID")).toString());
-        }
+        readEdition(item->data(Qt::UserRole).toString());
     });
     confirmCollapse = [this](const QString& message) {
         QMessageBox box(QMessageBox::Question, tr("Remove Duplicate Editions"), QString(), QMessageBox::Cancel, this);
@@ -174,6 +179,51 @@ HallSurface::HallSurface(QString appSupportRoot, QWidget* parent) : QWidget(pare
         box.exec();
         return box.buttonRole(box.clickedButton()) == QMessageBox::DestructiveRole;
     };
+
+    // ===== SP-278: the dialogs S2 opens (tests replace them) =====
+    chooseCompletedWork = [this]() -> QString {   // Q1: as Import ▸ Scrivener Project… asks (SP-220 Q6)
+        QMessageBox which(QMessageBox::Question, tr("Add a Completed Work"),
+                          tr("Choose a Markdown, plain-text or Word file, a PDF or an ePub, or a Scrivener project’s folder."),
+                          QMessageBox::NoButton, this);
+        QPushButton* file = which.addButton(tr("A File…"), QMessageBox::AcceptRole);
+        QPushButton* folder = which.addButton(tr("A Scrivener Project Folder…"), QMessageBox::AcceptRole);
+        which.addButton(QMessageBox::Cancel);
+        which.setDefaultButton(file);
+        which.exec();
+        if (which.clickedButton() == file) {
+            return QFileDialog::getOpenFileName(this, tr("Add a Completed Work"), QDir::homePath(),
+                                                tr("Completed works (*.md *.markdown *.txt *.text *.docx *.pdf *.epub *.zip);;All files (*)"));
+        }
+        if (which.clickedButton() == folder) {
+            return QFileDialog::getExistingDirectory(this, tr("Add a Completed Work"), QDir::homePath(),
+                                                     QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+        }
+        return {};
+    };
+    confirmAdmission = [this](const QString& fileName, const QVariantMap& preview, const QString& pen, QVariantMap& answers) {
+        AdmitDialog dlg(fileName, preview, pen, this);
+        if (dlg.exec() != QDialog::Accepted) { return false; }
+        answers = dlg.answers();
+        return true;
+    };
+    chooseSavePath = [this](const QString& title, const QString& suggested, const QString& filter) {
+        return QFileDialog::getSaveFileName(this, title, QDir(QDir::homePath()).filePath(suggested), filter);
+    };
+    chooseWorkingCopy = [this](const QString& stem) -> QString {   // as Import ▸ Manuscript…: the name, then the folder (SP-218)
+        bool ok = false;
+        QString name = QInputDialog::getText(this, tr("Make a Working Copy of “%1”").arg(stem),
+                                             tr("Name the project, then choose the folder to put it in."),
+                                             QLineEdit::Normal, stem, &ok).trimmed();
+        if (!ok || name.isEmpty()) { return {}; }
+        const QString folder = QFileDialog::getExistingDirectory(this, tr("Choose the folder to put “%1” in").arg(name),
+                                                                 QDir::homePath(), QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+        if (folder.isEmpty()) { return {}; }
+        if (!name.endsWith(QStringLiteral(".inkwyn"))) { name += QStringLiteral(".inkwyn"); }
+        return QDir(folder).filePath(name);
+    };
+    present = [](QDialog* d) { d->exec(); };
+    tell = [this](const QString& title, const QString& text) { QMessageBox::information(this, title, text); };
+    openExternally = [](const QString& path) { return QDesktopServices::openUrl(QUrl::fromLocalFile(path)); };
 }
 
 void HallSurface::load()
@@ -297,12 +347,7 @@ void HallSurface::showMenuFor(const QString& editionID, const QPoint& globalPos)
     if (e.isEmpty()) { return; }
     QMenu menu(this);
     menu.addAction(titleOf(e))->setEnabled(false);
-    QAction* read = menu.addAction(tr("Read this Work"), this, [this, editionID] { emit readRequested(editionID); });
-    read->setEnabled(e.value(QStringLiteral("textFormat")).toString() == QLatin1String("markdown"));   // a PDF / ePub: S2's
-    const QString project = projectOf(e);
-    if (canReturn && !project.isEmpty() && canReturn(project)) {   // Q6: only when the Keep knows the work
-        menu.addAction(tr("Return to Production…"), this, [this, project] { emit returnRequested(project); });
-    }
+    addEditionCommands(&menu, editionID);
     if (!duplicates_.isEmpty()) {
         menu.addSeparator();
         menu.addAction(tr("Remove Duplicate Editions…"), this, [this] { declined_.clear(); offerDuplicates(); });
@@ -487,11 +532,7 @@ QStringList HallSurface::authorNames(const QVariantMap& e)
 QString HallSurface::spokenLabel(const QVariantMap& e)
 {
     QString s = titleOf(e);
-    const int n = e.value(QStringLiteral("editionNumber")).toInt();
-    if (n > 1) {   // T-0776: "2nd Edition" from the second on
-        const char* suffix = (n % 100 >= 11 && n % 100 <= 13) ? "th" : n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th";
-        s += tr(", %1%2 Edition").arg(n).arg(QLatin1String(suffix));
-    }
+    if (e.value(QStringLiteral("editionNumber")).toInt() > 1) { s += QStringLiteral(", ") + ordinalEdition(e); }   // T-0776: from the second on
     const QStringList by = authorNames(e);
     if (!by.isEmpty()) { s += tr(", by %1").arg(joinNames(by)); }
     const bool admitted = e.value(QStringLiteral("workID")).toString().startsWith(QLatin1String("admission_"));
@@ -510,4 +551,277 @@ QString HallSurface::collapseMessage(const QVariantList& duplicates, const QHash
                      (original.isEmpty() ? QString() : tr(" — the same as the one told %1").arg(toldDate(original))));
     }
     return lines.join(QLatin1Char('\n')) + tr("\n\nEach is the same as an earlier edition, which stays. This cannot be undone.");
+}
+
+// ===== EP-068 S2 (SP-278): works finished elsewhere, the records, the exports ===================================
+
+namespace {
+
+const QList<std::pair<QString, QString>>& exportFormats()   // File ▸ Export ▸ Manuscript's items and order (SP-263 Q8)
+{
+    static const QList<std::pair<QString, QString>> all{{QStringLiteral("markdown"), HallText::tr("Markdown…")},
+                                                        {QStringLiteral("html"), HallText::tr("HTML…")},
+                                                        {QStringLiteral("docx"), HallText::tr("Word Document…")},
+                                                        {QStringLiteral("epub"), HallText::tr("ePub…")},
+                                                        {QStringLiteral("pdf"), HallText::tr("PDF…")}};
+    return all;
+}
+
+QString fileSafe(QString name)
+{
+    name.replace(QLatin1Char('/'), QLatin1Char('-'));
+    name.replace(QLatin1Char(':'), QLatin1Char('-'));
+    return name;
+}
+
+// The admitted original's name as it was admitted, else the title with the original's extension.
+QString originalName(const QVariantMap& e)
+{
+    const QString from = e.value(QStringLiteral("source")).toMap().value(QStringLiteral("admittedFrom")).toString();
+    if (!from.isEmpty()) { return QFileInfo(from).fileName(); }
+    return fileSafe(HallSurface::titleOf(e)) + QLatin1Char('.') + QFileInfo(e.value(QStringLiteral("originalPath")).toString()).suffix();
+}
+
+QString failureOf(const QVariantMap& r)
+{
+    return HallText::reason(r.value(QStringLiteral("errorDetail")).toString(), r.value(QStringLiteral("errorMessage")).toString());
+}
+
+} // namespace
+
+QString HallSurface::ordinalEdition(const QVariantMap& e)
+{
+    const int n = std::max(1, e.value(QStringLiteral("editionNumber")).toInt());
+    const char* suffix = (n % 100 >= 11 && n % 100 <= 13) ? "th" : n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th";
+    return tr("%1%2 Edition").arg(n).arg(QLatin1String(suffix));
+}
+
+QList<QVariantMap> HallSurface::history(const QString& editionID) const
+{
+    const QString work = editions_.value(editionID).value(QStringLiteral("workID")).toString();
+    QList<QVariantMap> out;
+    for (const QVariantMap& e : editions_) {
+        if (e.value(QStringLiteral("workID")).toString() == work) { out.append(e); }
+    }
+    std::sort(out.begin(), out.end(), [](const QVariantMap& a, const QVariantMap& b) {
+        const auto key = [](const QVariantMap& e) {
+            return std::pair{e.value(QStringLiteral("toldAt")).toString(), e.value(QStringLiteral("editionID")).toString()};
+        };
+        return key(a) < key(b);
+    });
+    return out;
+}
+
+void HallSurface::addEditionCommands(QMenu* menu, const QString& editionID)
+{
+    const QVariantMap e = editions_.value(editionID);
+    if (e.isEmpty()) { return; }
+    const bool read = HallText::isRead(e), original = e.contains(QStringLiteral("originalPath"));
+    menu->addAction(tr("Read this Work"), this, [this, editionID] { readEdition(editionID); })->setEnabled(read || original);
+    const QString project = projectOf(e);
+    if (canReturn && !project.isEmpty() && canReturn(project)) {   // SP-276 Q6: only when the Keep knows the work
+        menu->addAction(tr("Return to Production…"), this, [this, project] { emit returnRequested(project); });
+    } else if (read && original) {   // SP-263 Q7: a readable admitted work with no project here
+        menu->addAction(tr("Make a Working Copy…"), this, [this, editionID] { makeWorkingCopy(editionID); });
+    }
+    QMenu* exportMenu = menu->addMenu(tr("Export Work"));   // an admitted work adds its original; a PDF or ePub has only that
+    if (read) {
+        for (const auto& [format, label] : exportFormats()) {
+            exportMenu->addAction(label, this, [this, editionID, format = format] { exportWork(editionID, format); });
+        }
+    }
+    if (original) {
+        if (read) { exportMenu->addSeparator(); }
+        exportMenu->addAction(tr("The Original…"), this, [this, editionID] { exportWork(editionID, QStringLiteral("original")); });
+    }
+    menu->addSeparator();
+    menu->addAction(tr("Edition History…"), this, [this, editionID] { showHistory(editionID); });
+    menu->addAction(tr("Literary Information…"), this, [this, editionID] { showInformation(editionID); });
+}
+
+void HallSurface::addHallCommands(QMenu* menu)
+{
+    menu->addAction(tr("Add a Completed Work…"), this, &HallSurface::addCompletedWork);
+    QMenu* bibliography = menu->addMenu(tr("Export Bibliography"));   // SP-263 Q9: the shown pen name's, or every pen name's
+    bibliography->setEnabled(!editions_.isEmpty());
+    for (const QVariant& v : tabs_) {
+        const QVariantMap t = v.toMap();
+        if (t.value(QStringLiteral("id")).toString() != shownTab_ || shownTab_ == QLatin1String("uncredited")) { continue; }
+        const QString name = t.value(QStringLiteral("name")).toString();
+        bibliography->addSection(name);
+        for (const auto& [format, label] : exportFormats()) {
+            bibliography->addAction(label, this, [this, format = format, name] { exportBibliography(shownTab_, name, format); });
+        }
+    }
+    bibliography->addSection(tr("All Pen Names"));
+    for (const auto& [format, label] : exportFormats()) {
+        bibliography->addAction(label, this, [this, format = format] { exportBibliography(QString(), QString(), format); });
+    }
+    if (QListWidgetItem* chosen = grid_->currentItem(); chosen != nullptr && !isUnavailable()) {   // Q4: the chosen cover's
+        menu->addSeparator();
+        addEditionCommands(menu, chosen->data(Qt::UserRole).toString());
+    }
+}
+
+void HallSurface::readEdition(const QString& editionID)
+{
+    const QVariantMap e = editions_.value(editionID);
+    if (HallText::isRead(e)) { emit readRequested(editionID); }
+    else if (e.contains(QStringLiteral("originalPath"))) { readOriginal(editionID); }
+}
+
+// Q5 (the Mac's `readOriginal`): a COPY in a temporary folder, in the desktop's viewer — the World's original is never handed out.
+void HallSurface::readOriginal(const QString& editionID)
+{
+    const QVariantMap e = editions_.value(editionID);
+    const QString original = e.value(QStringLiteral("originalPath")).toString();
+    if (original.isEmpty()) { return; }
+    const QString folder = QDir::temp().filePath(QStringLiteral("inkwyn-") + QUuid::createUuid().toString(QUuid::WithoutBraces));
+    const QString copy = QDir(folder).filePath(originalName(e));
+    if (!QDir().mkpath(folder) || !QFile::copy(original, copy)) {
+        return tell(tr("“%1” could not be opened").arg(titleOf(e)), tr("Its original could not be copied out to be read."));
+    }
+    if (!openExternally(copy)) {
+        tell(tr("“%1” could not be opened").arg(titleOf(e)),
+             tr("No application on this computer opens a %1.").arg(HallText::formatName(
+                 e.value(QStringLiteral("source")).toMap().value(QStringLiteral("format")).toString())));
+    }
+}
+
+void HallSurface::addCompletedWork()
+{
+    whenAsked([this] {   // SP-277 Q7: a first admission asks where the Hall is kept, as a first Tell does
+        if (const QString path = chooseCompletedWork(); !path.isEmpty()) { admit(path); }
+    });
+}
+
+void HallSurface::admit(const QString& sourcePath)
+{
+    const auto shown = progressAfterDelay(this, tr("Reading the file…"));   // Q3
+    AsyncCall::run<QVariantMap>(this, [root = root_, sourcePath] {
+        ScriviBridge b;
+        QVariantMap r = b.bibliographyAdmit(root, sourcePath, {{QStringLiteral("preview"), true}});
+        r.insert(QStringLiteral("defaultPenName"), b.getPenNames(root).value(QStringLiteral("default")));
+        return r;
+    }, [this, sourcePath, shown](QVariantMap preview) {
+        shown();
+        const QString name = QFileInfo(sourcePath).fileName();
+        if (preview.contains(QStringLiteral("errorMessage"))) {
+            return tell(tr("This file cannot be admitted"), failureOf(preview));
+        }
+        QVariantMap answers;
+        if (!confirmAdmission(name, preview, preview.value(QStringLiteral("defaultPenName")).toString(), answers)) { return; }   // nothing written
+        QVariantMap options = answers;
+        options.remove(QStringLiteral("workingCopy"));
+        if (preview.contains(QStringLiteral("alreadyAdmitted"))) { options.insert(QStringLiteral("force"), true); }   // Admit Again
+        const bool workingCopy = answers.value(QStringLiteral("workingCopy")).toBool();
+        const auto busy = progressAfterDelay(this, tr("Admitting “%1”…").arg(name));
+        AsyncCall::run<QVariantMap>(this, [root = root_, sourcePath, options] {
+            return ScriviBridge().bibliographyAdmit(root, sourcePath, options);
+        }, [this, busy, workingCopy](QVariantMap r) {
+            busy();
+            if (r.contains(QStringLiteral("errorMessage"))) { return tell(tr("It was not admitted"), failureOf(r)); }
+            const QVariantMap e = r.value(QStringLiteral("edition")).toMap();
+            load();   // its cover, and a new author's tab
+            emit admitted(e.value(QStringLiteral("editionID")).toString());
+            QVariantList report = r.value(QStringLiteral("report")).toList();
+            if (report.isEmpty()) { report = e.value(QStringLiteral("source")).toMap().value(QStringLiteral("report")).toList(); }
+            if (!report.isEmpty()) {
+                tell(tr("“%1” is in the Hall").arg(titleOf(e)),
+                     tr("Reading it kept some things only as text, or left them out:") + QStringLiteral("\n\n") + importNotes(report));
+            }
+            if (workingCopy) { makeWorkingCopyOf(e); }
+        }, [busy] { busy(); }, 0);   // it writes: never abandoned
+    }, [this, shown] { shown(); tell(tr("This file cannot be admitted"), tr("Reading it did not finish.")); },
+       AsyncCall::kProjectOpenTimeoutMs);
+}
+
+void HallSurface::makeWorkingCopy(const QString& editionID) { makeWorkingCopyOf(edition(editionID)); }
+
+void HallSurface::makeWorkingCopyOf(const QVariantMap& e)
+{
+    if (e.isEmpty()) { return; }
+    const QString project = chooseWorkingCopy(fileSafe(titleOf(e)));
+    if (project.isEmpty()) { return; }
+    ScriviBridge identity;   // resolved here, on the UI thread (idempotent, as Import ▸ Manuscript…)
+    identity.bootstrap(QStringLiteral("Scrivi"), root_);
+    const QVariantMap options{{QStringLiteral("projectRootPath"), project}, {QStringLiteral("identityID"), identity.identityID()},
+                              {QStringLiteral("personaID"), identity.personaID()}};
+    const QString id = e.value(QStringLiteral("editionID")).toString();
+    const auto busy = progressAfterDelay(this, tr("Making a working copy…"));
+    AsyncCall::run<QVariantMap>(this, [root = root_, id, options] {
+        return ScriviBridge().bibliographyMakeWorkingCopy(root, id, options);
+    }, [this, busy, project](QVariantMap r) {
+        busy();
+        if (r.contains(QStringLiteral("errorMessage"))) {
+            return tell(tr("The working copy could not be made"),
+                        r.value(QStringLiteral("errorDetail")).toString() == QLatin1String("exists")
+                            ? tr("“%1” already exists. Choose another name for the working copy.").arg(QFileInfo(project).fileName())
+                            : failureOf(r));
+        }
+        load();   // the cover now offers Return to Production…
+        emit workingCopyMade(r.value(QStringLiteral("projectRoot"), project).toString());
+    }, [busy] { busy(); }, 0);
+}
+
+void HallSurface::showHistory(const QString& editionID)
+{
+    const QList<QVariantMap> editions = history(editionID);
+    if (editions.isEmpty()) { return; }
+    const QString project = projectOf(editions.first());   // one work, one project
+    EditionHistoryDialog dlg(editions, titleOf(edition(editionID)), canReturn && !project.isEmpty() && canReturn(project),
+                             [this](const QString& id) { readEdition(id); }, this);
+    present(&dlg);
+}
+
+void HallSurface::showInformation(const QString& editionID)
+{
+    QHash<QString, QString> penNames;   // the tabs are the pen names now, by ID
+    for (const QVariant& v : tabs_) { penNames.insert(v.toMap().value(QStringLiteral("id")).toString(), v.toMap().value(QStringLiteral("name")).toString()); }
+    LiteraryInformationDialog dlg(edition(editionID), penNames, this);
+    present(&dlg);
+}
+
+void HallSurface::exportWork(const QString& editionID, const QString& format)
+{
+    const QVariantMap e = edition(editionID);
+    if (e.isEmpty()) { return; }
+    if (format == QLatin1String("original")) {   // SP-263 Q8: the admitted file as it was admitted (a .scriv folder whole)
+        const QString name = originalName(e);
+        const QString path = chooseSavePath(tr("Export the Original"), name, tr("The original (*.%1);;All files (*)").arg(QFileInfo(name).suffix()));
+        if (path.isEmpty()) { return; }
+        const auto busy = progressAfterDelay(this, tr("Exporting…"));
+        AsyncCall::run<QVariantMap>(this, [root = root_, editionID, path] {
+            return ScriviBridge().bibliographyExportEdition(root, editionID, {{QStringLiteral("original"), true}, {QStringLiteral("destPath"), path}});
+        }, [this, busy, path](QVariantMap r) {
+            busy();
+            exportDone(path, r.contains(QStringLiteral("errorMessage")) ? failureOf(r) : QString(), tr("The original could not be exported"));
+        }, [busy] { busy(); }, 0);
+        return;
+    }
+    const QString path = chooseSavePath(tr("Export Work"), fileSafe(titleOf(e)) + QLatin1Char('.') + exportExtension(format), exportFilter(format));
+    if (path.isEmpty()) { return; }
+    const auto busy = progressAfterDelay(this, tr("Exporting…"));
+    exportDocument(this, {format, path, true, [root = root_, editionID](const QVariantMap& options) {
+        return ScriviBridge().bibliographyExportEdition(root, editionID, options);
+    }}, [this, busy, path](const QString& error) { busy(); exportDone(path, error, tr("The work could not be exported")); });
+}
+
+void HallSurface::exportBibliography(const QString& penNameID, const QString& penName, const QString& format)
+{
+    const QString name = penName.isEmpty() ? tr("Bibliography") : tr("Bibliography — %1").arg(penName);
+    const QString path = chooseSavePath(tr("Export Bibliography"), fileSafe(name) + QLatin1Char('.') + exportExtension(format), exportFilter(format));
+    if (path.isEmpty()) { return; }
+    const auto busy = progressAfterDelay(this, tr("Exporting…"));
+    exportDocument(this, {format, path, true, [root = root_, penNameID](const QVariantMap& base) {
+        QVariantMap options = base;
+        if (!penNameID.isEmpty()) { options.insert(QStringLiteral("penNameID"), penNameID); }
+        return ScriviBridge().bibliographyExport(root, options);
+    }}, [this, busy, path](const QString& error) { busy(); exportDone(path, error, tr("The bibliography could not be exported")); });
+}
+
+void HallSurface::exportDone(const QString& path, const QString& error, const QString& failure)
+{
+    if (!error.isEmpty()) { tell(failure, error); }
+    emit exported(path, error);
 }

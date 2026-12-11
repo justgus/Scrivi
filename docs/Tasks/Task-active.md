@@ -1,5 +1,8 @@
 # Active Tasks
 
+*Last Updated: 2026-12-11 (**T-0844–T-0847 → 🟠 Implemented - Not Verified** ([SP-278]); `hall_smoke` §9 and every Linux smoke green on `scrivi-vm`; the live pass is yours.)*
+
+*Last Updated: 2026-12-11 (**T-0844–T-0847 → active** with [SP-278]'s activation (user, 2026-12-11: *"activate and implement SP-278"*).)*
 *Last Updated: 2026-12-11 (**T-0841–T-0843 → ✅ Verified**, archived to `Verified/` ([SP-277] closed) (user, 2026-12-11: *"Verify and close"*; CI green).)*
 *Last Updated: 2026-12-11 (**T-0842, T-0843: live pass 2 step 8 fixed** — a folder that does not answer in 5 s is "not available"; no project check on the Mac's main thread.)*
 *Last Updated: 2026-12-11 (**T-0842, T-0843: live pass 1 step 8 fixed** — covers read off the main thread; the folder asked again when the app comes forward.)*
@@ -299,3 +302,43 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
+
+---
+
+## T-0844 — `[Linux]` EP-068 S2: Add a Completed Work…, Make a Working Copy…, and reading a PDF or ePub original
+
+**Epic:** [EP-068] · **Sprint:** [SP-278]  → [`../Sprints/Sprint-SP-278.md`](../Sprints/Sprint-SP-278.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-11 (activated 2026-12-11; user: *"activate and implement SP-278"*) · **Date Requested:** 2026-12-11 (user, 2026-12-11: *"Plan S2"*)
+
+**Scope:** The file (Q1: a first question — *A File…* / *A Scrivener Project Folder…*, as Import ▸ Scrivener Project…), then a dialog filled from `bibliographyAdmit(preview)`: Title, Subtitle, Authors (the default pen name first), Form, Words, *Make a working copy* for a read work; a PDF or ePub kept as it is; *Admit Again* for one already admitted; the notes after. *Make a Working Copy…* on a readable admitted cover with no project here. *Read this Work* on a PDF or ePub: a temporary copy in the desktop's viewer (Q5). Mac reference: `AdmitSheet`, `presentAddCompletedWork`, `makeWorkingCopy`, `readOriginal`.
+
+**Implemented:** `HallSurface::addCompletedWork` / `admit` / `makeWorkingCopyOf` / `readOriginal` (`platforms/linux/src/HallSurface.cpp`); `AdmitDialog` (`HallDialogs.hpp`); the window opens a working copy on `workingCopyMade` (`LandingWindow.cpp`). Double-click or Return on a PDF/ePub cover now reads its original.
+
+---
+
+## T-0845 — `[Linux]` EP-068 S2: Edition History… and Literary Information…
+
+**Epic:** [EP-068] · **Sprint:** [SP-278]  → [`../Sprints/Sprint-SP-278.md`](../Sprints/Sprint-SP-278.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-11 (activated 2026-12-11; user: *"activate and implement SP-278"*) · **Date Requested:** 2026-12-11 (user, 2026-12-11: *"Plan S2"*)
+
+**Scope:** Edition History…: the work's editions oldest first (ordinal, told/admitted date, source, words), Enter or double-click reads, and whether its project is on this device. Literary Information…: the edition's record, read-only, in the Mac's sections. Mac reference: `EditionHistorySheet`, `LiteraryInformationSheet`, `HallModel.history` / `ordinalEdition` / `toldVerb` / `words` / `formatName`.
+
+**Implemented:** `EditionHistoryDialog`, `LiteraryInformationDialog` and the text helpers (`HallText`) in the new header-only `platforms/linux/src/HallDialogs.hpp`; `HallSurface::history` / `ordinalEdition` / `showHistory` / `showInformation`.
+
+---
+
+## T-0846 — `[Linux]` EP-068 S2: The shared export path, Export Work ▸ and Export Bibliography ▸
+
+**Epic:** [EP-068] · **Sprint:** [SP-278]  → [`../Sprints/Sprint-SP-278.md`](../Sprints/Sprint-SP-278.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-11 (activated 2026-12-11; user: *"activate and implement SP-278"*) · **Date Requested:** 2026-12-11 (user, 2026-12-11: *"Plan S2"*)
+
+**Scope:** Q2: `EditorShell::exportManuscript`'s save dialog, format dispatch and PDF moved into one `exportDocument` that the manuscript, Export Work and Export Bibliography all call; Q3's delayed progress. Export Work ▸ — the five formats for a read edition, *The Original…* for an admitted one (only that for a PDF or ePub). Export Bibliography ▸ — the shown pen name, or all. Mac reference: `exportDocument`, `exportWork`, `exportOriginal`, `exportBibliography`.
+
+**Implemented:** New header-only `platforms/linux/src/DocumentExport.hpp` (`exportDocument`, `exportExtension`, `exportFilter`, `progressAfterDelay`); `EditorShell::exportManuscript` now calls it; `HallSurface::exportWork` / `exportBibliography`. `importNotes` moved from `ScriviWindow.cpp` to `ImportNotes.hpp` so the Hall shares it.
+
+---
+
+## T-0847 — `[Linux]` EP-068 S2: The Hall's commands in its menus, AT-SPI, the smoke and CI
+
+**Epic:** [EP-068] · **Sprint:** [SP-278]  → [`../Sprints/Sprint-SP-278.md`](../Sprints/Sprint-SP-278.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-11 (activated 2026-12-11; user: *"activate and implement SP-278"*) · **Date Requested:** 2026-12-11 (user, 2026-12-11: *"Plan S2"*)
+
+**Scope:** Q4: the cover's context menu and the Hall's destination menu (Add a Completed Work…, Export Bibliography ▸, the chosen cover's commands); every dialog keyboard-reachable and named to AT-SPI; `hall_smoke` for admit, the working copy, both histories, each export and the original; CI runs it.
+
+**Implemented:** `HallSurface::addEditionCommands` (the cover menu) and `addHallCommands` (the destination menu, `LandingWindow::buildDestinationMenu`); objectNames and accessible names on every dialog field; `hall_smoke` §9 (`platforms/linux/tests/hall_smoke.cpp`). No new `.cpp`, so no CMake target changed.

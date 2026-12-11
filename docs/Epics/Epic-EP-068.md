@@ -82,7 +82,8 @@ history retention ([EP-062]); [EP-056]'s packaging.
 |---|---|---|
 | [SP-276] | S1: the binding, the Hall destination, tabs and a read-only grid, Tell this story…, Read this Work, Return to Production… (LH1–LH7) | ✅ Closed 2026-12-10 → [`../Sprints/Closed/Sprint-SP-276.md`](../Sprints/Closed/Sprint-SP-276.md) |
 | [SP-277] | Inserted (its Q1, ruled 2026-12-11): the Hall's editions in a folder the writer chooses, shared between platforms ([T-0841]–[T-0843]), `[Cross]` | ✅ Closed 2026-12-11 → [`../Sprints/Closed/Sprint-SP-277.md`](../Sprints/Closed/Sprint-SP-277.md) |
-| — | S2–S5, as Q8 | ⏳ each planned after the one before |
+| [SP-278] | S2: Add a Completed Work…, Edition History…, Literary Information…, the exports (LH8, LH9) | 🟡 Active 2026-12-11 → [`../Sprints/Sprint-SP-278.md`](../Sprints/Sprint-SP-278.md) |
+| — | S3–S5, as Q8 | ⏳ each planned after the one before |
 
 ## Scope Notes
 
@@ -95,3 +96,7 @@ history retention ([EP-062]); [EP-056]'s packaging.
 - 2026-12-11 — [SP-277] Q1–Q10 ruled as recommended (user, 2026-12-11: *"As recommended"*): it stays in this Epic as an inserted Sprint, and the scope gains *"and the Hall's shared folder"*.
 - 2026-12-11 — [SP-277] 🟡 activated (user, 2026-12-11: *"Activate SP-277"*).
 - 2026-12-11 — [SP-277] ✅ closed, T-0841–T-0843 ✅ Verified (user, 2026-12-11: *"Verify and close"*, after CI was green). Open from it: what renaming a pen name reaches, and whether an edition stays fixed once told (step 6 — to be rethought).
+- 2026-12-11 — S2 = [SP-278] created in 🔵 Planning (user, 2026-12-11: *"Plan S2"*); Q1–Q5 to rule.
+- 2026-12-11 — [SP-278]'s Q1–Q5 ruled, every one as recommended (user, 2026-12-11: *"As recommended"*).
+- 2026-12-11 — [SP-278] 🟡 activated (user, 2026-12-11: *"activate and implement SP-278"*).
+- 2026-12-11 — [SP-278] implemented: T-0844–T-0847 → 🟠 Implemented - Not Verified; Linux smokes green; the live pass waits.

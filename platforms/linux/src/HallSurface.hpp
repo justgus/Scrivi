@@ -8,7 +8,9 @@
 
 #include <functional>
 
+class QDialog;
 class QLabel;
+class QMenu;
 class QTabBar;
 
 // EP-068 S1 (SP-276, T-0836) — THE HALL on Linux: a tab per pen name over a grid of covers, as the finished Mac Hall
@@ -57,6 +59,42 @@ public:
     // The cover's commands, also reached by the menu key (Q8).
     void showMenuFor(const QString& editionID, const QPoint& globalPos);
 
+    // ===== EP-068 S2 (SP-278) — works finished elsewhere, the records, the exports ===================================
+    // Q4: an edition's commands — the cover's menu, and the destination menu's for the chosen cover.
+    void addEditionCommands(QMenu* menu, const QString& editionID);
+    // Q4: the destination menu's — Add a Completed Work…, Export Bibliography ▸, then the chosen cover's commands.
+    void addHallCommands(QMenu* menu);
+    // Read this Work: the reader for a read edition; a PDF or ePub in the desktop's viewer (Q5).
+    void readEdition(const QString& editionID);
+    // T-0844: Q1's choice, then `admit`.
+    void addCompletedWork();
+    // T-0844: the core's preview, the writer's answers, the admission, its notes; a working copy if asked.
+    void admit(const QString& sourcePath);
+    void makeWorkingCopy(const QString& editionID);
+    void readOriginal(const QString& editionID);
+    // T-0845
+    void showHistory(const QString& editionID);
+    void showInformation(const QString& editionID);
+    // T-0846: `format` markdown | html | docx | epub | pdf, or "original" (The Original…).
+    void exportWork(const QString& editionID, const QString& format);
+    // T-0846: `penNameID` empty: every pen name.
+    void exportBibliography(const QString& penNameID, const QString& penName, const QString& format);
+
+    // The work's editions, oldest first (the Mac's `HallModel.history`).
+    [[nodiscard]] QList<QVariantMap> history(const QString& editionID) const;
+    // "1st Edition" — Literary Information names every edition, the first included.
+    [[nodiscard]] static QString ordinalEdition(const QVariantMap& edition);
+
+    // The dialogs and pickers S2 opens — each a dialog by default. Tests replace them.
+    std::function<QString()> chooseCompletedWork;                                      // Q1: a path, or "" to cancel
+    std::function<bool(const QString& fileName, const QVariantMap& preview, const QString& defaultPenName,
+                       QVariantMap& answers)> confirmAdmission;                         // the admission dialog
+    std::function<QString(const QString& title, const QString& suggested, const QString& filter)> chooseSavePath;
+    std::function<QString(const QString& name)> chooseWorkingCopy;                     // the new project's path, or ""
+    std::function<void(QDialog* dialog)> present;                                      // Edition History, Literary Information
+    std::function<void(const QString& title, const QString& text)> tell;              // a notice or a failure
+    std::function<bool(const QString& path)> openExternally;                           // Q5: the desktop's viewer
+
     // The project an edition returns to: the work's link, else the project it was told from.
     [[nodiscard]] static QString projectOf(const QVariantMap& edition);
     // What a cover says aloud (Q8, the Mac's `spokenLabel`): "Title, 2nd Edition, by A and B, told on 10 Dec 2026".
@@ -73,6 +111,10 @@ signals:
     void returnRequested(const QString& projectID);
     void loaded();
     void folderChanged();
+    // SP-278: a working copy was made at `projectRoot` (the window opens it and admits it to the Keep).
+    void workingCopyMade(const QString& projectRoot);
+    void admitted(const QString& editionID);
+    void exported(const QString& path, const QString& error);
 
 private:
     void apply(const QVariantMap& result);
@@ -80,6 +122,8 @@ private:
     void offerDuplicates();
     void collapse(const QStringList& ids);
     void askWhere();
+    void makeWorkingCopyOf(const QVariantMap& edition);
+    void exportDone(const QString& path, const QString& error, const QString& failure);
 
     QWidget*                   unavailable_ = nullptr;   // R7: the folder is not there
     QLabel*                    unavailablePath_ = nullptr;

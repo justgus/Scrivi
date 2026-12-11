@@ -1,5 +1,7 @@
 # Active Epics
 
+*Last Updated: 2026-12-11 (**EP-068: [SP-278] → 🟡 Active** (user, 2026-12-11: *"activate and implement SP-278"*).)*
+*Last Updated: 2026-12-11 (**EP-068: S2 = [SP-278] created in 🔵 Planning** (user, 2026-12-11: *"Plan S2"*).)*
 *Last Updated: 2026-12-11 (**EP-068: [SP-277] ✅ Closed** (user, 2026-12-11: *"Verify and close"*, after CI was green).)*
 *Last Updated: 2026-12-11 (**EP-068: [SP-277] → 🟡 Active** (user, 2026-12-11: *"Activate SP-277"*).)*
 *Last Updated: 2026-12-11 (**EP-068: [SP-277] Q1–Q10 ruled as recommended** — it is an inserted Sprint of this Epic (user, 2026-12-11: *"As recommended"*).)*

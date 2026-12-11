@@ -59,6 +59,7 @@
 #include "HistoricalEventDialog.hpp"
 #include "ManuscriptEditor.hpp"
 #include "ManuscriptEscapes.hpp"
+#include "DocumentExport.hpp"
 #include "ManuscriptPdf.hpp"
 #include "ManuscriptPresenter.hpp"
 #include "NavigatorTree.hpp"
@@ -4996,72 +4997,33 @@ void EditorShell::exportManuscript(const QString& format, bool currentChapter)
     if (currentChapter && (!caretChapter(&chapterID, &chapterName) || format == QLatin1String("epub"))) {
         return;
     }
-    // EP-054 S4 (SP-208), S5 (SP-213): the core writes a .docx or .epub itself, to the chosen path. S5b (SP-214): a PDF is
-    // the core's print page, paginated here.
-    const QString ext = format == QLatin1String("markdown") ? QStringLiteral("md") : format;
+    // EP-054 S4 (SP-208), S5 (SP-213), S5b (SP-214): the formats as `exportDocument` writes them — one path with the Hall's
+    // Export Work and Export Bibliography (SP-278 Q2).
     QString name = chapterName.isEmpty() ? QFileInfo(root).completeBaseName() : chapterName;
     name.replace(QLatin1Char('/'), QLatin1Char('-'));
     const QString path = QFileDialog::getSaveFileName(
         this, tr("Export Manuscript"),
-        QDir(QFileInfo(root).absolutePath()).filePath(name + QLatin1Char('.') + ext),
-        format == QLatin1String("pdf") ? tr("PDF (*.pdf)")
-        : format == QLatin1String("epub") ? tr("ePub (*.epub)")
-        : format == QLatin1String("docx") ? tr("Word Document (*.docx)")
-        : format == QLatin1String("html") ? tr("HTML (*.html)") : tr("Markdown (*.md)"));
+        QDir(QFileInfo(root).absolutePath()).filePath(name + QLatin1Char('.') + exportExtension(format)), exportFilter(format));
     if (path.isEmpty()) {
         return;
-    }
-
-    const bool toPdf = format == QLatin1String("pdf");
-    QVariantMap options{{QStringLiteral("format"), toPdf ? QStringLiteral("html") : format},
-                        {QStringLiteral("document"), toPdf ? QStringLiteral("print") : QStringLiteral("page")}};
-    if (toPdf) {
-        options.insert(QStringLiteral("defaultTypeface"), BundledFonts::manifest().defaultFace);
-    }
-    if (format == QLatin1String("docx") || format == QLatin1String("epub")) {
-        options.insert(QStringLiteral("destPath"), path);
-        options.insert(QStringLiteral("defaultTypeface"), BundledFonts::manifest().defaultFace);
-        // SP-213 Q6: the system's preferred language (there is no project language).
-        options.insert(QStringLiteral("language"), QLocale().uiLanguages().value(0, QStringLiteral("und")));
-    }
-    if (!chapterID.isEmpty()) {
-        options.insert(QStringLiteral("scope"), QStringLiteral("chapter"));
-        options.insert(QStringLiteral("chapterID"), chapterID);
     }
     if (progressBar_ != nullptr) {
         progressBar_->setRange(0, 0);
         progressLabel_->setText(tr("Exporting manuscript…"));
     }
     if (progressDelay_ != nullptr) { progressDelay_->start(); }
-    AsyncCall::run<QVariantMap>(
-        this,
-        [root, options, toPdf, path, titlePage = chapterID.isEmpty()]() {
-            QVariantMap r = ScriviBridge().exportManuscript(root, options);
-            if (toPdf && !r.contains(QStringLiteral("errorMessage"))) {
-                const QString error = writeManuscriptPdf(r.value(QStringLiteral("text")).toString(), titlePage, path);
-                if (!error.isEmpty()) { r.insert(QStringLiteral("errorMessage"), error); }
-                else { r.insert(QStringLiteral("path"), path); }
-            }
-            return r;
-        },
-        [this, path](QVariantMap r) {
-            hideLoadProgress();
-            if (r.contains(QStringLiteral("errorMessage"))) {
-                QMessageBox::warning(this, tr("The manuscript could not be exported"),
-                                     r.value(QStringLiteral("errorMessage")).toString());
-                return;
-            }
-            if (r.contains(QStringLiteral("path"))) {
-                return;   // a .docx or .epub: the core wrote it; a PDF: written above
-            }
-            QFile file(path);   // boundary-ok: QFileDialog export, writer-chosen path
-            if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) ||
-                file.write(r.value(QStringLiteral("text")).toString().toUtf8()) < 0) {
-                QMessageBox::warning(this, tr("The manuscript could not be exported"), file.errorString());
-            }
-        },
-        [this]() { hideLoadProgress(); },
-        0);
+    DocumentExport x{format, path, chapterID.isEmpty(), [root, chapterID](const QVariantMap& base) {
+        QVariantMap options = base;
+        if (!chapterID.isEmpty()) {
+            options.insert(QStringLiteral("scope"), QStringLiteral("chapter"));
+            options.insert(QStringLiteral("chapterID"), chapterID);
+        }
+        return ScriviBridge().exportManuscript(root, options);
+    }};
+    exportDocument(this, x, [this](const QString& error) {
+        hideLoadProgress();
+        if (!error.isEmpty()) { QMessageBox::warning(this, tr("The manuscript could not be exported"), error); }
+    });
 }
 
 void EditorShell::copyManuscriptAsHTML()
