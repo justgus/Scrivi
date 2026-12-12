@@ -1,5 +1,7 @@
 # Task — Index
 
+*Last Updated: 2026-12-12 (**T-0848 → ✅ Verified** ([SP-279] closed) (user, 2026-12-12: *"Live Pass Steps 1-6 pass.  YOu are authorized to close SP-279."*).)*
+
 *Last Updated: 2026-12-11 (**T-0848 → 🟠 Implemented - Not Verified** ([SP-279]).)*
 
 *Last Updated: 2026-12-11 (**T-0848 → 🟡 Active** ([SP-279]) (user, 2026-12-11: *"Activate and implement"*).)*
@@ -992,7 +994,7 @@ archive files reconstructed after the fact from secondary sources.
 | T-0845 | `[Linux]` EP-068 S2: Edition History… and Literary Information… | ✅ SP-278 | **EP-068** | ✅ Verified | [`Verified/Task-verified-0845.md`](Verified/Task-verified-0845.md) |
 | T-0846 | `[Linux]` EP-068 S2: The shared export path, Export Work ▸ and Export Bibliography ▸ | ✅ SP-278 | **EP-068** | ✅ Verified | [`Verified/Task-verified-0846.md`](Verified/Task-verified-0846.md) |
 | T-0847 | `[Linux]` EP-068 S2: The Hall's commands in its menus, AT-SPI, the smoke and CI | ✅ SP-278 | **EP-068** | ✅ Verified | [`Verified/Task-verified-0847.md`](Verified/Task-verified-0847.md) |
-| T-0848 | `[Cross]` After a Tell from the Keep, go to the Hall and show the new edition | 🔵 SP-279 | **EP-068** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0848 | `[Cross]` After a Tell from the Keep, go to the Hall and show the new edition | ✅ SP-279 | **EP-068** | ✅ Verified | [`Verified/Task-verified-0848.md`](Verified/Task-verified-0848.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

@@ -83,7 +83,7 @@ history retention ([EP-062]); [EP-056]'s packaging.
 | [SP-276] | S1: the binding, the Hall destination, tabs and a read-only grid, Tell this story…, Read this Work, Return to Production… (LH1–LH7) | ✅ Closed 2026-12-10 → [`../Sprints/Closed/Sprint-SP-276.md`](../Sprints/Closed/Sprint-SP-276.md) |
 | [SP-277] | Inserted (its Q1, ruled 2026-12-11): the Hall's editions in a folder the writer chooses, shared between platforms ([T-0841]–[T-0843]), `[Cross]` | ✅ Closed 2026-12-11 → [`../Sprints/Closed/Sprint-SP-277.md`](../Sprints/Closed/Sprint-SP-277.md) |
 | [SP-278] | S2: Add a Completed Work…, Edition History…, Literary Information…, the exports (LH8, LH9) | ✅ Closed 2026-12-11 → [`../Sprints/Closed/Sprint-SP-278.md`](../Sprints/Closed/Sprint-SP-278.md) |
-| [SP-279] | Inserted (T-0848 Q4): after a Tell from the Keep, go to the Hall and show the new edition ([T-0848]), `[Cross]` | 🟡 Active 2026-12-11 → [`../Sprints/Sprint-SP-279.md`](../Sprints/Sprint-SP-279.md) |
+| [SP-279] | Inserted (T-0848 Q4): after a Tell from the Keep, go to the Hall and show the new edition ([T-0848]), `[Cross]` | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-279.md`](../Sprints/Closed/Sprint-SP-279.md) |
 | — | S3–S5, as Q8 | ⏳ each planned after the one before |
 
 ## Scope Notes
@@ -105,3 +105,4 @@ history retention ([EP-062]); [EP-056]'s packaging.
 - 2026-12-11 — [SP-278] ✅ Closed (user, 2026-12-11: *"Close and plan"*): T-0844–T-0847 and I-0410 ✅ Verified; LH8, LH9 met.
 - 2026-12-11 — [SP-279] created in 🔵 Planning for [T-0848] (user, 2026-12-11: *"Close and plan"*); Q5–Q7 to rule.
 - 2026-12-11 — [SP-279] 🟡 activated (user, 2026-12-11: *"Activate and implement"*).
+- 2026-12-12 — [SP-279] ✅ Closed (user, 2026-12-12: *"Live Pass Steps 1-6 pass.  YOu are authorized to close SP-279."*): T-0848 ✅ Verified.

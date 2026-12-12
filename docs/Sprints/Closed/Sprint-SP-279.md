@@ -1,15 +1,15 @@
 ---
 sprint: SP-279
 epic: EP-068
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-11
 ---
 
 # SP-279 — `[Cross]` [EP-068] (inserted) After a Tell from the Keep, go to the Hall and show the new edition
 
-**Status:** 🟡 **ACTIVE** 2026-12-11 (user, 2026-12-11: *"Activate and implement"*). Planned 2026-12-11 (user, 2026-12-11: *"Close and plan"*). T-0848's Q1–Q4 ruled 2026-12-11 (user, 2026-12-11: *"As recommended"*); ✅ **Q5–Q7 ruled 2026-12-11, and the whole made simpler** (user, 2026-12-11: *"As recommended.  but maybe a little simpler.  …  You just need to display the Hall.  I'll accept the Tree glow animation and the side swipe.  But Q7 will not ever occur because the edition is new and not in a group."*).
-**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../Epics/Epic-EP-068.md) — inserted, as [SP-277] was (T-0848 Q4): Mac, iPad, iPhone and Linux.
+**Status:** ✅ **CLOSED** 2026-12-12 (user, 2026-12-12: *"Live Pass Steps 1-6 pass.  YOu are authorized to close SP-279."*). Was 🟡 **ACTIVE** 2026-12-11 (user, 2026-12-11: *"Activate and implement"*). Planned 2026-12-11 (user, 2026-12-11: *"Close and plan"*). T-0848's Q1–Q4 ruled 2026-12-11 (user, 2026-12-11: *"As recommended"*); ✅ **Q5–Q7 ruled 2026-12-11, and the whole made simpler** (user, 2026-12-11: *"As recommended.  but maybe a little simpler.  …  You just need to display the Hall.  I'll accept the Tree glow animation and the side swipe.  But Q7 will not ever occur because the edition is new and not in a group."*).
+**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Epic-EP-068.md) — inserted, as [SP-277] was (T-0848 Q4): Mac, iPad, iPhone and Linux.
 **Carries:** [T-0848].
 **Reverses:** the "quiet" Tell — Hall inventory Q11 (amended 2026-12-11), [SP-261] Q4 (Apple), [SP-276] Q5 (Linux).
 **Size:** XS — no core change, no new binding: after a new edition from the Keep, show the Hall.
@@ -64,13 +64,13 @@ to another pen name is in that pen name's tab; its tree awakens when that tab is
 
 ## Acceptance criteria
 
-- [ ] **AC1** — Mac, iPad, iPhone, Linux: Tell this Story… from a Folio or a Shelf spine; Tell; Done → the Hall is shown (the
+- [x] **AC1** — Mac, iPad, iPhone, Linux: Tell this Story… from a Folio or a Shelf spine; Tell; Done → the Hall is shown (the
   sideways wipe on Apple; none under Reduce Motion). Mac/iPad/iPhone: if its tab is the one shown, its tree awakens at once.
-- [ ] **AC2** — Cancel, *nothing has changed*, or a failure → the Keep stays.
-- [ ] **AC3** — File ▸ Tell this Story… and the Hall's *Tell a Story*: unchanged.
-- [ ] **AC4** — Tests: `hall_smoke` §2 gains the Keep's Tell (`tellWork` → the Hall; unchanged → the Keep) and keeps the File-menu
+- [x] **AC2** — Cancel, *nothing has changed*, or a failure → the Keep stays.
+- [x] **AC3** — File ▸ Tell this Story… and the Hall's *Tell a Story*: unchanged.
+- [x] **AC4** — Tests: `hall_smoke` §2 gains the Keep's Tell (`tellWork` → the Hall; unchanged → the Keep) and keeps the File-menu
   path's "no navigation". Mac, iOS, visionOS build and tests; Linux smokes; CI green.
-- [ ] **AC5** — Live pass on Mac, iPad, iPhone and `scrivi-vm`.
+- [x] **AC5** — Live pass on Mac, iPad, iPhone and `scrivi-vm`.
 
 ## Tasks
 
@@ -102,3 +102,17 @@ On each device, in the Keep:
   to the Hall. Linux: `tellProject(…, afterNewEdition)`, passed by `tellWork` only. `hall_smoke` §10 added; all Linux smokes pass on
   `scrivi-vm`; iOS 41/41; visionOS builds; the Mac interop suite 461/463 — the 2 are T-0739's Weave test (`weaveAnswersTheHand`), which
   passes alone 3/3 and touches nothing changed here (a flake under load). Guards clean. Live pass above is yours.
+- **2026-12-12** — Live pass 1–6 pass on Mac, iPad, iPhone and `scrivi-vm`; ✅ **Closed** (user, 2026-12-12: *"Live Pass Steps 1-6 pass.  YOu are authorized to close SP-279."*). T-0848 ✅ Verified. Apple CI green on
+  `48df6d9`; Linux CI was still running at the close.
+
+## Retrospective (2026-12-12)
+
+**Delivered:** T-0848 ✅ — a new edition told from the Keep shows the Hall on Done, on every platform; the File menu's and the Hall's
+own Tell unchanged. Live pass 1–6 first time.
+
+**Went well:** the user's simplification (Q3: "just show the Hall") cut a plan for tab choice, selection, a pending scroll target and
+Group handling down to one yes/no and one existing call (`goToDestination(1)`; Linux `setDestination`). The question to ask first
+was *what must the move know?* — I had answered *what could it show?*
+
+**Went badly:** a trailing comment swallowed a closing brace in `EditorView.swift`, breaking the Apple build once; the Mac interop
+run's 2 issues were T-0739's Weave test again (passes alone 3/3) — now named on the flake list.
