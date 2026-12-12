@@ -1,5 +1,11 @@
 # Task — Index
 
+*Last Updated: 2026-12-12 (**T-0851–T-0854 → 🟠 Implemented - Not Verified** ([SP-281]).)*
+
+*Last Updated: 2026-12-12 (**T-0851–T-0854 → 🟡 Active** ([SP-281]) (user, 2026-12-12: *"As recommended, activate"*).)*
+
+*Last Updated: 2026-12-12 (**T-0851–T-0854 filed** for [SP-281] (user, 2026-12-12: *"plan S3"*).)*
+
 *Last Updated: 2026-12-12 (**T-0849, T-0850 → ✅ Verified** ([SP-280] closed) (user, 2026-12-12: *"Close it"*).)*
 
 *Last Updated: 2026-12-12 (**T-0849, T-0850 → 🟠 Implemented - Not Verified** ([SP-280]).)*
@@ -1005,6 +1011,10 @@ archive files reconstructed after the fact from secondary sources.
 | T-0848 | `[Cross]` After a Tell from the Keep, go to the Hall and show the new edition | ✅ SP-279 | **EP-068** | ✅ Verified | [`Verified/Task-verified-0848.md`](Verified/Task-verified-0848.md) |
 | T-0849 | `[Apple]` The Hall's Awakening: the tree and the Weave on its first showing | ✅ SP-280 | **EP-068** | ✅ Verified | [`Verified/Task-verified-0849.md`](Verified/Task-verified-0849.md) |
 | T-0850 | `[Apple]` The Arcade's Awakening: the Weave, and the sky rising from midnight | ✅ SP-280 | **EP-068** | ✅ Verified | [`Verified/Task-verified-0850.md`](Verified/Task-verified-0850.md) |
+| T-0851 | `[Linux]` EP-068 S3: The Hall's Undo: its own stack, and Edit ▸ Undo by destination | 🟡 SP-281 | **EP-068** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0852 | `[Linux]` EP-068 S3: Drag and Groups in the Hall, with a command for every gesture | 🟡 SP-281 | **EP-068** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0853 | `[Cross]` EP-068 S3: Organize… and Find… in the Hall | 🟡 SP-281 | **EP-068** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0854 | `[Linux]` EP-068 S3: The Hall's ornaments: the singular and interwoven borders | 🟡 SP-281 | **EP-068** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

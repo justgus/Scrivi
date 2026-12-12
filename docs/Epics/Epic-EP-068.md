@@ -38,14 +38,14 @@ Linux.
 
 Each mirrors EP-063's criterion of the same number, on Linux (Ubuntu 26.04, Qt 6.4+).
 
-- [ ] **LH1 — The Bibliography World.** The same World as the Mac's, created on first use if absent. (Browsing it in Worldbuilder is
+- [x] **LH1 — The Bibliography World.** The same World as the Mac's, created on first use if absent. (Browsing it in Worldbuilder is
       [T-0805], out of this Epic, as it is out of EP-064.)
-- [ ] **LH2 — Pen names have identities.** The tabs follow the pen-name IDs; renaming keeps the tab and its tree.
-- [ ] **LH3 — Tell this story….** From the Keep's context menu and the manuscript window: one call, no readiness gate, a failure writes nothing.
-- [ ] **LH4 — Editions are immutable.** Later edits, artwork or renames never change an edition; a later Tell is a second edition.
-- [ ] **LH5 — A tab per pen name**, equal status; a coauthored edition appears in each credited pen name's tab as one edition.
-- [ ] **LH6 — Read this Work.** Double-click reads an edition read-only in the manuscript's typography, its position remembered.
-- [ ] **LH7 — Return to Production….** Only when the working project exists; an absent project reported honestly.
+- [x] **LH2 — Pen names have identities.** The tabs follow the pen-name IDs; renaming keeps the tab and its tree.
+- [x] **LH3 — Tell this story….** From the Keep's context menu and the manuscript window: one call, no readiness gate, a failure writes nothing.
+- [x] **LH4 — Editions are immutable.** Later edits, artwork or renames never change an edition; a later Tell is a second edition.
+- [x] **LH5 — A tab per pen name**, equal status; a coauthored edition appears in each credited pen name's tab as one edition.
+- [x] **LH6 — Read this Work.** Double-click reads an edition read-only in the manuscript's typography, its position remembered.
+- [x] **LH7 — Return to Production….** Only when the working project exists; an absent project reported honestly.
 - [x] **LH8 — Add a Completed Work….** The original kept unaltered; what the reading keeps reported; Make a Working Copy; provenance.
 - [x] **LH9 — Edition History…, Literary Information…, Export Work…, Export Bibliography….**
 - [ ] **LH10 — Arrangement.** The scrollable grid; drag reorders; Group with…; Organize…; subtractive Find…; every operation one undo.
@@ -85,6 +85,7 @@ history retention ([EP-062]); [EP-056]'s packaging.
 | [SP-278] | S2: Add a Completed Work…, Edition History…, Literary Information…, the exports (LH8, LH9) | ✅ Closed 2026-12-11 → [`../Sprints/Closed/Sprint-SP-278.md`](../Sprints/Closed/Sprint-SP-278.md) |
 | [SP-279] | Inserted (T-0848 Q4): after a Tell from the Keep, go to the Hall and show the new edition ([T-0848]), `[Cross]` | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-279.md`](../Sprints/Closed/Sprint-SP-279.md) |
 | [SP-280] | Appended (user, 2026-12-12): the Hall's and the Arcade's Awakening on Apple — the tree, the Weave, the sky rising ([T-0849], [T-0850]), `[Apple]` | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-280.md`](../Sprints/Closed/Sprint-SP-280.md) |
+| [SP-281] | S3: arrangement and ornaments — drag, Groups, Organize…, Find…, the Hall's Undo; the borders (LH10, LH11) ([T-0851]–[T-0854]) | 🟡 Active 2026-12-12 → [`../Sprints/Sprint-SP-281.md`](../Sprints/Sprint-SP-281.md) |
 | — | S3–S5, as Q8 | ⏳ each planned after the one before |
 
 ## Scope Notes
@@ -110,3 +111,7 @@ history retention ([EP-062]); [EP-056]'s packaging.
 - 2026-12-12 — **`[Linux]` → `[Cross]`**, and [SP-280] appended in 🔵 Planning for [T-0849], [T-0850] (Apple) (user, 2026-12-12: *"… on the Mac (which is finished for both the Hall and the Arcade) neither the Hall nor the Arcade have an \"Awakening\" animation. … So, perhaps the tree can \"shiver\" after it is drawn … And perhaps the Arcade \"sky\" can \"rise\" into place. Let's say it starts at mindnight, then the starry sky rotates through however many hours are between midnight and the current time.  All in 2 seconds. … This is a new Sprint, appended to the current Epic (which is now a cross)."*).
 - 2026-12-12 — [SP-280] Q1–Q7 ruled (Q4 ≥ 24 fps) and 🟡 activated (user, 2026-12-12: *"40 frames at 2 seconds is about 20 frames per second.  To make sure the animation appears \"continuous\" you will need at least 24 frames per second, which amounts to at least 48 frames.  With that caveat Q1-Q7 as recommended.  I wanted to get this done before we started planning for S3-5"*). Q7: the Linux tree's and Weave's Awakening belongs to S3–S5's scope here, the Linux Arcade's to EP-069.
 - 2026-12-12 — [SP-280] ✅ Closed (user, 2026-12-12: *"Close it"*): T-0849, T-0850 ✅ Verified; [I-0411] (the Arcade froze on its covers) ✅ Verified.
+- 2026-12-12 — [SP-281] (S3) created in 🔵 Planning (user, 2026-12-12: *"plan S3"*); Q1–Q8 to rule. **LH1–LH7 ticked** — [SP-276] closed them 2026-12-10 with every Task verified; the boxes were missed then.
+- 2026-12-12 — [SP-281] Q1–Q8 ruled as recommended; Q9 added — Organize… groups each work's editions, the latest on top (core and Mac too, so SP-281 is `[Cross]`) (user, 2026-12-12: *"As recommended.  At the risk of impeding performance I'd also like to add an \"Organize\" option that automatically groups Editions together, with the latest edition on top.  If \"Organize\" is in a subsequent Sprint (S4? S5?), then mark it as an AC in that Sprint and proceed as recommended."*).
+- 2026-12-12 — [SP-281] Q9a–c ruled; 🟡 activated (user, 2026-12-12: *"As recommended, activate"*).
+- 2026-12-12 — [SP-281] T-0851–T-0854 🟠 Implemented - Not Verified; the live pass is the user's.

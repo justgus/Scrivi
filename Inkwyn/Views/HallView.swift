@@ -2100,6 +2100,7 @@ struct HallOrganizeSheet: View {
     @State private var key = "told"
     @State private var ascending = false
     @State private var spacing = "balanced"
+    @State private var groupEditions = false   // SP-281 Q9a: off by default, not remembered
 
     var body: some View {
         NavigationStack {
@@ -2111,6 +2112,7 @@ struct HallOrganizeSheet: View {
                     Text(Self.direction(key, ascending: false)).tag(false)
                     Text(Self.direction(key, ascending: true)).tag(true)
                 }
+                Toggle("Group each work’s editions, the latest on top", isOn: $groupEditions)
                 Section {
                     Picker("Spacing", selection: $spacing) {
                         Text("Compact").tag("compact"); Text("Balanced").tag("balanced"); Text("Spacious").tag("spacious")
@@ -2124,7 +2126,7 @@ struct HallOrganizeSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Organize") { env.hall.organize(tab, key: key, ascending: ascending, spacing: spacing); dismiss() }
+                    Button("Organize") { env.hall.organize(tab, key: key, ascending: ascending, spacing: spacing, groupEditions: groupEditions); dismiss() }
                 }
             }
         }

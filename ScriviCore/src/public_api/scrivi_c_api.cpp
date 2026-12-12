@@ -6845,7 +6845,7 @@ scrivi::Result<std::vector<scrivi::hall::HallTabInput>> hallTabs(const HallPlace
     const auto edition = [](const scrivi::util::JsonDoc& e) {
         scrivi::hall::HallEdition h{.id = e.getString("objectID"), .toldAt = e.getString("toldAt"), .title = e.getString("displayName"),
                                     .subtitle = e.getString("subtitle"), .form = e.getSubDoc("literary").getString("form"),
-                                    .words = e.contains("wordCount") ? e.getInt64("wordCount") : -1};
+                                    .words = e.contains("wordCount") ? e.getInt64("wordCount") : -1, .workID = e.getString("workID")};
         for (std::size_t i = 0; i < e.arraySize("authors"); ++i) h.authors.push_back(e.arrayItem("authors", i).getString("displayName"));
         return h;
     };

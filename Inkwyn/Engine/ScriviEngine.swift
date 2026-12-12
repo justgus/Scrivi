@@ -3481,7 +3481,7 @@ public indirect enum HallOp: Encodable, Sendable {
     case removeFromGroup(tab: String, edition: String, index: Int)
     case renameGroup(tab: String, group: String, name: String)
     case ungroup(tab: String, group: String)
-    case organize(tab: String, key: String, ascending: Bool)   // key: told | title | form | length
+    case organize(tab: String, key: String, ascending: Bool, groupEditions: Bool = false)   // key: told | title | form | length; SP-281 Q9
     case showTab(String)
     case setSpacing(String)
     case setFeatured(tab: String, group: String, edition: String)   // SP-269 Q7
@@ -3510,9 +3510,10 @@ public indirect enum HallOp: Encodable, Sendable {
             try c.encode(name, forKey: .name)
         case let .ungroup(tab, group):
             try c.encode("ungroup", forKey: .op); try c.encode(tab, forKey: .tab); try c.encode(group, forKey: .group)
-        case let .organize(tab, key, ascending):
+        case let .organize(tab, key, ascending, groupEditions):
             try c.encode("organize", forKey: .op); try c.encode(tab, forKey: .tab); try c.encode(key, forKey: .key)
             try c.encode(ascending, forKey: .ascending)
+            if groupEditions { try c.encode(true, forKey: .groupEditions) }
         case let .showTab(tab):
             try c.encode("showTab", forKey: .op); try c.encode(tab, forKey: .tab)
         case let .setSpacing(spacing):
@@ -3525,7 +3526,7 @@ public indirect enum HallOp: Encodable, Sendable {
         case .inverse: break
         }
     }
-    private enum K: String, CodingKey { case op, tab, item, index, name, members, group, edition, key, ascending, spacing, ops }
+    private enum K: String, CodingKey { case op, tab, item, index, name, members, group, edition, key, ascending, spacing, ops, groupEditions }
 }
 
 // MARK: — The Arcade (EP-064 S1, SP-267; scrivi.h arcade_*)

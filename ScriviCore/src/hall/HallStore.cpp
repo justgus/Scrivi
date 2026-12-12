@@ -82,9 +82,55 @@ std::string formName(const std::string& f) {
     return f == "shortStory" ? "short story" : f == "novella" ? "novella" : f == "novel" ? "novel" : "";
 }
 
+// SP-281 Q9b, Q9c: each work with two or more editions in the tab gathered into one Group, newest first and at the front (so on
+// top), named by the newest title. A Group whose members are all one work's is that work's: its loose editions join it. Any other
+// Group the writer made is left as it is, and so is an edition in it.
+void groupEditions(HallTabState& t, const HallTabInput& tab, const std::function<std::string()>& newGroupID) {
+    const auto workOf = [&](const std::string& id) { const HallEdition* e = editionIn(tab, id); return e == nullptr ? std::string() : e->workID; };
+    const auto newestFirst = [&](std::vector<std::string>& ids) {
+        std::ranges::stable_sort(ids, [&](const std::string& x, const std::string& y) {
+            const HallEdition* a = editionIn(tab, x);
+            const HallEdition* b = editionIn(tab, y);
+            return std::tie(a->toldAt, a->id) > std::tie(b->toldAt, b->id);
+        });
+    };
+    std::vector<std::string> works;   // in grid order, so the Groups are made in a stable order
+    for (const auto& item : t.items) {
+        if (t.groups.contains(item)) continue;
+        const std::string w = workOf(item);
+        if (!w.empty() && std::ranges::find(works, w) == works.end()) works.push_back(w);
+    }
+    for (const auto& w : works) {
+        std::vector<std::string> loose;
+        for (const auto& item : t.items) if (!t.groups.contains(item) && workOf(item) == w) loose.push_back(item);
+        std::string own;   // the work's own Group: every member this work's
+        for (const auto& item : t.items) {
+            const auto g = t.groups.find(item);
+            if (g != t.groups.end() && std::ranges::all_of(g->second.members, [&](const std::string& m) { return workOf(m) == w; })) { own = item; break; }
+        }
+        if (!own.empty()) {
+            if (loose.empty()) continue;
+            HallGroup& g = t.groups[own];
+            for (const auto& e : loose) { std::erase(t.items, e); g.members.push_back(e); }
+            newestFirst(g.members);
+            g.featured = g.members.front();
+            continue;
+        }
+        if (loose.size() < 2) continue;
+        newestFirst(loose);
+        const std::string id = newGroupID();
+        const auto at = std::ranges::find_if(t.items, [&](const std::string& item) { return std::ranges::find(loose, item) != loose.end(); });
+        *at = id;   // where the work's first edition stood
+        for (const auto& e : loose) std::erase(t.items, e);
+        t.groups[id] = {editionIn(tab, loose.front())->title, loose, loose.front()};
+    }
+}
+
 // Q9: the shown tab ordered by `key`; a Group by its first member; an unknown value (no form, not counted) last either way.
-Result<void> organize(HallTabState& t, const HallTabInput& tab, const std::string& key, bool ascending) {
+Result<void> organize(HallTabState& t, const HallTabInput& tab, const std::string& key, bool ascending, bool editions,
+                      const std::function<std::string()>& newGroupID) {
     if (key != "told" && key != "title" && key != "form" && key != "length") return refuse<void>("organize by told, title, form or length");
+    if (editions) groupEditions(t, tab, newGroupID);
     const auto lead = [&](const std::string& item) -> const HallEdition* {
         const auto g = t.groups.find(item);
         return editionIn(tab, g == t.groups.end() ? item : g->second.members.front());
@@ -234,7 +280,8 @@ Result<util::JsonDoc> applyOne(HallState& s, const util::JsonDoc& op, const std:
         if (indexOf(g->second.members, edition) < 0) return refuse<util::JsonDoc>("not in the Group: " + edition);
         g->second.featured = edition;
     } else if (name == "organize") {
-        if (auto r = organize(t, *tab, op.getString("key"), op.getBool("ascending")); !r.ok()) return R::failure(r.error());
+        if (auto r = organize(t, *tab, op.getString("key"), op.getBool("ascending"), op.getBool("groupEditions"), newGroupID); !r.ok())
+            return R::failure(r.error());
     } else {
         return refuse<util::JsonDoc>("unknown op: " + name);
     }

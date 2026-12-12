@@ -16,6 +16,8 @@
 //      Edition History… and Literary Information…; Export Work ▸ in each format and The Original…; Export Bibliography ▸
 //   §10 SP-279 (T-0848): a NEW edition told from the Keep shows the Hall when the confirmation closes; Cancel and an unchanged
 //      work stay in the Keep (the File menu's Tell, §2, still does not move)
+//   §11 SP-281 (T-0851–T-0854): the Hall's own Undo, by destination; a move, the drop zones, a Group made, opened, renamed,
+//      taken apart; Organize… with each work's editions grouped, the latest on top, and the spacing; Find…
 //
 //   argv[1] = scratch dir. $XDG_DATA_HOME drives appSupportRoot; offscreen (set by the script).
 
@@ -57,6 +59,9 @@
 #include <QTimer>
 
 #include <cstdio>
+#include <QUndoStack>
+#include <algorithm>
+#include <QPainter>
 #include <functional>
 
 namespace {
@@ -594,6 +599,202 @@ int main(int argc, char** argv)
     said = tellThrough(w, secondRoot, false, [&] { emit surface->tellRequested(secondID); });
     check(said.value(1).contains(QStringLiteral("was told")) && w.destination() == LandingWindow::Destination::Hall,
           QStringLiteral("§10 a new edition from the Keep: the Hall is shown (%1)").arg(said.join(QStringLiteral(" / "))));
+
+    // ── §11 the arrangement (SP-281) ──────────────────────────────────────────────────────────────────────────────────
+    // A second edition of the second work, so Organize… has a work's editions to group (Q9).
+    {
+        const QVariantMap s0 = bridge.openProject(secondRoot, appSupport).value(QStringLiteral("scenes")).toList().value(0).toMap();
+        bridge.saveScene(secondID, secondRoot, appSupport, s0.value(QStringLiteral("sceneID")).toString(),
+                         s0.value(QStringLiteral("metadataPath")).toString(), s0.value(QStringLiteral("contentPath")).toString(),
+                         QStringLiteral("The second work, changed: now it has words of its own."), 0, 0, 0);
+    }
+    said = tellThrough(w, secondRoot, false);
+    check(said.value(1).contains(QStringLiteral("was told")), QStringLiteral("§11 a second edition (%1)").arg(said.join(QStringLiteral(" / "))));
+    w.setDestination(LandingWindow::Destination::Hall);
+    const auto secondEditions = [&] {
+        QStringList ids;
+        for (const QVariant& v : bridge.bibliographyListEditions(appSupport).value(QStringLiteral("editions")).toList()) {
+            if (v.toMap().value(QStringLiteral("displayName")).toString() == QLatin1String("The Second Work")) {
+                ids.append(v.toMap().value(QStringLiteral("editionID")).toString());
+            }
+        }
+        return ids;
+    };
+    QStringList second2;
+    QTest::qWaitFor([&] { second2 = secondEditions(); return second2.size() == 2; }, 10000);
+    check(second2.size() == 2, QStringLiteral("§11 the second work has two editions (%1)").arg(second2.size()));
+    QTest::qWaitFor([&] {
+        for (int i = 0; i < hall->tabBar()->count(); ++i) {
+            hall->tabBar()->setCurrentIndex(i);
+            if (hall->indexOf(second2.value(0)) >= 0 && hall->indexOf(second2.value(1)) >= 0) { return true; }
+        }
+        return false;
+    }, 10000);
+    const auto order = [&] {
+        QStringList ids;
+        for (const QVariant& v : hall->shownItems()) {
+            const QVariantMap m = v.toMap();
+            ids.append(m.value(m.contains(QStringLiteral("groupID")) ? QStringLiteral("groupID") : QStringLiteral("editionID")).toString());
+        }
+        return ids;
+    };
+    const auto settle = [&] { return QTest::qWaitFor([&] { return hall->settled(); }, 10000); };
+    settle();   // the Tell's reload has landed
+    const QStringList start11 = order();
+    check(start11.size() >= 3, QStringLiteral("§11 a tab of three or more (%1)").arg(start11.size()));
+    check(hall->grid()->iconSize() == QSize(150, 225), QStringLiteral("§11 Q6: balanced covers are 150 × 225"));
+
+    // Q2: a move is one entry on the HALL's stack — the Keep's is untouched; Edit ▸ Undo acts on the destination shown.
+    const int keepEntries = keep->undoStack()->count();
+    check(w.shownUndoStack() == hall->undoStack(), QStringLiteral("§11 Q2: in the Hall, Edit ▸ Undo is the Hall's"));
+    hall->move(start11.at(0), 1);
+    settle();
+    check(order().value(1) == start11.at(0) && hall->undoStack()->undoText() == QLatin1String("Move"),
+          QStringLiteral("§11 a move, named Move (%1)").arg(hall->undoStack()->undoText()));
+    auto* undoAction = w.findChild<QAction*>(QStringLiteral("keepUndoAction"));
+    if (undoAction != nullptr) { undoAction->trigger(); }
+    settle();
+    check(order() == start11, QStringLiteral("§11 Edit ▸ Undo puts it back"));
+    check(keep->undoStack()->count() == keepEntries, QStringLiteral("§11 the Keep's stack is untouched"));
+    hall->nudge(start11.at(1), -1);
+    settle();
+    check(order().value(0) == start11.at(1), QStringLiteral("§11 Q5: Move Earlier"));
+    hall->undoStack()->undo();
+    settle();
+
+    // Q4: the drop zones — the outer quarters between, the middle onto; a Group never onto another.
+    QListWidgetItem* cell1 = hall->grid()->item(1);
+    const QString a11 = start11.at(0), b11 = start11.at(1);
+    check(hall->zoneFor(a11, cell1, 0.1) == HallSurface::Zone::Before && hall->zoneFor(a11, cell1, 0.9) == HallSurface::Zone::After &&
+              hall->zoneFor(a11, cell1, 0.5) == HallSurface::Zone::Onto && !hall->zoneFor(b11, cell1, 0.5),
+          QStringLiteral("§11 Q4: before, after, onto; never onto itself"));
+    // Onto: asked for a name (the target's title), one Undo named Group.
+    QString suggested;
+    hall->askGroupName = [&](const QString&, const QString& s) { suggested = s; return QStringLiteral("Paired"); };
+    check(hall->drop(a11, cell1, HallSurface::Zone::Onto), QStringLiteral("§11 the drop is taken"));
+    settle();
+    const QString group = hall->groupOf(a11);
+    check(!group.isEmpty() && hall->groupOf(b11) == group && hall->isGroup(group) && hall->undoStack()->undoText() == QLatin1String("Group")
+              && !suggested.isEmpty(),
+          QStringLiteral("§11 Q4: onto makes a Group, named (suggested %1)").arg(suggested));
+    QListWidgetItem* groupCell = nullptr;
+    for (int i = 0; i < hall->grid()->count(); ++i) {
+        if (hall->grid()->item(i)->data(HallSurface::kCellRole).toString() == group) { groupCell = hall->grid()->item(i); }
+    }
+    check(groupCell != nullptr && groupCell->data(Qt::UserRole).toString().isEmpty() &&
+              groupCell->data(Qt::AccessibleTextRole).toString().startsWith(QStringLiteral("Paired, a Group of 2 editions")),
+          QStringLiteral("§11 Q3: one cell, named to AT-SPI (%1)").arg(groupCell != nullptr ? groupCell->data(Qt::AccessibleTextRole).toString() : QString()));
+    const int closedCount = hall->grid()->count();
+    hall->toggleOpen(group);
+    int members = 0;
+    for (int i = 0; i < hall->grid()->count(); ++i) {
+        if (hall->grid()->item(i)->data(Qt::AccessibleTextRole).toString().endsWith(QStringLiteral(", in Paired"))) { ++members; }
+    }
+    check(hall->isOpen(group) && hall->grid()->count() == closedCount + 2 && members == 2,
+          QStringLiteral("§11 Q3: opened in place, each member \"…, in Paired\" (%1)").arg(members));
+    QMenu groupMenu;
+    hall->addArrangeCommands(&groupMenu, groupCell = hall->grid()->item(hall->indexOf(group)));
+    QStringList groupNames;
+    for (QAction* a : groupMenu.actions()) { groupNames.append(a->text()); }
+    check(groupNames.contains(QStringLiteral("Close Group")) && groupNames.contains(QStringLiteral("Rename Group…")) &&
+              groupNames.contains(QStringLiteral("Ungroup")) && groupNames.contains(QStringLiteral("Move Later")),
+          QStringLiteral("§11 Q5: a Group's commands (%1)").arg(groupNames.join(QStringLiteral(", "))));
+    hall->askRename = [](const QString&) { return QStringLiteral("Paired Again"); };
+    hall->renameGroup(group);
+    settle();
+    check(hall->shownItems().value(hall->indexOf(group)).toMap().value(QStringLiteral("name")).toString() == QLatin1String("Paired Again"),
+          QStringLiteral("§11 Q5: Rename Group…"));
+    hall->removeFromGroup(a11);
+    settle();
+    check(hall->groupOf(a11).isEmpty() && hall->indexOf(a11) >= 0 && hall->undoStack()->undoText() == QLatin1String("Remove from Group"),
+          QStringLiteral("§11 Q5: Remove from Group"));
+    hall->undoStack()->undo();
+    settle();
+    check(hall->groupOf(a11) == group, QStringLiteral("§11 undone: back in the Group"));
+    hall->ungroup(group);
+    settle();
+    check(!hall->isGroup(group) && hall->indexOf(a11) >= 0 && hall->indexOf(b11) >= 0, QStringLiteral("§11 Q5: Ungroup"));
+    while (hall->undoStack()->canUndo()) { hall->undoStack()->undo(); settle(); }
+    check(order() == start11, QStringLiteral("§11 undone to the start (%1)").arg(order().join(QStringLiteral(", "))));
+
+    // Q6, Q9: Organize… — each work's editions grouped, the latest on top; the spacing; one Undo for all of it.
+    hall->askOrganize = [](QVariantMap& c) {
+        c.insert(QStringLiteral("spacing"), QStringLiteral("compact"));
+        c.insert(QStringLiteral("groupEditions"), true);
+        return true;
+    };
+    hall->organizeShown();
+    settle();
+    const QString works = hall->groupOf(second2.at(0));
+    const QStringList worksMembers = hall->shownItems().value(hall->indexOf(works)).toMap().value(QStringLiteral("members")).toStringList();
+    const QString newest = edition([&](const QVariantMap& e) { return e.value(QStringLiteral("editionID")).toString() == second2.at(0); })
+                                   .value(QStringLiteral("editionNumber")).toInt() >
+                                   edition([&](const QVariantMap& e) { return e.value(QStringLiteral("editionID")).toString() == second2.at(1); })
+                                       .value(QStringLiteral("editionNumber")).toInt()
+                               ? second2.at(0) : second2.at(1);
+    check(!works.isEmpty() && worksMembers.size() == 2 && worksMembers.first() == newest,
+          QStringLiteral("§11 Q9: the work's editions in one Group, the latest on top (%1)").arg(worksMembers.join(QStringLiteral(", "))));
+    check(hall->grid()->iconSize() == QSize(130, 195) && hall->undoStack()->undoText() == QLatin1String("Organize"),
+          QStringLiteral("§11 Q6: compact covers, one Undo named Organize"));
+    hall->undoStack()->undo();
+    settle();
+    check(order() == start11 && hall->grid()->iconSize() == QSize(150, 225), QStringLiteral("§11 Organize… undone: the order and the spacing"));
+
+    // Q7: Find… — the matches chosen in turn; the rest recede; nothing moves; Escape ends it.
+    hall->showFind();
+    hall->findChild<QLineEdit*>(QStringLiteral("hallFindField"))->setText(QStringLiteral("Second"));
+    check(QTest::qWaitFor([&] { return hall->matches().size() == 2; }, 10000), QStringLiteral("§11 Q7: two matches (%1)").arg(hall->matches().size()));
+    int receded = 0;
+    for (int i = 0; i < hall->grid()->count(); ++i) { receded += (hall->grid()->item(i)->flags() & Qt::ItemIsEnabled) ? 0 : 1; }
+    check(receded == hall->grid()->count() - 2 && order() == start11, QStringLiteral("§11 Q7: the rest recede, nothing moves (%1)").arg(receded));
+    const QString firstMatch = hall->grid()->currentItem()->data(Qt::UserRole).toString();
+    hall->findStep(1);
+    check(hall->grid()->currentItem()->data(Qt::UserRole).toString() != firstMatch && hall->matches().contains(firstMatch),
+          QStringLiteral("§11 Q7: Next chooses the other"));
+    hall->endFind();
+    receded = 0;
+    for (int i = 0; i < hall->grid()->count(); ++i) { receded += (hall->grid()->item(i)->flags() & Qt::ItemIsEnabled) ? 0 : 1; }
+    check(!hall->finding() && receded == 0, QStringLiteral("§11 Q7: ended, nothing recedes"));
+    // The destination menu: Undo, Organize…, Find… (Q5).
+    QStringList hallMenu;
+    if (destination != nullptr) {
+        QMetaObject::invokeMethod(destination, "aboutToShow");
+        for (QAction* a : destination->actions()) { hallMenu.append(a->text()); }
+    }
+    check(hallMenu.contains(QStringLiteral("Organize…")) && hallMenu.contains(QStringLiteral("Find…")) &&
+              std::any_of(hallMenu.begin(), hallMenu.end(), [](const QString& t) { return t.startsWith(QStringLiteral("Redo")); }),
+          QStringLiteral("§11 the destination menu: Undo, Redo, Organize…, Find… (%1)").arg(hallMenu.join(QStringLiteral(", "))));
+    // Q8: the ornament on the edge — a gilt line 5 in from it (authored: straight; coauthored: two strands, so the line wanders
+    // off the rule between corners). $HALL_RENDER_DIR keeps the four for the render study beside the Mac's.
+    const QString renders = qEnvironmentVariable("HALL_RENDER_DIR");
+    for (const bool dark : {false, true}) {
+        for (const bool co : {false, true}) {
+            QImage img(QSize(150, 225), QImage::Format_ARGB32);
+            img.fill(dark ? QColor::fromRgbF(0.30, 0.30, 0.30) : QColor::fromRgbF(0.985, 0.972, 0.945));
+            {
+                QPainter g(&img);
+                g.setRenderHint(QPainter::Antialiasing);
+                HallSurface::paintOrnament(g, img.size(), co, dark);
+            }
+            const QColor bg = img.pixelColor(75, 112);
+            const auto inked = [&](int x, int y) { return img.pixelColor(x, y) != bg; };
+            const bool corner = inked(5, 5);                              // both meet at the corners
+            const bool middleOfRule = inked(75, 5);                       // the rule's own line, at an edge's middle
+            int off = 0;                                                  // ink off the rule along the top edge
+            for (int x = 10; x < 140; ++x) { off += inked(x, 3) || inked(x, 7) ? 1 : 0; }
+            check(corner && (co ? off > 20 : (middleOfRule && off < 20)),
+                  QStringLiteral("§11 Q8: the %1 ornament (%2), corner %3, off the rule %4")
+                      .arg(co ? QStringLiteral("coauthored") : QStringLiteral("authored"), dark ? QStringLiteral("dark") : QStringLiteral("light"))
+                      .arg(corner).arg(off));
+            if (!renders.isEmpty()) {
+                img.save(renders + QStringLiteral("/linux-%1-%2.png").arg(co ? QStringLiteral("coauthored") : QStringLiteral("authored"),
+                                                                           dark ? QStringLiteral("dark") : QStringLiteral("light")));
+            }
+        }
+    }
+
+    w.setDestination(LandingWindow::Destination::Keep);
+    check(w.shownUndoStack() == keep->undoStack(), QStringLiteral("§11 Q2: in the Keep, Edit ▸ Undo is the Keep's"));
 
     if (failures != 0) { return 1; }
     std::puts("hall-ok");

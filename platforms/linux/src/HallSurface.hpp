@@ -7,11 +7,16 @@
 #include <QWidget>
 
 #include <functional>
+#include <memory>
+#include <optional>
 
 class QDialog;
 class QLabel;
+class QLineEdit;
 class QMenu;
+class QPainter;
 class QTabBar;
+class QUndoStack;
 
 // EP-068 S1 (SP-276, T-0836) — THE HALL on Linux: a tab per pen name over a grid of covers, as the finished Mac Hall
 // (`HallModel.swift`, `HallView.swift`). Rulings: SP-276 Q2 (tabs from `scrivi_hall_get`, Uncredited last), Q3 (the core's
@@ -108,6 +113,62 @@ public:
     // The Mac's `collapseMessage`: what Remove would delete, and what each repeats.
     [[nodiscard]] static QString collapseMessage(const QVariantList& duplicates, const QHash<QString, QVariantMap>& editions);
 
+    // ===== EP-068 S3 (SP-281) — arrangement (HallArrange.cpp) =====================================================
+    // A cell's roles: Qt::UserRole is an EDITION's ID (empty on a Group's cell, so the edition commands never act on one);
+    // kCellRole the top-level item (an edition's or a Group's ID; empty on an open Group's member); kGroupRole the Group
+    // (a Group's own cell, or the Group a member belongs to).
+    static constexpr int kCellRole = Qt::UserRole + 1, kGroupRole = Qt::UserRole + 2;
+    enum class Zone { Before, Onto, After };
+
+    struct Entry;   // an undo entry's op, shared with the write that fills it (HallArrange.cpp)
+    // Q2: the Hall's own stack — each change one entry holding the core's inverse; never saved.
+    [[nodiscard]] QUndoStack* undoStack() const { return undo_; }
+    // The shown tab's items as the core gives them: {editionID} or {groupID, name, members}.
+    [[nodiscard]] QVariantList shownItems() const;
+    [[nodiscard]] int indexOf(const QString& item) const;          // top-level, or -1
+    [[nodiscard]] QString groupOf(const QString& edition) const;   // the Group holding it, or ""
+    [[nodiscard]] bool isGroup(const QString& item) const;
+    [[nodiscard]] bool isOpen(const QString& group) const { return open_.contains(group); }
+    [[nodiscard]] QString spacing() const { return spacing_; }
+    // Q6: the cover's width for the spacing (the Mac's lower bound), its height 3:2, and the gap.
+    [[nodiscard]] static QSize coverSize(const QString& spacing);
+    [[nodiscard]] static int gapFor(const QString& spacing);
+    // Q8 (the Mac's `EditionOrnament`): on a cover's edge — authored, a rule with corner diamonds; coauthored, two strands.
+    static void paintOrnament(QPainter& g, const QSizeF& size, bool coauthored, bool dark);
+
+    // Q4 (the Mac's HallDrop): where a drop lands on `cell` (a grid item) at `x` across it (0–1); none when it cannot.
+    [[nodiscard]] std::optional<Zone> zoneFor(const QString& dragged, const QListWidgetItem* cell, double x) const;
+    // Performs it: a reorder, a Group asked for by name, or a member taken out where it lands. False if it cannot.
+    bool drop(const QString& dragged, const QListWidgetItem* cell, Zone zone);
+    // Q5's commands.
+    void move(const QString& item, int index, const QString& undoName = {});
+    void nudge(const QString& item, int by);
+    void removeFromGroup(const QString& edition, int index = -1);
+    void ungroup(const QString& group);
+    void renameGroup(const QString& group);
+    void groupWith(const QString& edition);
+    void toggleOpen(const QString& group);
+    // Q6, SP-281 Q9: one Undo for the order, the editions' grouping and the spacing.
+    void organizeShown();
+    void organize(const QString& key, bool ascending, const QString& spacing, bool groupEditions);
+    // Q7: Find… — a bar above the grid; the non-matches recede; Next / Previous step, scrolling to and choosing each.
+    void showFind();
+    void findStep(int by);
+    void endFind();
+    [[nodiscard]] bool finding() const { return finding_; }
+    [[nodiscard]] QStringList matches() const { return matches_; }   // cells, in grid order
+    // The cover's arrangement commands (Q5): on its menu and in the destination menu for the chosen cell.
+    void addArrangeCommands(QMenu* menu, const QListWidgetItem* cell);
+    void addDestinationArrangeCommands(QMenu* menu);
+    // Tests: every write made so far has landed.
+    [[nodiscard]] bool settled() const { return !writing_ && jobs_.isEmpty() && !loading_; }
+
+    // The dialogs S3 opens (tests replace them).
+    std::function<QString(const QString& title, const QString& suggested)> askGroupName;   // "" cancels
+    std::function<QString(const QString& edition)> chooseGroupTarget;                      // a cell, or "" (Group with…)
+    std::function<QString(const QString& name)> askRename;                                 // "" cancels
+    std::function<bool(QVariantMap& choice)> askOrganize;   // {key, ascending, spacing, groupEditions}
+
 signals:
     void readRequested(const QString& editionID);
     void returnRequested(const QString& projectID);
@@ -119,6 +180,16 @@ signals:
     void exported(const QString& path, const QString& error);
 
 private:
+    void buildArrangement();   // HallArrange.cpp: the stack, the find bar, the dialogs' defaults
+    void grouping(const QString& dragged, const QString& target);
+    void change(const QVariantMap& op, const QString& undoName);
+    void replay(const std::shared_ptr<Entry>& entry);
+    void write(const std::function<QVariantMap()>& op, const std::function<void(bool, const QVariantMap&)>& done);
+    void runNext();
+    void applyHall(const QVariantMap& hall);   // a write's result: the tabs, the spacing; the grid again
+    void runFind();
+    void applySpacing();
+    QListWidgetItem* cellItem(const QString& cell) const;
     void apply(const QVariantMap& result);
     void rebuildGrid();
     void offerDuplicates();
@@ -143,4 +214,19 @@ private:
     QSet<QString>              declined_;   // duplicates the writer kept this session: not asked again
     QString                    shownTab_;
     bool                       loaded_ = false, loading_ = false, again_ = false, rebuilding_ = false;
+
+    // S3
+    QUndoStack*                undo_ = nullptr;
+    QSet<QString>              open_;          // Groups open in place (this session)
+    QString                    spacing_ = QStringLiteral("balanced");
+    struct Job { std::function<QVariantMap()> op; std::function<void(bool, const QVariantMap&)> done; };
+    QList<Job>                 jobs_;
+    bool                       writing_ = false;
+    int                        writesLanded_ = 0;   // a load read before one landed is read again
+    QWidget*                   findBar_ = nullptr;
+    QLineEdit*                 findField_ = nullptr;
+    QLabel*                    findCount_ = nullptr;
+    QStringList                matches_;       // cells
+    int                        matchAt_ = -1;
+    bool                       finding_ = false;
 };

@@ -8,6 +8,7 @@
 
 class AppEnvironment;
 class HallSurface;
+class QUndoStack;
 class KeepModel;
 class KeepShelf;
 class KeepSurface;
@@ -67,6 +68,8 @@ public:
     void tellProject(const QString& path, QWidget* dialogParent = nullptr, std::function<void()> afterNewEdition = {});
     void tellAStory();   // the Hall's Tell a Story: the Keep's works, then the Tell
     [[nodiscard]] HallSurface* hall() const { return hall_; }
+    // SP-281 Q2: Edit ▸ Undo / Redo act on the destination shown — the Keep's stack or the Hall's; none elsewhere.
+    [[nodiscard]] QUndoStack* shownUndoStack() const;
 
 protected:
     void closeEvent(QCloseEvent* event) override;

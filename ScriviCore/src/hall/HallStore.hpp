@@ -28,6 +28,7 @@ struct HallEdition {
     std::vector<std::string> authors;   // credited names
     std::string form;                   // shortStory | novella | novel | ""
     int64_t words = -1;                 // -1: not counted (a kept PDF or EPUB)
+    std::string workID;                 // SP-281 Q9: the work it is an edition of
 };
 
 // A tab as the editions make it: a pen name (or "uncredited") and the editions crediting it, newest Tell first.
@@ -68,7 +69,7 @@ void normalizeHall(HallState& state, const std::vector<HallTabInput>& tabs);
 // Ops (field "op"); every tab op names its "tab":
 //   reorder {item, index}   group {name, members:[editionID…] (≥2, top-level), groupID?}   addToGroup {group, edition, index?}
 //   removeFromGroup {edition, index}   renameGroup {group, name}   ungroup {group}   organize {key: told|title|form|length,
-//   ascending}   restoreTab {state:{items, groups:[{groupID, name, members, featured?}]}}   showTab {tab}   setSpacing {spacing}
+//   ascending, groupEditions?} (SP-281 Q9: each work's editions in one Group, newest first, before the order)   restoreTab {state:{items, groups:[{groupID, name, members, featured?}]}}   showTab {tab}   setSpacing {spacing}
 //   setFeatured {group, edition} (SP-269 Q7: the carousel's front; a member of the Group)
 //   batch {ops:[…]} (all or nothing; its inverse is the inverses in reverse order)
 // `state` must be normalized; it is changed only on success. `newGroupID` names a Group the op does not.

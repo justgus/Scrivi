@@ -234,6 +234,7 @@ void LandingWindow::setDestination(Destination d)
     destinationButton_->setAccessibleName(tr("%1 menu").arg(tr(info(d).name)));
     destinationButton_->adjustSize();
     const bool keep = d == Destination::Keep;
+    if (d != Destination::Hall) { hall_->endFind(); }   // SP-281 Q7: Find… is the shown Hall's, never saved
     beginButton_->setVisible(keep);
     tellButton_->setVisible(d == Destination::Hall);
     if (shelf_ != nullptr) { shelf_->setVisible(keep); }
@@ -245,6 +246,13 @@ void LandingWindow::setDestination(Destination d)
     showDestinationPage();
     if (d == Destination::Hall) { hall_->load(); }   // read again each time it is shown (AC2)
     layoutOverlays();
+}
+
+QUndoStack* LandingWindow::shownUndoStack() const
+{
+    if (destination_ == Destination::Keep) { return keep_->undoStack(); }
+    if (destination_ == Destination::Hall) { return hall_->undoStack(); }
+    return nullptr;
 }
 
 void LandingWindow::showDestinationPage()
@@ -286,6 +294,8 @@ void LandingWindow::buildDestinationMenu()
         }
     }
     if (destination_ == Destination::Hall) {
+        hall_->addDestinationArrangeCommands(m);   // SP-281: the Hall's Undo / Redo, Organize…, Find…
+        m->addSeparator();
         m->addAction(tr("Tell a Story…"), this, &LandingWindow::tellAStory);   // Q8: every action in a menu
         hall_->addHallCommands(m);   // SP-278 Q4: Add a Completed Work…, Export Bibliography ▸, the chosen cover's
         m->addSeparator();

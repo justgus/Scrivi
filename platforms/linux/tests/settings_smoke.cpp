@@ -574,10 +574,13 @@ int main(int argc, char** argv)
                              QStringLiteral("&File/Import/Scrivener Project…"),   // SP-220: so does this
                              QStringLiteral("&File/Import/Archive…"), QStringLiteral("&File/Quit"),
                              QStringLiteral("&Edit/Undo"), QStringLiteral("&Edit/Redo"),   // EP-066 SP-255 Q5: the Keep's own
+                             // SP-281 Q7: the Hall's Find…, Next, Previous — live at rest for their keys, as Undo / Redo
+                             QStringLiteral("&Edit/&Find/Find…"), QStringLiteral("&Edit/&Find/Find Next"),
+                             QStringLiteral("&Edit/&Find/Find Previous"),
                              QStringLiteral("&Edit/Settings…"), QStringLiteral("&Window/The Keep"),   // EP-066 SP-254 Q5
                              QStringLiteral("&Help/About Inkwyn"),
                              QStringLiteral("&Help/Show Log Folder")};
-        check(startLive == q3, QStringLiteral("§7 only New, Open, Import ▸ Manuscript…, Scrivener Project…, Archive…, Quit, the Keep's Undo / Redo, Settings…, The Keep, About, Show Log Folder are "
+        check(startLive == q3, QStringLiteral("§7 only New, Open, Import ▸ Manuscript…, Scrivener Project…, Archive…, Quit, the Keep's Undo / Redo, the Hall's Find, Settings…, The Keep, About, Show Log Folder are "
                                               "live on the start window (%1)").arg(startLive.join(QStringLiteral(", "))));
         QMenu* startEdit = landing.menuBar()->actions().value(1)->menu();
         // SP-255 Q5: the Keep's Undo — greyed in the open menu while the Keep has nothing to undo; live again for Ctrl+Z after.

@@ -9555,6 +9555,22 @@ struct AuthorshipInteropTests {
         #expect(hall.error == nil)
     }
 
+    @Test("SP-281 Q9: Organize… groups a work's editions, the latest on top, in the same one Undo as the order")
+    func hallOrganizeGroupsEditions() async throws {
+        let (p, a, b) = try twoEditions()   // two editions of one work; b the newer
+        let hall = HallModel(engine: p.engine, appSupportRoot: p.support.path)
+        await hall.load()
+        let tab = try #require(hall.shownTab)
+        hall.organize(tab, key: "told", ascending: true, spacing: hall.arrangement.spacing, groupEditions: true)
+        await hall.settle()
+        guard case let .group(_, name, members)? = hall.shownTab?.items.first else { Issue.record("not grouped"); return }
+        #expect(members == [b, a] && hall.shownTab?.items.count == 1)
+        #expect(!name.isEmpty)
+        hall.undoManager.undo()
+        await hall.settle()
+        #expect(hall.shownTab?.items == [.edition(b), .edition(a)])
+    }
+
     @Test("SP-269 Q7, Q9, Q11: a Group's front is kept through HallModel; Find… turns it only while it runs; a band cuts the grid")
     func hallGroupFront() async throws {
         let (p, a, b) = try twoEditions()

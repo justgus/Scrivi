@@ -7,6 +7,8 @@
 #include <atomic>
 #include <filesystem>
 #include <fstream>
+#include <chrono>
+#include <thread>
 #include <iterator>
 #include <regex>
 #include <string>
@@ -510,13 +512,19 @@ std::vector<std::string> grid(const JsonDoc& hall, std::size_t tab = 0) {
 }
 
 // Three editions of the work, told in turn (each with its own subtitle): a, b, c — c the newest.
+// ⚠️ Each Tell a few milliseconds apart: "newest first" breaks a tie by the edition's UUIDv7, which orders by time only
+// across milliseconds — under a parallel ctest two Tells could share one and come out in either order (SP-281).
+void apart() { std::this_thread::sleep_for(std::chrono::milliseconds(3)); }
+
 struct Told : Work {
     std::string a, b, c, tab;
     Told() {
         a = tell().getString("editionID");
         ok(scrivi_put_project_settings(r(), R"({"subtitle":"Été Revisited"})"));
+        apart();
         b = tell().getString("editionID");
         ok(scrivi_put_project_settings(r(), R"({"subtitle":"Third Telling"})"));
+        apart();
         c = tell().getString("editionID");
         tab = get().arrayItem("tabs", 0).getString("id");
     }
@@ -596,6 +604,42 @@ TEST_CASE("Hall: Organize… by told, title, form, length; a Group by its first 
         ok(scrivi_hall_apply(w.as(), w.op("organize", std::string(R"("key":")") + key + R"(","ascending":true)").c_str()));
     }
     CHECK(failed(scrivi_hall_apply(w.as(), w.op("organize", R"("key":"colour","ascending":true)").c_str())));
+}
+
+TEST_CASE("Hall: Organize… groups each work's editions, newest first; the writer's Groups kept, a work's own joined (SP-281 Q9)",
+          "[hall][capi]") {
+    const auto admitted = [](Told& w) {
+        apart();
+        const fs::path file = w.base / "The Far Shore.md";
+        std::ofstream(file) << "# One\n\nThe tide came in.\n";
+        return ok(scrivi_bibliography_admit(w.as(), file.c_str(), admitOptions().c_str())).getSubDoc("edition").getString("editionID");
+    };
+    SECTION("three editions of one work become one Group; an admitted work, its own work, stays alone") {
+        Told w;
+        const std::string d = admitted(w);
+        CHECK(grid(w.get()) == std::vector<std::string>{d, w.c, w.b, w.a});
+        const JsonDoc done = w.apply(w.op("organize", R"("key":"told","ascending":true,"groupEditions":true)"));
+        CHECK(grid(done) == std::vector<std::string>{"G:Once Upon[" + w.c + "," + w.b + "," + w.a + ",]", d});   // sorted as c
+        // one Undo: the grid as it was
+        CHECK(grid(w.apply(done.getSubDoc("inverse").dump(0))) == std::vector<std::string>{d, w.c, w.b, w.a});
+        // without the option, nothing is grouped
+        CHECK(grid(w.apply(w.op("organize", R"("key":"told","ascending":false)"))) == std::vector<std::string>{d, w.c, w.b, w.a});
+    }
+    SECTION("an edition the writer grouped with another work stays; the rest of its work is grouped") {
+        Told w;
+        const std::string d = admitted(w);
+        w.apply(w.op("group", R"("name":"Mixed","members":[")" + w.b + "\",\"" + d + "\"]"));
+        const JsonDoc done = w.apply(w.op("organize", R"("key":"told","ascending":false,"groupEditions":true)"));
+        CHECK(grid(done) == std::vector<std::string>{"G:Once Upon[" + w.c + "," + w.a + ",]", "G:Mixed[" + w.b + "," + d + ",]"});
+    }
+    SECTION("a Group of one work's editions is that work's: its loose editions join it, newest first; its name kept") {
+        Told w;
+        w.apply(w.op("group", R"("name":"Mine","members":[")" + w.a + "\",\"" + w.b + "\"]"));
+        const JsonDoc done = w.apply(w.op("organize", R"("key":"title","ascending":true,"groupEditions":true)"));
+        CHECK(grid(done) == std::vector<std::string>{"G:Mine[" + w.c + "," + w.b + "," + w.a + ",]"});
+        // asked again, nothing changes
+        CHECK(grid(w.apply(w.op("organize", R"("key":"title","ascending":true,"groupEditions":true)"))) == grid(done));
+    }
 }
 
 TEST_CASE("Hall: Find… matches every word, ignoring case and accents, in grid order (SP-264 AC2, Q10)", "[hall][capi]") {

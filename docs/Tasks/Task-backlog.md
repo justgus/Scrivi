@@ -1,5 +1,7 @@
 # Task Backlog
 
+*Last Updated: 2026-12-12 (**T-0851–T-0854 → `Task-active.md`** with [SP-281]'s activation (user, 2026-12-12: *"As recommended, activate"*).)*
+*Last Updated: 2026-12-12 (**T-0851–T-0854 filed**, carried by [SP-281] (🔵 Planning) (user, 2026-12-12: *"plan S3"*).)*
 *Last Updated: 2026-12-12 (**T-0849, T-0850 → `Task-active.md`** with [SP-280]'s activation (user, 2026-12-12: *"40 frames at 2 seconds is about 20 frames per second.  To make sure the animation appears \"continuous\" you will need at least 24 frames per second, which amounts to at least 48 frames.  With that caveat Q1-Q7 as recommended.  I wanted to get this done before we started planning for S3-5"*).)*
 *Last Updated: 2026-12-12 (**T-0849, T-0850 filed**, carried by [SP-280] (🔵 Planning) (user, 2026-12-12: *"… on the Mac (which is finished for both the Hall and the Arcade) neither the Hall nor the Arcade have an \"Awakening\" animation. … So, perhaps the tree can \"shiver\" after it is drawn … And perhaps the Arcade \"sky\" can \"rise\" into place. Let's say it starts at mindnight, then the starry sky rotates through however many hours are between midnight and the current time.  All in 2 seconds. … This is a new Sprint, appended to the current Epic (which is now a cross)."*).)*
 *Last Updated: 2026-12-11 (**T-0848 → `Task-active.md`** with [SP-279]'s activation (user, 2026-12-11: *"Activate and implement"*).)*

@@ -1,5 +1,9 @@
 # Active Tasks
 
+*Last Updated: 2026-12-12 (**T-0851–T-0854 → 🟠 Implemented - Not Verified** ([SP-281]); T-0853 retagged `[Cross]` (Q9).)*
+
+*Last Updated: 2026-12-12 (**T-0851–T-0854 → 🟡 Active** ([SP-281]) (user, 2026-12-12: *"As recommended, activate"*).)*
+
 *Last Updated: 2026-12-12 (**T-0849, T-0850 → ✅ Verified**, archived ([SP-280] closed) (user, 2026-12-12: *"Close it"*).)*
 
 *Last Updated: 2026-12-12 (**T-0849, T-0850 → 🟠 Implemented - Not Verified** ([SP-280]); the live pass is yours.)*
@@ -316,3 +320,51 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
+
+---
+
+## 🟠 T-0851 — `[Linux]` EP-068 S3: The Hall's Undo: its own stack, and Edit ▸ Undo by destination
+
+**Epic:** [EP-068] · **Sprint:** [SP-281] (🟡 Active) → [`../Sprints/Sprint-SP-281.md`](../Sprints/Sprint-SP-281.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-12 (🟡 Active 2026-12-12) · **Date Requested:** 2026-12-12 (user, 2026-12-12: *"plan S3"*)
+
+**Scope:** The Hall's own `QUndoStack` (as `KeepModel`'s): each arrangement change one command that calls `hallApply` and holds the core's inverse; never saved. Edit ▸ Undo / Redo (`ScriviWindow.cpp:567`, today always the Keep's) and the destination menu act on the destination shown, named from its stack (SP-281 Q2).
+
+**Implemented:** `HallSurface::undoStack()` — a `QUndoStack` of `HallCommand`s, each filled with the core's inverse when its write lands; the writes run one at a time off the UI thread (`HallArrange.cpp`, the Keep's queue). `LandingWindow::shownUndoStack()` (the Keep's, the Hall's, or none); Edit ▸ Undo / Redo route through it and take its names (`ScriviWindow.cpp`); the destination menu's Undo / Redo (`addDestinationArrangeCommands`). A Hall read that started before a write landed is read again, so it never puts an arrangement back (`HallSurface::load`, `writesLanded_`).
+
+**Reference:** the Mac's Hall as [SP-264] left it (LH10, LH11).
+
+---
+
+## 🟠 T-0852 — `[Linux]` EP-068 S3: Drag and Groups in the Hall, with a command for every gesture
+
+**Epic:** [EP-068] · **Sprint:** [SP-281] (🟡 Active) → [`../Sprints/Sprint-SP-281.md`](../Sprints/Sprint-SP-281.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-12 (🟡 Active 2026-12-12) · **Date Requested:** 2026-12-12 (user, 2026-12-12: *"plan S3"*)
+
+**Scope:** Drag between / onto / out of an open Group on the `QListWidget` grid (its drop positions); naming on a drop and **Group with…**; the Group cell (up to three overlapping covers, name, "*n* editions") opened in place on a band; **Remove from Group**, **Move Earlier / Later** (Ctrl+Shift+Left / Right), **Open / Close Group**, **Rename Group…**, **Ungroup** on the context and destination menus; AT-SPI names (SP-281 Q1, Q3–Q5).
+
+**Implemented:** `HallGrid` (`HallSurface.cpp`) drags a cell and draws the drop — a line between, a frame onto — from `HallSurface::zoneFor` (the Mac's `HallDrop`: outer quarters between, the middle onto; a member takes only onto; Groups never nest); `drop` reorders, asks a name and groups (the target's title, or the Group's name), or takes a member out where it lands; the naming runs after the drag ends. A Group is one cell (`groupCover`: up to three covers, the name, "*n* editions"); Return / double-click opens it in place, its members following on a faint band, each read "…, in *Group*". `addArrangeCommands`: Remove from Group; Open / Close Group, Rename Group…, Ungroup; Group with…; Move Earlier / Later (Ctrl+Shift+Left / Right, also as keys on the grid) — on a cover's and a Group's menu and in the destination menu.
+
+**Reference:** the Mac's Hall as [SP-264] left it (LH10, LH11).
+
+---
+
+## 🟠 T-0853 — `[Cross]` EP-068 S3: Organize… and Find… in the Hall
+
+**Epic:** [EP-068] · **Sprint:** [SP-281] (🟡 Active) → [`../Sprints/Sprint-SP-281.md`](../Sprints/Sprint-SP-281.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-12 (🟡 Active 2026-12-12) · **Date Requested:** 2026-12-12 (user, 2026-12-12: *"plan S3"*)
+
+**Scope:** Organize… for the shown tab (Told, Title, Form, Length; direction; Spacing — the cover width and gap from the Mac's table), one Undo; the Find bar (Ctrl+F; Return / Ctrl+G, Shift+Return / Ctrl+Shift+G; Escape), non-matches receding, matching by `hallFind` (SP-281 Q6, Q7). **Added (Q9):** *Group each work's editions, the latest on top* — a `groupEditions` option on the core's `organize` (`workID` into `HallEdition`), its checkbox in Organize… on Linux and the Mac.
+
+**Implemented:** Core — `HallEdition.workID` (from `workID` in the C ABI), `groupEditions(...)` in `HallStore.cpp`, called by `organize` when the op says `groupEditions`; a core test (three sections). Mac — `HallOp.organize(…, groupEditions:)`, `HallModel.organize(…, groupEditions:)`, the checkbox in `HallOrganizeSheet`; an interop test. Linux — Organize… (`askOrganize`: Order by, Order named for the key, the checkbox off each time, Spacing) as one batch with `setSpacing`; the grid's cover size and gap from the spacing (`coverSize` / `gapFor`: 130/150/180 wide, 18/28/44). Find… — a bar above the grid (`hallFind`), the non-matches greyed, Next / Previous choosing and scrolling (Return, Shift+Return, Ctrl+G, Ctrl+Shift+G through Edit ▸ Find in the Hall), Escape or Done ends it; leaving the Hall ends it.
+
+**Reference:** the Mac's Hall as [SP-264] left it (LH10, LH11).
+
+---
+
+## 🟠 T-0854 — `[Linux]` EP-068 S3: The Hall's ornaments: the singular and interwoven borders
+
+**Epic:** [EP-068] · **Sprint:** [SP-281] (🟡 Active) → [`../Sprints/Sprint-SP-281.md`](../Sprints/Sprint-SP-281.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-12 (🟡 Active 2026-12-12) · **Date Requested:** 2026-12-12 (user, 2026-12-12: *"plan S3"*)
+
+**Scope:** `EditionOrnament` (`HallView.swift:1974`) translated with its constants and painted on the cover pixmap's edge, the art untouched; a render study beside the Mac's first — authored and coauthored, light and dark (SP-281 Q8).
+
+**Implemented:** `HallSurface::paintOrnament` — the Mac's `EditionOrnament` with its constants (inset 5, amplitude 2, wave 24, diamond 2.5) and gilt tones, stroked 1 px on the cover pixmap's edge after the art; coauthored when more than one name is credited. Covers are read at 180 × 270 and drawn at the spacing's size. The render study: the Mac's and Linux's, authored and coauthored, light and dark, from each platform's own code (§11 of `hall_smoke` keeps Linux's with `HALL_RENDER_DIR`).
+
+**Reference:** the Mac's Hall as [SP-264] left it (LH10, LH11).

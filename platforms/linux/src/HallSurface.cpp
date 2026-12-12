@@ -7,6 +7,12 @@
 #include "ScriviBridge.hpp"
 
 #include <QContextMenuEvent>
+#include <QDrag>
+#include <QDragMoveEvent>
+#include <QKeyEvent>
+#include <QMimeData>
+#include <QPainterPath>
+#include <QUndoStack>
 #include <QFileDialog>
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -26,12 +32,23 @@
 #include <QTabBar>
 #include <QTextOption>
 #include <QVBoxLayout>
+#include <cmath>
+#include <QTimer>
+#include <QScrollBar>
 
 namespace {
 
-constexpr int kCoverW = 120, kCoverH = 180;   // 2:3, a book's proportion
+constexpr int kArtW = 180, kArtH = 270;   // covers are read at the largest spacing's size (SP-281 Q6), drawn smaller
+
+QString cellOf(const QListWidgetItem* item)
+{
+    const QString c = item->data(HallSurface::kCellRole).toString();
+    return c.isEmpty() ? item->data(Qt::UserRole).toString() : c;
+}
 
 // Q8: the menu key (Shift+F10) opens the current cover's menu where it is, as a right-click opens the one under the pointer.
+// SP-281 Q4: drag between covers, onto one, or out of an open Group — the drop's place drawn as a line or a frame; only the
+// drop changes anything, so Escape or a drop outside the grid changes nothing. Q5: Ctrl+Shift+Left / Right move the chosen cell.
 class HallGrid : public QListWidget
 {
 public:
@@ -45,24 +62,167 @@ protected:
         if (item == nullptr) { return; }
         setCurrentItem(item);
         const QPoint at = mouse ? e->globalPos() : viewport()->mapToGlobal(visualItemRect(item).center());
-        hall_->showMenuFor(item->data(Qt::UserRole).toString(), at);
+        const QString edition = item->data(Qt::UserRole).toString();
+        if (!edition.isEmpty()) { hall_->showMenuFor(edition, at); return; }
+        QMenu menu(this);   // a Group's cell
+        menu.addAction(item->text().section(QLatin1Char('\n'), 0, 0))->setEnabled(false);
+        hall_->addArrangeCommands(&menu, item);
+        menu.exec(at);
+    }
+
+    void keyPressEvent(QKeyEvent* e) override
+    {
+        if (e->modifiers() == (Qt::ControlModifier | Qt::ShiftModifier) && (e->key() == Qt::Key_Left || e->key() == Qt::Key_Right)
+            && currentItem() != nullptr) {
+            hall_->nudge(currentItem()->data(HallSurface::kCellRole).toString(), e->key() == Qt::Key_Left ? -1 : 1);
+            return;
+        }
+        QListWidget::keyPressEvent(e);
+    }
+
+    void startDrag(Qt::DropActions) override
+    {
+        QListWidgetItem* item = currentItem();
+        if (item == nullptr) { return; }
+        dragged_ = cellOf(item);
+        auto* drag = new QDrag(this);
+        drag->setMimeData(model()->mimeData(selectedIndexes()));
+        drag->setPixmap(item->icon().pixmap(iconSize() / 2));
+        drag->exec(Qt::MoveAction);   // the grid is rebuilt from the core: nothing is taken out here
+        dragged_.clear();
+        hint_.reset();
+        viewport()->update();
+    }
+
+    void dragEnterEvent(QDragEnterEvent* e) override
+    {
+        if (e->source() == this) { e->acceptProposedAction(); } else { e->ignore(); }
+    }
+
+    void dragMoveEvent(QDragMoveEvent* e) override
+    {
+        QListWidgetItem* over = itemAt(e->position().toPoint());
+        std::optional<HallSurface::Zone> zone;
+        if (over != nullptr && e->source() == this) {
+            const QRect r = visualItemRect(over);
+            zone = hall_->zoneFor(dragged_, over, (e->position().x() - r.left()) / std::max(1, r.width()));
+        }
+        hint_ = zone ? std::optional(std::pair{row(over), *zone}) : std::nullopt;
+        viewport()->update();
+        if (zone) { e->acceptProposedAction(); } else { e->ignore(); }
+    }
+
+    void dragLeaveEvent(QDragLeaveEvent* e) override
+    {
+        hint_.reset();
+        viewport()->update();
+        QListWidget::dragLeaveEvent(e);
+    }
+
+    void dropEvent(QDropEvent* e) override
+    {
+        const auto hint = hint_;
+        hint_.reset();
+        viewport()->update();
+        if (!hint || e->source() != this) { e->ignore(); return; }
+        e->setDropAction(Qt::MoveAction);
+        e->accept();
+        const QString dragged = dragged_;
+        const int at = hint->first;
+        const HallSurface::Zone zone = hint->second;
+        // After the drag has ended: a naming dialog must not run inside the drag's own event loop.
+        QTimer::singleShot(0, hall_, [hall = hall_, grid = this, dragged, at, zone] {
+            if (QListWidgetItem* cell = grid->item(at)) { hall->drop(dragged, cell, zone); }
+        });
+    }
+
+    void paintEvent(QPaintEvent* e) override
+    {
+        QListWidget::paintEvent(e);
+        if (!hint_) { return; }
+        QListWidgetItem* cell = item(hint_->first);
+        if (cell == nullptr) { return; }
+        const QRect r = visualItemRect(cell);
+        QPainter p(viewport());
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(QPen(palette().color(QPalette::Highlight), 3));
+        p.setBrush(Qt::NoBrush);
+        switch (hint_->second) {
+        case HallSurface::Zone::Before: p.drawLine(r.left() + 1, r.top() + 4, r.left() + 1, r.bottom() - 4); break;
+        case HallSurface::Zone::After: p.drawLine(r.right() - 1, r.top() + 4, r.right() - 1, r.bottom() - 4); break;
+        case HallSurface::Zone::Onto: p.drawRoundedRect(QRectF(r).adjusted(2, 2, -2, -2), 6, 6); break;
+        }
     }
 
 private:
     HallSurface* hall_;
+    QString dragged_;
+    std::optional<std::pair<int, HallSurface::Zone>> hint_;
 };
 
-// Q3: the edition's artwork (read and scaled off the UI thread by `load`), cut to the cover; else a title card.
-QPixmap cover(const QVariantMap& e, const QPalette& palette, const QImage& s)
+// SP-281 Q8 — the Mac's `EditionOrnament` (`HallView.swift`), its constants named alike: on the cover's edge, the art untouched.
+// Authored (one credited name or none): a rule with a small diamond at each corner. Coauthored: two strands crossing along each
+// edge and meeting at the corners — the same for two authors or nine, for a short story or a novel. One gilt tone.
+} // namespace
+
+void HallSurface::paintOrnament(QPainter& g, const QSizeF& size, bool coauthored, bool dark)
 {
-    QPixmap px(kCoverW, kCoverH);
+    constexpr double inset = 5, amplitude = 2, wave = 24, diamond = 2.5;
+    const QRectF r = QRectF(QPointF(0, 0), size).adjusted(inset, inset, -inset, -inset);
+    if (r.width() <= 0 || r.height() <= 0) { return; }
+    QPainterPath p;
+    const QPointF corners[] = {r.topLeft(), r.topRight(), r.bottomRight(), r.bottomLeft()};
+    if (!coauthored) {
+        p.addRect(r);
+        for (const QPointF& c : corners) {
+            p.moveTo(c.x(), c.y() - diamond);
+            p.lineTo(c.x() + diamond, c.y());
+            p.lineTo(c.x(), c.y() + diamond);
+            p.lineTo(c.x() - diamond, c.y());
+            p.closeSubpath();
+        }
+    } else {
+        for (const double sign : {1.0, -1.0}) {   // the two strands, mirrored about the edge
+            for (int i = 0; i < 4; ++i) {
+                const QPointF a = corners[i], b = corners[(i + 1) % 4];
+                const double len = std::hypot(b.x() - a.x(), b.y() - a.y());
+                const double k = std::max(1.0, std::round(len / wave));   // an integer: every edge's strands meet at its corners
+                const QPointF n(-(b.y() - a.y()) / len, (b.x() - a.x()) / len);
+                const int steps = std::max(8, static_cast<int>(len / 2));
+                for (int j = 0; j <= steps; ++j) {
+                    const double s = len * j / steps;
+                    const double off = sign * amplitude * std::sin(M_PI * k * s / len);
+                    const QPointF q(a.x() + (b.x() - a.x()) * s / len + n.x() * off, a.y() + (b.y() - a.y()) * s / len + n.y() * off);
+                    if (j == 0) { p.moveTo(q); } else { p.lineTo(q); }
+                }
+            }
+        }
+    }
+    const QColor gilt = dark ? QColor::fromRgbF(0.88, 0.75, 0.45) : QColor::fromRgbF(0.66, 0.50, 0.20);   // lighter in the dark
+    g.setPen(QPen(gilt, 1));
+    g.setBrush(Qt::NoBrush);
+    g.drawPath(p);
+}
+
+namespace {
+
+// Q3: the edition's artwork (read and scaled off the UI thread by `load`), cut to the cover; else a title card.
+QPixmap cover(const QVariantMap& e, const QPalette& palette, const QImage& s, QSize size)
+{
+    QPixmap px(size);
     const bool dark = palette.color(QPalette::Window).lightness() < 128;
     px.fill(dark ? QColor::fromRgbF(0.30, 0.30, 0.30) : QColor::fromRgbF(0.985, 0.972, 0.945));
     QPainter g(&px);
     g.setRenderHint(QPainter::Antialiasing);
-    if (!s.isNull()) {
-        g.drawImage(0, 0, s, (s.width() - kCoverW) / 2, (s.height() - kCoverH) / 2, kCoverW, kCoverH);
+    g.setRenderHint(QPainter::SmoothPixmapTransform);
+    if (!s.isNull()) {   // read at kArtW × kArtH, filling it: cut to the cover's proportion, then drawn to its size
+        const double k = std::min(s.width() / double(size.width()), s.height() / double(size.height()));
+        const QSizeF cut(size.width() * k, size.height() * k);
+        g.drawImage(QRectF(QPointF(0, 0), size), s, QRectF(QPointF((s.width() - cut.width()) / 2, (s.height() - cut.height()) / 2), cut));
     } else {
+        g.save();
+        g.scale(size.width() / 120.0, size.height() / 180.0);   // the title card laid out at S1's 120 × 180
+        constexpr int kCoverW = 120;
         g.setPen(palette.color(QPalette::WindowText));
         QFont f = g.font();
         f.setPointSizeF(f.pointSizeF() * 1.15);
@@ -80,12 +240,30 @@ QPixmap cover(const QVariantMap& e, const QPalette& palette, const QImage& s)
         g.setFont(f);
         const QStringList by = HallSurface::authorNames(e);
         if (!by.isEmpty()) { g.drawText(QRectF(10, 136, kCoverW - 20, 36), HallSurface::joinNames(by), centred); }
+        g.restore();
     }
     QColor edge = palette.color(QPalette::WindowText);
     edge.setAlphaF(0.35);
     g.setPen(QPen(edge, 1));
     g.setBrush(Qt::NoBrush);
-    g.drawRect(QRectF(0.5, 0.5, kCoverW - 1, kCoverH - 1));
+    g.drawRect(QRectF(0.5, 0.5, size.width() - 1, size.height() - 1));
+    HallSurface::paintOrnament(g, size, HallSurface::authorNames(e).size() > 1, dark);
+    return px;
+}
+
+// SP-281 Q3 (SP-264 Q5): a Group's cell — up to three of its covers, overlapping, each offset so its edge shows.
+QPixmap groupCover(const QList<QPixmap>& covers, QSize size)
+{
+    QPixmap px(size);
+    px.fill(Qt::transparent);
+    QPainter g(&px);
+    g.setRenderHint(QPainter::SmoothPixmapTransform);
+    const int n = std::min<int>(3, covers.size());
+    const int step = std::max(6, size.width() / 12);
+    const QSize each(size.width() - step * (n - 1), size.height() - step * (n - 1));
+    for (int i = n - 1; i >= 0; --i) {   // the first on top
+        g.drawPixmap(QRect(QPoint(step * i, step * (n - 1 - i)), each), covers.at(i));
+    }
     return px;
 }
 
@@ -109,10 +287,13 @@ HallSurface::HallSurface(QString appSupportRoot, QWidget* parent) : QWidget(pare
     grid_->setObjectName(QStringLiteral("hallGrid"));
     grid_->setAccessibleName(tr("Editions"));
     grid_->setViewMode(QListView::IconMode);
-    grid_->setIconSize(QSize(kCoverW, kCoverH));
-    grid_->setGridSize(QSize(kCoverW + 40, kCoverH + 64));
     grid_->setResizeMode(QListView::Adjust);
-    grid_->setMovement(QListView::Static);   // read-only until S3 (Q3)
+    grid_->setMovement(QListView::Static);   // SP-281 Q1: the core keeps the order; a drop asks it (HallGrid)
+    grid_->setDragEnabled(true);
+    grid_->setAcceptDrops(true);
+    grid_->viewport()->setAcceptDrops(true);
+    grid_->setDragDropMode(QAbstractItemView::DragDrop);
+    grid_->setDropIndicatorShown(false);   // HallGrid draws its own: a line between, a frame onto
     grid_->setWordWrap(true);
     grid_->setUniformItemSizes(true);
     grid_->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -167,8 +348,12 @@ HallSurface::HallSurface(QString appSupportRoot, QWidget* parent) : QWidget(pare
         }, {}, {}, 0);
     });
     connect(grid_, &QListWidget::itemActivated, this, [this](QListWidgetItem* item) {   // double-click or Return
-        readEdition(item->data(Qt::UserRole).toString());
+        const QString edition = item->data(Qt::UserRole).toString();
+        if (edition.isEmpty()) { toggleOpen(item->data(kGroupRole).toString()); return; }   // SP-281 Q3: a Group opens in place
+        readEdition(edition);
     });
+    buildArrangement();
+    applySpacing();
     confirmCollapse = [this](const QString& message) {
         QMessageBox box(QMessageBox::Question, tr("Remove Duplicate Editions"), QString(), QMessageBox::Cancel, this);
         box.setText(duplicates_.size() == 1 ? tr("Remove a duplicate edition?")
@@ -230,6 +415,7 @@ void HallSurface::load()
 {
     if (loading_) { again_ = true; return; }   // one read at a time; a request meanwhile reads once more after
     loading_ = true;
+    const int writesBefore = writesLanded_;
     // The Mac's `HallModel.load`: the editions, the duplicates and the arrangement, together, off the UI thread.
     AsyncCall::run<QVariantMap>(this, [root = root_] {
         ScriviBridge b;
@@ -250,13 +436,17 @@ void HallSurface::load()
             const QImage image = path.isEmpty() ? QImage() : QImage(path);
             if (!image.isNull()) {
                 art.insert(e.value(QStringLiteral("editionID")).toString(),
-                           image.scaled(QSize(kCoverW, kCoverH), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+                           image.scaled(QSize(kArtW, kArtH), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
             }
         }
         r.insert(QStringLiteral("art"), art);
         return r;
-    }, [this](QVariantMap r) {
+    }, [this, writesBefore](QVariantMap r) {
         loading_ = false;
+        if (writesLanded_ != writesBefore || writing_) {   // SP-281: read before an arrangement landed — it would put it back
+            load();
+            return;
+        }
         folder_ = r.value(QStringLiteral("folder")).toMap();
         if (r.value(QStringLiteral("unavailable")).toBool()) {   // R7: shown as where it is, not as an error
             folder_.insert(QStringLiteral("available"), false);
@@ -289,6 +479,7 @@ void HallSurface::apply(const QVariantMap& r)
     const QVariantMap hall = r.value(QStringLiteral("hall")).toMap();
     tabs_ = hall.value(QStringLiteral("tabs")).toList();
     if (shownTab_.isEmpty()) { shownTab_ = hall.value(QStringLiteral("shownTab")).toString(); }
+    if (const QString sp = hall.value(QStringLiteral("spacing")).toString(); !sp.isEmpty() && sp != spacing_) { spacing_ = sp; applySpacing(); }
 
     rebuilding_ = true;
     while (tabBar_->count() > 0) { tabBar_->removeTab(0); }
@@ -316,29 +507,54 @@ void HallSurface::apply(const QVariantMap& r)
 
 void HallSurface::rebuildGrid()
 {
-    const QString selected = grid_->currentItem() != nullptr ? grid_->currentItem()->data(Qt::UserRole).toString() : QString();
+    const QString selected = grid_->currentItem() != nullptr ? cellOf(grid_->currentItem()) : QString();
+    const int top = grid_->verticalScrollBar() != nullptr ? grid_->verticalScrollBar()->value() : 0;
     grid_->clear();
-    for (const QVariant& tv : tabs_) {
-        const QVariantMap t = tv.toMap();
-        if (t.value(QStringLiteral("id")).toString() != shownTab_) { continue; }
-        for (const QVariant& iv : t.value(QStringLiteral("items")).toList()) {
-            const QVariantMap item = iv.toMap();
-            // Q3: a Group's members stand side by side, as ordinary covers, in its place (S3 draws Groups).
-            const QStringList ids = item.contains(QStringLiteral("groupID"))
-                                        ? item.value(QStringLiteral("members")).toStringList()
-                                        : QStringList{item.value(QStringLiteral("editionID")).toString()};
-            for (const QString& id : ids) {
-                const QVariantMap e = editions_.value(id);
-                if (e.isEmpty()) { continue; }
-                auto* it = new QListWidgetItem(QIcon(cover(e, palette(), art_.value(id).value<QImage>())), titleOf(e) + QLatin1Char('\n') + editionCaption(e), grid_);
-                it->setData(Qt::UserRole, id);
-                it->setData(Qt::AccessibleTextRole, spokenLabel(e));
-                it->setToolTip(spokenLabel(e));
-                if (id == selected) { grid_->setCurrentItem(it); }
-            }
+    const QSize size = coverSize(spacing_);
+    const auto coverOf = [&](const QString& id) { return cover(editions_.value(id), palette(), art_.value(id).value<QImage>(), size); };
+    const auto add = [&](const QString& id, const QString& group, const QString& groupName) {
+        const QVariantMap e = editions_.value(id);
+        if (e.isEmpty()) { return; }
+        auto* it = new QListWidgetItem(QIcon(coverOf(id)), titleOf(e) + QLatin1Char('\n') + editionCaption(e), grid_);
+        it->setData(Qt::UserRole, id);
+        it->setData(kCellRole, group.isEmpty() ? id : QString());
+        it->setData(kGroupRole, group);
+        // SP-264 Q8: a member reads "…, in <Group>"; it stands on the Group's faint band (Q3).
+        const QString spoken = spokenLabel(e) + (group.isEmpty() ? QString() : tr(", in %1").arg(groupName));
+        it->setData(Qt::AccessibleTextRole, spoken);
+        it->setToolTip(spoken);
+        if (!group.isEmpty()) {
+            QColor band = palette().color(QPalette::Highlight);
+            band.setAlphaF(0.12);
+            it->setBackground(band);
+        }
+    };
+    for (const QVariant& iv : shownItems()) {
+        const QVariantMap item = iv.toMap();
+        if (!item.contains(QStringLiteral("groupID"))) { add(item.value(QStringLiteral("editionID")).toString(), {}, {}); continue; }
+        // SP-281 Q3: one cell — up to three covers overlapping, its name and "n editions"; opened, its members follow it.
+        const QString g = item.value(QStringLiteral("groupID")).toString(), name = item.value(QStringLiteral("name")).toString();
+        const QStringList members = item.value(QStringLiteral("members")).toStringList();
+        QList<QPixmap> covers;
+        for (const QString& m : members.mid(0, 3)) { covers.append(coverOf(m)); }
+        const QString count = members.size() == 1 ? tr("1 edition") : tr("%1 editions").arg(members.size());
+        auto* it = new QListWidgetItem(QIcon(groupCover(covers, size)), name + QLatin1Char('\n') + count, grid_);
+        it->setData(Qt::UserRole, QString());
+        it->setData(kCellRole, g);
+        it->setData(kGroupRole, g);
+        const QString spoken = tr("%1, a Group of %2").arg(name, count) + (isOpen(g) ? tr(", open") : QString());
+        it->setData(Qt::AccessibleTextRole, spoken);
+        it->setToolTip(spoken);
+        if (isOpen(g)) {
+            for (const QString& m : members) { add(m, g, name); }
         }
     }
+    for (int i = 0; i < grid_->count(); ++i) {
+        if (cellOf(grid_->item(i)) == selected) { grid_->setCurrentRow(i); break; }
+    }
     if (grid_->currentItem() == nullptr && grid_->count() > 0) { grid_->setCurrentRow(0); }
+    if (grid_->verticalScrollBar() != nullptr) { grid_->verticalScrollBar()->setValue(top); }   // a change does not scroll the grid
+    if (finding_) { runFind(); }
 }
 
 void HallSurface::showMenuFor(const QString& editionID, const QPoint& globalPos)
@@ -348,6 +564,10 @@ void HallSurface::showMenuFor(const QString& editionID, const QPoint& globalPos)
     QMenu menu(this);
     menu.addAction(titleOf(e))->setEnabled(false);
     addEditionCommands(&menu, editionID);
+    if (QListWidgetItem* cell = grid_->currentItem(); cell != nullptr && cell->data(Qt::UserRole).toString() == editionID) {
+        menu.addSeparator();   // SP-281 Q5
+        addArrangeCommands(&menu, cell);
+    }
     if (!duplicates_.isEmpty()) {
         menu.addSeparator();
         menu.addAction(tr("Remove Duplicate Editions…"), this, [this] { declined_.clear(); offerDuplicates(); });
@@ -666,7 +886,9 @@ void HallSurface::addHallCommands(QMenu* menu)
     }
     if (QListWidgetItem* chosen = grid_->currentItem(); chosen != nullptr && !isUnavailable()) {   // Q4: the chosen cover's
         menu->addSeparator();
-        addEditionCommands(menu, chosen->data(Qt::UserRole).toString());
+        if (const QString edition = chosen->data(Qt::UserRole).toString(); !edition.isEmpty()) { addEditionCommands(menu, edition); }
+        menu->addSeparator();
+        addArrangeCommands(menu, chosen);   // SP-281 Q5
     }
 }
 

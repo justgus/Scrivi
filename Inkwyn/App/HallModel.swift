@@ -536,9 +536,9 @@ struct TellTarget: Identifiable, Equatable {
         change(.renameGroup(tab: r.tab, group: r.group, name: name), undo: "Rename Group")
     }
 
-    /// Q9: the shown tab's order and the spacing, one undo step.
-    func organize(_ tab: HallTab, key: String, ascending: Bool, spacing: String) {
-        var ops: [HallOp] = [.organize(tab: tab.id, key: key, ascending: ascending)]
+    /// Q9: the shown tab's order and the spacing, one undo step; SP-281 Q9: each work's editions grouped first, if asked.
+    func organize(_ tab: HallTab, key: String, ascending: Bool, spacing: String, groupEditions: Bool = false) {
+        var ops: [HallOp] = [.organize(tab: tab.id, key: key, ascending: ascending, groupEditions: groupEditions)]
         if spacing != arrangement.spacing { ops.append(.setSpacing(spacing)) }
         change(.batch(ops), undo: "Organize")
     }
