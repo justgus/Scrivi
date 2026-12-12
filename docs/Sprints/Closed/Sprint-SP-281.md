@@ -1,15 +1,15 @@
 ---
 sprint: SP-281
 epic: EP-068
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-12
 ---
 
 # SP-281 — `[Cross]` [EP-068] S3: arrangement and ornaments — drag, Groups, Organize…, Find…, the Hall's Undo; the borders
 
-**Status:** 🟡 **ACTIVE** 2026-12-12 (user, 2026-12-12: *"As recommended, activate"*). Planned 2026-12-12 (user, 2026-12-12: *"plan S3"*). ✅ **Q1–Q8 ruled as recommended** (user, 2026-12-12: *"As recommended.  At the risk of impeding performance I'd also like to add an \"Organize\" option that automatically groups Editions together, with the latest edition on top.  If \"Organize\" is in a subsequent Sprint (S4? S5?), then mark it as an AC in that Sprint and proceed as recommended."*). ✅ **Q9a–c ruled as recommended** (user, 2026-12-12: *"As recommended, activate"*).
-**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../Epics/Epic-EP-068.md) — S3 of five (Epic Q8). Closes **LH10, LH11**; LH14 for both.
+**Status:** ✅ **CLOSED** 2026-12-12 (user, 2026-12-12: *"Close it"*); all 10 live-pass steps ✅ on Linux, Mac, iPad and iPhone. Was 🟡 **ACTIVE** 2026-12-12 (user, 2026-12-12: *"As recommended, activate"*). Planned 2026-12-12 (user, 2026-12-12: *"plan S3"*). ✅ **Q1–Q8 ruled as recommended** (user, 2026-12-12: *"As recommended.  At the risk of impeding performance I'd also like to add an \"Organize\" option that automatically groups Editions together, with the latest edition on top.  If \"Organize\" is in a subsequent Sprint (S4? S5?), then mark it as an AC in that Sprint and proceed as recommended."*). ✅ **Q9a–c ruled as recommended** (user, 2026-12-12: *"As recommended, activate"*).
+**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Epic-EP-068.md) — S3 of five (Epic Q8). Closes **LH10, LH11**; LH14 for both.
 **Carries:** [T-0851] the Hall's Undo · [T-0852] drag and Groups, with a command for every gesture · [T-0853] Organize… and Find… ·
 [T-0854] the ornaments.
 **Reference:** the Mac's Hall as [SP-264] (Q1–Q14) left it — `Inkwyn/Views/HallView.swift` (`HallDrop`, `HallGroupSheet`,
@@ -121,7 +121,7 @@ Organize… is this Sprint's (S3), so the option is here, not in S4 or S5. **Wha
   - **A fixture flake fixed:** the core's `Told` fixture made three Tells within one millisecond under a parallel ctest, so "newest
     first" fell to the editions' UUIDv7 suffixes — it failed SP-264's own test as well as the new one. The fixture now spaces its Tells
     3 ms apart (`BibliographyCApiTests.cpp`); the Hall tests then passed 5 parallel runs of 5.
-  - **The render study (Q8):** [`SP-281-render-study/`](SP-281-render-study/README.md) — each platform's own code, authored and
+  - **The render study (Q8):** [`SP-281-render-study/`](../SP-281-render-study/README.md) — each platform's own code, authored and
     coauthored, light and dark; the pairs match.
   - **Tests:** core 1014 / 1014 on `scrivi-vm` (`ctest -j6`); every Linux smoke passes (53), with `hall_smoke` §11 new (Undo by
     destination, a move, the drop zones, a Group made, opened, renamed, a member out, ungrouped; Organize… with the editions grouped and
@@ -145,6 +145,8 @@ Organize… is this Sprint's (S3), so the option is here, not in S4 or S5. **Wha
   (Q10–Q13; the Group's stable name) — 1016/1016 on scrivi-vm; all Linux smokes (`hall_smoke` §11 checks Organize… opens on Manual
   then Length); Mac 467/467 (its Organize test reads the order back through a second `HallModel`); iOS 41/41; guards clean.
   Live-pass steps 7 and 9 rewritten for Q10–Q13.
+
+- **2026-12-12** — **Live pass: all 10 steps ✅ PASS on Linux, Mac, iPad and iPhone** (user, 2026-12-12: *"Steps 7 and Step 9 now pass on Linux, Mac, iPad and iPhone.  All Steps pass on all platforms."*).
 
 ## Live pass (on `scrivi-vm` from your commit in `~/Dev/Scrivi`, step 9 on the Mac)
 
@@ -174,3 +176,22 @@ Organize… is this Sprint's (S3), so the option is here, not in S4 or S5. **Wha
    Organize… on the Mac for the same pen name: it shows Length, Shortest First, the box ticked, and *Manual* first in the list. Back
    on the Mac, ticking the box with a work told twice or more groups its editions, the newest on top; one Undo.
 10. **Quit and reopen** (Linux): the arrangement, the Groups and the spacing are as you left them.
+
+## Retrospective (2026-12-12)
+
+**Delivered:** T-0851 ✅, T-0852 ✅, T-0853 ✅, T-0854 ✅ — the Linux Hall has its own Undo (Edit ▸ Undo by destination), drag and
+Groups with a command for every gesture, Organize… and Find…, and the singular and interwoven borders (the render study matches the
+Mac's). Organize… gained, on both platforms, *Group each work's editions, the latest on top* (Q9) and — from the live pass — a
+remembered, standing order with *Manual* first (Q10–Q13), kept in the shared `hall.json`. EP-068 LH10 and LH11 are met.
+
+**What went well:** §11 of `hall_smoke` found a real race before the live pass — a Hall load begun before a write landed put the old
+order back — and the fix (re-read when a write landed during the load) is general. The core fixture's same-millisecond Tells were
+found by the same run and fixed for SP-264's test too.
+
+**What to change:** Steps 7 and 9 failed because Organize… was built as a one-time sort and Q9a ruled the checkbox "not remembered";
+the writer reads Organize… as how the Hall IS ordered. A dialog of choices that shape a standing view should open on the current
+choices — ask that at planning (it was not asked at SP-264 either, so the Mac had the same gap). The smoke test replaces the real
+Organize dialog with code, so the dialog's own opening values were checked only by the live pass.
+
+**Carried over:** none. The Folio sizes on iPad and iPhone (raised at the close) are not SP-281's — Apple Keep, its own Task if wanted.
+

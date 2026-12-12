@@ -48,8 +48,8 @@ Each mirrors EP-063's criterion of the same number, on Linux (Ubuntu 26.04, Qt 6
 - [x] **LH7 — Return to Production….** Only when the working project exists; an absent project reported honestly.
 - [x] **LH8 — Add a Completed Work….** The original kept unaltered; what the reading keeps reported; Make a Working Copy; provenance.
 - [x] **LH9 — Edition History…, Literary Information…, Export Work…, Export Bibliography….**
-- [ ] **LH10 — Arrangement.** The scrollable grid; drag reorders; Group with…; Organize…; subtractive Find…; every operation one undo.
-- [ ] **LH11 — Ornament, not rank.** The singular and interwoven borders; artwork untouched; short works equal to long.
+- [x] **LH10 — Arrangement.** The scrollable grid; drag reorders; Group with…; Organize…; subtractive Find…; every operation one undo.
+- [x] **LH11 — Ornament, not rank.** The singular and interwoven borders; artwork untouched; short works equal to long.
 - [ ] **LH12 — Yggdrasil.** A render study beside the Mac's first; the same tree as the Mac for the same pen name; the season from the
       real date and hemisphere; the breeze, flutter and fall; the Weave over it; a Tell awakens it.
 - [ ] **LH13 — Settings ▸ Hall.** Tree Prominence, Botanical Detail, Ambient Activity, Rest, hemisphere, the Weave; scoped Restore Defaults.
@@ -85,8 +85,9 @@ history retention ([EP-062]); [EP-056]'s packaging.
 | [SP-278] | S2: Add a Completed Work…, Edition History…, Literary Information…, the exports (LH8, LH9) | ✅ Closed 2026-12-11 → [`../Sprints/Closed/Sprint-SP-278.md`](../Sprints/Closed/Sprint-SP-278.md) |
 | [SP-279] | Inserted (T-0848 Q4): after a Tell from the Keep, go to the Hall and show the new edition ([T-0848]), `[Cross]` | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-279.md`](../Sprints/Closed/Sprint-SP-279.md) |
 | [SP-280] | Appended (user, 2026-12-12): the Hall's and the Arcade's Awakening on Apple — the tree, the Weave, the sky rising ([T-0849], [T-0850]), `[Apple]` | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-280.md`](../Sprints/Closed/Sprint-SP-280.md) |
-| [SP-281] | S3: arrangement and ornaments — drag, Groups, Organize…, Find…, the Hall's Undo; the borders (LH10, LH11) ([T-0851]–[T-0854]) | 🟡 Active 2026-12-12 → [`../Sprints/Sprint-SP-281.md`](../Sprints/Sprint-SP-281.md) |
-| — | S3–S5, as Q8 | ⏳ each planned after the one before |
+| [SP-281] | S3: arrangement and ornaments — drag, Groups, Organize…, Find…, the Hall's Undo; the borders (LH10, LH11) ([T-0851]–[T-0854]) | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-281.md`](../Sprints/Closed/Sprint-SP-281.md) |
+| [SP-282] | S4: Yggdrasil standing still — the tree drawn and its render study, the season, the Ground and Weave, Settings ▸ Hall (LH12 without motion; LH13 completes in S5, its Q7) ([T-0855]–[T-0857]) | 🔵 Planning 2026-12-12 → [`../Sprints/Sprint-SP-282.md`](../Sprints/Sprint-SP-282.md) |
+| — | S5, as Q8 | ⏳ planned after S4 |
 
 ## Scope Notes
 
@@ -115,3 +116,6 @@ history retention ([EP-062]); [EP-056]'s packaging.
 - 2026-12-12 — [SP-281] Q1–Q8 ruled as recommended; Q9 added — Organize… groups each work's editions, the latest on top (core and Mac too, so SP-281 is `[Cross]`) (user, 2026-12-12: *"As recommended.  At the risk of impeding performance I'd also like to add an \"Organize\" option that automatically groups Editions together, with the latest edition on top.  If \"Organize\" is in a subsequent Sprint (S4? S5?), then mark it as an AC in that Sprint and proceed as recommended."*).
 - 2026-12-12 — [SP-281] Q9a–c ruled; 🟡 activated (user, 2026-12-12: *"As recommended, activate"*).
 - 2026-12-12 — [SP-281] T-0851–T-0854 🟠 Implemented - Not Verified; the live pass is the user's.
+- 2026-12-12 — [SP-281] Q10–Q13 ruled from live-pass steps 7 and 9 (Organize… remembers how each tab is ordered, in the shared `hall.json`; Manual; the order stands for a new Tell; one Undo) and built.
+- 2026-12-12 — [SP-281] ✅ Closed (user, 2026-12-12: *"Close it"*): T-0851–T-0854 ✅ Verified; **LH10, LH11 ticked**.
+- 2026-12-12 — [SP-282] (S4) created in 🔵 Planning (user, 2026-12-12: *"Plan S4"*); Q1–Q9 to rule. Its Q7 proposes LH13 completes in S5 (the tree's Ambient Activity comes with the breeze).

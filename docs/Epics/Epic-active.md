@@ -1,5 +1,7 @@
 # Active Epics
 
+*Last Updated: 2026-12-12 (**EP-068: S4 = [SP-282] created in 🔵 Planning** (user, 2026-12-12: *"Plan S4"*); Q1–Q9 to rule.)*
+*Last Updated: 2026-12-12 (**EP-068: [SP-281] ✅ Closed** (user, 2026-12-12: *"Close it"*); LH10, LH11 met. S4 next.)*
 *Last Updated: 2026-12-12 (**EP-068: [SP-281] → 🟡 Active** (user, 2026-12-12: *"As recommended, activate"*).)*
 *Last Updated: 2026-12-12 (**EP-068: [SP-281] (S3) created in 🔵 Planning** (user, 2026-12-12: *"plan S3"*); LH1–LH7 ticked (missed at [SP-276]'s close).)*
 *Last Updated: 2026-12-12 (**EP-068: [SP-280] ✅ Closed** (user, 2026-12-12: *"Close it"*).)*
