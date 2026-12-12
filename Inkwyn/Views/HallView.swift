@@ -832,7 +832,7 @@ struct KeepWorkChooser: View {
                     List(keep.works) { w in
                         let summary: ProjectSummary? = if case .ready(let s) = keep.cards[w.projectID] { s } else { nil }
                         NavigationLink {
-                            TellSheet(work: w, done: done)
+                            TellSheet(work: w) { _ in done() }   // SP-279 Q6: already in the Hall
                         } label: {
                             VStack(alignment: .leading) {
                                 Text(summary.map { $0.title.isEmpty ? "Untitled" : $0.title } ?? (w.lastPath as NSString).lastPathComponent)
@@ -851,16 +851,18 @@ struct KeepWorkChooser: View {
     }
 }
 
-/// Q4: what the Tell will preserve, and which pen names' tabs it joins; Cancel or Tell. Afterwards, a word (no navigation).
+/// Q4: what the Tell will preserve, and which pen names' tabs it joins; Cancel or Tell. Afterwards, a word. `done` says whether
+/// a NEW edition was made — SP-279: the Keep's Tell then shows the Hall; the File menu's and the Hall's own do nothing more.
 struct TellSheet: View {
     @Environment(AppEnvironment.self) private var env
     let work: KeepWork
-    let done: () -> Void
+    let done: (_ madeEdition: Bool) -> Void
     @State private var summary: ProjectSummary?
     @State private var subtitle = ""
     @State private var failure: String?
     @State private var telling = false
     @State private var told: String?
+    @State private var madeEdition = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -868,7 +870,7 @@ struct TellSheet: View {
                 HallFolderChoice { env.hall.choosingFolder = false }
             } else if let told {
                 Text(told).font(.title3)
-                HStack { Spacer(); Button("Done", action: done).keyboardShortcut(.defaultAction) }
+                HStack { Spacer(); Button("Done") { done(madeEdition) }.keyboardShortcut(.defaultAction) }
             } else {
                 Text("Tell this Story").font(.title2.weight(.semibold))
                 if let s = summary {
@@ -886,7 +888,7 @@ struct TellSheet: View {
                 if let failure { Text(failure).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
                 HStack {
                     Spacer()
-                    Button("Cancel", action: done).keyboardShortcut(.cancelAction)
+                    Button("Cancel") { done(false) }.keyboardShortcut(.cancelAction)
                     Button("Tell") { tell() }.keyboardShortcut(.defaultAction).disabled(summary == nil || telling)
                 }
             }
@@ -926,6 +928,7 @@ struct TellSheet: View {
         Task {
             do {
                 let unchanged = try await env.hall.tell(work)
+                madeEdition = !unchanged
                 // The Tell may have added a co-author to the pen-name menu: read it again, so the tab appears.
                 env.penNames = (try? env.engine.getPenNames(appSupportRoot: env.appSupportRoot)) ?? env.penNames
                 let title = "“\(summary.map { $0.title.isEmpty ? "Untitled" : $0.title } ?? "Untitled")”"

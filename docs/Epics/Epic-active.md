@@ -1,5 +1,8 @@
 # Active Epics
 
+*Last Updated: 2026-12-11 (**EP-068: [SP-279] → 🟡 Active** (user, 2026-12-11: *"Activate and implement"*).)*
+*Last Updated: 2026-12-11 (**EP-068: [SP-279] created in 🔵 Planning** (inserted, T-0848) (user, 2026-12-11: *"Close and plan"*).)*
+*Last Updated: 2026-12-11 (**EP-068: [SP-278] ✅ Closed** (user, 2026-12-11: *"Close and plan"*); LH8, LH9 met.)*
 *Last Updated: 2026-12-11 (**EP-068: [SP-278] → 🟡 Active** (user, 2026-12-11: *"activate and implement SP-278"*).)*
 *Last Updated: 2026-12-11 (**EP-068: S2 = [SP-278] created in 🔵 Planning** (user, 2026-12-11: *"Plan S2"*).)*
 *Last Updated: 2026-12-11 (**EP-068: [SP-277] ✅ Closed** (user, 2026-12-11: *"Verify and close"*, after CI was green).)*

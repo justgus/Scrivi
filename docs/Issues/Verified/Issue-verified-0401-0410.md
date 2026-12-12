@@ -1,5 +1,7 @@
 # Verified Issues — I-0401 – I-0410
 
+*Last Updated: 2026-12-11 — I-0410 archived with [SP-278]'s close (user, 2026-12-11: *"Close and plan"*); the batch is full.*
+
 *Last Updated: 2026-12-10 — I-0409 archived with [SP-276]'s close (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*).*
 
 *Last Updated: 2026-12-09 — I-0405–I-0408 archived with [SP-275]'s close (user, 2026-12-09: *"Close SP-275"*).*
@@ -152,3 +154,20 @@ rule removed). Test: `BibliographyCApiTests.cpp:666` reproduces the old bug (Ada
 orphaned edition back in Ada's tab. Mac core suite 1006/1006 run serially (under `-j8` a different unrelated test fails each run).
 
 **Verify:** rename a pen name that has editions — on the Mac, iPad, iPhone and Linux: its Hall tab is renamed and keeps its covers.
+
+---
+
+## I-0410: `[Linux]` The Hall does not show which edition a cover is — "2nd Edition" is only spoken
+
+**Status:** ✅ **Verified** 2026-12-11 — [SP-278] live pass step 14 (user, 2026-12-11: *"The additions show and are generated in the Hall."*); archived with [SP-278]'s close (user, 2026-12-11: *"Close and plan"*). Was 🟠 Resolved - Not Verified 2026-12-11, in [SP-278] (user, 2026-12-11: *"Yes, file it and fix it in SP-278"*)
+**Found:** 2026-12-11, after [SP-278]'s live pass (user, 2026-12-11: *"I notice we are not yet indicating which works are 2nd and 3rd editions of the same work.  Is that in a subsequent Sprint?"*)
+**Cause:** T-0776 (SP-261) gave the Mac "2nd Edition · <date>" under a cover from the second edition on, and in the reader's
+subtitle. [SP-276] (S1) ported the grid and the reader to Linux but carried it only into the AT-SPI name (`spokenLabel`): the caption
+under a cover was the title and date (`HallSurface.cpp`, `load()`), and the reader's title the work's title (`HallReader.cpp`). No
+later Sprint of [EP-068] covers it — a gap in S1, not a later scope.
+**Fix:** `HallSurface::editionCaption` — "2nd Edition · <date>" from the second on, else the date — under each cover; the reader's
+window title adds " — 2nd Edition" from the second on (`platforms/linux/src/HallSurface.cpp`, `HallSurface.hpp`, `HallReader.cpp`).
+**Test:** `hall_smoke` §9 — every cover's caption is its title over `editionCaption`; a 2nd edition's caption reads
+"2nd Edition · <date>", a first's only the date. (Each admission is its own work, so a real 2nd edition comes only from a Tell.)
+**Verify:** on `scrivi-vm`, a work with two editions: the later cover reads "2nd Edition · <date>", the first only its date; Read this
+Work on the later one: its window title ends "— 2nd Edition".

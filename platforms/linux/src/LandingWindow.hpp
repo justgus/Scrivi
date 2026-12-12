@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include <QMainWindow>
 
 #include "ScriviBridge.hpp"
@@ -61,7 +63,8 @@ public:
     void openPath(const QString& path, bool admit);
     // EP-068 S1 (SP-276 Q5): Tell this Story… for the project at `path` — from a Folio, a spine, a project window's File menu
     // (`dialogParent`: that window), or the Hall's Tell a Story. The Hall is read again after a Tell.
-    void tellProject(const QString& path, QWidget* dialogParent = nullptr);
+    // SP-279: `afterNewEdition` runs when the dialog closes after a NEW edition (the Keep's Tell shows the Hall).
+    void tellProject(const QString& path, QWidget* dialogParent = nullptr, std::function<void()> afterNewEdition = {});
     void tellAStory();   // the Hall's Tell a Story: the Keep's works, then the Tell
     [[nodiscard]] HallSurface* hall() const { return hall_; }
 

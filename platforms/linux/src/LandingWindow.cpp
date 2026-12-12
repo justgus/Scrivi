@@ -485,7 +485,10 @@ void LandingWindow::openWork(const QString& projectID)
 void LandingWindow::tellWork(const QString& projectID)
 {
     const KeepModel::Work w = keep_->work(projectID);
-    if (!w.projectID.isEmpty()) { tellProject(w.lastPath); }
+    // SP-279 (T-0848): a new edition told from the Keep shows the Hall once the confirmation closes; unchanged, Cancel, a failure stay.
+    if (!w.projectID.isEmpty()) {
+        tellProject(w.lastPath, nullptr, [this] { if (destination_ == Destination::Keep) { setDestination(Destination::Hall); } });
+    }
 }
 
 void LandingWindow::tellAStory()
@@ -494,15 +497,17 @@ void LandingWindow::tellAStory()
     if (chooser.exec() == QDialog::Accepted && !chooser.chosenPath().isEmpty()) { tellProject(chooser.chosenPath()); }
 }
 
-void LandingWindow::tellProject(const QString& path, QWidget* dialogParent)
+void LandingWindow::tellProject(const QString& path, QWidget* dialogParent, std::function<void()> afterNewEdition)
 {
     if (path.isEmpty()) { return; }
     QPointer<QWidget> parent = dialogParent != nullptr ? dialogParent : this;
-    hall_->whenAsked([this, path, parent] {   // SP-277 Q7: a first Tell asks where the Hall is kept
+    hall_->whenAsked([this, path, parent, afterNewEdition] {   // SP-277 Q7: a first Tell asks where the Hall is kept
         if (parent.isNull()) { return; }
         TellDialog dlg(&bridge_, env_ != nullptr ? env_->appSupportRoot() : QString(), path, parent);
-        connect(&dlg, &TellDialog::told, this, [this] { hall_->load(); });   // quiet: no navigation, the Hall simply holds it
+        bool made = false;
+        connect(&dlg, &TellDialog::told, this, [this, &made](bool unchanged) { made = !unchanged; hall_->load(); });
         dlg.exec();
+        if (made && afterNewEdition) { afterNewEdition(); }   // SP-279: only the Keep's Tell passes one
     });
 }
 

@@ -1,5 +1,11 @@
 # Active Tasks
 
+*Last Updated: 2026-12-11 (**T-0848 → 🟠 Implemented - Not Verified** ([SP-279]); the live pass is yours.)*
+
+*Last Updated: 2026-12-11 (**T-0848 → active** with [SP-279]'s activation (user, 2026-12-11: *"Activate and implement"*).)*
+
+*Last Updated: 2026-12-11 (**T-0844–T-0847 → ✅ Verified**, archived to `Verified/` ([SP-278] closed) (user, 2026-12-11: *"Close and plan"*).)*
+
 *Last Updated: 2026-12-11 (**T-0844–T-0847 → 🟠 Implemented - Not Verified** ([SP-278]); `hall_smoke` §9 and every Linux smoke green on `scrivi-vm`; the live pass is yours.)*
 
 *Last Updated: 2026-12-11 (**T-0844–T-0847 → active** with [SP-278]'s activation (user, 2026-12-11: *"activate and implement SP-278"*).)*
@@ -305,40 +311,32 @@
 
 ---
 
-## T-0844 — `[Linux]` EP-068 S2: Add a Completed Work…, Make a Working Copy…, and reading a PDF or ePub original
+## T-0848 — `[Cross]` After a Tell from the Keep, go to the Hall and show the new edition
 
-**Epic:** [EP-068] · **Sprint:** [SP-278]  → [`../Sprints/Sprint-SP-278.md`](../Sprints/Sprint-SP-278.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-11 (activated 2026-12-11; user: *"activate and implement SP-278"*) · **Date Requested:** 2026-12-11 (user, 2026-12-11: *"Plan S2"*)
+**Epic:** [EP-068] (inserted, as [SP-277] was: Mac, iPad, iPhone and Linux) · **Sprint:** [SP-279] → [`../Sprints/Sprint-SP-279.md`](../Sprints/Sprint-SP-279.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-11 (activated 2026-12-11; user: *"Activate and implement"*) · **Date Requested:** 2026-12-11 (user, 2026-12-11: *"When in the Keep and I \"Tell this Story\" I think once the item is closed and the app announces that the work can now be found in the Hall, the UI should automatically transition to Hall so that the work can be viewed, admired, castigated, whatever the writer wants to do to it."*)
 
-**Scope:** The file (Q1: a first question — *A File…* / *A Scrivener Project Folder…*, as Import ▸ Scrivener Project…), then a dialog filled from `bibliographyAdmit(preview)`: Title, Subtitle, Authors (the default pen name first), Form, Words, *Make a working copy* for a read work; a PDF or ePub kept as it is; *Admit Again* for one already admitted; the notes after. *Make a Working Copy…* on a readable admitted cover with no project here. *Read this Work* on a PDF or ePub: a temporary copy in the desktop's viewer (Q5). Mac reference: `AdmitSheet`, `presentAddCompletedWork`, `makeWorkingCopy`, `readOriginal`.
+**Reverses:** the "quiet" Tell — Hall inventory Q11 (`docs/Scrivi_Hall_Integration_Inventory_v0_1.md`), [SP-261] Q4 (Mac), [SP-276] Q5 (Linux):
+"afterwards a short confirmation, no navigation". An admission ([SP-263] Q2) is unaffected — it begins in the Hall.
 
-**Implemented:** `HallSurface::addCompletedWork` / `admit` / `makeWorkingCopyOf` / `readOriginal` (`platforms/linux/src/HallSurface.cpp`); `AdmitDialog` (`HallDialogs.hpp`); the window opens a working copy on `workingCopyMade` (`LandingWindow.cpp`). Double-click or Return on a PDF/ePub cover now reads its original.
+**Ruled 2026-12-11, every one as recommended** (user, 2026-12-11: *"As recommended"*):
+- **Q1 — where.** Only a Tell begun in the Keep (the Folio's or a Shelf spine's menu). File ▸ Tell this Story… in a project window
+  does not move — the Landing Page is never up beside a project window. The Hall's own *Tell a Story* is already in the Hall.
+- **Q2 — when.** When the writer closes the confirmation, and only when a NEW edition was made: *nothing has changed* (`unchanged`)
+  or a failure stays in the Keep.
+- **Q3 — what it shows.** ⚠️ **Simplified 2026-12-11** (user, 2026-12-11: *"As recommended.  but maybe a little simpler.  …  You just need to display the Hall.  I'll accept the Tree glow animation and the side swipe.  But Q7 will not ever occur because the edition is new and not in a group."*): **just show the Hall** — no tab, cover or scroll chosen; the tree's
+  awakening plays as it already does. (Was: the first credited pen name's tab, the new cover chosen and scrolled into view.) Q5–Q7: [SP-279].
+- **Q4 — where it is built.** Its own Sprint, after [SP-278] closes (SP-278 is Linux-only and done).
 
----
+**Touches (read, not yet changed):** the Mac/iPad/iPhone Tell sheet's Done and the Landing Page's destination; Linux `TellDialog` /
+`LandingWindow::tellProject` and `setDestination(Hall)`. Tests that assert "no navigation" change: Linux `hall_smoke` §2
+("§2 no navigation after a Tell"), and any Apple interop/UI test that says the same.
 
-## T-0845 — `[Linux]` EP-068 S2: Edition History… and Literary Information…
-
-**Epic:** [EP-068] · **Sprint:** [SP-278]  → [`../Sprints/Sprint-SP-278.md`](../Sprints/Sprint-SP-278.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-11 (activated 2026-12-11; user: *"activate and implement SP-278"*) · **Date Requested:** 2026-12-11 (user, 2026-12-11: *"Plan S2"*)
-
-**Scope:** Edition History…: the work's editions oldest first (ordinal, told/admitted date, source, words), Enter or double-click reads, and whether its project is on this device. Literary Information…: the edition's record, read-only, in the Mac's sections. Mac reference: `EditionHistorySheet`, `LiteraryInformationSheet`, `HallModel.history` / `ordinalEdition` / `toldVerb` / `words` / `formatName`.
-
-**Implemented:** `EditionHistoryDialog`, `LiteraryInformationDialog` and the text helpers (`HallText`) in the new header-only `platforms/linux/src/HallDialogs.hpp`; `HallSurface::history` / `ordinalEdition` / `showHistory` / `showInformation`.
-
----
-
-## T-0846 — `[Linux]` EP-068 S2: The shared export path, Export Work ▸ and Export Bibliography ▸
-
-**Epic:** [EP-068] · **Sprint:** [SP-278]  → [`../Sprints/Sprint-SP-278.md`](../Sprints/Sprint-SP-278.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-11 (activated 2026-12-11; user: *"activate and implement SP-278"*) · **Date Requested:** 2026-12-11 (user, 2026-12-11: *"Plan S2"*)
-
-**Scope:** Q2: `EditorShell::exportManuscript`'s save dialog, format dispatch and PDF moved into one `exportDocument` that the manuscript, Export Work and Export Bibliography all call; Q3's delayed progress. Export Work ▸ — the five formats for a read edition, *The Original…* for an admitted one (only that for a PDF or ePub). Export Bibliography ▸ — the shown pen name, or all. Mac reference: `exportDocument`, `exportWork`, `exportOriginal`, `exportBibliography`.
-
-**Implemented:** New header-only `platforms/linux/src/DocumentExport.hpp` (`exportDocument`, `exportExtension`, `exportFilter`, `progressAfterDelay`); `EditorShell::exportManuscript` now calls it; `HallSurface::exportWork` / `exportBibliography`. `importNotes` moved from `ScriviWindow.cpp` to `ImportNotes.hpp` so the Hall shares it.
-
----
-
-## T-0847 — `[Linux]` EP-068 S2: The Hall's commands in its menus, AT-SPI, the smoke and CI
-
-**Epic:** [EP-068] · **Sprint:** [SP-278]  → [`../Sprints/Sprint-SP-278.md`](../Sprints/Sprint-SP-278.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-11 (activated 2026-12-11; user: *"activate and implement SP-278"*) · **Date Requested:** 2026-12-11 (user, 2026-12-11: *"Plan S2"*)
-
-**Scope:** Q4: the cover's context menu and the Hall's destination menu (Add a Completed Work…, Export Bibliography ▸, the chosen cover's commands); every dialog keyboard-reachable and named to AT-SPI; `hall_smoke` for admit, the working copy, both histories, each export and the original; CI runs it.
-
-**Implemented:** `HallSurface::addEditionCommands` (the cover menu) and `addHallCommands` (the destination menu, `LandingWindow::buildDestinationMenu`); objectNames and accessible names on every dialog field; `hall_smoke` §9 (`platforms/linux/tests/hall_smoke.cpp`). No new `.cpp`, so no CMake target changed.
+**Implemented (2026-12-11):**
+- Apple (Mac, iPad, iPhone, visionOS — one code path): `TellSheet`'s `done` now says whether a NEW edition was made
+  (`Inkwyn/Views/HallView.swift`, `madeEdition`; Cancel → false). The Keep's sheet (`Inkwyn/Views/KeepView.swift:57`) then calls
+  `keep.goToDestination(1)` — the forward swipe's wipe to the Hall (Q5), none under Reduce Motion. The Hall's own Tell a Story
+  (`KeepWorkChooser`) and File ▸ Tell this Story… (`EditorView.swift:132`) ignore it (Q1, Q6).
+- Linux: `LandingWindow::tellProject` takes an `afterNewEdition` action run after the dialog closes when `TellDialog::told(false)`
+  was emitted; only `tellWork` (the Folio's and the spine's Tell) passes one: `setDestination(Hall)` (`platforms/linux/src/LandingWindow.cpp`).
+- Tests: `hall_smoke` §10 — the Keep's Tell (through `KeepSurface::tellRequested`): Cancel and an unchanged work stay in the Keep, a
+  new edition shows the Hall; §2's File-menu path still does not move.

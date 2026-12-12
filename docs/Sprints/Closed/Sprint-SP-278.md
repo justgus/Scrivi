@@ -1,15 +1,15 @@
 ---
 sprint: SP-278
 epic: EP-068
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-11
 ---
 
 # SP-278 — `[Linux]` [EP-068] S2: Add a Completed Work…, Edition History…, Literary Information…, the exports
 
-**Status:** 🟡 **ACTIVE** 2026-12-11 (user, 2026-12-11: *"activate and implement SP-278"*). Planned 2026-12-11 (user, 2026-12-11: *"Plan S2"*). ✅ **Q1–Q5 ruled 2026-12-11, every one as recommended** (user, 2026-12-11: *"As recommended"*).
-**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../Epics/Epic-EP-068.md) — S2 of five (Epic Q8). Closes **LH8, LH9**; LH14 for both.
+**Status:** ✅ **CLOSED** 2026-12-11 (user, 2026-12-11: *"Close and plan"*). Was 🟡 **ACTIVE** 2026-12-11 (user, 2026-12-11: *"activate and implement SP-278"*). Planned 2026-12-11 (user, 2026-12-11: *"Plan S2"*). ✅ **Q1–Q5 ruled 2026-12-11, every one as recommended** (user, 2026-12-11: *"As recommended"*).
+**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Epic-EP-068.md) — S2 of five (Epic Q8). Closes **LH8, LH9**; LH14 for both.
 **Carries:** [T-0844] Add a Completed Work… and the originals · [T-0845] Edition History… and Literary Information… ·
 [T-0846] Export Work ▸ and Export Bibliography ▸ · [T-0847] the Hall's commands in its menu, the smoke, CI.
 **Reference:** the Mac's Hall as [SP-262] (Q8, Q9) and [SP-263] (Q1–Q9) left it — `Inkwyn/Views/HallView.swift` (`HallActions`,
@@ -53,21 +53,21 @@ created: 2026-12-11
 
 ## Acceptance criteria (as recommended)
 
-- [ ] **AC1** — [T-0844] *Add a Completed Work…* (Q1, Q4): the file, then a dialog filled from the core's preview — Title, Subtitle,
+- [x] **AC1** — [T-0844] *Add a Completed Work…* (Q1, Q4): the file, then a dialog filled from the core's preview — Title, Subtitle,
       Authors (the default pen name first; add and remove), Form, Words, *Make a working copy* (only for a work that is read); a PDF or
       ePub says it is kept as it is; an already-admitted file says so and offers *Admit Again*. Admitted: the notes, if any; a new
       author's tab appears. Nothing is written on Cancel.
-- [ ] **AC2** — [T-0844] *Make a Working Copy…* for a readable admitted work with no project here: a new project where the writer
+- [x] **AC2** — [T-0844] *Make a Working Copy…* for a readable admitted work with no project here: a new project where the writer
       chooses, opened and admitted to the Keep; the cover then offers Return to Production…. *Read this Work* on a PDF or ePub (Q5).
-- [ ] **AC3** — [T-0845] *Edition History…*: the work's editions, oldest first, each with its ordinal, told/admitted date, source and
+- [x] **AC3** — [T-0845] *Edition History…*: the work's editions, oldest first, each with its ordinal, told/admitted date, source and
       words; Enter or a double-click reads it; whether its project is on this device. *Literary Information…*: the record, read-only,
       as the Mac's sections (title, edition, date; authors; the work; notes on the admission; typography).
-- [ ] **AC4** — [T-0846] *Export Work ▸*: Markdown, HTML, Word, ePub, PDF for a read edition, and *The Original…* for an admitted one
+- [x] **AC4** — [T-0846] *Export Work ▸*: Markdown, HTML, Word, ePub, PDF for a read edition, and *The Original…* for an admitted one
       (only that for a PDF or ePub); *Export Bibliography ▸* for the shown pen name or all — through the one shared path (Q2), with Q3's
       progress; the manuscript export unchanged.
-- [ ] **AC5** — [T-0847] The commands where Q4 puts them; every dialog keyboard-reachable and named to AT-SPI; `hall_smoke` covers
+- [x] **AC5** — [T-0847] The commands where Q4 puts them; every dialog keyboard-reachable and named to AT-SPI; `hall_smoke` covers
       admit (preview, admit, admit again, cancel), the working copy, both histories, each export format and the original; CI runs it.
-- [ ] **AC6** — Linux smokes green; CI green; a live pass on `scrivi-vm` beside the Mac: the same file admitted on both reads the same,
+- [x] **AC6** — Linux smokes green; CI green; a live pass on `scrivi-vm` beside the Mac: the same file admitted on both reads the same,
       and each export opens.
 
 ## Tasks (→ `Task-active.md` at activation)
@@ -125,3 +125,28 @@ Have ready on `scrivi-vm`: a Markdown or Word file of a finished story, a PDF, a
 - **2026-12-11** — Live pass steps 1–13 pass (user, 2026-12-11: *"Live Pass Steps 1-13 pass."*); CI green on `4de86fd`. The user noticed
   later editions are not marked on Linux: **[I-0410]** filed and fixed here (user, 2026-12-11: *"Yes, file it and fix it in SP-278"*) — the caption under a cover and the reader's title now
   say "2nd Edition", as the Mac's have since T-0776. `hall_smoke` passes. Live pass step 14 added for it.
+- **2026-12-11** — Live pass step 14 passes (user, 2026-12-11: *"The additions show and are generated in the Hall."*); CI green on
+  `fcf106d`. Raised in the pass: after a Tell from the Keep, go to the Hall — **[T-0848]** filed, Q1–Q4 ruled as recommended (user, 2026-12-11: *"As recommended"*),
+  for its own Sprint after this one closes (not this Sprint's scope).
+- **2026-12-11** — ✅ **Closed** (user, 2026-12-11: *"Close and plan"*): T-0844–T-0847 and I-0410 ✅ Verified and archived. CI green on `4de86fd` and `fcf106d` (Linux).
+
+## Retrospective (2026-12-11)
+
+**Delivered:** T-0844–T-0847 ✅ Verified — the Linux Hall gains Add a Completed Work… (a file or a Scrivener folder, the admission
+dialog, Admit Again, a PDF or ePub kept and read as a copy in the desktop's viewer), Make a Working Copy…, Edition History…,
+Literary Information…, Export Work ▸ with The Original…, and Export Bibliography ▸, in the cover's and the destination menu.
+LH8 and LH9 met. I-0410 (the edition under a cover) found and fixed in the pass. Live pass 1–14 passed first time; CI green.
+
+**Went well:** the Mac's sheets were a complete specification — every dialog was a port, not a design; no core change and no new
+binding. Three header-only files kept all ~16 CMake target lists untouched. Moving the editor's export onto the shared path
+(Q2) cost nothing in the editor's smokes. Hooks on `HallSurface` let `hall_smoke` drive every command without a dialog.
+
+**Went badly:**
+- **The smoke's first assumptions were wrong twice**: the shown tab was Uncredited (so a pen-name export and the grid captions
+  were checked against the wrong tab), and an admitted-again file is a NEW work, not a 2nd edition. Both were the test's errors,
+  not the code's — but each cost a build round on `scrivi-vm`. Read the data the smoke has made before asserting on it.
+- **I-0410 was S1's miss**, found only by the user: SP-276 ported the grid and carried T-0776's "2nd Edition" into the AT-SPI name
+  but not the caption or the reader's title. A port should grep the Mac for every use of a label it ports, not only the first.
+
+**Raised, not done here:** [T-0848] — after a Tell from the Keep, go to the Hall (Q1–Q4 ruled) → its own Sprint.
+**Flakes seen:** ctest #592 and #599 under `-j4` (passed on rerun).

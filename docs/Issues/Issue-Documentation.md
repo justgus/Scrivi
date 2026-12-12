@@ -1,5 +1,7 @@
 # Issues (I) — Index
 
+*Last Updated: 2026-12-11 — batch 41 now 10 (full): I-0410 verified with [SP-278]'s close (user, 2026-12-11: *"Close and plan"*).*
+
 *Last Updated: 2026-12-10 — batch 41 now 9: I-0409 verified with [SP-276]'s close (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*).*
 
 *Last Updated: 2026-12-09 — batch 41 now 8: I-0405–I-0408 verified with [SP-275]'s close (user, 2026-12-09: *"Close SP-275"*).*
@@ -120,7 +122,7 @@ never used). **This is not a filing defect** — do not re-open it as one.
 | 37 | I-0361 – I-0370 | [`Issue-verified-0361-0370.md`](Verified/Issue-verified-0361-0370.md) | 7 |
 | 38 | I-0371 – I-0380 | [`Issue-verified-0371-0380.md`](Verified/Issue-verified-0371-0380.md) | 7 |
 | 40 | I-0391 – I-0400 | [`Issue-verified-0391-0400.md`](Verified/Issue-verified-0391-0400.md) | 10 |
-| 41 | I-0401 – I-0410 | [`Issue-verified-0401-0410.md`](Verified/Issue-verified-0401-0410.md) | 9 |
+| 41 | I-0401 – I-0410 | [`Issue-verified-0401-0410.md`](Verified/Issue-verified-0401-0410.md) | 10 |
 
 ⚠️ **Rows 15 onward added 2026-09-30 ([SP-148] Audit Check A6)** — the table had stopped at batch 14. ✅ Each count is re-derived from the file (distinct IDs in its table rows ∪ `## I-0` sections), ⛔ never copied.
 

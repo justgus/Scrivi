@@ -110,6 +110,8 @@ the device · R4 Apple first, Linux after.
   later). The renderers own motion (breeze, flutter) only.
 - **Q11 — The Tell ceremony (O-04).** *Recommend:* quiet: the confirmation names what is preserved; the edition appears in its
   bibliography; the tree's awakening comes with the tree Sprints. No Keep-to-Hall transformation animation in this Epic.
+  ⚠️ **Amended 2026-12-11** (user, 2026-12-11: *"As recommended"*): after a NEW edition told from the Keep, the Landing Page goes to the Hall when the confirmation
+  closes — [T-0848] Q1–Q4. Still no transformation animation; the Tell stays quiet otherwise.
 
 ## 4. Proposed shape (for the Epic, after the rulings)
 

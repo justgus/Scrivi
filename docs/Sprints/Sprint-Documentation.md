@@ -537,7 +537,8 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-275** | `[Apple]` **[EP-064] S8** — the celestial Ground drawn: the sky in the Arcade, its light on the arches, Settings ▸ Arcade's sky, A15 (T-0831–T-0834; I-0405–I-0408) | EP-064 | 2026-12-09 | 2026-12-09 | ✅ **Closed** → [`Closed/Sprint-SP-275.md`](Closed/Sprint-SP-275.md) |
 | **SP-276** | `[Linux]` **[EP-068] S1** — the Hall on Linux: the binding, pen-name tabs, the grid, Tell this story…, Read this Work, Return to Production… (T-0835–T-0840; I-0409) | EP-068 | 2026-12-10 | 2026-12-10 | ✅ **Closed** → [`Closed/Sprint-SP-276.md`](Closed/Sprint-SP-276.md) |
 | **SP-277** | `[Cross]` **[EP-068]** (inserted, Q1) — the Hall's editions in a folder the writer chooses, shared between platforms (T-0841–T-0843) | EP-068 | 2026-12-10 | 2026-12-11 | ✅ **Closed** → [`Closed/Sprint-SP-277.md`](Closed/Sprint-SP-277.md) |
-| **SP-278** | `[Linux]` **[EP-068] S2** — Add a Completed Work…, Edition History…, Literary Information…, the exports (T-0844–T-0847) | EP-068 | 2026-12-11 | — | 🟡 **Active** 2026-12-11 → [`Sprint-SP-278.md`](Sprint-SP-278.md) |
+| **SP-278** | `[Linux]` **[EP-068] S2** — Add a Completed Work…, Edition History…, Literary Information…, the exports (T-0844–T-0847; I-0410) | EP-068 | 2026-12-11 | 2026-12-11 | ✅ **Closed** → [`Closed/Sprint-SP-278.md`](Closed/Sprint-SP-278.md) |
+| **SP-279** | `[Cross]` **[EP-068]** (inserted, T-0848 Q4) — after a Tell from the Keep, go to the Hall and show the new edition (T-0848) | EP-068 | 2026-12-11 | — | 🟡 **Active** 2026-12-11 → [`Sprint-SP-279.md`](Sprint-SP-279.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |
@@ -586,6 +587,12 @@ by status, read the table.**
 > on neither time. **Do not reintroduce per-status counts here.**
 
 ---
+
+*Last Updated: 2026-12-11 (**SP-279 → 🟡 Active** (user, 2026-12-11: *"Activate and implement"*).)*
+
+*Last Updated: 2026-12-11 (**SP-279 created in 🔵 Planning** → [`Sprint-SP-279.md`](Sprint-SP-279.md) (user, 2026-12-11: *"Close and plan"*).)*
+
+*Last Updated: 2026-12-11 (**SP-278 ✅ Closed** → [`Closed/Sprint-SP-278.md`](Closed/Sprint-SP-278.md) (user, 2026-12-11: *"Close and plan"*).)*
 
 *Last Updated: 2026-12-11 (**SP-278 → 🟡 Active** (user, 2026-12-11: *"activate and implement SP-278"*).)*
 

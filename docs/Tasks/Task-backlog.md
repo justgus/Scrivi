@@ -1,5 +1,7 @@
 # Task Backlog
 
+*Last Updated: 2026-12-11 (**T-0848 → `Task-active.md`** with [SP-279]'s activation (user, 2026-12-11: *"Activate and implement"*).)*
+*Last Updated: 2026-12-11 (**T-0848 filed** — after a Tell from the Keep, go to the Hall; Q1–Q4 ruled as recommended (user, 2026-12-11: *"As recommended"*); for a new Sprint once [SP-278] closes.)*
 *Last Updated: 2026-12-11 (**T-0844–T-0847 → `Task-active.md`** with [SP-278]'s activation (user, 2026-12-11: *"activate and implement SP-278"*).)*
 *Last Updated: 2026-12-11 (**T-0844–T-0847 filed**, carried by [SP-278] (🔵 Planning) — EP-068 S2 (user, 2026-12-11: *"Plan S2"*).)*
 *Last Updated: 2026-12-11 (**T-0841 → `Task-active.md`** with [SP-277]'s activation (user, 2026-12-11: *"Activate SP-277"*).)*

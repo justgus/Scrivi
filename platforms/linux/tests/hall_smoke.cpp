@@ -14,6 +14,8 @@
 //   §9 SP-278 (T-0844–T-0847): the commands where Q4 puts them; Add a Completed Work… (cancel, admit, admit again, a PDF kept);
 //      the admission dialog's fields and AT-SPI names; a PDF read in the desktop's viewer as a copy; Make a Working Copy…;
 //      Edition History… and Literary Information…; Export Work ▸ in each format and The Original…; Export Bibliography ▸
+//   §10 SP-279 (T-0848): a NEW edition told from the Keep shows the Hall when the confirmation closes; Cancel and an unchanged
+//      work stay in the Keep (the File menu's Tell, §2, still does not move)
 //
 //   argv[1] = scratch dir. $XDG_DATA_HOME drives appSupportRoot; offscreen (set by the script).
 
@@ -93,7 +95,7 @@ QPushButton* button(QWidget* w, const QString& text)
 }
 
 // Tells `path` through the dialog: Cancel (`cancel`), or Tell then Done. Returns what the dialog said: before, then after.
-QStringList tellThrough(LandingWindow& w, const QString& path, bool cancel)
+QStringList tellThrough(LandingWindow& w, const QString& path, bool cancel, const std::function<void()>& start = {})
 {
     QStringList said;
     int state = 0;
@@ -115,7 +117,7 @@ QStringList tellThrough(LandingWindow& w, const QString& path, bool cancel)
         }
         return false;
     });
-    w.tellProject(path);
+    if (start) { start(); } else { w.tellProject(path); }   // SP-279: the Keep's own Tell, through its menu's signal
     return said;
 }
 
@@ -576,6 +578,22 @@ int main(int argc, char** argv)
           QStringLiteral("§9 Export Bibliography ▸ the shown pen name, as a PDF (%1)").arg(penError));
     check(told9.isEmpty() || (told9.size() == 1 && told9.first().contains(QStringLiteral("is in the Hall"))),
           QStringLiteral("§9 nothing failed (%1)").arg(told9.join(QStringLiteral(" | "))));
+
+    // ── §10 after a Tell from the Keep, the Hall (SP-279) ─────────────────────────────────────────────────────────────
+    const QString secondRoot = scratch + QStringLiteral("/second.inkwyn");
+    const QString secondID = bridge.createProject(secondRoot, appSupport, QStringLiteral("The Second Work"), QStringLiteral("second"))
+                                 .value(QStringLiteral("projectID")).toString();
+    keep->admit(secondID, secondRoot);
+    QTest::qWaitFor([&] { return keep->card(secondID).state == KeepModel::CardState::Ready; }, 15000);
+    w.setDestination(LandingWindow::Destination::Keep);
+    tellThrough(w, secondRoot, true, [&] { emit surface->tellRequested(secondID); });
+    check(w.destination() == LandingWindow::Destination::Keep, QStringLiteral("§10 Cancel stays in the Keep"));
+    said = tellThrough(w, secondRoot, false, [&] { emit surface->tellRequested(firstID); });
+    check(said.value(1).contains(QStringLiteral("has changed since it was last told")) && w.destination() == LandingWindow::Destination::Keep,
+          QStringLiteral("§10 an unchanged work stays in the Keep (%1)").arg(said.join(QStringLiteral(" / "))));
+    said = tellThrough(w, secondRoot, false, [&] { emit surface->tellRequested(secondID); });
+    check(said.value(1).contains(QStringLiteral("was told")) && w.destination() == LandingWindow::Destination::Hall,
+          QStringLiteral("§10 a new edition from the Keep: the Hall is shown (%1)").arg(said.join(QStringLiteral(" / "))));
 
     if (failures != 0) { return 1; }
     std::puts("hall-ok");

@@ -54,7 +54,13 @@ struct DestinationShell: View {
                 }
         }
         // SP-261 Q4, Q8: Tell this Story… from a Folio or a spine, and the Hall's list of the Keep's works.
-        .sheet(item: Bindable(env.hall).tellTarget) { t in TellSheet(work: t.work) { env.hall.tellTarget = nil } }
+        // SP-279 (T-0848): a new edition told from the Keep shows the Hall — the forward swipe's wipe (Q5); its tree then awakens.
+        .sheet(item: Bindable(env.hall).tellTarget) { t in
+            TellSheet(work: t.work) { made in
+                env.hall.tellTarget = nil
+                if made && env.keep.destination == .keep { env.keep.goToDestination(1) }
+            }
+        }
         .sheet(isPresented: Bindable(env.hall).choosingWork) { KeepWorkChooser { env.hall.choosingWork = false } }
         .sheet(item: Bindable(env.hall).admitting) { s in AdmitSheet(source: s.url) { env.hall.admitting = nil } }   // SP-263 Q2
         .clipped()   // T-0810: a wipe never shows outside the window

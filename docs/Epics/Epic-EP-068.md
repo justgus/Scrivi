@@ -1,6 +1,6 @@
 # EP-068: `[Linux]` **The Linux Hall** — EP-063's Hall on Linux: the writer's bibliography, a tab and a tree per pen name
 
-**Status:** 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*) — S1 = [SP-276] ✅ Closed 2026-12-10; [SP-277] (inserted) ✅ Closed 2026-12-11. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q9 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*) — S1 = [SP-276] ✅ Closed 2026-12-10; [SP-277] (inserted) ✅ Closed 2026-12-11; S2 = [SP-278] ✅ Closed 2026-12-11. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q9 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
 **Goal:** On Linux, as on the Mac, the Hall holds what the writer has finished: Tell this story preserves an edition, each pen name has
 its own tab and its own tree, and she reads, arranges, exports and returns to production from it. Today the Hall is a placeholder on
 Linux.
@@ -46,8 +46,8 @@ Each mirrors EP-063's criterion of the same number, on Linux (Ubuntu 26.04, Qt 6
 - [ ] **LH5 — A tab per pen name**, equal status; a coauthored edition appears in each credited pen name's tab as one edition.
 - [ ] **LH6 — Read this Work.** Double-click reads an edition read-only in the manuscript's typography, its position remembered.
 - [ ] **LH7 — Return to Production….** Only when the working project exists; an absent project reported honestly.
-- [ ] **LH8 — Add a Completed Work….** The original kept unaltered; what the reading keeps reported; Make a Working Copy; provenance.
-- [ ] **LH9 — Edition History…, Literary Information…, Export Work…, Export Bibliography….**
+- [x] **LH8 — Add a Completed Work….** The original kept unaltered; what the reading keeps reported; Make a Working Copy; provenance.
+- [x] **LH9 — Edition History…, Literary Information…, Export Work…, Export Bibliography….**
 - [ ] **LH10 — Arrangement.** The scrollable grid; drag reorders; Group with…; Organize…; subtractive Find…; every operation one undo.
 - [ ] **LH11 — Ornament, not rank.** The singular and interwoven borders; artwork untouched; short works equal to long.
 - [ ] **LH12 — Yggdrasil.** A render study beside the Mac's first; the same tree as the Mac for the same pen name; the season from the
@@ -82,7 +82,8 @@ history retention ([EP-062]); [EP-056]'s packaging.
 |---|---|---|
 | [SP-276] | S1: the binding, the Hall destination, tabs and a read-only grid, Tell this story…, Read this Work, Return to Production… (LH1–LH7) | ✅ Closed 2026-12-10 → [`../Sprints/Closed/Sprint-SP-276.md`](../Sprints/Closed/Sprint-SP-276.md) |
 | [SP-277] | Inserted (its Q1, ruled 2026-12-11): the Hall's editions in a folder the writer chooses, shared between platforms ([T-0841]–[T-0843]), `[Cross]` | ✅ Closed 2026-12-11 → [`../Sprints/Closed/Sprint-SP-277.md`](../Sprints/Closed/Sprint-SP-277.md) |
-| [SP-278] | S2: Add a Completed Work…, Edition History…, Literary Information…, the exports (LH8, LH9) | 🟡 Active 2026-12-11 → [`../Sprints/Sprint-SP-278.md`](../Sprints/Sprint-SP-278.md) |
+| [SP-278] | S2: Add a Completed Work…, Edition History…, Literary Information…, the exports (LH8, LH9) | ✅ Closed 2026-12-11 → [`../Sprints/Closed/Sprint-SP-278.md`](../Sprints/Closed/Sprint-SP-278.md) |
+| [SP-279] | Inserted (T-0848 Q4): after a Tell from the Keep, go to the Hall and show the new edition ([T-0848]), `[Cross]` | 🟡 Active 2026-12-11 → [`../Sprints/Sprint-SP-279.md`](../Sprints/Sprint-SP-279.md) |
 | — | S3–S5, as Q8 | ⏳ each planned after the one before |
 
 ## Scope Notes
@@ -100,3 +101,7 @@ history retention ([EP-062]); [EP-056]'s packaging.
 - 2026-12-11 — [SP-278]'s Q1–Q5 ruled, every one as recommended (user, 2026-12-11: *"As recommended"*).
 - 2026-12-11 — [SP-278] 🟡 activated (user, 2026-12-11: *"activate and implement SP-278"*).
 - 2026-12-11 — [SP-278] implemented: T-0844–T-0847 → 🟠 Implemented - Not Verified; Linux smokes green; the live pass waits.
+- 2026-12-11 — [T-0848] filed (Mac, iPad, iPhone, Linux): after a Tell from the Keep, go to the Hall; Q1–Q4 as recommended (user, 2026-12-11: *"As recommended"*). Its own inserted Sprint after [SP-278].
+- 2026-12-11 — [SP-278] ✅ Closed (user, 2026-12-11: *"Close and plan"*): T-0844–T-0847 and I-0410 ✅ Verified; LH8, LH9 met.
+- 2026-12-11 — [SP-279] created in 🔵 Planning for [T-0848] (user, 2026-12-11: *"Close and plan"*); Q5–Q7 to rule.
+- 2026-12-11 — [SP-279] 🟡 activated (user, 2026-12-11: *"Activate and implement"*).
