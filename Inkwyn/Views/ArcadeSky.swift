@@ -311,7 +311,7 @@ struct ArcadeSkyLayer: View {
                 let twinkles = !still && seen && SkyPainter.starAlpha(sky) > 0
                 TimelineView(.animation(minimumInterval: 0.1, paused: !twinkles)) { tl in
                     Canvas { ctx, size in
-                        SkyPainter.draw(sky, lighting: arcade.lighting, latitude: arcade.skyLatitude, prominence: p.scale,
+                        SkyPainter.draw(sky, lighting: arcade.skyLighting, latitude: arcade.skyLatitude, prominence: p.scale,
                                         constellations: constellations, twinkle: twinkles ? tl.date.timeIntervalSinceReferenceDate : nil,
                                         size: size, in: &ctx)
                     }
@@ -330,8 +330,8 @@ struct ArcadeSkyLayer: View {
         #if os(macOS)
         .background(WindowOcclusion(visible: $windowVisible))
         #endif
-        .task(id: "\(seen)|\(reference)|\(constellations)|\(illumination)|\(shadow)") {
-            guard seen else { return }
+        .task(id: "\(seen)|\(reference)|\(constellations)|\(illumination)|\(shadow)|\(arcade.arrivalDecided)") {
+            guard seen, arcade.arrivalDecided else { return }   // SP-280: the first showing's rise comes first
             while !Task.isCancelled {
                 arcade.refreshSky()
                 try? await Task.sleep(for: .seconds(60))

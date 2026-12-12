@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 // EP-063 S5a (SP-265, T-0790): Yggdrasil drawn — H13.9–H13.14. The core makes the tree and the season (`scrivi_hall_tree`,
 // `scrivi_hall_season`); this draws them: tapering roots, trunk and branches with bark, and each leaf, bud and blossom at its own
@@ -607,7 +610,8 @@ struct Breeze: Sendable, Equatable {
         flights.removeAll { t - $0.start >= $0.duration }
         var end = t
         if let g = breeze.gust(at: t) { end = max(end, g.end + Breeze.crossing) }
-        if let s = awakenedAt, awakening(at: t) != nil { end = max(end, s + Self.awakeningDuration * 1.15) }
+        // SP-280: an awakening still to begin (after the destination's wipe) keeps the tree moving too.
+        if let s = awakenedAt, t < s + Self.awakeningDuration * 1.15 { end = max(end, s + Self.awakeningDuration * 1.15) }
         for fl in flights { end = max(end, fl.start + fl.duration) }
         return end
     }
@@ -698,7 +702,8 @@ private struct HallTreeLayer: View {
         let hall = env.hall
         // Q7: a Tell's awakening waits for its tree to be seen — and, told from the Hall itself, for its sheet to close.
         let awakens = hall.shownTabAwakens && hall.tellTarget == nil && !hall.choosingWork
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !moving || !seen)) { timeline in
+        let arriving = hall.arrival.start != nil   // SP-280 Q2: the first showing awakens the tree too
+        TimelineView(.animation(minimumInterval: arriving ? 1.0 / 30 : 1.0 / 20, paused: !moving || !seen)) { timeline in
             Canvas { ctx, size in
                 guard moving else {
                     TreeRenderer.draw(tree, season: season, style: style, size: size, motion: motion, in: &ctx)
@@ -710,7 +715,8 @@ private struct HallTreeLayer: View {
                 motion.record(Date().timeIntervalSince(began))
             }
         }
-        .task(id: "\(activity)|\(resting)|\(reduceMotion)|\(seen)|\(awakens)|\(season.position)") { await run(awakens: awakens) }
+        .task(id: "\(activity)|\(resting)|\(reduceMotion)|\(seen)|\(awakens)|\(arriving)|\(season.position)") { await run(awakens: awakens) }
+        .onChange(of: arriving) { was, now in if was && !now && !awakens { motion.awakenedAt = nil } }   // Q5: ended early, at rest
         #if os(macOS)
         .background(WindowOcclusion(visible: $windowVisible))
         #endif
@@ -730,9 +736,11 @@ private struct HallTreeLayer: View {
         motion.today = season
         motion.tomorrow = tomorrow
         motion.onPressure = { if hall.shownDetail != "simple" { hall.underPressure = true } }
-        if awakens {
+        if awakens {   // Q2: a Tell's waiting awakening and the first showing play ONE awakening, with the Tell's pulse
             motion.awakenedAt = Date().timeIntervalSinceReferenceDate
             hall.awakened()
+        } else if let s = hall.arrival.start, motion.awakenedAt == nil {
+            motion.awakenedAt = s.timeIntervalSinceReferenceDate
         }
         while !Task.isCancelled {
             let now = Date().timeIntervalSinceReferenceDate
@@ -755,7 +763,67 @@ private struct HallTreeLayer: View {
 }
 
 /// What a destination's Weave layer draws (SP-268: the Hall's and the Arcade's share one layer).
+/// SP-280 (T-0849, T-0850): a destination's FIRST showing in each launch draws itself in, as the Keep's does (R2-Q1/Q2) — for
+/// the Hall and the Arcade. Q5: a key or a click ends it there; Q6: none under Reduce Motion, and Rest does not stop it.
+@Observable @MainActor final class DestinationAwakening {
+    private(set) var start: Date?
+    @ObservationIgnored private var played = false
+    #if os(macOS)
+    @ObservationIgnored private var monitor: Any?
+    #endif
+    /// The tree's awakening is the longest part (`TreeMotion.awakeningDuration`); the Weave's and the sky's end by 2 s.
+    nonisolated static let duration = 2.4
+    /// SP-280 live pass: the arrival begins once the destination change's wipe (0.35 s, `DestinationShell`) is over — begun at
+    /// once, it played behind the wipe and was over by the time the destination could be seen.
+    nonisolated static let afterWipe = 0.35
+
+    func play(reduceMotion: Bool, after delay: Double = afterWipe) {
+        guard !played else { return }
+        played = true
+        guard !reduceMotion else { return }
+        let s = Date().addingTimeInterval(delay)   // until then, nothing drawn in yet (the Weave undrawn, the sky at midnight)
+        start = s
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay + Self.duration))
+            if self?.start == s { self?.end() }
+        }
+        #if os(macOS)
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown, .scrollWheel]) { [weak self] e in
+            MainActor.assumeIsolated { self?.end() }
+            return e
+        }
+        #endif
+    }
+
+    func end() {
+        guard start != nil else { return }
+        start = nil
+        #if os(macOS)
+        if let m = monitor { NSEvent.removeMonitor(m); monitor = nil }
+        #endif
+    }
+
+    /// The Keep's Weave timing (SP-253 R2-Q2): the threads trace from 0.4 to 1.6 s, the nodes bloom by 2.0 s.
+    static func weave(_ elapsed: Double) -> (drawn: Double, bloom: Double) {
+        let drawn = (elapsed - KeepModel.weaveDrawStart) / (KeepModel.groundDrawDuration - KeepModel.weaveDrawStart)
+        let bloom = (elapsed - KeepModel.groundDrawDuration) / (KeepModel.awakeningDuration - KeepModel.groundDrawDuration)
+        return (min(max(drawn, 0), 1), min(max(bloom, 0), 1))
+    }
+}
+
+#if os(iOS)
+extension View {
+    /// Q5 on a touch screen: any touch or drag ends the arrival (the Mac's ends through its event monitor).
+    func endsArrival(_ a: DestinationAwakening) -> some View {
+        simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in a.end() }, isEnabled: a.start != nil)
+    }
+}
+#else
+extension View { func endsArrival(_ a: DestinationAwakening) -> some View { self } }
+#endif
+
 @MainActor protocol WeaveSource: AnyObject {
+    var arrival: DestinationAwakening { get }
     var weave: KeepWeave? { get }
     var previousWeave: KeepWeave? { get }
     var weaveChangedAt: Date? { get }
@@ -790,11 +858,17 @@ struct DestinationWeaveLayer<Source: WeaveSource>: View {
         let src = source
         let scale = reduceMotion || resting ? 0 : (GroundActivity(rawValue: activity) ?? .calm).scale
         // SP-266 Q8, Q9: the hand's disturbance is not ambient motion — it plays at Rest too, until it has settled.
-        let paused = scenePhase != .active || !windowVisible || (scale == 0 && !src.weaveRecomposing && src.weaveTouches.isEmpty)
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: paused)) { timeline in
+        let arriving = src.arrival.start != nil
+        let paused = scenePhase != .active || !windowVisible
+            || (scale == 0 && !src.weaveRecomposing && src.weaveTouches.isEmpty && !arriving)
+        // SP-280: ≥ 24 fps while it draws itself in (the ruling's floor), 20 otherwise as before.
+        TimelineView(.animation(minimumInterval: arriving ? 1.0 / 30 : 1.0 / 20, paused: paused)) { timeline in
             Canvas { ctx, size in
                 let t = GroundClock.time(timeline.date), dark = scheme == .dark
-                if let old = src.previousWeave, let at = src.weaveChangedAt, !reduceMotion {
+                if let start = src.arrival.start, let w = src.weave {   // SP-280 Q3: the Keep's draw-in
+                    let (drawn, bloom) = DestinationAwakening.weave(timeline.date.timeIntervalSince(start))
+                    WeaveRenderer.draw(w, time: t, activity: scale, dark: dark, size: size, drawn: drawn, bloom: bloom, in: &ctx)
+                } else if let old = src.previousWeave, let at = src.weaveChangedAt, !reduceMotion {
                     let p = min(1, timeline.date.timeIntervalSince(at) / KeepModel.groundRecomposeDuration), q = p * p * (3 - 2 * p)
                     WeaveRenderer.draw(old, time: t, activity: scale, dark: dark, size: size, opacity: 1 - q, in: &ctx)
                     if let w = src.weave { WeaveRenderer.draw(w, time: t, activity: scale, dark: dark, size: size, opacity: q, in: &ctx) }

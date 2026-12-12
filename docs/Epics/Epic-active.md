@@ -1,5 +1,7 @@
 # Active Epics
 
+*Last Updated: 2026-12-12 (**EP-068: [SP-280] → 🟡 Active** (user, 2026-12-12: *"40 frames at 2 seconds is about 20 frames per second.  To make sure the animation appears \"continuous\" you will need at least 24 frames per second, which amounts to at least 48 frames.  With that caveat Q1-Q7 as recommended.  I wanted to get this done before we started planning for S3-5"*).)*
+*Last Updated: 2026-12-12 (**EP-068 → `[Cross]`; [SP-280] appended in 🔵 Planning** (user, 2026-12-12: *"… on the Mac (which is finished for both the Hall and the Arcade) neither the Hall nor the Arcade have an \"Awakening\" animation. … So, perhaps the tree can \"shiver\" after it is drawn … And perhaps the Arcade \"sky\" can \"rise\" into place. Let's say it starts at mindnight, then the starry sky rotates through however many hours are between midnight and the current time.  All in 2 seconds. … This is a new Sprint, appended to the current Epic (which is now a cross)."*).)*
 *Last Updated: 2026-12-12 (**EP-068: [SP-279] ✅ Closed** (user, 2026-12-12: *"Live Pass Steps 1-6 pass.  YOu are authorized to close SP-279."*).)*
 *Last Updated: 2026-12-11 (**EP-068: [SP-279] → 🟡 Active** (user, 2026-12-11: *"Activate and implement"*).)*
 *Last Updated: 2026-12-11 (**EP-068: [SP-279] created in 🔵 Planning** (inserted, T-0848) (user, 2026-12-11: *"Close and plan"*).)*
@@ -379,7 +381,7 @@
 
 *Last Updated: 2026-11-06 (**EP-048 → ✅ CLOSED** (user, 2026-11-06: *"F1–F5 as recommended, close EP-048."*) → `Closed/Epic-EP-048.md`.)*
 
-## EP-068: `[Linux]` **The Linux Hall** — EP-063's Hall on Linux: the writer's bibliography, a tab and a tree per pen name
+## EP-068: `[Cross]` **The Linux Hall** — EP-063's Hall on Linux: the writer's bibliography, a tab and a tree per pen name
 
 **Status:** 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*) — S1 = [SP-276] ✅ Closed 2026-12-10 (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*); [SP-277] (inserted) ✅ Closed 2026-12-11 (user, 2026-12-11: *"Verify and close"*). Was 🔵 DRAFT 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ Q1–Q9 ruled 2026-12-10, as recommended (user, 2026-12-10: *"As recommended"*).
 **Record:** [`Epic-EP-068.md`](Epic-EP-068.md) · **Reference:** [`Closed/Epic-EP-063.md`](Closed/Epic-EP-063.md) · **Before:** [EP-069].

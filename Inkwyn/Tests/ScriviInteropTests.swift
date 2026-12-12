@@ -12298,6 +12298,54 @@ struct ArcadeSkyDrawnTests {
         arcade.refreshSky(at: t.addingTimeInterval(60))
         #expect(arcade.skyGeneration == first + 1)
     }
+
+    @Test("SP-280 Q4: the rise runs from the sky's midnight to now, easing out; a reference place's midnight is its own")
+    func riseInstants() {
+        let now = ArcadeSkyInteropTests.at("2026-12-20T15:30:00Z")
+        let utc = ArcadeModel.midnight(before: now, longitude: 0)
+        #expect(utc == ArcadeSkyInteropTests.at("2026-12-20T00:00:00Z"))
+        #expect(ArcadeModel.midnight(before: now, longitude: -75) == ArcadeSkyInteropTests.at("2026-12-20T05:00:00Z"), "New York's mean midnight")
+        #expect(ArcadeModel.sweepInstant(0, from: utc, to: now) == utc)
+        #expect(ArcadeModel.sweepInstant(1, from: utc, to: now) == now)
+        let steps = (0...60).map { ArcadeModel.sweepInstant(Double($0) / 60, from: utc, to: now) }
+        #expect(zip(steps, steps.dropFirst()).allSatisfy { $0 <= $1 }, "always forward")
+        #expect(steps[30].timeIntervalSince(utc) > now.timeIntervalSince(utc) / 2, "easing out: past halfway at half time")
+        #expect(ArcadeModel.skySweep * ArcadeModel.sweepFPS >= 48, "the ruling: at least 24 fps over the 2 s")
+        let justAfter = ArcadeSkyInteropTests.at("2026-12-20T00:20:00Z")
+        #expect(ArcadeModel.sweepStart(now: justAfter, longitude: 0) == ArcadeSkyInteropTests.at("2026-12-19T00:00:00Z"),
+                "within midnight's first hour: from the midnight before — a full day's turn")
+        #expect(ArcadeModel.sweepStart(now: now, longitude: 0) == utc)
+    }
+
+    @Test("SP-280 Q1/Q5/Q6: a destination's arrival plays once per launch, a call ends it, none under Reduce Motion; the Weave's timing")
+    func arrival() async throws {
+        let a = DestinationAwakening()
+        a.play(reduceMotion: false)
+        #expect(a.start.map { $0 > Date() } == true, "it begins once the destination's wipe is over")
+        a.end()
+        #expect(a.start == nil, "a key or a click ends it there")
+        a.play(reduceMotion: false)
+        #expect(a.start == nil, "once per launch")
+        let b = DestinationAwakening()
+        b.play(reduceMotion: false)
+        try await Task.sleep(for: .seconds(DestinationAwakening.afterWipe + DestinationAwakening.duration))
+        for _ in 0..<40 where b.start != nil { try await Task.sleep(for: .milliseconds(100)) }   // a busy suite runs late, not wrong
+        #expect(b.start == nil, "it ends by itself")
+        let quiet = DestinationAwakening()
+        quiet.play(reduceMotion: true)
+        #expect(quiet.start == nil, "Reduce Motion: the finished destination")
+        #expect(DestinationAwakening.weave(0) == (0, 0) && DestinationAwakening.weave(1.6) == (1, 0) && DestinationAwakening.weave(2) == (1, 1))
+    }
+
+    @Test("SP-280: the Arcade's arrival under Reduce Motion shows now's sky at once; it is decided once")
+    func arriveStill() throws {
+        let support = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: support) }
+        let arcade = ArcadeModel(engine: ScriviEngine(), appSupportRoot: support.path)
+        arcade.arrive(reduceMotion: true)
+        #expect(arcade.arrivalDecided && arcade.arrival.start == nil && arcade.sky != nil)
+    }
 }
 
 enum ArcadeSkyStudy {

@@ -66,7 +66,11 @@ struct HallSurface: View {
                     .onTapGesture { hall.error = nil }
             }
         }
-        .task { await hall.load() }   // each time the Hall is shown (Q4: it refreshes when shown)
+        .task {   // each time the Hall is shown (Q4: it refreshes when shown)
+            await hall.load()
+            hall.arrival.play(reduceMotion: reduceMotion)   // SP-280: the first showing in a launch only
+        }
+        .endsArrival(hall.arrival)
         .onChange(of: scenePhase) { _, phase in   // SP-277 live pass step 8: the folder may have gone while the app was away
             if phase == .active { Task { await hall.recheckFolder() } }
         }

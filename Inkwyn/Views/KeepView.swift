@@ -63,6 +63,8 @@ struct DestinationShell: View {
         }
         .sheet(isPresented: Bindable(env.hall).choosingWork) { KeepWorkChooser { env.hall.choosingWork = false } }
         .sheet(item: Bindable(env.hall).admitting) { s in AdmitSheet(source: s.url) { env.hall.admitting = nil } }   // SP-263 Q2
+        // SP-280: the Arcade and its covers read at launch, in the background — its first showing has nothing left to read.
+        .task { await env.arcade.preload() }
         .clipped()   // T-0810: a wipe never shows outside the window
         .animation(reduceMotion ? nil : .easeInOut(duration: keep.arrival == 0 ? 0.2 : 0.35), value: keep.destination)   // S03; none under Reduce Motion
     }

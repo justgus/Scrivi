@@ -1,4 +1,4 @@
-# EP-068: `[Linux]` **The Linux Hall** — EP-063's Hall on Linux: the writer's bibliography, a tab and a tree per pen name
+# EP-068: `[Cross]` **The Linux Hall** — EP-063's Hall on Linux: the writer's bibliography, a tab and a tree per pen name
 
 **Status:** 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*) — S1 = [SP-276] ✅ Closed 2026-12-10; [SP-277] (inserted) ✅ Closed 2026-12-11; S2 = [SP-278] ✅ Closed 2026-12-11. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q9 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
 **Goal:** On Linux, as on the Mac, the Hall holds what the writer has finished: Tell this story preserves an edition, each pen name has
@@ -84,6 +84,7 @@ history retention ([EP-062]); [EP-056]'s packaging.
 | [SP-277] | Inserted (its Q1, ruled 2026-12-11): the Hall's editions in a folder the writer chooses, shared between platforms ([T-0841]–[T-0843]), `[Cross]` | ✅ Closed 2026-12-11 → [`../Sprints/Closed/Sprint-SP-277.md`](../Sprints/Closed/Sprint-SP-277.md) |
 | [SP-278] | S2: Add a Completed Work…, Edition History…, Literary Information…, the exports (LH8, LH9) | ✅ Closed 2026-12-11 → [`../Sprints/Closed/Sprint-SP-278.md`](../Sprints/Closed/Sprint-SP-278.md) |
 | [SP-279] | Inserted (T-0848 Q4): after a Tell from the Keep, go to the Hall and show the new edition ([T-0848]), `[Cross]` | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-279.md`](../Sprints/Closed/Sprint-SP-279.md) |
+| [SP-280] | Appended (user, 2026-12-12): the Hall's and the Arcade's Awakening on Apple — the tree, the Weave, the sky rising ([T-0849], [T-0850]), `[Apple]` | 🟡 Active 2026-12-12 → [`../Sprints/Sprint-SP-280.md`](../Sprints/Sprint-SP-280.md) |
 | — | S3–S5, as Q8 | ⏳ each planned after the one before |
 
 ## Scope Notes
@@ -106,3 +107,5 @@ history retention ([EP-062]); [EP-056]'s packaging.
 - 2026-12-11 — [SP-279] created in 🔵 Planning for [T-0848] (user, 2026-12-11: *"Close and plan"*); Q5–Q7 to rule.
 - 2026-12-11 — [SP-279] 🟡 activated (user, 2026-12-11: *"Activate and implement"*).
 - 2026-12-12 — [SP-279] ✅ Closed (user, 2026-12-12: *"Live Pass Steps 1-6 pass.  YOu are authorized to close SP-279."*): T-0848 ✅ Verified.
+- 2026-12-12 — **`[Linux]` → `[Cross]`**, and [SP-280] appended in 🔵 Planning for [T-0849], [T-0850] (Apple) (user, 2026-12-12: *"… on the Mac (which is finished for both the Hall and the Arcade) neither the Hall nor the Arcade have an \"Awakening\" animation. … So, perhaps the tree can \"shiver\" after it is drawn … And perhaps the Arcade \"sky\" can \"rise\" into place. Let's say it starts at mindnight, then the starry sky rotates through however many hours are between midnight and the current time.  All in 2 seconds. … This is a new Sprint, appended to the current Epic (which is now a cross)."*).
+- 2026-12-12 — [SP-280] Q1–Q7 ruled (Q4 ≥ 24 fps) and 🟡 activated (user, 2026-12-12: *"40 frames at 2 seconds is about 20 frames per second.  To make sure the animation appears \"continuous\" you will need at least 24 frames per second, which amounts to at least 48 frames.  With that caveat Q1-Q7 as recommended.  I wanted to get this done before we started planning for S3-5"*). Q7: the Linux tree's and Weave's Awakening belongs to S3–S5's scope here, the Linux Arcade's to EP-069.

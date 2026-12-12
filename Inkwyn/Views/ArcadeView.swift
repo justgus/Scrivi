@@ -57,6 +57,7 @@ struct ArcadeSurface: View {
                 Spacer()
             } else {
                 ArcadeArches().padding(.top, arcade.finding ? 0 : 56)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 1), value: arcade.lighting)   // SP-280: the rise's end, once
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -68,6 +69,7 @@ struct ArcadeSurface: View {
                                       responsivenessKey: ArcadeModel.weaveResponsivenessKey)
                     .environment(\.colorScheme, arcade.lighting.skyDark ? .dark : .light)   // Q5: its palette by the sky
                     .colorMultiply(arcade.lighting.weave.color)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 1), value: arcade.lighting)
                     .allowsHitTesting(false).accessibilityHidden(true)
                     .task(id: arcade.groundInputs) { arcade.refreshGround() }
             }
@@ -112,7 +114,9 @@ struct ArcadeSurface: View {
         .task {
             arcade.createdBy = env.identityResult?.identityID ?? ""
             await arcade.load()
+            arcade.arrive(reduceMotion: reduceMotion)   // SP-280: the first showing in a launch only
         }
+        .endsArrival(arcade.arrival)
         .background(DestinationUndoResponder(undoManager: arcade.undoManager, claim: !arcade.finding,
                                              token: arcade.selection.first?.id))
         .background {   // Q13: ⌘F (Find… is in the destination menu too)
@@ -531,7 +535,8 @@ struct ArcadeCoverArt: View {
 
     var body: some View {
         Group {
-            if let path = work.coverPath, let image = EditionCover.image(path) {
+            if let path = work.coverPath, let cg = env.arcade.coverArt[path] {   // I-0411: decoded once, off the main thread
+                let image = Image(decorative: cg, scale: 1)
                 // Fill the frame given, then clip: a scaledToFill image alone takes its own proportions, and a wide scan spilled past it.
                 Color.clear.overlay { image.resizable().scaledToFill() }
             } else {
@@ -558,6 +563,7 @@ struct ArcadeCoverArt: View {
         }
         .overlay(alignment: .top) { ArcadeRibbon(work: work) }   // SP-271 Q12
         .shadow(radius: 2, y: 1)
+        .task(id: work.coverPath) { if let p = work.coverPath { await env.arcade.loadCovers([p]) } }   // I-0411: if not preloaded
     }
 }
 

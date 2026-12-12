@@ -83,3 +83,4 @@ DRM removal; [EP-056]'s packaging.
 
 - 2026-12-09 — 🔵 drafted from EP-064 and a read of the Linux app (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). Q1–Q10 to rule.
 - 2026-12-10 — ✅ Q1–Q10 ruled, every one as recommended (user, 2026-12-10: *"As recommended"*). Still 🔵 Draft: not activated, no Sprint created.
+- 2026-12-12 — **Scope gains the Arcade's Awakening** ([SP-280] Q7): on its first showing in a launch, the Weave drawn in and the sky rising from midnight to now in 2 s at ≥ 24 fps, as the Mac's (T-0850) (user, 2026-12-12: *"40 frames at 2 seconds is about 20 frames per second.  To make sure the animation appears \"continuous\" you will need at least 24 frames per second, which amounts to at least 48 frames.  With that caveat Q1-Q7 as recommended.  I wanted to get this done before we started planning for S3-5"*).

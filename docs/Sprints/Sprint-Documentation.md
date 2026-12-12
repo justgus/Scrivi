@@ -539,6 +539,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-277** | `[Cross]` **[EP-068]** (inserted, Q1) — the Hall's editions in a folder the writer chooses, shared between platforms (T-0841–T-0843) | EP-068 | 2026-12-10 | 2026-12-11 | ✅ **Closed** → [`Closed/Sprint-SP-277.md`](Closed/Sprint-SP-277.md) |
 | **SP-278** | `[Linux]` **[EP-068] S2** — Add a Completed Work…, Edition History…, Literary Information…, the exports (T-0844–T-0847; I-0410) | EP-068 | 2026-12-11 | 2026-12-11 | ✅ **Closed** → [`Closed/Sprint-SP-278.md`](Closed/Sprint-SP-278.md) |
 | **SP-279** | `[Cross]` **[EP-068]** (inserted, T-0848 Q4) — after a Tell from the Keep, go to the Hall and show the new edition (T-0848) | EP-068 | 2026-12-11 | 2026-12-12 | ✅ **Closed** → [`Closed/Sprint-SP-279.md`](Closed/Sprint-SP-279.md) |
+| **SP-280** | `[Apple]` **[EP-068]** (appended) — the Hall's and the Arcade's Awakening: the tree, the Weave, the sky rising (T-0849, T-0850) | EP-068 | 2026-12-12 | — | 🟡 **Active** 2026-12-12 → [`Sprint-SP-280.md`](Sprint-SP-280.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |
@@ -587,6 +588,10 @@ by status, read the table.**
 > on neither time. **Do not reintroduce per-status counts here.**
 
 ---
+
+*Last Updated: 2026-12-12 (**SP-280 → 🟡 Active**, Q1–Q7 ruled (user, 2026-12-12: *"40 frames at 2 seconds is about 20 frames per second.  To make sure the animation appears \"continuous\" you will need at least 24 frames per second, which amounts to at least 48 frames.  With that caveat Q1-Q7 as recommended.  I wanted to get this done before we started planning for S3-5"*).)*
+
+*Last Updated: 2026-12-12 (**SP-280 created in 🔵 Planning** → [`Sprint-SP-280.md`](Sprint-SP-280.md) (user, 2026-12-12: *"… on the Mac (which is finished for both the Hall and the Arcade) neither the Hall nor the Arcade have an \"Awakening\" animation. … So, perhaps the tree can \"shiver\" after it is drawn … And perhaps the Arcade \"sky\" can \"rise\" into place. Let's say it starts at mindnight, then the starry sky rotates through however many hours are between midnight and the current time.  All in 2 seconds. … This is a new Sprint, appended to the current Epic (which is now a cross)."*).)*
 
 *Last Updated: 2026-12-12 (**SP-279 ✅ Closed** → [`Closed/Sprint-SP-279.md`](Closed/Sprint-SP-279.md) (user, 2026-12-12: *"Live Pass Steps 1-6 pass.  YOu are authorized to close SP-279."*).)*
 

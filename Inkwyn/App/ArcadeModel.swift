@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import UniformTypeIdentifiers
 #if os(iOS)
 import UIKit
@@ -161,6 +162,43 @@ struct ArcadeAssociateMismatch: Identifiable {
     }
 
     func work(_ id: String?) -> CollectedWork? { works.first { $0.collectedID == id } }
+
+    // MARK: — Covers (I-0411, SP-280)
+
+    /// Each cover decoded ONCE, off the main thread, and kept for the launch: a cover's view reads this, never the disk. (It read
+    /// its file in its body — every redraw, on the main thread: the first showing froze, and the sky's rise redrew it 30× a second.)
+    private(set) var coverArt: [String: CGImage] = [:]
+    @ObservationIgnored private var coverLoading = Set<String>()
+    /// shortcut: kept for the launch — a cover changed outside this app (the same file rewritten) shows on the next launch; only
+    /// `setCover` reads one again.
+    /// shortcut: one size for every place a cover is drawn (the largest is a band's ~330 pt, 2× on Retina); a larger view would
+    /// want its own decode.
+    nonisolated static let coverPixels = 720
+
+    func loadCovers(_ paths: [String]) async {
+        let todo = Array(Set(paths).subtracting(coverArt.keys).subtracting(coverLoading))
+        guard !todo.isEmpty else { return }
+        coverLoading.formUnion(todo)
+        let decoded = await HallModel.offPool { () -> [String: CGImage] in
+            let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                           kCGImageSourceShouldCacheImmediately: true,   // decoded HERE, not when first drawn on the main thread
+                           kCGImageSourceThumbnailMaxPixelSize: Self.coverPixels] as CFDictionary
+            var out: [String: CGImage] = [:]
+            for p in todo {
+                out[p] = CGImageSourceCreateWithURL(URL(fileURLWithPath: p) as CFURL, nil)
+                    .flatMap { CGImageSourceCreateThumbnailAtIndex($0, 0, options) }
+            }
+            return out
+        }
+        coverArt.merge(decoded) { $1 }   // one change for the whole batch
+        coverLoading.subtract(todo)
+    }
+
+    /// SP-280: read the Arcade and its covers at launch, in the background, so its first showing has nothing left to read.
+    func preload() async {
+        if works.isEmpty { await load() }
+        await loadCovers(works.compactMap(\.coverPath))
+    }
 
     var collections: [ArcadeCollection] {
         arrangement.arches.compactMap { if case .collection(let c) = $0 { c } else { nil } }
@@ -595,6 +633,8 @@ struct ArcadeAssociateMismatch: Identifiable {
     func setCover(_ id: String, _ choice: ArcadeCoverChoice) async throws {
         let engine = engine, root = appSupportRoot
         let w = try await Task.detached { try engine.arcadeSetCover(appSupportRoot: root, collectedID: id, choice) }.value
+        // I-0411: a new cover is written to the same `cover.<ext>` — the kept decode is stale. Read it again.
+        if let p = w.coverPath { coverArt[p] = nil; await loadCovers([p]) }
         replace(w)
     }
 
@@ -887,11 +927,75 @@ struct ArcadeAssociateMismatch: Identifiable {
     private(set) var sky: ArcadeSky?
     /// Bumped with each new state, so the layer crossfades between them (Q6).
     private(set) var skyGeneration = 0
+    /// What the arches, the covers and the Weave are lit by. SP-280: held through the rise, then taken once (animated by the view) —
+    /// changed with every step, it rebuilt the whole Arcade 30× a second and the rise showed ~4 frames.
     private(set) var lighting = ArcadeLighting()
+    /// The sky's own light: with every step of the rise.
+    private(set) var skyLighting = ArcadeLighting()
     /// The simplified sky is the equinox sky at 40°N (SP-274).
     var skyLatitude: Double { ArcadeSkySettings.reference?.latitude ?? 40 }
 
     func refreshSky(at now: Date = HallModel.clock()) {
+        guard !sweeping else { return }   // SP-280: the rise owns the sky until it ends
+        showSky(at: now, newGeneration: true)
+    }
+
+    // MARK: — The Awakening (SP-280, T-0850)
+
+    /// The Arcade's first showing in this launch: its Weave drawn in, and the sky rising from midnight to now.
+    let arrival = DestinationAwakening()
+    /// Whether this launch's first showing has been decided (risen, or Reduce Motion): the sky layer waits for it, so it never
+    /// shows now's sky and then jumps back to midnight.
+    private(set) var arrivalDecided = false
+    @ObservationIgnored private var sweeping = false
+    /// Q4: the rise takes 2 s, at 30 fps (the ruling's floor is 24).
+    nonisolated static let skySweep = 2.0, sweepFPS = 30.0
+
+    func arrive(reduceMotion: Bool) {
+        guard !arrivalDecided else { return }
+        arrival.play(reduceMotion: reduceMotion)
+        arrivalDecided = true
+        guard let start = arrival.start else { return refreshSky() }
+        Task { await sweepSky(from: start) }
+    }
+
+    /// Q4: the sky's midnight — a reference place's local mean midnight (from its longitude: a reference stores no zone), else
+    /// this device's.
+    nonisolated static func midnight(before now: Date, longitude: Double?) -> Date {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = longitude.flatMap { TimeZone(secondsFromGMT: Int(($0 / 15 * 3600).rounded())) } ?? .current
+        return c.startOfDay(for: now)
+    }
+
+    /// SP-280 live pass: where the rise begins — today's midnight, or, within its first hour, the midnight before, so the sky
+    /// still turns (a full day) rather than barely moving.
+    nonisolated static func sweepStart(now: Date, longitude: Double?) -> Date {
+        let m = midnight(before: now, longitude: longitude)
+        return now.timeIntervalSince(m) < 3600 ? m.addingTimeInterval(-86_400) : m
+    }
+
+    /// Q4: the instant shown `p` (0…1) through the rise — easing out, so it settles gently on now.
+    nonisolated static func sweepInstant(_ p: Double, from midnight: Date, to now: Date) -> Date {
+        midnight.addingTimeInterval(now.timeIntervalSince(midnight) * (1 - pow(1 - min(max(p, 0), 1), 3)))
+    }
+
+    private func sweepSky(from start: Date) async {
+        let now = HallModel.clock()
+        let midnight = Self.sweepStart(now: now, longitude: ArcadeSkySettings.reference?.longitude)
+        sweeping = true
+        var tick = Date()
+        while arrival.start == start {   // a key or a click (Q5) ends it: then now's sky, crossfaded as any change
+            let p = min(1, max(0, Date().timeIntervalSince(start)) / Self.skySweep)   // before `start`: midnight, behind the wipe
+            showSky(at: Self.sweepInstant(p, from: midnight, to: now), newGeneration: false)   // one sky, moving — not a crossfade a frame
+            if p >= 1 { break }
+            tick = max(tick.addingTimeInterval(1 / Self.sweepFPS), Date())   // to the frame's time, not 1/30 s after the work
+            try? await Task.sleep(for: .seconds(tick.timeIntervalSinceNow))
+        }
+        sweeping = false
+        refreshSky()
+    }
+
+    private func showSky(at now: Date, newGeneration: Bool) {
         let d = UserDefaults.standard
         func strength(_ key: String) -> ArcadeSkySettings.Strength {
             ArcadeSkySettings.Strength(rawValue: d.string(forKey: key) ?? "") ?? .normal
@@ -901,10 +1005,11 @@ struct ArcadeAssociateMismatch: Identifiable {
         let light = ArcadeLighting(next, latitude: skyLatitude,
                                    illumination: ArcadeSkySettings.illumination(strength(ArcadeSkySettings.illuminationKey)),
                                    shadow: ArcadeSkySettings.shadow(strength(ArcadeSkySettings.shadowKey)))
-        guard next != sky || light != lighting else { return }
+        guard next != sky || light != skyLighting || (!sweeping && light != lighting) else { return }
         sky = next
-        lighting = light
-        skyGeneration += 1
+        skyLighting = light
+        if !sweeping { lighting = light }
+        if newGeneration { skyGeneration += 1 }
     }
 
     static var weaveDensity: String {

@@ -419,6 +419,9 @@ struct TellTarget: Identifiable, Equatable {
     private(set) var awakening: String?
     /// Whether the shown tab holds the edition waiting to awaken its tree.
     var shownTabAwakens: Bool { awakening.map { a in shownTab?.editions.contains { $0.editionID == a } ?? false } ?? false }
+    /// SP-280 (T-0849): the Hall's first showing in this launch — its tree and its Weave draw themselves in.
+    let arrival = DestinationAwakening()
+
     /// The awakening has begun: the Weave gives the new cover its pulse (§3.3's accretion), and nothing waits any more.
     func awakened() {
         if let a = awakening { stirWeave(at: a, strength: 0.8) }
