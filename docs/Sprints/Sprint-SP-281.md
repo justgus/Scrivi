@@ -130,6 +130,22 @@ Organize… is this Sprint's (S3), so the option is here, not in S4 or S5. **Wha
     iOS 41 / 41; visionOS builds; the guards clean. ⚠️ Drag itself is checked through `zoneFor` / `drop` — a real pointer drag cannot
     run offscreen, so the live pass is its first test.
 
+- **2026-12-12** — **Live pass: steps 1–6, 8 and 10 ✅ PASS; 7 and 9 ❌** (user, 2026-12-12: *"Step 1-6 Pass.  Step 7. The Order By picker in the Organize Dialog does not get set to the currently selected order. … Also I think there should be a \"Manual\" choice there.  Also, Step 9. if I choose to group editions by checking the checkbox on Linux, then the Mac should also show that option as selected for the same Hall (shared Hall folder).  Step 8 and Step 10 pass."*). Cause: `hall.json` keeps each tab's order and Groups but not HOW it was organized, and Q9a ruled the checkbox "not remembered"; both platforms' Organize open on Told. Proposed as Q10–Q13; T-0853 stays 🟠 until ruled and rebuilt.
+
+- **2026-12-12** — ✅ **Q10–Q13 ruled as recommended** (user, 2026-12-12: *"As recommended"*): **Q10** each pen name's tab remembers its Order by, direction and the editions checkbox in `hall.json` (shared), and Organize… opens on them on both platforms (reverses Q9a's "not remembered"). **Q11** *Manual* first in the list; choosing it keeps the order (with the checkbox, each work's editions grouped where its newest stands); a move, drag, Group with…, Remove from Group or Ungroup turns the tab to Manual, Rename does not. **Q12** the order STANDS: a newly told edition lands in its place (and, with the checkbox, joins its work's Group on top); under Manual, at the front. **Q13** one Undo restores the order AND how the tab was organized.
+
+- **2026-12-12** — **Q10–Q13 built.** Core (`HallStore`): each tab keeps `order` / `ascending` / `groupEditions` in `hall.json` (so the
+  shared folder carries it to every device) and in `restoreTab`'s state (so Undo restores it, Q13); `organize` takes `manual` (keeps
+  the order) and records all three; reorder / group / addToGroup / removeFromGroup / ungroup turn the tab to Manual (Q11);
+  `normalizeHall` puts a new edition in the standing order and, with the box, into its work's Group (Q12) — a Group it makes is named
+  `hallgroup_<newest edition>`, so a read that saves nothing names it the same every time. ⚠️ **One call within the ruling:**
+  Remove from Group and Ungroup also untick the box — taking a work's editions apart by hand would otherwise be undone by its next Tell.
+  Mac: `HallArrangedTab` decodes the three; `HallOrganizeSheet` opens on them, Manual first, direction greyed under Manual. Linux:
+  `organizeShown` passes the shown tab's three to the dialog, which opens on them; Manual first, direction greyed. Tests: core +2
+  (Q10–Q13; the Group's stable name) — 1016/1016 on scrivi-vm; all Linux smokes (`hall_smoke` §11 checks Organize… opens on Manual
+  then Length); Mac 467/467 (its Organize test reads the order back through a second `HallModel`); iOS 41/41; guards clean.
+  Live-pass steps 7 and 9 rewritten for Q10–Q13.
+
 ## Live pass (on `scrivi-vm` from your commit in `~/Dev/Scrivi`, step 9 on the Mac)
 
 1. **Ornaments.** In the Hall, a cover with one credited name has a fine gilt rule inset from its edge with a small diamond at each
@@ -145,12 +161,16 @@ Organize… is this Sprint's (S3), so the option is here, not in S4 or S5. **Wha
    cell's commands too.
 6. **Undo.** Edit ▸ Undo names the last change ("Undo Group", "Undo Move") and undoes it; Redo again. Go to the Keep: Edit ▸ Undo is
    the Keep's (the Hall's changes are not in it); back in the Hall, the Hall's.
-7. **Organize….** Hall ▸ Organize…: Order by Told, Title, Form or Length, the Order named for it, *Group each work's editions, the
-   latest on top* (off), Spacing. Tick the box and choose Compact: each work with two or more editions in the tab becomes one Group,
-   the newest edition on top; the covers smaller and closer. Edit ▸ Undo: the order, the Groups and the spacing as they were.
+7. **Organize….** Hall ▸ Organize…: Order by *Manual*, Told, Title, Form or Length (it opens on Manual for a tab never organized), the
+   Order named for it (greyed under Manual), *Group each work's editions, the latest on top*, Spacing. Choose Length, Shortest First:
+   the covers by length. Open Organize… again: it says Length, Shortest First (Q10). Tell a work again from the Keep: its new edition
+   lands in its place by length, not at the front (Q12). Drag a cover: Organize… now opens on Manual (Q11); Edit ▸ Undo: the order
+   and "Length" back (Q13). Choose Manual, tick the box, Compact: each work with two or more editions becomes one Group where it
+   stood, the newest on top, nothing else moves; the covers smaller and closer. Edit ▸ Undo: the order, Groups, spacing as they were.
 8. **Find….** Ctrl+F: a bar above the grid. Type part of a title: the other covers grey out, nothing moves, the first match is chosen;
    Return / Ctrl+G goes to the next, Shift+Return / Ctrl+Shift+G back. Escape ends it. Orca reads a Group as "*name*, a Group of *n*
    editions" and an open Group's member as "…, in *name*".
-9. **The Mac (Q9).** Hall ▸ Organize…: the checkbox *Group each work's editions, the latest on top*; with a work told twice or more,
-   ticking it groups that work's editions with the newest on top; one Undo.
+9. **The Mac (Q9, Q10).** With the Hall folder shared: organize a tab on Linux (say Length, the box ticked), then open Hall ▸
+   Organize… on the Mac for the same pen name: it shows Length, Shortest First, the box ticked, and *Manual* first in the list. Back
+   on the Mac, ticking the box with a work told twice or more groups its editions, the newest on top; one Undo.
 10. **Quit and reopen** (Linux): the arrangement, the Groups and the spacing are as you left them.

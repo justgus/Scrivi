@@ -51,6 +51,11 @@ std::string refeatured(const std::string& featured, const std::vector<std::strin
 struct HallTabState {
     std::vector<std::string> items;            // edition IDs and group IDs, in grid order
     std::map<std::string, HallGroup> groups;   // by group ID
+    // SP-281 Q10–Q12: how the tab was last organized. Any order but "manual" STANDS: a new edition lands in its place, and with
+    // `groupEditions` joins its work's Group. A hand arrangement (reorder, group, add/remove, ungroup) turns it to "manual".
+    std::string order = "manual";              // manual | told | title | form | length
+    bool ascending = false;
+    bool groupEditions = false;
 };
 
 struct HallState {
@@ -63,20 +68,24 @@ Result<HallState> parseHall(std::string_view json);
 std::string serializeHall(const HallState& state);
 
 // Q4, Q13: fits each tab's state to its editions — an edition gone is forgotten, a Group of one becomes its member, a Group of
-// none goes, an edition never arranged goes to the front (newest first).
+// none goes, an edition never arranged goes to the front (newest first). SP-281 Q12: then, with `groupEditions`, a new edition
+// joins its work's Group (one made for it is named for its newest edition, so a read that does not save it names it the same),
+// and a tab ordered by anything but "manual" is put back in that order.
 void normalizeHall(HallState& state, const std::vector<HallTabInput>& tabs);
 
 // Ops (field "op"); every tab op names its "tab":
 //   reorder {item, index}   group {name, members:[editionID…] (≥2, top-level), groupID?}   addToGroup {group, edition, index?}
-//   removeFromGroup {edition, index}   renameGroup {group, name}   ungroup {group}   organize {key: told|title|form|length,
-//   ascending, groupEditions?} (SP-281 Q9: each work's editions in one Group, newest first, before the order)   restoreTab {state:{items, groups:[{groupID, name, members, featured?}]}}   showTab {tab}   setSpacing {spacing}
+//   removeFromGroup {edition, index}   renameGroup {group, name}   ungroup {group}   organize {key: manual|told|title|form|length,
+//   ascending, groupEditions?} (SP-281 Q9: each work's editions in one Group, newest first, before the order; Q11: manual keeps the
+//   order; Q10: the tab remembers all three)   restoreTab {state:{items, groups:[{groupID, name, members, featured?}]}}   showTab {tab}   setSpacing {spacing}
 //   setFeatured {group, edition} (SP-269 Q7: the carousel's front; a member of the Group)
 //   batch {ops:[…]} (all or nothing; its inverse is the inverses in reverse order)
 // `state` must be normalized; it is changed only on success. `newGroupID` names a Group the op does not.
 Result<util::JsonDoc> applyHallOp(HallState& state, const util::JsonDoc& op, const std::vector<HallTabInput>& tabs,
                                   const std::function<std::string()>& newGroupID);
 
-// {shownTab, spacing, tabs:[{id, name, items:[{editionID} | {groupID, name, members:[…]}]}]} — `state` normalized.
+// {shownTab, spacing, tabs:[{id, name, order, ascending, groupEditions, items:[{editionID} | {groupID, name, members:[…]}]}]} —
+// `state` normalized.
 util::JsonDoc hallView(const HallState& state, const std::vector<HallTabInput>& tabs);
 
 // Q10: the tab's editions matching every word of `query` (title, subtitle, credited names, form, year), ignoring case and

@@ -642,6 +642,56 @@ TEST_CASE("Hall: Organize… groups each work's editions, newest first; the writ
     }
 }
 
+TEST_CASE("Hall: a tab remembers how it was organized; the order stands for a new Tell; by hand it is Manual (SP-281 Q10–Q13)",
+          "[hall][capi]") {
+    Told w;
+    const auto how = [](const JsonDoc& h) {
+        const JsonDoc t = h.arrayItem("tabs", 0);
+        return t.getString("order") + (t.getBool("ascending") ? "+" : "-") + (t.getBool("groupEditions") ? "G" : "");
+    };
+    const auto tellAgain = [&](const char* subtitle) {
+        ok(scrivi_put_project_settings(w.r(), (std::string(R"({"subtitle":")") + subtitle + "\"}").c_str()));
+        apart();
+        return w.tell().getString("editionID");
+    };
+    CHECK(how(w.get()) == "manual-");
+    const JsonDoc sorted = w.apply(w.op("organize", R"("key":"told","ascending":true)"));
+    CHECK(how(sorted) == "told+");
+    CHECK(how(w.get()) == "told+");                                          // Q10: kept in hall.json
+    // Q12: the order stands — the new edition lands last, oldest first, not at the front.
+    const std::string d = tellAgain("Fourth");
+    CHECK(grid(w.get()) == std::vector<std::string>{w.a, w.b, w.c, d});
+    // Q11: by hand it is Manual; Q13: one Undo puts back the order AND "told".
+    const JsonDoc moved = w.apply(w.op("reorder", R"("item":")" + d + R"(","index":0)"));
+    CHECK(how(moved) == "manual+");
+    const JsonDoc undone = w.apply(moved.getSubDoc("inverse").dump(0));
+    CHECK(how(undone) == "told+");
+    CHECK(grid(undone) == std::vector<std::string>{w.a, w.b, w.c, d});
+    // Q11: Manual keeps the order; with the checkbox each work's editions gather where the first stood, newest first.
+    const JsonDoc gathered = w.apply(w.op("organize", R"("key":"manual","ascending":false,"groupEditions":true)"));
+    CHECK(how(gathered) == "manual-G");
+    CHECK(grid(gathered) == std::vector<std::string>{"G:Once Upon[" + d + "," + w.c + "," + w.b + "," + w.a + ",]"});
+    const std::string group = gathered.arrayItem("tabs", 0).arrayItem("items", 0).getString("groupID");
+    CHECK(how(w.apply(w.op("renameGroup", R"("group":")" + group + R"(","name":"Tellings")"))) == "manual-G");   // not an arrangement
+    // Q12: a new Tell joins its work's Group, on top.
+    const std::string e = tellAgain("Fifth");
+    CHECK(grid(w.get()) == std::vector<std::string>{"G:Tellings[" + e + "," + d + "," + w.c + "," + w.b + "," + w.a + ",]"});
+    // Taken apart by hand: Manual, the checkbox off, and the next Tell stays loose at the front.
+    CHECK(how(w.apply(w.op("ungroup", R"("group":")" + group + "\""))) == "manual-");
+    const std::string f = tellAgain("Sixth");
+    CHECK(grid(w.get()).front() == f);
+    CHECK(failed(scrivi_hall_apply(w.as(), w.op("organize", R"("key":"colour")").c_str())));
+}
+
+TEST_CASE("Hall: a Group a new Tell makes is named for its newest edition, the same on every read (SP-281 Q12)", "[hall][capi]") {
+    Told w;
+    // c never arranged; the checkbox on: c gathers its work's loose editions.
+    const JsonDoc h = w.apply(w.op("restoreTab", R"("state":{"items":[")" + w.b + "\",\"" + w.a + R"("],"order":"manual","groupEditions":true})"));
+    CHECK(grid(h) == std::vector<std::string>{"G:Once Upon[" + w.c + "," + w.b + "," + w.a + ",]"});
+    CHECK(h.arrayItem("tabs", 0).arrayItem("items", 0).getString("groupID") == "hallgroup_" + w.c);
+    CHECK(grid(w.get()) == grid(h));
+}
+
 TEST_CASE("Hall: Find… matches every word, ignoring case and accents, in grid order (SP-264 AC2, Q10)", "[hall][capi]") {
     Told w;
     const auto find = [&](const char* q) { return ok(scrivi_hall_find(w.as(), w.tab.c_str(), q)).getStringArray("editionIDs"); };

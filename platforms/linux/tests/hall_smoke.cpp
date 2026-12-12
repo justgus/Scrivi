@@ -736,6 +736,19 @@ int main(int argc, char** argv)
           QStringLiteral("§11 Q9: the work's editions in one Group, the latest on top (%1)").arg(worksMembers.join(QStringLiteral(", "))));
     check(hall->grid()->iconSize() == QSize(130, 195) && hall->undoStack()->undoText() == QLatin1String("Organize"),
           QStringLiteral("§11 Q6: compact covers, one Undo named Organize"));
+    // SP-281 Q10: Organize… opens on how the tab was organized; Q11: Manual (the start) kept the order; then by length.
+    QVariantMap organizeAsked;
+    const auto peek = [&] { hall->askOrganize = [&](QVariantMap& c) { organizeAsked = c; return false; }; hall->organizeShown(); };
+    peek();
+    check(organizeAsked.value(QStringLiteral("key")).toString() == QLatin1String("manual") && organizeAsked.value(QStringLiteral("groupEditions")).toBool(),
+          QStringLiteral("§11 Q10: opens on Manual, the checkbox ticked (%1)").arg(organizeAsked.value(QStringLiteral("key")).toString()));
+    hall->organize(QStringLiteral("length"), true, QStringLiteral("compact"), true);
+    settle();
+    peek();
+    check(organizeAsked.value(QStringLiteral("key")).toString() == QLatin1String("length") && organizeAsked.value(QStringLiteral("ascending")).toBool(),
+          QStringLiteral("§11 Q10: then opens on Length, shortest first"));
+    hall->undoStack()->undo();
+    settle();
     hall->undoStack()->undo();
     settle();
     check(order() == start11 && hall->grid()->iconSize() == QSize(150, 225), QStringLiteral("§11 Organize… undone: the order and the spacing"));

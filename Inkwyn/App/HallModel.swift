@@ -20,6 +20,9 @@ struct HallTab: Identifiable, Equatable {
     let name: String
     let items: [HallItem]
     let editions: [Edition]
+    var order = "manual"          // SP-281 Q10: how it was last organized
+    var ascending = false
+    var groupEditions = false
 }
 
 /// SP-264 Q6: Group with… — the edition (or Group) being grouped, and with what; the name is asked before anything changes.
@@ -272,7 +275,8 @@ struct TellTarget: Identifiable, Equatable {
     var tabs: [HallTab] {
         let byID = Dictionary(editions.map { ($0.editionID, $0) }, uniquingKeysWith: { a, _ in a })
         return arrangement.tabs.map { t in
-            HallTab(id: t.id, name: t.name, items: t.items, editions: t.items.flatMap(\.editionIDs).compactMap { byID[$0] })
+            HallTab(id: t.id, name: t.name, items: t.items, editions: t.items.flatMap(\.editionIDs).compactMap { byID[$0] },
+                    order: t.order, ascending: t.ascending, groupEditions: t.groupEditions)
         }
     }
 

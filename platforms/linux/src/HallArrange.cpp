@@ -373,8 +373,11 @@ void HallSurface::addDestinationArrangeCommands(QMenu* menu)
 
 void HallSurface::organizeShown()
 {
-    QVariantMap choice{{QStringLiteral("key"), QStringLiteral("told")}, {QStringLiteral("ascending"), false},
-                       {QStringLiteral("spacing"), spacing_}, {QStringLiteral("groupEditions"), false}};
+    QVariantMap shown;   // SP-281 Q10: opens on how the tab was last organized (the shared hall.json)
+    for (const QVariant& tv : tabs_) { if (tv.toMap().value(QStringLiteral("id")).toString() == shownTab_) { shown = tv.toMap(); } }
+    QVariantMap choice{{QStringLiteral("key"), shown.value(QStringLiteral("order"), QStringLiteral("manual"))},
+                       {QStringLiteral("ascending"), shown.value(QStringLiteral("ascending")).toBool()},
+                       {QStringLiteral("spacing"), spacing_}, {QStringLiteral("groupEditions"), shown.value(QStringLiteral("groupEditions")).toBool()}};
     if (!askOrganize || !askOrganize(choice)) { return; }
     organize(choice.value(QStringLiteral("key")).toString(), choice.value(QStringLiteral("ascending")).toBool(),
              choice.value(QStringLiteral("spacing")).toString(), choice.value(QStringLiteral("groupEditions")).toBool());
@@ -382,8 +385,8 @@ void HallSurface::organizeShown()
 
 void HallSurface::organize(const QString& key, bool ascending, const QString& spacing, bool groupEditions)
 {
-    QVariantMap order = op(QStringLiteral("organize"), shownTab_, {{QStringLiteral("key"), key}, {QStringLiteral("ascending"), ascending}});
-    if (groupEditions) { order.insert(QStringLiteral("groupEditions"), true); }
+    const QVariantMap order = op(QStringLiteral("organize"), shownTab_, {{QStringLiteral("key"), key}, {QStringLiteral("ascending"), ascending},
+                                                                         {QStringLiteral("groupEditions"), groupEditions}});
     QVariantList ops{order};
     if (spacing != spacing_) { ops.append(QVariantMap{{QStringLiteral("op"), QStringLiteral("setSpacing")}, {QStringLiteral("spacing"), spacing}}); }
     change({{QStringLiteral("op"), QStringLiteral("batch")}, {QStringLiteral("ops"), ops}}, tr("Organize"));
@@ -524,7 +527,8 @@ void HallSurface::buildArrangement()
         auto* form = new QFormLayout;
         auto* key = new QComboBox(&dlg);
         key->setObjectName(QStringLiteral("hallOrganizeKey"));
-        for (const auto& [k, label] : {std::pair{QStringLiteral("told"), tr("Told")}, std::pair{QStringLiteral("title"), tr("Title")},
+        for (const auto& [k, label] : {std::pair{QStringLiteral("manual"), tr("Manual")}, std::pair{QStringLiteral("told"), tr("Told")},
+                                       std::pair{QStringLiteral("title"), tr("Title")},
                                        std::pair{QStringLiteral("form"), tr("Form")}, std::pair{QStringLiteral("length"), tr("Length")}}) {
             key->addItem(label, k);
         }
@@ -536,11 +540,15 @@ void HallSurface::buildArrangement()
             direction->addItem(directionName(k, false), false);
             direction->addItem(directionName(k, true), true);
             direction->setCurrentIndex(k == QLatin1String("told") ? 0 : 1);
+            direction->setEnabled(k != QLatin1String("manual"));   // Q11: Manual keeps the order as it is
         };
+        key->setCurrentIndex(std::max(0, key->findData(choice.value(QStringLiteral("key")))));
         names();
+        direction->setCurrentIndex(direction->findData(choice.value(QStringLiteral("ascending")).toBool()));
         connect(key, &QComboBox::currentIndexChanged, &dlg, names);
-        auto* editions = new QCheckBox(tr("Group each work’s editions, the latest on top"), &dlg);   // SP-281 Q9a: off, not remembered
+        auto* editions = new QCheckBox(tr("Group each work’s editions, the latest on top"), &dlg);
         editions->setObjectName(QStringLiteral("hallOrganizeEditions"));
+        editions->setChecked(choice.value(QStringLiteral("groupEditions")).toBool());
         auto* spacing = new QComboBox(&dlg);
         spacing->setObjectName(QStringLiteral("hallOrganizeSpacing"));
         for (const auto& [k, label] : {std::pair{QStringLiteral("compact"), tr("Compact")}, std::pair{QStringLiteral("balanced"), tr("Balanced")},

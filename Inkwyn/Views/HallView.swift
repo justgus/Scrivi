@@ -2097,21 +2097,30 @@ struct HallOrganizeSheet: View {
     @Environment(AppEnvironment.self) private var env
     @Environment(\.dismiss) private var dismiss
     let tab: HallTab
-    @State private var key = "told"
-    @State private var ascending = false
+    @State private var key: String
+    @State private var ascending: Bool
     @State private var spacing = "balanced"
-    @State private var groupEditions = false   // SP-281 Q9a: off by default, not remembered
+    @State private var groupEditions: Bool
+
+    /// SP-281 Q10: opens on how the tab was last organized (the shared hall.json), on every platform.
+    init(tab: HallTab) {
+        self.tab = tab
+        _key = State(initialValue: tab.order)
+        _ascending = State(initialValue: tab.ascending)
+        _groupEditions = State(initialValue: tab.groupEditions)
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 Picker("Order by", selection: $key) {
-                    Text("Told").tag("told"); Text("Title").tag("title"); Text("Form").tag("form"); Text("Length").tag("length")
+                    Text("Manual").tag("manual"); Text("Told").tag("told"); Text("Title").tag("title"); Text("Form").tag("form"); Text("Length").tag("length")
                 }
                 Picker("Order", selection: $ascending) {
                     Text(Self.direction(key, ascending: false)).tag(false)
                     Text(Self.direction(key, ascending: true)).tag(true)
                 }
+                .disabled(key == "manual")   // Q11: Manual keeps the order as it is
                 Toggle("Group each work’s editions, the latest on top", isOn: $groupEditions)
                 Section {
                     Picker("Spacing", selection: $spacing) {

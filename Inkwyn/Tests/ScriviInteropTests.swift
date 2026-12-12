@@ -9569,6 +9569,15 @@ struct AuthorshipInteropTests {
         hall.undoManager.undo()
         await hall.settle()
         #expect(hall.shownTab?.items == [.edition(b), .edition(a)])
+        // SP-281 Q10: how it was organized is kept for Organize… to open on; Q11: Manual keeps the order.
+        hall.organize(tab, key: "length", ascending: true, spacing: hall.arrangement.spacing, groupEditions: true)
+        await hall.settle()
+        let other = HallModel(engine: p.engine, appSupportRoot: p.support.path)   // another window, another device: the same file
+        await other.load()
+        #expect(other.shownTab?.order == "length" && other.shownTab?.ascending == true && other.shownTab?.groupEditions == true)
+        hall.organize(tab, key: "manual", ascending: false, spacing: hall.arrangement.spacing, groupEditions: false)
+        await hall.settle()
+        #expect(hall.shownTab?.order == "manual" && hall.shownTab?.items.count == 1)   // the Group kept, nothing reordered
     }
 
     @Test("SP-269 Q7, Q9, Q11: a Group's front is kept through HallModel; Find… turns it only while it runs; a band cuts the grid")

@@ -55,6 +55,9 @@ util::JsonDoc tabJson(const HallTabState& t) {
         if (!g.featured.empty()) gd.setString("featured", g.featured);
         d.appendToArray("groups", std::move(gd));
     }
+    d.setString("order", t.order);
+    d.setBool("ascending", t.ascending);
+    d.setBool("groupEditions", t.groupEditions);
     return d;
 }
 
@@ -65,6 +68,9 @@ HallTabState tabFrom(const util::JsonDoc& d) {
         const auto g = d.arrayItem("groups", i);
         if (const auto id = g.getString("groupID"); !id.empty()) t.groups[id] = {g.getString("name"), g.getStringArray("members"), g.getString("featured")};
     }
+    t.order = d.getString("order", "manual");
+    t.ascending = d.getBool("ascending");
+    t.groupEditions = d.getBool("groupEditions");
     return t;
 }
 
@@ -85,7 +91,9 @@ std::string formName(const std::string& f) {
 // SP-281 Q9b, Q9c: each work with two or more editions in the tab gathered into one Group, newest first and at the front (so on
 // top), named by the newest title. A Group whose members are all one work's is that work's: its loose editions join it. Any other
 // Group the writer made is left as it is, and so is an edition in it.
-void groupEditions(HallTabState& t, const HallTabInput& tab, const std::function<std::string()>& newGroupID) {
+// `only`: just these works (Q12, a new edition's), else every work. `newGroupID` is given the Group's newest edition.
+void groupEditions(HallTabState& t, const HallTabInput& tab, const std::function<std::string(const std::string&)>& newGroupID,
+                   const std::set<std::string>* only = nullptr) {
     const auto workOf = [&](const std::string& id) { const HallEdition* e = editionIn(tab, id); return e == nullptr ? std::string() : e->workID; };
     const auto newestFirst = [&](std::vector<std::string>& ids) {
         std::ranges::stable_sort(ids, [&](const std::string& x, const std::string& y) {
@@ -98,7 +106,7 @@ void groupEditions(HallTabState& t, const HallTabInput& tab, const std::function
     for (const auto& item : t.items) {
         if (t.groups.contains(item)) continue;
         const std::string w = workOf(item);
-        if (!w.empty() && std::ranges::find(works, w) == works.end()) works.push_back(w);
+        if (!w.empty() && (only == nullptr || only->contains(w)) && std::ranges::find(works, w) == works.end()) works.push_back(w);
     }
     for (const auto& w : works) {
         std::vector<std::string> loose;
@@ -118,7 +126,7 @@ void groupEditions(HallTabState& t, const HallTabInput& tab, const std::function
         }
         if (loose.size() < 2) continue;
         newestFirst(loose);
-        const std::string id = newGroupID();
+        const std::string id = newGroupID(loose.front());
         const auto at = std::ranges::find_if(t.items, [&](const std::string& item) { return std::ranges::find(loose, item) != loose.end(); });
         *at = id;   // where the work's first edition stood
         for (const auto& e : loose) std::erase(t.items, e);
@@ -126,11 +134,8 @@ void groupEditions(HallTabState& t, const HallTabInput& tab, const std::function
     }
 }
 
-// Q9: the shown tab ordered by `key`; a Group by its first member; an unknown value (no form, not counted) last either way.
-Result<void> organize(HallTabState& t, const HallTabInput& tab, const std::string& key, bool ascending, bool editions,
-                      const std::function<std::string()>& newGroupID) {
-    if (key != "told" && key != "title" && key != "form" && key != "length") return refuse<void>("organize by told, title, form or length");
-    if (editions) groupEditions(t, tab, newGroupID);
+// Q9: the tab ordered by `key`; a Group by its first member; an unknown value (no form, not counted) last either way.
+void sortItems(HallTabState& t, const HallTabInput& tab, const std::string& key, bool ascending) {
     const auto lead = [&](const std::string& item) -> const HallEdition* {
         const auto g = t.groups.find(item);
         return editionIn(tab, g == t.groups.end() ? item : g->second.members.front());
@@ -157,6 +162,18 @@ Result<void> organize(HallTabState& t, const HallTabInput& tab, const std::strin
         const int c = compare(*a, *b);
         return ascending ? c < 0 : c > 0;
     });
+}
+
+// Q9–Q11: organize, and remember how. "manual" keeps the order as it is.
+Result<void> organize(HallTabState& t, const HallTabInput& tab, const std::string& key, bool ascending, bool editions,
+                      const std::function<std::string()>& newGroupID) {
+    if (key != "manual" && key != "told" && key != "title" && key != "form" && key != "length")
+        return refuse<void>("organize by manual, told, title, form or length");
+    if (editions) groupEditions(t, tab, [&](const std::string&) { return newGroupID(); });
+    if (key != "manual") sortItems(t, tab, key, ascending);
+    t.order = key;
+    t.ascending = ascending;
+    t.groupEditions = editions;
     return Result<void>::success();
 }
 
@@ -273,7 +290,7 @@ Result<util::JsonDoc> applyOne(HallState& s, const util::JsonDoc& op, const std:
         t.items.erase(t.items.begin() + at);
         t.items.insert(t.items.begin() + at, g->second.members.begin(), g->second.members.end());
         t.groups.erase(g);
-    } else if (name == "setFeatured") {
+    } else if (name == "setFeatured") {   // the carousel's front, not the grid's order: the tab stays as organized
         const std::string id = op.getString("group"), edition = op.getString("edition");
         const auto g = t.groups.find(id);
         if (g == t.groups.end()) return refuse<util::JsonDoc>("no such Group: " + id);
@@ -285,6 +302,10 @@ Result<util::JsonDoc> applyOne(HallState& s, const util::JsonDoc& op, const std:
     } else {
         return refuse<util::JsonDoc>("unknown op: " + name);
     }
+    if (name == "reorder" || name == "group" || name == "addToGroup" || name == "removeFromGroup" || name == "ungroup")
+        t.order = "manual";   // Q11: arranged by hand
+    // Taking editions apart by hand ends "keep each work's editions together", or the next Tell would gather them again.
+    if (name == "removeFromGroup" || name == "ungroup") t.groupEditions = false;
     return R::success(restoreOp(tabID, was));
 }
 
@@ -382,6 +403,12 @@ void normalizeHall(HallState& state, const std::vector<HallTabInput>& tabs) {
         items.insert(items.begin(), unplaced.begin(), unplaced.end());
         t.items = std::move(items);
         t.groups = std::move(groups);
+        if (t.groupEditions && !unplaced.empty()) {   // Q12: a new edition joins its work's Group
+            std::set<std::string> works;
+            for (const auto& id : unplaced) if (const HallEdition* e = editionIn(tab, id); e != nullptr && !e->workID.empty()) works.insert(e->workID);
+            groupEditions(t, tab, [](const std::string& newest) { return "hallgroup_" + newest; }, &works);
+        }
+        if (t.order != "manual") sortItems(t, tab, t.order, t.ascending);   // Q12: the order stands
     }
 }
 
@@ -405,6 +432,9 @@ util::JsonDoc hallView(const HallState& state, const std::vector<HallTabInput>& 
         td.setString("name", tab.name);
         const auto it = state.tabs.find(tab.id);
         if (it != state.tabs.end()) {
+            td.setString("order", it->second.order);
+            td.setBool("ascending", it->second.ascending);
+            td.setBool("groupEditions", it->second.groupEditions);
             for (const auto& item : it->second.items) {
                 util::JsonDoc i;
                 if (const auto g = it->second.groups.find(item); g != it->second.groups.end()) {

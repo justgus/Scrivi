@@ -3428,6 +3428,10 @@ public struct HallArrangedTab: Decodable, Sendable, Equatable {
     public let items: [HallItem]
     /// SP-269 Q7: each Group's edition at the carousel's front, by Group ID; a Group not here shows its first.
     public let featured: [String: String]
+    /// SP-281 Q10: how the tab was last organized — manual | told | title | form | length — kept in the shared hall.json.
+    public let order: String
+    public let ascending: Bool
+    public let groupEditions: Bool
 
     public init(from decoder: Decoder) throws {
         struct Front: Decodable { let groupID: String?; let featured: String? }
@@ -3437,8 +3441,11 @@ public struct HallArrangedTab: Decodable, Sendable, Equatable {
         items = try c.decodeIfPresent([HallItem].self, forKey: .items) ?? []   // a pen name with nothing told
         let fronts = try c.decodeIfPresent([Front].self, forKey: .items) ?? []
         featured = Dictionary(fronts.compactMap { f in f.groupID.flatMap { g in f.featured.map { (g, $0) } } }, uniquingKeysWith: { a, _ in a })
+        order = try c.decodeIfPresent(String.self, forKey: .order) ?? "manual"
+        ascending = try c.decodeIfPresent(Bool.self, forKey: .ascending) ?? false
+        groupEditions = try c.decodeIfPresent(Bool.self, forKey: .groupEditions) ?? false
     }
-    private enum K: String, CodingKey { case id, name, items }
+    private enum K: String, CodingKey { case id, name, items, order, ascending, groupEditions }
 }
 
 /// One cell of a tab's grid: an edition, or a Group of two or more.
@@ -3481,7 +3488,7 @@ public indirect enum HallOp: Encodable, Sendable {
     case removeFromGroup(tab: String, edition: String, index: Int)
     case renameGroup(tab: String, group: String, name: String)
     case ungroup(tab: String, group: String)
-    case organize(tab: String, key: String, ascending: Bool, groupEditions: Bool = false)   // key: told | title | form | length; SP-281 Q9
+    case organize(tab: String, key: String, ascending: Bool, groupEditions: Bool = false)   // key: manual | told | title | form | length; SP-281 Q9, Q11
     case showTab(String)
     case setSpacing(String)
     case setFeatured(tab: String, group: String, edition: String)   // SP-269 Q7
