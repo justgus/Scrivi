@@ -1,15 +1,15 @@
 ---
 sprint: SP-280
 epic: EP-068
-status: Active
+status: Closed
 platform: Apple
 created: 2026-12-12
 ---
 
 # SP-280 — `[Apple]` [EP-068] (appended) The Hall's and the Arcade's Awakening: the tree, the Weave, the sky rising
 
-**Status:** 🟡 **ACTIVE** 2026-12-12 (user, 2026-12-12: *"40 frames at 2 seconds is about 20 frames per second.  To make sure the animation appears \"continuous\" you will need at least 24 frames per second, which amounts to at least 48 frames.  With that caveat Q1-Q7 as recommended.  I wanted to get this done before we started planning for S3-5"*). Planned 2026-12-12 (user, 2026-12-12: *"… on the Mac (which is finished for both the Hall and the Arcade) neither the Hall nor the Arcade have an \"Awakening\" animation. … So, perhaps the tree can \"shiver\" after it is drawn … And perhaps the Arcade \"sky\" can \"rise\" into place. Let's say it starts at mindnight, then the starry sky rotates through however many hours are between midnight and the current time.  All in 2 seconds. … This is a new Sprint, appended to the current Epic (which is now a cross)."*). ✅ **Q1–Q7 ruled 2026-12-12 as recommended, Q4 with ≥ 24 fps** (user, 2026-12-12: *"40 frames at 2 seconds is about 20 frames per second.  To make sure the animation appears \"continuous\" you will need at least 24 frames per second, which amounts to at least 48 frames.  With that caveat Q1-Q7 as recommended.  I wanted to get this done before we started planning for S3-5"*).
-**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../Epics/Epic-EP-068.md) — appended; the Epic is now `[Cross]` (user, 2026-12-12).
+**Status:** ✅ **CLOSED** 2026-12-12 (user, 2026-12-12: *"Close it"*). Was 🟡 **ACTIVE** 2026-12-12 (user, 2026-12-12: *"40 frames at 2 seconds is about 20 frames per second.  To make sure the animation appears \"continuous\" you will need at least 24 frames per second, which amounts to at least 48 frames.  With that caveat Q1-Q7 as recommended.  I wanted to get this done before we started planning for S3-5"*). Planned 2026-12-12 (user, 2026-12-12: *"… on the Mac (which is finished for both the Hall and the Arcade) neither the Hall nor the Arcade have an \"Awakening\" animation. … So, perhaps the tree can \"shiver\" after it is drawn … And perhaps the Arcade \"sky\" can \"rise\" into place. Let's say it starts at mindnight, then the starry sky rotates through however many hours are between midnight and the current time.  All in 2 seconds. … This is a new Sprint, appended to the current Epic (which is now a cross)."*). ✅ **Q1–Q7 ruled 2026-12-12 as recommended, Q4 with ≥ 24 fps** (user, 2026-12-12: *"40 frames at 2 seconds is about 20 frames per second.  To make sure the animation appears \"continuous\" you will need at least 24 frames per second, which amounts to at least 48 frames.  With that caveat Q1-Q7 as recommended.  I wanted to get this done before we started planning for S3-5"*).
+**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Epic-EP-068.md) — appended; the Epic is now `[Cross]` (user, 2026-12-12).
 **Carries:** [T-0849] the Hall's Awakening · [T-0850] the Arcade's Awakening.
 **Platforms:** Mac, iPad, iPhone (and visionOS, which shares the views). ⚠️ **Not Linux in this Sprint:** the Linux Hall has no tree or
 Weave yet (EP-068 S3–S5) and the Linux Arcade is EP-069 — see Q7.
@@ -112,3 +112,23 @@ Weave yet (EP-068 S3–S5) and the Linux Arcade is EP-069 — see Q7.
   step by step — it is the user's to accept or rule otherwise. Mac 466/466, iOS 41/41, visionOS builds; guards clean. Step 3 to repeat.
 - **2026-12-12** — **Live pass: all 9 steps ✅ PASS** (user, 2026-12-12: *"All Live Pass Steps now pass."*) — step 3 as rewritten, so the
   covers' light taking now's once at the rise's end (Q4 in effect) passed with it. AC5 met; ready to close on the user's word.
+- **2026-12-12** — ✅ **Closed** (user, 2026-12-12: *"Close it"*): T-0849, T-0850 and I-0411 ✅ Verified and archived.
+
+## Retrospective (2026-12-12)
+
+**Delivered:** T-0849 ✅ and T-0850 ✅ — on each destination's first showing in a launch the Hall's tree awakens and its Weave draws in,
+and the Arcade's Weave draws in while its sky turns from midnight to now in 2 s at 30 fps; a key, click or touch ends it; Reduce Motion
+skips it. I-0411 ✅ — the Arcade no longer freezes on its first showing. Live pass 9/9, step 3 at the third attempt.
+
+**Went well:** measuring before fixing, twice. The sky — the obvious suspect — cost ~1.5 ms; the freeze was the covers' main-thread reads
+(an [SP-277] fix the Arcade never had), and the jerky rise was the whole Arcade rebuilt through one shared `lighting`. A temporary test
+that played a real rise in a visible window and timed each step turned "about 4 frames" into numbers that scaled with the Arcade's size
+— and showed the fix held at 60 and 200 works.
+
+**Went badly:** the first build shipped a rise that could not be seen: its clock started behind the 0.35-s wipe, and each step
+re-lit every cover. Both were in the code to read before the live pass — an animation that changes a value the whole surface reads is a
+rebuild per frame. The stale `InkwynInteropTests.xctest` in DerivedData cost three runs (unsigned; then 0 tests; then old tests); the
+cure each time was to delete that product (and once the target's intermediates). Q4's "the covers' light follows the rise" became one
+1-s change at the end — accepted with step 3.
+
+**Carried:** nothing. Linux's Awakening waits for its tree and Weave (EP-068 S3–S5) and its Arcade (EP-069), per Q7.
