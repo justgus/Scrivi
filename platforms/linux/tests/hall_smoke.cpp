@@ -25,8 +25,10 @@
 #include "AppSupport.hpp"
 #include "HallReader.hpp"
 #include "HallDialogs.hpp"
+#include "HallGround.hpp"
 #include "HallSurface.hpp"
 #include "HallTell.hpp"
+#include "HallTree.hpp"
 #include "KeepModel.hpp"
 #include "KeepSurface.hpp"
 #include "LandingWindow.hpp"
@@ -62,6 +64,10 @@
 #include <QUndoStack>
 #include <algorithm>
 #include <QPainter>
+#include <QFontMetrics>
+#include <QCheckBox>
+#include <QComboBox>
+#include "KeepSettings.hpp"
 #include <functional>
 
 namespace {
@@ -808,6 +814,228 @@ int main(int argc, char** argv)
 
     w.setDestination(LandingWindow::Destination::Keep);
     check(w.shownUndoStack() == keep->undoStack(), QStringLiteral("§11 Q2: in the Keep, Edit ▸ Undo is the Keep's"));
+
+    // ── §12 Yggdrasil drawn (SP-282, T-0855) ──────────────────────────────────────────────────────────────────────────
+    {
+        const auto season = [&](const QString& date) {
+            return HallTree::seasonFrom(bridge.hallSeason({{"date", date + QStringLiteral("T12:00")}, {"hemisphere", "northern"}}));
+        };
+        const auto tree = [&](const QString& pen, const QString& detail) {
+            return HallTree::treeFrom(bridge.hallTree({{"penNameID", pen}, {"detail", detail}}));
+        };
+        const auto paper = [](bool dark) { return dark ? QColor::fromRgbF(0.12, 0.23, 0.17) : QColor::fromRgbF(0.96, 0.94, 0.89); };
+        const auto render = [&](const HallTree::Tree& t, const HallTree::Season& se, bool dark, QSize size, double opacity = 0.8) {
+            QImage img(size, QImage::Format_ARGB32_Premultiplied);
+            img.fill(paper(dark));
+            QPainter g(&img);
+            HallTree::draw(g, t, se, opacity, dark, QSizeF(size));
+            g.end();
+            return img;
+        };
+        const auto inked = [&](const QImage& img, bool) {
+            const QRgb bare = img.pixel(0, 0);   // the margin: always paper
+            int n = 0;
+            for (int y = 0; y < img.height(); y += 2) {
+                for (int x = 0; x < img.width(); x += 2) { n += img.pixel(x, y) != bare ? 1 : 0; }
+            }
+            return n;
+        };
+        const HallTree::Tree briar = tree(QStringLiteral("study-pen-briar"), QStringLiteral("balanced"));
+        check(!briar.isEmpty() && !briar.sites.emerge.isEmpty() && briar.maxY > briar.minY,
+              QStringLiteral("§12 the tree read: %1 limbs, %2 sites").arg(briar.limbs.size()).arg(briar.sites.emerge.size()));
+        const QImage summer = render(briar, season(QStringLiteral("2026-07-20")), false, QSize(260, 260));
+        const QImage winter = render(briar, season(QStringLiteral("2026-02-24")), false, QSize(260, 260));
+        check(inked(summer, false) > inked(winter, false) && inked(winter, false) > 200,
+              QStringLiteral("§12 the season: summer in leaf (%1), winter bare wood (%2)").arg(inked(summer, false)).arg(inked(winter, false)));
+        check(render(briar, season(QStringLiteral("2026-07-20")), false, QSize(260, 260)) == summer,
+              QStringLiteral("§12 the same tree, season and size draw the same"));
+        const auto weight = [&](const QImage& img) {   // how far from the paper, summed: more ink, less paper
+            double d = 0;
+            for (int y = 0; y < img.height(); y += 2) {
+                for (int x = 0; x < img.width(); x += 2) { d += std::abs(img.pixelColor(x, y).lightnessF() - paper(false).lightnessF()); }
+            }
+            return d;
+        };
+        const double subtle = weight(render(briar, season(QStringLiteral("2026-07-20")), false, QSize(260, 260), 0.55));
+        const double bold = weight(render(briar, season(QStringLiteral("2026-07-20")), false, QSize(260, 260), 0.95));
+        check(subtle < weight(summer) && weight(summer) < bold, QStringLiteral("§12 Prominence: subtle < normal < bold"));
+        const HallTree::Tree corvina = tree(QStringLiteral("study-pen-corvina"), QStringLiteral("balanced"));
+        check(render(corvina, season(QStringLiteral("2026-07-20")), false, QSize(260, 260)) != summer,
+              QStringLiteral("§12 another pen name, another tree"));
+        check(tree(QStringLiteral("study-pen-briar"), QStringLiteral("rich")).sites.emerge.size() > briar.sites.emerge.size(),
+              QStringLiteral("§12 Rich carries more leaves than Balanced"));
+
+        // Q3: the render study, laid out as the Mac's treeStudy lays it out (ScriviInteropTests), at 2×.
+        const QString renders = qEnvironmentVariable("HALL_RENDER_DIR");
+        if (!renders.isEmpty()) {
+            const QStringList pens{QStringLiteral("aldous"), QStringLiteral("briar"), QStringLiteral("corvina")};
+            const QList<QPair<QString, QString>> points{{"late winter", "2026-02-24"},  {"spring blossom", "2026-04-12"},
+                                                         {"early summer", "2026-05-28"}, {"high summer", "2026-07-20"},
+                                                         {"autumn turning", "2026-10-08"}, {"late autumn", "2026-11-02"}};
+            QFont font = app.font();
+            font.setPixelSize(11);
+            const int labelH = QFontMetrics(font).height();
+            const auto sheet = [&](int cols, int rows, int cell, bool dark, const std::function<void(QPainter&, int, int, QRect)>& cellAt) {
+                const int pad = 16, gap = 10;
+                const QSize logical(pad * 2 + cols * cell + (cols - 1) * gap, pad * 2 + rows * (labelH + 3 + cell) + (rows - 1) * gap);
+                QImage img(logical * 2, QImage::Format_ARGB32_Premultiplied);
+                img.setDevicePixelRatio(2);
+                img.fill(dark ? QColor::fromRgbF(0.1, 0.1, 0.1) : Qt::white);
+                QPainter g(&img);
+                g.setRenderHint(QPainter::Antialiasing);
+                g.setFont(font);
+                for (int r = 0; r < rows; ++r) {
+                    for (int c = 0; c < cols; ++c) {
+                        const QPoint at(pad + c * (cell + gap), pad + r * (labelH + 3 + cell + gap));
+                        g.setPen(dark ? Qt::white : Qt::black);
+                        cellAt(g, r, c, QRect(at, QSize(cell, labelH)));
+                        const QRect box(at + QPoint(0, labelH + 3), QSize(cell, cell));
+                        g.fillRect(box, paper(dark));
+                        g.save();
+                        g.setClipRect(box);
+                        g.translate(box.topLeft());
+                        cellAt(g, r, c, QRect());   // an empty rect: draw the tree
+                        g.restore();
+                    }
+                }
+                g.end();
+                return img;
+            };
+            for (const bool dark : {false, true}) {
+                QList<HallTree::Tree> trees;
+                for (const QString& p : pens) { trees.append(tree(QStringLiteral("study-pen-") + p, QStringLiteral("balanced"))); }
+                sheet(6, 3, 260, dark, [&](QPainter& g, int r, int c, QRect label) {
+                    if (!label.isNull()) {
+                        g.drawText(label, Qt::AlignLeft | Qt::AlignVCenter, pens[r] + QStringLiteral(", ") + points[c].first);
+                    } else {
+                        HallTree::draw(g, trees[r], season(points[c].second), 0.8, dark, QSizeF(260, 260));
+                    }
+                }).save(renders + QStringLiteral("/linux-tree-year-%1.png").arg(dark ? QStringLiteral("dark") : QStringLiteral("light")));
+            }
+            const QStringList details{QStringLiteral("simple"), QStringLiteral("balanced"), QStringLiteral("rich")};
+            QList<HallTree::Tree> trees;
+            for (const QString& d : details) { trees.append(tree(QStringLiteral("study-pen-aldous"), d)); }
+            const int dayOf[] = {1, 3};
+            sheet(3, 2, 420, false, [&](QPainter& g, int r, int c, QRect label) {
+                if (!label.isNull()) {
+                    g.drawText(label, Qt::AlignLeft | Qt::AlignVCenter,
+                               QStringLiteral("%1, %2 — %3 leaves").arg(details[c], points[dayOf[r]].first).arg(trees[c].sites.emerge.size()));
+                } else {
+                    HallTree::draw(g, trees[c], season(points[dayOf[r]].second), 0.8, false, QSizeF(420, 420));
+                }
+            }).save(renders + QStringLiteral("/linux-tree-detail.png"));
+        }
+    }
+
+    // ── §12 Settings ▸ Hall (SP-282, T-0857; Q7, Q8) ──────────────────────────────────────────────────────────────────
+    {
+        QWidget* pane = hall->settingsPane(nullptr);
+        auto* treeBox = pane->findChild<QGroupBox*>(QStringLiteral("hallTreeSettings"));
+        auto* weaveBox = pane->findChild<QGroupBox*>(QStringLiteral("hallWeaveSettings"));
+        const QList<QComboBox*> treeCombos = treeBox != nullptr ? treeBox->findChildren<QComboBox*>() : QList<QComboBox*>{};
+        const QList<QComboBox*> weaveCombos = weaveBox != nullptr ? weaveBox->findChildren<QComboBox*>() : QList<QComboBox*>{};
+        check(treeCombos.size() == 3 && weaveCombos.size() == 3 && pane->findChild<QLabel*>(QStringLiteral("hallFolderPath")) != nullptr,
+              QStringLiteral("§12 Settings ▸ Hall: the folder, Tree (3), Weave (3)"));
+        check(treeCombos.size() == 3 && treeCombos[0]->currentData().toString() == QLatin1String("normal") &&
+                  treeCombos[1]->currentData().toString() == QLatin1String("balanced") &&
+                  treeCombos[2]->currentData().toString() == QLatin1String("northern"),
+              QStringLiteral("§12 the defaults: Normal, Balanced, Northern"));
+        if (treeCombos.size() == 3) {
+            treeCombos[0]->setCurrentIndex(treeCombos[0]->findData(QStringLiteral("bold")));
+            treeCombos[2]->setCurrentIndex(treeCombos[2]->findData(QStringLiteral("southern")));
+        }
+        check(keep->preference(QString::fromLatin1(KeepSettings::kHallProminence)).toString() == QLatin1String("bold") &&
+                  keep->preference(QString::fromLatin1(KeepSettings::kHallHemisphere)).toString() == QLatin1String("southern"),
+              QStringLiteral("§12 a choice is kept at once, under the Mac's key"));
+        QCheckBox* reduce = nullptr;
+        for (auto* b : pane->findChildren<QCheckBox*>()) { if (b->text() == QLatin1String("Reduce Motion")) { reduce = b; } }
+        if (reduce != nullptr) { reduce->setChecked(true); }
+        check(reduce != nullptr && keep->preference(QStringLiteral("reduceMotion")).toBool(),
+              QStringLiteral("§12 Q8: Reduce Motion here is the Keep's"));
+        const QString folderBefore = bridge.hallFolderGet(appSupport).value(QStringLiteral("folder")).toString();
+        auto* restore = pane->findChild<QPushButton*>(QStringLiteral("restoreHallDefaults"));
+        if (restore != nullptr) { restore->click(); }
+        check(restore != nullptr && !keep->preference(QString::fromLatin1(KeepSettings::kHallProminence)).isValid() &&
+                  !keep->preference(QString::fromLatin1(KeepSettings::kHallHemisphere)).isValid() &&
+                  treeCombos.size() == 3 && treeCombos[0]->currentData().toString() == QLatin1String("normal"),
+              QStringLiteral("§12 Restore Hall Defaults resets the Hall's settings, and the pane shows it"));
+        check(keep->preference(QStringLiteral("reduceMotion")).toBool() &&
+                  bridge.hallFolderGet(appSupport).value(QStringLiteral("folder")).toString() == folderBefore,
+              QStringLiteral("§12 … not Reduce Motion, not the folder"));
+        keep->setPreference(QStringLiteral("reduceMotion"), {});
+        delete pane;
+    }
+
+    // ── §12 the Hall's Ground (SP-282, T-0856; Q1, Q4–Q6, Q8) ───────────────────────────────────────────────────────────
+    {
+        w.setDestination(LandingWindow::Destination::Hall);
+        HallGround* ground = hall->ground();
+        const auto settle = [&] { return QTest::qWaitFor([&] { return hall->settled() && ground->settled(); }, 10000); };
+        QTest::qWaitFor([&] {
+            for (int i = 0; i < hall->tabBar()->count(); ++i) {
+                if (hall->tabBar()->tabData(i).toString() != QLatin1String("uncredited")) { hall->tabBar()->setCurrentIndex(i); return true; }
+            }
+            return false;
+        }, 10000);
+        const QString pen = hall->shownTab();
+        check(settle() && QTest::qWaitFor([&] { return ground->hasTree() && ground->treePenName() == pen; }, 10000),
+              QStringLiteral("§12 the shown pen name's tree (%1)").arg(pen));
+        check(ground->weave().contains(QStringLiteral("paths")), QStringLiteral("§12 the Weave, seeded by the tab's editions"));
+        const auto inked = [&] {   // what the Ground alone paints, at the viewport's size
+            QImage img(hall->grid()->viewport()->size(), QImage::Format_ARGB32_Premultiplied);
+            img.fill(Qt::transparent);
+            QPainter g(&img);
+            ground->paint(g);
+            g.end();
+            int n = 0;
+            for (int y = 0; y < img.height(); y += 4) {
+                for (int x = 0; x < img.width(); x += 4) { n += qAlpha(img.pixel(x, y)) > 8; }
+            }
+            return n;
+        };
+        const int withTree = inked();
+        check(withTree > 200, QStringLiteral("§12 the Ground paints the tree (%1)").arg(withTree));
+        check(ground->seen() && ground->framing(), QStringLiteral("§12 seen, the Weave's Calm motion runs the frames"));
+        keep->setPreference(QString::fromLatin1(KeepSettings::kHallRest), true);
+        check(QTest::qWaitFor([&] { return !ground->framing(); }, 3000),   // once a tab's recomposition has ended
+              QStringLiteral("§12 Rest: nothing moves, no frames"));
+        ground->stir(QPointF(100, 100));
+        check(ground->framing(), QStringLiteral("§12 at Rest, the hand still stirs the Weave"));
+        check(QTest::qWaitFor([&] { return !ground->framing(); }, 4000), QStringLiteral("§12 … and the frames stop once it settles"));
+
+        ground->show(QStringLiteral("uncredited"), {});
+        check(settle() && !ground->hasTree() && ground->fading(), QStringLiteral("§12 Uncredited: no tree, the old one fading (Q4, Q5)"));
+        QTest::qWaitFor([&] { return !ground->fading(); }, 2000);
+        check(inked() < withTree, QStringLiteral("§12 … less drawn without it, once faded"));
+        ground->show(pen, {});
+        check(settle() && ground->hasTree(), QStringLiteral("§12 the tree again, from the cache"));
+        if (const QString dir = qEnvironmentVariable("HALL_RENDER_DIR"); !dir.isEmpty()) {   // the grid as drawn: covers over the Ground
+            w.resize(1280, 860);
+            QTest::qWaitFor([&] { return !ground->fading(); }, 2000);
+            QTest::qWait(100);
+            w.grab().save(dir + QStringLiteral("/linux-hall-ground.png"));
+        }
+
+        const HallTree::Season north = ground->season();
+        inked();   // drawn, so a change has something to glide from
+        keep->setPreference(QString::fromLatin1(KeepSettings::kHallHemisphere), QStringLiteral("southern"));
+        const bool settledSouth = settle();
+        const HallTree::Season south = ground->season();   // the same date; the botanical year half a turn on
+        check(settledSouth && std::abs(south.leafOut - north.leafOut) + std::abs(south.bud - north.bud) + std::abs(south.turn - north.turn)
+                                  + std::abs(south.fall - north.fall) > 0.1 && ground->fading(),
+              QStringLiteral("§12 the southern hemisphere: another season, glided to (Q5)"));
+        keep->setPreference(QStringLiteral("reduceMotion"), true);
+        check(!ground->fading(), QStringLiteral("§12 Reduce Motion: no glide"));
+        ground->show(QStringLiteral("uncredited"), {});
+        check(settle() && !ground->fading(), QStringLiteral("§12 Reduce Motion: a tab change is a cut"));
+
+        w.setDestination(LandingWindow::Destination::Keep);
+        keep->setPreference(QStringLiteral("reduceMotion"), {});
+        keep->setPreference(QString::fromLatin1(KeepSettings::kHallRest), {});
+        QTest::qWait(50);
+        check(!ground->seen() && !ground->framing(), QStringLiteral("§12 the Hall not shown: no frames"));
+        keep->setPreference(QString::fromLatin1(KeepSettings::kHallHemisphere), {});
+    }
 
     if (failures != 0) { return 1; }
     std::puts("hall-ok");

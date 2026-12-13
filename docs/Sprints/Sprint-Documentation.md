@@ -541,7 +541,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-279** | `[Cross]` **[EP-068]** (inserted, T-0848 Q4) — after a Tell from the Keep, go to the Hall and show the new edition (T-0848) | EP-068 | 2026-12-11 | 2026-12-12 | ✅ **Closed** → [`Closed/Sprint-SP-279.md`](Closed/Sprint-SP-279.md) |
 | **SP-280** | `[Apple]` **[EP-068]** (appended) — the Hall's and the Arcade's Awakening: the tree, the Weave, the sky rising (T-0849, T-0850) | EP-068 | 2026-12-12 | 2026-12-12 | ✅ **Closed** → [`Closed/Sprint-SP-280.md`](Closed/Sprint-SP-280.md) |
 | **SP-281** | `[Cross]` **[EP-068]** S3 — arrangement and ornaments: drag, Groups, Organize… (grouping each work's editions), Find…, the Hall's Undo; the borders (T-0851–T-0854) | EP-068 | 2026-12-12 | 2026-12-12 | ✅ **Closed** → [`Closed/Sprint-SP-281.md`](Closed/Sprint-SP-281.md) |
-| **SP-282** | `[Linux]` **[EP-068]** S4 — Yggdrasil standing still: the tree drawn and its render study, the season, the Hall's Ground and Weave, Settings ▸ Hall (T-0855–T-0857) | EP-068 | 2026-12-12 | — | 🔵 **Planning** → [`Sprint-SP-282.md`](Sprint-SP-282.md) |
+| **SP-282** | `[Linux]` **[EP-068]** S4 — Yggdrasil standing still: the tree drawn and its render study, the season, the Hall's Ground and Weave, Settings ▸ Hall (T-0855–T-0857) | EP-068 | 2026-12-12 | — | 🟡 **Active** → [`Sprint-SP-282.md`](Sprint-SP-282.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |
@@ -591,6 +591,8 @@ by status, read the table.**
 
 ---
 
+*Last Updated: 2026-12-12 (**SP-282 → 🟡 Active** (user, 2026-12-12: *"Activate and implement"*).)*
+*Last Updated: 2026-12-12 (**SP-282: Q1–Q9 ruled as recommended** (user, 2026-12-12: *"As recommended"*).)*
 *Last Updated: 2026-12-12 (**SP-282 created in 🔵 Planning** → [`Sprint-SP-282.md`](Sprint-SP-282.md) — EP-068 S4, Yggdrasil standing still; Q1–Q9 to rule (user, 2026-12-12: *"Plan S4"*).)*
 *Last Updated: 2026-12-12 (**SP-281 ✅ Closed** → [`Closed/Sprint-SP-281.md`](Closed/Sprint-SP-281.md) (user, 2026-12-12: *"Close it"*).)*
 *Last Updated: 2026-12-12 (**SP-281 → 🟡 Active** (user, 2026-12-12: *"As recommended, activate"*).)*

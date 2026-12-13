@@ -2,6 +2,8 @@
 
 class KeepModel;
 class QTabWidget;
+class QVBoxLayout;
+class QWidget;
 
 // EP-066 S5a (SP-258, T-0760): Edit ▸ Settings…'s General tab (At startup, Q8) and Keep tab (Q7) — the Mac's
 // GeneralSettingsView and KeepSettingsView; the Weave group SP-259 (T-0765). Both are this device's, kept in keep-preferences.json by the Keep's model;
@@ -9,5 +11,17 @@ class QTabWidget;
 namespace KeepSettings {
 
 void addTabs(QTabWidget* tabs, KeepModel* keep);
+
+// EP-068 S4 (SP-282 Q7, Q8, T-0857): Settings ▸ Hall's own settings, below its editions folder — the Mac's HallSettingsView
+// (HallTree.swift) and its keys, in this device's keep-preferences.json. Reduce Motion is the Keep's, shown here too (Q8). The
+// tree's Ambient Activity (the breeze) comes in S5 with the breeze.
+inline constexpr const char* kHallProminence = "scrivi.hall.tree.prominence.v1";        // subtle · normal · bold
+inline constexpr const char* kHallDetail = "scrivi.hall.tree.detail.v1";                // simple · balanced · rich
+inline constexpr const char* kHallHemisphere = "scrivi.hall.hemisphere.v1";             // northern · southern
+inline constexpr const char* kHallWeaveActivity = "scrivi.hall.weave.activity.v1";      // still · calm · lively
+inline constexpr const char* kHallWeaveDensity = "scrivi.hall.weave.density.v1";        // sparse · normal · dense
+inline constexpr const char* kHallWeaveResponsiveness = "scrivi.hall.weave.responsiveness.v1";   // off · gentle · lively
+inline constexpr const char* kHallRest = "scrivi.hall.rest.v1";
+void addHallSettings(QVBoxLayout* layout, KeepModel* keep, QWidget* pane);
 
 }   // namespace KeepSettings

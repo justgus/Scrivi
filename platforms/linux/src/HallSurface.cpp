@@ -3,7 +3,9 @@
 #include "AsyncCall.hpp"
 #include "DocumentExport.hpp"
 #include "HallDialogs.hpp"
+#include "HallGround.hpp"
 #include "ImportNotes.hpp"
+#include "KeepSettings.hpp"
 #include "ScriviBridge.hpp"
 
 #include <QContextMenuEvent>
@@ -91,6 +93,14 @@ protected:
         drag->exec(Qt::MoveAction);   // the grid is rebuilt from the core: nothing is taken out here
         dragged_.clear();
         hint_.reset();
+        hall_->ground()->release();   // the drag's disturbance relaxes where it is, also when it is cancelled
+        viewport()->update();
+    }
+
+    // Scrolling moves the covers, never the Ground: no blit of what was painted.
+    void scrollContentsBy(int dx, int dy) override
+    {
+        QListWidget::scrollContentsBy(dx, dy);
         viewport()->update();
     }
 
@@ -108,6 +118,8 @@ protected:
             zone = hall_->zoneFor(dragged_, over, (e->position().x() - r.left()) / std::max(1, r.width()));
         }
         hint_ = zone ? std::optional(std::pair{row(over), *zone}) : std::nullopt;
+        // SP-266 Q9: the drag's disturbance, held under the cover it is over, moving from cover to cover.
+        if (over != nullptr) { hall_->ground()->hold(QRectF(visualItemRect(over)).center()); } else { hall_->ground()->release(); }
         viewport()->update();
         if (zone) { e->acceptProposedAction(); } else { e->ignore(); }
     }
@@ -115,6 +127,7 @@ protected:
     void dragLeaveEvent(QDragLeaveEvent* e) override
     {
         hint_.reset();
+        hall_->ground()->release();
         viewport()->update();
         QListWidget::dragLeaveEvent(e);
     }
@@ -138,6 +151,10 @@ protected:
 
     void paintEvent(QPaintEvent* e) override
     {
+        {   // SP-282 (T-0856): the Ground under the covers — the viewport's, so it stays put while they scroll
+            QPainter g(viewport());
+            hall_->ground()->paint(g);
+        }
         QListWidget::paintEvent(e);
         if (!hint_) { return; }
         QListWidgetItem* cell = item(hint_->first);
@@ -299,6 +316,10 @@ HallSurface::HallSurface(QString appSupportRoot, QWidget* parent) : QWidget(pare
     grid_->setSelectionMode(QAbstractItemView::SingleSelection);
     grid_->setFrameShape(QFrame::NoFrame);
     layout->addWidget(grid_, 1);
+    ground_ = new HallGround(grid_->viewport());
+    connect(grid_, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {   // SP-266 Q9: a cover chosen stirs the Weave
+        ground_->stir(QRectF(grid_->visualItemRect(item)).center());
+    });
     // SP-277 R7: the chosen folder is not there — the Hall says so, and where it looks.
     unavailable_ = new QWidget(this);
     unavailable_->setObjectName(QStringLiteral("hallUnavailable"));
@@ -555,6 +576,19 @@ void HallSurface::rebuildGrid()
     if (grid_->currentItem() == nullptr && grid_->count() > 0) { grid_->setCurrentRow(0); }
     if (grid_->verticalScrollBar() != nullptr) { grid_->verticalScrollBar()->setValue(top); }   // a change does not scroll the grid
     if (finding_) { runFind(); }
+    QStringList shown;   // the tab's editions, Groups' members included (the Weave's membership, Q6)
+    for (const QVariant& iv : shownItems()) {
+        const QVariantMap item = iv.toMap();
+        if (item.contains(QStringLiteral("groupID"))) { shown += item.value(QStringLiteral("members")).toStringList(); }
+        else { shown.append(item.value(QStringLiteral("editionID")).toString()); }
+    }
+    ground_->show(editions_.isEmpty() ? QString() : shownTab_, shown);
+}
+
+void HallSurface::setKeep(KeepModel* keep)
+{
+    keep_ = keep;
+    ground_->setKeep(keep);
 }
 
 void HallSurface::showMenuFor(const QString& editionID, const QPoint& globalPos)
@@ -674,6 +708,7 @@ QWidget* HallSurface::settingsPane(QWidget* parent)
     layout->addWidget(where);
     layout->addLayout(row);
     layout->addWidget(note);
+    KeepSettings::addHallSettings(layout, keep_, pane);   // SP-282 T-0857
     layout->addStretch();
     const auto show = [this, where, device] {
         const QString f = folder_.value(QStringLiteral("folder")).toString();

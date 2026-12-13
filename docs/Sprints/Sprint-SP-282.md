@@ -1,14 +1,14 @@
 ---
 sprint: SP-282
 epic: EP-068
-status: Planning
+status: Active
 platform: Linux
 created: 2026-12-12
 ---
 
 # SP-282 — `[Linux]` [EP-068] S4: Yggdrasil standing still — the tree drawn and its render study, the season, the Hall's Ground and Weave, Settings ▸ Hall
 
-**Status:** 🔵 **PLANNING** 2026-12-12 (user, 2026-12-12: *"Plan S4"*). Q1–Q9 to rule.
+**Status:** 🟡 **ACTIVE** 2026-12-12 (user, 2026-12-12: *"Activate and implement"*). Planned 2026-12-12 (user, 2026-12-12: *"Plan S4"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-12: *"As recommended"*).
 **Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../Epics/Epic-EP-068.md) — S4 of five (Epic Q8). Closes **LH12 without motion** and
 **LH13** (see Q7); LH14 for both. S5 brings the breeze, the fall and the awakening, including SP-280's tree and Weave Awakening on
 Linux (SP-280 Q7).
@@ -51,7 +51,7 @@ Linux (SP-280 Q7).
    (SP-265 Q12) replaces today's date for the Hall. The Linux half of a study is written by a smoke with a render directory, as
    SP-281's ornament study was (`hall_smoke` §11, `HALL_RENDER_DIR`).
 
-## Questions — to rule
+## Questions — ✅ Q1–Q9 ruled as recommended (user, 2026-12-12: *"As recommended"*)
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -65,7 +65,7 @@ Linux (SP-280 Q7).
 | **Q8** | **Reduce Motion in the Hall** (Epic Q6). | **One setting for the whole app, not one per destination.** The Hall reads the Keep's existing `reduceMotion` (and GNOME's `enable-animations`). Settings ▸ Hall shows **the same toggle** in a Motion box, so changing it in either tab changes both. |
 | **Q9** | **Tests.** | `hall_smoke` §12: the tree painted for a credited tab and not for Uncredited; Uncredited still has its Weave; the pixmap is not redrawn on a scroll but is on a tab, size, prominence, detail or hemisphere change; `SCRIVI_HALL_DATE` gives the season; the Weave's membership is the tab's editions; nothing is drawn while the window is hidden; every setting applies and Restore Defaults resets only its own keys (the folder untouched). `settings_smoke` for the pane. Every Linux smoke on `scrivi-vm`; the Mac suite unchanged; a live pass on `scrivi-vm`; CI green. |
 
-## Acceptance criteria (as recommended)
+## Acceptance criteria
 
 - **AC1** — The render study, Linux beside the Mac for the same trees, seasons, themes and details, **signed off by the writer**
   before the tree is shown in the Hall (T-0855; Q2, Q3).
@@ -80,7 +80,7 @@ Linux (SP-280 Q7).
   still tree is not redrawn per frame (LH14; Q1, Q6).
 - **AC6** — `hall_smoke` §12 and `settings_smoke` pass; every Linux smoke passes on `scrivi-vm`; a live pass there; CI green (LH14; Q9).
 
-## Tasks (→ `Task-active.md` at activation)
+## Tasks (`Task-active.md`)
 
 | Task | Scope |
 |---|---|
@@ -98,3 +98,54 @@ Linux (SP-280 Q7).
 ## Progress log
 
 - **2026-12-12** — Planned (user, 2026-12-12: *"Plan S4"*): findings 1–8, Q1–Q9, T-0855–T-0857 filed in the backlog.
+- **2026-12-12** — ✅ Q1–Q9 ruled as recommended (user, 2026-12-12: *"As recommended"*). Q7: LH13 completes at S5's close, with the tree's Ambient Activity.
+- **2026-12-12** — 🟡 Activated (user, 2026-12-12: *"Activate and implement"*). T-0855–T-0857 → `Task-active.md`.
+- **2026-12-12** — **T-0855 built; ⏸ its render study is yours to sign off.** `platforms/linux/src/HallTree.cpp` / `.hpp`: the
+  Mac's `TreeRenderer` and `Palette` with their constants, still, the tree drawn as one layer composited once at the prominence's
+  opacity (non-zero fill, butt caps and mitre joins, as SwiftUI). Added to every target that builds `HallSurface`. The study:
+  [`SP-282-render-study/`](SP-282-render-study/README.md) — the Mac's `treeStudy` sheets beside Linux's, the same layout at 2×
+  (3 pen names × 6 points in the year, light and dark; one tree at the three details). The pairs match branch for branch.
+- **2026-12-12** — 🟠 **T-0857 Implemented - Not Verified.** `KeepSettings::addHallSettings` (the Keep pane's helpers), placed by
+  `HallSurface::settingsPane` below the editions folder: Tree (Prominence, Botanical Detail, Hemisphere), Weave (Activity, Density,
+  Responsiveness), Motion (Rest; Reduce Motion — the Keep's own key, Q8), Restore Hall Defaults (the seven Hall keys only). The
+  Mac's `scrivi.hall.*.v1` keys, in this device's `keep-preferences.json`. The Keep's pane now reloads on a change too, so Reduce
+  Motion set in either tab shows in the other. Nothing reads the keys until T-0856.
+  - **Tests:** `hall_smoke` §12 new — the tree read; summer inks more than winter; the same inputs draw the same; subtle < normal <
+    bold; another pen name, another tree; Rich carries more leaves; Settings ▸ Hall's boxes and defaults, a choice kept at once,
+    Reduce Motion the Keep's, Restore resetting only the Hall's keys (not Reduce Motion, not the folder). **All 53 Linux smokes pass
+    on `scrivi-vm`**; the guards clean. No Mac code changed (the Mac's study test passed).
+  - **Next:** T-0856 (the Ground and Weave in the Hall) after you sign off the study (Q3).
+- **2026-12-12** — ✅ **The render study signed off** (user, 2026-12-12: *"Signed off"*) — AC1. T-0856 begins.
+- **2026-12-12** — 🟠 **T-0855 and T-0856 Implemented - Not Verified.** `platforms/linux/src/HallGround.cpp` / `.hpp` (new, in every
+  target that builds `HallSurface`): the Mac's `HallGroundLayer` and `DestinationWeaveLayer`. `HallGrid::paintEvent` paints it in the
+  viewport before the covers, and `scrollContentsBy` repaints instead of blitting, so the Ground stays put while the covers scroll (Q1).
+  The tree is drawn once into a pixmap at the viewport's size and redrawn only when its season, size, prominence, detail, theme or tab
+  changes; trees are cached by pen name and detail. Tab cross-fade 0.4 s, hemisphere glide 2 s, a cut under Reduce Motion (Q5); no
+  tree for Uncredited (Q4). The season comes from `hallSeason` at the Hall's clock (`SCRIVI_HALL_DATE` + the time since launch, as the
+  Mac's), read when the Hall is shown and every ten minutes while it is (Q6). The Weave is `keepWeave` over the shown tab's editions
+  (Groups' members included) at the Hall's density, recomposing over 1.2 s; a click on a cover stirs it, and a drag holds a
+  disturbance under the cover it is over (Q6). The tree, the Weave and the season are all read off the UI thread. Frames run only
+  while the Hall is seen and something moves (AC5). `KeepModel::WeaveTouch` is now public, so the Hall reuses its envelope.
+  - **Tests:** `hall_smoke` §12 new: the tree is the shown pen name's; the Weave is seeded; the Ground paints; Calm runs the frames and
+    Rest stops them; a stir runs them at Rest, then they stop; Uncredited has no tree, fades, and draws less; the tree comes back from
+    the cache; Southern gives another botanical season and glides; Reduce Motion cuts; hidden, no frames. **All 53 Linux smokes pass on
+    `scrivi-vm`**; the guards are clean. The grid as drawn: [`SP-282-render-study/linux-hall-ground.png`](SP-282-render-study/README.md).
+  - ⚠️ **Not checked:** "covered" in AC5. As in the Keep, a window hidden behind another may still count as exposed under a
+    compositor. The Mac suite was not rerun, because no Mac code changed.
+  - **Next:** the live pass on `scrivi-vm` (below), then CI.
+
+## Live pass (on `scrivi-vm`, after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
+
+1. Open the Hall on a credited tab. The pen name's tree stands behind the covers (bare in December), with the Weave over it moving slowly.
+2. Scroll the grid (narrow the window if there are few covers). The covers move; the tree and the Weave stay put.
+3. Change tabs. The tree cross-fades (~0.4 s) to the other pen name's; Uncredited shows only the Weave.
+4. Settings ▸ Hall ▸ Tree: Prominence Subtle / Bold makes the tree lighter or stronger at once. Botanical Detail Simple / Rich gives
+   fewer or more twigs. Hemisphere Southern glides (~2 s) into summer leaf; Northern glides back.
+5. Settings ▸ Hall ▸ Weave: Activity Still stops it and Lively quickens it. Density Sparse / Dense recomposes it (~1.2 s). Click a
+   cover and the Weave stirs; drag a cover across others and the disturbance follows it. Responsiveness Off: nothing stirs.
+6. Rest on: the Weave stills, but a click still stirs it. Reduce Motion on (also shown in Settings ▸ Keep): tab and hemisphere changes
+   are cuts and nothing stirs.
+7. Quit, then relaunch with `SCRIVI_HALL_DATE=2026-04-12 build-native/platforms/linux/scrivi_linux`: blossom. Try `2026-07-20` for
+   high summer and `2026-10-08` for autumn colour.
+8. Switch to a dark theme: the tree's dark palette, the Weave's dark ink.
+9. Show the Keep, or minimize the window: the Hall draws nothing (CPU idle in `top`).

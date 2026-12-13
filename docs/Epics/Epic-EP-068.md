@@ -86,7 +86,7 @@ history retention ([EP-062]); [EP-056]'s packaging.
 | [SP-279] | Inserted (T-0848 Q4): after a Tell from the Keep, go to the Hall and show the new edition ([T-0848]), `[Cross]` | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-279.md`](../Sprints/Closed/Sprint-SP-279.md) |
 | [SP-280] | Appended (user, 2026-12-12): the Hall's and the Arcade's Awakening on Apple — the tree, the Weave, the sky rising ([T-0849], [T-0850]), `[Apple]` | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-280.md`](../Sprints/Closed/Sprint-SP-280.md) |
 | [SP-281] | S3: arrangement and ornaments — drag, Groups, Organize…, Find…, the Hall's Undo; the borders (LH10, LH11) ([T-0851]–[T-0854]) | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-281.md`](../Sprints/Closed/Sprint-SP-281.md) |
-| [SP-282] | S4: Yggdrasil standing still — the tree drawn and its render study, the season, the Ground and Weave, Settings ▸ Hall (LH12 without motion; LH13 completes in S5, its Q7) ([T-0855]–[T-0857]) | 🔵 Planning 2026-12-12 → [`../Sprints/Sprint-SP-282.md`](../Sprints/Sprint-SP-282.md) |
+| [SP-282] | S4: Yggdrasil standing still — the tree drawn and its render study, the season, the Ground and Weave, Settings ▸ Hall (LH12 without motion; LH13 completes in S5, its Q7 ruled) ([T-0855]–[T-0857]) | 🟡 Active 2026-12-12 → [`../Sprints/Sprint-SP-282.md`](../Sprints/Sprint-SP-282.md) |
 | — | S5, as Q8 | ⏳ planned after S4 |
 
 ## Scope Notes
@@ -119,3 +119,6 @@ history retention ([EP-062]); [EP-056]'s packaging.
 - 2026-12-12 — [SP-281] Q10–Q13 ruled from live-pass steps 7 and 9 (Organize… remembers how each tab is ordered, in the shared `hall.json`; Manual; the order stands for a new Tell; one Undo) and built.
 - 2026-12-12 — [SP-281] ✅ Closed (user, 2026-12-12: *"Close it"*): T-0851–T-0854 ✅ Verified; **LH10, LH11 ticked**.
 - 2026-12-12 — [SP-282] (S4) created in 🔵 Planning (user, 2026-12-12: *"Plan S4"*); Q1–Q9 to rule. Its Q7 proposes LH13 completes in S5 (the tree's Ambient Activity comes with the breeze).
+- 2026-12-12 — [SP-282] Q1–Q9 ruled as recommended (user, 2026-12-12: *"As recommended"*). By its Q7, **LH13 is ticked at S5's close**, not S4's (amends Q8's split).
+- 2026-12-12 — [SP-282] 🟡 activated (user, 2026-12-12: *"Activate and implement"*).
+- 2026-12-12 — [SP-282]: the render study signed off (user, 2026-12-12: *"Signed off"*); T-0855–T-0857 🟠, awaiting the live pass.

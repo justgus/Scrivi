@@ -1,3 +1,6 @@
+*Last Updated: 2026-12-12 (**SP-282**: T-0855 built — ⏸ its render study for your sign-off; T-0857 🟠; all 53 Linux smokes pass on `scrivi-vm`.)*
+*Last Updated: 2026-12-12 (**SP-282 → 🟡 Active** (user, 2026-12-12: *"Activate and implement"*); T-0855 first.)*
+*Last Updated: 2026-12-12 (**SP-282: Q1–Q9 ruled as recommended** (user, 2026-12-12: *"As recommended"*); still 🔵 Planning.)*
 *Last Updated: 2026-12-12 (**SP-282 created in 🔵 Planning** → [`Sprint-SP-282.md`](Sprint-SP-282.md) — EP-068 S4: the tree drawn and its render study, the season, the Hall's Ground and Weave, Settings ▸ Hall (T-0855–T-0857); Q1–Q9 to rule (user, 2026-12-12: *"Plan S4"*).)*
 *Last Updated: 2026-12-12 (**SP-281 ✅ Closed** → [`Closed/Sprint-SP-281.md`](Closed/Sprint-SP-281.md), T-0851–T-0854 ✅ Verified (user, 2026-12-12: *"Close it"*). No Sprint active.)*
 *Last Updated: 2026-12-12 (**SP-281 → 🟡 Active**, Q9a–c ruled (user, 2026-12-12: *"As recommended, activate"*).)*

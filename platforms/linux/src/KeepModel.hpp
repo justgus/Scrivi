@@ -188,6 +188,15 @@ public:
     // The hand (Q6): a passing disturbance (selection 1, a rummage's shake 1.4, growth 0.8) or one held under a dragged Folio,
     // relaxed on release; in surface units. Not ambient: it shows at Rest; none under Reduce Motion or Responsiveness Off.
     static constexpr double kTouchSpan = 1.6, kTouchRelax = 0.8;
+    // SP-282: public, so the Hall's Weave answers the hand with the same envelope.
+    struct WeaveTouch {
+        QPointF at;
+        double start = 0, strength = 1;
+        bool held = false;
+        double released = -1;   // seconds on touchClock_, once a held touch is let go
+        [[nodiscard]] double envelope(double now) const;
+        [[nodiscard]] bool ended(double now) const;
+    };
     void stirWeave(QPointF at, double strength = 1);
     void holdWeave(QPointF at);
     void releaseWeave();
@@ -281,14 +290,6 @@ private:
     bool                       systemReducesMotion_ = false;
     QVariantMap                ground_, previousGround_;
     QVariantMap                weave_, previousWeave_;
-    struct WeaveTouch {
-        QPointF at;
-        double start = 0, strength = 1;
-        bool held = false;
-        double released = -1;   // seconds on touchClock_, once a held touch is let go
-        [[nodiscard]] double envelope(double now) const;
-        [[nodiscard]] bool ended(double now) const;
-    };
     mutable QList<WeaveTouch>  touches_;
     QElapsedTimer              touchClock_;
     [[nodiscard]] bool weaveResponds() const;

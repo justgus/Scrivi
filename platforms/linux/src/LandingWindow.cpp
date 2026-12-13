@@ -114,6 +114,7 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
 
     // EP-068 S1 (SP-276): the Hall — page 2; the skeleton (page 1) stands for it while it is empty (its glyph, name, invitation).
     hall_ = new HallSurface(appSupport, stack_);
+    hall_->setKeep(keep_);
     hall_->canReturn = [this](const QString& projectID) { return !keep_->work(projectID).lastPath.isEmpty(); };   // Q6
     connect(hall_, &HallSurface::readRequested, this,
             [appSupport](const QString& editionID) { HallReader::open(appSupport, editionID); });

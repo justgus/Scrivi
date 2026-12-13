@@ -161,6 +161,7 @@ QWidget* keepPane(KeepModel* keep, QWidget* parent)
     });
     // The Shelf's side is the core's (keep.json): it lands a moment later, so the box follows the model.
     QObject::connect(keep, &KeepModel::changed, side, loadSide);
+    QObject::connect(keep, &KeepModel::changed, pane, [reloads] { for (const auto& load : *reloads) { load(); } });   // SP-282 Q8
     layout->addWidget(restore, 0, Qt::AlignLeft);
     layout->addWidget(caption(QObject::tr("Resets only these settings. Your works, their arrangement and their artwork are "
                                           "untouched."), pane));
@@ -169,6 +170,76 @@ QWidget* keepPane(KeepModel* keep, QWidget* parent)
 }
 
 }   // namespace
+
+void addHallSettings(QVBoxLayout* layout, KeepModel* keep, QWidget* pane)
+{
+    if (keep == nullptr) { return; }
+    auto reloads = std::make_shared<QList<std::function<void()>>>();
+    const auto key = [](const char* k) { return QString::fromLatin1(k); };
+
+    auto* tree = new QGroupBox(QObject::tr("Tree"), pane);
+    tree->setObjectName(QStringLiteral("hallTreeSettings"));
+    auto* tf = new QFormLayout(tree);
+    tf->addRow(QObject::tr("Prominence:"),
+               choice(keep, key(kHallProminence),
+                      {{QStringLiteral("subtle"), QObject::tr("Subtle")}, {QStringLiteral("normal"), QObject::tr("Normal")},
+                       {QStringLiteral("bold"), QObject::tr("Bold")}},
+                      QStringLiteral("normal"), tree, *reloads));
+    tf->addRow(QObject::tr("Botanical Detail:"),
+               choice(keep, key(kHallDetail),
+                      {{QStringLiteral("simple"), QObject::tr("Simple")}, {QStringLiteral("balanced"), QObject::tr("Balanced")},
+                       {QStringLiteral("rich"), QObject::tr("Rich")}},
+                      QStringLiteral("balanced"), tree, *reloads));
+    tf->addRow(QObject::tr("Hemisphere:"),
+               choice(keep, key(kHallHemisphere),
+                      {{QStringLiteral("northern"), QObject::tr("Northern")}, {QStringLiteral("southern"), QObject::tr("Southern")}},
+                      QStringLiteral("northern"), tree, *reloads));
+    layout->addWidget(tree);
+
+    auto* weave = new QGroupBox(QObject::tr("Weave"), pane);
+    weave->setObjectName(QStringLiteral("hallWeaveSettings"));
+    auto* wf = new QFormLayout(weave);
+    wf->addRow(QObject::tr("Activity:"),
+               choice(keep, key(kHallWeaveActivity),
+                      {{QStringLiteral("still"), QObject::tr("Still")}, {QStringLiteral("calm"), QObject::tr("Calm")},
+                       {QStringLiteral("lively"), QObject::tr("Lively")}},
+                      QStringLiteral("calm"), weave, *reloads));
+    wf->addRow(QObject::tr("Density:"),
+               choice(keep, key(kHallWeaveDensity),
+                      {{QStringLiteral("sparse"), QObject::tr("Sparse")}, {QStringLiteral("normal"), QObject::tr("Normal")},
+                       {QStringLiteral("dense"), QObject::tr("Dense")}},
+                      QStringLiteral("normal"), weave, *reloads));
+    wf->addRow(QObject::tr("Responsiveness:"),
+               choice(keep, key(kHallWeaveResponsiveness),
+                      {{QStringLiteral("off"), QObject::tr("Off")}, {QStringLiteral("gentle"), QObject::tr("Gentle")},
+                       {QStringLiteral("lively"), QObject::tr("Lively")}},
+                      QStringLiteral("gentle"), weave, *reloads));
+    layout->addWidget(weave);
+
+    auto* motion = new QGroupBox(QObject::tr("Motion"), pane);
+    auto* mv = new QVBoxLayout(motion);
+    mv->addWidget(toggle(keep, key(kHallRest), QObject::tr("Rest"), motion, *reloads));
+    mv->addWidget(caption(QObject::tr("Rest stills the tree's breeze and the Weave's ambient motion. The seasons keep turning."), motion));
+    mv->addWidget(toggle(keep, QStringLiteral("reduceMotion"), QObject::tr("Reduce Motion"), motion, *reloads));
+    mv->addWidget(caption(QObject::tr("The same setting as the Keep's. Shows every change at once, without animating. Also on when "
+                                      "the desktop's animations are turned off."), motion));
+    layout->addWidget(motion);
+
+    auto* restore = new QPushButton(QObject::tr("Restore Hall Defaults"), pane);
+    restore->setObjectName(QStringLiteral("restoreHallDefaults"));
+    QObject::connect(restore, &QPushButton::clicked, pane, [keep, reloads] {
+        for (const char* k : {kHallProminence, kHallDetail, kHallHemisphere, kHallWeaveActivity, kHallWeaveDensity,
+                              kHallWeaveResponsiveness, kHallRest}) {
+            keep->setPreference(QString::fromLatin1(k), {});
+        }
+        for (const auto& load : *reloads) { load(); }
+    });
+    // Reduce Motion is shared: a change in the Keep's tab shows here.
+    QObject::connect(keep, &KeepModel::changed, pane, [reloads] { for (const auto& load : *reloads) { load(); } });
+    layout->addWidget(restore, 0, Qt::AlignLeft);
+    layout->addWidget(caption(QObject::tr("Resets only these settings, not Reduce Motion or the editions folder. Your editions and "
+                                          "their arrangement are untouched."), pane));
+}
 
 void addTabs(QTabWidget* tabs, KeepModel* keep)
 {

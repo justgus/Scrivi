@@ -8,6 +8,7 @@
 #include "HallSurface.hpp"
 
 #include "AsyncCall.hpp"
+#include "HallGround.hpp"
 #include "ScriviBridge.hpp"
 
 #include <QCheckBox>
@@ -220,6 +221,7 @@ void HallSurface::applySpacing()
     const QSize c = coverSize(spacing_);
     grid_->setIconSize(c);
     grid_->setGridSize(QSize(c.width() + gapFor(spacing_), c.height() + 64));
+    ground_->reach = c.width() + gapFor(spacing_);   // a disturbance spreads about a cell (the Mac's coverWidth)
 }
 
 // ---- Drag and drop (Q4) — the Mac's HallDrop ----------------------------------------------------------------------------

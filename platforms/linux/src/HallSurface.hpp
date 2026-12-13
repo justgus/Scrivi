@@ -10,6 +10,8 @@
 #include <memory>
 #include <optional>
 
+class HallGround;
+class KeepModel;
 class QDialog;
 class QLabel;
 class QLineEdit;
@@ -60,6 +62,10 @@ public:
     void chooseFolder(const QString& path);
     // Q9: Settings ▸ Hall — where the editions are kept, Change…, Use This Device.
     QWidget* settingsPane(QWidget* parent);
+    // SP-282: this device's Hall settings and Reduce Motion live in the Keep's preferences (Q7, Q8).
+    void setKeep(KeepModel* keep);
+    // SP-282 (T-0856): the Ground under the covers — the shown pen name's tree and the Weave.
+    [[nodiscard]] HallGround* ground() const { return ground_; }
 
     // The cover's commands, also reached by the menu key (Q8).
     void showMenuFor(const QString& editionID, const QPoint& globalPos);
@@ -180,6 +186,8 @@ signals:
     void exported(const QString& path, const QString& error);
 
 private:
+    KeepModel* keep_ = nullptr;   // SP-282: the device's preferences (Q7, Q8)
+    HallGround* ground_ = nullptr;
     void buildArrangement();   // HallArrange.cpp: the stack, the find bar, the dialogs' defaults
     void grouping(const QString& dragged, const QString& target);
     void change(const QVariantMap& op, const QString& undoName);
