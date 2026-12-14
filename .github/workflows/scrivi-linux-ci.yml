@@ -67,7 +67,7 @@ jobs:
             sudo timeout 300 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=15 \
               build-essential cmake ninja-build \
               libssl-dev \
-              qt6-base-dev qt6-declarative-dev qt6-svg-dev \
+              qt6-base-dev qt6-declarative-dev qt6-svg-dev qt6-pdf-dev \
               qml6-module-qtquick qml6-module-qtquick-controls \
               qml6-module-qtquick-templates \
               qml6-module-qtquick-layouts qml6-module-qtquick-window \
@@ -424,6 +424,18 @@ jobs:
           platforms/linux/tests/hall_smoke.sh \
             ./build/platforms/linux/scrivi_linux_hall_smoke
 
+      # The Arcade in the real Landing window (EP-069 / SP-284, T-0861–T-0863).
+      - name: Arcade smoke test
+        run: |
+          platforms/linux/tests/arcade_smoke.sh \
+            ./build/platforms/linux/scrivi_linux_arcade_smoke
+
+      # The Arcade's endpoints through the bridge (EP-069 / SP-284, T-0860).
+      - name: Arcade binding smoke test
+        run: |
+          platforms/linux/tests/arcade_bridge_smoke.sh \
+            ./build/platforms/linux/scrivi_linux_arcade_bridge_smoke
+
       # Linux writes Apple's manuscript format: the shared corpus (EP-049 / SP-160, T-0586).
       - name: Manuscript storage format smoke test
         run: |
@@ -512,7 +524,7 @@ jobs:
         run: |
           sudo apt-get update -o Acquire::Retries=3
           sudo timeout 600 apt-get install -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=15 \
-            build-essential cmake ninja-build libssl-dev qt6-base-dev qt6-declarative-dev qt6-svg-dev \
+            build-essential cmake ninja-build libssl-dev qt6-base-dev qt6-declarative-dev qt6-svg-dev qt6-pdf-dev \
             qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-templates \
             qml6-module-qtquick-layouts qml6-module-qtquick-window \
             qml6-module-qtqml-workerscript qml6-module-qtqml-models libgl1-mesa-dev

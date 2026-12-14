@@ -2,6 +2,7 @@
 
 #include "HallTree.hpp"
 #include "KeepModel.hpp"
+#include "KeepSettings.hpp"
 #include "ScriviBridge.hpp"
 
 #include <QDateTime>
@@ -36,7 +37,20 @@ class HallGround : public QObject
     Q_OBJECT
 
 public:
-    explicit HallGround(QWidget* viewport);
+    // EP-069 S1 (SP-284 Q4): the Arcade's Ground is this one without a tree or a first showing (the sky and its Awakening are
+    // S7's), its Weave read from the Arcade's keys (the Mac's `ArcadeModel` weave and Rest keys).
+    struct Keys {
+        const char* activity;
+        const char* density;
+        const char* responsiveness;
+        const char* rest;
+        bool tree;
+    };
+    static constexpr Keys kHallKeys{KeepSettings::kHallWeaveActivity, KeepSettings::kHallWeaveDensity,
+                                    KeepSettings::kHallWeaveResponsiveness, KeepSettings::kHallRest, true};
+    static constexpr Keys kArcadeKeys{"scrivi.arcade.weave.activity.v1", "scrivi.arcade.weave.density.v1",
+                                      "scrivi.arcade.weave.responsiveness.v1", "scrivi.arcade.rest.v1", false};
+    explicit HallGround(QWidget* viewport, Keys keys = kHallKeys);
     void setKeep(KeepModel* keep);   // the device's Hall settings and Reduce Motion (SP-282 Q7, Q8); defaults until set
 
     // What the Ground shows: the tab and its editions (the grid's order, Groups' members included). Read again if changed.
@@ -93,6 +107,7 @@ private:
     bool eventFilter(QObject* o, QEvent* e) override;
 
     QWidget*   viewport_;
+    Keys       keys_;
     KeepModel* keep_ = nullptr;
     QString    tab_;
     QStringList editions_;

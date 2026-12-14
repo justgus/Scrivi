@@ -1,5 +1,7 @@
 # Task Backlog
 
+*Last Updated: 2026-12-13 (**T-0860–T-0863 → `Task-active.md`** with [SP-284]'s activation (user, 2026-12-13: *"Activate and implement"*).)*
+*Last Updated: 2026-12-13 (**T-0860–T-0863 filed**, carried by [SP-284] (🔵 Planning) — EP-069 S1 (user, 2026-12-13: *"Activate EP-069 and plan S1"*).)*
 *Last Updated: 2026-12-13 (**T-0858, T-0859 → `Task-active.md`** with [SP-283]'s activation (user, 2026-12-13: *"Activate and implement"*).)*
 *Last Updated: 2026-12-13 (**T-0858, T-0859 filed**, carried by [SP-283] (🔵 Planning) — EP-068 S5 (user, 2026-12-13: *"Plan S5"*).)*
 *Last Updated: 2026-12-12 (**T-0855–T-0857 → `Task-active.md`** with [SP-282]'s activation (user, 2026-12-12: *"Activate and implement"*).)*

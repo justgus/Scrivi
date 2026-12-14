@@ -543,6 +543,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-281** | `[Cross]` **[EP-068]** S3 — arrangement and ornaments: drag, Groups, Organize… (grouping each work's editions), Find…, the Hall's Undo; the borders (T-0851–T-0854) | EP-068 | 2026-12-12 | 2026-12-12 | ✅ **Closed** → [`Closed/Sprint-SP-281.md`](Closed/Sprint-SP-281.md) |
 | **SP-282** | `[Linux]` **[EP-068]** S4 — Yggdrasil standing still: the tree drawn and its render study, the season, the Hall's Ground and Weave, Settings ▸ Hall (T-0855–T-0857) | EP-068 | 2026-12-12 | 2026-12-13 | ✅ Closed |
 | **SP-283** | `[Linux]` **[EP-068]** S5 — Yggdrasil in motion: the breeze, the flutter and the fall, Ambient Activity; the awakening, a Tell's and the first showing (T-0858–T-0859) | EP-068 | 2026-12-13 | 2026-12-13 | ✅ Closed |
+| **SP-284** | `[Linux]` **[EP-069]** S1 — the Arcade on Linux: the binding, the destination, arches and Collections read-only, Add a Work…, Get Info… (T-0860–T-0863) | EP-069 | 2026-12-13 | — | 🟡 Active |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |
@@ -592,6 +593,9 @@ by status, read the table.**
 
 ---
 
+*Last Updated: 2026-12-13 (**SP-284 → 🟡 Active** (user, 2026-12-13: *"Activate and implement"*).)*
+*Last Updated: 2026-12-13 (**SP-284: Q1–Q8 ruled as recommended** (user, 2026-12-13: *"As recommended"*).)*
+*Last Updated: 2026-12-13 (**SP-284 created in 🔵 Planning** → [`Sprint-SP-284.md`](Sprint-SP-284.md) — EP-069 S1, the Arcade on Linux; Q1–Q8 to rule (user, 2026-12-13: *"Activate EP-069 and plan S1"*).)*
 *Last Updated: 2026-12-13 (**SP-283 ✅ Closed** → [`Closed/Sprint-SP-283.md`](Closed/Sprint-SP-283.md) (user, 2026-12-13: *"Close now"*).)*
 *Last Updated: 2026-12-13 (**SP-283 → 🟡 Active** (user, 2026-12-13: *"Activate and implement"*).)*
 *Last Updated: 2026-12-13 (**SP-283: Q1–Q9 ruled as recommended** (user, 2026-12-13: *"As recommended"*).)*

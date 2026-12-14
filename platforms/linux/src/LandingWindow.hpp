@@ -7,6 +7,7 @@
 #include "ScriviBridge.hpp"
 
 class AppEnvironment;
+class ArcadeSurface;
 class HallSurface;
 class QUndoStack;
 class KeepModel;
@@ -68,6 +69,9 @@ public:
     void tellProject(const QString& path, QWidget* dialogParent = nullptr, std::function<void()> afterNewEdition = {});
     void tellAStory();   // the Hall's Tell a Story: the Keep's works, then the Tell
     [[nodiscard]] HallSurface* hall() const { return hall_; }
+    [[nodiscard]] ArcadeSurface* arcade() const { return arcade_; }
+    void addToArcade(const QStringList& paths);
+    void arcadeInfo(const QString& collectedID);
     // SP-281 Q2: Edit ▸ Undo / Redo act on the destination shown — the Keep's stack or the Hall's; none elsewhere.
     [[nodiscard]] QUndoStack* shownUndoStack() const;
 
@@ -104,6 +108,8 @@ private:
     QPushButton*     beginButton_ = nullptr;
     QPushButton*     tellButton_ = nullptr;
     HallSurface*     hall_ = nullptr;
+    ArcadeSurface*   arcade_ = nullptr;
+    QPushButton*     addWorkButton_ = nullptr;
     QWidget*         opening_ = nullptr;
     QLabel*          error_ = nullptr;
     Destination      destination_ = Destination::Keep;

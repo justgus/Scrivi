@@ -1,6 +1,6 @@
 # EP-069: `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: Collections in arches, the Reader and its marks, under the real sky
 
-**Status:** 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*). Activation and S1's planning wait for your word.
+**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] 🟡 Active. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
 **Goal:** On Linux, as on the Mac, the Arcade is where the writer keeps what she reads. Works sit in arches and Collections under the
 actual sky. She reads EPUB and PDF in the Reader, which remembers her place and keeps her marks, each linkable to her own work.
 Today the Arcade is a placeholder on Linux.
@@ -77,10 +77,15 @@ DRM removal; [EP-056]'s packaging.
 
 | Sprint | Scope | Status |
 |---|---|---|
-| — | S1–S7, as Q9 | ⏳ planned when the Epic is activated, and after [EP-068] |
+| [SP-284] | S1: the binding, the Arcade destination, arches and Collections read-only, Add a Work…, Get Info… (LA1–LA3) ([T-0860]–[T-0863]) | 🟡 Active 2026-12-13 → [`../Sprints/Sprint-SP-284.md`](../Sprints/Sprint-SP-284.md) |
+| — | S2–S7, as Q9 | ⏳ each planned when the one before closes |
 
 ## Scope Notes
 
 - 2026-12-09 — 🔵 drafted from EP-064 and a read of the Linux app (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). Q1–Q10 to rule.
 - 2026-12-10 — ✅ Q1–Q10 ruled, every one as recommended (user, 2026-12-10: *"As recommended"*). Still 🔵 Draft: not activated, no Sprint created.
 - 2026-12-12 — **Scope gains the Arcade's Awakening** ([SP-280] Q7): on its first showing in a launch, the Weave drawn in and the sky rising from midnight to now in 2 s at ≥ 24 fps, as the Mac's (T-0850) (user, 2026-12-12: *"40 frames at 2 seconds is about 20 frames per second.  To make sure the animation appears \"continuous\" you will need at least 24 frames per second, which amounts to at least 48 frames.  With that caveat Q1-Q7 as recommended.  I wanted to get this done before we started planning for S3-5"*).
+- 2026-12-13 — 🟡 **ACTIVATED** (user, 2026-12-13: *"Activate EP-069 and plan S1"*), after [EP-068] closed (Q10). S1 = [SP-284] created in 🔵 Planning; its Q1–Q8 to rule. Its Q2 proposes bringing Q2's Qt PDF (`Qt6::Pdf` only) forward from S5, since Add a Work… needs a PDF's facts and first page.
+- 2026-12-13 — [SP-284] Q1–Q8 ruled as recommended (user, 2026-12-13: *"As recommended"*). Its Q2 brings Epic Q2's Qt PDF (`Qt6::Pdf`) into S1; `PdfWidgets` stays S5's.
+- 2026-12-13 — [SP-284] 🟡 activated (user, 2026-12-13: *"Activate and implement"*).
+- 2026-12-13 — [SP-284] T-0860–T-0863 🟠 implemented, not verified; all 55 Linux smokes pass on `scrivi-vm`. Live pass and CI to come.

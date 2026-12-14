@@ -1,5 +1,6 @@
 # Active Tasks
 
+*Last Updated: 2026-12-13 (**T-0860–T-0863 → 🟡 Active** ([SP-284]) (user, 2026-12-13: *"Activate and implement"*).)*
 *Last Updated: 2026-12-13 (**T-0858, T-0859 → ✅ Verified**, archived ([SP-283] closed) (user, 2026-12-13: *"Close now"*).)*
 *Last Updated: 2026-12-13 (**T-0858, T-0859 → 🟠 Implemented - Not Verified** ([SP-283]).)*
 *Last Updated: 2026-12-13 (**T-0858, T-0859 → 🟡 Active** ([SP-283]) (user, 2026-12-13: *"Activate and implement"*).)*
@@ -327,3 +328,51 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
+
+---
+
+## 🟠 T-0860 — `[Linux]` EP-069 S1: The Arcade binding — all 26 endpoints through `ScriviBridge`
+
+**Epic:** [EP-069] · **Sprint:** [SP-284] (🟡 Active) → [`../Sprints/Sprint-SP-284.md`](../Sprints/Sprint-SP-284.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-13 (activated 2026-12-13, user: *"Activate and implement"*) · **Date Requested:** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*)
+
+**Scope:** Every `scrivi_arcade_*` endpoint (26) a `ScriviBridge` method, a refusal carrying `errorMessage` / `errorDetail`; `arcade_bridge_smoke` drives each through the bridge, refusals included; the Arcade World made on first use (SP-284 Q1; LA1).
+
+**Implementation (2026-12-13):** `ScriviBridge.hpp/.cpp` (26 methods, after the Hall's); `tests/arcade_bridge_smoke.cpp`/`.sh`; CMake target `scrivi_linux_arcade_bridge_smoke`; CI step "Arcade binding smoke test". Passes on `scrivi-vm`.
+
+**Reference:** the finished Mac Arcade as EP-064 left it, and the rulings of [SP-267]–[SP-269] (LA1).
+
+---
+
+## 🟠 T-0861 — `[Linux]` EP-069 S1: The Arcade surface — arches and Collections, read-only
+
+**Epic:** [EP-069] · **Sprint:** [SP-284] (🟡 Active) → [`../Sprints/Sprint-SP-284.md`](../Sprints/Sprint-SP-284.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-13 (activated 2026-12-13, user: *"Activate and implement"*) · **Date Requested:** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*)
+
+**Scope:** `ArcadeSurface`, one painted widget in a scroll area, replacing the placeholder: the arches in wrapping rows on one baseline (the Mac's `ArchMetrics`, `ArchShape`), a Collection's works side by side then overlapping evenly (no carousel until S3), plates, covers in their own proportions decoded once off the UI thread, generated covers from `artwork_generate`; the stone unlit, the Weave seeded by the works shown, the Ground fixed; AT-SPI children, selection and arrows; the empty Arcade's invitation (SP-284 Q3–Q5, Q8; LA3).
+
+**Implementation (2026-12-13):** `platforms/linux/src/ArcadeSurface.hpp/.cpp` (new): one painted widget with its own scroll bar, so the Ground stays put; the Mac's `ArchMetrics` and `ArchShape`; rows wrap, bottoms aligned, centred; past `maxInner` covers overlap evenly (Q3); covers decoded once off the UI thread, generated covers drawn once per seed; the stone (0.80, 0.77, 0.70), its edge ×0.7; plates; the invitation when empty; click / Ctrl- / Shift-click, arrows, Shift+arrows, Escape, the menu key; drops; AT-SPI children named as Q5. The Ground is `HallGround` with new `kArcadeKeys` (its Weave and Rest from the Arcade's keys, no tree). `LandingWindow`: page 3, the Add a Story button, the Arcade's commands in the destination menu.
+
+**Reference:** the finished Mac Arcade as EP-064 left it, and the rulings of [SP-267]–[SP-269] (LA3).
+
+---
+
+## 🟠 T-0862 — `[Linux]` EP-069 S1: Add a Work… — one file and many, with Qt PDF
+
+**Epic:** [EP-069] · **Sprint:** [SP-284] (🟡 Active) → [`../Sprints/Sprint-SP-284.md`](../Sprints/Sprint-SP-284.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-13 (activated 2026-12-13, user: *"Activate and implement"*) · **Date Requested:** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*)
+
+**Scope:** The Add a Story button, files and folders dropped, the empty Arcade's invitation; one file → a preview dialog (title editable, what was found, *Protected*, *Already in the Arcade* → Add Again); many or a folder → one dialog for all (each previewed in turn, skip duplicates, their own arches / a new Collection / an existing one, Stop, failures listed). A PDF's facts and first page read with Qt PDF (`Qt6::Pdf`; `qt6-pdf-dev` in CI and the rig) (SP-284 Q2, Q6; LA2).
+
+**Implementation (2026-12-13):** `platforms/linux/src/ArcadeAdd.hpp/.cpp` (new): `readPdf` with Qt PDF (title, author, subject, keywords, pages, locked; page 1 rendered white-backed at 1200 px), `expand` (recursive, hidden skipped, `.scriv` one work, natural order), `AdmitDialog` (preview off the UI thread, title editable, Protected, Add Again) and `BulkDialog` (each previewed, skip duplicates, their own arches / a new Collection named for the folder / an existing one, Stop keeps what was added, failures listed, placement one `arcade_arrange` batch). `Qt6::Pdf` linked in every target that hosts the Landing window; `qt6-pdf-dev` in both CI installs and the rig doc's package list; installed on `scrivi-vm` (6.10.2). ⚠️ shortcut: a PDF locked only by an owner password opens in Qt PDF and is not reported as encrypted (the Mac says it is).
+
+**Reference:** the finished Mac Arcade as EP-064 left it, and the rulings of [SP-267]–[SP-269] (LA2).
+
+---
+
+## 🟠 T-0863 — `[Linux]` EP-069 S1: Get Info… — metadata with History, and the cover
+
+**Epic:** [EP-069] · **Sprint:** [SP-284] (🟡 Active) → [`../Sprints/Sprint-SP-284.md`](../Sprints/Sprint-SP-284.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-13 (activated 2026-12-13, user: *"Activate and implement"*) · **Date Requested:** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*)
+
+**Scope:** In the cover's menu and Ctrl+I: every field (contributors with roles, identifiers with schemes), the cover (Choose an Image…, Generate Another, Use the Book's Own Cover), the file's facts, the History in words; Save writes one `update`, a refusal said and the dialog kept (SP-284 Q7; LA2).
+
+**Implementation (2026-12-13):** `platforms/linux/src/ArcadeInfo.hpp/.cpp` (new): every field in the Mac's sections, contributors with roles and identifiers with schemes (add/remove), Choose an Image… / Generate Another / Use the Book's Own Cover, the file's facts, the History in words newest first; Save writes one `arcade_update` of what changed, a refusal shown with the dialog kept open; the Arcade reloads on any change. In the cover's menu and on Ctrl+I.
+
+**Reference:** the finished Mac Arcade as EP-064 left it, and the rulings of [SP-267]–[SP-269] (LA2).

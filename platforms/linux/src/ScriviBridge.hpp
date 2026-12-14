@@ -670,6 +670,35 @@ public:
     QVariantMap bibliographyExportEdition(const QString& appSupportRoot, const QString& editionID, const QVariantMap& options);
     QVariantMap bibliographyExport(const QString& appSupportRoot, const QVariantMap& options);
 
+    // EP-069 S1 (SP-284, T-0860) — the Arcade (26; contracts in scrivi.h): the World and its works, Collections, the arrangement,
+    // packages, reading, marks and links, the sky. A refusal sets lastCallFailed() and carries errorMessage / errorDetail.
+    QVariantMap arcadeAdmit(const QString& root, const QString& sourcePath, const QVariantMap& options);
+    QVariantMap arcadeList(const QString& root);
+    QVariantMap arcadeGet(const QString& root, const QString& collectedID);
+    QVariantMap arcadeUpdate(const QString& root, const QString& collectedID, const QVariantMap& patch);
+    QVariantMap arcadeSetCover(const QString& root, const QString& collectedID, const QVariantMap& cover);
+    QVariantMap arcadeRemove(const QString& root, const QString& collectedID);
+    QVariantMap arcadeRestore(const QString& root, const QString& collectedID);
+    QVariantMap arcadeCollections(const QString& root);
+    QVariantMap arcadeCollectionApply(const QString& root, const QVariantMap& op);
+    QVariantMap arcadeHistory(const QString& root, const QString& objectID);
+    QVariantMap arcadeArrangement(const QString& root);
+    QVariantMap arcadeArrange(const QString& root, const QVariantMap& op);
+    QVariantMap arcadeFind(const QString& root, const QString& query);
+    QVariantMap arcadeExportCollection(const QString& root, const QString& collectionID, const QString& destPath, const QVariantMap& options);
+    QVariantMap arcadeImportCollection(const QString& root, const QString& packagePath, const QVariantMap& options);
+    QVariantMap arcadeAssociate(const QString& root, const QString& collectedID, const QString& sourcePath, const QVariantMap& options);
+    QVariantMap arcadeOpen(const QString& root, const QString& collectedID);
+    QVariantMap arcadeSetReading(const QString& root, const QString& collectedID, const QVariantMap& options);
+    QVariantMap arcadeMarks(const QString& root, const QString& collectedID);
+    QVariantMap arcadeMarkApply(const QString& root, const QVariantMap& op);
+    QVariantMap arcadeLink(const QString& projectRootPath, const QString& root, const QVariantMap& op);
+    QVariantMap arcadeMarkLinks(const QString& root, const QString& markID, const QStringList& projectPaths);
+    QVariantMap arcadeMark(const QString& root, const QString& markID);
+    QVariantMap arcadeQuotation(const QString& root, const QString& markID);
+    QVariantMap arcadeSky(const QVariantMap& input);
+    QVariantMap arcadeSkyPlaces(const QVariantMap& input);
+
     // EP-048 L3 (SP-166) — `scrivi_analyze_markdown`: what one Markdown block is, in UTF-16 offsets.
     // ✅ STATIC: the endpoint is stateless (no project), and the manuscript presenter calls it per block
     // without a bridge instance. A failed call returns an empty analysis — the block is drawn as stored.

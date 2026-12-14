@@ -1,5 +1,8 @@
 # Active Epics
 
+*Last Updated: 2026-12-13 (**EP-069: [SP-284] → 🟡 Active** (user, 2026-12-13: *"Activate and implement"*).)*
+*Last Updated: 2026-12-13 (**EP-069: [SP-284] Q1–Q8 ruled as recommended** (user, 2026-12-13: *"As recommended"*); ready to activate.)*
+*Last Updated: 2026-12-13 (**EP-069 → 🟡 ACTIVE** (user, 2026-12-13: *"Activate EP-069 and plan S1"*); S1 = [SP-284] created in 🔵 Planning, Q1–Q8 to rule.)*
 *Last Updated: 2026-12-13 (**EP-068 → ✅ CLOSED** (user, 2026-12-13: *"Close EP-068"*) → `Closed/Epic-EP-068.md`: LH1–LH14 met; Linux App CI ✅ green on `7efa6296` (run 49200469688); Apple CI and ScriviCore CI ✅ on `b18a0fe5`, nothing they build changed since. EP-069 next.)*
 *Last Updated: 2026-12-13 (**EP-068:** Linux App CI ✅ green at `7efa6296`; **LH14 ticked**, every criterion met; ready to close.)*
 *Last Updated: 2026-12-13 (**EP-068:** Status brought up to date — Audit Check F-1 (user, 2026-12-13: *"Fix as recommended"*).)*
@@ -398,7 +401,7 @@
 
 ## EP-069: `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: Collections in arches, the Reader and its marks, under the real sky
 
-**Status:** 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ Q1–Q10 ruled 2026-12-10, as recommended (user, 2026-12-10: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] 🟡 Active. Was 🔵 DRAFT 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ Q1–Q10 ruled 2026-12-10, as recommended (user, 2026-12-10: *"As recommended"*).
 **Record:** [`Epic-EP-069.md`](Epic-EP-069.md) · **Reference:** [`Closed/Epic-EP-064.md`](Closed/Epic-EP-064.md) · **After:** [EP-068].
 
 ---

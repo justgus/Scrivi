@@ -2397,6 +2397,112 @@ QVariantMap ScriviBridge::bibliographyExport(const QString& root, const QVariant
 {
     SCRIVI_HALL_CALL(scrivi_bibliography_export(utf8(root).constData(), keepJson(options).constData()));
 }
+
+// EP-069 S1 (SP-284, T-0860) — the Arcade (26; contracts in scrivi.h). Device state under appSupportRoot, except link's project.
+QVariantMap ScriviBridge::arcadeAdmit(const QString& root, const QString& sourcePath, const QVariantMap& options)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_admit(utf8(root).constData(), utf8(sourcePath).constData(), keepJson(options).constData()));
+}
+QVariantMap ScriviBridge::arcadeList(const QString& root)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_list(utf8(root).constData()));
+}
+QVariantMap ScriviBridge::arcadeGet(const QString& root, const QString& collectedID)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_get(utf8(root).constData(), utf8(collectedID).constData()));
+}
+QVariantMap ScriviBridge::arcadeUpdate(const QString& root, const QString& collectedID, const QVariantMap& patch)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_update(utf8(root).constData(), utf8(collectedID).constData(), keepJson(patch).constData()));
+}
+QVariantMap ScriviBridge::arcadeSetCover(const QString& root, const QString& collectedID, const QVariantMap& cover)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_set_cover(utf8(root).constData(), utf8(collectedID).constData(), keepJson(cover).constData()));
+}
+QVariantMap ScriviBridge::arcadeRemove(const QString& root, const QString& collectedID)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_remove(utf8(root).constData(), utf8(collectedID).constData()));
+}
+QVariantMap ScriviBridge::arcadeRestore(const QString& root, const QString& collectedID)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_restore(utf8(root).constData(), utf8(collectedID).constData()));
+}
+QVariantMap ScriviBridge::arcadeCollections(const QString& root)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_collections(utf8(root).constData()));
+}
+QVariantMap ScriviBridge::arcadeCollectionApply(const QString& root, const QVariantMap& op)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_collection_apply(utf8(root).constData(), keepJson(op).constData()));
+}
+QVariantMap ScriviBridge::arcadeHistory(const QString& root, const QString& objectID)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_history(utf8(root).constData(), utf8(objectID).constData()));
+}
+QVariantMap ScriviBridge::arcadeArrangement(const QString& root)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_arrangement(utf8(root).constData()));
+}
+QVariantMap ScriviBridge::arcadeArrange(const QString& root, const QVariantMap& op)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_arrange(utf8(root).constData(), keepJson(op).constData()));
+}
+QVariantMap ScriviBridge::arcadeFind(const QString& root, const QString& query)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_find(utf8(root).constData(), utf8(query).constData()));
+}
+QVariantMap ScriviBridge::arcadeExportCollection(const QString& root, const QString& collectionID, const QString& destPath, const QVariantMap& options)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_export_collection(utf8(root).constData(), utf8(collectionID).constData(), utf8(destPath).constData(), keepJson(options).constData()));
+}
+QVariantMap ScriviBridge::arcadeImportCollection(const QString& root, const QString& packagePath, const QVariantMap& options)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_import_collection(utf8(root).constData(), utf8(packagePath).constData(), keepJson(options).constData()));
+}
+QVariantMap ScriviBridge::arcadeAssociate(const QString& root, const QString& collectedID, const QString& sourcePath, const QVariantMap& options)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_associate(utf8(root).constData(), utf8(collectedID).constData(), utf8(sourcePath).constData(), keepJson(options).constData()));
+}
+QVariantMap ScriviBridge::arcadeOpen(const QString& root, const QString& collectedID)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_open(utf8(root).constData(), utf8(collectedID).constData()));
+}
+QVariantMap ScriviBridge::arcadeSetReading(const QString& root, const QString& collectedID, const QVariantMap& options)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_set_reading(utf8(root).constData(), utf8(collectedID).constData(), keepJson(options).constData()));
+}
+QVariantMap ScriviBridge::arcadeMarks(const QString& root, const QString& collectedID)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_marks(utf8(root).constData(), utf8(collectedID).constData()));
+}
+QVariantMap ScriviBridge::arcadeMarkApply(const QString& root, const QVariantMap& op)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_mark_apply(utf8(root).constData(), keepJson(op).constData()));
+}
+QVariantMap ScriviBridge::arcadeLink(const QString& projectRootPath, const QString& root, const QVariantMap& op)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_link(utf8(projectRootPath).constData(), utf8(root).constData(), keepJson(op).constData()));
+}
+QVariantMap ScriviBridge::arcadeMarkLinks(const QString& root, const QString& markID, const QStringList& projectPaths)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_mark_links(utf8(root).constData(), utf8(markID).constData(), keepJson({{QStringLiteral("projects"), projectPaths}}).constData()));
+}
+QVariantMap ScriviBridge::arcadeMark(const QString& root, const QString& markID)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_mark(utf8(root).constData(), utf8(markID).constData()));
+}
+QVariantMap ScriviBridge::arcadeQuotation(const QString& root, const QString& markID)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_quotation(utf8(root).constData(), utf8(markID).constData()));
+}
+QVariantMap ScriviBridge::arcadeSky(const QVariantMap& input)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_sky(keepJson(input).constData()));
+}
+QVariantMap ScriviBridge::arcadeSkyPlaces(const QVariantMap& input)
+{
+    SCRIVI_HALL_CALL(scrivi_arcade_sky_places(keepJson(input).constData()));
+}
 #undef SCRIVI_HALL_CALL
 
 QVariantMap ScriviBridge::parseEnvelope(const QString& json)

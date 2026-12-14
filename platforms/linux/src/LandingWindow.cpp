@@ -5,6 +5,9 @@
 #include "GlyphIcon.hpp"
 #include "HallReader.hpp"
 #include "HallGround.hpp"
+#include "ArcadeAdd.hpp"
+#include "ArcadeInfo.hpp"
+#include "ArcadeSurface.hpp"
 #include "HallSurface.hpp"
 #include "HallTell.hpp"
 #include "KeepModel.hpp"
@@ -125,6 +128,15 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     connect(hall_, &HallSurface::workingCopyMade, this, [this](const QString& path) { openPath(path, true); });
     stack_->addWidget(hall_);
 
+    // EP-069 S1 (SP-284): the Arcade — page 3. Before its first read the skeleton stands for it; empty, it paints its invitation.
+    arcade_ = new ArcadeSurface(appSupport, stack_);
+    arcade_->setKeep(keep_);
+    connect(arcade_, &ArcadeSurface::loaded, this, &LandingWindow::showDestinationPage);
+    connect(arcade_, &ArcadeSurface::addRequested, this, &LandingWindow::addToArcade);
+    connect(arcade_, &ArcadeSurface::chooseRequested, this, [this](bool folder) { addToArcade(ArcadeAdd::choose(this, folder)); });
+    connect(arcade_, &ArcadeSurface::infoRequested, this, &LandingWindow::arcadeInfo);
+    stack_->addWidget(arcade_);
+
     // SP-246 Q2/Q12: the current destination's glyph IS the menu — top-left, 32 px, its name beside it.
     destinationButton_ = new QToolButton(page_);
     destinationButton_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -151,6 +163,9 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     tellButton_ = new QPushButton(tr("Tell a Story"), page_);
     tellButton_->setFont(bf);
     connect(tellButton_, &QPushButton::clicked, this, &LandingWindow::tellAStory);
+    addWorkButton_ = new QPushButton(tr("Add a Story"), page_);   // SP-284 Q6: the Arcade's, as Begin and Tell are theirs
+    addWorkButton_->setFont(bf);
+    connect(addWorkButton_, &QPushButton::clicked, this, [this] { addToArcade(ArcadeAdd::choose(this, false)); });
 
     // ⚠️ SP-144 / [I-0232] — the HONEST WAIT, indeterminate on purpose: no scene count exists until the open returns.
     opening_ = new QWidget(page_);
@@ -239,6 +254,7 @@ void LandingWindow::setDestination(Destination d)
     if (d != Destination::Hall) { hall_->endFind(); }   // SP-281 Q7: Find… is the shown Hall's, never saved
     beginButton_->setVisible(keep);
     tellButton_->setVisible(d == Destination::Hall);
+    addWorkButton_->setVisible(d == Destination::Arcade);
     if (shelf_ != nullptr) { shelf_->setVisible(keep); }
     if (!keep) {
         skeletonGlyph_->setPixmap(GlyphIcon::icon(glyphName(d)).pixmap(64, 64));
@@ -247,6 +263,7 @@ void LandingWindow::setDestination(Destination d)
     }
     showDestinationPage();
     if (d == Destination::Hall) { hall_->load(); }   // read again each time it is shown (AC2)
+    if (d == Destination::Arcade) { arcade_->load(); }
     layoutOverlays();
 }
 
@@ -260,7 +277,8 @@ QUndoStack* LandingWindow::shownUndoStack() const
 void LandingWindow::showDestinationPage()
 {
     const bool hall = destination_ == Destination::Hall && hall_->isLoaded() && (!hall_->isEmpty() || hall_->isUnavailable());
-    stack_->setCurrentIndex(destination_ == Destination::Keep ? 0 : hall ? 2 : 1);
+    const bool arcade = destination_ == Destination::Arcade && arcade_->isLoaded();
+    stack_->setCurrentIndex(destination_ == Destination::Keep ? 0 : hall ? 2 : arcade ? 3 : 1);
 }
 
 // SP-246 Q8 and the Mac's finished menu (KeepView.swift): the Keep's commands, Settings, then the four destinations.
@@ -302,6 +320,11 @@ void LandingWindow::buildDestinationMenu()
         hall_->addHallCommands(m);   // SP-278 Q4: Add a Completed Work…, Export Bibliography ▸, the chosen cover's
         m->addSeparator();
     }
+    if (destination_ == Destination::Arcade) {   // SP-284 Q6, Q7: every action in a menu
+        const QList<ArcadeSurface::Occurrence>& sel = arcade_->selection();
+        arcade_->addCommands(m, sel.isEmpty() ? ArcadeSurface::Occurrence{} : sel.last());
+        m->addSeparator();
+    }
     m->addAction(tr("Inkwyn Settings…"), this, [this] {
         if (auto* a = findChild<QAction*>(QStringLiteral("appSettingsAction"))) { a->trigger(); }
     });
@@ -333,6 +356,9 @@ void LandingWindow::layoutOverlays()
     tellButton_->adjustSize();
     tellButton_->move((s.width() - tellButton_->width()) / 2, s.height() - tellButton_->height() - 24);
     tellButton_->raise();
+    addWorkButton_->adjustSize();
+    addWorkButton_->move((s.width() - addWorkButton_->width()) / 2, s.height() - addWorkButton_->height() - 24);
+    addWorkButton_->raise();
     const int w = std::min(s.width() - 64, 560);
     opening_->setGeometry((s.width() - w) / 2, 64, w, opening_->sizeHint().height());
     opening_->raise();
@@ -583,4 +609,25 @@ void LandingWindow::closeEvent(QCloseEvent* event)
         return;
     }
     QMainWindow::closeEvent(event);
+}
+
+// SP-284 Q6: files or a folder, chosen or dropped — one file previewed in its own dialog, more in one dialog for them all.
+void LandingWindow::addToArcade(const QStringList& paths)
+{
+    if (paths.isEmpty()) { return; }
+    QVariantList collections;
+    for (const ArcadeSurface::Arch& a : arcade_->arches()) {
+        if (a.collection) { collections.append(QVariantMap{{"collectionID", a.id}, {"name", a.name}, {"members", a.members}}); }
+    }
+    ArcadeAdd::add(this, arcade_->appSupportRoot(), paths, collections, [this](const QString&) { arcade_->load(); });
+}
+
+// SP-284 Q7: Get Info… — every field, the cover, the file, the History.
+void LandingWindow::arcadeInfo(const QString& collectedID)
+{
+    const QVariantMap w = arcade_->work(collectedID);
+    if (w.isEmpty()) { return; }
+    ArcadeInfoDialog d(arcade_->appSupportRoot(), w, this);
+    connect(&d, &ArcadeInfoDialog::changed, arcade_, &ArcadeSurface::load);
+    d.exec();
 }

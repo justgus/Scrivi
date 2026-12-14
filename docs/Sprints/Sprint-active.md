@@ -1,3 +1,6 @@
+*Last Updated: 2026-12-13 (**SP-284 → 🟡 Active** (user, 2026-12-13: *"Activate and implement"*); T-0860 first.)*
+*Last Updated: 2026-12-13 (**SP-284: Q1–Q8 ruled as recommended** (user, 2026-12-13: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-13 (**SP-284 created in 🔵 Planning** → [`Sprint-SP-284.md`](Sprint-SP-284.md) — EP-069 S1: the Arcade binding, the arches read-only, Add a Work…, Get Info… (T-0860–T-0863); Q1–Q8 to rule (user, 2026-12-13: *"Activate EP-069 and plan S1"*).)*
 *Last Updated: 2026-12-13 (**SP-283 ✅ Closed** → [`Closed/Sprint-SP-283.md`](Closed/Sprint-SP-283.md), T-0858, T-0859 ✅ Verified (user, 2026-12-13: *"Close now"*). No Sprint active.)*
 *Last Updated: 2026-12-13 (**SP-283**: T-0858, T-0859 🟠; all 53 Linux smokes pass on `scrivi-vm`; the live pass is yours.)*
 *Last Updated: 2026-12-13 (**SP-283 → 🟡 Active** (user, 2026-12-13: *"Activate and implement"*); T-0858 first.)*

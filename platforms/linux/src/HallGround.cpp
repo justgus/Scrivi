@@ -26,7 +26,7 @@ const QString kUncredited = QStringLiteral("uncredited");
 double smooth(double p) { p = std::clamp(p, 0.0, 1.0); return p * p * (3 - 2 * p); }
 } // namespace
 
-HallGround::HallGround(QWidget* viewport) : QObject(viewport), viewport_(viewport)
+HallGround::HallGround(QWidget* viewport, Keys keys) : QObject(viewport), viewport_(viewport), keys_(keys)
 {
     viewport_->installEventFilter(this);
     frames_.setInterval(KeepModel::kGroundFrameMs);
@@ -94,7 +94,7 @@ void HallGround::settingsChanged()
 {
     // KeepModel::changed fires for much besides the settings: read again only what a changed setting reaches.
     const QString inputs = pref(KeepSettings::kHallDetail, QStringLiteral("balanced")) + u'|'
-                           + pref(KeepSettings::kHallWeaveDensity, QStringLiteral("normal")) + u'|'
+                           + pref(keys_.density, QStringLiteral("normal")) + u'|'
                            + pref(KeepSettings::kHallHemisphere, QStringLiteral("northern"));
     if (inputs != seasonKey_) {
         const bool first = seasonKey_.isEmpty();
@@ -118,12 +118,12 @@ void HallGround::fetch()
 {
     if (fetching_) { again_ = true; return; }
     const QString detail = this->detail();
-    const QString density = pref(KeepSettings::kHallWeaveDensity, QStringLiteral("normal"));
+    const QString density = pref(keys_.density, QStringLiteral("normal"));
     const QString hemisphere = pref(KeepSettings::kHallHemisphere, QStringLiteral("northern"));
     const QString stamp = localStamp(clock());
     const QString tomorrowStamp = localStamp(clock().addDays(1));   // Q4: a leaf out today and gone tomorrow is loose
     const QString tab = tab_;
-    const bool credited = !tab.isEmpty() && tab != kUncredited;   // Q4: no tree for Uncredited
+    const bool credited = keys_.tree && !tab.isEmpty() && tab != kUncredited;   // Q4: no tree for Uncredited, nor the Arcade
     const QString treeKey = tab + u'|' + detail;
     const bool needTree = credited && !trees_.contains(treeKey);
     QStringList members = editions_;
@@ -207,8 +207,8 @@ bool HallGround::recomposing() const
 
 double HallGround::weaveActivity() const
 {
-    if (reduceMotion() || (keep_ != nullptr && keep_->preference(QString::fromLatin1(KeepSettings::kHallRest)).toBool())) { return 0; }
-    return KeepGround::activityScale(pref(KeepSettings::kHallWeaveActivity, QStringLiteral("calm")));
+    if (reduceMotion() || (keep_ != nullptr && keep_->preference(QString::fromLatin1(keys_.rest)).toBool())) { return 0; }
+    return KeepGround::activityScale(pref(keys_.activity, QStringLiteral("calm")));
 }
 
 bool HallGround::seen() const
@@ -230,7 +230,7 @@ void HallGround::newMotion()
 void HallGround::configureMotion()
 {
     if (!motion_) { return; }
-    const bool rest = keep_ != nullptr && keep_->preference(QString::fromLatin1(KeepSettings::kHallRest)).toBool();
+    const bool rest = keep_ != nullptr && keep_->preference(QString::fromLatin1(keys_.rest)).toBool();
     const double scale = rest || reduceMotion() ? 0 : KeepGround::activityScale(pref(KeepSettings::kHallTreeActivity, QStringLiteral("calm")));
     motion_->breeze = HallTree::Breeze{scale, season_.leafOut < 0.05 || season_.fall > 0.95,
                                        qEnvironmentVariable("SCRIVI_HALL_BREEZE") == QLatin1String("often")};
@@ -270,7 +270,7 @@ void HallGround::checkAwakenings(bool s)
             if (const std::optional<QPointF> at = coverAt(edition)) { stir(*at, 0.8); }   // the accretion pulse (none under Reduce Motion)
         }
     }
-    if (!arrivalPlayed && !weave_.isEmpty()) {
+    if (keys_.tree && !arrivalPlayed && !weave_.isEmpty()) {   // the Arcade's Awakening is S7's
         arrivalPlayed = true;
         if (reduceMotion()) { return; }   // SP-280 Q6: none under Reduce Motion
         arrival_.start();
@@ -345,7 +345,7 @@ bool HallGround::eventFilter(QObject* o, QEvent* e)
 
 void HallGround::stir(QPointF at, double strength)
 {
-    if (reduceMotion() || pref(KeepSettings::kHallWeaveResponsiveness, QStringLiteral("gentle")) == QLatin1String("off")) { return; }
+    if (reduceMotion() || pref(keys_.responsiveness, QStringLiteral("gentle")) == QLatin1String("off")) { return; }
     if (!touchClock_.isValid()) { touchClock_.start(); }
     const double now = touchClock_.elapsed() / 1000.0;
     touches_.removeIf([now](const KeepModel::WeaveTouch& t) { return t.ended(now); });
@@ -355,7 +355,7 @@ void HallGround::stir(QPointF at, double strength)
 
 void HallGround::hold(QPointF at)
 {
-    if (reduceMotion() || pref(KeepSettings::kHallWeaveResponsiveness, QStringLiteral("gentle")) == QLatin1String("off")) { return; }
+    if (reduceMotion() || pref(keys_.responsiveness, QStringLiteral("gentle")) == QLatin1String("off")) { return; }
     if (!touchClock_.isValid()) { touchClock_.start(); }
     for (const KeepModel::WeaveTouch& t : touches_) {
         if (t.held && t.at == at) { return; }
@@ -377,7 +377,7 @@ QList<KeepWeave::Touch> HallGround::touches() const
     if (touches_.isEmpty() || !touchClock_.isValid()) { return {}; }
     const double now = touchClock_.elapsed() / 1000.0;
     touches_.removeIf([now](const KeepModel::WeaveTouch& t) { return t.ended(now); });
-    const QString r = pref(KeepSettings::kHallWeaveResponsiveness, QStringLiteral("gentle"));
+    const QString r = pref(keys_.responsiveness, QStringLiteral("gentle"));
     const double amplitude = reduceMotion() || r == QLatin1String("off") ? 0 : r == QLatin1String("lively") ? 11 : 5;
     QList<KeepWeave::Touch> out;
     if (amplitude == 0) { touches_.clear(); return out; }
