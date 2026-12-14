@@ -1,7 +1,8 @@
+*Last Updated: 2026-12-13 (**SP-283 ✅ Closed** → [`Closed/Sprint-SP-283.md`](Closed/Sprint-SP-283.md), T-0858, T-0859 ✅ Verified (user, 2026-12-13: *"Close now"*). No Sprint active.)*
 *Last Updated: 2026-12-13 (**SP-283**: T-0858, T-0859 🟠; all 53 Linux smokes pass on `scrivi-vm`; the live pass is yours.)*
 *Last Updated: 2026-12-13 (**SP-283 → 🟡 Active** (user, 2026-12-13: *"Activate and implement"*); T-0858 first.)*
 *Last Updated: 2026-12-13 (**SP-283: Q1–Q9 ruled as recommended** (user, 2026-12-13: *"As recommended"*); still 🔵 Planning.)*
-*Last Updated: 2026-12-13 (**SP-283 created in 🔵 Planning** → [`Sprint-SP-283.md`](Sprint-SP-283.md) — EP-068 S5: the breeze, the fall, the awakening, Ambient Activity (T-0858–T-0859); Q1–Q9 to rule (user, 2026-12-13: *"Plan S5"*).)*
+*Last Updated: 2026-12-13 (**SP-283 created in 🔵 Planning** → [`Sprint-SP-283.md`](Closed/Sprint-SP-283.md) — EP-068 S5: the breeze, the fall, the awakening, Ambient Activity (T-0858–T-0859); Q1–Q9 to rule (user, 2026-12-13: *"Plan S5"*).)*
 *Last Updated: 2026-12-13 (**SP-282 ✅ Closed** → [`Closed/Sprint-SP-282.md`](Closed/Sprint-SP-282.md), T-0855–T-0857 ✅ Verified (user, 2026-12-13: *"Ok, we've verified all four seasons in app.  The Live Test is complete.  SP-282 can be closed."*). No Sprint active.)*
 *Last Updated: 2026-12-12 (**SP-282**: T-0855 built — ⏸ its render study for your sign-off; T-0857 🟠; all 53 Linux smokes pass on `scrivi-vm`.)*
 *Last Updated: 2026-12-12 (**SP-282 → 🟡 Active** (user, 2026-12-12: *"Activate and implement"*); T-0855 first.)*

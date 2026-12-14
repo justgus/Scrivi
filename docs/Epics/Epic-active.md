@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-13 (**EP-068: [SP-283] ✅ Closed** (user, 2026-12-13: *"Close now"*); T-0858, T-0859 ✅ Verified; LH12, LH13 ticked; LH14 awaits CI.)*
 # Active Epics
 
 *Last Updated: 2026-12-13 (**EP-068: [SP-283] → 🟡 Active** (user, 2026-12-13: *"Activate and implement"*).)*
