@@ -271,6 +271,7 @@ QUndoStack* LandingWindow::shownUndoStack() const
 {
     if (destination_ == Destination::Keep) { return keep_->undoStack(); }
     if (destination_ == Destination::Hall) { return hall_->undoStack(); }
+    if (destination_ == Destination::Arcade) { return arcade_->undoStack(); }   // SP-285 Q1: the Arcade's own
     return nullptr;
 }
 
@@ -321,6 +322,8 @@ void LandingWindow::buildDestinationMenu()
         m->addSeparator();
     }
     if (destination_ == Destination::Arcade) {   // SP-284 Q6, Q7: every action in a menu
+        arcade_->addDestinationArrangeCommands(m);   // SP-285 Q2: Undo / Redo, New Collection…, Organize…, Find…
+        m->addSeparator();
         const QList<ArcadeSurface::Occurrence>& sel = arcade_->selection();
         arcade_->addCommands(m, sel.isEmpty() ? ArcadeSurface::Occurrence{} : sel.last());
         m->addSeparator();
@@ -619,7 +622,8 @@ void LandingWindow::addToArcade(const QStringList& paths)
     for (const ArcadeSurface::Arch& a : arcade_->arches()) {
         if (a.collection) { collections.append(QVariantMap{{"collectionID", a.id}, {"name", a.name}, {"members", a.members}}); }
     }
-    ArcadeAdd::add(this, arcade_->appSupportRoot(), paths, collections, [this](const QString&) { arcade_->load(); });
+    ArcadeAdd::add(this, arcade_->appSupportRoot(), paths, collections, [this](const QString&) { arcade_->load(); },
+                   [this](const QVariantMap& inverse, const QString& name) { arcade_->recorded(inverse, name); });   // SP-285 Q1
 }
 
 // SP-284 Q7: Get Info… — every field, the cover, the file, the History.

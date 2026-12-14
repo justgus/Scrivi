@@ -48,8 +48,8 @@ public:
     };
     static constexpr Keys kHallKeys{KeepSettings::kHallWeaveActivity, KeepSettings::kHallWeaveDensity,
                                     KeepSettings::kHallWeaveResponsiveness, KeepSettings::kHallRest, true};
-    static constexpr Keys kArcadeKeys{"scrivi.arcade.weave.activity.v1", "scrivi.arcade.weave.density.v1",
-                                      "scrivi.arcade.weave.responsiveness.v1", "scrivi.arcade.rest.v1", false};
+    static constexpr Keys kArcadeKeys{KeepSettings::kArcadeWeaveActivity, KeepSettings::kArcadeWeaveDensity,
+                                      KeepSettings::kArcadeWeaveResponsiveness, KeepSettings::kArcadeRest, false};
     explicit HallGround(QWidget* viewport, Keys keys = kHallKeys);
     void setKeep(KeepModel* keep);   // the device's Hall settings and Reduce Motion (SP-282 Q7, Q8); defaults until set
 

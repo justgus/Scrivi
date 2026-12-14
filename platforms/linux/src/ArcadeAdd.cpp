@@ -161,7 +161,7 @@ QStringList choose(QWidget* parent, bool folder)
 }
 
 void add(QWidget* parent, const QString& root, const QStringList& paths, const QVariantList& collections,
-         const std::function<void(const QString&)>& done)
+         const std::function<void(const QString&)>& done, const std::function<void(const QVariantMap&, const QString&)>& placed)
 {
     const QStringList files = expand(paths);
     if (files.isEmpty()) { return; }
@@ -174,6 +174,7 @@ void add(QWidget* parent, const QString& root, const QStringList& paths, const Q
     const QString suggested = paths.size() == 1 && folder ? QFileInfo(paths.first()).fileName() : QString();
     BulkDialog d(root, files, suggested, collections, parent);
     d.exec();
+    if (!d.placement().isEmpty() && placed) { placed(d.placement(), d.placementName()); }
     if (!d.added().isEmpty() && done) { done(d.added().first()); }
 }
 
@@ -491,7 +492,7 @@ void BulkDialog::addNext()
 }
 
 // Q17: a new Collection of them (in the order added), or an existing one they join; any standing alone moves in. One change.
-// (Its Undo joins the Arcade's undo stack in S2, Q6.)
+// Its inverse is kept: the Undo joins the Arcade's (SP-285 Q1). Adding itself is not undone (the Mac's words).
 void BulkDialog::place()
 {
     const int target = target_->currentIndex();
@@ -499,7 +500,7 @@ void BulkDialog::place()
     const QString root = root_, name = name_->text().trimmed();
     const QStringList ids = ids_;
     const QVariantMap existing = target >= 2 ? collections_.value(target - 2).toMap() : QVariantMap();
-    AsyncCall::run<QString>(this, [root, ids, name, existing] {
+    AsyncCall::run<QVariantMap>(this, [root, ids, name, existing] {
         ScriviBridge b;
         QStringList standing;
         for (const QVariant& a : b.arcadeArrangement(root).value(QStringLiteral("arches")).toList()) {
@@ -523,13 +524,21 @@ void BulkDialog::place()
         for (const QString& id : std::as_const(joining)) {
             if (standing.contains(id)) { ops.append(QVariantMap{{"op", "unstand"}, {"work", id}}); }
         }
-        if (ops.isEmpty()) { return QString(); }
+        if (ops.isEmpty()) { return QVariantMap(); }
         const QVariantMap r = b.arcadeArrange(root, {{"op", "batch"}, {"ops", ops}});
-        return b.lastCallFailed() ? reasonOf(r) : QString();
-    }, [this](QString failure) {
-        if (!failure.isEmpty()) { failures_.append(tr("They were added, but not put in the Collection: %1").arg(failure)); }
+        return b.lastCallFailed() ? QVariantMap{{"failure", reasonOf(r)}} : QVariantMap{{"inverse", r.value(QStringLiteral("inverse"))}};
+    }, [this](QVariantMap r) {
+        if (const QString failure = r.value(QStringLiteral("failure")).toString(); !failure.isEmpty()) {
+            failures_.append(tr("They were added, but not put in the Collection: %1").arg(failure));
+        }
+        placement_ = r.value(QStringLiteral("inverse")).toMap();
         finish();
     }, [this] { finish(); }, AsyncCall::kDefaultTimeoutMs);
+}
+
+QString BulkDialog::placementName() const
+{
+    return target_->currentIndex() == 1 ? tr("New Collection") : tr("Add to Collection");   // the Mac's names
 }
 
 // Q16: what could not be added, listed when the add ends — never silent.

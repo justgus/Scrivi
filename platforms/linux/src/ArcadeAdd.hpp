@@ -40,8 +40,10 @@ struct Pdf {
 
 // The files chosen or dropped (Q6): one file → its own preview dialog; several, or a folder → one dialog for them all.
 // `collections` is [{collectionID, name, members}] (where they may go); `done(firstAdded)` after anything was added.
+// `placed(inverse, undoName)` when the bulk add put them in a Collection: its Undo joins the Arcade's (SP-285 Q1).
 void add(QWidget* parent, const QString& appSupportRoot, const QStringList& paths, const QVariantList& collections,
-         const std::function<void(const QString& firstAdded)>& done);
+         const std::function<void(const QString& firstAdded)>& done,
+         const std::function<void(const QVariantMap& inverse, const QString& undoName)>& placed = {});
 
 // The file chooser: files, or one folder.
 [[nodiscard]] QStringList choose(QWidget* parent, bool folder);
@@ -91,6 +93,8 @@ public:
     [[nodiscard]] bool finished() const { return finished_; }
     [[nodiscard]] QStringList added() const { return ids_; }
     [[nodiscard]] QStringList failures() const { return failures_; }
+    [[nodiscard]] QVariantMap placement() const { return placement_; }   // the placement's inverse, if it was placed
+    [[nodiscard]] QString placementName() const;
     [[nodiscard]] QString rowText(int row, int column) const;
 
 private:
@@ -107,6 +111,7 @@ private:
     bool adding_ = false, finished_ = false;
     std::shared_ptr<std::atomic<bool>> stopped_ = std::make_shared<std::atomic<bool>>(false);
     QStringList ids_, failures_;
+    QVariantMap placement_;
     QLabel* progress_ = nullptr;
     QProgressBar* bar_ = nullptr;
     QTreeWidget* rows_ = nullptr;

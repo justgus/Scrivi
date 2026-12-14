@@ -107,7 +107,7 @@ user-approved), ⛔ not from either copy.\*\* ⚠️ **The table is now ONE unbr
 | EP-066 | `[Linux]` **The Linux Keep** — EP-061's Keep on Linux: Folios, Shelf, Organize, spatial undo, artwork, Ground and Weave; the four-destination shell | ✅ **CLOSED** 2026-12-02 (user-approved) → [`Closed/Epic-EP-066.md`](Closed/Epic-EP-066.md) | 2026-12-01 | 2026-12-02 |
 | EP-067 | `[Apple]` **The iPhone Duo's layouts** — the side menu bar, compact covers with a larger one in Get Info…, half-folded two-page reading, nothing in the Keep's fold | 🔵 **Proposed** (backlog) 2026-12-07 | — | — |
 | EP-068 | `[Cross]` **The Linux Hall** — EP-063's Hall on Linux: the bibliography, a tab and a tree per pen name | ✅ **CLOSED** 2026-12-13 (user-approved) → [`Closed/Epic-EP-068.md`](Closed/Epic-EP-068.md) | 2026-12-10 | 2026-12-13 |
-| EP-069 | `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: arches and Collections, the Reader and its marks, the sky | 🟡 **ACTIVE** 2026-12-13 (S1 = SP-284 ✅ Closed; LA1–LA3 met) → [record](Epic-EP-069.md) | 2026-12-13 | — |
+| EP-069 | `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: arches and Collections, the Reader and its marks, the sky | 🟡 **ACTIVE** 2026-12-13 (S1 = SP-284 ✅ Closed; S2 = SP-285 🟡 Active) → [record](Epic-EP-069.md) | 2026-12-13 | — |
 
 ## Statistics
 
@@ -145,6 +145,8 @@ ruling **R-23(②)**. **To count Epics by status, read the table.**
 
 ---
 
+*Last Updated: 2026-12-14 (**EP-069: [SP-285] → 🟡 Active** (user, 2026-12-14: *"Activate and implement"*).)*
+*Last Updated: 2026-12-14 (**EP-069: S2 = [SP-285] created in 🔵 Planning** (user, 2026-12-14: *"Plan S2"*); Q1–Q9 to rule.)*
 *Last Updated: 2026-12-14 (**EP-069: [SP-284] ✅ Closed**, LA1–LA3 ticked (user, 2026-12-14: *"Close now"*).)*
 *Last Updated: 2026-12-13 (**EP-069 → 🟡 ACTIVE** (user, 2026-12-13: *"Activate EP-069 and plan S1"*); S1 = [SP-284] in 🔵 Planning.)*
 

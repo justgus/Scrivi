@@ -216,6 +216,7 @@ ArcadeSurface::ArcadeSurface(QString appSupportRoot, QWidget* parent) : QWidget(
     scroll_ = new QScrollBar(Qt::Vertical, this);
     connect(scroll_, &QScrollBar::valueChanged, this, qOverload<>(&QWidget::update));
     ground_ = new HallGround(this, HallGround::kArcadeKeys);   // Q4: the Weave seeded by the works shown; no tree, no sky yet
+    buildArrangement();   // S2: its own Undo, the notice, Find…, the dialogs (ArcadeArrange.cpp)
 }
 
 void ArcadeSurface::setKeep(KeepModel* keep)
@@ -245,40 +246,52 @@ void ArcadeSurface::load()
             const QVariantMap w = v.toMap();
             works_.insert(w.value(QStringLiteral("collectedID")).toString(), w);
         }
-        const QVariantMap arr = r.value(QStringLiteral("arrangement")).toMap();
-        spacing_ = arr.value(QStringLiteral("spacing"), QStringLiteral("balanced")).toString();
-        arches_.clear();
-        QStringList shown;
-        for (const QVariant& v : arr.value(QStringLiteral("arches")).toList()) {
-            const QVariantMap a = v.toMap();
-            Arch arch;
-            if (a.contains(QStringLiteral("collectionID"))) {
-                arch.id = a.value(QStringLiteral("collectionID")).toString();
-                arch.collection = true;
-                arch.name = a.value(QStringLiteral("name")).toString();
-                arch.description = a.value(QStringLiteral("description")).toString();
-                arch.members = a.value(QStringLiteral("members")).toStringList();
-            } else {
-                arch.id = a.value(QStringLiteral("collectedID")).toString();
-                arch.members = {arch.id};
-            }
-            arches_.append(arch);
-            for (const QString& m : std::as_const(arch.members)) {
-                if (works_.contains(m) && !shown.contains(m)) { shown.append(m); }
-            }
-        }
-        selection_.removeIf([this](const Occurrence& o) { return arch(o.arch) == nullptr; });
         loaded_ = true;
-        relayout();
+        applyArrangement(r.value(QStringLiteral("arrangement")).toMap());
         loadCovers();
-        ground_->show(QStringLiteral("arcade"), shown);
-        if (QAccessibleInterface* me = QAccessible::queryAccessibleInterface(this)) {
-            QAccessibleEvent ev(me, QAccessible::NameChanged);   // the children changed
-            QAccessible::updateAccessibility(&ev);
-        }
         emit loaded();
         done();
     }, done, AsyncCall::kDefaultTimeoutMs);
+}
+
+// The arches as the core gives them (a read, or a write's result): the layout, the Weave, AT-SPI.
+void ArcadeSurface::applyArrangement(const QVariantMap& arr)
+{
+    spacing_ = arr.value(QStringLiteral("spacing"), QStringLiteral("balanced")).toString();
+    arches_.clear();
+    QStringList shown;
+    for (const QVariant& v : arr.value(QStringLiteral("arches")).toList()) {
+        const QVariantMap a = v.toMap();
+        Arch arch;
+        if (a.contains(QStringLiteral("collectionID"))) {
+            arch.id = a.value(QStringLiteral("collectionID")).toString();
+            arch.collection = true;
+            arch.name = a.value(QStringLiteral("name")).toString();
+            arch.description = a.value(QStringLiteral("description")).toString();
+            arch.members = a.value(QStringLiteral("members")).toStringList();
+        } else {
+            arch.id = a.value(QStringLiteral("collectedID")).toString();
+            arch.members = {arch.id};
+        }
+        arches_.append(arch);
+        for (const QString& m : std::as_const(arch.members)) {
+            if (works_.contains(m) && !shown.contains(m)) { shown.append(m); }
+        }
+    }
+    selection_.removeIf([this](const Occurrence& o) {
+        const Arch* a = arch(o.arch);
+        return a == nullptr || (!o.work.isEmpty() && !a->members.contains(o.work));
+    });
+    relayout();
+    if (!selection_.isEmpty()) {   // Q8: the chosen one stays in view through a change of spacing or order
+        const Occurrence& o = selection_.last();
+        scrollToShow(o.work.isEmpty() ? plateOf(o.arch) : rectOf(o));
+    }
+    ground_->show(QStringLiteral("arcade"), shown);
+    if (QAccessibleInterface* me = QAccessible::queryAccessibleInterface(this)) {
+        QAccessibleEvent ev(me, QAccessible::NameChanged);   // the children changed
+        QAccessible::updateAccessibility(&ev);
+    }
 }
 
 // I-0411 (the Mac's loadCovers): each cover decoded ONCE, off the UI thread, and kept for the launch; a generated cover's
@@ -406,7 +419,11 @@ void ArcadeSurface::relayout()
     update();
 }
 
-void ArcadeSurface::resizeEvent(QResizeEvent*) { relayout(); }
+void ArcadeSurface::resizeEvent(QResizeEvent*)
+{
+    relayout();
+    placeOverlays();
+}
 
 double ArcadeSurface::scrollY() const { return scroll_->isVisible() ? scroll_->value() : 0; }
 
@@ -496,6 +513,7 @@ void ArcadeSurface::paintEvent(QPaintEvent*)
         if (!p.rect.adjusted(-8, -8, 8, 8).intersects(seen)) { continue; }
         if (const Arch* a = arch(p.arch)) { paintArch(g, p, *a); }
     }
+    paintHint(g);
 }
 
 void ArcadeSurface::paintEmpty(QPainter& g)
@@ -524,6 +542,8 @@ void ArcadeSurface::paintEmpty(QPainter& g)
 void ArcadeSurface::paintArch(QPainter& g, const Placed& p, const Arch& a)
 {
     const QPainterPath path = archPath(p.rect, Metrics::pier, p.rise);
+    g.save();
+    if (recedes(Occurrence{a.id, QString()})) { g.setOpacity(0.35); }   // Q5: Find… — what does not match recedes
     g.setPen(Qt::NoPen);
     g.setBrush(kStone);
     g.drawPath(path);
@@ -541,7 +561,18 @@ void ArcadeSurface::paintArch(QPainter& g, const Placed& p, const Arch& a)
                           p.rect.width() - 2 * (Metrics::pier + Metrics::inset), Metrics(spacing_, 1e9).coverHeight),
                    Qt::AlignCenter, tr("Empty"));
     }
-    for (const auto& c : p.covers) { paintCover(g, c.second, c.first, selection_.contains(Occurrence{a.id, c.first})); }
+    const Occurrence match = finding_ && matchAt_ >= 0 ? matches_.value(matchAt_) : Occurrence{};
+    for (const auto& c : p.covers) {
+        const Occurrence o{a.id, c.first};
+        if (o == match) { continue; }
+        g.save();
+        if (recedes(o)) { g.setOpacity(g.opacity() * 0.3); }
+        paintCover(g, c.second, c.first, selection_.contains(o));
+        g.restore();
+    }
+    for (const auto& c : p.covers) {   // Q5: the match on top of its neighbours, until S3's carousel turns to it
+        if (Occurrence{a.id, c.first} == match) { paintCover(g, c.second, c.first, selection_.contains(match)); }
+    }
 
     // The plate on the baseline: a Collection's name and the title of the work last chosen in it; a work's title.
     QColor plate = palette().color(QPalette::Base);
@@ -581,6 +612,7 @@ void ArcadeSurface::paintArch(QPainter& g, const Placed& p, const Arch& a)
         const QString title = works_.value(a.id).value(QStringLiteral("title")).toString();
         g.drawText(text, Qt::AlignCenter, QFontMetrics(small).elidedText(title, Qt::ElideRight, int(text.width())));
     }
+    g.restore();
 }
 
 void ArcadeSurface::paintCover(QPainter& g, const QRectF& r, const QString& id, bool selected)
@@ -697,7 +729,9 @@ void ArcadeSurface::mousePressEvent(QMouseEvent* e)
         return;
     }
     const bool extend = (e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier)) != 0;
+    if (e->button() == Qt::LeftButton) { pressed_ = o; pressAt_ = e->position().toPoint(); }
     if (e->button() == Qt::RightButton && selection_.contains(o)) { return; }   // the menu acts on what is chosen
+    if (e->button() == Qt::LeftButton && !extend && selection_.contains(o)) { return; }   // a chosen group may be dragged
     select(o, extend && e->button() == Qt::LeftButton);
 }
 
@@ -719,6 +753,7 @@ void ArcadeSurface::addCommands(QMenu* m, const Occurrence& o)
         info->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_I));
         m->addSeparator();
     }
+    addArrangeCommands(m, o);   // S2 (ArcadeArrange.cpp)
     m->addAction(tr("Add a Work…"), this, [this] { emit chooseRequested(false); });
     m->addAction(tr("Add a Folder…"), this, [this] { emit chooseRequested(true); });
 }
@@ -735,6 +770,13 @@ void ArcadeSurface::keyPressEvent(QKeyEvent* e)
     const QList<Occurrence> all = occurrences();
     const Occurrence current = selection_.isEmpty() ? Occurrence{} : selection_.last();
     const int at = current.work.isEmpty() ? -1 : int(all.indexOf(current));
+    const Qt::KeyboardModifiers mods = e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier);
+    if (mods == (Qt::ControlModifier | Qt::ShiftModifier) && (e->key() == Qt::Key_Left || e->key() == Qt::Key_Right)) {
+        if (!current.arch.isEmpty()) { nudge(current, e->key() == Qt::Key_Left ? -1 : 1); }   // Q2: Move Earlier / Later
+        return;
+    }
+    if ((mods & Qt::ControlModifier) && e->key() == Qt::Key_F) { showFind(); return; }
+    if ((mods & Qt::ControlModifier) && e->key() == Qt::Key_G) { findStep((mods & Qt::ShiftModifier) ? -1 : 1); return; }
     switch (e->key()) {
     case Qt::Key_Right:
     case Qt::Key_Left: {
@@ -765,6 +807,7 @@ void ArcadeSurface::keyPressEvent(QKeyEvent* e)
         if ((e->modifiers() & Qt::ControlModifier) && !current.work.isEmpty()) { emit infoRequested(current.work); return; }
         break;
     case Qt::Key_Escape:
+        if (finding_) { endFind(); return; }
         selection_.clear();
         update();
         return;
@@ -781,11 +824,20 @@ void ArcadeSurface::focusInEvent(QFocusEvent* e)
 
 void ArcadeSurface::dragEnterEvent(QDragEnterEvent* e)
 {
-    if (e->mimeData()->hasUrls()) { e->acceptProposedAction(); }
+    if (e->mimeData()->hasUrls() || e->mimeData()->hasFormat(QString::fromLatin1(kArcadeMime))) { e->acceptProposedAction(); }
 }
 
 void ArcadeSurface::dropEvent(QDropEvent* e)
 {
+    if (e->mimeData()->hasFormat(QString::fromLatin1(kArcadeMime))) {   // Q3: an occurrence moved within the Arcade
+        const QStringList d = QString::fromUtf8(e->mimeData()->data(QString::fromLatin1(kArcadeMime))).split(u'\n');
+        const Target t = targetAt({d.value(0), d.value(1)}, e->position());
+        hint_ = {};
+        ground_->release();
+        update();
+        if (drop({d.value(0), d.value(1)}, t)) { e->acceptProposedAction(); }
+        return;
+    }
     QStringList paths;
     for (const QUrl& u : e->mimeData()->urls()) {
         if (u.isLocalFile()) { paths.append(u.toLocalFile()); }

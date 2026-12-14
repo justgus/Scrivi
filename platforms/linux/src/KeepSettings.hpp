@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 class KeepModel;
 class QTabWidget;
 class QVBoxLayout;
@@ -24,5 +26,14 @@ inline constexpr const char* kHallWeaveResponsiveness = "scrivi.hall.weave.respo
 inline constexpr const char* kHallRest = "scrivi.hall.rest.v1";
 inline constexpr const char* kHallTreeActivity = "scrivi.hall.tree.activity.v1";       // still · calm · lively (SP-283 Q7)
 void addHallSettings(QVBoxLayout* layout, KeepModel* keep, QWidget* pane);
+
+// EP-069 S2 (SP-285 Q7, T-0867): Settings ▸ Arcade — the Mac's ArcadeSettingsView less its Sky (S7's), its keys, in this
+// device's keep-preferences.json: the Weave, then `arches` (the caller's: Spacing is the arrangement's, not a preference), Rest,
+// and Restore Arcade Defaults, which resets only these and calls `restoreSpacing`.
+inline constexpr const char* kArcadeWeaveActivity = "scrivi.arcade.weave.activity.v1";            // still · calm · lively
+inline constexpr const char* kArcadeWeaveDensity = "scrivi.arcade.weave.density.v1";              // sparse · normal · dense
+inline constexpr const char* kArcadeWeaveResponsiveness = "scrivi.arcade.weave.responsiveness.v1";   // off · gentle · lively
+inline constexpr const char* kArcadeRest = "scrivi.arcade.rest.v1";
+void addArcadeSettings(QVBoxLayout* layout, KeepModel* keep, QWidget* pane, QWidget* arches, const std::function<void()>& restoreSpacing);
 
 }   // namespace KeepSettings

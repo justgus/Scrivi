@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-14 (**SP-285**: T-0864–T-0867 🟠; all 55 Linux smokes pass on `scrivi-vm`; the live pass is yours.)*
+*Last Updated: 2026-12-14 (**SP-285 → 🟡 Active** (user, 2026-12-14: *"Activate and implement"*); T-0864 first.)*
+*Last Updated: 2026-12-14 (**SP-285: Q1–Q9 ruled as recommended** (user, 2026-12-14: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-14 (**SP-285 created in 🔵 Planning** → [`Sprint-SP-285.md`](Sprint-SP-285.md) — EP-069 S2: the Arcade's Undo, dragging, Collections, Organize…, Find…, Settings ▸ Arcade (T-0864–T-0867); Q1–Q9 to rule (user, 2026-12-14: *"Plan S2"*).)*
 *Last Updated: 2026-12-14 (**SP-284 ✅ Closed** → [`Closed/Sprint-SP-284.md`](Closed/Sprint-SP-284.md), T-0860–T-0863 ✅ Verified (user, 2026-12-14: *"Close now"*). No Sprint active.)*
 *Last Updated: 2026-12-13 (**SP-284 → 🟡 Active** (user, 2026-12-13: *"Activate and implement"*); T-0860 first.)*
 *Last Updated: 2026-12-13 (**SP-284: Q1–Q8 ruled as recommended** (user, 2026-12-13: *"As recommended"*); still 🔵 Planning.)*

@@ -1,5 +1,6 @@
 # Active Tasks
 
+*Last Updated: 2026-12-14 (**T-0864–T-0867 → 🟡 Active** ([SP-285]) (user, 2026-12-14: *"Activate and implement"*).)*
 *Last Updated: 2026-12-14 (**T-0860–T-0863 → ✅ Verified**, archived ([SP-284] closed) (user, 2026-12-14: *"Close now"*).)*
 *Last Updated: 2026-12-13 (**T-0860–T-0863 → 🟡 Active** ([SP-284]) (user, 2026-12-13: *"Activate and implement"*).)*
 *Last Updated: 2026-12-13 (**T-0858, T-0859 → ✅ Verified**, archived ([SP-283] closed) (user, 2026-12-13: *"Close now"*).)*
@@ -329,3 +330,51 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
+
+---
+
+## 🟠 T-0864 — `[Linux]` EP-069 S2: The Arcade's own Undo and its arranging commands
+
+**Epic:** [EP-069] · **Sprint:** [SP-285] (🟡 Active) → [`../Sprints/Sprint-SP-285.md`](../Sprints/Sprint-SP-285.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-14 (activated 2026-12-14 (user, 2026-12-14: *"Activate and implement"*) · **Date Requested:** 2026-12-14 (user, 2026-12-14: *"Plan S2"*)
+
+**Scope:** Undo / Redo, the cover's and the plate's commands, each one Undo on every selected work; Remove from the Arcade and Delete Collection with the notice's Undo; the bulk add's placement undoable (Q1, Q2; LA4).
+
+**Implementation (2026-12-14):** `platforms/linux/src/ArcadeArrange.cpp` (new): the Arcade's own `QUndoStack` (`LandingWindow::shownUndoStack`, so Edit ▸ Undo and Ctrl+Z reach it); writes one at a time off the UI thread, an entry a LIST of steps filled with the core's inverses (`arcade_remove` undone by `arcade_restore` and the arches before). Every Mac command in the cover's and plate's menus (`addArrangeCommands`), each on every chosen work, one Undo; Move Earlier / Later on Ctrl+Shift+Left / Right; Remove from the Arcade and Delete Collection ask nothing and show the six-second notice with Undo. The destination menu: Undo / Redo named, New Collection…, Organize…, Find…. `ArcadeAdd::BulkDialog` keeps its placement's inverse; `LandingWindow::addToArcade` records it (`ArcadeSurface::recorded`).
+
+**Reference:** the finished Mac Arcade as EP-064 left it (`ArcadeModel.swift`, `ArcadeView.swift`), [SP-268] / [SP-269]; the Linux Hall's [SP-281] (`HallArrange.cpp`).
+
+---
+
+## 🟠 T-0865 — `[Linux]` EP-069 S2: Dragging — Move / Copy / Cancel, reorder, an arch of its own, converging
+
+**Epic:** [EP-069] · **Sprint:** [SP-285] (🟡 Active) → [`../Sprints/Sprint-SP-285.md`](../Sprints/Sprint-SP-285.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-14 (activated 2026-12-14 (user, 2026-12-14: *"Activate and implement"*) · **Date Requested:** 2026-12-14 (user, 2026-12-14: *"Plan S2"*)
+
+**Scope:** A `QDrag` inside the Arcade with the Mac's zones, drawn while dragging; Move / Copy / Cancel; New Collection named on converging; Rename / Describe; one Undo each (Q3, Q4; LA4).
+
+**Implementation (2026-12-14):** `ArcadeArrange.cpp`: a `QDrag` (`kArcadeMime`) from a press on a cover or plate; `targetAt` gives the Mac's zones (edges `max(18, 16 %)`, into by the members' mid-points, onto a work standing alone, below every arch), drawn by `paintHint` and spoken through the surface's accessible description; the Weave held under the target. `drop`: a reorder and an arch moved ask nothing; out of a Collection asks Move / Copy / Cancel (`askMoveCopy`); converging asks a name and description (`askNewCollection`, suggested from the target's title). Rename… / Describe… through `askText`.
+
+**Reference:** the finished Mac Arcade as EP-064 left it (`ArcadeModel.swift`, `ArcadeView.swift`), [SP-268] / [SP-269]; the Linux Hall's [SP-281] (`HallArrange.cpp`).
+
+---
+
+## 🟠 T-0866 — `[Linux]` EP-069 S2: Organize… and Find…
+
+**Epic:** [EP-069] · **Sprint:** [SP-285] (🟡 Active) → [`../Sprints/Sprint-SP-285.md`](../Sprints/Sprint-SP-285.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-14 (activated 2026-12-14 (user, 2026-12-14: *"Activate and implement"*) · **Date Requested:** 2026-12-14 (user, 2026-12-14: *"Plan S2"*)
+
+**Scope:** Organize… by the six orders, both directions, three spacings, one Undo; Find… subtractive, stepping with Ctrl+G, a match drawn on top of its neighbours until S3's carousel (Q5, Q6, Q8; LA6).
+
+**Implementation (2026-12-14):** `ArcadeArrange.cpp`: Organize… (`askOrganize`) — six keys with the Mac's direction names and footnote, Spacing, one Undo. Find… — a bar above Add a Story (`arcadeFindField`), `arcade_find` on each keystroke and after each change; what does not match recedes; the match chosen and scrolled to, drawn on top of its overlapping neighbours (`ArcadeSurface::paintArch`); Ctrl+F, Ctrl+G / Ctrl+Shift+G, Return / Shift+Return, Escape. Q8: after a change of order or spacing the chosen arch is kept in view (`applyArrangement`).
+
+**Reference:** the finished Mac Arcade as EP-064 left it (`ArcadeModel.swift`, `ArcadeView.swift`), [SP-268] / [SP-269]; the Linux Hall's [SP-281] (`HallArrange.cpp`).
+
+---
+
+## 🟠 T-0867 — `[Linux]` EP-069 S2: Settings ▸ Arcade, without the sky
+
+**Epic:** [EP-069] · **Sprint:** [SP-285] (🟡 Active) → [`../Sprints/Sprint-SP-285.md`](../Sprints/Sprint-SP-285.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-14 (activated 2026-12-14 (user, 2026-12-14: *"Activate and implement"*) · **Date Requested:** 2026-12-14 (user, 2026-12-14: *"Plan S2"*)
+
+**Scope:** Weave (Activity, Density, Responsiveness), Arches (Spacing), Rest, Restore Arcade Defaults scoped to these; the Sky section is S7's (Q7; LA14 in part).
+
+**Implementation (2026-12-14):** `KeepSettings::addArcadeSettings` and the Mac's keys (`kArcadeWeave*`, `kArcadeRest`; `HallGround::kArcadeKeys` now names them); `ArcadeSurface::settingsPane` adds Arches ▸ Spacing (the arrangement, not on the undo stack) and is Settings… ▸ Arcade (`ScriviWindow.cpp`). Restore Arcade Defaults clears the four and sets Balanced.
+
+**Reference:** the finished Mac Arcade as EP-064 left it (`ArcadeModel.swift`, `ArcadeView.swift`), [SP-268] / [SP-269]; the Linux Hall's [SP-281] (`HallArrange.cpp`).

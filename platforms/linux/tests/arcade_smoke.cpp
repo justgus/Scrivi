@@ -9,6 +9,15 @@
 //   §6 Get Info… (Q7): fields filled, a contributor added, one update saved; the History in words; Generate Another
 //   §7 AT-SPI (Q5): each cover and each Collection's plate a named child
 //   §8 the destination menu: the Arcade's commands
+//   EP-069 S2 (SP-285, T-0864–T-0867):
+//   §9  the Arcade's own Undo and its commands (Q1, Q2): Move Earlier / Later, Move to Collection, Stand Alone, Remove from
+//       Collection, New Collection… from the chosen works, Rename / Describe, Remove from the Arcade and its notice's Undo,
+//       Delete Collection; each one Undo, then Redo; the bulk add's placement undone
+//   §10 dragging (Q3, Q4): the zones; Move and Copy out of a Collection, Cancel; a reorder within; converging names a
+//       Collection; a Collection's arch to the end
+//   §11 Organize… (Q6) by a key and a spacing, one Undo; Find… (Q5): what does not match recedes, the match chosen, stepping
+//   §12 Settings ▸ Arcade (Q7): the Weave and Rest written; Spacing not on the undo stack; Restore Arcade Defaults
+//   §13 the menus: the destination menu's and a cover's arranging commands
 //
 //   argv[1] = scratch dir. $XDG_DATA_HOME drives appSupportRoot; offscreen (set by the script).
 
@@ -18,15 +27,19 @@
 #include "ArcadeInfo.hpp"
 #include "ArcadeSurface.hpp"
 #include "HallGround.hpp"
+#include "KeepModel.hpp"
+#include "KeepSettings.hpp"
 #include "LandingWindow.hpp"
 #include "ScriviBridge.hpp"
 
 #include <QAccessible>
 #include <QAction>
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
 #include <QFile>
+#include <QGroupBox>
 #include <QLineEdit>
 #include <QMenu>
 #include <QPageSize>
@@ -37,6 +50,7 @@
 #include <QTest>
 #include <QTimer>
 #include <QToolButton>
+#include <QUndoStack>
 
 #include <cstdio>
 #include <functional>
@@ -323,6 +337,243 @@ int main(int argc, char** argv)
     const QStringList menu = nextMenu([&] { menuButton->click(); });
     check(menu.contains(QStringLiteral("Get Info…")) && menu.contains(QStringLiteral("Add a Work…")) && menu.contains(QStringLiteral("Add a Folder…")),
           QStringLiteral("§8 the Arcade's commands are in its menu: ") + menu.join(u','));
+
+    // ── §9 the Arcade's own Undo and its commands ───────────────────────────────────────────────────────────────────────
+    QUndoStack* undo = arcade->undoStack();
+    check(w.shownUndoStack() == undo && undo->index() == 1 && undo->undoText() == QStringLiteral("New Collection"),
+          QStringLiteral("§9 the Arcade has its own Undo; §4's folder into a new Collection is its one entry"));
+    const auto archIDs = [&] { QStringList ids; for (const auto& a : arcade->arches()) { ids.append(a.id); } return ids; };
+    const auto settle = [&](int entries) {   // `entries` done (QUndoStack::count() also holds those undone); then the write lands
+        const bool ok = QTest::qWaitFor([&] { return undo->index() == entries; }, 10000);
+        QTest::qWait(400);
+        return ok;
+    };
+    const QString marshID = collection()->id;
+    const QStringList before = archIDs();
+    arcade->nudge({pdfID, pdfID}, before.indexOf(pdfID) > 0 ? -1 : 1);
+    settle(2);
+    check(QTest::qWaitFor([&] { return archIDs() != before; }, 10000) && undo->undoText() == QString::fromLatin1(
+              before.indexOf(pdfID) > 0 ? "Move Earlier" : "Move Later"), QStringLiteral("§9 Move Earlier / Later moves the arch, one Undo"));
+    undo->undo();
+    check(QTest::qWaitFor([&] { return archIDs() == before; }, 10000), QStringLiteral("§9 Undo puts it back"));
+    undo->redo();
+    check(QTest::qWaitFor([&] { return archIDs() != before; }, 10000), QStringLiteral("§9 Redo moves it again"));
+    undo->undo();
+    QTest::qWaitFor([&] { return archIDs() == before; }, 10000);
+
+    arcade->sendTo({heronID, heronID}, marshID, false);
+    check(QTest::qWaitFor([&] { return collection()->members.contains(heronID) && !archIDs().contains(heronID); }, 10000),
+          QStringLiteral("§9 Move to Collection: it joins, and no longer stands alone"));
+    arcade->standAlone({marshID, heronID});
+    check(QTest::qWaitFor([&] { return archIDs().contains(heronID) && collection()->members.contains(heronID); }, 10000),
+          QStringLiteral("§9 Stand Alone: an arch of its own, still in the Collection"));
+    arcade->removeFromCollection({marshID, heronID});
+    check(QTest::qWaitFor([&] { return !collection()->members.contains(heronID) && archIDs().contains(heronID); }, 10000),
+          QStringLiteral("§9 Remove from Collection: it stays collected, standing alone"));
+    const int afterThree = undo->index();
+    undo->undo(); undo->undo(); undo->undo();
+    check(QTest::qWaitFor([&] { return archIDs() == before && collection()->members.size() == 14; }, 10000) && afterThree >= 4,
+          QStringLiteral("§9 three Undos, three gestures undone"));
+
+    arcade->askNewCollection = [](const QString&) { return QPair<QString, QString>{QStringLiteral("Field Notes"), QStringLiteral("Kept close")}; };
+    arcade->select({heronID, heronID});
+    arcade->select({pdfID, pdfID}, true);
+    arcade->newCollection(arcade->selection(), false, true);
+    const auto named = [&](const QString& n) -> const ArcadeSurface::Arch* {
+        for (const auto& a : arcade->arches()) { if (a.collection && a.name == n) { return &a; } }
+        return nullptr;
+    };
+    check(QTest::qWaitFor([&] { return named(QStringLiteral("Field Notes")) && named(QStringLiteral("Field Notes"))->members.size() == 2
+                                       && !archIDs().contains(heronID) && !archIDs().contains(pdfID); }, 10000),
+          QStringLiteral("§9 New Collection… from the chosen works: named, described, they move in"));
+    check(named(QStringLiteral("Field Notes")) && named(QStringLiteral("Field Notes"))->description == QStringLiteral("Kept close"),
+          QStringLiteral("§9 its description is kept"));
+    arcade->askText = [](const QString&, const QString&, bool multiline, bool& ok) { ok = true; return multiline ? QStringLiteral("Marsh field notes") : QStringLiteral("Notebooks"); };
+    const QString notesID = named(QStringLiteral("Field Notes"))->id;
+    arcade->editCollection(notesID, false);
+    arcade->editCollection(notesID, true);
+    check(QTest::qWaitFor([&] { return named(QStringLiteral("Notebooks")) && named(QStringLiteral("Notebooks"))->description == QStringLiteral("Marsh field notes"); }, 10000),
+          QStringLiteral("§9 Rename… and Describe…"));
+    undo->undo(); undo->undo(); undo->undo();
+    check(QTest::qWaitFor([&] { return archIDs() == before; }, 10000), QStringLiteral("§9 undone, the two stand alone again"));
+
+    const int heronAt = archIDs().indexOf(heronID);
+    arcade->remove({heronID, heronID});
+    check(QTest::qWaitFor([&] { return !archIDs().contains(heronID) && arcade->work(heronID).isEmpty(); }, 10000),
+          QStringLiteral("§9 Remove from the Arcade asks nothing"));
+    check(QTest::qWaitFor([&] { return arcade->notice() == QStringLiteral("Removed from the Arcade."); }, 5000),
+          QStringLiteral("§9 its notice says so: ") + arcade->notice());
+    if (QPushButton* undoNotice = button(arcade, QStringLiteral("Undo"))) { undoNotice->click(); }
+    check(QTest::qWaitFor([&] { return archIDs().indexOf(heronID) == heronAt && !arcade->work(heronID).isEmpty(); }, 10000),
+          QStringLiteral("§9 the notice's Undo puts it back where it was"));
+    check(arcade->notice().isEmpty(), QStringLiteral("§9 and the notice goes"));
+
+    // The bulk add's placement is undoable (SP-284 Q6); adding is not.
+    const QString pond = scratch + QStringLiteral("/Pond");
+    write(pond + QStringLiteral("/Frog.md"), "# Frog\n");
+    write(pond + QStringLiteral("/Newt.md"), "# Newt\n");
+    whenModal<ArcadeAdd::BulkDialog>([&](ArcadeAdd::BulkDialog* d) {
+        if (d->read() < d->count()) { return false; }
+        d->target()->setCurrentIndex(1);
+        d->addButton()->click();
+        return true;
+    });
+    const int beforePond = undo->index();
+    w.addToArcade({pond});
+    check(QTest::qWaitFor([&] { return named(QStringLiteral("Pond")) != nullptr; }, 15000) && undo->index() == beforePond + 1
+              && undo->undoText() == QStringLiteral("New Collection"),
+          QStringLiteral("§9 the bulk add's Collection is one Undo"));
+    undo->undo();
+    check(QTest::qWaitFor([&] { return named(QStringLiteral("Pond")) == nullptr && archIDs().size() == before.size() + 2; }, 10000),
+          QStringLiteral("§9 undone: no Collection, the two works stand alone"));
+
+    // ── §10 dragging ────────────────────────────────────────────────────────────────────────────────────────────────────
+    using Zone = ArcadeSurface::Zone;
+    const QString member = collection()->members.value(1);
+    const ArcadeSurface::Occurrence dragged{marshID, member};
+    double dy = 0;   // layout() is before scrolling; targetAt takes the screen's points
+    QRectF pdfArch;
+    for (const auto& p : arcade->layout()) {
+        if (p.arch == pdfID) { dy = arcade->rectOf({pdfID, pdfID}).top() - p.covers.value(0).second.top(); pdfArch = p.rect.translated(0, dy); }
+    }
+    check(arcade->targetAt(dragged, QPointF(pdfArch.left() + 4, pdfArch.center().y())).zone == Zone::Before &&
+              arcade->targetAt(dragged, QPointF(pdfArch.right() - 4, pdfArch.center().y())).zone == Zone::After &&
+              arcade->targetAt(dragged, pdfArch.center()).zone == Zone::None,
+          QStringLiteral("§10 a member: before or after an arch at its edges, nothing onto a work standing alone"));
+    check(arcade->targetAt({pdfID, pdfID}, arcade->rectOf({heronID, heronID}).center()).zone == Zone::Onto,
+          QStringLiteral("§10 a work standing alone onto another: converging"));
+    check(arcade->targetAt({pdfID, pdfID}, arcade->rectOf({marshID, collection()->members.value(5)}).center()).zone == Zone::Into,
+          QStringLiteral("§10 into a Collection among its members"));
+    const double lowest = [&] { double b = 0; for (const auto& p : arcade->layout()) { b = std::max(b, p.rect.bottom()); } return b; }();
+    check(arcade->targetAt({pdfID, pdfID}, QPointF(arcade->width() / 2.0, lowest + dy + 10)).zone == Zone::End,
+          QStringLiteral("§10 below every arch: an arch of its own at the end"));
+
+    int asked = 0;
+    arcade->askMoveCopy = [&](const QString&) { ++asked; return 0; };
+    const int entries = undo->index();
+    arcade->drop(dragged, arcade->targetAt(dragged, QPointF(pdfArch.left() + 4, pdfArch.center().y())));
+    QTest::qWait(300);
+    check(asked == 1 && undo->index() == entries && collection()->members.contains(member), QStringLiteral("§10 out of a Collection asks Move / Copy / Cancel; Cancel changes nothing"));
+    arcade->askMoveCopy = [](const QString&) { return 1; };
+    arcade->drop(dragged, arcade->targetAt(dragged, QPointF(pdfArch.left() + 4, pdfArch.center().y())));
+    check(QTest::qWaitFor([&] { return !collection()->members.contains(member) && archIDs().indexOf(member) == archIDs().indexOf(pdfID) - 1; }, 10000)
+              && undo->undoText() == QStringLiteral("Move to Its Own Arch"),
+          QStringLiteral("§10 Move: out of the Collection, an arch of its own before the target"));
+    undo->undo();
+    QTest::qWaitFor([&] { return collection()->members.contains(member) && !archIDs().contains(member); }, 10000);
+    arcade->askMoveCopy = [](const QString&) { return 2; };
+    arcade->drop(dragged, arcade->targetAt(dragged, QPointF(pdfArch.right() - 4, pdfArch.center().y())));
+    check(QTest::qWaitFor([&] { return collection()->members.contains(member) && archIDs().indexOf(member) == archIDs().indexOf(pdfID) + 1; }, 10000),
+          QStringLiteral("§10 Copy: it stays in the Collection and stands alone after the target"));
+    undo->undo();
+    QTest::qWaitFor([&] { return !archIDs().contains(member); }, 10000);
+
+    const QString firstMember = collection()->members.value(0);
+    arcade->drop({marshID, firstMember}, {Zone::Into, marshID, 3});
+    check(QTest::qWaitFor([&] { return collection()->members.value(2) == firstMember; }, 10000) && undo->undoText() == QStringLiteral("Reorder"),
+          QStringLiteral("§10 a reorder within its own Collection, asking nothing"));
+    undo->undo();
+    QTest::qWaitFor([&] { return collection()->members.value(0) == firstMember; }, 10000);
+
+    arcade->askNewCollection = [](const QString& suggested) { return QPair<QString, QString>{suggested + QStringLiteral(" and More"), QString()}; };
+    arcade->drop({pdfID, pdfID}, arcade->targetAt({pdfID, pdfID}, arcade->rectOf({heronID, heronID}).center()));
+    check(QTest::qWaitFor([&] { return named(QStringLiteral("The Grey Heron and More")) != nullptr; }, 10000),
+          QStringLiteral("§10 converging asks a name, suggested from the target's title"));
+    undo->undo();
+    QTest::qWaitFor([&] { return archIDs().contains(pdfID) && archIDs().contains(heronID); }, 10000);
+
+    arcade->drop({marshID, QString()}, {Zone::End, QString(), int(arcade->arches().size())});
+    check(QTest::qWaitFor([&] { return archIDs().last() == marshID; }, 10000), QStringLiteral("§10 a Collection's arch moves to the end"));
+    undo->undo();
+    QTest::qWaitFor([&] { return archIDs().last() != marshID; }, 10000);
+
+    // ── §11 Organize… and Find… ─────────────────────────────────────────────────────────────────────────────────────────
+    const QStringList unorganized = archIDs();
+    arcade->askOrganize = [](QVariantMap& c) { c.insert(QStringLiteral("key"), QStringLiteral("title")); c.insert(QStringLiteral("ascending"), true);
+                                                c.insert(QStringLiteral("spacing"), QStringLiteral("compact")); return true; };
+    arcade->organizeShown();
+    const auto sortName = [&](const ArcadeSurface::Arch& a) { return (a.collection ? a.name : arcade->work(a.id).value(QStringLiteral("title")).toString()).toLower(); };
+    check(QTest::qWaitFor([&] {
+              if (arcade->spacing() != QStringLiteral("compact")) { return false; }
+              for (int i = 1; i < arcade->arches().size(); ++i) { if (sortName(arcade->arches().at(i - 1)) > sortName(arcade->arches().at(i))) { return false; } }
+              return true;
+          }, 10000) && undo->undoText() == QStringLiteral("Organize"),
+          QStringLiteral("§11 Organize… by Title, A to Z, and Compact — one Undo"));
+    undo->undo();
+    check(QTest::qWaitFor([&] { return archIDs() == unorganized && arcade->spacing() == QStringLiteral("balanced"); }, 10000),
+          QStringLiteral("§11 undone: the order and the spacing back"));
+    for (const char* key : {"manual", "author", "added", "accessed", "size"}) {
+        const int n = undo->index();
+        arcade->organize(QString::fromLatin1(key), false, QStringLiteral("balanced"));
+        check(settle(n + 1) && undo->undoText() == QStringLiteral("Organize"), QStringLiteral("§11 Organize… by ") + QString::fromLatin1(key));
+    }
+
+    arcade->showFind();
+    auto* field = arcade->findChild<QLineEdit*>(QStringLiteral("arcadeFindField"));
+    field->setText(QStringLiteral("heron"));
+    check(QTest::qWaitFor([&] { return arcade->matches().size() == 1; }, 10000) && arcade->selection().value(0) == ArcadeSurface::Occurrence{heronID, heronID},
+          QStringLiteral("§11 Find…: the match is chosen"));
+    check(!arcade->recedes({heronID, heronID}) && arcade->recedes({pdfID, pdfID}) && arcade->recedes({marshID, QString()}),
+          QStringLiteral("§11 what does not match recedes"));
+    field->setText(QStringLiteral("marsh"));
+    check(QTest::qWaitFor([&] { return arcade->matches().size() >= 2; }, 10000), QStringLiteral("§11 several match"));
+    const auto firstMatch = arcade->selection().value(0);
+    QTest::keyClick(field, Qt::Key_G, Qt::ControlModifier);
+    check(arcade->selection().value(0) == arcade->matches().value(1) && arcade->selection().value(0) != firstMatch, QStringLiteral("§11 Ctrl+G steps to the next"));
+    QTest::keyClick(field, Qt::Key_Escape);
+    check(!arcade->finding() && !arcade->recedes({pdfID, pdfID}), QStringLiteral("§11 Escape ends Find…; nothing recedes"));
+
+    // ── §12 Settings ▸ Arcade ───────────────────────────────────────────────────────────────────────────────────────────
+    {
+        QWidget* pane = arcade->settingsPane(nullptr);
+        auto* activity = pane->findChild<QGroupBox*>(QStringLiteral("arcadeWeaveSettings"))->findChildren<QComboBox*>().value(0);
+        activity->setCurrentIndex(activity->findData(QStringLiteral("lively")));
+        check(w.keep()->preference(QString::fromLatin1(KeepSettings::kArcadeWeaveActivity)).toString() == QStringLiteral("lively"),
+              QStringLiteral("§12 the Weave's Activity is written under the Mac's key"));
+        auto* rest = pane->findChild<QCheckBox*>();
+        rest->setChecked(true);
+        check(w.keep()->preference(QString::fromLatin1(KeepSettings::kArcadeRest)).toBool(), QStringLiteral("§12 Rest is written"));
+        const int n = undo->index();
+        auto* spacing = pane->findChild<QComboBox*>(QStringLiteral("arcadeSpacing"));
+        spacing->setCurrentIndex(spacing->findData(QStringLiteral("spacious")));
+        check(QTest::qWaitFor([&] { return arcade->spacing() == QStringLiteral("spacious"); }, 10000) && undo->index() == n,
+              QStringLiteral("§12 Spacing changes the arches, not on the undo stack"));
+        button(pane, QStringLiteral("Restore Arcade Defaults"))->click();
+        check(QTest::qWaitFor([&] { return arcade->spacing() == QStringLiteral("balanced"); }, 10000) &&
+                  !w.keep()->preference(QString::fromLatin1(KeepSettings::kArcadeWeaveActivity)).isValid() &&
+                  !w.keep()->preference(QString::fromLatin1(KeepSettings::kArcadeRest)).toBool() && !rest->isChecked() &&
+                  spacing->currentData().toString() == QStringLiteral("balanced"),
+              QStringLiteral("§12 Restore Arcade Defaults resets only these"));
+        delete pane;
+    }
+
+    // ── §13 the menus ───────────────────────────────────────────────────────────────────────────────────────────────────
+    arcade->select({heronID, heronID});
+    const QStringList destination = nextMenu([&] { menuButton->click(); });
+    check(std::any_of(destination.begin(), destination.end(), [](const QString& t) { return t.startsWith(QStringLiteral("Undo")); }) &&
+              destination.contains(QStringLiteral("New Collection…")) && destination.contains(QStringLiteral("Organize…")) &&
+              destination.contains(QStringLiteral("Find…")),
+          QStringLiteral("§13 the destination menu: Undo, New Collection…, Organize…, Find…: ") + destination.join(u','));
+    QMenu cover;
+    arcade->addCommands(&cover, {heronID, heronID});
+    QStringList coverNames;
+    for (QAction* a : cover.actions()) { coverNames.append(a->text()); }
+    check(coverNames.contains(QStringLiteral("Move to Collection")) && coverNames.contains(QStringLiteral("Copy to Collection")) &&
+              coverNames.contains(QStringLiteral("Move Earlier")) && coverNames.contains(QStringLiteral("Remove from the Arcade")),
+          QStringLiteral("§13 a cover's menu: ") + coverNames.join(u','));
+    QMenu plate;
+    arcade->addCommands(&plate, {marshID, QString()});
+    QStringList plateNames;
+    for (QAction* a : plate.actions()) { plateNames.append(a->text()); }
+    check(plateNames.contains(QStringLiteral("Rename…")) && plateNames.contains(QStringLiteral("Describe…")) &&
+              plateNames.contains(QStringLiteral("Delete Collection")),
+          QStringLiteral("§13 a plate's menu: ") + plateNames.join(u','));
+    arcade->deleteCollection(marshID);
+    check(QTest::qWaitFor([&] { return collection() == nullptr && arcade->notice() == QStringLiteral("Collection deleted."); }, 10000) &&
+              archIDs().size() == before.size() + 2 + 13,
+          QStringLiteral("§13 Delete Collection asks nothing; its works stand alone"));
+    undo->undo();
+    check(QTest::qWaitFor([&] { return collection() != nullptr && collection()->members.size() == 14; }, 10000), QStringLiteral("§13 and one Undo brings it back"));
 
     if (failures == 0) { std::printf("arcade-ok\n"); }
     return failures == 0 ? 0 : 1;

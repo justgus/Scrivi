@@ -10,18 +10,27 @@
 #include <QWidget>
 
 #include <functional>
+#include <memory>
 
 class HallGround;
 class KeepModel;
+class QLabel;
+class QLineEdit;
 class QMenu;
 class QPainter;
+class QPushButton;
 class QScrollBar;
+class QUndoStack;
 
 // EP-069 S1 (SP-284, T-0861) — the Arcade on Linux: the Mac's `ArcadeSurface` / `ArchView` (ArcadeView.swift) as one painted
 // widget (Q5). Its arches in rows that wrap to the width, each row on one baseline, centred; each work its own arch, a
 // Collection's works under its plate — side by side, then overlapping evenly past the arch's widest (Q3; S3 brings the
 // presenter and its carousel). Covers in their own proportions, decoded once off the UI thread (I-0411). The stone in the
-// Mac's unlit default and the Weave seeded by the works shown, fixed while the arches scroll (Q4). Read-only: arranging is S2's.
+// Mac's unlit default and the Weave seeded by the works shown, fixed while the arches scroll (Q4).
+// EP-069 S2 (SP-285, T-0864–T-0867): arranging — its own Undo, the commands, dragging, Organize…, Find…, Settings ▸ Arcade —
+// is ArcadeArrange.cpp's.
+inline constexpr const char* kArcadeMime = "application/x-inkwyn-arcade-occurrence";   // "arch\nwork", dragged within the Arcade
+
 class ArcadeSurface : public QWidget
 {
     Q_OBJECT
@@ -68,6 +77,49 @@ public:
     void showMenuFor(const Occurrence& o, QPoint global);
     void addCommands(QMenu* m, const Occurrence& o);             // the cover's or plate's commands; shared with the menus
 
+    // ---- Arranging (S2, ArcadeArrange.cpp) ----
+    [[nodiscard]] QUndoStack* undoStack() const { return undo_; }
+    struct Entry;   // an undo entry: its steps (ArcadeArrange.cpp)
+    // One gesture, one Undo: the steps written in order off the UI thread, each step {arrange: op} | {remove: id, arches,
+    // spacing} | {restore: id}; their inverses, in reverse, are its undo (Q1).
+    void change(const QVariantMap& op, const QString& undoName, const QString& notice = {});
+    void recorded(const QVariantMap& inverse, const QString& undoName);   // a change already written (the bulk add's placement)
+    [[nodiscard]] QList<Occurrence> actedOn(const Occurrence& o) const;   // every selected work if `o` is chosen, else `o`
+    void sendTo(const Occurrence& o, const QString& collection, bool copy);
+    void newCollection(const QList<Occurrence>& picked, bool copy, bool fromSelection);   // asks its name (Q4)
+    void standAlone(const Occurrence& o);
+    void removeFromCollection(const Occurrence& o);
+    void nudge(const Occurrence& o, int by);
+    void editCollection(const QString& id, bool describe);
+    void deleteCollection(const QString& id);
+    void remove(const Occurrence& o);
+    void organizeShown();
+    void organize(const QString& key, bool ascending, const QString& spacing);
+    void setSpacing(const QString& spacing);   // Settings ▸ Arcade: not on the undo stack
+    void showFind();
+    void endFind();
+    void findStep(int by);
+    [[nodiscard]] bool finding() const { return finding_; }
+    [[nodiscard]] QList<Occurrence> matches() const { return matches_; }
+    [[nodiscard]] bool recedes(const Occurrence& o) const;
+    [[nodiscard]] QString notice() const;   // the notice shown, if any (Q2)
+    void addDestinationArrangeCommands(QMenu* menu);
+    void addArrangeCommands(QMenu* menu, const Occurrence& o);   // a cover's or a plate's (Q2)
+    QWidget* settingsPane(QWidget* parent);   // Settings ▸ Arcade (Q7)
+
+    // Dragging (Q3): where a dragged occurrence would land at `p` (on screen), and dropping it there.
+    enum class Zone { None, Before, After, Into, Onto, End };
+    struct Target { Zone zone = Zone::None; QString arch; int index = 0; };
+    [[nodiscard]] Target targetAt(const Occurrence& dragged, QPointF p) const;
+    bool drop(const Occurrence& dragged, const Target& t);
+    [[nodiscard]] Target hint() const { return hint_; }
+
+    // The dialogs (tests replace them): 0 Cancel · 1 Move · 2 Copy; a name and a description (empty: cancelled); a text.
+    std::function<int(const QString& title)> askMoveCopy;
+    std::function<QPair<QString, QString>(const QString& suggested)> askNewCollection;
+    std::function<QString(const QString& title, const QString& old, bool multiline, bool& ok)> askText;
+    std::function<bool(QVariantMap& choice)> askOrganize;
+
     // The aspect a cover is drawn at: its image's, or 2:3 for a generated one, clamped 0.5…1.6 (the Mac's `aspect`).
     [[nodiscard]] static double aspect(const QVariantMap& work);
 
@@ -84,12 +136,32 @@ protected:
     void mousePressEvent(QMouseEvent*) override;
     void contextMenuEvent(QContextMenuEvent*) override;
     void keyPressEvent(QKeyEvent*) override;
+    void mouseMoveEvent(QMouseEvent*) override;
+    void mouseReleaseEvent(QMouseEvent*) override;
     void dragEnterEvent(QDragEnterEvent*) override;
+    void dragMoveEvent(QDragMoveEvent*) override;
+    void dragLeaveEvent(QDragLeaveEvent*) override;
     void dropEvent(QDropEvent*) override;
     void focusInEvent(QFocusEvent*) override;
 
 private:
+    struct Job {
+        std::function<QVariantList()> steps;
+        std::function<void(bool, const QVariantList&)> done;
+    };
     void relayout();
+    void applyArrangement(const QVariantMap& arrangement);
+    void buildArrangement();
+    void write(const std::function<QVariantList()>& steps, const std::function<void(bool, const QVariantList&)>& done);
+    void runNext();
+    void record(const QString& undoName, const QVariantList& steps, const QString& failure, const QString& notice);
+    void replay(const std::shared_ptr<Entry>& e);
+    void showNotice(const QString& text);
+    void placeOverlays();
+    void runFind();
+    void paintHint(QPainter& g);
+    [[nodiscard]] int archIndex(const QString& id) const;
+    [[nodiscard]] QVariantMap dropOp(const QString& work, const QString& from, const Target& t, bool copy, QString& name) const;
     void loadCovers();
     void paintArch(QPainter& g, const Placed& p, const Arch& a);
     void paintCover(QPainter& g, const QRectF& r, const QString& id, bool selected);
@@ -115,4 +187,20 @@ private:
     QHash<QString, QImage> coverArt_;    // by path, decoded once and kept for the launch (the Mac's coverArt)
     QHash<QString, QImage> generated_;   // by seed: the design drawn
     QSet<QString> coverLoading_;
+
+    // Arranging (S2)
+    QUndoStack* undo_ = nullptr;
+    QList<Job> jobs_;
+    bool writing_ = false;
+    QWidget* noticeBar_ = nullptr;
+    QLabel* noticeText_ = nullptr;
+    QWidget* findBar_ = nullptr;
+    QLineEdit* findField_ = nullptr;
+    QLabel* findCount_ = nullptr;
+    bool finding_ = false;
+    QList<Occurrence> matches_;
+    int matchAt_ = -1;
+    Occurrence pressed_;
+    QPoint pressAt_;
+    Target hint_;
 };

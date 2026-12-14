@@ -246,6 +246,53 @@ void addHallSettings(QVBoxLayout* layout, KeepModel* keep, QWidget* pane)
                                           "their arrangement are untouched."), pane));
 }
 
+void addArcadeSettings(QVBoxLayout* layout, KeepModel* keep, QWidget* pane, QWidget* arches, const std::function<void()>& restoreSpacing)
+{
+    if (keep == nullptr) { return; }
+    auto reloads = std::make_shared<QList<std::function<void()>>>();
+    const auto key = [](const char* k) { return QString::fromLatin1(k); };
+
+    auto* weave = new QGroupBox(QObject::tr("Weave"), pane);
+    weave->setObjectName(QStringLiteral("arcadeWeaveSettings"));
+    auto* wf = new QFormLayout(weave);
+    wf->addRow(QObject::tr("Activity:"),
+               choice(keep, key(kArcadeWeaveActivity),
+                      {{QStringLiteral("still"), QObject::tr("Still")}, {QStringLiteral("calm"), QObject::tr("Calm")},
+                       {QStringLiteral("lively"), QObject::tr("Lively")}},
+                      QStringLiteral("calm"), weave, *reloads));
+    wf->addRow(QObject::tr("Density:"),
+               choice(keep, key(kArcadeWeaveDensity),
+                      {{QStringLiteral("sparse"), QObject::tr("Sparse")}, {QStringLiteral("normal"), QObject::tr("Normal")},
+                       {QStringLiteral("dense"), QObject::tr("Dense")}},
+                      QStringLiteral("normal"), weave, *reloads));
+    wf->addRow(QObject::tr("Responsiveness:"),
+               choice(keep, key(kArcadeWeaveResponsiveness),
+                      {{QStringLiteral("off"), QObject::tr("Off")}, {QStringLiteral("gentle"), QObject::tr("Gentle")},
+                       {QStringLiteral("lively"), QObject::tr("Lively")}},
+                      QStringLiteral("gentle"), weave, *reloads));
+    layout->addWidget(weave);
+    layout->addWidget(arches);
+
+    auto* motion = new QGroupBox(QObject::tr("Motion"), pane);
+    auto* mv = new QVBoxLayout(motion);
+    mv->addWidget(toggle(keep, key(kArcadeRest), QObject::tr("Rest"), motion, *reloads));
+    mv->addWidget(caption(QObject::tr("Rest stills the Weave's ambient motion."), motion));   // Q7: the stars join it in S7
+    layout->addWidget(motion);
+
+    auto* restore = new QPushButton(QObject::tr("Restore Arcade Defaults"), pane);
+    restore->setObjectName(QStringLiteral("restoreArcadeDefaults"));
+    QObject::connect(restore, &QPushButton::clicked, pane, [keep, reloads, restoreSpacing] {
+        for (const char* k : {kArcadeWeaveActivity, kArcadeWeaveDensity, kArcadeWeaveResponsiveness, kArcadeRest}) {
+            keep->setPreference(QString::fromLatin1(k), {});
+        }
+        if (restoreSpacing) { restoreSpacing(); }
+        for (const auto& load : *reloads) { load(); }
+    });
+    QObject::connect(keep, &KeepModel::changed, pane, [reloads] { for (const auto& load : *reloads) { load(); } });
+    layout->addWidget(restore, 0, Qt::AlignLeft);
+    layout->addWidget(caption(QObject::tr("Resets only these settings. Your works, Collections and their arrangement are untouched."), pane));
+}
+
 void addTabs(QTabWidget* tabs, KeepModel* keep)
 {
     if (tabs == nullptr || keep == nullptr) { return; }

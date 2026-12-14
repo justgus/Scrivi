@@ -1,5 +1,6 @@
 #include "FormatMenu.hpp"
 #include "AppEnvironment.hpp"
+#include "ArcadeSurface.hpp"
 #include "ScriviWindow.hpp"
 #include "ImportNotes.hpp"
 
@@ -691,6 +692,7 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
         if (env != nullptr && env->landingWindow() != nullptr) {
             KeepSettings::addTabs(dlg.tabs(), env->landingWindow()->keep());
             dlg.tabs()->addTab(env->landingWindow()->hall()->settingsPane(dlg.tabs()), tr("Hall"));   // SP-277 Q9
+            dlg.tabs()->addTab(env->landingWindow()->arcade()->settingsPane(dlg.tabs()), tr("Arcade"));   // SP-285 Q7
         }
         dlg.exec();
         // I-0409: a pen name renamed in Settings renames its Hall tab now, not at the Hall's next showing.
