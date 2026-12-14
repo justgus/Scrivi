@@ -9,7 +9,7 @@ created: 2026-12-10
 # SP-277 — `[Cross]` The Hall's editions in a folder the writer chooses, shared between platforms
 
 **Status:** ✅ **CLOSED** 2026-12-11 (user, 2026-12-11: *"Verify and close"*; held until CI was green — *"After CI is Green."*). Was 🟡 **ACTIVE** 2026-12-11 (user, 2026-12-11: *"Activate SP-277"*). Planned 2026-12-10 (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*). ✅ **Q1–Q10 ruled 2026-12-11, every one as recommended** (user, 2026-12-11: *"As recommended"*).
-**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Epic-EP-068.md) — ✅ an inserted Sprint (Q1, ruled 2026-12-11).
+**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Closed/Epic-EP-068.md) — ✅ an inserted Sprint (Q1, ruled 2026-12-11).
 **Carries:** [T-0841] the core: the folder, what moves into it, the copy · [T-0842] Apple: the choice, Settings, the bookmark ·
 [T-0843] Linux: the choice, Settings.
 **Rulings it builds on:** T-0841's Q1–Q8, all ruled as recommended (user, 2026-12-10: *"Step 10 passes.  T-0841 as recommended"*) —

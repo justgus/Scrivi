@@ -1,22 +1,24 @@
-# EP-068: `[Cross]` **The Linux Hall** — EP-063's Hall on Linux: the writer's bibliography, a tab and a tree per pen name
+# Epic EP-068 — CLOSED
 
-**Status:** 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*) — all eight Sprints ✅ Closed — S1 = [SP-276], [SP-277] (inserted), S2 = [SP-278], [SP-279] (inserted), [SP-280] (appended), S3 = [SP-281], S4 = [SP-282], S5 = [SP-283] (closed 2026-12-13). **LH1 – LH14 ✅ ticked** (LH14 on Linux App CI ✅ green at `7efa6296`, 2026-12-13); **ready to close on your word.** Status rewritten per Audit Check `Audit-Check-20261213-EP068.md` F-1 (user, 2026-12-13: *"Fix as recommended"*). Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q9 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
+## EP-068: `[Cross]` **The Linux Hall** — EP-063's Hall on Linux: the writer's bibliography, a tab and a tree per pen name
+
+**Status:** ✅ **CLOSED** 2026-12-13 (user, 2026-12-13: *"Close EP-068"*) — LH1–LH14 met; Linux App CI ✅ green on `7efa6296` (run 49200469688); Apple CI and ScriviCore CI ✅ on `b18a0fe5`, nothing they build changed since. Audit Check [`Audit-Check-20261213-EP068.md`](../../Audits/Audit-Check-20261213-EP068.md), F-1 – F-3 fixed. Complete 2026-12-13. Was 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*) — all eight Sprints ✅ Closed — S1 = [SP-276], [SP-277] (inserted), S2 = [SP-278], [SP-279] (inserted), [SP-280] (appended), S3 = [SP-281], S4 = [SP-282], S5 = [SP-283] (closed 2026-12-13). **LH1 – LH14 ✅ ticked** (LH14 on Linux App CI ✅ green at `7efa6296`, 2026-12-13); closed 2026-12-13. Status rewritten per Audit Check `Audit-Check-20261213-EP068.md` F-1 (user, 2026-12-13: *"Fix as recommended"*). Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q9 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
 **Goal:** On Linux, as on the Mac, the Hall holds what the writer has finished: Tell this story preserves an edition, each pen name has
 its own tab and its own tree, and she reads, arranges, exports and returns to production from it. Today the Hall is a placeholder on
 Linux.
 **Date Created:** 2026-12-09
-**Target Close Date:** —
+**Target Close Date:** — · **Closed:** 2026-12-13
 
 ## Authority and rulings
 
-- **The reference is the finished Apple Hall, [EP-063]** ([`Closed/Epic-EP-063.md`](Closed/Epic-EP-063.md)), and every ruling in its
+- **The reference is the finished Apple Hall, [EP-063]** ([`Closed/Epic-EP-063.md`](Epic-EP-063.md)), and every ruling in its
   Sprints [SP-260]–[SP-266]. ⚠️ **Linux adopts Apple's shape.** It differs only where Linux needs it: the Ubuntu desktop, mouse and
   keyboard, and no pinch or swipe as the only way to do something. Mirror the FINISHED surface.
-- **Precedent:** [EP-066], the Linux Keep ([`Closed/Epic-EP-066.md`](Closed/Epic-EP-066.md)). Its rulings carry here unless a question
+- **Precedent:** [EP-066], the Linux Keep ([`Closed/Epic-EP-066.md`](Epic-EP-066.md)). Its rulings carry here unless a question
   below says otherwise: Qt Widgets with one painted surface; Reduce Motion from GNOME's `enable-animations` plus a setting; a
   `QUndoStack` per destination; menu commands for everything a gesture does; render studies beside the Mac before a look ships.
 - **Design:** `docs/Inkwyn_Revision_0.4/` (R1: existing contracts unchanged, new ADDITIVE `scrivi_*` allowed; R4: Apple first, Linux after).
-- **Porting order:** [`../Scrivi_Platform_Porting_Outline_v0_1.md`](../Scrivi_Platform_Porting_Outline_v0_1.md) — ABI binding → data
+- **Porting order:** [`../Scrivi_Platform_Porting_Outline_v0_1.md`](../../Scrivi_Platform_Porting_Outline_v0_1.md) — ABI binding → data
   models → read-only surfaces → editing → navigation.
 - **Verification:** live passes on `scrivi-vm` count; a pass that needs the rig (x86_64, GPU) is held under [EP-057] and never holds a
   Sprint open.
@@ -80,14 +82,14 @@ history retention ([EP-062]); [EP-056]'s packaging.
 
 | Sprint | Scope | Status |
 |---|---|---|
-| [SP-276] | S1: the binding, the Hall destination, tabs and a read-only grid, Tell this story…, Read this Work, Return to Production… (LH1–LH7) | ✅ Closed 2026-12-10 → [`../Sprints/Closed/Sprint-SP-276.md`](../Sprints/Closed/Sprint-SP-276.md) |
-| [SP-277] | Inserted (its Q1, ruled 2026-12-11): the Hall's editions in a folder the writer chooses, shared between platforms ([T-0841]–[T-0843]), `[Cross]` | ✅ Closed 2026-12-11 → [`../Sprints/Closed/Sprint-SP-277.md`](../Sprints/Closed/Sprint-SP-277.md) |
-| [SP-278] | S2: Add a Completed Work…, Edition History…, Literary Information…, the exports (LH8, LH9) | ✅ Closed 2026-12-11 → [`../Sprints/Closed/Sprint-SP-278.md`](../Sprints/Closed/Sprint-SP-278.md) |
-| [SP-279] | Inserted (T-0848 Q4): after a Tell from the Keep, go to the Hall and show the new edition ([T-0848]), `[Cross]` | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-279.md`](../Sprints/Closed/Sprint-SP-279.md) |
-| [SP-280] | Appended (user, 2026-12-12): the Hall's and the Arcade's Awakening on Apple — the tree, the Weave, the sky rising ([T-0849], [T-0850]), `[Apple]` | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-280.md`](../Sprints/Closed/Sprint-SP-280.md) |
-| [SP-281] | S3: arrangement and ornaments — drag, Groups, Organize…, Find…, the Hall's Undo; the borders (LH10, LH11) ([T-0851]–[T-0854]) | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-281.md`](../Sprints/Closed/Sprint-SP-281.md) |
-| [SP-282] | S4: Yggdrasil standing still — the tree drawn and its render study, the season, the Ground and Weave, Settings ▸ Hall (LH12 without motion; LH13 completes in S5, its Q7 ruled) ([T-0855]–[T-0857]) | ✅ Closed 2026-12-13 → [`../Sprints/Closed/Sprint-SP-282.md`](../Sprints/Closed/Sprint-SP-282.md) |
-| [SP-283] | S5: Yggdrasil in motion — the breeze, the flutter and the fall, Ambient Activity; the awakening, a Tell's and the first showing (LH12, LH13; SP-280's Hall arrival, its Q7) ([T-0858]–[T-0859]) | ✅ Closed 2026-12-13 → [`../Sprints/Closed/Sprint-SP-283.md`](../Sprints/Closed/Sprint-SP-283.md) |
+| [SP-276] | S1: the binding, the Hall destination, tabs and a read-only grid, Tell this story…, Read this Work, Return to Production… (LH1–LH7) | ✅ Closed 2026-12-10 → [`../Sprints/Closed/Sprint-SP-276.md`](../../Sprints/Closed/Sprint-SP-276.md) |
+| [SP-277] | Inserted (its Q1, ruled 2026-12-11): the Hall's editions in a folder the writer chooses, shared between platforms ([T-0841]–[T-0843]), `[Cross]` | ✅ Closed 2026-12-11 → [`../Sprints/Closed/Sprint-SP-277.md`](../../Sprints/Closed/Sprint-SP-277.md) |
+| [SP-278] | S2: Add a Completed Work…, Edition History…, Literary Information…, the exports (LH8, LH9) | ✅ Closed 2026-12-11 → [`../Sprints/Closed/Sprint-SP-278.md`](../../Sprints/Closed/Sprint-SP-278.md) |
+| [SP-279] | Inserted (T-0848 Q4): after a Tell from the Keep, go to the Hall and show the new edition ([T-0848]), `[Cross]` | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-279.md`](../../Sprints/Closed/Sprint-SP-279.md) |
+| [SP-280] | Appended (user, 2026-12-12): the Hall's and the Arcade's Awakening on Apple — the tree, the Weave, the sky rising ([T-0849], [T-0850]), `[Apple]` | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-280.md`](../../Sprints/Closed/Sprint-SP-280.md) |
+| [SP-281] | S3: arrangement and ornaments — drag, Groups, Organize…, Find…, the Hall's Undo; the borders (LH10, LH11) ([T-0851]–[T-0854]) | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-281.md`](../../Sprints/Closed/Sprint-SP-281.md) |
+| [SP-282] | S4: Yggdrasil standing still — the tree drawn and its render study, the season, the Ground and Weave, Settings ▸ Hall (LH12 without motion; LH13 completes in S5, its Q7 ruled) ([T-0855]–[T-0857]) | ✅ Closed 2026-12-13 → [`../Sprints/Closed/Sprint-SP-282.md`](../../Sprints/Closed/Sprint-SP-282.md) |
+| [SP-283] | S5: Yggdrasil in motion — the breeze, the flutter and the fall, Ambient Activity; the awakening, a Tell's and the first showing (LH12, LH13; SP-280's Hall arrival, its Q7) ([T-0858]–[T-0859]) | ✅ Closed 2026-12-13 → [`../Sprints/Closed/Sprint-SP-283.md`](../../Sprints/Closed/Sprint-SP-283.md) |
 
 ## Scope Notes
 
@@ -130,5 +132,6 @@ history retention ([EP-062]); [EP-056]'s packaging.
 - 2026-12-13 — [SP-283] T-0858, T-0859 🟠 Implemented - Not Verified; the live pass is the user's.
 - 2026-12-13 — [SP-283]: the live pass passes all nine steps (user, 2026-12-13: *"SP-283 Live Pass passes all Steps (1-9)."*). Awaiting CI, then verification and the Sprint's close.
 - 2026-12-13 — [SP-283] ✅ Closed (user, 2026-12-13: *"Close now"*), while CI on `7efa6296` was still running: T-0858, T-0859 ✅ Verified. **LH12, LH13 ticked.** LH14 waits only for that CI run to be green; then every criterion is met and the Epic goes to its Audit Check and close.
-- 2026-12-13 — Audit Check [`Audit-Check-20261213-EP068.md`](../Audits/Audit-Check-20261213-EP068.md) run (user, 2026-12-13: *"Run the Audit Check for EP-068"*); F-1 – F-3 fixed as recommended (user, 2026-12-13: *"Fix as recommended"*): this Status, `Epic-active.md`'s and `Epic-Documentation.md`'s brought up to date; the ID counter set past SP-283 / T-0859; `SP-XXX-render-study/` folders named in `Sprint-GUIDELINES.md`.
+- 2026-12-13 — Audit Check [`Audit-Check-20261213-EP068.md`](../../Audits/Audit-Check-20261213-EP068.md) run (user, 2026-12-13: *"Run the Audit Check for EP-068"*); F-1 – F-3 fixed as recommended (user, 2026-12-13: *"Fix as recommended"*): this Status, `Epic-active.md`'s and `Epic-Documentation.md`'s brought up to date; the ID counter set past SP-283 / T-0859; `SP-XXX-render-study/` folders named in `Sprint-GUIDELINES.md`.
 - 2026-12-13 — Linux App CI ✅ green at `7efa6296` (run 49200469688; Apple CI and ScriviCore CI ✅ at `b18a0fe5`, nothing they build changed since). **LH14 ticked: every criterion met.** Ready to close on the user's word.
+- 2026-12-13 — ✅ **CLOSED** (user, 2026-12-13: *"Close EP-068"*) → `Closed/Epic-EP-068.md`. LH1–LH14 met; eight Sprints (SP-276 – SP-283), Tasks T-0835 – T-0859 ✅ Verified, Issues I-0409 – I-0411 ✅ Verified. **Next: [EP-069], the Linux Arcade.**

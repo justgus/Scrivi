@@ -9,7 +9,7 @@ created: 2026-12-13
 # SP-283 — `[Linux]` [EP-068] S5: Yggdrasil in motion — the breeze, the fall, the awakening; Ambient Activity
 
 **Status:** ✅ **CLOSED** 2026-12-13 (user, 2026-12-13: *"Close now"*); all 9 live-pass steps ✅ on Linux (user, 2026-12-13: *"SP-283 Live Pass passes all Steps (1-9)."*). ⚠️ Closed while CI on `7efa6296` was still running. Was 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate and implement"*). Planned 2026-12-13 (user, 2026-12-13: *"Plan S5"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-13: *"As recommended"*).
-**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Epic-EP-068.md) — S5, the last of five (Epic Q8). Closes **LH12** (its motion)
+**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Closed/Epic-EP-068.md) — S5, the last of five (Epic Q8). Closes **LH12** (its motion)
 and **LH13** (Ambient Activity, [SP-282] Q7), and with them **LH14** if CI is green. It also carries the Hall's half of
 [SP-280]'s arrival Awakening to Linux ([SP-280] Q7).
 **Carries:** [T-0858] the breeze, the flutter and the fall, with Ambient Activity · [T-0859] the awakening: a Tell's, and the Hall's

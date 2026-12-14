@@ -9,7 +9,7 @@ created: 2026-12-10
 # SP-276 — `[Linux]` [EP-068] S1: the Hall on Linux — the binding, pen-name tabs, the grid, Tell this story…, Read this Work, Return to Production…
 
 **Status:** ✅ **CLOSED** 2026-12-10 (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*); live-pass step 12 waived. Was 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Implement SP-276"*). Planned 2026-12-10 — created with EP-068's activation (user, 2026-12-10: *"Activate and plan S1"*). ✅ **Q1–Q8 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"Continue planning SP-0276 with all questions ruled as recommended."*).
-**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Epic-EP-068.md) — S1 of five (Epic Q8). Closes **LH1–LH7**; feeds LH14.
+**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Closed/Epic-EP-068.md) — S1 of five (Epic Q8). Closes **LH1–LH7**; feeds LH14.
 **Carries:** [T-0835] the Hall binding · [T-0836] the Hall surface: tabs and a read-only grid · [T-0837] Tell this story… ·
 [T-0838] Read this Work · [T-0839] Return to Production… and the duplicates · from the live pass: [I-0409] a pen-name rename
 keeps its ID · [T-0840] Remove from the Keep for any work (both every platform).

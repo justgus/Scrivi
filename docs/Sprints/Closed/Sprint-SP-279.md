@@ -9,7 +9,7 @@ created: 2026-12-11
 # SP-279 — `[Cross]` [EP-068] (inserted) After a Tell from the Keep, go to the Hall and show the new edition
 
 **Status:** ✅ **CLOSED** 2026-12-12 (user, 2026-12-12: *"Live Pass Steps 1-6 pass.  YOu are authorized to close SP-279."*). Was 🟡 **ACTIVE** 2026-12-11 (user, 2026-12-11: *"Activate and implement"*). Planned 2026-12-11 (user, 2026-12-11: *"Close and plan"*). T-0848's Q1–Q4 ruled 2026-12-11 (user, 2026-12-11: *"As recommended"*); ✅ **Q5–Q7 ruled 2026-12-11, and the whole made simpler** (user, 2026-12-11: *"As recommended.  but maybe a little simpler.  …  You just need to display the Hall.  I'll accept the Tree glow animation and the side swipe.  But Q7 will not ever occur because the edition is new and not in a group."*).
-**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Epic-EP-068.md) — inserted, as [SP-277] was (T-0848 Q4): Mac, iPad, iPhone and Linux.
+**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Closed/Epic-EP-068.md) — inserted, as [SP-277] was (T-0848 Q4): Mac, iPad, iPhone and Linux.
 **Carries:** [T-0848].
 **Reverses:** the "quiet" Tell — Hall inventory Q11 (amended 2026-12-11), [SP-261] Q4 (Apple), [SP-276] Q5 (Linux).
 **Size:** XS — no core change, no new binding: after a new edition from the Keep, show the Hall.

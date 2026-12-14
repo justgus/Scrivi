@@ -9,7 +9,7 @@ created: 2026-12-11
 # SP-278 — `[Linux]` [EP-068] S2: Add a Completed Work…, Edition History…, Literary Information…, the exports
 
 **Status:** ✅ **CLOSED** 2026-12-11 (user, 2026-12-11: *"Close and plan"*). Was 🟡 **ACTIVE** 2026-12-11 (user, 2026-12-11: *"activate and implement SP-278"*). Planned 2026-12-11 (user, 2026-12-11: *"Plan S2"*). ✅ **Q1–Q5 ruled 2026-12-11, every one as recommended** (user, 2026-12-11: *"As recommended"*).
-**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Epic-EP-068.md) — S2 of five (Epic Q8). Closes **LH8, LH9**; LH14 for both.
+**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Closed/Epic-EP-068.md) — S2 of five (Epic Q8). Closes **LH8, LH9**; LH14 for both.
 **Carries:** [T-0844] Add a Completed Work… and the originals · [T-0845] Edition History… and Literary Information… ·
 [T-0846] Export Work ▸ and Export Bibliography ▸ · [T-0847] the Hall's commands in its menu, the smoke, CI.
 **Reference:** the Mac's Hall as [SP-262] (Q8, Q9) and [SP-263] (Q1–Q9) left it — `Inkwyn/Views/HallView.swift` (`HallActions`,

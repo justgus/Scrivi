@@ -9,7 +9,7 @@ created: 2026-12-12
 # SP-281 — `[Cross]` [EP-068] S3: arrangement and ornaments — drag, Groups, Organize…, Find…, the Hall's Undo; the borders
 
 **Status:** ✅ **CLOSED** 2026-12-12 (user, 2026-12-12: *"Close it"*); all 10 live-pass steps ✅ on Linux, Mac, iPad and iPhone. Was 🟡 **ACTIVE** 2026-12-12 (user, 2026-12-12: *"As recommended, activate"*). Planned 2026-12-12 (user, 2026-12-12: *"plan S3"*). ✅ **Q1–Q8 ruled as recommended** (user, 2026-12-12: *"As recommended.  At the risk of impeding performance I'd also like to add an \"Organize\" option that automatically groups Editions together, with the latest edition on top.  If \"Organize\" is in a subsequent Sprint (S4? S5?), then mark it as an AC in that Sprint and proceed as recommended."*). ✅ **Q9a–c ruled as recommended** (user, 2026-12-12: *"As recommended, activate"*).
-**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Epic-EP-068.md) — S3 of five (Epic Q8). Closes **LH10, LH11**; LH14 for both.
+**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Closed/Epic-EP-068.md) — S3 of five (Epic Q8). Closes **LH10, LH11**; LH14 for both.
 **Carries:** [T-0851] the Hall's Undo · [T-0852] drag and Groups, with a command for every gesture · [T-0853] Organize… and Find… ·
 [T-0854] the ornaments.
 **Reference:** the Mac's Hall as [SP-264] (Q1–Q14) left it — `Inkwyn/Views/HallView.swift` (`HallDrop`, `HallGroupSheet`,

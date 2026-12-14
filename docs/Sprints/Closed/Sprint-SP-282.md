@@ -9,7 +9,7 @@ created: 2026-12-12
 # SP-282 — `[Linux]` [EP-068] S4: Yggdrasil standing still — the tree drawn and its render study, the season, the Hall's Ground and Weave, Settings ▸ Hall
 
 **Status:** ✅ **CLOSED** 2026-12-13 (user, 2026-12-13: *"Ok, we've verified all four seasons in app.  The Live Test is complete.  SP-282 can be closed."*); all 9 live-pass steps ✅ on Linux (user, 2026-12-13: *"SP-282 Live Pass passes all Steps (1-9)."*). Was 🟡 **ACTIVE** 2026-12-12 (user, 2026-12-12: *"Activate and implement"*). Planned 2026-12-12 (user, 2026-12-12: *"Plan S4"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-12: *"As recommended"*).
-**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Epic-EP-068.md) — S4 of five (Epic Q8). Closes **LH12 without motion** and
+**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Closed/Epic-EP-068.md) — S4 of five (Epic Q8). Closes **LH12 without motion** and
 **LH13** (see Q7); LH14 for both. S5 brings the breeze, the fall and the awakening, including SP-280's tree and Weave Awakening on
 Linux (SP-280 Q7).
 **Carries:** [T-0855] the tree drawn and its render study · [T-0856] the Hall's Ground and Weave · [T-0857] Settings ▸ Hall.
