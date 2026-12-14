@@ -71,7 +71,7 @@ and the rulings of [SP-268] (arches, Collections, Undo) and [SP-269] (Find…, m
 | **Q2** | **The commands** (finding 3). | **All of the Mac's**, in the cover's and the plate's menus and, for the one selected, the destination menu; each acts on every selected work, one Undo. *Move Earlier* / *Later* on **Ctrl+Shift+Left / Right**, as the Hall's. *Remove from the Arcade* and *Delete Collection* ask nothing: the notice with **Undo**, six seconds, at the bottom centre where Add a Story sits. |
 | **Q3** | **Dragging** (finding 4). | **A `QDrag` inside the Arcade with the Mac's zones**: before / after an arch, into a Collection among its members, onto a work standing alone, below every arch. The zone is **drawn** while dragging (a bar at the edge, a gap among the members, the target arch outlined). Escape cancels. The Weave is held under the arch dragged over and let go after. Dropping files from outside still adds them ([SP-284]). |
 | **Q4** | **The dialogs** (findings 4, 5). | **Move / Copy / Cancel** as a three-button question, Move the default. **New Collection** with Name (suggested as the Mac's) and Description; Rename and Describe as one-field dialogs (Describe multi-line). An empty name cannot be created. |
-| **Q5** | **Find… before the carousel** (finding 7). | **As the Mac, less the turn:** a bar at the bottom, as the Hall's Find…; works that do not match **recede** (drawn faint, as the Hall's); Ctrl+G / Ctrl+Shift+G select and scroll to the next and previous; Escape or *Done* ends it. A match inside a Collection whose covers overlap is **drawn on top** of its neighbours; S3's carousel turns to it instead. Run again after each change while open. |
+| **Q5** | **Find… before the carousel** (finding 7). | **As the Mac, less the turn:** a bar ~~at the bottom~~ **at the top** (⚠️ amended by the live pass (user, 2026-12-14: *"They appear at the top on the Mac, so, if it isn't a idiomatic position for find I think I'd prefer to see them at the top."*)); works that do not match **recede** (drawn faint, as the Hall's); Ctrl+G / Ctrl+Shift+G select and scroll to the next and previous; Escape or *Done* ends it. A match inside a Collection whose covers overlap is **drawn on top** of its neighbours; S3's carousel turns to it instead. Run again after each change while open. |
 | **Q6** | **Organize…** (finding 6). | **All six orders**, with the Mac's direction names and its footnote; *Spacing*; one Undo. **Last Accessed stays in**, as on the Mac: until S5 every work is unopened, which the core orders consistently. |
 | **Q7** | **Settings ▸ Arcade before the sky** (finding 8). | **The Mac's pane less its *Sky* section** (S7 adds it): *Weave* (Activity, Density, Responsiveness), *Arches* (Spacing — writes the arrangement, not on the undo stack), *Rest*, and *Restore Arcade Defaults* (these only; the footnote as the Mac's). Stored per device under the Mac's keys in `keep-preferences.json`, as the Hall's. Rest's caption names only the Weave until S7. |
 | **Q8** | **Spacing changed while shown.** | The arches **relayout at once**, keeping the selected arch in view. No animation. |
@@ -99,8 +99,12 @@ and the rulings of [SP-268] (arches, Collections, Undo) and [SP-269] (Find…, m
   `arcade_smoke` §9–§13. On `scrivi-vm` (`Scrivi-wip`): **all 55 Linux smokes pass**, guard scripts clean. ⚠️ Not done: the live
   pass, CI, and the Mac's ctest (no core or Apple code changed). The real mouse drag (`QDrag`) is not run offscreen: the smoke
   drives its zones and drops; step 5–6 of the live pass is its test.
+- **2026-12-14** — ✅ **Live pass: all ten steps pass** on `scrivi-vm` (user, 2026-12-14: *"SP-285 Live Pass passes all Steps (1-10)."*).
+- **2026-12-14** — **Find… moved to the top** (user, 2026-12-14: *"They appear at the top on the Mac, so, if it isn't a idiomatic position for find I think I'd prefer to see them at the top."*): on Ubuntu's own apps (GNOME) and on the Mac the find bar sits at the top, so
+  the bottom was not idiomatic. `ArcadeSurface::placeOverlays`; `arcade_smoke` §11 checks its place; the Arcade smoke passes.
+  ⏳ **Re-check:** live-pass step 9 with the bar at the top.
 
-## Live pass (on `scrivi-vm`, after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
+## Live pass — ✅ passed 2026-12-14 (on `scrivi-vm`, after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
 
 Start with an Arcade that has at least four works standing alone and one Collection (Add a Folder… on
 `~/Dev/Scrivi/docs/Inkwyn_Revision_0.4/specification`, into a new Collection, gives you one; *Undo* is the destination menu's or
@@ -127,7 +131,7 @@ Ctrl+Z, *Redo* Ctrl+Shift+Z).
 8. **Organize….** Destination menu ▸ *Organize…*: *Title*, *A to Z*, *Compact* ▸ *Organize*. The arches are ordered by title and
    drawn closer; one Ctrl+Z restores both. Open it again and look through *Order by*: Manual, Title, Author, Date Added, Last
    Accessed, Size, each with its own directions (Manual has none).
-9. **Find….** Ctrl+F, type a word from one title: everything else fades, the match is chosen and scrolled to; in a Collection whose
+9. **Find….** Ctrl+F (the bar opens at the top, above the arches), type a word from one title: everything else fades, the match is chosen and scrolled to; in a Collection whose
    covers overlap, the match is drawn on top. Type a word several titles share; Ctrl+G and Ctrl+Shift+G step through them.
    Escape ends it and nothing is faded.
 10. **Settings ▸ Arcade.** Edit ▸ Settings… ▸ *Arcade*: Weave *Activity* Lively (the Weave moves more), *Rest* on (it stills),

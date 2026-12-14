@@ -510,6 +510,8 @@ int main(int argc, char** argv)
 
     arcade->showFind();
     auto* field = arcade->findChild<QLineEdit*>(QStringLiteral("arcadeFindField"));
+    const QRect bar = arcade->findChild<QWidget*>(QStringLiteral("arcadeFindBar"))->geometry();
+    check(bar.top() >= 0 && bar.bottom() < 56 && bar.left() >= 72, QStringLiteral("§11 the find bar is at the top, above the arches, clear of the menu"));
     field->setText(QStringLiteral("heron"));
     check(QTest::qWaitFor([&] { return arcade->matches().size() == 1; }, 10000) && arcade->selection().value(0) == ArcadeSurface::Occurrence{heronID, heronID},
           QStringLiteral("§11 Find…: the match is chosen"));

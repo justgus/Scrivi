@@ -453,9 +453,9 @@ void ArcadeSurface::placeOverlays()
     if (noticeBar_ == nullptr) { return; }
     const int w = width() - 20;   // clear of the scroll bar
     findBar_->setFixedWidth(std::min(560, w - 40));
-    findBar_->move((w - findBar_->width()) / 2, height() - findBar_->sizeHint().height() - 64);   // above Add a Story
-    const int noticeBottom = findBar_->isVisible() ? findBar_->y() - 8 : height() - 64;
-    noticeBar_->move((w - noticeBar_->width()) / 2, noticeBottom - noticeBar_->height());
+    // At the top, as the Mac's and Ubuntu's own (SP-285 live pass): above the arches, clear of the destination menu at the left.
+    findBar_->move(std::max((w - findBar_->width()) / 2, 72), 10);
+    noticeBar_->move((w - noticeBar_->width()) / 2, height() - 64 - noticeBar_->height());   // above Add a Story
 }
 
 // ---- Dragging (Q3) — the Mac's ArchDrop and SpaceDrop ---------------------------------------------------------------------
@@ -768,7 +768,7 @@ void ArcadeSurface::buildArrangement()
     noticeBar_->hide();
     connect(undoButton, &QPushButton::clicked, this, [this] { undo_->undo(); noticeBar_->hide(); noticeText_->clear(); });
 
-    findBar_ = new QWidget(this);   // Q5: at the bottom, above Add a Story
+    findBar_ = new QWidget(this);   // Q5, amended by the live pass: at the top
     findBar_->setObjectName(QStringLiteral("arcadeFindBar"));
     findBar_->setAutoFillBackground(true);
     auto* row = new QHBoxLayout(findBar_);
