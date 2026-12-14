@@ -6,6 +6,7 @@
 
 #include <QCheckBox>
 #include <QCollator>
+#include <QLocale>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -143,7 +144,8 @@ QStringList expand(const QStringList& paths)
         }
         out += inside;
     }
-    QCollator c;
+    // The C locale ignores numeric mode (Qt's docs), and a session can run in it (CI does): "Book 10" would come before "Book 2".
+    QCollator c(QLocale().language() == QLocale::C ? QLocale(QLocale::English) : QLocale());
     c.setNumericMode(true);
     c.setCaseSensitivity(Qt::CaseInsensitive);
     std::sort(out.begin(), out.end(), [&c](const QString& a, const QString& b) { return c.compare(a, b) < 0; });

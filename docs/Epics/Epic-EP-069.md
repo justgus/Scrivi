@@ -97,3 +97,4 @@ DRM removal; [EP-056]'s packaging.
 - 2026-12-14 — [SP-285] 🟡 activated (user, 2026-12-14: *"Activate and implement"*).
 - 2026-12-14 — [SP-285] T-0864–T-0867 🟠 implemented, not verified; all 55 Linux smokes pass on `scrivi-vm`. Live pass and CI to come.
 - 2026-12-14 — [SP-285]: the live pass passes all ten steps (user, 2026-12-14: *"SP-285 Live Pass passes all Steps (1-10)."*).
+- 2026-12-14 — [SP-285]: Find at the top, Ctrl+F in the Hall and Arcade, Ctrl+G / Ctrl+Shift+G re-checked (user, 2026-12-14: *"Both work"*).

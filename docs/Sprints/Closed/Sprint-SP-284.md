@@ -93,6 +93,7 @@ Add a Work… for many). Linux mirrors the FINISHED surface (Epic, *Authority*),
   CI. On `scrivi-vm` (`Scrivi-wip`): **all 55 Linux smokes pass** (53 + the two new), guard scripts clean. `qt6-pdf-dev` 6.10.2
   installed on `scrivi-vm`. ⚠️ Not done: the live pass, CI, and the Mac's ctest (no core or Apple code changed).
 - **2026-12-14** — ✅ **Live pass: all ten steps pass** on `scrivi-vm` at `adf0566d` (user, 2026-12-14: *"SP-284 Live Pass passes all Steps (1-10)."*). Awaiting CI, then verification and the close.
+- **2026-12-14** (after the close) — ⚠️ **CI on `adf0566d` failed**: Add a Work… ordered a folder's files wrongly in the C locale. Filed as [I-0412] and fixed in [SP-285].
 - **2026-12-14** — ✅ **Closed** (user, 2026-12-14: *"Close now"*): T-0860–T-0863 ✅ Verified. LA1–LA3 ticked.
 
 ## Live pass — ✅ passed 2026-12-14 (on `scrivi-vm`, after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)

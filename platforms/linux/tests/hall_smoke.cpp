@@ -352,7 +352,9 @@ int main(int argc, char** argv)
     hall->confirmCopy = [&](int n) { offered = n; return true; };
     hall->chooseFolder(shared);
     const QString copiedPath = shared + QStringLiteral("/Bibliography.inkwynworld/editions/") + original + QStringLiteral(".json");
-    check(QTest::qWaitFor([&] { return QFile::exists(copiedPath) && hall->grid()->count() > 0; }, 15000) && offered == onDevice &&
+    const bool landed = QTest::qWaitFor([&] { return QFile::exists(copiedPath) && hall->grid()->count() > 0; }, 15000);
+    // The first edition lands before the rest: a second copy waits on the first (one lock) and finds nothing left (SP-285 CI).
+    check(landed && bridge.hallFolderCopyIn(appSupport).value(QStringLiteral("copied")).toInt() == 0 && offered == onDevice &&
               editionIDs(bridge, appSupport).size() == onDevice,
           QStringLiteral("§8 a folder chosen: the copy offered (%1 of %2) and made; the Hall reads it").arg(offered).arg(onDevice));
     const int shown = hall->grid()->count();

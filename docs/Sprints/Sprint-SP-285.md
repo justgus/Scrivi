@@ -11,6 +11,7 @@ created: 2026-12-14
 **Status:** 🟡 **ACTIVE** 2026-12-14 (user, 2026-12-14: *"Activate and implement"*). Planned 2026-12-14 (user, 2026-12-14: *"Plan S2"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-14: *"As recommended"*).
 **Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../Epics/Epic-EP-069.md) — S2 of seven (Epic Q9). Closes **LA4** and **LA6**
 (less the carousel turning to a match, S3's); feeds LA14 (Settings ▸ Arcade without the sky) and LA15.
+**Also:** [I-0412], [I-0413] (CI, found 2026-12-14).
 **Carries:** [T-0864] the Arcade's own Undo and its arranging commands · [T-0865] dragging · [T-0866] Organize… and Find… ·
 [T-0867] Settings ▸ Arcade, without the sky.
 **Reference:** the finished Mac Arcade as EP-064 left it (`Inkwyn/App/ArcadeModel.swift:667–935`, `:1091–1180`;
@@ -102,12 +103,12 @@ and the rulings of [SP-268] (arches, Collections, Undo) and [SP-269] (Find…, m
 - **2026-12-14** — ✅ **Live pass: all ten steps pass** on `scrivi-vm` (user, 2026-12-14: *"SP-285 Live Pass passes all Steps (1-10)."*).
 - **2026-12-14** — **Find… moved to the top** (user, 2026-12-14: *"They appear at the top on the Mac, so, if it isn't a idiomatic position for find I think I'd prefer to see them at the top."*): on Ubuntu's own apps (GNOME) and on the Mac the find bar sits at the top, so
   the bottom was not idiomatic. `ArcadeSurface::placeOverlays`; `arcade_smoke` §11 checks its place; the Arcade smoke passes.
-  ⏳ **Re-check:** live-pass step 9 with the bar at the top.
+  ✅ **Re-checked** (user, 2026-12-14: *"Both work"*): live-pass step 9 with the bar at the top.
 - **2026-12-14** — 🐞 **Ctrl+F did nothing in the Arcade** (user, 2026-12-14: *"The Find Bar is at the top.  But it only appears when I select find from the menu.  Ctrl-F does not seem to work."*). Cause: the window's own Edit ▸ Find ▸ Find… holds Ctrl+F (and
   Ctrl+G / Ctrl+Shift+G) and, in the Keep's window, sent Find only to the Hall (`ScriviWindow::buildMenuBar`, SP-281), so the
   Arcade's own key handling never saw it. Fixed: those items now go to the shown Hall OR Arcade, and leaving the Arcade ends its
   Find (`LandingWindow::setDestination`). `arcade_smoke` §11 now triggers the window's Ctrl+F action (the smoke had called
-  `showFind()` directly, which is why it missed this). ⏳ **Re-check:** live-pass step 9 by Ctrl+F, and Ctrl+G / Ctrl+Shift+G.
+  `showFind()` directly, which is why it missed this). ✅ **Re-checked** (user, 2026-12-14: *"Both work"*): live-pass step 9 by Ctrl+F, and Ctrl+G / Ctrl+Shift+G.
 - **2026-12-14** — 🐞 **Ctrl+F dead in the Hall after visiting the Arcade** (user, 2026-12-14: *"now Ctrl-F dosen't work on the hall or the keep.  C'mon!"*; *"Be advised that Ctrl-F worked on the Arcade last time, but not the Hall."*). My earlier fix was incomplete. Cause: the destination
   menu keeps its items after it closes, and the Arcade's *Find…* there carried Ctrl+F — so after you opened that menu in the Arcade
   (as you do to go to the Hall), the window held TWO live Ctrl+F actions and Qt fired neither ("Ambiguous shortcut overload").
@@ -117,8 +118,15 @@ and the rulings of [SP-268] (arches, Collections, Undo) and [SP-269] (Find…, m
   `arcade_smoke` §11 now presses the real keys, going between destinations through the menu as you do: Ctrl+F in the Hall
   arriving from the Arcade, in the Arcade arriving from the Hall, and after opening the menu in the Arcade; Ctrl+G and
   Ctrl+Shift+G in the field. Run without the fix it reproduces the ambiguity; with it, it passes. The Keep has no Find (SP-281 Q7;
-  the Mac's Keep has none), so Ctrl+F there does nothing, as before. ⏳ **Re-check:** Ctrl+F in the Hall and the Arcade, after moving
+  the Mac's Keep has none), so Ctrl+F there does nothing, as before. ✅ **Re-checked** (user, 2026-12-14: *"Both work"*): Ctrl+F in the Hall and the Arcade, after moving
   between them through the destination menu; Ctrl+G / Ctrl+Shift+G in the Arcade's field.
+
+- **2026-12-14** — ⚠️ **CI red since [SP-284]'s push, two causes, both fixed** (found checking CI after the re-check (user, 2026-12-14: *"Both work"*)):
+  **[I-0412]** Add a Work… sorted a folder's "Book 10" before "Book 2" in the C locale, which CI runs in (`ArcadeAdd.cpp:146`);
+  **[I-0413]** the Hall smoke's §8 renamed the shared folder away while the copy into it still ran (once, `59331d36`;
+  `hall_smoke.cpp:355`). On `scrivi-vm` under `LC_ALL=C`: the old build reproduces I-0412; with both fixes `arcade_smoke` and
+  `hall_smoke` (×4) pass. ⏳ CI on the push that carries them. `e86d3f7c` (without them) failed §4 again, as expected. **To close when that CI is green**
+  (user, 2026-12-14: *"Close when CI is green"*).
 
 ## Live pass — ✅ passed 2026-12-14 (on `scrivi-vm`, after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
 
