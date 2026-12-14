@@ -1,5 +1,9 @@
 # Task — Index
 
+*Last Updated: 2026-12-13 (**T-0858, T-0859 → 🟠 Implemented - Not Verified** ([SP-283]).)*
+*Last Updated: 2026-12-13 (**T-0858, T-0859 → 🟡 Active** ([SP-283]) (user, 2026-12-13: *"Activate and implement"*).)*
+*Last Updated: 2026-12-13 (**T-0858, T-0859 filed** for [SP-283] (user, 2026-12-13: *"Plan S5"*).)*
+*Last Updated: 2026-12-13 (**T-0855–T-0857 → ✅ Verified** ([SP-282] closed) (user, 2026-12-13: *"Ok, we've verified all four seasons in app.  The Live Test is complete.  SP-282 can be closed."*).)*
 *Last Updated: 2026-12-12 (**T-0855, T-0856 → 🟠 Implemented - Not Verified**; the render study signed off ([SP-282]).)*
 *Last Updated: 2026-12-12 (**T-0857 → 🟠 Implemented - Not Verified**; T-0855 ⏸ its study ([SP-282]).)*
 *Last Updated: 2026-12-12 (**T-0855–T-0857 → 🟡 Active** ([SP-282]) (user, 2026-12-12: *"Activate and implement"*).)*
@@ -1020,9 +1024,11 @@ archive files reconstructed after the fact from secondary sources.
 | T-0852 | `[Linux]` EP-068 S3: Drag and Groups in the Hall, with a command for every gesture | ✅ SP-281 | **EP-068** | ✅ Verified | [`Verified/Task-verified-0852.md`](Verified/Task-verified-0852.md) |
 | T-0853 | `[Cross]` EP-068 S3: Organize… and Find… in the Hall | ✅ SP-281 | **EP-068** | ✅ Verified | [`Verified/Task-verified-0853.md`](Verified/Task-verified-0853.md) |
 | T-0854 | `[Linux]` EP-068 S3: The Hall's ornaments: the singular and interwoven borders | ✅ SP-281 | **EP-068** | ✅ Verified | [`Verified/Task-verified-0854.md`](Verified/Task-verified-0854.md) |
-| T-0855 | `[Linux]` EP-068 S4: Yggdrasil drawn on Linux, and its render study | 🔵 SP-282 | **EP-068** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0856 | `[Linux]` EP-068 S4: The Hall's Ground and Weave on Linux | 🔵 SP-282 | **EP-068** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0857 | `[Linux]` EP-068 S4: Settings ▸ Hall on Linux | 🔵 SP-282 | **EP-068** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0855 | `[Linux]` EP-068 S4: Yggdrasil drawn on Linux, and its render study | ✅ SP-282 | **EP-068** | ✅ Verified | [`Verified/Task-verified-0855.md`](Verified/Task-verified-0855.md) |
+| T-0856 | `[Linux]` EP-068 S4: The Hall's Ground and Weave on Linux | ✅ SP-282 | **EP-068** | ✅ Verified | [`Verified/Task-verified-0856.md`](Verified/Task-verified-0856.md) |
+| T-0857 | `[Linux]` EP-068 S4: Settings ▸ Hall on Linux | ✅ SP-282 | **EP-068** | ✅ Verified | [`Verified/Task-verified-0857.md`](Verified/Task-verified-0857.md) |
+| T-0858 | `[Linux]` EP-068 S5: The breeze, the flutter and the fall on Linux, with Ambient Activity | 🟡 SP-283 | **EP-068** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0859 | `[Linux]` EP-068 S5: The awakening on Linux: a Tell's, and the Hall's first showing | 🟡 SP-283 | **EP-068** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

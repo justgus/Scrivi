@@ -18,6 +18,9 @@
 //      work stay in the Keep (the File menu's Tell, §2, still does not move)
 //   §11 SP-281 (T-0851–T-0854): the Hall's own Undo, by destination; a move, the drop zones, a Group made, opened, renamed,
 //      taken apart; Organize… with each work's editions grouped, the latest on top, and the spacing; Find…
+//   §12 SP-282 (T-0855–T-0857): the tree drawn and its study; Settings ▸ Hall; the Hall's Ground and Weave
+//   §13 SP-283 (T-0858, T-0859): the Mac's breeze, gust for gust; roots and trunk still; loose leaves fall once; stillness
+//      between gusts; the frame cost by detail; pressure; Ambient Activity; a Tell's awakening; the first showing, ended by a key
 //
 //   argv[1] = scratch dir. $XDG_DATA_HOME drives appSupportRoot; offscreen (set by the script).
 
@@ -39,6 +42,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QDialogButtonBox>
 #include <QGroupBox>
 #include <QLineEdit>
@@ -60,6 +64,7 @@
 #include <QTest>
 #include <QTimer>
 
+#include <cmath>
 #include <cstdio>
 #include <QUndoStack>
 #include <algorithm>
@@ -934,16 +939,20 @@ int main(int argc, char** argv)
         auto* weaveBox = pane->findChild<QGroupBox*>(QStringLiteral("hallWeaveSettings"));
         const QList<QComboBox*> treeCombos = treeBox != nullptr ? treeBox->findChildren<QComboBox*>() : QList<QComboBox*>{};
         const QList<QComboBox*> weaveCombos = weaveBox != nullptr ? weaveBox->findChildren<QComboBox*>() : QList<QComboBox*>{};
-        check(treeCombos.size() == 3 && weaveCombos.size() == 3 && pane->findChild<QLabel*>(QStringLiteral("hallFolderPath")) != nullptr,
-              QStringLiteral("§12 Settings ▸ Hall: the folder, Tree (3), Weave (3)"));
-        check(treeCombos.size() == 3 && treeCombos[0]->currentData().toString() == QLatin1String("normal") &&
+        check(treeCombos.size() == 4 && weaveCombos.size() == 3 && pane->findChild<QLabel*>(QStringLiteral("hallFolderPath")) != nullptr,
+              QStringLiteral("§12 Settings ▸ Hall: the folder, Tree (4, with SP-283's Ambient Activity), Weave (3)"));
+        check(treeCombos.size() == 4 && treeCombos[0]->currentData().toString() == QLatin1String("normal") &&
                   treeCombos[1]->currentData().toString() == QLatin1String("balanced") &&
-                  treeCombos[2]->currentData().toString() == QLatin1String("northern"),
-              QStringLiteral("§12 the defaults: Normal, Balanced, Northern"));
-        if (treeCombos.size() == 3) {
+                  treeCombos[2]->currentData().toString() == QLatin1String("northern") &&
+                  treeCombos[3]->currentData().toString() == QLatin1String("calm"),
+              QStringLiteral("§12 the defaults: Normal, Balanced, Northern, Calm"));
+        if (treeCombos.size() == 4) {
+            treeCombos[3]->setCurrentIndex(treeCombos[3]->findData(QStringLiteral("lively")));
             treeCombos[0]->setCurrentIndex(treeCombos[0]->findData(QStringLiteral("bold")));
             treeCombos[2]->setCurrentIndex(treeCombos[2]->findData(QStringLiteral("southern")));
         }
+        check(keep->preference(QString::fromLatin1(KeepSettings::kHallTreeActivity)).toString() == QLatin1String("lively"),
+              QStringLiteral("§13 Q7: Ambient Activity kept, under the Mac's key"));
         check(keep->preference(QString::fromLatin1(KeepSettings::kHallProminence)).toString() == QLatin1String("bold") &&
                   keep->preference(QString::fromLatin1(KeepSettings::kHallHemisphere)).toString() == QLatin1String("southern"),
               QStringLiteral("§12 a choice is kept at once, under the Mac's key"));
@@ -957,8 +966,10 @@ int main(int argc, char** argv)
         if (restore != nullptr) { restore->click(); }
         check(restore != nullptr && !keep->preference(QString::fromLatin1(KeepSettings::kHallProminence)).isValid() &&
                   !keep->preference(QString::fromLatin1(KeepSettings::kHallHemisphere)).isValid() &&
-                  treeCombos.size() == 3 && treeCombos[0]->currentData().toString() == QLatin1String("normal"),
-              QStringLiteral("§12 Restore Hall Defaults resets the Hall's settings, and the pane shows it"));
+                  !keep->preference(QString::fromLatin1(KeepSettings::kHallTreeActivity)).isValid() &&
+                  treeCombos.size() == 4 && treeCombos[0]->currentData().toString() == QLatin1String("normal") &&
+                  treeCombos[3]->currentData().toString() == QLatin1String("calm"),
+              QStringLiteral("§12 Restore Hall Defaults resets the Hall's settings (Ambient Activity too), and the pane shows it"));
         check(keep->preference(QStringLiteral("reduceMotion")).toBool() &&
                   bridge.hallFolderGet(appSupport).value(QStringLiteral("folder")).toString() == folderBefore,
               QStringLiteral("§12 … not Reduce Motion, not the folder"));
@@ -1035,6 +1046,198 @@ int main(int argc, char** argv)
         QTest::qWait(50);
         check(!ground->seen() && !ground->framing(), QStringLiteral("§12 the Hall not shown: no frames"));
         keep->setPreference(QString::fromLatin1(KeepSettings::kHallHemisphere), {});
+    }
+
+    // ── §13 Yggdrasil in motion (SP-283, T-0858, T-0859) ──────────────────────────────────────────────────────────────────
+    {
+        // Q9: the same breeze as the Mac's. Each row is the Mac's `Breeze.gust(in:)`, run on the Mac (HallTree.swift).
+        struct Row { const char* kind; long long n; bool any; double start, duration, strength, direction; };
+        static const Row macGusts[] = {
+            {"calm", 0, true, 56.883871002616019, 3.4645626097088096, 0.619928786223229, -1},
+            {"calm", 1, true, 87.795170578764768, 8.2624202996318594, 0.76143769200194056, 1},
+            {"calm", 7, true, 614.644655591027, 8.5647059592119383, 0.72107773793253394, 1},
+            {"calm", 42, true, 3404.9405231332366, 4.6760785941754097, 0.79825453712672312, 1},
+            {"calm", 9999999, true, 799999938.46073282, 3.4008760815123411, 0.78925696498467346, 1},
+            {"calm", 12345678, true, 987654248.755445, 7.7243140806796227, 0.90629350444611101, 1},
+            {"lively", 0, true, 19.477713456214236, 3.4645626097088096, 0.83690386140135919, -1},
+            {"lively", 1, true, 32.323921687693527, 8.2624202996318594, 1.0279408842026199, 1},
+            {"lively", 7, true, 226.12740100714797, 8.5647059592119383, 0.97345494620892092, 1},
+            {"lively", 42, true, 1274.9096705069146, 4.6760785941754097, 1.0776436251210764, 1},
+            {"lively", 9999999, true, 299999976.33133376, 3.4008760815123411, 1.0654969027293093, 1},
+            {"lively", 12345678, true, 370370342.65627307, 7.7243140806796227, 1.2234962310022499, 1},
+            {"bare", 0, false, 0, 0, 0, 0},
+            {"bare", 1, true, 124.14979794600632, 1.5313099733857096, 0.7656582313768332, -1},
+            {"bare", 7, true, 598.03742408486482, 2.3244141100130964, 0.92668515589600564, -1},
+            {"bare", 42, false, 0, 0, 0, 0},
+            {"bare", 9999999, false, 0, 0, 0, 0},
+            {"bare", 12345678, true, 987654304.67223704, 1.5463801267052435, 0.7657024149803644, 1},
+            {"often", 0, true, 3.0190041357974544, 3.4645626097088096, 0.619928786223229, -1},
+            {"often", 1, true, 8, 8.2624202996318594, 0.76143769200194056, 1},
+            {"often", 7, true, 56, 8.5647059592119383, 0.72107773793253394, 1},
+            {"often", 42, true, 337.6960953513327, 4.6760785941754097, 0.79825453712672312, 1},
+            {"often", 9999999, true, 79999992.994398192, 3.4008760815123411, 0.78925696498467346, 1},
+            {"often", 12345678, true, 98765424, 7.7243140806796227, 0.90629350444611101, 1},
+        };
+        const auto breezeOf = [](const QString& kind) {
+            return HallTree::Breeze{kind == QLatin1String("lively") ? 2.5 : 1, kind == QLatin1String("bare"), kind == QLatin1String("often")};
+        };
+        QStringList differ;
+        for (const Row& r : macGusts) {
+            const auto g = breezeOf(QString::fromLatin1(r.kind)).gust(r.n);
+            const auto near = [](double a, double b) { return std::abs(a - b) <= 1e-9 * std::max(1.0, std::abs(b)); };
+            if (g.has_value() != r.any || (g && !(near(g->start, r.start) && near(g->duration, r.duration) &&
+                                                  near(g->strength, r.strength) && g->direction == r.direction))) {
+                differ.append(QStringLiteral("%1 %2").arg(QString::fromLatin1(r.kind)).arg(r.n));
+            }
+        }
+        check(differ.isEmpty() && std::abs(HallTree::Breeze::envelope(0.2) - 0.74074074074074081) < 1e-12 &&
+                  std::abs(HallTree::Breeze::envelope(0.65) - 0.49999999999999978) < 1e-12,
+              QStringLiteral("§13 Q9: the Mac's breeze, gust for gust (%1)").arg(differ.join(QStringLiteral(", "))));
+        check(!HallTree::Breeze{0, false, true}.next(1000), QStringLiteral("§13 Q8: Still (or Rest, Reduce Motion): no gust"));
+
+        // A tree in motion, drawn as the Ground draws it: autumn, so there are loose leaves, and a gust every eight seconds.
+        const auto seasonAt = [&](const QString& date) {
+            return HallTree::seasonFrom(bridge.hallSeason({{"date", date}, {"hemisphere", QStringLiteral("northern")}}));
+        };
+        const HallTree::Tree tree = HallTree::treeFrom(bridge.hallTree({{"penNameID", QStringLiteral("study-pen-aldous")}, {"detail", QStringLiteral("balanced")}}));
+        const HallTree::Season today = seasonAt(QStringLiteral("2026-10-28T12:00:00")), tomorrow = seasonAt(QStringLiteral("2026-10-29T12:00:00"));
+        HallTree::Motion m(tree);
+        m.breeze = HallTree::Breeze{1, false, true};
+        m.today = today;
+        m.tomorrow = tomorrow;
+        const auto gust = m.breeze.next(1000).value();
+        const double mid = gust.start + HallTree::Breeze::crossing + gust.duration * 0.3;
+        bool stillWood = true, swaying = false;
+        for (int i = 0; i < tree.limbs.size(); ++i) {
+            const double a = m.sway(i, mid, gust, std::nullopt);
+            if (tree.limbs[i].root || tree.limbs[i].parent < 0) { stillWood = stillWood && a == 0; } else { swaying = swaying || a != 0; }
+        }
+        check(stillWood && swaying, QStringLiteral("§13 Q2: in a gust the branches sway; the roots and trunk never move"));
+        {   // Calm's gusts come a minute or two apart: a moment between them
+            HallTree::Motion calm(tree);
+            calm.breeze = HallTree::Breeze{1, false, false};
+            const auto g = calm.breeze.next(5000).value();
+            double t = g.start - 1;
+            while (calm.breeze.gustAt(t)) { t -= 1; }
+            check(calm.busyUntil(t) == t, QStringLiteral("§13 between gusts: nothing moves, nothing redrawn"));
+        }
+        QImage frame(640, 640, QImage::Format_ARGB32_Premultiplied);
+        for (double t = gust.start; t < gust.end() + 6; t += 1.0 / 30) {
+            frame.fill(Qt::transparent);
+            QPainter g(&frame);
+            HallTree::draw(g, tree, today, 0.8, false, frame.size(), &m, t);
+            g.end();
+        }
+        const int fallen = int(m.fallen().size());
+        bool once = true;
+        for (const int i : m.fallen()) { once = once && !m.lets(i, int(tree.sites.limb[i]), gust.start + gust.duration * 0.9, gust, std::nullopt); }
+        check(fallen > 0 && once,
+              QStringLiteral("§13 Q4: loose leaves let go in the gust (%1), each once").arg(fallen));
+        m.breeze.activity = 0;   // no next gust: only what fell could keep it moving
+        const double after = gust.end() + 6 + 5.1;   // the frames ran to gust.end() + 6; a leaf falls for 4.2 s, a petal 5
+        check(m.busyUntil(after) == after, QStringLiteral("§13 … and all is still once they have fallen"));
+
+        // Q4: the frame cost, by detail, at the window's size: recorded in SP-283.
+        QStringList costs;
+        for (const QString& d : {QStringLiteral("simple"), QStringLiteral("balanced"), QStringLiteral("rich")}) {
+            const HallTree::Tree t = HallTree::treeFrom(bridge.hallTree({{"penNameID", QStringLiteral("study-pen-aldous")}, {"detail", d}}));
+            HallTree::Motion mm(t);
+            mm.breeze = HallTree::Breeze{1, false, true};
+            mm.today = today;
+            mm.tomorrow = tomorrow;
+            QImage big(1280, 860, QImage::Format_ARGB32_Premultiplied);
+            for (int k = 0; k < 20; ++k) {
+                big.fill(Qt::transparent);
+                QPainter g(&big);
+                QElapsedTimer c;
+                c.start();
+                HallTree::draw(g, t, today, 0.8, false, big.size(), &mm, gust.start + 2 + k / 30.0);
+                mm.record(c.nsecsElapsed() / 1e9);
+            }
+            costs.append(QStringLiteral("%1 %2 ms").arg(d).arg(mm.lastMeanMs, 0, 'f', 1));
+        }
+        std::printf("§13 frame cost at 1280x860: %s\n", qPrintable(costs.join(QStringLiteral(", "))));
+        int pressed = 0;
+        m.onPressure = [&] { ++pressed; };
+        for (int k = 0; k < 30; ++k) { m.record(0.05); }
+        check(pressed == 1, QStringLiteral("§13 Q4: ten slow frames are pressure, once"));
+
+        // The Ground: frames at 30 fps while the tree moves (Q2); a Tell's awakening (Q5); the first showing (Q6).
+        HallGround* ground = hall->ground();
+        const auto settle = [&] { return QTest::qWaitFor([&] { return hall->settled() && ground->settled(); }, 10000); };
+        w.setDestination(LandingWindow::Destination::Keep);
+        {
+            const QVariantMap s0 = bridge.openProject(secondRoot, appSupport).value(QStringLiteral("scenes")).toList().value(0).toMap();
+            bridge.saveScene(secondID, secondRoot, appSupport, s0.value(QStringLiteral("sceneID")).toString(),
+                             s0.value(QStringLiteral("metadataPath")).toString(), s0.value(QStringLiteral("contentPath")).toString(),
+                             QStringLiteral("The second work, changed again, for its tree to awaken."), 0, 0, 0);
+        }
+        const QStringList before = editionIDs(bridge, appSupport);
+        const QStringList said13 = tellThrough(w, secondRoot, false);
+        QString made;
+        for (const QString& id : editionIDs(bridge, appSupport)) { if (!before.contains(id)) { made = id; } }
+        check(said13.value(1).contains(QStringLiteral("was told")) && !made.isEmpty() && ground->awaiting() == made,
+              QStringLiteral("§13 Q5: a new edition waits to awaken its tree (%1)").arg(said13.join(QStringLiteral(" / "))));
+        w.setDestination(LandingWindow::Destination::Hall);
+        const auto holds = [&](const QString& id) { return hall->indexOf(id) >= 0 || !hall->groupOf(id).isEmpty(); };
+        QTest::qWaitFor([&] {
+            for (int i = 0; i < hall->tabBar()->count(); ++i) {
+                hall->tabBar()->setCurrentIndex(i);
+                if (holds(made)) { return true; }
+            }
+            return false;
+        }, 10000);
+        check(holds(made) && settle() && QTest::qWaitFor([&] { return ground->awaiting().isEmpty(); }, 5000) &&
+                  (!ground->hasTree() || (ground->motion() != nullptr && ground->motion()->awakenedAt.has_value())),
+              QStringLiteral("§13 Q5: its tab (%1) seen, it awakens, once").arg(hall->shownTab()));
+
+        // On a pen name's tab: a Tell's awakening and the first showing in a launch play as one (Q5, Q6).
+        w.setDestination(LandingWindow::Destination::Keep);
+        QString penEdition;
+        for (int i = 0; i < hall->tabBar()->count() && penEdition.isEmpty(); ++i) {
+            if (hall->tabBar()->tabData(i).toString() == QLatin1String("uncredited")) { continue; }
+            hall->tabBar()->setCurrentIndex(i);
+            for (int j = 0; j < hall->grid()->count() && penEdition.isEmpty(); ++j) { penEdition = hall->grid()->item(j)->data(Qt::UserRole).toString(); }
+        }
+        ground->awaken(penEdition);
+        HallGround::forgetArrival();   // and this is the launch's first showing again
+        w.setDestination(LandingWindow::Destination::Hall);
+        check(!penEdition.isEmpty() && settle() && QTest::qWaitFor([&] { return ground->awaiting().isEmpty(); }, 5000) &&
+                  ground->hasTree() && ground->motion() != nullptr && ground->motion()->awakenedAt.has_value(),
+              QStringLiteral("§13 Q5: a pen name's tree awakens"));
+        check(ground->arriving() && ground->framing() && ground->frameInterval() == 33,
+              QStringLiteral("§13 Q6: the first showing plays with it, at 30 fps (%1 ms)").arg(ground->frameInterval()));
+        QTest::keyClick(&w, Qt::Key_Shift);
+        check(QTest::qWaitFor([&] { return !ground->arriving(); }, 1000), QStringLiteral("§13 Q6: a key ends the first showing there"));
+        w.setDestination(LandingWindow::Destination::Keep);
+        w.setDestination(LandingWindow::Destination::Hall);
+        QTest::qWait(300);
+        check(!ground->arriving(), QStringLiteral("§13 Q6: once a launch"));
+
+        keep->setPreference(QStringLiteral("reduceMotion"), true);
+        HallGround::forgetArrival();
+        ground->awaken(penEdition);
+        w.setDestination(LandingWindow::Destination::Keep);
+        w.setDestination(LandingWindow::Destination::Hall);
+        check(settle() && QTest::qWaitFor([&] { return ground->awaiting().isEmpty(); }, 5000) && !ground->arriving() &&
+                  ground->motion() != nullptr && !ground->motion()->awakenedAt && !ground->treeMoving(),
+              QStringLiteral("§13 Q8: Reduce Motion: no awakening, no first showing, the tree still"));
+        keep->setPreference(QStringLiteral("reduceMotion"), {});
+
+        qputenv("SCRIVI_HALL_BREEZE", "often");
+        keep->setPreference(QString::fromLatin1(KeepSettings::kHallTreeActivity), QStringLiteral("lively"));
+        check(QTest::qWaitFor([&] { return ground->treeMoving() && ground->frameInterval() == 33; }, 12000),
+              QStringLiteral("§13 Q2: a gust comes, the tree moves at 30 fps"));
+        keep->setPreference(QString::fromLatin1(KeepSettings::kHallRest), true);
+        check(QTest::qWaitFor([&] { return !ground->treeMoving(); }, 15000) && ground->motion() != nullptr &&
+                  !ground->motion()->breeze.next(HallGround::now()),
+              QStringLiteral("§13 Q8: Rest: no more gusts"));
+        w.setDestination(LandingWindow::Destination::Keep);
+        QTest::qWait(50);
+        check(!ground->framing(), QStringLiteral("§13 hidden: no frames"));
+        keep->setPreference(QString::fromLatin1(KeepSettings::kHallRest), {});
+        keep->setPreference(QString::fromLatin1(KeepSettings::kHallTreeActivity), {});
+        qunsetenv("SCRIVI_HALL_BREEZE");
     }
 
     if (failures != 0) { return 1; }

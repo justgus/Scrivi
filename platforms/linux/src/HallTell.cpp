@@ -129,7 +129,7 @@ void TellDialog::tellNow()
         const QString title = QStringLiteral("“%1”").arg(titleOf(summary_));
         finish(unchanged ? tr("Nothing in %1 has changed since it was last told, so no new edition was made.").arg(title)   // T-0777
                          : tr("%1 was told. It is in the Hall.").arg(title));
-        emit told(unchanged);
+        emit told(unchanged, r.value(QStringLiteral("edition")).toMap().value(QStringLiteral("editionID")).toString());
     }, {}, 0);
 }
 

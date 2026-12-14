@@ -12,6 +12,10 @@
 #include <QTimer>
 #include <QVariantMap>
 
+#include <functional>
+#include <memory>
+#include <optional>
+
 class QPainter;
 class QWidget;
 
@@ -20,7 +24,10 @@ class QWidget;
 // never hit, nothing for AT-SPI.
 //   · The shown pen name's tree in its season — none for Uncredited (Q4) — cached at the viewport's size and redrawn only
 //     when the season, size, prominence, detail, theme or tab changes; a tab cross-fades (~0.4 s), a hemisphere glides (~2 s),
-//     both cut under Reduce Motion (Q5). Still: the breeze, the fall and the awakening are S5's.
+//     both cut under Reduce Motion (Q5).
+//   · S5 (SP-283): the tree in motion — the breeze at Ambient Activity, what lets go and falls, a Tell's awakening and the
+//     Hall's first showing in a launch (the tree awakens, the Weave draws in; a key or a click ends it). Frames at 30 fps while
+//     the tree moves (Q2), none between gusts; Rest and Still stop the breeze, Reduce Motion all of it (Q8).
 //   · The Weave between them: the Keep's `KeepWeave`, seeded by the shown tab's editions at the Hall's density, its ambient
 //     motion at the Hall's Activity, ~1.2 s recomposing a change, the hand's disturbance at the Hall's Responsiveness (Q6).
 //   · Frames only while the Hall is seen and something moves; the season read when it is shown and every ten minutes (Q6, Q8).
@@ -41,6 +48,10 @@ public:
     void release();
     double reach = 180;   // how far a disturbance spreads: about a cover
 
+    // SP-283 Q5: a Tell made this edition — its tree awakens, once, when a tab holding it is next seen.
+    void awaken(const QString& editionID);
+    std::function<std::optional<QPointF>(const QString&)> coverAt;   // where an edition's cover is now, in the viewport
+
     // The Hall's clock: now, or with `SCRIVI_HALL_DATE` set, that date plus the time since launch (the Mac's `HallModel.clock`).
     [[nodiscard]] static QDateTime clock();
     [[nodiscard]] static QString localStamp(const QDateTime& t);   // YYYY-MM-DDTHH:MM:SS, local, Gregorian
@@ -54,6 +65,14 @@ public:
     [[nodiscard]] bool framing() const { return frames_.isActive(); }
     [[nodiscard]] bool fading() const;
     [[nodiscard]] bool seen() const;
+    [[nodiscard]] HallTree::Motion* motion() const { return motion_.get(); }
+    [[nodiscard]] bool treeMoving() const;
+    [[nodiscard]] bool arriving() const;
+    [[nodiscard]] QString awaiting() const { return awakening_; }
+    [[nodiscard]] int frameInterval() const { return frames_.interval(); }
+    [[nodiscard]] bool underPressure() const { return pressure_; }
+    static void forgetArrival();   // tests: the next showing is the launch's first again
+    [[nodiscard]] static double now();   // the breeze's clock: seconds since 2001-01-01, as the Mac's
 
 private:
     [[nodiscard]] QString pref(const char* key, const QString& fallback) const;
@@ -65,6 +84,11 @@ private:
     void settingsChanged();   // a Hall key or Reduce Motion: read again what depends on it
     void gate();              // the frame timer runs only while seen and something moves
     void fadeTo(double seconds);
+    void newMotion();         // a new showing: at rest, every leaf the season holds
+    void configureMotion();   // the breeze from Ambient Activity, Rest, Reduce Motion and the season
+    void checkAwakenings(bool seen);
+    void endArrival();
+    [[nodiscard]] QString detail() const;   // the writer's, or the next lower under frame pressure (Q4)
     const QVariantList& base(const QVariantMap& weave, int slot);
     bool eventFilter(QObject* o, QEvent* e) override;
 
@@ -81,6 +105,15 @@ private:
     QString          fetchedKey_, seasonKey_;
     bool             fetching_ = false, again_ = false, hemisphereChanged_ = false;
     QString          hemisphere_;
+    std::optional<HallTree::Season> tomorrow_;
+
+    // SP-283: the tree in motion for this showing; the next gust's wake-up while it is still.
+    std::unique_ptr<HallTree::Motion> motion_;
+    QTimer        gustTimer_;
+    QString       awakening_;       // a Tell's edition, waiting for its tab to be seen (memory only)
+    QElapsedTimer arrival_;         // the first showing's awakening, while it plays
+    double        arrivalAt_ = 0;
+    bool          pressure_ = false;
 
     // The tree drawn once at the viewport's size; the one before it while a change fades.
     QPixmap       pixmap_, previous_;
@@ -96,5 +129,5 @@ private:
     QElapsedTimer touchClock_;
 
     QTimer frames_, seasonTimer_;
-    bool   watchingWindow_ = false, wasSeen_ = false;
+    bool   watchingWindow_ = false, wasSeen_ = false, treeLive_ = false;
 };

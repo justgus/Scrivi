@@ -317,6 +317,16 @@ HallSurface::HallSurface(QString appSupportRoot, QWidget* parent) : QWidget(pare
     grid_->setFrameShape(QFrame::NoFrame);
     layout->addWidget(grid_, 1);
     ground_ = new HallGround(grid_->viewport());
+    ground_->coverAt = [this](const QString& editionID) -> std::optional<QPointF> {   // a Tell's pulse at its new cover
+        const QString group = groupOf(editionID);   // or, in a closed Group, at the Group's cell
+        QListWidgetItem* cell = nullptr;
+        for (int i = 0; i < grid_->count(); ++i) {
+            QListWidgetItem* it = grid_->item(i);
+            if (it->data(Qt::UserRole).toString() == editionID) { cell = it; break; }
+            if (!group.isEmpty() && cell == nullptr && it->data(kCellRole).toString() == group) { cell = it; }
+        }
+        return cell != nullptr ? std::optional(QRectF(grid_->visualItemRect(cell)).center()) : std::nullopt;
+    };
     connect(grid_, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {   // SP-266 Q9: a cover chosen stirs the Weave
         ground_->stir(QRectF(grid_->visualItemRect(item)).center());
     });

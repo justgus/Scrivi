@@ -22,6 +22,7 @@ inline constexpr const char* kHallWeaveActivity = "scrivi.hall.weave.activity.v1
 inline constexpr const char* kHallWeaveDensity = "scrivi.hall.weave.density.v1";        // sparse · normal · dense
 inline constexpr const char* kHallWeaveResponsiveness = "scrivi.hall.weave.responsiveness.v1";   // off · gentle · lively
 inline constexpr const char* kHallRest = "scrivi.hall.rest.v1";
+inline constexpr const char* kHallTreeActivity = "scrivi.hall.tree.activity.v1";       // still · calm · lively (SP-283 Q7)
 void addHallSettings(QVBoxLayout* layout, KeepModel* keep, QWidget* pane);
 
 }   // namespace KeepSettings

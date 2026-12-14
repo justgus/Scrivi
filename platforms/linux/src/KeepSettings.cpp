@@ -194,6 +194,11 @@ void addHallSettings(QVBoxLayout* layout, KeepModel* keep, QWidget* pane)
                choice(keep, key(kHallHemisphere),
                       {{QStringLiteral("northern"), QObject::tr("Northern")}, {QStringLiteral("southern"), QObject::tr("Southern")}},
                       QStringLiteral("northern"), tree, *reloads));
+    tf->addRow(QObject::tr("Ambient Activity:"),   // SP-283 Q7: the breeze
+               choice(keep, key(kHallTreeActivity),
+                      {{QStringLiteral("still"), QObject::tr("Still")}, {QStringLiteral("calm"), QObject::tr("Calm")},
+                       {QStringLiteral("lively"), QObject::tr("Lively")}},
+                      QStringLiteral("calm"), tree, *reloads));
     layout->addWidget(tree);
 
     auto* weave = new QGroupBox(QObject::tr("Weave"), pane);
@@ -228,8 +233,8 @@ void addHallSettings(QVBoxLayout* layout, KeepModel* keep, QWidget* pane)
     auto* restore = new QPushButton(QObject::tr("Restore Hall Defaults"), pane);
     restore->setObjectName(QStringLiteral("restoreHallDefaults"));
     QObject::connect(restore, &QPushButton::clicked, pane, [keep, reloads] {
-        for (const char* k : {kHallProminence, kHallDetail, kHallHemisphere, kHallWeaveActivity, kHallWeaveDensity,
-                              kHallWeaveResponsiveness, kHallRest}) {
+        for (const char* k : {kHallProminence, kHallDetail, kHallHemisphere, kHallTreeActivity, kHallWeaveActivity,
+                              kHallWeaveDensity, kHallWeaveResponsiveness, kHallRest}) {
             keep->setPreference(QString::fromLatin1(k), {});
         }
         for (const auto& load : *reloads) { load(); }

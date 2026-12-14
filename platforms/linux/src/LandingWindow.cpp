@@ -4,6 +4,7 @@
 #include "BeginStoryDialog.hpp"
 #include "GlyphIcon.hpp"
 #include "HallReader.hpp"
+#include "HallGround.hpp"
 #include "HallSurface.hpp"
 #include "HallTell.hpp"
 #include "KeepModel.hpp"
@@ -516,7 +517,11 @@ void LandingWindow::tellProject(const QString& path, QWidget* dialogParent, std:
         if (parent.isNull()) { return; }
         TellDialog dlg(&bridge_, env_ != nullptr ? env_->appSupportRoot() : QString(), path, parent);
         bool made = false;
-        connect(&dlg, &TellDialog::told, this, [this, &made](bool unchanged) { made = !unchanged; hall_->load(); });
+        connect(&dlg, &TellDialog::told, this, [this, &made](bool unchanged, const QString& editionID) {
+            made = !unchanged;
+            if (made) { hall_->ground()->awaken(editionID); }   // SP-283 Q5: its tree awakens when its tab is next seen
+            hall_->load();
+        });
         dlg.exec();
         if (made && afterNewEdition) { afterNewEdition(); }   // SP-279: only the Keep's Tell passes one
     });

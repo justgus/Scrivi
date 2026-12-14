@@ -1,15 +1,15 @@
 ---
 sprint: SP-282
 epic: EP-068
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-12
 ---
 
 # SP-282 — `[Linux]` [EP-068] S4: Yggdrasil standing still — the tree drawn and its render study, the season, the Hall's Ground and Weave, Settings ▸ Hall
 
-**Status:** 🟡 **ACTIVE** 2026-12-12 (user, 2026-12-12: *"Activate and implement"*). Planned 2026-12-12 (user, 2026-12-12: *"Plan S4"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-12: *"As recommended"*).
-**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../Epics/Epic-EP-068.md) — S4 of five (Epic Q8). Closes **LH12 without motion** and
+**Status:** ✅ **CLOSED** 2026-12-13 (user, 2026-12-13: *"Ok, we've verified all four seasons in app.  The Live Test is complete.  SP-282 can be closed."*); all 9 live-pass steps ✅ on Linux (user, 2026-12-13: *"SP-282 Live Pass passes all Steps (1-9)."*). Was 🟡 **ACTIVE** 2026-12-12 (user, 2026-12-12: *"Activate and implement"*). Planned 2026-12-12 (user, 2026-12-12: *"Plan S4"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-12: *"As recommended"*).
+**Epic:** [EP-068] → [`../Epics/Epic-EP-068.md`](../../Epics/Epic-EP-068.md) — S4 of five (Epic Q8). Closes **LH12 without motion** and
 **LH13** (see Q7); LH14 for both. S5 brings the breeze, the fall and the awakening, including SP-280's tree and Weave Awakening on
 Linux (SP-280 Q7).
 **Carries:** [T-0855] the tree drawn and its render study · [T-0856] the Hall's Ground and Weave · [T-0857] Settings ▸ Hall.
@@ -103,7 +103,7 @@ Linux (SP-280 Q7).
 - **2026-12-12** — **T-0855 built; ⏸ its render study is yours to sign off.** `platforms/linux/src/HallTree.cpp` / `.hpp`: the
   Mac's `TreeRenderer` and `Palette` with their constants, still, the tree drawn as one layer composited once at the prominence's
   opacity (non-zero fill, butt caps and mitre joins, as SwiftUI). Added to every target that builds `HallSurface`. The study:
-  [`SP-282-render-study/`](SP-282-render-study/README.md) — the Mac's `treeStudy` sheets beside Linux's, the same layout at 2×
+  [`SP-282-render-study/`](../SP-282-render-study/README.md) — the Mac's `treeStudy` sheets beside Linux's, the same layout at 2×
   (3 pen names × 6 points in the year, light and dark; one tree at the three details). The pairs match branch for branch.
 - **2026-12-12** — 🟠 **T-0857 Implemented - Not Verified.** `KeepSettings::addHallSettings` (the Keep pane's helpers), placed by
   `HallSurface::settingsPane` below the editions folder: Tree (Prominence, Botanical Detail, Hemisphere), Weave (Activity, Density,
@@ -129,10 +129,12 @@ Linux (SP-280 Q7).
   - **Tests:** `hall_smoke` §12 new: the tree is the shown pen name's; the Weave is seeded; the Ground paints; Calm runs the frames and
     Rest stops them; a stir runs them at Rest, then they stop; Uncredited has no tree, fades, and draws less; the tree comes back from
     the cache; Southern gives another botanical season and glides; Reduce Motion cuts; hidden, no frames. **All 53 Linux smokes pass on
-    `scrivi-vm`**; the guards are clean. The grid as drawn: [`SP-282-render-study/linux-hall-ground.png`](SP-282-render-study/README.md).
+    `scrivi-vm`**; the guards are clean. The grid as drawn: [`SP-282-render-study/linux-hall-ground.png`](../SP-282-render-study/README.md).
   - ⚠️ **Not checked:** "covered" in AC5. As in the Keep, a window hidden behind another may still count as exposed under a
     compositor. The Mac suite was not rerun, because no Mac code changed.
   - **Next:** the live pass on `scrivi-vm` (below), then CI.
+
+✅ **Live pass: all nine steps pass** (user, 2026-12-13: *"SP-282 Live Pass passes all Steps (1-9)."*)
 
 ## Live pass (on `scrivi-vm`, after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
 

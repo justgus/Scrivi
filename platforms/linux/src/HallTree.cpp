@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <limits>
 #include <optional>
 
@@ -44,8 +45,9 @@ double footHalf(const Tree& tree)
 // How far from the foot's centre a root begins: most of the trunk's flared half-width.
 double rootOffset(const Tree& tree) { return footHalf(tree) * 0.45; }
 
-// Every limb's frame, parents first (HallTree.hpp).
-QList<Frame> frames(const Tree& tree)
+// Every limb's frame, parents first (HallTree.hpp). `sway` (SP-266 Q2): an extra turn for limb i — the breeze's — carried by
+// every child, twig, leaf and blossom.
+QList<Frame> frames(const Tree& tree, const std::function<double(int)>& sway = {})
 {
     QList<Frame> f;
     f.reserve(tree.limbs.size());
@@ -58,7 +60,8 @@ QList<Frame> frames(const Tree& tree)
         const Frame pf = f[l.parent];
         const double lx = p.curve * p.length * l.at * l.at, ly = -p.length * l.at;
         const double c = std::cos(pf.turn), s = std::sin(pf.turn);
-        f.append(Frame{pf.x + lx * c - ly * s, pf.y + lx * s + ly * c, pf.turn + std::atan(2 * p.curve * l.at) + l.angle});
+        const double extra = sway ? sway(int(f.size())) : 0;
+        f.append(Frame{pf.x + lx * c - ly * s, pf.y + lx * s + ly * c, pf.turn + std::atan(2 * p.curve * l.at) + l.angle + extra});
     }
     return f;
 }
@@ -277,6 +280,9 @@ QPainterPath ellipse(double x, double y, double w, double h)
 
 // The tree's colours on parchment and on the forest green.
 struct Palette {
+    struct Rgb {
+        double r, g, b;
+    };
     bool dark = false;
     QColor bark() const { return dark ? QColor::fromRgbF(0.63, 0.55, 0.42) : QColor::fromRgbF(0.55, 0.44, 0.30); }
     QColor grain() const { return dark ? QColor::fromRgbF(0.34, 0.27, 0.19, 0.85) : QColor::fromRgbF(0.30, 0.22, 0.14, 0.8); }
@@ -286,14 +292,19 @@ struct Palette {
     QColor petal() const { return QColor::fromRgbF(0.93, 0.82, 0.80); }
     QColor petalEdge() const { return QColor::fromRgbF(0.73, 0.56, 0.54); }
     QColor pistil() const { return QColor::fromRgbF(0.77, 0.63, 0.35); }
+    Rgb glowRgb() const { return dark ? Rgb{1.0, 0.92, 0.62} : Rgb{0.98, 0.84, 0.46}; }   // SP-266 Q6: the awakening's light
+    QColor glow(double alpha) const { const Rgb g = glowRgb(); return QColor::fromRgbF(g.r, g.g, g.b, std::clamp(alpha, 0.0, 1.0)); }
+    // SwiftUI's `Color.mix(with:by:)`, in plain RGB.
+    QColor towardGlow(const QColor& c, double t) const
+    {
+        const Rgb m = mix({c.redF(), c.greenF(), c.blueF()}, glowRgb(), t);
+        return QColor::fromRgbF(float(m.r), float(m.g), float(m.b));
+    }
 
-    struct Rgb {
-        double r, g, b;
-    };
     static Rgb mix(Rgb a, Rgb b, double t) { return {a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t}; }
 
     // Its own green (`shade`), turning to its own autumn colour (`hue`: gold, copper, red, russet, a late yellow-green).
-    QColor leaf(double shade, double hue, double turned) const
+    QColor leaf(double shade, double hue, double turned, double glow = 0) const
     {
         const Rgb green = mix({0.41, 0.52, 0.27}, {0.60, 0.66, 0.40}, shade);
         static constexpr Rgb autumn[] = {{0.82, 0.66, 0.29}, {0.77, 0.47, 0.22}, {0.69, 0.25, 0.17}, {0.55, 0.29, 0.16},
@@ -302,7 +313,8 @@ struct Palette {
         const double x = hue * (n - 1);
         const int i = std::min(int(x), n - 2);
         const Rgb a = mix(autumn[i], autumn[i + 1], x - i);
-        const Rgb c = mix(green, a, turned);
+        Rgb c = mix(green, a, turned);
+        if (glow > 0) { c = mix(c, glowRgb(), glow); }
         return QColor::fromRgbF(float(c.r), float(c.g), float(c.b));
     }
 };
@@ -315,13 +327,19 @@ QPen pen(const QColor& c, double width)
     return p;
 }
 
-void drawLayer(QPainter& ctx, const Tree& tree, const Season& season, bool dark, const QSizeF& size)
+void drawLayer(QPainter& ctx, const Tree& tree, const Season& season, bool dark, const QSizeF& size, Motion* motion,
+               std::optional<double> moment)
 {
+    const double time = moment.value_or(0);
     // The roots begin `rootOffset` out from the foot, so their ends lie that much further out than the core's bounds.
     const double o = rootOffset(tree);
     const QTransform fitT = fit(tree.minX - o, tree.minY, tree.maxX + o, tree.maxY, size);
     const double k = fitT.m11();   // tree units → pixels
-    const QList<Frame> f = frames(tree);
+    const std::optional<Breeze::Gust> gust = motion != nullptr && moment ? motion->breeze.gustAt(time) : std::nullopt;
+    const std::optional<double> awake = motion != nullptr && moment ? motion->awakening(time) : std::nullopt;   // 0…1+
+    const QList<Frame> f = motion != nullptr && moment
+                               ? frames(tree, [&](int i) { return motion->sway(i, time, gust, awake); })
+                               : frames(tree);
     const Palette ink{dark};
 
     // All the wood first, then all the grain. Each limb, and the strand by which it grows out of its parent, in one wood.
@@ -342,6 +360,16 @@ void drawLayer(QPainter& ctx, const Tree& tree, const Season& season, bool dark,
             ctx.fillPath(fitT.map(limbOutline(l, f[i], l.width * k > 6 ? 14 : 6, cap(l, tree))), ink.bark());
         }
     }
+    // SP-266 Q6: the awakening's light, rising from the roots' tips through the trunk and out along the branches.
+    if (motion != nullptr && awake) {
+        for (int i = 0; i < tree.limbs.size(); ++i) {
+            const double g = Motion::glow(motion->rank(i), *awake);
+            if (g <= 0.02) { continue; }
+            const Limb& l = tree.limbs[i];
+            if (strands[i]) { ctx.fillPath(fitT.map(strands[i]->outline()), ink.glow(g * 0.5)); }
+            ctx.fillPath(fitT.map(limbOutline(l, f[i], 6, cap(l, tree))), ink.glow(g * 0.5));
+        }
+    }
     // The grain, after all the wood: each line runs up its strand from inside the parent and on along the limb.
     for (int i = 0; i < tree.limbs.size(); ++i) {
         const Limb& l = tree.limbs[i];
@@ -355,7 +383,7 @@ void drawLayer(QPainter& ctx, const Tree& tree, const Season& season, bool dark,
         ctx.strokePath(fitT.map(grain), pen(ink.grain(), std::max(0.6, std::min(1.8, l.width * k * 0.045))));
     }
 
-    // The sites, each reading the season itself (HallTree.hpp).
+    // The sites, each reading the season itself (HallTree.hpp) — and, in motion, fluttering, glowing, letting go (SP-266).
     const Sites& s = tree.sites;
     for (int i = 0; i < s.emerge.size(); ++i) {
         const int li = int(s.limb.value(i, -1));
@@ -366,34 +394,72 @@ void drawLayer(QPainter& ctx, const Tree& tree, const Season& season, bool dark,
         const double c = std::cos(fr.turn), sn = std::sin(fr.turn);
         const double lx = l.curve * l.length * u * u, ly = -l.length * u;
         const double px = fr.x + lx * c - ly * sn, py = fr.y + lx * sn + ly * c;
-        const double turn = fr.turn + std::atan(2 * l.curve * u) + s.angle[i];
+        double turn = fr.turn + std::atan(2 * l.curve * u) + s.angle[i];
+        double g = 0;   // the awakening's light here
+        if (motion != nullptr) {
+            if (awake) { g = Motion::glow(std::min(0.95, motion->rank(li) + 0.12), *awake); }
+            turn += motion->flutter(i, li, time, gust, g);
+        }
         const QTransform place = QTransform().translate(px, py).rotateRadians(turn) * fitT;
         const bool out = s.emerge[i] < season.leafOut && season.fall < s.drop[i];
-        if (out) {
+        if (out && !(motion != nullptr && motion->fallen().contains(i))) {
             const double early = season.leafOut - s.emerge[i];
             const double grown = std::min(1.0, 0.45 + early * 5.0) * s.size[i];
             const double turned = std::clamp((season.turn - s.turn[i]) / 0.25, 0.0, 1.0);
-            const QPainterPath leaf = place.map(leafPath(grown));
-            ctx.fillPath(leaf, ink.leaf(s.shade[i], s.hue[i], turned));
-            if (grown * k > 5) {
-                ctx.strokePath(leaf, pen(ink.leafEdge(), 0.45));
-                ctx.strokePath(place.map(midrib(grown)), pen(ink.vein(), 0.4));
+            const QColor colour = ink.leaf(s.shade[i], s.hue[i], turned, g > 0.02 ? g * 0.4 : 0);
+            // SP-266 Q4: a loose leaf lets go of its own site when its moment comes, and falls.
+            if (motion != nullptr && moment && motion->lets(i, li, time, gust, awake)) {
+                motion->detach(i, false, px, py, turn, grown, colour, time, gust);
+            } else {
+                const QPainterPath leaf = place.map(leafPath(grown));
+                ctx.fillPath(leaf, colour);
+                if (grown * k > 5) {
+                    ctx.strokePath(leaf, pen(ink.leafEdge(), 0.45));
+                    ctx.strokePath(place.map(midrib(grown)), pen(ink.vein(), 0.4));
+                }
             }
         } else if (s.emerge[i] < season.bud && s.emerge[i] >= season.leafOut) {
             const double b = s.size[i] * 0.28;
-            ctx.fillPath(place.map(ellipse(-b * 0.45, -b * 1.6, b * 0.9, b * 1.6)), ink.bud());
+            ctx.fillPath(place.map(ellipse(-b * 0.45, -b * 1.6, b * 0.9, b * 1.6)),
+                         g > 0.02 ? ink.towardGlow(ink.bud(), g * 0.6) : ink.bud());
         }
-        if (s.blossom[i] < season.blossom) {
-            const double r = 2.6 + s.size[i] * 0.17;
+        if (s.blossom[i] < season.blossom && !(motion != nullptr && motion->shed().contains(i))) {
+            const double r = (2.6 + s.size[i] * 0.17) * (1 + g * 0.15);
+            if (motion != nullptr && moment) {
+                // SP-266 Q4: a blossom about to close sheds its five petals; Q6: the awakening loosens a few single petals.
+                if (motion->sheds(i, li, time, gust)) {
+                    for (int j = 0; j < 5; ++j) {
+                        const double a = j * 2 * M_PI / 5 + s.hue[i] * 6.283;
+                        motion->detach(i, true, px + std::sin(a) * r, py - std::cos(a) * r, a, r, ink.petal(), time, gust);
+                    }
+                    continue;
+                }
+                if (awake && motion->loosens(i, g)) {
+                    motion->detach(i, true, px, py, s.hue[i] * 6.283, r, ink.petal(), time, gust, true);
+                }
+            }
             const QTransform at = QTransform().translate(px, py).rotateRadians(s.hue[i] * 6.283) * fitT;
             QPainterPath petals = newPath();
             for (int j = 0; j < 5; ++j) {
                 petals.addPath(QTransform().rotateRadians(j * 2 * M_PI / 5).map(ellipse(-r * 0.62, -r * 1.8, r * 1.24, r * 1.9)));
             }
             const QPainterPath placed = at.map(petals);
-            ctx.fillPath(placed, ink.petal());
+            ctx.fillPath(placed, g > 0.02 ? ink.towardGlow(ink.petal(), g * 0.4) : ink.petal());
             if (r * k > 2.5) { ctx.strokePath(placed, pen(ink.petalEdge(), 0.45)); }
             ctx.fillPath(at.map(ellipse(-r * 0.38, -r * 0.38, r * 0.76, r * 0.76)), ink.pistil());
+        }
+    }
+    // SP-266 Q4: what has let go, falling — drifting with the wind, tumbling, fading among the roots; inside the tree's bounds.
+    if (motion != nullptr && moment) {
+        for (const Motion::Flight& fl : motion->flights()) {
+            const std::optional<Motion::Placed> pos = motion->position(fl, time);
+            if (!pos) { continue; }
+            const QTransform place = QTransform().translate(pos->x, pos->y).rotateRadians(pos->turn) * fitT;
+            const QPainterPath shape = fl.petal ? ellipse(-fl.size * 0.62, -fl.size * 1.8, fl.size * 1.24, fl.size * 1.9)
+                                                : leafPath(fl.size);
+            QColor c = fl.colour;
+            c.setAlphaF(float(c.alphaF() * pos->opacity));
+            ctx.fillPath(place.map(shape), c);
         }
     }
 }
@@ -416,7 +482,8 @@ Tree treeFrom(const QVariantMap& json)
                             m.value(QStringLiteral("angle")).toDouble(), m.value(QStringLiteral("length")).toDouble(),
                             m.value(QStringLiteral("width")).toDouble(), m.value(QStringLiteral("tip")).toDouble(),
                             m.value(QStringLiteral("curve")).toDouble(), m.value(QStringLiteral("root")).toBool(),
-                            doubles(m.value(QStringLiteral("bark")))});
+                            doubles(m.value(QStringLiteral("bark"))), m.value(QStringLiteral("level")).toInt(),
+                            m.value(QStringLiteral("phase")).toDouble(), m.value(QStringLiteral("flex")).toDouble()});
     }
     const QVariantMap s = json.value(QStringLiteral("sites")).toMap();
     t.sites = Sites{doubles(s.value(QStringLiteral("limb"))),   doubles(s.value(QStringLiteral("at"))),
@@ -446,7 +513,8 @@ double prominenceOpacity(const QString& prominence)
     return 0.8;
 }
 
-void draw(QPainter& g, const Tree& tree, const Season& season, double opacity, bool dark, const QSizeF& size)
+void draw(QPainter& g, const Tree& tree, const Season& season, double opacity, bool dark, const QSizeF& size, Motion* motion,
+          std::optional<double> time)
 {
     if (tree.isEmpty() || size.isEmpty()) { return; }
     const qreal dpr = g.device() != nullptr ? g.device()->devicePixelRatioF() : 1.0;
@@ -456,12 +524,204 @@ void draw(QPainter& g, const Tree& tree, const Season& season, double opacity, b
     {
         QPainter ctx(&layer);
         ctx.setRenderHint(QPainter::Antialiasing);
-        drawLayer(ctx, tree, season, dark, size);
+        drawLayer(ctx, tree, season, dark, size, motion, time);
     }
     g.save();
     g.setOpacity(g.opacity() * opacity);
     g.drawImage(QPointF(0, 0), layer);
     g.restore();
+}
+
+// ---- The breeze (SP-266, T-0793; the Mac's `Breeze`) -------------------------------------------------------------------------
+
+std::uint64_t Breeze::hash(std::uint64_t x)
+{
+    std::uint64_t z = x + 0x9E3779B97F4A7C15ULL;
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+    return z ^ (z >> 31);
+}
+
+double Breeze::unit(std::uint64_t x) { return double(x >> 11) / double(std::uint64_t(1) << 53); }
+
+double Breeze::envelope(double x)
+{
+    if (!(x > 0 && x < 1)) { return 0; }
+    const double s = x < 0.3 ? x / 0.3 : 1 - (x - 0.3) / 0.7;
+    return s * s * (3 - 2 * s);
+}
+
+std::optional<Breeze::Gust> Breeze::gust(std::int64_t n) const
+{
+    if (!(activity > 0)) { return std::nullopt; }
+    std::uint64_t r = hash(std::uint64_t(n) ^ 0x5EEDB4EE2EULL);
+    const auto next = [&r] { r = hash(r); return unit(r); };
+    if (bare && !often && next() < 0.6) { return std::nullopt; }
+    const double duration = bare ? 1.4 + next() * 1.2 : 3 + next() * 6;
+    const double start = double(n) * slot() + next() * std::max(0.0, slot() - duration - 0.5);
+    const double strength = (0.45 + 0.55 * next()) * (activity > 1 ? 1.35 : 1);
+    const double direction = next() < 0.5 ? -1 : 1;
+    return Gust{start, duration, strength, direction, bare};
+}
+
+std::optional<Breeze::Gust> Breeze::gustAt(double t) const
+{
+    const std::optional<Gust> g = gust(std::int64_t(std::floor(t / slot())));
+    if (!g || t < g->start || t >= g->end() + crossing) { return std::nullopt; }
+    return g;
+}
+
+std::optional<Breeze::Gust> Breeze::next(double t) const
+{
+    const auto n = std::int64_t(std::floor(t / slot()));
+    for (std::int64_t i = n; i <= n + 12; ++i) {
+        if (const std::optional<Gust> g = gust(i); g && g->end() + crossing > t) { return g; }
+    }
+    return std::nullopt;
+}
+
+// ---- A tree in motion (SP-266; the Mac's `TreeMotion`) -----------------------------------------------------------------------
+
+Motion::Motion(const Tree& tree) : tree_(tree)
+{
+    const QList<Frame> f = frames(tree);
+    const double half = std::max({-tree.minX, tree.maxX, 1.0});
+    for (const Frame& fr : f) { across_.append(std::clamp(fr.x / half, -1.0, 1.0)); }
+    int maxRoot = 0, maxBranch = 0;
+    bool anyRoot = false, anyBranch = false;
+    for (const Limb& l : tree.limbs) {
+        if (l.root) { maxRoot = anyRoot ? std::max(maxRoot, l.level) : l.level; anyRoot = true; }
+        else { maxBranch = anyBranch ? std::max(maxBranch, l.level) : l.level; anyBranch = true; }
+    }
+    const double mr = anyRoot ? maxRoot : 1, mb = anyBranch ? maxBranch : 1;
+    for (const Limb& l : tree.limbs) {   // when the awakening reaches each limb: 0…0.75, the roots' tips first
+        if (l.root) { rank_.append(0.25 * (mr - l.level) / std::max(1.0, mr - 1)); }
+        else if (l.level == 0) { rank_.append(0.3); }
+        else { rank_.append(0.35 + 0.35 * (l.level - 1) / std::max(1.0, mb - 1)); }
+    }
+}
+
+std::optional<double> Motion::awakening(double t) const
+{
+    if (!awakenedAt) { return std::nullopt; }
+    const double a = (t - *awakenedAt) / awakeningDuration;
+    return a >= 0 && a < 1.15 ? std::optional(a) : std::nullopt;
+}
+
+double Motion::glow(double rank, double a)
+{
+    const double x = (a * 1.1 - rank) / 0.09;
+    return std::exp(-x * x);
+}
+
+double Motion::reach(int i, double t, const Breeze::Gust& g) const
+{
+    const double x = g.direction > 0 ? (across_[i] + 1) / 2 : (1 - across_[i]) / 2;
+    return Breeze::envelope((t - g.start - x * Breeze::crossing) / g.duration);
+}
+
+// Q2: limb i's own extra turn. Roots and trunk never move; a branch sways by its `flex` — or, in winter, shivers; the awakening
+// sends a shiver through bare twigs.
+double Motion::sway(int i, double t, const std::optional<Breeze::Gust>& gust, std::optional<double> awake) const
+{
+    const Limb& l = tree_.limbs[i];
+    if (l.root || l.parent < 0) { return 0; }
+    double a = 0;
+    if (gust) {
+        const double e = reach(i, t, *gust);
+        if (gust->shiver) {
+            if (l.level >= 2) { a += e * l.flex * 0.025 * std::sin(2 * M_PI * 8 * t + l.phase); }
+        } else {
+            a += gust->direction * gust->strength * e * l.flex * 0.07 * (0.8 + 0.2 * std::sin(2 * M_PI * 0.55 * t + l.phase));
+        }
+    }
+    if (awake && breeze.bare && l.level >= 2) { a += glow(rank_[i], *awake) * l.flex * 0.02 * std::sin(2 * M_PI * 8 * t + l.phase); }
+    return a;
+}
+
+// Q2: a site's own flutter — stronger in a gust and as the awakening passes; none in stillness.
+double Motion::flutter(int i, int limb, double t, const std::optional<Breeze::Gust>& gust, double g) const
+{
+    double e = g * 0.6;
+    if (gust && !gust->shiver) { e += reach(limb, t, *gust) * gust->strength; }
+    if (e <= 0.001) { return 0; }
+    const double f = 1.2 + 1.8 * std::fmod(double(i), 1.618) / 1.618;
+    return e * 0.28 * std::sin(2 * M_PI * f * t + i * 2.4);
+}
+
+double Motion::unitOf(int i, double salt) const
+{
+    return Breeze::unit(Breeze::hash((std::uint64_t(i) * 0x2545F4914F6CDD1DULL) ^ std::uint64_t(std::int64_t(salt * 10))));
+}
+
+// Q4: does loose leaf i let go now? A third of the loose leaves go in a gust, each at its own moment in it; in autumn the
+// awakening lets half of them go as its light reaches them (Q6).
+bool Motion::lets(int i, int limb, double t, const std::optional<Breeze::Gust>& gust, std::optional<double> awake) const
+{
+    if (fallen_.contains(i) || !tomorrow || !(tomorrow->fall >= tree_.sites.drop[i])) { return false; }
+    if (gust && !gust->shiver) {
+        const double h = unitOf(i, gust->start);
+        if (h < 0.35 && t >= gust->start + gust->duration * (0.15 + 0.6 * h / 0.35)) { return true; }
+    }
+    return awake && unitOf(i, 0) < 0.5 && *awake * 1.1 >= std::min(0.95, rank_[limb] + 0.12);
+}
+
+// Q4: does blossom i — closing by tomorrow — shed its petals now (in a gust, at its own moment)?
+bool Motion::sheds(int i, int /*limb*/, double t, const std::optional<Breeze::Gust>& gust) const
+{
+    if (shed_.contains(i) || !tomorrow || !(tree_.sites.blossom[i] >= tomorrow->blossom) || !gust || gust->shiver) { return false; }
+    const double h = unitOf(i, gust->start);
+    return h < 0.5 && t >= gust->start + gust->duration * (0.15 + 0.6 * h / 0.5);
+}
+
+// Q6: in spring the awakening loosens a single petal from a few open blossoms as its light reaches them (the blossom stays).
+bool Motion::loosens(int i, double g)
+{
+    if (g <= 0.6 || loosened_.contains(i) || unitOf(i, 1) >= 0.04) { return false; }
+    loosened_.insert(i);
+    return true;
+}
+
+void Motion::detach(int i, bool petal, double x, double y, double turn, double size, const QColor& colour, double t,
+                    const std::optional<Breeze::Gust>& gust, bool keep)
+{
+    if (petal) { if (!keep) { shed_.insert(i); } } else { fallen_.insert(i); }
+    const double drift = (gust ? (gust->shiver ? 0 : gust->direction * gust->strength) : 0) + (unitOf(i, t) - 0.5) * 0.6;
+    flights_.append(Flight{i, petal, x, y, turn, size, colour, t, drift, petal ? 5.0 : 4.2});
+}
+
+// Where a falling leaf or petal is at t — down to the roots' line, drifting, tumbling, fading at the end; none once gone.
+std::optional<Motion::Placed> Motion::position(const Flight& fl, double t) const
+{
+    const double a = (t - fl.start) / fl.duration;
+    if (!(a >= 0 && a < 1)) { return std::nullopt; }
+    const double w = tree_.maxX - tree_.minX;
+    const double y = fl.y + (tree_.maxY * 0.4 - fl.y) * std::pow(a, 1.4);
+    const double x = std::min(tree_.maxX, std::max(tree_.minX, fl.x + fl.drift * w * 0.12 * a + std::sin(a * 9 + fl.site) * fl.size * 1.5));
+    return Placed{x, y, fl.turn + (fl.petal ? 4 : 2.5) * a * (fl.drift >= 0 ? 1 : -1), a < 0.75 ? 1 : (1 - a) / 0.25};
+}
+
+double Motion::busyUntil(double t)
+{
+    flights_.removeIf([t](const Flight& f) { return t - f.start >= f.duration; });
+    double end = t;
+    if (const std::optional<Breeze::Gust> g = breeze.gustAt(t)) { end = std::max(end, g->end() + Breeze::crossing); }
+    // SP-280: an awakening still playing keeps the tree moving too.
+    if (awakenedAt && t < *awakenedAt + awakeningDuration * 1.15) { end = std::max(end, *awakenedAt + awakeningDuration * 1.15); }
+    for (const Flight& fl : flights_) { end = std::max(end, fl.start + fl.duration); }
+    return end;
+}
+
+void Motion::record(double seconds)
+{
+    costs_.append(seconds);
+    if (costs_.size() < 10) { return; }
+    double sum = 0;
+    for (double c : costs_) { sum += c; }
+    const double mean = sum / costs_.size();
+    costs_.clear();
+    lastMeanMs = mean * 1000;
+    if (mean > 0.028 && onPressure) { const auto p = std::move(onPressure); onPressure = nullptr; p(); }
 }
 
 }   // namespace HallTree

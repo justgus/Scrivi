@@ -86,8 +86,8 @@ history retention ([EP-062]); [EP-056]'s packaging.
 | [SP-279] | Inserted (T-0848 Q4): after a Tell from the Keep, go to the Hall and show the new edition ([T-0848]), `[Cross]` | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-279.md`](../Sprints/Closed/Sprint-SP-279.md) |
 | [SP-280] | Appended (user, 2026-12-12): the Hall's and the Arcade's Awakening on Apple — the tree, the Weave, the sky rising ([T-0849], [T-0850]), `[Apple]` | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-280.md`](../Sprints/Closed/Sprint-SP-280.md) |
 | [SP-281] | S3: arrangement and ornaments — drag, Groups, Organize…, Find…, the Hall's Undo; the borders (LH10, LH11) ([T-0851]–[T-0854]) | ✅ Closed 2026-12-12 → [`../Sprints/Closed/Sprint-SP-281.md`](../Sprints/Closed/Sprint-SP-281.md) |
-| [SP-282] | S4: Yggdrasil standing still — the tree drawn and its render study, the season, the Ground and Weave, Settings ▸ Hall (LH12 without motion; LH13 completes in S5, its Q7 ruled) ([T-0855]–[T-0857]) | 🟡 Active 2026-12-12 → [`../Sprints/Sprint-SP-282.md`](../Sprints/Sprint-SP-282.md) |
-| — | S5, as Q8 | ⏳ planned after S4 |
+| [SP-282] | S4: Yggdrasil standing still — the tree drawn and its render study, the season, the Ground and Weave, Settings ▸ Hall (LH12 without motion; LH13 completes in S5, its Q7 ruled) ([T-0855]–[T-0857]) | ✅ Closed 2026-12-13 → [`../Sprints/Closed/Sprint-SP-282.md`](../Sprints/Closed/Sprint-SP-282.md) |
+| [SP-283] | S5: Yggdrasil in motion — the breeze, the flutter and the fall, Ambient Activity; the awakening, a Tell's and the first showing (LH12, LH13; SP-280's Hall arrival, its Q7) ([T-0858]–[T-0859]) | 🟡 Active 2026-12-13 → [`../Sprints/Sprint-SP-283.md`](../Sprints/Sprint-SP-283.md) |
 
 ## Scope Notes
 
@@ -122,3 +122,9 @@ history retention ([EP-062]); [EP-056]'s packaging.
 - 2026-12-12 — [SP-282] Q1–Q9 ruled as recommended (user, 2026-12-12: *"As recommended"*). By its Q7, **LH13 is ticked at S5's close**, not S4's (amends Q8's split).
 - 2026-12-12 — [SP-282] 🟡 activated (user, 2026-12-12: *"Activate and implement"*).
 - 2026-12-12 — [SP-282]: the render study signed off (user, 2026-12-12: *"Signed off"*); T-0855–T-0857 🟠, awaiting the live pass.
+- 2026-12-13 — [SP-282]: the live pass passes all nine steps (user, 2026-12-13: *"SP-282 Live Pass passes all Steps (1-9)."*). Awaiting CI, then verification.
+- 2026-12-13 — [SP-282] ✅ Closed (user, 2026-12-13: *"Ok, we've verified all four seasons in app.  The Live Test is complete.  SP-282 can be closed."*): T-0855–T-0857 ✅ Verified. No LH ticked: LH12 waits for S5's motion, LH13 for S5 (its Q7). S5 next.
+- 2026-12-13 — [SP-283] (S5) created in 🔵 Planning (user, 2026-12-13: *"Plan S5"*); Q1–Q9 to rule. Its Q2 proposes 30 fps for the tree's motion on Linux (the Mac's breeze is 20).
+- 2026-12-13 — [SP-283] Q1–Q9 ruled as recommended (user, 2026-12-13: *"As recommended"*).
+- 2026-12-13 — [SP-283] 🟡 activated (user, 2026-12-13: *"Activate and implement"*).
+- 2026-12-13 — [SP-283] T-0858, T-0859 🟠 Implemented - Not Verified; the live pass is the user's.

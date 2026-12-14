@@ -29,7 +29,7 @@ public:
     [[nodiscard]] static QString joins(const QStringList& named);
 
 signals:
-    void told(bool unchanged);
+    void told(bool unchanged, const QString& editionID);
 
 private:
     void tellNow();

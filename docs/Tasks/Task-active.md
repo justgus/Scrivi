@@ -1,5 +1,8 @@
 # Active Tasks
 
+*Last Updated: 2026-12-13 (**T-0858, T-0859 → 🟠 Implemented - Not Verified** ([SP-283]).)*
+*Last Updated: 2026-12-13 (**T-0858, T-0859 → 🟡 Active** ([SP-283]) (user, 2026-12-13: *"Activate and implement"*).)*
+*Last Updated: 2026-12-13 (**T-0855–T-0857 → ✅ Verified**, archived ([SP-282] closed) (user, 2026-12-13: *"Ok, we've verified all four seasons in app.  The Live Test is complete.  SP-282 can be closed."*).)*
 *Last Updated: 2026-12-12 (**T-0857 → 🟠 Implemented - Not Verified**; **T-0855** built, ⏸ its render study for sign-off ([SP-282]).)*
 *Last Updated: 2026-12-12 (**T-0855–T-0857 → active** with [SP-282]'s activation (user, 2026-12-12: *"Activate and implement"*).)*
 *Last Updated: 2026-12-12 (**T-0851–T-0854 → ✅ Verified**, archived ([SP-281] closed) (user, 2026-12-12: *"Close it"*).)*
@@ -326,34 +329,24 @@
 
 ---
 
-## 🟠 T-0855 — `[Linux]` EP-068 S4: Yggdrasil drawn on Linux, and its render study
+## 🟠 T-0858 — `[Linux]` EP-068 S5: The breeze, the flutter and the fall on Linux, with Ambient Activity
 
-**Epic:** [EP-068] · **Sprint:** [SP-282] (🟡 Active) → [`../Sprints/Sprint-SP-282.md`](../Sprints/Sprint-SP-282.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-12 (🟡 Active 2026-12-12 (user, 2026-12-12: *"Activate and implement"*)) · **Date Requested:** 2026-12-12 (user, 2026-12-12: *"Plan S4"*)
+**Epic:** [EP-068] · **Sprint:** [SP-283] (🟡 Active) → [`../Sprints/Sprint-SP-283.md`](../Sprints/Sprint-SP-283.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-13 (🟡 Active 2026-12-13 (user, 2026-12-13: *"Activate and implement"*)) · **Date Requested:** 2026-12-13 (user, 2026-12-13: *"Plan S5"*)
 
-**Scope:** `TreeRenderer` and `Palette` (`HallTree.swift`) translated into `platforms/linux/src/HallTree.cpp` / `.hpp` in `QPainter` with the Mac's constants and names; the tree drawn still (no sway), as one layer composited once at the prominence's opacity. The render study: 3 pen names × 6 points in the year × light and dark at Balanced, and one tree at the three details — Linux's half from `hall_smoke` (`HALL_RENDER_DIR`), the Mac's from `treeStudy` — signed off before the tree is shown (SP-282 Q2, Q3).
+**Scope:** `Breeze`, `TreeMotion` and the moving `draw` translated from `HallTree.swift` into `platforms/linux/src/HallTree.cpp` / `.hpp`; `Limb` reads `level`, `phase`, `flex`; the Ground's frames at 30 fps while the tree moves, the still pixmap re-cached without what fell; frame pressure drops the moving tree's detail; Settings ▸ Hall ▸ Tree ▸ Ambient Activity (`scrivi.hall.tree.activity.v1`), reset by Restore Hall Defaults; `SCRIVI_HALL_BREEZE=often` (SP-283 Q1–Q4, Q7–Q9).
 
-**Reference:** the Mac's Hall as [SP-265] left it, with [SP-266]'s settings (LH12 without motion, LH13).
+**Reference:** the Mac's Hall as [SP-266] and [SP-280] left it (LH12's motion, LH13).
 
-**Progress:** `HallTree.cpp` / `.hpp` built; the render study in [`../Sprints/SP-282-render-study/`](../Sprints/SP-282-render-study/README.md) — ✅ signed off (user, 2026-12-12: *"Signed off"*). Shown in the Hall by T-0856.
+**Implemented:** `HallTree.cpp` / `.hpp`: `Breeze` and `Motion` (the Mac's `TreeMotion`), `frames` with a sway, `draw` with a motion and a time (the awakening's light, the flutter, what lets go and falls); `Limb` reads `level`, `phase`, `flex`. `HallGround`: a new `Motion` per showing, its breeze from Ambient Activity / Rest / Reduce Motion and the season, tomorrow's season read with today's; frames at 30 fps while the tree moves, none between gusts (a single-shot wakes it for the next); the still pixmap redrawn without what fell; frame pressure drops the moving tree a detail until the Hall is next shown. `KeepSettings`: Tree ▸ Ambient Activity (`scrivi.hall.tree.activity.v1`), in Restore Hall Defaults. `SCRIVI_HALL_BREEZE=often`.
 
-## 🟠 T-0856 — `[Linux]` EP-068 S4: The Hall's Ground and Weave on Linux
+---
 
-**Epic:** [EP-068] · **Sprint:** [SP-282] (🟡 Active) → [`../Sprints/Sprint-SP-282.md`](../Sprints/Sprint-SP-282.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-12 (🟡 Active 2026-12-12 (user, 2026-12-12: *"Activate and implement"*)) · **Date Requested:** 2026-12-12 (user, 2026-12-12: *"Plan S4"*)
+## 🟠 T-0859 — `[Linux]` EP-068 S5: The awakening on Linux: a Tell's, and the Hall's first showing
 
-**Scope:** The Ground painted in the grid's viewport under the covers, fixed while they scroll: the tree cached at the viewport's size, redrawn only on a season, size, style, detail, theme or tab change; the season from `hallSeason` (`SCRIVI_HALL_DATE`), re-read every ten minutes while seen; no tree for Uncredited; a tab change cross-fades (~0.4 s), a hemisphere change glides (~2 s), cut under Reduce Motion. The Hall's Weave: the Keep's `KeepWeave` seeded by the shown tab's edition IDs, its ambient motion, recomposition and the pointer's disturbance; its timer stopped whenever nothing would show or move (SP-282 Q1, Q4–Q6, Q8).
+**Epic:** [EP-068] · **Sprint:** [SP-283] (🟡 Active) → [`../Sprints/Sprint-SP-283.md`](../Sprints/Sprint-SP-283.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-13 (🟡 Active 2026-12-13 (user, 2026-12-13: *"Activate and implement"*)) · **Date Requested:** 2026-12-13 (user, 2026-12-13: *"Plan S5"*)
 
-**Reference:** the Mac's Hall as [SP-265] left it, with [SP-266]'s settings (LH12 without motion, LH13).
+**Scope:** A Tell that makes a new edition remembers it (in memory) and awakens the tree of the tab holding it, once, when that tab is next seen, with the Weave's pulse at the new cover; the Hall's first showing in a launch awakens the tree and draws the Weave in (~2.4 s, 30 fps), ended by a key or a click, played as one with a waiting Tell's; none under Reduce Motion, Rest does not stop it (SP-283 Q5, Q6, Q8; SP-280 Q7).
 
+**Reference:** the Mac's Hall as [SP-266] and [SP-280] left it (LH12's motion, LH13).
 
-**Implemented:** `HallGround.cpp` / `.hpp`, painted by `HallGrid` under the covers (no blit on scroll); the tree cached as a pixmap; the season at the Hall's clock; the Weave over the tab's editions, stirred by a click and held under a drag; frames only while seen and moving. `hall_smoke` §12; the grid as drawn in [`../Sprints/SP-282-render-study/`](../Sprints/SP-282-render-study/README.md).
-
-## 🟠 T-0857 — `[Linux]` EP-068 S4: Settings ▸ Hall on Linux
-
-**Epic:** [EP-068] · **Sprint:** [SP-282] (🟡 Active) → [`../Sprints/Sprint-SP-282.md`](../Sprints/Sprint-SP-282.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-12 (🟡 Active 2026-12-12 (user, 2026-12-12: *"Activate and implement"*)) · **Date Requested:** 2026-12-12 (user, 2026-12-12: *"Plan S4"*)
-
-**Scope:** The Hall's Settings pane beneath the editions folder: Tree (Prominence, Botanical Detail, Hemisphere), Weave (Activity, Density, Responsiveness), Rest, Reduce Motion (the Keep's setting, shared), and Restore Hall Defaults, which resets only these. The Mac's `scrivi.hall.*.v1` keys, per device. The tree's Ambient Activity waits for S5's breeze (SP-282 Q7, Q8).
-
-**Reference:** the Mac's Hall as [SP-265] left it, with [SP-266]'s settings (LH12 without motion, LH13).
-
-**Implemented:** `KeepSettings::addHallSettings`, below the editions folder in `HallSurface::settingsPane`: Tree, Weave, Motion (Rest; the Keep\'s Reduce Motion), Restore Hall Defaults (the Hall\'s seven keys only); the Mac\'s keys in `keep-preferences.json`. `hall_smoke` §12.
-
+**Implemented:** `TellDialog::told` carries the new edition's ID; `LandingWindow` hands it to `HallGround::awaken`, which waits (in memory) until a tab holding it is seen, then sets the tree's awakening and pulses the Weave at its cover (or its closed Group's cell, `HallSurface`'s `coverAt`). The first showing in a launch: the tree's awakening and the Weave drawn in (the Keep's 0.4–1.6 s / 2.0 s timing), 2.4 s at 30 fps; a key or a click ends it (an application event filter, as the Keep's); none under Reduce Motion; a waiting Tell plays with it as one. Uncredited has no tree: its Tell gets the pulse only.
