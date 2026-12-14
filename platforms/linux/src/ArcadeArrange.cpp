@@ -26,6 +26,7 @@
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QLabel>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
@@ -797,11 +798,23 @@ void ArcadeSurface::buildArrangement()
     connect(previous, &QPushButton::clicked, this, [this] { findStep(-1); });
     connect(next, &QPushButton::clicked, this, [this] { findStep(1); });
     connect(done, &QPushButton::clicked, this, &ArcadeSurface::endFind);
-    for (const auto& [key, by] : {std::pair{QKeySequence(Qt::CTRL | Qt::Key_G), 1}, std::pair{QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_G), -1}}) {
-        auto* step = new QShortcut(key, findBar_);
-        step->setContext(Qt::WidgetWithChildrenShortcut);
-        connect(step, &QShortcut::activated, this, [this, by] { findStep(by); });
-    }
+    // Ctrl+G / Ctrl+Shift+G typed in the field: the field takes the key (neither Edit ▸ Find Next nor the arches see it, found by
+    // the smoke), so it steps here, claiming the key first so no shortcut ever runs it twice.
+    struct StepKeys : QObject {
+        std::function<void(int)> step;
+        bool eventFilter(QObject*, QEvent* e) override {
+            if (e->type() != QEvent::ShortcutOverride && e->type() != QEvent::KeyPress) { return false; }
+            auto* k = static_cast<QKeyEvent*>(e);
+            if (k->key() != Qt::Key_G || (k->modifiers() & Qt::ControlModifier) == 0) { return false; }
+            if (e->type() == QEvent::ShortcutOverride) { e->accept(); return true; }
+            step((k->modifiers() & Qt::ShiftModifier) != 0 ? -1 : 1);
+            return true;
+        }
+    };
+    auto* stepKeys = new StepKeys;
+    stepKeys->setParent(findField_);
+    stepKeys->step = [this](int by) { findStep(by); };
+    findField_->installEventFilter(stepKeys);
     auto* escape = new QShortcut(QKeySequence(Qt::Key_Escape), findBar_);   // in the field; on the arches, keyPressEvent's
     escape->setContext(Qt::WidgetWithChildrenShortcut);
     connect(escape, &QShortcut::activated, this, &ArcadeSurface::endFind);

@@ -27,6 +27,7 @@
 #include "ArcadeInfo.hpp"
 #include "ArcadeSurface.hpp"
 #include "HallGround.hpp"
+#include "HallSurface.hpp"
 #include "KeepModel.hpp"
 #include "KeepSettings.hpp"
 #include "LandingWindow.hpp"
@@ -509,14 +510,29 @@ int main(int argc, char** argv)
         check(settle(n + 1) && undo->undoText() == QStringLiteral("Organize"), QStringLiteral("§11 Organize… by ") + QString::fromLatin1(key));
     }
 
-    // Edit ▸ Find… (Ctrl+F) is the window's: in the Arcade it opens the Arcade's bar (the live pass found it went only to the Hall).
-    QAction* editFind = nullptr;
-    for (QAction* a : w.menuBar()->findChildren<QAction*>()) {   // Edit ▸ Find ▸ Find…
-        if (a->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_F)) { editFind = a; }
-    }
-    check(editFind != nullptr && editFind->isEnabled(), QStringLiteral("§11 the window's Ctrl+F action is live"));
-    if (editFind != nullptr) { editFind->trigger(); }
-    check(arcade->finding(), QStringLiteral("§11 Ctrl+F (Edit ▸ Find…) opens the Arcade's find bar"));
+    // Ctrl+F by real key presses, after the destination menu has been shown (it keeps its items, and the Arcade's Find… names
+    // Ctrl+F): the live pass found Ctrl+F dead in the Arcade, then in the Hall too — two live actions for one key fire neither.
+    w.activateWindow();
+    check(QTest::qWaitForWindowActive(&w), QStringLiteral("§11 the window is active, so its shortcuts are live"));
+    QMenu* destinationMenu = menuButton->menu();   // §8's button
+    // As the user goes: open the destination menu where you are, choose the next destination from it, press Ctrl+F there.
+    const auto go = [&](LandingWindow::Destination to) {
+        emit destinationMenu->aboutToShow();   // built for the destination being left
+        w.setDestination(to);
+    };
+    const auto ctrlF = [&](QWidget* on) { on->setFocus(); QTest::keyClick(on, Qt::Key_F, Qt::ControlModifier); };
+    w.hall()->askFolder = [] {};   // this profile has no editions folder: the Hall's first-visit question goes unasked
+    go(LandingWindow::Destination::Hall);   // from the Arcade: its Find… (Ctrl+F) is still in the menu
+    ctrlF(w.hall());
+    check(w.hall()->finding(), QStringLiteral("§11 Ctrl+F opens the Hall's find bar, arriving from the Arcade"));
+    w.hall()->endFind();
+    go(LandingWindow::Destination::Arcade);
+    ctrlF(arcade);
+    check(arcade->finding(), QStringLiteral("§11 Ctrl+F opens the Arcade's find bar, arriving from the Hall"));
+    arcade->endFind();
+    emit destinationMenu->aboutToShow();   // and after opening the menu in the Arcade itself
+    ctrlF(arcade);
+    check(arcade->finding(), QStringLiteral("§11 Ctrl+F opens the Arcade's find bar"));
     auto* field = arcade->findChild<QLineEdit*>(QStringLiteral("arcadeFindField"));
     const QRect bar = arcade->findChild<QWidget*>(QStringLiteral("arcadeFindBar"))->geometry();
     check(bar.top() >= 0 && bar.bottom() < 56 && bar.left() >= 72, QStringLiteral("§11 the find bar is at the top, above the arches, clear of the menu"));
@@ -530,6 +546,8 @@ int main(int argc, char** argv)
     const auto firstMatch = arcade->selection().value(0);
     QTest::keyClick(field, Qt::Key_G, Qt::ControlModifier);
     check(arcade->selection().value(0) == arcade->matches().value(1) && arcade->selection().value(0) != firstMatch, QStringLiteral("§11 Ctrl+G steps to the next"));
+    QTest::keyClick(field, Qt::Key_G, Qt::ControlModifier | Qt::ShiftModifier);
+    check(arcade->selection().value(0) == firstMatch, QStringLiteral("§11 Ctrl+Shift+G steps back"));
     QTest::keyClick(field, Qt::Key_Escape);
     check(!arcade->finding() && !arcade->recedes({pdfID, pdfID}), QStringLiteral("§11 Escape ends Find…; nothing recedes"));
 

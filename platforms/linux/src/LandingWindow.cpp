@@ -31,6 +31,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
+#include <functional>
 #include <QMessageBox>
 #include <QActionGroup>
 #include <QProgressBar>
@@ -338,6 +339,16 @@ void LandingWindow::buildDestinationMenu()
         a->setCheckable(true);
         a->setChecked(d == destination_);   // choosing the current one again only dismisses the menu (UX-03)
     }
+    // This menu outlives its showing: a shortcut here would stay live beside the window's own (Edit ▸ Find ▸ Find…'s Ctrl+F), and
+    // two live for one key fire NEITHER (SP-285 live pass). Its shortcuts are labels: the keys are the menu bar's and the surfaces'.
+    // Its items, not its children: an action QMenu::addAction makes is not the menu's child on Qt 6.10 (found by the smoke).
+    const std::function<void(QMenu*)> labelsOnly = [&](QMenu* menu) {
+        for (QAction* a : menu->actions()) {
+            a->setShortcutContext(Qt::WidgetShortcut);
+            if (a->menu() != nullptr) { labelsOnly(a->menu()); }
+        }
+    };
+    labelsOnly(m);
 }
 
 bool LandingWindow::eventFilter(QObject* watched, QEvent* event)

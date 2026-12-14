@@ -108,6 +108,17 @@ and the rulings of [SP-268] (arches, Collections, Undo) and [SP-269] (Find…, m
   Arcade's own key handling never saw it. Fixed: those items now go to the shown Hall OR Arcade, and leaving the Arcade ends its
   Find (`LandingWindow::setDestination`). `arcade_smoke` §11 now triggers the window's Ctrl+F action (the smoke had called
   `showFind()` directly, which is why it missed this). ⏳ **Re-check:** live-pass step 9 by Ctrl+F, and Ctrl+G / Ctrl+Shift+G.
+- **2026-12-14** — 🐞 **Ctrl+F dead in the Hall after visiting the Arcade** (user, 2026-12-14: *"now Ctrl-F dosen't work on the hall or the keep.  C'mon!"*; *"Be advised that Ctrl-F worked on the Arcade last time, but not the Hall."*). My earlier fix was incomplete. Cause: the destination
+  menu keeps its items after it closes, and the Arcade's *Find…* there carried Ctrl+F — so after you opened that menu in the Arcade
+  (as you do to go to the Hall), the window held TWO live Ctrl+F actions and Qt fired neither ("Ambiguous shortcut overload").
+  Fixed at the root: `LandingWindow::buildDestinationMenu` makes every shortcut in that menu a label only (the menu bar's and the
+  surfaces' handle the keys). Second, Ctrl+G / Ctrl+Shift+G typed in the Arcade's find field: the field takes the key, so it now
+  steps there itself (`ArcadeArrange.cpp`, the field's key filter), replacing the shortcuts that collided with Edit ▸ Find Next.
+  `arcade_smoke` §11 now presses the real keys, going between destinations through the menu as you do: Ctrl+F in the Hall
+  arriving from the Arcade, in the Arcade arriving from the Hall, and after opening the menu in the Arcade; Ctrl+G and
+  Ctrl+Shift+G in the field. Run without the fix it reproduces the ambiguity; with it, it passes. The Keep has no Find (SP-281 Q7;
+  the Mac's Keep has none), so Ctrl+F there does nothing, as before. ⏳ **Re-check:** Ctrl+F in the Hall and the Arcade, after moving
+  between them through the destination menu; Ctrl+G / Ctrl+Shift+G in the Arcade's field.
 
 ## Live pass — ✅ passed 2026-12-14 (on `scrivi-vm`, after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
 
