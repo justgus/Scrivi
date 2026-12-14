@@ -645,21 +645,24 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
     // Edit ▸ Find (SP-176 / T-0603, EP-048 S4) — Find over the presented text; ⛔ Replace waits for Linux undo (EP-026).
     edit->addSeparator();
     const QList<QAction*> findActions = addFindMenu(edit, host, [=](FindCommand command) {
-        if (landingHost != nullptr) {   // SP-281 Q7: in the Keep's window, Find… is the Hall's, while it is shown
-            HallSurface* hall = landingHost->hall();
-            if (landingHost->destination() != LandingWindow::Destination::Hall) { return; }
-            if (command == FindCommand::ShowFind) { hall->showFind(); }
-            else if (command == FindCommand::NextMatch) { if (hall->finding()) { hall->findStep(1); } }
-            else if (command == FindCommand::PreviousMatch) { if (hall->finding()) { hall->findStep(-1); } }
+        if (landingHost != nullptr) {   // SP-281 Q7 / SP-285 Q5: in the Keep's window, Find… is the shown Hall's or Arcade's
+            const auto run = [command](auto* surface) {
+                if (command == FindCommand::ShowFind) { surface->showFind(); }
+                else if (command == FindCommand::NextMatch) { if (surface->finding()) { surface->findStep(1); } }
+                else if (command == FindCommand::PreviousMatch) { if (surface->finding()) { surface->findStep(-1); } }
+            };
+            if (landingHost->destination() == LandingWindow::Destination::Hall) { run(landingHost->hall()); }
+            else if (landingHost->destination() == LandingWindow::Destination::Arcade) { run(landingHost->arcade()); }
             return;
         }
         if (ed() != nullptr) { ed()->find(command); }
     });
     if (landingHost != nullptr) {
         // Find…, Find Next and Find Previous stay live (a disabled action's shortcut never fires); the menu shows them greyed
-        // outside the Hall. Replace and Use Selection are the manuscript's.
+        // outside the Hall and the Arcade. Replace and Use Selection are the manuscript's.
         const auto hallOnly = [=](bool open) {
-            const bool hall = landingHost->destination() == LandingWindow::Destination::Hall;
+            const bool hall = landingHost->destination() == LandingWindow::Destination::Hall ||
+                              landingHost->destination() == LandingWindow::Destination::Arcade;
             for (int i = 0; i < findActions.size(); ++i) {
                 const bool usable = i == 0 || i == 2 || i == 3;
                 findActions.at(i)->setEnabled(usable && (!open || hall));

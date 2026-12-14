@@ -252,6 +252,7 @@ void LandingWindow::setDestination(Destination d)
     destinationButton_->adjustSize();
     const bool keep = d == Destination::Keep;
     if (d != Destination::Hall) { hall_->endFind(); }   // SP-281 Q7: Find… is the shown Hall's, never saved
+    if (d != Destination::Arcade) { arcade_->endFind(); }   // SP-285 Q5: and the shown Arcade's
     beginButton_->setVisible(keep);
     tellButton_->setVisible(d == Destination::Hall);
     addWorkButton_->setVisible(d == Destination::Arcade);

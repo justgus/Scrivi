@@ -42,6 +42,7 @@
 #include <QGroupBox>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMenuBar>
 #include <QPageSize>
 #include <QPainter>
 #include <QPdfWriter>
@@ -508,7 +509,14 @@ int main(int argc, char** argv)
         check(settle(n + 1) && undo->undoText() == QStringLiteral("Organize"), QStringLiteral("§11 Organize… by ") + QString::fromLatin1(key));
     }
 
-    arcade->showFind();
+    // Edit ▸ Find… (Ctrl+F) is the window's: in the Arcade it opens the Arcade's bar (the live pass found it went only to the Hall).
+    QAction* editFind = nullptr;
+    for (QAction* a : w.menuBar()->findChildren<QAction*>()) {   // Edit ▸ Find ▸ Find…
+        if (a->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_F)) { editFind = a; }
+    }
+    check(editFind != nullptr && editFind->isEnabled(), QStringLiteral("§11 the window's Ctrl+F action is live"));
+    if (editFind != nullptr) { editFind->trigger(); }
+    check(arcade->finding(), QStringLiteral("§11 Ctrl+F (Edit ▸ Find…) opens the Arcade's find bar"));
     auto* field = arcade->findChild<QLineEdit*>(QStringLiteral("arcadeFindField"));
     const QRect bar = arcade->findChild<QWidget*>(QStringLiteral("arcadeFindBar"))->geometry();
     check(bar.top() >= 0 && bar.bottom() < 56 && bar.left() >= 72, QStringLiteral("§11 the find bar is at the top, above the arches, clear of the menu"));

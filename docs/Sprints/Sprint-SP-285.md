@@ -103,6 +103,11 @@ and the rulings of [SP-268] (arches, Collections, Undo) and [SP-269] (Find…, m
 - **2026-12-14** — **Find… moved to the top** (user, 2026-12-14: *"They appear at the top on the Mac, so, if it isn't a idiomatic position for find I think I'd prefer to see them at the top."*): on Ubuntu's own apps (GNOME) and on the Mac the find bar sits at the top, so
   the bottom was not idiomatic. `ArcadeSurface::placeOverlays`; `arcade_smoke` §11 checks its place; the Arcade smoke passes.
   ⏳ **Re-check:** live-pass step 9 with the bar at the top.
+- **2026-12-14** — 🐞 **Ctrl+F did nothing in the Arcade** (user, 2026-12-14: *"The Find Bar is at the top.  But it only appears when I select find from the menu.  Ctrl-F does not seem to work."*). Cause: the window's own Edit ▸ Find ▸ Find… holds Ctrl+F (and
+  Ctrl+G / Ctrl+Shift+G) and, in the Keep's window, sent Find only to the Hall (`ScriviWindow::buildMenuBar`, SP-281), so the
+  Arcade's own key handling never saw it. Fixed: those items now go to the shown Hall OR Arcade, and leaving the Arcade ends its
+  Find (`LandingWindow::setDestination`). `arcade_smoke` §11 now triggers the window's Ctrl+F action (the smoke had called
+  `showFind()` directly, which is why it missed this). ⏳ **Re-check:** live-pass step 9 by Ctrl+F, and Ctrl+G / Ctrl+Shift+G.
 
 ## Live pass — ✅ passed 2026-12-14 (on `scrivi-vm`, after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
 
