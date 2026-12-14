@@ -1,5 +1,6 @@
 # Task — Index
 
+*Last Updated: 2026-12-14 (**T-0860–T-0863 → ✅ Verified** ([SP-284] closed) (user, 2026-12-14: *"Close now"*).)*
 *Last Updated: 2026-12-13 (**T-0860–T-0863 → 🟠 Implemented - Not Verified** ([SP-284]); all 55 Linux smokes pass on `scrivi-vm`.)*
 *Last Updated: 2026-12-13 (**T-0860–T-0863 → 🟡 Active** ([SP-284]) (user, 2026-12-13: *"Activate and implement"*).)*
 *Last Updated: 2026-12-13 (**T-0860–T-0863 filed** for [SP-284] (user, 2026-12-13: *"Activate EP-069 and plan S1"*).)*
@@ -1033,10 +1034,10 @@ archive files reconstructed after the fact from secondary sources.
 | T-0857 | `[Linux]` EP-068 S4: Settings ▸ Hall on Linux | ✅ SP-282 | **EP-068** | ✅ Verified | [`Verified/Task-verified-0857.md`](Verified/Task-verified-0857.md) |
 | T-0858 | `[Linux]` EP-068 S5: The breeze, the flutter and the fall on Linux, with Ambient Activity | ✅ SP-283 | **EP-068** | ✅ Verified | [`Verified/Task-verified-0858.md`](Verified/Task-verified-0858.md) |
 | T-0859 | `[Linux]` EP-068 S5: The awakening on Linux: a Tell's, and the Hall's first showing | ✅ SP-283 | **EP-068** | ✅ Verified | [`Verified/Task-verified-0859.md`](Verified/Task-verified-0859.md) |
-| T-0860 | `[Linux]` EP-069 S1: The Arcade binding — all 26 endpoints through `ScriviBridge` | 🟡 SP-284 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0861 | `[Linux]` EP-069 S1: The Arcade surface — arches and Collections, read-only | 🟡 SP-284 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0862 | `[Linux]` EP-069 S1: Add a Work… — one file and many, with Qt PDF | 🟡 SP-284 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0863 | `[Linux]` EP-069 S1: Get Info… — metadata with History, and the cover | 🟡 SP-284 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0860 | `[Linux]` EP-069 S1: The Arcade binding — all 26 endpoints through `ScriviBridge` | ✅ SP-284 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0860.md`](Verified/Task-verified-0860.md) |
+| T-0861 | `[Linux]` EP-069 S1: The Arcade surface — arches and Collections, read-only | ✅ SP-284 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0861.md`](Verified/Task-verified-0861.md) |
+| T-0862 | `[Linux]` EP-069 S1: Add a Work… — one file and many, with Qt PDF | ✅ SP-284 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0862.md`](Verified/Task-verified-0862.md) |
+| T-0863 | `[Linux]` EP-069 S1: Get Info… — metadata with History, and the cover | ✅ SP-284 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0863.md`](Verified/Task-verified-0863.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

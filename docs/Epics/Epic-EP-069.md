@@ -1,6 +1,6 @@
 # EP-069: `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: Collections in arches, the Reader and its marks, under the real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] 🟡 Active. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 next. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
 **Goal:** On Linux, as on the Mac, the Arcade is where the writer keeps what she reads. Works sit in arches and Collections under the
 actual sky. She reads EPUB and PDF in the Reader, which remembers her place and keeps her marks, each linkable to her own work.
 Today the Arcade is a placeholder on Linux.
@@ -33,9 +33,9 @@ Today the Arcade is a placeholder on Linux.
 
 Each mirrors EP-064's criterion of the same number, on Linux (Ubuntu 26.04, Qt 6.4+).
 
-- [ ] **LA1 — The Arcade World.** The same World as the Mac's, created on first use. (Worldbuilder browsing is [T-0805], out.)
-- [ ] **LA2 — Add a Work….** The original kept unaltered; metadata read and editable with History; the cover chain; no grouping by resemblance.
-- [ ] **LA3 — Arches.** Each work its own arch; arches scroll with their Groups, upright, on a shared baseline; Ground and Weave fixed.
+- [x] **LA1 — The Arcade World.** The same World as the Mac's, created on first use. (Worldbuilder browsing is [T-0805], out.)
+- [x] **LA2 — Add a Work….** The original kept unaltered; metadata read and editable with History; the cover chain; no grouping by resemblance.
+- [x] **LA3 — Arches.** Each work its own arch; arches scroll with their Groups, upright, on a shared baseline; Ground and Weave fixed.
 - [ ] **LA4 — Collections.** Move / Copy / Cancel between arches, reorder within, a new arch on empty space, a name on converging; one undo each.
 - [ ] **LA5 — The Group presenter.** Overlap, then a radial carousel as a Group grows, and back; the same presenter serves the Linux Hall's Groups.
 - [ ] **LA6 — Organize… and Find….** The six orders, both directions, three spacings; Find… subtractive, a carousel turning to the match.
@@ -77,7 +77,7 @@ DRM removal; [EP-056]'s packaging.
 
 | Sprint | Scope | Status |
 |---|---|---|
-| [SP-284] | S1: the binding, the Arcade destination, arches and Collections read-only, Add a Work…, Get Info… (LA1–LA3) ([T-0860]–[T-0863]) | 🟡 Active 2026-12-13 → [`../Sprints/Sprint-SP-284.md`](../Sprints/Sprint-SP-284.md) |
+| [SP-284] | S1: the binding, the Arcade destination, arches and Collections read-only, Add a Work…, Get Info… (LA1–LA3) ([T-0860]–[T-0863]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-284.md`](../Sprints/Closed/Sprint-SP-284.md) |
 | — | S2–S7, as Q9 | ⏳ each planned when the one before closes |
 
 ## Scope Notes
@@ -89,3 +89,5 @@ DRM removal; [EP-056]'s packaging.
 - 2026-12-13 — [SP-284] Q1–Q8 ruled as recommended (user, 2026-12-13: *"As recommended"*). Its Q2 brings Epic Q2's Qt PDF (`Qt6::Pdf`) into S1; `PdfWidgets` stays S5's.
 - 2026-12-13 — [SP-284] 🟡 activated (user, 2026-12-13: *"Activate and implement"*).
 - 2026-12-13 — [SP-284] T-0860–T-0863 🟠 implemented, not verified; all 55 Linux smokes pass on `scrivi-vm`. Live pass and CI to come.
+- 2026-12-14 — [SP-284]: the live pass passes all ten steps (user, 2026-12-14: *"SP-284 Live Pass passes all Steps (1-10)."*). Awaiting CI, then verification and the Sprint's close.
+- 2026-12-14 — [SP-284] ✅ **closed** (user, 2026-12-14: *"Close now"*), while CI on `adf0566d` was still running. T-0860–T-0863 ✅ Verified; **LA1–LA3 ticked**. S2 next.

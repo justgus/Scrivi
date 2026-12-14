@@ -1,15 +1,15 @@
 ---
 sprint: SP-284
 epic: EP-069
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-13
 ---
 
 # SP-284 — `[Linux]` [EP-069] S1: the Arcade on Linux — the binding, the destination, arches and Collections read-only, Add a Work…, Get Info…
 
-**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate and implement"*). Planned 2026-12-13 — created with EP-069's activation (user, 2026-12-13: *"Activate EP-069 and plan S1"*). ✅ **Q1–Q8 ruled as recommended** (user, 2026-12-13: *"As recommended"*).
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../Epics/Epic-EP-069.md) — S1 of seven (Epic Q9). Closes **LA1–LA3**; feeds LA15.
+**Status:** ✅ **CLOSED** 2026-12-14 (user, 2026-12-14: *"Close now"*); all 10 live-pass steps ✅ on Linux (user, 2026-12-14: *"SP-284 Live Pass passes all Steps (1-10)."*). ⚠️ Closed while CI on `adf0566d` was still running. Was 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate and implement"*). Planned 2026-12-13 — created with EP-069's activation (user, 2026-12-13: *"Activate EP-069 and plan S1"*). ✅ **Q1–Q8 ruled as recommended** (user, 2026-12-13: *"As recommended"*).
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Epic-EP-069.md) — S1 of seven (Epic Q9). Closes **LA1–LA3**; feeds LA15.
 **Carries:** [T-0860] the Arcade binding · [T-0861] the Arcade surface: arches and Collections, read-only · [T-0862] Add a Work…,
 one file and many · [T-0863] Get Info….
 **Reference:** the finished Mac Arcade as EP-064 left it (`Inkwyn/App/ArcadeModel.swift`, `Inkwyn/App/ArcadeDocuments.swift`,
@@ -92,8 +92,10 @@ Add a Work… for many). Linux mirrors the FINISHED surface (Epic, *Authority*),
   `HallGround` takes the Arcade's keys; `LandingWindow` page 3 and Add a Story. `arcade_bridge_smoke` and `arcade_smoke` (§1–§8) added to
   CI. On `scrivi-vm` (`Scrivi-wip`): **all 55 Linux smokes pass** (53 + the two new), guard scripts clean. `qt6-pdf-dev` 6.10.2
   installed on `scrivi-vm`. ⚠️ Not done: the live pass, CI, and the Mac's ctest (no core or Apple code changed).
+- **2026-12-14** — ✅ **Live pass: all ten steps pass** on `scrivi-vm` at `adf0566d` (user, 2026-12-14: *"SP-284 Live Pass passes all Steps (1-10)."*). Awaiting CI, then verification and the close.
+- **2026-12-14** — ✅ **Closed** (user, 2026-12-14: *"Close now"*): T-0860–T-0863 ✅ Verified. LA1–LA3 ticked.
 
-## Live pass (on `scrivi-vm`, after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
+## Live pass — ✅ passed 2026-12-14 (on `scrivi-vm`, after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
 
 `qt6-pdf-dev` is already installed on `scrivi-vm`. Files to try, all in your checkout: `~/Dev/Scrivi/docs/specimens/Scrivi-Typeface-Specimen.pdf`,
 `~/Dev/Scrivi/docs/Inkwyn_Revision_0.4/README.md`, and the folder `~/Dev/Scrivi/docs/Inkwyn_Revision_0.4/specification` (three files).
