@@ -1,6 +1,6 @@
-*Last Updated: 2026-12-13 (**T-0858, T-0859 → ✅ Verified**, archived ([SP-283] closed) (user, 2026-12-13: *"Close now"*).)*
 # Active Tasks
 
+*Last Updated: 2026-12-13 (**T-0858, T-0859 → ✅ Verified**, archived ([SP-283] closed) (user, 2026-12-13: *"Close now"*).)*
 *Last Updated: 2026-12-13 (**T-0858, T-0859 → 🟠 Implemented - Not Verified** ([SP-283]).)*
 *Last Updated: 2026-12-13 (**T-0858, T-0859 → 🟡 Active** ([SP-283]) (user, 2026-12-13: *"Activate and implement"*).)*
 *Last Updated: 2026-12-13 (**T-0855–T-0857 → ✅ Verified**, archived ([SP-282] closed) (user, 2026-12-13: *"Ok, we've verified all four seasons in app.  The Live Test is complete.  SP-282 can be closed."*).)*

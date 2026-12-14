@@ -1,6 +1,6 @@
-*Last Updated: 2026-12-13 (**T-0858, T-0859 → ✅ Verified** ([SP-283] closed) (user, 2026-12-13: *"Close now"*).)*
 # Task — Index
 
+*Last Updated: 2026-12-13 (**T-0858, T-0859 → ✅ Verified** ([SP-283] closed) (user, 2026-12-13: *"Close now"*).)*
 *Last Updated: 2026-12-13 (**T-0858, T-0859 → 🟠 Implemented - Not Verified** ([SP-283]).)*
 *Last Updated: 2026-12-13 (**T-0858, T-0859 → 🟡 Active** ([SP-283]) (user, 2026-12-13: *"Activate and implement"*).)*
 *Last Updated: 2026-12-13 (**T-0858, T-0859 filed** for [SP-283] (user, 2026-12-13: *"Plan S5"*).)*

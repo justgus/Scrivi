@@ -1,6 +1,8 @@
-*Last Updated: 2026-12-13 (**EP-068: [SP-283] ✅ Closed** (user, 2026-12-13: *"Close now"*); T-0858, T-0859 ✅ Verified; LH12, LH13 ticked; LH14 awaits CI.)*
 # Active Epics
 
+*Last Updated: 2026-12-13 (**EP-068:** Linux App CI ✅ green at `7efa6296`; **LH14 ticked**, every criterion met; ready to close.)*
+*Last Updated: 2026-12-13 (**EP-068:** Status brought up to date — Audit Check F-1 (user, 2026-12-13: *"Fix as recommended"*).)*
+*Last Updated: 2026-12-13 (**EP-068: [SP-283] ✅ Closed** (user, 2026-12-13: *"Close now"*); T-0858, T-0859 ✅ Verified; LH12, LH13 ticked; LH14 awaits CI.)*
 *Last Updated: 2026-12-13 (**EP-068: [SP-283] → 🟡 Active** (user, 2026-12-13: *"Activate and implement"*).)*
 *Last Updated: 2026-12-13 (**EP-068: [SP-283] Q1–Q9 ruled as recommended** (user, 2026-12-13: *"As recommended"*); ready to activate.)*
 *Last Updated: 2026-12-13 (**EP-068: S5 = [SP-283] created in 🔵 Planning** (user, 2026-12-13: *"Plan S5"*); Q1–Q9 to rule.)*
@@ -395,7 +397,7 @@
 
 ## EP-068: `[Cross]` **The Linux Hall** — EP-063's Hall on Linux: the writer's bibliography, a tab and a tree per pen name
 
-**Status:** 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*) — S1 = [SP-276] ✅ Closed 2026-12-10 (user, 2026-12-10: *"So let's wive it, close SP-276, and plan the next sprint with T-0841."*); [SP-277] (inserted) ✅ Closed 2026-12-11 (user, 2026-12-11: *"Verify and close"*). Was 🔵 DRAFT 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ Q1–Q9 ruled 2026-12-10, as recommended (user, 2026-12-10: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*) — all eight Sprints ✅ Closed — S1 = [SP-276], [SP-277] (inserted), S2 = [SP-278], [SP-279] (inserted), [SP-280] (appended), S3 = [SP-281], S4 = [SP-282], S5 = [SP-283] (closed 2026-12-13). **LH1 – LH14 ✅ ticked** (LH14 on Linux App CI ✅ green at `7efa6296`, 2026-12-13); **ready to close on your word.** Status rewritten per Audit Check `Audit-Check-20261213-EP068.md` F-1 (user, 2026-12-13: *"Fix as recommended"*). Was 🔵 DRAFT 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ Q1–Q9 ruled 2026-12-10, as recommended (user, 2026-12-10: *"As recommended"*).
 **Record:** [`Epic-EP-068.md`](Epic-EP-068.md) · **Reference:** [`Closed/Epic-EP-063.md`](Closed/Epic-EP-063.md) · **Before:** [EP-069].
 
 ---

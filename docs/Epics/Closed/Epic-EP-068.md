@@ -1,6 +1,6 @@
 # EP-068: `[Cross]` **The Linux Hall** — EP-063's Hall on Linux: the writer's bibliography, a tab and a tree per pen name
 
-**Status:** 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*) — S1 = [SP-276] ✅ Closed 2026-12-10; [SP-277] (inserted) ✅ Closed 2026-12-11; S2 = [SP-278] ✅ Closed 2026-12-11. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q9 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-10 (user, 2026-12-10: *"Activate and plan S1"*) — all eight Sprints ✅ Closed — S1 = [SP-276], [SP-277] (inserted), S2 = [SP-278], [SP-279] (inserted), [SP-280] (appended), S3 = [SP-281], S4 = [SP-282], S5 = [SP-283] (closed 2026-12-13). **LH1 – LH14 ✅ ticked** (LH14 on Linux App CI ✅ green at `7efa6296`, 2026-12-13); **ready to close on your word.** Status rewritten per Audit Check `Audit-Check-20261213-EP068.md` F-1 (user, 2026-12-13: *"Fix as recommended"*). Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q9 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
 **Goal:** On Linux, as on the Mac, the Hall holds what the writer has finished: Tell this story preserves an edition, each pen name has
 its own tab and its own tree, and she reads, arranges, exports and returns to production from it. Today the Hall is a placeholder on
 Linux.
@@ -53,7 +53,7 @@ Each mirrors EP-063's criterion of the same number, on Linux (Ubuntu 26.04, Qt 6
 - [x] **LH12 — Yggdrasil.** A render study beside the Mac's first; the same tree as the Mac for the same pen name; the season from the
       real date and hemisphere; the breeze, flutter and fall; the Weave over it; a Tell awakens it.
 - [x] **LH13 — Settings ▸ Hall.** Tree Prominence, Botanical Detail, Ambient Activity, Rest, hemisphere, the Weave; scoped Restore Defaults.
-- [ ] **LH14 — Accessibility, motion, tests, CI.** Every gesture has a command; keyboard reachable; editions and pen names named to
+- [x] **LH14 — Accessibility, motion, tests, CI.** Every gesture has a command; keyboard reachable; editions and pen names named to
       AT-SPI; reduced motion shows final states; nothing drawn while hidden; a `ScriviBridge` binding test for every Hall endpoint; a
       headless smoke per Sprint; live passes on `scrivi-vm`; CI green.
 
@@ -130,3 +130,5 @@ history retention ([EP-062]); [EP-056]'s packaging.
 - 2026-12-13 — [SP-283] T-0858, T-0859 🟠 Implemented - Not Verified; the live pass is the user's.
 - 2026-12-13 — [SP-283]: the live pass passes all nine steps (user, 2026-12-13: *"SP-283 Live Pass passes all Steps (1-9)."*). Awaiting CI, then verification and the Sprint's close.
 - 2026-12-13 — [SP-283] ✅ Closed (user, 2026-12-13: *"Close now"*), while CI on `7efa6296` was still running: T-0858, T-0859 ✅ Verified. **LH12, LH13 ticked.** LH14 waits only for that CI run to be green; then every criterion is met and the Epic goes to its Audit Check and close.
+- 2026-12-13 — Audit Check [`Audit-Check-20261213-EP068.md`](../Audits/Audit-Check-20261213-EP068.md) run (user, 2026-12-13: *"Run the Audit Check for EP-068"*); F-1 – F-3 fixed as recommended (user, 2026-12-13: *"Fix as recommended"*): this Status, `Epic-active.md`'s and `Epic-Documentation.md`'s brought up to date; the ID counter set past SP-283 / T-0859; `SP-XXX-render-study/` folders named in `Sprint-GUIDELINES.md`.
+- 2026-12-13 — Linux App CI ✅ green at `7efa6296` (run 49200469688; Apple CI and ScriviCore CI ✅ at `b18a0fe5`, nothing they build changed since). **LH14 ticked: every criterion met.** Ready to close on the user's word.

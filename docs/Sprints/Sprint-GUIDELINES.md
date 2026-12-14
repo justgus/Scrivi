@@ -122,9 +122,12 @@ docs/Sprints/
   it is NOT folded into `Sprint-active.md` at activation; it IS the record, from planning to close.
   *(Named 2026-10-05 — Audit Check `Audit-Check-20261004-EP049.md` F-3: the practice existed since SP-153, unnamed.)*
 - **Closed/Sprint-SP-XXX.md** — Archive file per closed Sprint, including retrospective.
+- **SP-XXX-render-study/** — a Sprint's signed-off visual evidence (a README and its images), kept here because the
+  Sprint's record, open or closed, links to it. It stays when the Sprint closes. *(Named 2026-12-13 — Audit Check
+  `Audit-Check-20261213-EP068.md` F-3 (user, 2026-12-13: *"Fix as recommended"*).)*
 
 ⚠️ **Nothing else belongs in `docs/Sprints/`.** Anything that is not one of the four files above, a
-`Sprint-SP-XXX.md` record of a Sprint that is still 🔵 Planning or 🟡 Active, or `Closed/` is an orphan. ⚠️ **A
+`Sprint-SP-XXX.md` record of a Sprint that is still 🔵 Planning or 🟡 Active, an `SP-XXX-render-study/` folder, or `Closed/` is an orphan. ⚠️ **A
 `Sprint-SP-XXX.md` whose Sprint has CLOSED is an orphan** — the SP-039 failure below. *(The 2026-08-19 audit found **13** loose files there — 12 superseded planning
 drafts and one sprint whose only record was a draft still declaring "🔵 Planning" two months after it
 closed.)*
