@@ -1073,6 +1073,7 @@ archive files reconstructed after the fact from secondary sources.
 | T-0878 | `[Linux]` EP-069 S6a: Positions and highlights in the Linux Reader's three hosts | 🟡 SP-289 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0879 | `[Linux]` EP-069 S6a: The marks in the Linux Reader — commands, popup with History, Undo, side tabs, Marks list | 🟡 SP-289 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0880 | `[Linux]` EP-069 S6a: Linux's timeline on the core's clustering | 🟡 SP-289 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0881 | `[Linux]` The Linux build compiles the app once — a shared library for the app and its smokes | 🟡 SP-289 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

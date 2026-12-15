@@ -272,6 +272,21 @@ target_include_directories(scrivi_linux PRIVATE src)
 # Match ScriviCore's C++ standard so the shared headers compile identically.
 target_compile_features(scrivi_linux PRIVATE cxx_std_23)
 
+# ── [T-0881]: the app's code, compiled ONCE ──────────────────────────────────────────────────────────────────────────────
+# Every smoke below lists the app sources it needs, and each used to compile its own copy: 475 sources compiled 2,995 times,
+# 95 % of a ~13 min build (ScriviBridge.cpp 52×). The library is the app's own list above, less main.cpp; the loop at the end
+# of this file takes these files back out of every executable and links the library instead, so the lists below stay as
+# they are (and still say which part of the app each smoke drives). No app source is compiled differently for any target.
+# The fonts and the Reader script stay per target (scrivi_add_bundled_fonts / scrivi_add_reader_script), as before.
+get_target_property(SCRIVI_APP_SOURCES scrivi_linux SOURCES)
+list(REMOVE_ITEM SCRIVI_APP_SOURCES src/main.cpp)
+add_library(scrivi_linux_app STATIC ${SCRIVI_APP_SOURCES})
+target_link_libraries(scrivi_linux_app PUBLIC ScriviCore Qt6::Widgets Qt6::Pdf Qt6::PdfWidgets Qt6::WebEngineWidgets
+                      Qt6::Concurrent scrivi_linux_glyphs)
+target_include_directories(scrivi_linux_app PUBLIC src PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
+target_compile_features(scrivi_linux_app PUBLIC cxx_std_23)
+add_dependencies(scrivi_linux_app scrivi_version)
+
 # session_store_smoke (EP-043 / SP-147, T-0565) — the SessionStore round-trip.
 # ⚠️ SessionStore owns NO widgets, so this needs Core only: no Gui, no display.
 # ✅ Driven by session_store_smoke.sh (two passes over one temp root — the
@@ -4366,3 +4381,20 @@ scrivi_add_reader_script(scrivi_linux_inspector_stack_smoke)
 scrivi_add_reader_script(scrivi_linux_inspector_objects_smoke)
 scrivi_add_reader_script(scrivi_linux_object_detail_smoke)
 scrivi_add_reader_script(scrivi_linux_arcade_reader_smoke)
+
+# [T-0881]: every executable that lists app sources gets them from scrivi_linux_app instead of compiling its own copy (see
+# the library's definition, after the app target). Headers too: a Q_OBJECT header left in a target would be moc'd there again.
+get_property(_scriviTargets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+foreach(_t IN LISTS _scriviTargets)
+    get_target_property(_type ${_t} TYPE)
+    if(NOT _type STREQUAL "EXECUTABLE")
+        continue()
+    endif()
+    get_target_property(_srcs ${_t} SOURCES)
+    set(_own ${_srcs})
+    list(REMOVE_ITEM _own ${SCRIVI_APP_SOURCES})
+    if(NOT _own STREQUAL _srcs)
+        set_property(TARGET ${_t} PROPERTY SOURCES ${_own})
+        target_link_libraries(${_t} PRIVATE scrivi_linux_app)
+    endif()
+endforeach()

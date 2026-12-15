@@ -215,7 +215,11 @@ int ArcadeEpubHost::pageAt(double progression) const
 void ArcadeEpubHost::show(int page, const std::function<void()>& then)
 {
     page_ = std::clamp(page, 0, pages_ - 1);
-    evaluate(QStringLiteral("inkwyn.go(%1)").arg(page_), [this, then](const QVariant&) {
+    // SP-288 CI (Qt 6.4): a turn past a chapter's last page can start the next chapter's load before this answer comes back;
+    // reporting then paired the NEW chapter with the OLD page — the book's last page — and the work was saved as read.
+    const int generation = generation_;
+    evaluate(QStringLiteral("inkwyn.go(%1)").arg(page_), [this, then, generation](const QVariant&) {
+        if (generation != generation_) { return; }   // a load overtook this page; it reports its own
         report();
         if (then) { then(); }
     });

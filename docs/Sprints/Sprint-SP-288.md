@@ -173,3 +173,12 @@ EPUB; [EP-056]'s packaging.
   Fixed: `ArcadeReader::closeEvent` (`ArcadeReader.cpp:966`) cuts the view's connections to the window once the place is written.
   Both Reader smokes pass on `scrivi-vm` (Qt 6.10, where the teardown never sent it); Qt 6.4 cannot be run on the VM, so CI on the
   next push is the check. AC5 and the close wait on it.
+- **2026-12-15** — ⚠️ CI on `99a18ad1` (49661170062) **still red, the same §3 failure** (status read): the teardown fix above was a
+  real defect (the assertion is gone) but not the cause. **The cause, reproduced on `scrivi-vm`:** `ArcadeEpubHost::show` sets the
+  page at once and reports when the page's script answers. A second turn before that answer, past the chapter's last page, starts
+  the next chapter's load (the chapter number set first); the late answer then reported the NEW chapter with the OLD page — the
+  book's last page — and the work was saved as read (it stays read). Faster pages on Qt 6.10 hid it; a person turning quickly
+  could hit it too. **Fix:** the answer is dropped when a load has overtaken it (`ArcadeEpub.cpp:222`). **New test**
+  (`arcade_reader_smoke.cpp:244`): two turns with no events between them, onto chapter 1's last page and past it — **fails
+  without the fix on `scrivi-vm`** ("chapter 1, page 0, end 1"), **passes with it, 3/3**; `arcade_smoke` passes. CI on the next
+  push decides AC5 and the close.

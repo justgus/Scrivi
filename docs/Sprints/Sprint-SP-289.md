@@ -14,7 +14,7 @@ as the Mac's was** ([SP-272] / [SP-273]): **this Sprint makes the marks and show
 *Copy as Quotation* are S6b**, planned once this one closes. That makes EP-069 eight Sprints, not seven.
 **Carries:** [T-0877] the readable reader's text in the core, the Mac adopting it · [T-0878] positions and highlights in Linux's
 three Reader hosts · [T-0879] the marks in the Linux Reader: commands, the popover with History, Undo, the side tabs, the Marks list ·
-[T-0880] Linux's timeline on the core's clustering.
+[T-0880] Linux's timeline on the core's clustering · [T-0881] the Linux build compiles the app once (added 2026-12-15).
 **Reference:** the Mac's [SP-272] (rulings Q1–Q14): `Inkwyn/Views/ArcadeMarks.swift` (727 lines), `ArcadeReaderView.swift:283–345`
 (readable), `:480–545` (PDF), `Resources/Reader/inkwyn-reader.js:137–200` (EPUB: `selectionInfo`, `drawMarks`, `marksAt`, the CFIs).
 LA10: *"The five kinds at exact positions, with History; side tabs clustered … ⚠️ A mark made on the Mac lands on the same words on
@@ -87,6 +87,7 @@ selection for Linux's PDF view; marks drawn in three hosts; the Reader's mark co
 - [ ] **AC3** — [T-0879] The commands and shortcuts of Q5, the popup and History of Q6, Undo, a mark shown in the work's other
   window, the side tabs clustering and opening (Q7), the Marks list, Next / Previous Mark, AT-SPI names for tabs and marks.
 - [ ] **AC4** — [T-0880] Linux's timeline clusters through the core; `timeline_cluster_smoke` passes unchanged.
+- [ ] **AC6** — [T-0881] the app's code compiled once; a clean build, ctest and all smokes pass; CI green and faster (added 2026-12-15).
 - [ ] **AC5** — Q10's tests; all Linux smokes green on `scrivi-vm`; the live pass; CI green (LA15).
 
 ## Not in this Sprint
@@ -186,3 +187,10 @@ Have in the Arcade: a Markdown file with *emphasis* and a heading, a PDF of seve
   shadow."*). The app now starts as an X11 window on GNOME under Wayland (`main.cpp`, before the `QApplication`), unless
   `QT_QPA_PLATFORM` is already set (every smoke sets it). Cost: on a fractionally scaled display (125 %, 150 %) X11 windows may
   draw slightly soft. To check in the live pass: the shadow, the dock icon still Inkwyn's, the EPUB Reader, Orca.
+- **2026-12-15** — ✅ Pushed as `99a18ad1`; the drop shadow and the Mac's core-based reader text **tested and passed** (user,
+  2026-12-15: *"committed and pushed.  tested and passed."*). CI on `99a18ad1` running.
+- **2026-12-15** — **T-0881 filed and activated** (user, 2026-12-15: *"File it as a task and do it now"*): Linux CI's build compiles 475 sources 2,995 times (one copy per smoke);
+  the app's code compiled once into a library for the app and every smoke.
+- **2026-12-15** — **T-0881 🟠 Implemented - Not Verified:** a clean Linux build on `scrivi-vm` went from **546 s to 73 s**
+  (1,727 files compiled → 354); ctest 1,024/1,024, 58/58 smokes. Only `platforms/linux/CMakeLists.txt` changed. CI's gain shows
+  on the next push.

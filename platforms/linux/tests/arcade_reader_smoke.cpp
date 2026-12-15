@@ -241,6 +241,28 @@ int main(int argc, char** argv)
     check(saves == savesBefore && reading(bookID).value(QStringLiteral("position")).toMap().value(QStringLiteral("href")).toString().endsWith(QStringLiteral("ch2.xhtml")),
           QStringLiteral("§3 Reference never writes"));
 
+    // §3 two turns faster than the page answers: onto the chapter's last page, then past it. SP-288 CI (Qt 6.4): the first
+    // turn's late answer, landing after the second had begun the next chapter, reported the book's LAST page and saved it read.
+    bridge.arcadeSetReading(appSupport, bookID, {{QStringLiteral("status"), QStringLiteral("reading")}});
+    r = open(bookID, ArcadeReader::Mode::Reading);
+    h = qobject_cast<ArcadeEpubHost*>(r->host());
+    settled(h);
+    h->follow(r->place().value(QStringLiteral("href")).toString().replace(QStringLiteral("ch2"), QStringLiteral("ch1")), {});   // back to the start
+    QTest::qWaitFor([&] { return h->chapter() == 0 && h->page() == 0 && !h->busy(); }, 10000);
+    bool sawEnd = false;
+    QObject::connect(h, &ArcadeReaderHost::moved, h, [&](const QVariantMap&, double, bool atEnd, const QString&) { sawEnd = sawEnd || atEnd; });
+    for (int i = 0; i < h->pages() - 2; ++i) { h->turn(1); QTest::qWaitFor([&] { return h->page() == i + 1; }, 3000); QTest::qWait(200); }
+    h->turn(1);
+    h->turn(1);   // no events between: the first turn's answer is still on its way
+    QTest::qWaitFor([&] { return h->chapter() == 1 && !h->busy(); }, 10000);
+    QTest::qWait(500);
+    check(h->chapter() == 1 && h->page() == 0 && !sawEnd, QStringLiteral("§3 quick turns never report the book's end (chapter %1, page %2, end %3)")
+                                                             .arg(h->chapter()).arg(h->page()).arg(sawEnd));
+    r->close();
+    ArcadeReader::waitForWrites();
+    check(reading(bookID).value(QStringLiteral("status")).toString() == QStringLiteral("reading"),
+          QStringLiteral("§3 ...and the work is still being read: ") + reading(bookID).value(QStringLiteral("status")).toString());
+
     // ── §4 Find…, text size, two columns ────────────────────────────────────────────────────────────────────────────────
     bridge.arcadeSetReading(appSupport, bookID, {{QStringLiteral("status"), QStringLiteral("unread")}});
     r = open(bookID, ArcadeReader::Mode::Reading);
