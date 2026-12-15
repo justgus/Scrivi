@@ -545,7 +545,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-283** | `[Linux]` **[EP-068]** S5 — Yggdrasil in motion: the breeze, the flutter and the fall, Ambient Activity; the awakening, a Tell's and the first showing (T-0858–T-0859) | EP-068 | 2026-12-13 | 2026-12-13 | ✅ Closed |
 | **SP-284** | `[Linux]` **[EP-069]** S1 — the Arcade on Linux: the binding, the destination, arches and Collections read-only, Add a Work…, Get Info… (T-0860–T-0863) | EP-069 | 2026-12-13 | 2026-12-14 | ✅ Closed |
 | **SP-285** | `[Linux]` **[EP-069]** S2 — arranging the Arcade: its own Undo, dragging, Collections, Organize…, Find…, Settings ▸ Arcade without the sky (T-0864–T-0867) | EP-069 | 2026-12-14 | 2026-12-14 | ✅ Closed |
-| **SP-286** | `[Cross]` **[EP-069]** S3 — the Group presenter: its geometry in the core, the Arcade's carousel, the Linux Hall's band (T-0868–T-0870) | EP-069 | 2026-12-14 | — | 🟡 Active |
+| **SP-286** | `[Cross]` **[EP-069]** S3 — the Group presenter: its geometry in the core, the Arcade's carousel, the Linux Hall's band (T-0868–T-0870) | EP-069 | 2026-12-14 | 2026-12-14 | ✅ Closed |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |
@@ -595,9 +595,10 @@ by status, read the table.**
 
 ---
 
+*Last Updated: 2026-12-14 (**SP-286 → ✅ Closed** → [`Closed/Sprint-SP-286.md`](Closed/Sprint-SP-286.md) (user, 2026-12-14: *"Close when CI is green"*); no Sprint active.)*
 *Last Updated: 2026-12-14 (**SP-286 → 🟡 Active** (user, 2026-12-14: *"Activate and implement"*).)*
 *Last Updated: 2026-12-14 (**SP-286: Q1–Q8 ruled as recommended** (user, 2026-12-14: *"As recommended"*).)*
-*Last Updated: 2026-12-14 (**SP-286 created in 🔵 Planning** → [`Sprint-SP-286.md`](Sprint-SP-286.md) — EP-069 S3 (user, 2026-12-14: *"Verify and plan S3"*).)*
+*Last Updated: 2026-12-14 (**SP-286 created in 🔵 Planning** → [`Closed/Sprint-SP-286.md`](Closed/Sprint-SP-286.md) — EP-069 S3 (user, 2026-12-14: *"Verify and plan S3"*).)*
 *Last Updated: 2026-12-14 (**SP-285 ✅ Closed** → [`Closed/Sprint-SP-285.md`](Closed/Sprint-SP-285.md) (user, 2026-12-14: *"Close when CI is green"*).)*
 *Last Updated: 2026-12-14 (**SP-285 → 🟡 Active** (user, 2026-12-14: *"Activate and implement"*); T-0864 first.)*
 *Last Updated: 2026-12-14 (**SP-285: Q1–Q9 ruled as recommended** (user, 2026-12-14: *"As recommended"*); still 🔵 Planning.)*

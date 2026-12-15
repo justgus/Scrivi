@@ -1,6 +1,6 @@
 # EP-069: `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: Collections in arches, the Reader and its marks, under the real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] 🟡 Active. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] ✅ Closed 2026-12-14; LA5 and LA6 met. S4 next. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
 **Goal:** On Linux, as on the Mac, the Arcade is where the writer keeps what she reads. Works sit in arches and Collections under the
 actual sky. She reads EPUB and PDF in the Reader, which remembers her place and keeps her marks, each linkable to her own work.
 Today the Arcade is a placeholder on Linux.
@@ -37,8 +37,8 @@ Each mirrors EP-064's criterion of the same number, on Linux (Ubuntu 26.04, Qt 6
 - [x] **LA2 — Add a Work….** The original kept unaltered; metadata read and editable with History; the cover chain; no grouping by resemblance.
 - [x] **LA3 — Arches.** Each work its own arch; arches scroll with their Groups, upright, on a shared baseline; Ground and Weave fixed.
 - [x] **LA4 — Collections.** Move / Copy / Cancel between arches, reorder within, a new arch on empty space, a name on converging; one undo each.
-- [ ] **LA5 — The Group presenter.** Overlap, then a radial carousel as a Group grows, and back; the same presenter serves the Linux Hall's Groups.
-- [x] **LA6 — Organize… and Find….** The six orders, both directions, three spacings; Find… subtractive, a carousel turning to the match. ✅ [SP-285], less the carousel turning to a match — S3's, with the carousel.
+- [x] **LA5 — The Group presenter.** Overlap, then a radial carousel as a Group grows, and back; the same presenter serves the Linux Hall's Groups. ✅ [SP-286].
+- [x] **LA6 — Organize… and Find….** The six orders, both directions, three spacings; Find… subtractive, a carousel turning to the match. ✅ [SP-285]; the carousel turning to a match ✅ [SP-286].
 - [ ] **LA7 — Export Collection… and Import Collection….** All four combinations; provenance; missing documents shown as missing.
 - [ ] **LA8 — The Reader.** EPUB and PDF, read-only, with search, magnification and typography where the format allows; several works open
       at once, each in its own window; protected or unsupported files refused with the reason.
@@ -79,7 +79,7 @@ DRM removal; [EP-056]'s packaging.
 |---|---|---|
 | [SP-284] | S1: the binding, the Arcade destination, arches and Collections read-only, Add a Work…, Get Info… (LA1–LA3) ([T-0860]–[T-0863]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-284.md`](../Sprints/Closed/Sprint-SP-284.md) |
 | [SP-285] | S2: the Arcade's Undo, dragging, Collections, Organize…, Find…, Settings ▸ Arcade without the sky (LA4, LA6) ([T-0864]–[T-0867]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-285.md`](../Sprints/Closed/Sprint-SP-285.md) |
-| [SP-286] | S3: the Group presenter — its geometry in the core (the Mac adopting it), the Arcade's carousel, the Linux Hall's band (LA5, LA6's remainder) ([T-0868]–[T-0870]) | 🟡 Active 2026-12-14 → [`../Sprints/Sprint-SP-286.md`](../Sprints/Sprint-SP-286.md) |
+| [SP-286] | S3: the Group presenter — its geometry in the core (the Mac adopting it), the Arcade's carousel, the Linux Hall's band (LA5, LA6's remainder) ([T-0868]–[T-0870]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-286.md`](../Sprints/Closed/Sprint-SP-286.md) |
 | — | S3–S7, as Q9 | ⏳ each planned when the one before closes |
 
 ## Scope Notes
@@ -108,3 +108,4 @@ DRM removal; [EP-056]'s packaging.
 - 2026-12-14 — [SP-286] T-0868–T-0870 🟠 Implemented - Not Verified: the core decides the Group presenter's layout, the Mac reads it each frame (21 µs), the Linux presenter serves the Arcade and the Hall's band. Every suite green; CI and the live pass to come.
 - 2026-12-14 — [SP-286] live pass: steps 1–11 pass (user, 2026-12-14: *"Live Pass Steps 1-11 pass."*).
 - 2026-12-14 — [SP-286] live pass: steps 12–13 (I-0414) pass (user, 2026-12-14: *"Live Pass Steps 12-13 pass."*).
+- 2026-12-14 — [SP-286] ✅ **closed** (user, 2026-12-14: *"Close when CI is green"*): Linux App CI and Apple CI green at `0a4ca2d5`. T-0868–T-0870 ✅ Verified; **LA5 and LA6 ticked**; [I-0414] 🟠 for verification. S4 next.

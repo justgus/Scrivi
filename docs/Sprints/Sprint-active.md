@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-14 (**SP-286 → ✅ Closed** → [`Closed/Sprint-SP-286.md`](Closed/Sprint-SP-286.md) (user, 2026-12-14: *"Close when CI is green"*); no Sprint active.)*
 *Last Updated: 2026-12-14 (**SP-286 → 🟡 Active** (user, 2026-12-14: *"Activate and implement"*); T-0868 first.)*
 *Last Updated: 2026-12-14 (**SP-286: Q1–Q8 ruled as recommended** (user, 2026-12-14: *"As recommended"*); still 🔵 Planning.)*
 *Last Updated: 2026-12-14 (**SP-286 created in 🔵 Planning** → [`Sprint-SP-286.md`](Sprint-SP-286.md) — EP-069 S3: the Group presenter, the core's geometry, the Arcade's carousel, the Linux Hall's band (T-0868–T-0870) (user, 2026-12-14: *"Verify and plan S3"*); Q1–Q8 to rule.)*

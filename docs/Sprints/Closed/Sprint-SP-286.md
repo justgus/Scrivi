@@ -1,15 +1,15 @@
 ---
 sprint: SP-286
 epic: EP-069
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-14
 ---
 
 # SP-286 — `[Cross]` [EP-069] S3: the Group presenter — its geometry in the core, the Arcade's carousel, the Linux Hall's band
 
-**Status:** 🟡 **ACTIVE** 2026-12-14 (user, 2026-12-14: *"Activate and implement"*). Planned 2026-12-14 (user, 2026-12-14: *"Verify and plan S3"*). ✅ **Q1–Q8 ruled as recommended** (user, 2026-12-14: *"As recommended"*).
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../Epics/Epic-EP-069.md) — S3 of seven (Epic Q9). Closes **LA5**, and LA6's
+**Status:** ✅ **CLOSED** 2026-12-14 (user, 2026-12-14: *"Close when CI is green"*), after Linux App CI and Apple CI green at `0a4ca2d5` (Linux run 49450567272, both jobs); all 13 live-pass steps ✅ on the Mac, iPad, iPhone and Linux (user, 2026-12-14: *"Live Pass Steps 1-11 pass."*) (user, 2026-12-14: *"Live Pass Steps 12-13 pass."*). Was 🟡 **ACTIVE** 2026-12-14 (user, 2026-12-14: *"Activate and implement"*). Planned 2026-12-14 (user, 2026-12-14: *"Verify and plan S3"*). ✅ **Q1–Q8 ruled as recommended** (user, 2026-12-14: *"As recommended"*).
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Epic-EP-069.md) — S3 of seven (Epic Q9). Closes **LA5**, and LA6's
 remainder (Find… turning a carousel to its match); feeds LA15.
 **Carries:** [T-0868] the presenter's geometry in the core, the Mac adopting it · [T-0869] the Linux presenter, in the Arcade ·
 [T-0870] the Linux Hall's band.
@@ -59,11 +59,11 @@ remainder (Find… turning a carousel to its match); feeds LA15.
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0868] `scrivi_group_geometry` in the core with Catch2 tests; the Mac uses it (Q1, Q2); the Mac's interop suite green.
-- [ ] **AC2** — [T-0869] the Linux presenter in the Arcade: line, overlap (the first in front), carousel and back, at the core's
+- [x] **AC1** — [T-0868] `scrivi_group_geometry` in the core with Catch2 tests; the Mac uses it (Q1, Q2); the Mac's interop suite green.
+- [x] **AC2** — [T-0869] the Linux presenter in the Arcade: line, overlap (the first in front), carousel and back, at the core's
       thresholds; turning as Q4; the front kept as Q5; drops and Find… as Q6 (LA5, LA6's remainder).
-- [ ] **AC3** — [T-0870] the Linux Hall's band as Q7 (LA5: the same presenter serves the Hall's Groups).
-- [ ] **AC4** — Q8's tests; ctest green on the Mac and on `scrivi-vm`; a live pass on the Mac, iPad, iPhone and `scrivi-vm`; CI green.
+- [x] **AC3** — [T-0870] the Linux Hall's band as Q7 (LA5: the same presenter serves the Hall's Groups).
+- [x] **AC4** — Q8's tests; ctest green on the Mac and on `scrivi-vm`; a live pass on the Mac, iPad, iPhone and `scrivi-vm`; CI green.
 
 ## Progress log
 
@@ -84,6 +84,8 @@ remainder (Find… turning a carousel to its match); feeds LA15.
   them, and between arches gives each an arch of its own there, side by side — on the Mac and on Linux. The Mac's
   `ArcadeBulkInteropTests` and `arcade_smoke` §10 green. Live-pass steps 12–13.
 - **2026-12-14** — ✅ **Live pass: steps 12–13 pass** (user, 2026-12-14: *"Live Pass Steps 12-13 pass."*): every step, 1–13, has passed. CI next.
+- **2026-12-14** — Pushed as `0a4ca2d5`; Apple CI green there. **To close when CI is green** (user, 2026-12-14: *"Close when CI is green"*).
+- **2026-12-14** — ✅ **Closed** (user, 2026-12-14: *"Close when CI is green"*): Linux App CI and Apple CI green at `0a4ca2d5`. T-0868–T-0870 ✅ Verified and archived; [I-0414] stays 🟠 for your verification. LA5 and LA6's remainder met.
 
 ## Live pass — ✅ passed 2026-12-14 — Mac, iPad, iPhone, then `scrivi-vm` (after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
 

@@ -1,5 +1,6 @@
 # Active Tasks
 
+*Last Updated: 2026-12-14 (**T-0868–T-0870 → ✅ Verified**, archived → `Verified/Task-verified-0868–0870.md` with [SP-286]'s close (user, 2026-12-14: *"Close when CI is green"*).)*
 *Last Updated: 2026-12-14 (**T-0868–T-0870 → 🟠 Implemented - Not Verified** ([SP-286]); the live pass is yours.)*
 *Last Updated: 2026-12-14 (**T-0868–T-0870 → 🟡 Active** ([SP-286]) (user, 2026-12-14: *"Activate and implement"*).)*
 *Last Updated: 2026-12-14 (**T-0864–T-0867 → ✅ Verified**, archived → `Verified/Task-verified-0864–0867.md` with [SP-285]'s close (user, 2026-12-14: *"Close when CI is green"*).)*
@@ -334,63 +335,3 @@
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
 
----
-
-## 🟠 T-0868 — `[Cross]` EP-069 S3: The Group presenter's geometry in the core — `scrivi_group_geometry`, the Mac adopting it
-
-**Epic:** [EP-069] · **Sprint:** [SP-286] (🟡 Active) → [`../Sprints/Sprint-SP-286.md`](../Sprints/Sprint-SP-286.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-14 (activated 2026-12-14, user: *"Activate and implement"*) · **Date Requested:** 2026-12-14 (user, 2026-12-14: *"Verify and plan S3"*)
-
-**Scope:** One additive endpoint with the decisions two platforms must agree on (width, step, line, carousel with hysteresis, radius, front, ring places); Catch2 tests carrying the Mac's; the Mac's `GroupGeometry` a decode of it, measured per frame (Q1, Q2; LA5).
-
-**Reference:** the Mac's `GroupPresenter.swift:16–88` and its tests (`ScriviInteropTests.swift:11608–11633`); [EP-066] Q2.
-
-**Implementation (🟠 Implemented - Not Verified, 2026-12-14):** `scrivi_group_geometry` (`ScriviCore/include/scrivi/scrivi.h:1039`,
-`ScriviCore/src/public_api/scrivi_c_api.cpp:7339`) over `ScriviCore/src/arcade/GroupGeometry.cpp:20`: width, step, exposed, the
-line's places, the carousel from a line (exposed < 0.30) and from a carousel (< 0.38), the ring's radius, and — given a rotation —
-the front and each cover's offset round the ring. The Mac's `GroupGeometry` decodes it (`Inkwyn/Views/GroupPresenter.swift:36`,
-`:63`; `ScriviEngine.swift:1206`, its visionOS stub `:2727`, which keeps the old values as fallbacks). **Q2 measured: one turning frame
-of 20 covers costs 21 µs** (`ScriviInteropTests.swift:11636` `turnCost`), so the Mac asks the core every frame and keeps no copy.
-Tests: `GroupGeometryCApiTests.cpp` (3 cases, 75 assertions); `ScriviCoreTests` all 1,013 green; the Mac's interop suite green; the
-iOS tests (41 in 10 suites) green; `check-engine-stub-parity.sh` clean.
-
----
-
-## 🟠 T-0869 — `[Linux]` EP-069 S3: The Linux Group presenter, in the Arcade — overlap, carousel, turning, the front kept
-
-**Epic:** [EP-069] · **Sprint:** [SP-286] (🟡 Active) → [`../Sprints/Sprint-SP-286.md`](../Sprints/Sprint-SP-286.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-14 (activated 2026-12-14, user: *"Activate and implement"*) · **Date Requested:** 2026-12-14 (user, 2026-12-14: *"Verify and plan S3"*)
-
-**Scope:** A painter-and-events `GroupPresenter` (Q3); turning as the Mac (Q4); `featured` read and written off the Undo stack (Q5); replacing SP-284's overlap, the first cover in front; drops after the front only, a drop coming to the front in one Undo; Find… turning to the match (Q6; LA5, LA6).
-
-**Reference:** the Mac's `GroupPresenter.swift:90–352`, `ArcadeView.swift:350–400`, `ArcadeModel.swift:210–221`; [SP-269].
-
-**Implementation (🟠 Implemented - Not Verified, 2026-12-14):** `platforms/linux/src/GroupPresenter.hpp/.cpp` — a plain object
-(Q3): the core's layout, the Mac's ring drawing (`GroupTuning`), the 0.35 s blend and 0.4 s turn (cuts under Reduce Motion), a drag,
-a sideways scroll settling after 160 ms, `follow` / `turnBy` / `turnTo`, and `featured` when a turn the writer made settles. In the
-Arcade (`ArcadeSurface.cpp:465` `placeCovers`): one presenter per arch, the first cover in front of an overlap, drawn back to front
-with the front's shadow, hit-tested nearest first; a sideways scroll turns (`:795`); ← / → on a carousel's front turn it and go on to
-the next arch past an end (`:890`) — **my choice, the Mac's keys only move between covers**; a click on a cover behind brings it
-round, a drag across the ring turns it (`ArcadeArrange.cpp` mouse events); the front kept by `setFeatured` off the Undo stack;
-a drop goes after the front and comes to it in the same Undo (`ArcadeArrange.cpp:230` `fronting`); Find… turns a carousel to its
-match and back when it ends (`:753`), SP-285 Q5's draw-on-top removed; the plate's subtitle is the front's title; AT-SPI hears a
-carousel's front alone, with "n of m" and turn actions. Tests: `arcade_smoke` §14 (keys, the front kept and read again, ← off the
-first, a click behind, a sideways scroll, AT-SPI, a drop and its Undo, Find…, Reduce Motion) and §7 updated (a carousel is heard by
-its front); `arcade_bridge_smoke` for the binding; all 55 Linux smokes green on `scrivi-vm`.
-
----
-
-## 🟠 T-0870 — `[Linux]` EP-069 S3: The Linux Hall's band — a large open Group through the presenter
-
-**Epic:** [EP-069] · **Sprint:** [SP-286] (🟡 Active) → [`../Sprints/Sprint-SP-286.md`](../Sprints/Sprint-SP-286.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-14 (activated 2026-12-14, user: *"Activate and implement"*) · **Date Requested:** 2026-12-14 (user, 2026-12-14: *"Verify and plan S3"*)
-
-**Scope:** An open Group needing more than one row opens as one full-width band through the presenter; the front reads, drags out and has a member's menu; the front kept by the Hall's `setFeatured` (Q5, Q7; LA5).
-
-**Reference:** the Mac's `HallView.swift:126–160`, `:196–232`, `HallModel.swift:284–292`; [SP-269] Q11; the Linux Hall's [SP-281].
-
-**Implementation (🟠 Implemented - Not Verified, 2026-12-14):** `HallSurface.cpp:207` `HallBand`, `:722` in `rebuildGrid`, `:821`
-`bandTurned`: an open Group with more members than the grid's columns is one item the grid's width hosting the presenter. Its item
-stands for the front cover (`Qt::UserRole`), so Return, the menu key, a drag and the Weave act on it as on a member's cell; screen
-readers hear "…, in <Group>, n of m". ← / → turn a carousel band, or choose the next cover on one short of the onset. Turning keeps
-the front with the Hall's `setFeatured`; Find… turns a band to its match and back (`HallArrange.cpp:460`). The grid's cells are now
-sized by their items instead of one grid size, so a band can be wider than a cell; a resize re-bands after 120 ms. Tests:
-`hall_smoke` §14 (two members in a wide grid stay cells; narrowed, one band the grid's width — overlapping, then a carousel past the
-onset; keys; the front kept, not on the Undo stack; Find…; wide again, cells again); every earlier `hall_smoke` section still green.
