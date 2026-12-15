@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-15 (**SP-289 (EP-069 S6a) → 🟡 Active** (user, 2026-12-15: *"Activate and implement"*).)*
+*Last Updated: 2026-12-15 (**SP-289**: Q1–Q10 ruled as recommended (user, 2026-12-15: *"As recommended"*); ready to activate.)*
 *Last Updated: 2026-12-15 (**SP-289** (EP-069 S6a) created in 🔵 Planning (user, 2026-12-15: *"Plan S6"*); Q1–Q10 to rule.)*
 *Last Updated: 2026-12-15 (**SP-288**: live pass 1–11 passed (user, 2026-12-15: *"Live Pass Steps 1-11 passed."*); CI fixes awaiting a push.)*
 *Last Updated: 2026-12-15 (**SP-288**: T-0873–T-0876 🟠; ctest and 57 Linux smokes pass on `scrivi-vm`; the Mac's interop suite and the live pass to come.)*

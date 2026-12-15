@@ -1,15 +1,15 @@
 ---
 sprint: SP-289
 epic: EP-069
-status: Planning
+status: Active
 platform: Cross
 created: 2026-12-15
 ---
 
 # SP-289 — `[Cross]` [EP-069] S6a: marks in the Reader
 
-**Status:** 🔵 **PLANNING** 2026-12-15 (user, 2026-12-15: *"Plan S6"*). ⚠️ Q1–Q10 await your ruling.
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../Epics/Epic-EP-069.md) — S6 of seven (Epic Q9): **LA10**. ⚠️ **Q1 splits S6 in two,
+**Status:** 🟡 **ACTIVE** 2026-12-15 (user, 2026-12-15: *"Activate and implement"*). Planned 2026-12-15 (user, 2026-12-15: *"Plan S6"*). ✅ **Q1–Q10 ruled as recommended** (user, 2026-12-15: *"As recommended"*).
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../Epics/Epic-EP-069.md) — S6a of eight (Epic Q9 as amended by Q1): **LA10**. ✅ **Q1 splits S6 in two,
 as the Mac's was** ([SP-272] / [SP-273]): **this Sprint makes the marks and shows them** (S6a); **linking them into projects and
 *Copy as Quotation* are S6b**, planned once this one closes. That makes EP-069 eight Sprints, not seven.
 **Carries:** [T-0877] the readable reader's text in the core, the Mac adopting it · [T-0878] positions and highlights in Linux's
@@ -53,7 +53,7 @@ selection for Linux's PDF view; marks drawn in three hosts; the Reader's mark co
 
 ---
 
-## Questions — ⚠️ awaiting your ruling
+## Questions — ✅ Q1–Q10 as recommended (user, 2026-12-15: *"As recommended"*)
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -106,9 +106,60 @@ devices (O-12); visionOS beyond stubs; the sky (S7).
 4. [T-0879] The Reader's marks: commands, toolbar button, shortcuts, popup with History, Undo, window-to-window refresh, the tab strip,
    the Marks list, AT-SPI. Then the live pass.
 
-## Live pass — to write once Q1–Q10 are ruled
+## Live pass
+
+Linux on `scrivi-vm`, from your commit in `~/Dev/Scrivi`; steps 9–10 also on the Mac, and step 10 on the iPad and the iPhone.
+Have in the Arcade: a Markdown file with *emphasis* and a heading, a PDF of several pages, and an EPUB of several chapters.
+
+1. **Readable — a mark on its words.** Read the Markdown work. Select a word inside the *emphasis*, right-click → **Highlight**:
+   yellow on exactly that word, the asterisks still hidden. Close the window and Read again: still on that word. Make the text
+   larger (**+**): still on it.
+2. **Readable — the popup, Undo.** Click the highlight: a popup with its kind, a note, *Copy Excerpt*, *History*, *Delete*. Type a
+   note, click away: the passage is underlined. **Ctrl+Z** takes the note back; **Ctrl+Shift+Z** writes it again.
+3. **PDF — a selection.** Read the PDF. Drag across a few words: they are shaded as selected; **Ctrl+C**, paste into a text
+   editor: those words. **Marks → Quotation**: blue over exactly those words. Zoom in and out: it stays on them; turn a page and
+   back: still there.
+4. **PDF — a citation, History, Delete.** Click the quotation: change its kind to **Citation**, a *Label* field appears; type
+   one, click away. Open it again: **History** lists its changes, the first *Create*. **Delete**, then **Ctrl+Z**: it is back with
+   its label.
+5. **EPUB — marks drawn and kept.** Read the EPUB. Select a passage, **Ctrl+Shift+H**: highlighted. Turn pages away and back;
+   widen the window until it shows two columns: still on the passage. Close and Read again: still there.
+6. **EPUB — bookmarks and stepping.** In a later chapter press **Ctrl+D**. **Ctrl+Alt+↑** goes back to the first chapter's
+   highlight; **Ctrl+Alt+↓** returns to the bookmark. **Ctrl+Shift+M** opens the Marks list: every mark; *Show: Bookmark* leaves
+   one; a double-click on a row goes there.
+7. **The side tabs.** Down the window's right edge, a coloured tab for each mark at its place in the work, and a short line where
+   you are. Make three highlights close together on one page: they become one tab with a count; click it, choose one: you go
+   there. *(With a screen reader on, a tab is read as "Highlight, 42 %: …".)*
+8. **Two windows.** With the PDF open to Read, choose *Open for Reference* on it too. A highlight made in one window appears in
+   the other at once.
+9. **The timeline — no change.** Open a project's timeline with many scenes; zoom in and out across the whole range: the clusters
+   gather and split as before.
+10. **The Mac, iPad and iPhone — EPUB marks unchanged.** The shared Reader script changed (Q4's fallback). Read an EPUB in the
+    Arcade on each: highlight a passage, turn away and back, click it: drawn and opened as before.
+11. **The same words across devices (Q9).** Admit the **same** EPUB on the Mac and on `scrivi-vm`. On the Mac highlight a short
+    passage and quit Inkwyn. Copy the newest file in the Mac's
+    `~/Library/Containers/com.caposoft.inkwyn/Data/Library/Application Support/Scrivi/Arcade.inkwynworld/marks/` to the VM's
+    `~/.local/share/Scrivi/Arcade.inkwynworld/marks/`; in the copy, set `collectedID` to the VM's copy of the work (its file name
+    in that world's `collected/`) and `worldID` to the VM's (in that world's `world.json`). Read it on Linux: the same words are
+    highlighted.
 
 ## Progress log
 
 - **2026-12-15** — 🔵 Planned (user, 2026-12-15: *"Plan S6"*). [SP-288]'s close was waiting on Linux CI (`4e96dbb1`, run
   49626210257) at the time of planning. IDs from `next-id.py`: SP-289, T-0877–T-0880.
+- **2026-12-15** — ✅ Q1–Q10 ruled as recommended (user, 2026-12-15: *"As recommended"*). EP-069 Q9 amended to eight Sprints (S6a, S6b); [SP-272] Q4 annotated (Q2). Still 🔵 Planning.
+- **2026-12-15** — 🟡 Activated (user, 2026-12-15: *"Activate and implement"*). T-0877–T-0880 → `Task-active.md`.
+- **2026-12-15** — Implemented, except T-0877's Mac adoption (below). **T-0877:** `scrivi_reader_text`, core tests (5), the binding
+  and stub, the golden fixtures; Mac interop: the core's text equals `EditionReaderText`'s (golden, corpus, 4,000 cases), and the
+  golden EPUB CFIs and PDF quads through the Mac's own hosts. ⚠️ **AC1 not met as written:** `EditionReaderText` still builds its
+  own string (its scan also makes the styles, link targets and anchors, so adopting only the string would keep the Swift rule, not
+  remove it); a standing agreement test holds the two equal instead — **to rule.** **T-0878–T-0880** 🟠 Implemented - Not Verified.
+  Found and fixed on the way: Linux never told the script a chapter's spine step, so its CFIs lacked `/6/N`; Qt's PDF selection
+  takes in the space beside a word (trimmed); `QList::append` of a list splices it (the quads). The PDF golden tolerance is split
+  (X 2 pt, under the narrowest character; Y 5 pt, glyph against line box). Admitting a Markdown file rewrites it (its title becomes
+  a heading), so the Linux golden check shows `golden.md` itself; the Mac and Linux both read the admitted `text.md`, so they still
+  agree with each other. **Results:** core `[reader-text]` pass; Mac interop **474/474**; iOS and visionOS build; `scrivi-vm`:
+  ctest **1,024/1,024** (one run had a single failure in `Bibliography: a pen name's bibliography…` (SP-263) under `-j6`; it passed
+  alone and on the full rerun), **58/58 smokes** (`arcade_reader_smoke` 3/3, `arcade_smoke` 2/2 alone). The engine on `scrivi-vm`
+  has CSS highlights; the fallback path is checked by drawing its boxes directly, and runs whole on CI's Qt 6.4. Live pass written
+  (11 steps). Nothing committed.

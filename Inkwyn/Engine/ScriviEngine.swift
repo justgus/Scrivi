@@ -1400,6 +1400,11 @@ public final class ScriviEngine: @unchecked Sendable {
         return (r.mark, .inverse(r.inverse))
     }
 
+    /// SP-289 Q2: the text a reader draws from a work's Markdown (scrivi.h reader_text) — where a readable mark counts.
+    public func readerText(markdown: String) throws -> ReaderTextResult {
+        try decodeC(markdown.withCString { scrivi_reader_text($0) })
+    }
+
     /// The timeline's ruled clustering (scrivi.h cluster_positions): `slices` equal slices of `min…max`; empty ones absent.
     public func clusterPositions(_ items: [(id: String, at: Int64)], min: Int64, max: Int64, slices: Int) throws -> [PositionCluster] {
         struct Item: Encodable { let id: String; let at: Int64 }
@@ -2759,6 +2764,7 @@ public final class ScriviEngine: @unchecked Sendable {
     public func arcadeMarkApply(appSupportRoot: String, _ op: ArcadeMarkOp) throws -> (mark: ArcadeMark?, inverse: ArcadeMarkOp) {
         try unavailable()
     }
+    public func readerText(markdown: String) throws -> ReaderTextResult { try unavailable() }
     public func clusterPositions(_ items: [(id: String, at: Int64)], min: Int64, max: Int64, slices: Int) throws -> [PositionCluster] {
         try unavailable()
     }
@@ -3671,6 +3677,23 @@ public enum ArcadeMarkOp: Encodable, Sendable {
 }
 
 /// SP-272 Q5: one cluster from the shared rule — its slice, the slice's centre, and its members in the order given.
+/// SP-289 Q2: `scrivi_reader_text` — UTF-16 units; a drawn unit in no segment (the blank line between blocks) has no source.
+public struct ReaderTextResult: Decodable, Sendable, Equatable {
+    public struct Segment: Decodable, Sendable, Equatable {
+        public let drawn: Int
+        public let source: Int
+        public let length: Int
+    }
+    public let text: String
+    public let segments: [Segment]
+    private enum CodingKeys: String, CodingKey { case text, segments }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        text = try c.decode(String.self, forKey: .text)
+        segments = try c.decodeIfPresent([Segment].self, forKey: .segments) ?? []   // an empty array is omitted
+    }
+}
+
 public struct PositionCluster: Decodable, Sendable, Equatable {
     public let slice: Int64
     public let anchor: Int64

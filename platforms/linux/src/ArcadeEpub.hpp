@@ -40,19 +40,28 @@ public:
     void evaluate(const QString& code, const std::function<void(const QVariant&)>& done);
     // A link in the book was followed: within the book, the chapter (and fragment) it names.
     void follow(const QString& href, const QString& fragment);
+    // SP-289 (T-0878, Q4): marks — {href, cfi}, a range CFI from the shared script; drawn by it (CSS highlights, or its boxes
+    // where the engine has none); a click without a selection opens the marks under it.
+    void target(const std::function<void(const QVariantMap&)>& done) override;
+    void bookmark(const std::function<void(const QVariantMap&)>& done) override;
+    void drawMarks(const QVariantList& marks) override;
+    void goTo(const QVariantMap& mark) override;
+    void hitAt(const QPoint& at);   // the view's own coordinates
 
 protected:
     bool eventFilter(QObject* o, QEvent* e) override;
 
 private:
     void load(int index, double progression, bool last, const QString& fragment, const std::function<void(bool)>& then);
-    void laidOut(const std::function<void(int)>& then);
+    void laidOut(const std::function<void(int)>& then, int tries = 0);
     void show(int page, const std::function<void()>& then = {});
     void report();
     void relayout();
     [[nodiscard]] double fractionThrough(double through) const;
     [[nodiscard]] int pageAt(double progression) const;
     [[nodiscard]] bool chapterContains(int index, const QString& query) const;
+    void applyMarks(const std::function<void()>& then = {});
+    void showCfi(const QString& cfi);
     void findFrom(const QString& query, bool forward, int step, const std::function<void(bool)>& done);
     void selectMatch(const QString& query, int n, const std::function<void(bool)>& done);
 
@@ -72,4 +81,6 @@ private:
     QTimer resizing_;
     int wheel_ = 0;
     QObject* filtered_ = nullptr;
+    QVariantList marks_;
+    QPoint pressAt_;
 };

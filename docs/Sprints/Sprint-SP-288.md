@@ -137,6 +137,13 @@ EPUB; [EP-056]'s packaging.
   the Reader (`ArcadeReader.cpp:592`); each now carries its reason. (2) The ASan job (`indent-asan`) did not install
   `qt6-webengine-dev`, so CMake could not configure; added. All four guards pass locally. **Not yet seen:** the Reader on CI's
   Qt 6.4 — the next push is its first run there.
+- **2026-12-15** — ⚠️ **Linux CI red on `4e96dbb1`** (run 49626210257): everything built on Qt 6.4 and every smoke before it passed,
+  but `arcade_reader_smoke` failed one check, *"§3 closing writes the place: the second chapter"*. The reopen right after it passed
+  (the place **was** chapter 2) and §4 found a match on a later page of chapter 2, so only the status was wrong: the work was
+  written **read**. Probable cause: after a chapter change Qt 6.4 answered the layout call before the Reader's script was in the
+  page; no answer was taken as one page, so chapter 2's first page counted as the book's last. **Fix (`ArcadeEpub.cpp`, `laidOut`):**
+  no answer → ask again every 50 ms (up to 2 s); the smoke now also checks the next chapter has more than one page and prints the
+  status it got. Passes 3/3 on `scrivi-vm` (Qt 6.10). ⚠️ **Unproven on Qt 6.4 until your next push**; AC5 waits on it.
 
 ## Live pass — ✅ PASSED 2026-12-15 (1–11, on `ce2d2532`) — run on `scrivi-vm` after your push (`~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
 

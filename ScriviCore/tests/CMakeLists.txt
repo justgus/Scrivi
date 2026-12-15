@@ -78,6 +78,7 @@ add_executable(ScriviCoreTests
     integration/CaptureCApiTests.cpp
     integration/BuffersCApiTests.cpp
     integration/MarkdownAnalyzerCApiTests.cpp
+    integration/ReaderTextCApiTests.cpp      # EP-069 S6a (SP-289): scrivi_reader_text and the golden readable marks
     integration/ProjectSettingsCApiTests.cpp
     integration/ArtworkCApiTests.cpp       # EP-061 S5a (SP-250): the Folio's artwork
     integration/KeepCApiTests.cpp          # EP-061 S1 (SP-245): the Keep's core

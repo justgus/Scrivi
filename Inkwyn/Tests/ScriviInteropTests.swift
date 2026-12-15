@@ -12615,3 +12615,157 @@ enum ArcadeSkyStudy {
         }
     }
 }
+
+// MARK: - EP-069 S6a (SP-289, T-0877) — the reader's text: the core's rule and Apple's builder agree
+
+/// ✅ SP-289 Q2: a readable mark's `{offset, length}` counts in the text a reader DRAWS. The rule is the core's
+/// (`scrivi_reader_text`, which Linux maps its positions through); Apple's `EditionReaderText` keeps building its attributed
+/// string (styles, links, anchors) by the same rule, and this suite holds the two to the same text — as EP-048 L2 holds the two
+/// Markdown analyzers. ⚠️ A disagreement means a mark made on one platform lands on other words on the other (LA10).
+/// Q9: `ScriviCore/tests/fixtures/reader/` (bundled) is shared with the core test and Linux's smokes.
+@Suite("Reader text agreement: scrivi_reader_text vs EditionReaderText (SP-289)")
+@MainActor
+struct ReaderTextAgreementTests {
+    private let engine = ScriviEngine()
+    private let typography = ManuscriptTypography(faceName: "Courier Prime", size: 16)
+
+    static func fixture(_ name: String) throws -> String {
+        let folder = try #require(Bundle(for: CorpusBundleToken.self).url(forResource: "reader", withExtension: nil))
+        return try String(contentsOf: folder.appending(path: name), encoding: .utf8)
+    }
+
+    /// The rule's own shapes: blocks and the gap, links, anchors, escapes, images, headings, lists.
+    static let shapes = [
+        "One.\nTwo.\n\n\n\nThree.\n", "A\n   \t\nB", "\n\nA\n\n", "", "# The *Marsh*", "- one\n- two",
+        "1\\. not a list, \\*not emphasis\\*", "See [the map](https://example.com/m) here.", "Go [back \\] up](#top).",
+        "<a id=\"x\"></a>Start, <a name=\"y\"/>end.", "![a picture](p.png) stays", "[not a link] (x)", "[a](has space)",
+        "A [link with *emphasis*](#e) in it.", "## Café <a id=\"c\"></a>\n\nText.", "<a id=\"end\"></a>",
+    ]
+
+    private func disagreements(_ texts: [String]) throws -> [String] {
+        try texts.compactMap { md in
+            let apple = EditionReaderText.attributed(md, typography).string
+            let core = try engine.readerText(markdown: md).text
+            return apple == core ? nil : "\(md.debugDescription)\n  apple: \(apple.debugDescription)\n  core:  \(core.debugDescription)"
+        }
+    }
+
+    @Test("the golden fixture and the rule's shapes: the same text")
+    func shapesAgree() throws {
+        let d = try disagreements([try Self.fixture("golden.md")] + Self.shapes)
+        #expect(d.isEmpty, "\(d.count) disagree:\n\(d.joined(separator: "\n"))")
+    }
+
+    @Test("the analyzer corpora (EP-048 L2's structural and S5): the same text")
+    func corporaAgree() throws {
+        let texts = MarkdownAnalyzerAgreementTests.structural + MarkdownAnalyzerAgreementTests.s5()
+        let d = try disagreements(texts)
+        #expect(d.isEmpty, "\(d.count)/\(texts.count) disagree:\n\(d.prefix(8).joined(separator: "\n"))")
+    }
+
+    @Test("Q9: the golden readable words sit at their golden offsets in Apple's drawn text")
+    func goldenReadable() throws {
+        struct Golden: Decodable {
+            struct Word: Decodable { let word: String; let offset: Int; let length: Int }
+            struct Readable: Decodable { let textLength: Int; let words: [Word] }
+            let readable: Readable
+        }
+        let g = try JSONDecoder().decode(Golden.self, from: Data(try Self.fixture("marks-golden.json").utf8))
+        let drawn = EditionReaderText.attributed(try Self.fixture("golden.md"), typography).string as NSString
+        #expect(drawn.length == g.readable.textLength)
+        for w in g.readable.words {
+            #expect(drawn.substring(with: NSRange(location: w.offset, length: w.length)) == w.word, "\(w.word)")
+        }
+    }
+
+    @Test("segments copy their source exactly")
+    func segments() throws {
+        for md in [try Self.fixture("golden.md")] + Self.shapes {
+            let r = try engine.readerText(markdown: md)
+            let text = r.text as NSString, source = md as NSString
+            for s in r.segments {
+                #expect(text.substring(with: NSRange(location: s.drawn, length: s.length))
+                        == source.substring(with: NSRange(location: s.source, length: s.length)))
+            }
+        }
+    }
+}
+
+/// ✅ SP-289 Q9 (LA10): the golden EPUB and PDF words, marked through the Mac's own Reader hosts, carry exactly the locators in
+/// `marks-golden.json` — the values Linux's smokes must produce too (PDF quads within the fixture's tolerances: two text engines).
+@MainActor struct ReaderGoldenMarksTests {
+    let base = FileManager.default.temporaryDirectory.appendingPathComponent("reader-golden-\(UUID().uuidString)")
+
+    struct Golden: Decodable {
+        struct EpubWord: Decodable { let word: String; let href: String; let cfi: String }
+        struct PdfWord: Decodable { let word: String; let page: Int; let quads: [[Double]] }
+        struct Epub: Decodable { let words: [EpubWord] }
+        struct Pdf: Decodable { let quadToleranceX: Double; let quadToleranceY: Double; let words: [PdfWord] }
+        let epub: Epub?
+        let pdf: Pdf?
+    }
+
+    func golden() throws -> Golden {
+        try JSONDecoder().decode(Golden.self, from: Data(try ReaderTextAgreementTests.fixture("marks-golden.json").utf8))
+    }
+
+    func admitted(_ name: String) throws -> (ScriviEngine, String, CollectedWork) {
+        let engine = ScriviEngine()
+        let root = base.appendingPathComponent("support").path
+        try FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
+        let folder = try #require(Bundle(for: CorpusBundleToken.self).url(forResource: "reader", withExtension: nil))
+        let w = try #require(try engine.arcadeAdmit(appSupportRoot: root, sourcePath: folder.appending(path: name).path).work)
+        return (engine, root, w)
+    }
+
+    @Test("Q9: the golden EPUB words — their range CFIs", .timeLimit(.minutes(1)))
+    func epub() async throws {
+        let (engine, root, w) = try admitted("golden.epub")
+        let opened = try engine.arcadeOpen(appSupportRoot: root, collectedID: w.collectedID)
+        let session = ArcadeReaderSession(work: w, opened: opened, mode: .reference, model: ArcadeModel(engine: engine, appSupportRoot: root))
+        let c = ArcadeEpubController(session: session, book: try #require(opened.epub), dark: false)
+        c.web.frame = CGRect(x: 0, y: 0, width: 600, height: 800)
+        await c.start()
+        var got: [String] = []
+        for (chapter, word) in [(0, "heron"), (0, "marsh"), (1, "lantern")] {
+            #expect(await c.load(chapter))
+            _ = try await c.web.callAsyncJavaScript("const r = inkwyn.matches(w)[0]; getSelection().removeAllRanges(); getSelection().addRange(r);",
+                                                    arguments: ["w": word], in: nil, contentWorld: .defaultClient)
+            for _ in 0..<200 where c.selection?.excerpt?.lowercased() != word { try await Task.sleep(for: .milliseconds(10)) }
+            let s = try #require(c.selection)
+            #expect(s.excerpt?.lowercased() == word)
+            got.append(#"{"word":"\#(word)","href":"\#(s.locator.href ?? "")","cfi":"\#(s.locator.cfi ?? "")"}"#)
+            if let g = try golden().epub?.words.first(where: { $0.word == word }) {
+                #expect(s.locator.href == g.href && s.locator.cfi == g.cfi, "\(word): \(s.locator.cfi ?? "nil") vs golden \(g.cfi)")
+            }
+        }
+        if try golden().epub == nil { Issue.record("no golden EPUB words yet; the Mac's: [\(got.joined(separator: ","))]") }
+    }
+
+    @Test("Q9: the golden PDF words — page and quads in page space (bottom-left origin)")
+    func pdf() throws {
+        let (engine, root, w) = try admitted("golden.pdf")
+        let opened = try engine.arcadeOpen(appSupportRoot: root, collectedID: w.collectedID)
+        let session = ArcadeReaderSession(work: w, opened: opened, mode: .reference, model: nil)
+        let v = ArcadePDFView(frame: CGRect(x: 0, y: 0, width: 612, height: 792))
+        let c = ArcadePDFCoordinator(session: session)
+        c.attach(v)
+        let d = try #require(v.document)
+        var got: [String] = []
+        for word in ["heron", "lantern"] {
+            let sel = try #require(d.findString(word, withOptions: []).first)
+            v.setCurrentSelection(sel, animate: false)
+            let t = try #require(c.target())
+            let quads = t.locator.quads ?? []
+            got.append(#"{"word":"\#(word)","page":\#(t.locator.page ?? -1),"quads":\#(quads.map { $0.map { ($0 * 100).rounded() / 100 } })}"#)
+            if let g = try golden().pdf, let gw = g.words.first(where: { $0.word == word }) {
+                #expect(t.locator.page == gw.page && quads.count == gw.quads.count, "\(word)")
+                for (q, e) in zip(quads, gw.quads) {
+                    let tol = [g.quadToleranceX, g.quadToleranceY, g.quadToleranceX, g.quadToleranceY]
+                    #expect(zip(zip(q, e), tol).allSatisfy { abs($0.0 - $0.1) <= $1 }, "\(word): \(q) vs golden \(e)")
+                }
+            }
+        }
+        if try golden().pdf == nil { Issue.record("no golden PDF words yet; the Mac's: [\(got.joined(separator: ","))]") }
+    }
+}

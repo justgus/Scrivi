@@ -142,6 +142,7 @@ target_sources(ScriviCore
         src/history/CaptureSession.cpp
         src/markdown/MarkdownAnalyzer.cpp
         src/markdown/MarkdownText.cpp
+        src/markdown/ReaderText.cpp         # EP-069 S6a (SP-289 Q2): the readable reader's drawn text, shared by both platforms
         src/markdown/Escapes.cpp
         src/markdown/Emphasis.cpp
         src/markdown/Editing.cpp

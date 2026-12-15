@@ -1,5 +1,6 @@
 # Task Backlog
 
+*Last Updated: 2026-12-15 (**T-0877–T-0880 → `Task-active.md`** with [SP-289]'s activation (user, 2026-12-15: *"Activate and implement"*).)*
 *Last Updated: 2026-12-15 (**T-0877–T-0880 filed**, carried by [SP-289] (🔵 Planning) — EP-069 S6a (user, 2026-12-15: *"Plan S6"*).)*
 *Last Updated: 2026-12-15 (**T-0873–T-0876 → `Task-active.md`** with [SP-288]'s activation (user, 2026-12-15: *"Installed; activate"*).)*
 
@@ -1039,43 +1040,3 @@ writer needs to see which package is open.
 
 **Scope:** Apple (Mac and iOS) and Linux, the same shape (Linux adopts Apple's). The path is selectable for copying, like the
 scene timestamps, and read-only.
-
----
-
-## 🔵 T-0877 — `[Cross]` EP-069 S6a: The readable reader's text in the core — `scrivi_reader_text`, the Mac adopting it
-
-**Epic:** [EP-069] · **Sprint:** [SP-289] (🔵 Planning) → [`../Sprints/Sprint-SP-289.md`](../Sprints/Sprint-SP-289.md) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S6"*)
-
-**Scope:** The Mac's drawn-text rule (`EditionReaderText`, `HallView.swift:1050`; `MarkdownEmphasis.blocks`, `ReaderLinkScan`) moved into the core as `scrivi_reader_text` → `{text, segments}`; the Mac's and iOS's Hall reader and Arcade readable reader build their text from it with no visible change; the golden reader fixtures and the equality proof first (Q2, Q9; LA10).
-
-**Reference:** [SP-289] findings 4 and 7; [SP-288] finding 6; [SP-272] Q4 (corrected).
-
----
-
-## 🔵 T-0878 — `[Linux]` EP-069 S6a: Positions and highlights in the Linux Reader's three hosts
-
-**Epic:** [EP-069] · **Sprint:** [SP-289] (🔵 Planning) → [`../Sprints/Sprint-SP-289.md`](../Sprints/Sprint-SP-289.md) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S6"*)
-
-**Scope:** A selection becomes `{locator, fraction, excerpt}` at the Mac's exact locator in each host — EPUB by the script's CFI (asked for, not posted), PDF by a new drag selection and PDFKit-space quads, readable by the drawn-text range through `scrivi_reader_text`; each host draws a list of marks; the script's fallback for WebEngine without CSS Custom Highlights (Q3, Q4; LA10).
-
-**Reference:** The Mac's `ArcadeReaderView.swift:283–345`, `:480–545`; `inkwyn-reader.js:137–200`; [SP-272] Q4, Q7.
-
----
-
-## 🔵 T-0879 — `[Linux]` EP-069 S6a: The marks in the Linux Reader — commands, popup with History, Undo, side tabs, Marks list
-
-**Epic:** [EP-069] · **Sprint:** [SP-289] (🔵 Planning) → [`../Sprints/Sprint-SP-289.md`](../Sprints/Sprint-SP-289.md) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S6"*)
-
-**Scope:** The mark commands and shortcuts (right-click menu, a Marks toolbar button); the popup with kind, note, label, Copy Excerpt, Delete and History; Undo per window on the core's inverses; a mark shown in the work's other window; the side-tab strip on `scrivi_cluster_positions` (bound here); the Marks list; Next / Previous Mark; AT-SPI names (Q5–Q7; LA10, LA15).
-
-**Reference:** The Mac's `ArcadeMarks.swift`; [SP-272] Q8–Q12, Q14.
-
----
-
-## 🔵 T-0880 — `[Linux]` EP-069 S6a: Linux's timeline on the core's clustering
-
-**Epic:** [EP-069] · **Sprint:** [SP-289] (🔵 Planning) → [`../Sprints/Sprint-SP-289.md`](../Sprints/Sprint-SP-289.md) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S6"*)
-
-**Scope:** `TimelinePanel.cpp:489`'s partition replaced by `scrivi_cluster_positions`; pitch, zoom, rings and drawing unchanged; `timeline_cluster_smoke` passes unchanged (Q8).
-
-**Reference:** [SP-272] T-0823 (the Mac's move) and its *Not in this Sprint*; `Scrivi_Timeline_Clustering_Design_v0_1.md` §3.1a.

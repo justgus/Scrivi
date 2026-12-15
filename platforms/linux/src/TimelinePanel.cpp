@@ -510,28 +510,27 @@ QList<TimelinePanel::Aggregate> TimelinePanel::computeClusters() const
     constexpr double kBucketGap = 4.0;
     const double usable = std::max(1.0, width() - 2.0 * kSideInset);
     const qint64 sliceCount = std::max<qint64>(1, static_cast<qint64>(usable * zoom_ / (kAggregateHit + kBucketGap)));
-    const qint64 span = std::max<qint64>(maxMs_ - minMs_, 1);
-    const qint64 sliceMs = std::max<qint64>(span / sliceCount, 1);
+    // ✅ [SP-289] Q8 (T-0880): the partition is the core's (`scrivi_cluster_positions`), as the Mac's has been since [SP-272]:
+    // equal integer slices of [minMs_, maxMs_], the last catching the end, each at its centre. A slice of one is a dot, not
+    // an aggregate. Asked again only when the members, the span or the slice count change (it runs on every paint and hover).
+    QList<qint64> at;
+    at.reserve(members.size());
+    for (const ClusterMember& m : members) { at.append(m.offsetMs); }
+    if (at != clusterAt_ || minMs_ != clusterMin_ || maxMs_ != clusterMax_ || sliceCount != clusterSlices_) {
+        clusterAt_ = at;
+        clusterMin_ = minMs_;
+        clusterMax_ = maxMs_;
+        clusterSlices_ = sliceCount;
+        clusterCache_ = ScriviBridge::clusterPositions(at, minMs_, maxMs_, sliceCount);
+    }
 
     QList<Aggregate> aggregates;
-    int i = 0;
-    while (i < members.size()) {
-        // Every member lies inside [minMs_, maxMs_], so the clamp only catches the last boundary member ([I-0208] round 3).
-        const qint64 slice = std::clamp<qint64>((members.at(i).offsetMs - minMs_) / sliceMs, 0, sliceCount - 1);
-        int j = i + 1;
-        while (j < members.size()
-               && std::clamp<qint64>((members.at(j).offsetMs - minMs_) / sliceMs, 0, sliceCount - 1) == slice) {
-            ++j;
-        }
-        if (j - i >= 2) {
-            Aggregate agg;
-            agg.centerOffsetMs = minMs_ + slice * sliceMs + sliceMs / 2;   // the slice's centre: it never drifts with membership
-            for (int k = i; k < j; ++k) {
-                agg.members.append(members.at(k));
-            }
-            aggregates.append(agg);
-        }
-        i = j;
+    for (const ScriviBridge::PositionCluster& c : clusterCache_) {
+        if (c.members.size() < 2) { continue; }
+        Aggregate agg;
+        agg.centerOffsetMs = c.anchor;   // the slice's centre: it never drifts with membership
+        for (const int k : c.members) { agg.members.append(members.at(k)); }
+        aggregates.append(agg);
     }
     return aggregates;
 }

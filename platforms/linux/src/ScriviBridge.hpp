@@ -704,6 +704,28 @@ public:
     // ✅ STATIC: the endpoint is stateless (no project), and the manuscript presenter calls it per block
     // without a bridge instance. A failed call returns an empty analysis — the block is drawn as stored.
     static MarkdownAnalysis analyzeMarkdown(const QString& block);
+    // SP-289 Q7, Q8 (T-0879, T-0880): the ruled clustering (`scrivi_cluster_positions`) — `at` in the order given; each cluster
+    // names its members by their index into `at`. Every non-empty slice is one cluster, a single member included.
+    struct PositionCluster {
+        qint64 slice = 0;
+        qint64 anchor = 0;
+        QList<int> members;
+    };
+    static QList<PositionCluster> clusterPositions(const QList<qint64>& at, qint64 min, qint64 max, qint64 slices);
+    // SP-289 Q2 (T-0878): the text a reader draws from a work's Markdown (`scrivi_reader_text`) — where a readable mark counts.
+    // A segment: drawn [drawn, drawn+length) copied from source [source, source+length); UTF-16 units (QString indices).
+    struct ReaderSegment {
+        int drawn = 0;
+        int source = 0;
+        int length = 0;
+    };
+    struct ReaderText {
+        QString text;
+        QList<ReaderSegment> segments;
+        [[nodiscard]] int drawnAt(int source, bool end) const;   // a source position → the drawn one (see the .cpp)
+        [[nodiscard]] int sourceAt(int drawn, bool end) const;   // a drawn position → the source one
+    };
+    static ReaderText readerText(const QString& markdown);
 
     // SP-175 / T-0602 (EP-048 S3b) — the Format commands and balanced edits (`scrivi_markdown_*`, built in SP-174): pure
     // functions on ONE SCENE's text, offsets in UTF-16 units (QString indices). ✅ STATIC, as `analyzeMarkdown`. A refusal —

@@ -1,11 +1,15 @@
 // EP-069 S5 (SP-288, T-0875) — the EPUB Reader on Qt WebEngine. Rulings: docs/Sprints/Sprint-SP-288.md (Q2–Q4).
 #include "ArcadeEpub.hpp"
+#include <QMouseEvent>
+
+#include <QTimer>
 
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QKeyEvent>
 #include <QRegularExpression>
 #include <QWebEnginePage>
@@ -118,7 +122,7 @@ ArcadeEpubHost::ArcadeEpubHost(const QVariantMap& epub, QObject* parent)
     view_ = new QWebEngineView(static_cast<QWidget*>(nullptr));
     view_->setObjectName(QStringLiteral("arcadeReaderEpub"));
     view_->setPage(page_view_);
-    view_->setContextMenuPolicy(Qt::NoContextMenu);   // S6 brings the selection's commands
+    view_->setContextMenuPolicy(Qt::NoContextMenu);   // the Reader window offers its marks' commands instead (SP-289 Q5)
     view_->installEventFilter(this);
     connect(page_view_, &QWebEnginePage::loadFinished, this, [this](bool ok) {
         if (auto done = std::exchange(loaded_, {})) { done(ok); }
@@ -167,6 +171,9 @@ void ArcadeEpubHost::load(int index, double progression, bool last, const QStrin
         laidOut([this, generation, progression, last, fragment, then](int pages) {
             if (generation != generation_) { return; }
             pages_ = pages;
+            // The chapter's spine step, as CFIs write it (the package's spine its third child): the Mac's `spineStep`.
+            evaluate(QStringLiteral("inkwyn.watch('/6/%1')").arg(2 * (chapter_ + 1)), {});
+            applyMarks();
             auto finish = [this, then](int p) { show(p, [this, then] { busy_ = false; if (then) { then(true); } }); };
             if (last) { finish(pages_ - 1); }
             else if (!fragment.isEmpty()) {
@@ -178,11 +185,22 @@ void ArcadeEpubHost::load(int index, double progression, bool last, const QStrin
     page_view_->load(QUrl::fromLocalFile(root_ + QLatin1Char('/') + hrefs_.at(index)));
 }
 
-void ArcadeEpubHost::laidOut(const std::function<void(int)>& then)
+void ArcadeEpubHost::laidOut(const std::function<void(int)>& then, int tries)
 {
     const bool dark = view_->palette().color(QPalette::Window).lightness() < 128;
-    evaluate(QStringLiteral("inkwyn.layout(%1, %2, %3)").arg(scale_).arg(dark ? "true" : "false").arg(fixed_ ? "true" : "false"),
-             [then](const QVariant& v) { then(std::max(v.toInt(), 1)); });
+    // ⚠️ No answer means the Reader's script is not in the page yet (seen on CI's Qt 6.4 after a chapter change): ask again
+    // shortly rather than call the chapter one page, which made its first page the book's last and the work "read".
+    const int generation = generation_;
+    evaluate(QStringLiteral("typeof inkwyn === 'object' ? inkwyn.layout(%1, %2, %3) : null")
+                 .arg(scale_).arg(dark ? "true" : "false").arg(fixed_ ? "true" : "false"),
+             [this, then, tries, generation](const QVariant& v) {
+                 if (generation != generation_) { return; }
+                 if (!v.isValid() && tries < 40) {
+                     QTimer::singleShot(50, this, [this, then, tries, generation] { if (generation == generation_) { laidOut(then, tries + 1); } });
+                     return;
+                 }
+                 then(std::max(v.toInt(), 1));
+             });
     if (filtered_ == nullptr && view_->focusProxy() != nullptr) {   // the keys and the wheel reach the render widget
         filtered_ = view_->focusProxy();
         filtered_->installEventFilter(this);
@@ -230,6 +248,7 @@ void ArcadeEpubHost::relayout()
     busy_ = true;
     laidOut([this, progression](int pages) {
         pages_ = pages;
+        applyMarks();   // the fallback's boxes move with the text
         show(pageAt(progression), [this] { busy_ = false; });
     });
 }
@@ -324,9 +343,105 @@ bool ArcadeEpubHost::chapterContains(int index, const QString& query) const
 
 // ---- Turning: the keys, and the wheel a page per notch (the Mac's paged reader) ------------------------------------------
 
+// ── SP-289 (T-0878): marks ────────────────────────────────────────────────────────────────────────────────────────────────
+
+void ArcadeEpubHost::target(const std::function<void(const QVariantMap&)>& done)
+{
+    if (busy_) { done({}); return; }
+    const QString href = hrefs_.value(chapter_);
+    evaluate(QStringLiteral("inkwyn.selectionInfo()"), [this, href, done](const QVariant& v) {
+        const QVariantMap d = v.toMap();
+        const QString cfi = d.value(QStringLiteral("cfi")).toString();
+        if (cfi.isEmpty() || href != hrefs_.value(chapter_)) { done({}); return; }
+        const int page = d.value(QStringLiteral("page"), page_).toInt();
+        done({{QStringLiteral("locator"), QVariantMap{{QStringLiteral("href"), href}, {QStringLiteral("cfi"), cfi}}},
+              {QStringLiteral("fraction"), fractionThrough(double(page) / double(pages_))},
+              {QStringLiteral("excerpt"), d.value(QStringLiteral("text")).toString()}});
+    });
+}
+
+void ArcadeEpubHost::bookmark(const std::function<void(const QVariantMap&)>& done)
+{
+    const QString href = hrefs_.value(chapter_);
+    const double progression = double(page_) / double(pages_);
+    evaluate(QStringLiteral("inkwyn.firstVisibleCfi()"), [href, progression, done](const QVariant& v) {
+        QVariantMap at{{QStringLiteral("href"), href}, {QStringLiteral("progression"), progression}};
+        if (!v.toString().isEmpty()) { at.insert(QStringLiteral("cfi"), v.toString()); }
+        done(at);
+    });
+}
+
+void ArcadeEpubHost::drawMarks(const QVariantList& marks)
+{
+    marks_ = marks;
+    if (!busy_ && !page_view_->url().isEmpty()) { applyMarks(); }
+}
+
+// This chapter's marks, to the script; the Mac's CSS for the engines that draw highlights, each mark's fill for those that do not.
+void ArcadeEpubHost::applyMarks(const std::function<void()>& then)
+{
+    const QString href = hrefs_.value(chapter_);
+    QJsonArray list;
+    for (const QVariant& v : std::as_const(marks_)) {
+        const QVariantMap m = v.toMap(), at = m.value(QStringLiteral("locator")).toMap();
+        const QString kind = m.value(QStringLiteral("kind")).toString();
+        if (kind == QLatin1String("bookmark") || at.value(QStringLiteral("href")).toString() != href || at.value(QStringLiteral("cfi")).toString().isEmpty()) { continue; }
+        list.append(QJsonObject{{QStringLiteral("id"), m.value(QStringLiteral("markID")).toString()}, {QStringLiteral("kind"), kind},
+                                {QStringLiteral("cfi"), at.value(QStringLiteral("cfi")).toString()},
+                                {QStringLiteral("noted"), !m.value(QStringLiteral("note")).toString().isEmpty()},
+                                {QStringLiteral("fill"), ArcadeReader::kindFill(kind)}});
+    }
+    QString css;
+    for (const QString& k : {QStringLiteral("highlight"), QStringLiteral("annotation"), QStringLiteral("quotation"), QStringLiteral("citation")}) {
+        css += QStringLiteral("::highlight(inkwyn-%1){background-color:%2}").arg(k, ArcadeReader::kindFill(k));
+    }
+    css += QStringLiteral("::highlight(inkwyn-noted){text-decoration:underline dotted 1.5px;text-underline-offset:3px}");
+    evaluate(QStringLiteral("inkwyn.drawMarks(%1, %2)").arg(QString::fromUtf8(QJsonDocument(list).toJson(QJsonDocument::Compact)), jsString(css)),
+             [then](const QVariant&) { if (then) { then(); } });
+}
+
+void ArcadeEpubHost::showCfi(const QString& cfi)
+{
+    evaluate(QStringLiteral("inkwyn.pageOfCfi(%1)").arg(jsString(cfi)), [this](const QVariant& v) {
+        if (v.toInt() >= 0) { show(std::min(v.toInt(), pages_ - 1)); }
+    });
+}
+
+// A mark in another chapter: there, on its page (the Mac's).
+void ArcadeEpubHost::goTo(const QVariantMap& mark)
+{
+    const QVariantMap at = mark.value(QStringLiteral("locator")).toMap();
+    const int i = int(hrefs_.indexOf(at.value(QStringLiteral("href")).toString()));
+    if (i < 0 || busy_) { return; }
+    const QString cfi = at.value(QStringLiteral("cfi")).toString();
+    const double progression = at.value(QStringLiteral("progression"), 0).toDouble();
+    if (i != chapter_) {
+        load(i, progression, false, {}, [this, cfi](bool ok) { if (ok && !cfi.isEmpty()) { showCfi(cfi); } });
+    } else if (!cfi.isEmpty()) {
+        showCfi(cfi);
+    } else if (at.contains(QStringLiteral("progression"))) {
+        show(pageAt(progression));
+    }
+}
+
+void ArcadeEpubHost::hitAt(const QPoint& at)
+{
+    QPointer<QWebEngineView> view = view_;
+    evaluate(QStringLiteral("getSelection().isCollapsed ? inkwyn.marksAt(%1, %2) : null").arg(at.x()).arg(at.y()),
+             [this, view, at](const QVariant& v) {
+                 const QStringList ids = v.toMap().value(QStringLiteral("ids")).toStringList();
+                 if (!ids.isEmpty() && !view.isNull()) { emit marksHit(ids, view->mapToGlobal(at)); }
+             });
+}
+
 bool ArcadeEpubHost::eventFilter(QObject* o, QEvent* e)
 {
     if (o == view_ && e->type() == QEvent::Resize) { resizing_.start(); }
+    if (o == filtered_ && e->type() == QEvent::MouseButtonPress) { pressAt_ = static_cast<QMouseEvent*>(e)->position().toPoint(); }
+    if (o == filtered_ && e->type() == QEvent::MouseButtonRelease && static_cast<QMouseEvent*>(e)->button() == Qt::LeftButton) {
+        const QPoint at = static_cast<QMouseEvent*>(e)->position().toPoint();
+        if ((at - pressAt_).manhattanLength() < 4) { QTimer::singleShot(0, this, [this, at] { hitAt(at); }); }   // the click lands first
+    }
     if (o == filtered_ && e->type() == QEvent::KeyPress) {
         const auto* k = static_cast<QKeyEvent*>(e);
         if (k->modifiers() & (Qt::ControlModifier | Qt::AltModifier)) { return false; }

@@ -1095,10 +1095,19 @@ qt_add_executable(scrivi_linux_timeline_cluster_smoke
     tests/timeline_cluster_smoke.cpp
     src/TimelinePanel.cpp
     src/TimelinePanel.hpp
+    src/AppSupport.cpp
+    src/AppSupport.hpp
+    src/AppEnvironment.hpp
+    src/SessionStore.cpp
+    src/SessionStore.hpp
+    src/ProjectWindowManager.hpp
+    src/ScriviBridge.cpp       # [SP-289] Q8: the partition is the core's
+    src/ScriviBridge.hpp
 )
 
 target_link_libraries(scrivi_linux_timeline_cluster_smoke
     PRIVATE
+        ScriviCore
         Qt6::Core
         Qt6::Gui
         Qt6::Widgets
@@ -2705,6 +2714,8 @@ target_link_libraries(scrivi_linux_arcade_smoke
 target_include_directories(scrivi_linux_arcade_smoke PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
 add_dependencies(scrivi_linux_arcade_smoke scrivi_version)
 target_compile_features(scrivi_linux_arcade_smoke PRIVATE cxx_std_23)
+# SP-289 Q9: the golden fixtures every platform marks the same (ScriviCore/tests/fixtures/reader).
+target_compile_definitions(scrivi_linux_arcade_smoke PRIVATE SCRIVI_READER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../../ScriviCore/tests/fixtures/reader")
 
 # arcade_reader_smoke (EP-069 S5 / SP-288, Q9) — the EPUB Reader on Qt WebEngine, offscreen: the book's own script never runs
 # and ours does, nothing from the network, pages and the place, a fixed layout, Find… across chapters. Driven by
@@ -2850,6 +2861,8 @@ target_link_libraries(scrivi_linux_arcade_reader_smoke
 target_include_directories(scrivi_linux_arcade_reader_smoke PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
 add_dependencies(scrivi_linux_arcade_reader_smoke scrivi_version)
 target_compile_features(scrivi_linux_arcade_reader_smoke PRIVATE cxx_std_23)
+# SP-289 Q9: the golden fixtures every platform marks the same (ScriviCore/tests/fixtures/reader).
+target_compile_definitions(scrivi_linux_arcade_reader_smoke PRIVATE SCRIVI_READER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../../ScriviCore/tests/fixtures/reader")
 
 # branch_smoke (EP-026 S3 / SP-204, T-0662) — branching undo: the chooser on Ctrl+Shift+Z, the branch mark in the gutter, a
 # branch written before the window opened, the History section, Undo History settings, the stale-branch purge. A REAL

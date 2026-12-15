@@ -29,6 +29,10 @@
 //       Continue Reading from Here does; Mark as Unread; a readable work — scrolled, reopened there, Find…, text size,
 //       Restart; Mark as Read on a selection; a protected work's message and Open in Another App; another format handed to
 //       the desktop; double-click, Return and the ribbon read. (The EPUB host: arcade_reader_smoke.)
+//   §17 (SP-289) marks in the PDF and readable Readers: the golden words' locators are the Mac's (drawn-text offsets; PDF quads
+//      with the origin at the bottom left, within the fixture's tolerances); the menu's commands with and without a selection;
+//      a mark drawn and hit into its popup — note, kind, label, History, Delete; Undo and Redo; the side tabs; the Marks list
+//      and its filter; a mark shows in the work's other window; Next Mark across pages; Copy
 //
 //   argv[1] = scratch dir. $XDG_DATA_HOME drives appSupportRoot; offscreen (set by the script).
 
@@ -47,7 +51,14 @@
 #include "LandingWindow.hpp"
 #include "ScriviBridge.hpp"
 
+#include <QAbstractScrollArea>
 #include <QAccessible>
+#include <QClipboard>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLabel>
+#include <QListWidget>
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
@@ -1158,6 +1169,257 @@ int main(int argc, char** argv)
         settle();
         arcade->openedExternally = {};
         arcade->askProtected = {};
+    }
+
+    // ── §17 marks in the PDF and readable Readers (SP-289, T-0878, T-0879) ─────────────────────────────────────────────
+    {
+        QFile goldenFile(QStringLiteral(SCRIVI_READER_FIXTURES "/marks-golden.json"));
+        check(goldenFile.open(QIODevice::ReadOnly), QStringLiteral("§17 the golden marks are readable"));
+        const QJsonObject golden = QJsonDocument::fromJson(goldenFile.readAll()).object();
+        const auto admitted = [&](const QString& path) {
+            const QString id = bridge.arcadeAdmit(appSupport, path, {}).value(QStringLiteral("work")).toMap().value(QStringLiteral("collectedID")).toString();
+            arcade->load();
+            QTest::qWaitFor([&] { return !arcade->work(id).isEmpty(); }, 10000);
+            return id;
+        };
+        const auto opened = [&](const QString& id, bool reference) -> ArcadeReader* {
+            const int before = int(ArcadeReader::windows().size());
+            arcade->read(id, reference);
+            if (!QTest::qWaitFor([&] { return int(ArcadeReader::windows().size()) == before + 1; }, 10000)) { return nullptr; }
+            ArcadeReader* r = ArcadeReader::windows().last();
+            r->resize(760, 900);
+            QTest::qWait(400);
+            return r;
+        };
+        const auto targetOf = [](ArcadeReader* r) {
+            QVariantMap out;
+            bool done = false;
+            r->host()->target([&](const QVariantMap& t) { out = t; done = true; });
+            QTest::qWaitFor([&] { return done; }, 5000);
+            return out;
+        };
+        const auto titles = [](ArcadeReader* r, const QVariantMap& t) {
+            QMenu* m = r->markMenu(t);
+            QStringList out;
+            for (QAction* a : m->actions()) { if (!a->isSeparator()) { out.append(a->text()); } }
+            delete m;
+            return out;
+        };
+        const auto run = [](ArcadeReader* r, const QVariantMap& t, const QString& title) {
+            QMenu* m = r->markMenu(t);
+            for (QAction* a : m->actions()) { if (a->text() == title) { a->trigger(); } }
+            delete m;
+        };
+        const auto kindOf = [](const QVariantMap& m) { return m.value(QStringLiteral("kind")).toString(); };
+
+        // ── A readable work: the golden words, at the Mac's drawn offsets. ⚠️ Shown as `golden.md` itself: admitting a file
+        // rewrites it through the import (its title becomes a heading), and the golden offsets are those of the file.
+        const QString mdID = admitted(QStringLiteral(SCRIVI_READER_FIXTURES "/golden.md"));
+        QFile goldenMd(QStringLiteral(SCRIVI_READER_FIXTURES "/golden.md"));
+        QVariantMap mdOpened = bridge.arcadeOpen(appSupport, mdID);
+        mdOpened.insert(QStringLiteral("text"), goldenMd.open(QIODevice::ReadOnly) ? QString::fromUtf8(goldenMd.readAll()) : QString());
+        ArcadeReader* r = ArcadeReader::show(appSupport, arcade->work(mdID), mdOpened, ArcadeReader::Mode::Reference, {});
+        r->resize(760, 900);
+        QTest::qWait(400);
+        check(r != nullptr && r->kind() == QStringLiteral("readable"), QStringLiteral("§17 the golden Markdown opens for reference"));
+        if (r != nullptr) {
+            auto* text = r->findChild<QPlainTextEdit*>(QStringLiteral("arcadeReaderText"));
+            const QString source = text->toPlainText();
+            const auto choose = [&](const QString& word) {
+                const int at = int(source.indexOf(word));
+                QTextCursor c(text->document());
+                c.setPosition(std::max(at, 0));
+                c.setPosition(std::max(at, 0) + int(word.size()), QTextCursor::KeepAnchor);
+                text->setTextCursor(c);
+                return at;
+            };
+            QVariantMap heronAt, marshAt;
+            for (const QJsonValue& v : golden.value(QStringLiteral("readable")).toObject().value(QStringLiteral("words")).toArray()) {
+                const QJsonObject w = v.toObject();
+                const QString word = w.value(QStringLiteral("word")).toString();
+                const int at = choose(word);
+                const QVariantMap t = targetOf(r), loc = t.value(QStringLiteral("locator")).toMap();
+                check(at >= 0 && loc.value(QStringLiteral("offset")).toInt() == w.value(QStringLiteral("offset")).toInt() &&
+                          loc.value(QStringLiteral("length")).toInt() == w.value(QStringLiteral("length")).toInt() &&
+                          t.value(QStringLiteral("excerpt")).toString() == word,
+                      QStringLiteral("§17 golden “%1”: {%2, %3} (the Mac's {%4, %5})").arg(word).arg(loc.value(QStringLiteral("offset")).toInt())
+                          .arg(loc.value(QStringLiteral("length")).toInt()).arg(w.value(QStringLiteral("offset")).toInt()).arg(w.value(QStringLiteral("length")).toInt()));
+                if (word == QStringLiteral("heron")) { heronAt = t; }
+                if (word == QStringLiteral("Marsh")) { marshAt = t; }
+            }
+
+            // The menu: a selection's commands; none: Add Bookmark.
+            QStringList menu = titles(r, heronAt);
+            check(menu.mid(0, 5) == QStringList{QStringLiteral("Highlight"), QStringLiteral("Add Note…"), QStringLiteral("Quotation"),
+                                                QStringLiteral("Citation…"), QStringLiteral("Copy")} && menu.contains(QStringLiteral("Show Marks")),
+                  QStringLiteral("§17 a selection's commands: ") + menu.join(u','));
+            menu = titles(r, {});
+            check(menu.value(0) == QStringLiteral("Add Bookmark") && !menu.contains(QStringLiteral("Highlight")), QStringLiteral("§17 none selected: ") + menu.join(u','));
+            run(r, heronAt, QStringLiteral("Copy"));
+            check(QGuiApplication::clipboard()->text() == QStringLiteral("heron"), QStringLiteral("§17 Copy copies the passage"));
+
+            // Marks made and drawn over the source's words — inside the emphasis markers too.
+            run(r, heronAt, QStringLiteral("Highlight"));
+            run(r, heronAt, QStringLiteral("Highlight"));   // the same again: the one already there
+            const QVariantMap marsh = r->make(QStringLiteral("quotation"), marshAt);
+            check(r->marks().size() == 2, QStringLiteral("§17 a highlight and a quotation; the same highlight twice is one"));
+            QStringList drawn;
+            for (const auto& x : text->extraSelections()) { drawn.append(x.cursor.selectedText()); }
+            drawn.sort();
+            check(drawn == QStringList{QStringLiteral("Marsh"), QStringLiteral("heron")}, QStringLiteral("§17 drawn over their words: ") + drawn.join(u','));
+            QVariantMap heron;
+            for (const QVariant& m : r->marks()) { if (kindOf(m.toMap()) == QStringLiteral("highlight")) { heron = m.toMap(); } }
+
+            // A click on it: its popup. A note written there is kept as it closes; Undo and Redo.
+            QTextCursor plain(text->document());
+            plain.setPosition(int(source.indexOf(QStringLiteral("heron"))) + 2);
+            text->setTextCursor(plain);
+            QTest::mouseClick(text->viewport(), Qt::LeftButton, Qt::NoModifier, text->cursorRect(plain).center());
+            check(QTest::qWaitFor([&] { return r->popup() != nullptr; }, 5000), QStringLiteral("§17 a click on a marked passage opens its popup"));
+            if (r->popup() != nullptr) {
+                auto* note = r->popup()->findChild<QPlainTextEdit*>(QStringLiteral("arcadeMarkNote"));
+                auto* kind = r->popup()->findChild<QComboBox*>(QStringLiteral("arcadeMarkKind"));
+                check(kind != nullptr && kind->currentData().toString() == QStringLiteral("highlight") && note != nullptr,
+                      QStringLiteral("§17 the popup shows its kind"));
+                note->setPlainText(QStringLiteral("A tall bird"));
+                r->popup()->close();
+            }
+            const QString heronID = heron.value(QStringLiteral("markID")).toString();
+            check(r->mark(heronID).value(QStringLiteral("note")).toString() == QStringLiteral("A tall bird") &&
+                      ArcadeReader::spoken(r->mark(heronID)) == QStringLiteral("Highlight: heron, with a note"),
+                  QStringLiteral("§17 the note is kept, and spoken: ") + ArcadeReader::spoken(r->mark(heronID)));
+            r->undoMark();
+            check(r->mark(heronID).value(QStringLiteral("note")).toString().isEmpty(), QStringLiteral("§17 Undo takes the note back"));
+            r->redoMark();
+            check(r->mark(heronID).value(QStringLiteral("note")).toString() == QStringLiteral("A tall bird"), QStringLiteral("§17 Redo writes it again"));
+
+            // The kind changed at once; a citation's label; History; Delete and Undo.
+            r->inspect({heronID}, r->mapToGlobal(QPoint(40, 40)));
+            if (auto* kind = r->popup() != nullptr ? r->popup()->findChild<QComboBox*>(QStringLiteral("arcadeMarkKind")) : nullptr) {
+                kind->setCurrentIndex(kind->findData(QStringLiteral("citation")));
+                auto* label = r->popup()->findChild<QLineEdit*>(QStringLiteral("arcadeMarkLabel"));
+                check(kindOf(r->mark(heronID)) == QStringLiteral("citation") && label != nullptr && label->isVisibleTo(r->popup()),
+                      QStringLiteral("§17 the kind changes at once; a citation offers its label"));
+                label->setText(QStringLiteral("Golden, p. 1"));
+                auto* history = r->popup()->findChild<QToolButton*>(QStringLiteral("arcadeMarkHistory"));
+                history->click();
+                auto* entries = r->popup()->findChild<QListWidget*>(QStringLiteral("arcadeMarkHistoryList"));
+                check(entries->isVisibleTo(r->popup()) && entries->count() >= 3 && entries->item(0)->text().startsWith(QStringLiteral("Create")),
+                      QStringLiteral("§17 History lists its changes: %1, the first %2").arg(entries->count()).arg(entries->item(0)->text()));
+                r->popup()->close();
+            }
+            check(ArcadeReader::markName(r->mark(heronID)) == QStringLiteral("Golden, p. 1"), QStringLiteral("§17 a label names it"));
+            r->inspect({heronID}, r->mapToGlobal(QPoint(40, 40)));
+            if (auto* del = r->popup() != nullptr ? r->popup()->findChild<QPushButton*>(QStringLiteral("arcadeMarkDelete")) : nullptr) { del->click(); }
+            check(r->mark(heronID).isEmpty() && r->marks().size() == 1 && text->extraSelections().size() == 1, QStringLiteral("§17 Delete takes it away, drawing and all"));
+            r->undoMark();
+            check(r->mark(heronID).value(QStringLiteral("label")).toString() == QStringLiteral("Golden, p. 1"), QStringLiteral("§17 Undo restores it as it was"));
+
+            // The side tabs: one per mark here, spoken.
+            QStringList tabs;
+            for (QToolButton* b : r->tabs()->findChildren<QToolButton*>()) { tabs.append(b->accessibleName()); }
+            tabs.sort();
+            check(tabs == QStringList{QStringLiteral("Citation, 7 %: Golden, p. 1, with a note"), QStringLiteral("Quotation, 1 %: Marsh")},
+                  QStringLiteral("§17 the side tabs: ") + tabs.join(u'|'));
+
+            // Add Bookmark (Ctrl+D) at the drawn place shown; the Marks list and its filter.
+            text->verticalScrollBar()->setValue(0);
+            r->addBookmark();
+            QVariantMap bookmark;
+            for (const QVariant& m : r->marks()) { if (kindOf(m.toMap()) == QStringLiteral("bookmark")) { bookmark = m.toMap(); } }
+            check(r->marks().size() == 3 && bookmark.value(QStringLiteral("locator")).toMap() == QVariantMap{{QStringLiteral("offset"), 0}},
+                  QStringLiteral("§17 Add Bookmark: the drawn place at the top, offset 0"));
+            r->showMarks();
+            auto* list = r->marksList() != nullptr ? r->marksList()->findChild<QListWidget*>(QStringLiteral("arcadeMarksList")) : nullptr;
+            QStringList rows;
+            for (int i = 0; list != nullptr && i < list->count(); ++i) { rows.append(list->item(i)->data(Qt::AccessibleTextRole).toString()); }
+            check(rows.size() == 3 && rows.value(0) == QStringLiteral("Quotation: Marsh") && rows.value(1).startsWith(QStringLiteral("Citation: Golden, p. 1")),
+                  QStringLiteral("§17 the Marks list: every mark, through the work, spoken: ") + rows.join(u'|'));
+            auto* filter = r->marksList()->findChild<QComboBox*>(QStringLiteral("arcadeMarksFilter"));
+            filter->setCurrentIndex(filter->findData(QStringLiteral("quotation")));
+            check(list->count() == 1 && list->item(0)->text() == QStringLiteral("Marsh"), QStringLiteral("§17 filtered to one kind"));
+            filter->setCurrentIndex(filter->findData(QStringLiteral("annotation")));
+            check(!list->isVisibleTo(r->marksList()) && r->marksList()->findChild<QLabel*>(QStringLiteral("arcadeMarksEmpty"))->isVisibleTo(r->marksList()),
+                  QStringLiteral("§17 none of a kind: the list says so"));
+
+            // The work's other window shows a mark made in this one.
+            ArcadeReader* other = opened(mdID, true);
+            check(other != nullptr && other->marks().size() == 3, QStringLiteral("§17 the work's other window opens with its marks"));
+            r->remove(marsh);
+            check(other != nullptr && other->marks().size() == 2 && r->marks().size() == 2, QStringLiteral("§17 a change in one window shows in the other"));
+            r->undoMark();
+            if (other != nullptr) { other->close(); }
+            r->close();
+            QTest::qWait(300);
+            ArcadeReader::waitForWrites();
+        }
+
+        // ── A PDF: the golden words by dragging, quads as the Mac keeps them.
+        const QString pdfID = admitted(QStringLiteral(SCRIVI_READER_FIXTURES "/golden.pdf"));
+        r = opened(pdfID, true);
+        check(r != nullptr && r->kind() == QStringLiteral("pdf"), QStringLiteral("§17 the golden PDF opens for reference"));
+        if (r != nullptr) {
+            auto* area = qobject_cast<QAbstractScrollArea*>(r->host()->view());
+            const QJsonObject pdf = golden.value(QStringLiteral("pdf")).toObject();
+            const double tx = pdf.value(QStringLiteral("quadToleranceX")).toDouble(), ty = pdf.value(QStringLiteral("quadToleranceY")).toDouble();
+            QVariantMap heronAt;
+            for (const QJsonValue& v : pdf.value(QStringLiteral("words")).toArray()) {
+                const QJsonObject w = v.toObject();
+                const QJsonArray q = w.value(QStringLiteral("quads")).toArray().first().toArray();
+                const double top = 792 - q[1].toDouble() - q[3].toDouble(), mid = top + q[3].toDouble() / 2;
+                const QPoint from = r->pagePoint(QPointF(q[0].toDouble() + 1, mid)), to = r->pagePoint(QPointF(q[0].toDouble() + q[2].toDouble() - 1, mid));
+                QTest::mousePress(area->viewport(), Qt::LeftButton, Qt::NoModifier, from);
+                QTest::mouseMove(area->viewport(), to);
+                QTest::mouseRelease(area->viewport(), Qt::LeftButton, Qt::NoModifier, to);
+                const QVariantMap t = targetOf(r), loc = t.value(QStringLiteral("locator")).toMap();
+                const QVariantList got = loc.value(QStringLiteral("quads")).toList().value(0).toList();
+                bool near = got.size() == 4 && loc.value(QStringLiteral("quads")).toList().size() == 1;
+                for (int i = 0; near && i < 4; ++i) { near = std::abs(got[i].toDouble() - q[i].toDouble()) <= (i % 2 == 0 ? tx : ty); }
+                QStringList shown;
+                for (const QVariant& x : got) { shown.append(QString::number(x.toDouble(), 'f', 2)); }
+                check(t.value(QStringLiteral("excerpt")).toString() == w.value(QStringLiteral("word")).toString() && near &&
+                          loc.value(QStringLiteral("page")).toInt() == w.value(QStringLiteral("page")).toInt(),
+                      QStringLiteral("§17 golden PDF “%1”: “%2” [%3]").arg(w.value(QStringLiteral("word")).toString(), t.value(QStringLiteral("excerpt")).toString(), shown.join(u',')));
+                if (w.value(QStringLiteral("word")).toString() == QStringLiteral("heron")) { heronAt = t; }
+            }
+            r->host()->view()->setFocus();
+            QTest::keyClick(r->host()->view(), Qt::Key_C, Qt::ControlModifier);
+            check(QGuiApplication::clipboard()->text().contains(QStringLiteral("lantern")), QStringLiteral("§17 Ctrl+C copies the PDF's selection"));
+            const QVariantMap made = r->make(QStringLiteral("highlight"), heronAt);
+            check(!made.isEmpty() && r->marks().size() == 1, QStringLiteral("§17 a highlight on the PDF"));
+            const QJsonArray q = pdf.value(QStringLiteral("words")).toArray().first().toObject().value(QStringLiteral("quads")).toArray().first().toArray();
+            const QPoint centre = r->pagePoint(QPointF(q[0].toDouble() + q[2].toDouble() / 2, 792 - q[1].toDouble() - q[3].toDouble() / 2));
+            QTest::mouseClick(area->viewport(), Qt::LeftButton, Qt::NoModifier, centre);
+            check(QTest::qWaitFor([&] { return r->popup() != nullptr; }, 5000), QStringLiteral("§17 a click on the PDF's mark opens its popup"));
+            if (r->popup() != nullptr) { r->popup()->close(); }
+            r->close();
+            QTest::qWait(300);
+        }
+
+        // Next Mark across pages.
+        const QString pagesPath = scratch + QStringLiteral("/in/marked-pages.pdf");
+        {
+            QPdfWriter pdf(pagesPath);
+            QPainter g(&pdf);
+            for (int i = 0; i < 3; ++i) {
+                if (i > 0) { pdf.newPage(); }
+                g.drawText(QRect(0, pdf.height() / 2, pdf.width(), 400), Qt::AlignCenter, QStringLiteral("Sheet %1").arg(i + 1));
+            }
+        }
+        r = opened(admitted(pagesPath), true);
+        if (r != nullptr) {
+            r->host()->turn(2);
+            QTest::qWaitFor([&] { return r->pageLabel() == QStringLiteral("Page 3 of 3"); }, 5000);
+            r->addBookmark();
+            r->host()->turn(-2);
+            QTest::qWaitFor([&] { return r->pageLabel() == QStringLiteral("Page 1 of 3"); }, 5000);
+            r->stepMark(1);
+            check(QTest::qWaitFor([&] { return r->pageLabel() == QStringLiteral("Page 3 of 3"); }, 5000) && r->marks().size() == 1,
+                  QStringLiteral("§17 Next Mark goes to the bookmark on page 3: ") + r->pageLabel());
+            r->close();
+            QTest::qWait(300);
+        }
+        ArcadeReader::waitForWrites();
     }
 
     if (failures == 0) { std::printf("arcade-ok\n"); }

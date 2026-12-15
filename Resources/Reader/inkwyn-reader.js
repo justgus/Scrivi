@@ -3,7 +3,7 @@
 // Pagination with CSS columns (two when wider than tall, I-0400), fixed layout scaled to fit (C-03), the place, find, and
 // SP-272's marks. A change here changes both platforms' Readers.
 window.inkwyn = {
-  // The host replaces this: WebKit's message handler on the Mac, nothing on Linux until S6 (SP-288 Q3).
+  // The host replaces this: WebKit's message handler on the Mac; on Linux nothing — the host asks `selectionInfo()` (SP-289).
   post(body) {},
   style: null,
   sheet() {
@@ -159,23 +159,48 @@ window.inkwyn = {
     return null;
   },
   // Q7: CSS Custom Highlights, one per kind and one for marks with notes — drawn, never written into the book.
+  // SP-289 Q4: where the engine has none (Chromium before 105: Qt 6.4's WebEngine), boxes over each range instead, in a layer
+  // after <body> (so no CFI into the book moves), click-through; each item's `fill` is its colour. The Mac never takes it.
   marks: [],
   drawMarks(list, css) {
     this.marks = [];
-    if (!window.CSS || !CSS.highlights) return;
-    CSS.highlights.clear();
+    const native = !!(window.CSS && CSS.highlights && window.Highlight);
+    if (native) CSS.highlights.clear();
     const byKind = {}, noted = [];
     for (const m of list) {
       const r = this.rangeFor(m.cfi);
       if (!r) continue;
-      this.marks.push({ id: m.id, r });
+      this.marks.push({ id: m.id, r, fill: m.fill, noted: m.noted });
       (byKind[m.kind] = byKind[m.kind] || []).push(r);
       if (m.noted) noted.push(r);
     }
+    if (!native) { this.drawBoxes(); return; }
     for (const k in byKind) CSS.highlights.set('inkwyn-' + k, new Highlight(...byKind[k]));
     if (noted.length) CSS.highlights.set('inkwyn-noted', new Highlight(...noted));
     if (!this.markStyle) { this.markStyle = document.createElement('style'); (document.head || document.documentElement).appendChild(this.markStyle); }
     this.markStyle.textContent = css;
+  },
+  // The fallback's boxes, in the document's own coordinates so turning a page moves them with the text. Laid out again
+  // after every layout (the host calls drawMarks then).
+  drawBoxes() {
+    if (this.boxes) this.boxes.remove();
+    this.boxes = null;
+    if (!this.marks.length) return;
+    const layer = document.createElement('div'), se = document.scrollingElement;
+    layer.setAttribute('aria-hidden', 'true');
+    layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483647;';
+    for (const m of this.marks) {
+      for (const b of m.r.getClientRects()) {
+        if (!b.width || !b.height) continue;
+        const d = document.createElement('div');
+        d.style.cssText = `position:absolute;left:${b.left + se.scrollLeft}px;top:${b.top + se.scrollTop}px;width:${b.width}px;` +
+          `height:${b.height}px;background:${m.fill || 'rgba(255,204,0,0.38)'};mix-blend-mode:multiply;` +
+          (m.noted ? 'border-bottom:1.5px dotted currentColor;' : '');
+        layer.appendChild(d);
+      }
+    }
+    document.documentElement.appendChild(layer);
+    this.boxes = layer;
   },
   marksAt(x, y) {
     const c = document.caretRangeFromPoint(x, y);

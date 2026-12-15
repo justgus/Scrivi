@@ -1,5 +1,7 @@
 # Active Tasks
 
+*Last Updated: 2026-12-15 (**T-0878–T-0880 → 🟠 Implemented - Not Verified; T-0877 🟡, its Mac adoption to rule** ([SP-289]).)*
+*Last Updated: 2026-12-15 (**T-0877–T-0880 → 🟡 Active** ([SP-289]) (user, 2026-12-15: *"Activate and implement"*).)*
 *Last Updated: 2026-12-15 (**T-0873–T-0876 → 🟠 Implemented - Not Verified** ([SP-288]); the Mac's interop suite and the live pass to come.)*
 *Last Updated: 2026-12-15 (**T-0873–T-0876 → 🟡 Active** ([SP-288]) (user, 2026-12-15: *"Installed; activate"*).)*
 *Last Updated: 2026-12-15 (**T-0871, T-0872 → ✅ Verified** → `Verified/` ([SP-287] closed (user, 2026-12-15: *"Verify and close"*)).)*
@@ -415,3 +417,81 @@ Mark as Read / Unread on the selection, Open in Another App — with Read and Re
 `ArcadeReader.cpp:568` reading (a Reading window already open comes forward; a restart sets the place back first; an `external`
 work goes to the desktop's default app), `:617` Mark as Read / Unread, `:645` the protected message with *Open in Another App*.
 Tests: `arcade_smoke` §16.
+
+---
+
+## 🟡 T-0877 — `[Cross]` EP-069 S6a: The readable reader's text in the core — `scrivi_reader_text`, the Mac adopting it
+
+**Epic:** [EP-069] · **Sprint:** [SP-289] (🟡 Active) → [`../Sprints/Sprint-SP-289.md`](../Sprints/Sprint-SP-289.md) · **Status:** 🟡 Active 2026-12-15 (user, 2026-12-15: *"Activate and implement"*) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S6"*)
+
+**Scope:** The Mac's drawn-text rule (`EditionReaderText`, `HallView.swift:1050`; `MarkdownEmphasis.blocks`, `ReaderLinkScan`) moved into the core as `scrivi_reader_text` → `{text, segments}`; the Mac's and iOS's Hall reader and Arcade readable reader build their text from it with no visible change; the golden reader fixtures and the equality proof first (Q2, Q9; LA10).
+
+**Reference:** [SP-289] findings 4 and 7; [SP-288] finding 6; [SP-272] Q4 (corrected).
+
+**Progress (🟡 still Active, 2026-12-15) — the core and the proof are done; the Mac's adoption is NOT, and waits on a ruling.**
+`readerText()` (`ScriviCore/src/markdown/ReaderText.cpp:106`) and `scrivi_reader_text` (`scrivi.h:1707`, `scrivi_c_api.cpp:9540`);
+core tests `[reader-text]` (`tests/integration/ReaderTextCApiTests.cpp`, 5 cases); the binding `ScriviEngine.readerText(markdown:)`
+(`ScriviEngine.swift:1404`, visionOS stub `:2767`). The golden fixtures in `ScriviCore/tests/fixtures/reader/` (`golden.md`, `.epub`,
+`.pdf`, `marks-golden.json`), referenced by the interop test target in `Inkwyn.xcodeproj`. Mac interop: `ReaderTextAgreementTests`
+(`ScriviInteropTests.swift:12628`) — the core's text equals `EditionReaderText`'s on the golden file, the structural corpus and
+4,000 generated cases; `ReaderGoldenMarksTests` (`:12696`) — the golden EPUB CFIs and PDF quads through the Mac's own Reader hosts.
+⚠️ **Not done: `EditionReaderText` still builds its own string** (AC1 as written). Its scan also produces the styles, link targets
+and anchors, so taking only the string from the core keeps the Swift rule rather than removing it; the agreement test holds the two
+equal instead (the EP-048 L2 pattern). To rule before this Task is marked implemented.
+
+
+---
+
+## 🟠 T-0878 — `[Linux]` EP-069 S6a: Positions and highlights in the Linux Reader's three hosts
+
+**Epic:** [EP-069] · **Sprint:** [SP-289] (🟡 Active) → [`../Sprints/Sprint-SP-289.md`](../Sprints/Sprint-SP-289.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15, user: *"Activate and implement"*) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S6"*)
+
+**Scope:** A selection becomes `{locator, fraction, excerpt}` at the Mac's exact locator in each host — EPUB by the script's CFI (asked for, not posted), PDF by a new drag selection and PDFKit-space quads, readable by the drawn-text range through `scrivi_reader_text`; each host draws a list of marks; the script's fallback for WebEngine without CSS Custom Highlights (Q3, Q4; LA10).
+
+**Reference:** The Mac's `ArcadeReaderView.swift:283–345`, `:480–545`; `inkwyn-reader.js:137–200`; [SP-272] Q4, Q7.
+
+**Implementation (🟠 Implemented - Not Verified, 2026-12-15).** The host interface gains `target` / `bookmark` / `drawMarks` / `goTo` and
+`marksHit` (`ArcadeReader.hpp`). **Readable** (`ArcadeReader.cpp:451`): positions cross `ScriviBridge::readerText` (`ScriviBridge.cpp:2179`,
+`drawnAt` / `sourceAt` `:2196`, `:2207`); marks drawn as extra selections over the source's words. **PDF**: a drag selection of its
+own (`mouse`, `:326`; Qt's view has none), trimmed of the space Qt takes in beside a word (`select`, `:203`); quads to the bottom-left
+origin (`target`, `:166`); marks and the selection drawn on an overlay; ⚠️ the zoom is now always ours, never `FitInView`, so a page
+point can be found on screen (`pageRect`, `:290`, as QPdfView lays out a page). **EPUB** (`ArcadeEpub.cpp:348–436`): the selection
+asked of the script; ⚠️ **the chapter's spine step is now given to the script after each load (`:175`)** — without it every CFI
+lacked `/6/N`; marks drawn through `drawMarks`, with **Q4's fallback** in the shared script (`inkwyn-reader.js:165–205`: boxes over
+the ranges, in a layer after `<body>`, when `CSS.highlights` is missing). Tests: `arcade_reader_smoke` §6, `arcade_smoke` §17 — the
+golden words land on the Mac's locators in all three (PDF quads within the fixture's tolerances, split X 2 pt / Y 5 pt: pdfium
+measures glyph ink, PDFKit the advance and the line).
+
+
+---
+
+## 🟠 T-0879 — `[Linux]` EP-069 S6a: The marks in the Linux Reader — commands, popup with History, Undo, side tabs, Marks list
+
+**Epic:** [EP-069] · **Sprint:** [SP-289] (🟡 Active) → [`../Sprints/Sprint-SP-289.md`](../Sprints/Sprint-SP-289.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15, user: *"Activate and implement"*) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S6"*)
+
+**Scope:** The mark commands and shortcuts (right-click menu, a Marks toolbar button); the popup with kind, note, label, Copy Excerpt, Delete and History; Undo per window on the core's inverses; a mark shown in the work's other window; the side-tab strip on `scrivi_cluster_positions` (bound here); the Marks list; Next / Previous Mark; AT-SPI names (Q5–Q7; LA10, LA15).
+
+**Reference:** The Mac's `ArcadeMarks.swift`; [SP-272] Q8–Q12, Q14.
+
+**Implementation (🟠 Implemented - Not Verified, 2026-12-15)** (`ArcadeReader.cpp`): `markMenu` (`:1200`) from the right-click menu in every
+host and a **Marks** toolbar button; the shortcuts of Q5; `make` (`:1082`, the same kind on the same passage is the one already
+there); per-window `undoMark` / `redoMark` (`:1146`) on the core's inverses; `reloadMarks` (`:1045`) redraws every window of the
+work; the popup `inspect` (`:1227`: kind at once, note and label kept on close, Copy Excerpt, History, Delete; a choice first when
+several marks are there); the side tabs `MarkTabs` (`:603`: pitch 28, `scrivi_cluster_positions` on fractions × 10⁶, a cluster opens
+a menu, each tab's accessible name the Mac's spoken text); the Marks list `showMarks` (`:1342`) with its kind filter; `stepMark`
+(`:1169`). Tests: `arcade_smoke` §17, `arcade_reader_smoke` §6.
+
+
+---
+
+## 🟠 T-0880 — `[Linux]` EP-069 S6a: Linux's timeline on the core's clustering
+
+**Epic:** [EP-069] · **Sprint:** [SP-289] (🟡 Active) → [`../Sprints/Sprint-SP-289.md`](../Sprints/Sprint-SP-289.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15, user: *"Activate and implement"*) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S6"*)
+
+**Scope:** `TimelinePanel.cpp:489`'s partition replaced by `scrivi_cluster_positions`; pitch, zoom, rings and drawing unchanged; `timeline_cluster_smoke` passes unchanged (Q8).
+
+**Reference:** [SP-272] T-0823 (the Mac's move) and its *Not in this Sprint*; `Scrivi_Timeline_Clustering_Design_v0_1.md` §3.1a.
+
+**Implementation (🟠 Implemented - Not Verified, 2026-12-15).** `TimelinePanel::computeClusters` (`TimelinePanel.cpp:487`) asks
+`ScriviBridge::clusterPositions` (`:524`, cached on its inputs); `timeline_cluster_smoke` unchanged and passing.
+

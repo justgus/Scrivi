@@ -8,6 +8,7 @@
 #include "markdown/MarkdownAnalyzer.hpp"
 #include "markdown/Editing.hpp"
 #include "markdown/MarkdownText.hpp"
+#include "markdown/ReaderText.hpp"
 #include "platform/AppSupportLayout.hpp"
 #include "platform/LocalFileSystem.hpp"
 #include "platform/SystemUUIDProvider.hpp"
@@ -9532,6 +9533,22 @@ const char* scrivi_markdown_balance_paste_pieces(const char* piecesJson, int car
         doc.appendStringToArray("pieces", scrivi::markdown::toUtf8(p));
     }
     doc.setInt("count", static_cast<int>(pieces.size()));
+    return heap(okEnvelope(std::move(doc)));
+  });
+}
+
+const char* scrivi_reader_text(const char* markdownUtf8) {
+  return guarded([&]() -> const char* {
+    const auto r = scrivi::markdown::readerText(scrivi::markdown::toUnits(S(markdownUtf8)));
+    scrivi::util::JsonDoc doc;
+    doc.setString("text", scrivi::markdown::toUtf8(r.text));
+    for (const auto& g : r.segments) {
+        scrivi::util::JsonDoc d;
+        d.setInt("drawn", g.drawn);
+        d.setInt("source", g.source);
+        d.setInt("length", g.length);
+        doc.appendToArray("segments", std::move(d));
+    }
     return heap(okEnvelope(std::move(doc)));
   });
 }

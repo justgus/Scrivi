@@ -7,6 +7,8 @@
 #include <QPair>
 #include <QWidget>
 
+#include "ScriviBridge.hpp"
+
 #include <algorithm>
 #include <limits>
 
@@ -294,6 +296,12 @@ private:
     // paint (cheap, O(n log n)); no cached invalidation needed since it reads live
     // geometry. A scene member key is +index, a historical key is −(index+1).
     QList<Aggregate> computeClusters() const;
+    // [SP-289] Q8: the core's last partition, and what it was asked for.
+    mutable QList<qint64> clusterAt_;
+    mutable qint64 clusterMin_ = 0;
+    mutable qint64 clusterMax_ = 0;
+    mutable qint64 clusterSlices_ = 0;
+    mutable QList<ScriviBridge::PositionCluster> clusterCache_;
     // Screen-x of a member's dot (scene or historical) — the value clustering groups by.
     double memberX(const ClusterMember& m) const;
     // Paint a collapsed aggregate at (ax, cy): larger core + count + segmented arc ring

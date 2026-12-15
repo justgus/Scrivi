@@ -1697,6 +1697,15 @@ const char* scrivi_buffers_clear(const char* projectRootPath,
  * ⚠️ An EMPTY array is OMITTED (the envelope convention) — read a missing key as empty. */
 const char* scrivi_analyze_markdown(const char* blockUtf8);
 
+/* EP-069 S6a (SP-289 Q2, T-0877) -- THE TEXT A READER DRAWS from a work's Markdown (the Arcade's readable reader, the Hall's
+ * edition reader), for both platforms: blocks (maximal runs of non-blank lines) joined by one blank line; `[words](target)`
+ * leaves its words, `<a id="…"></a>` nothing; emphasis markers and heading prefixes dropped. A readable mark's {offset, length}
+ * counts in `text`.
+ * result: {text, segments: [{drawn, source, length}]} -- UTF-16 units; drawn [drawn, drawn+length) was copied from source
+ *         [source, source+length) of `markdownUtf8`. A drawn unit in no segment (the blank line between blocks) has no source.
+ * No files, no state. */
+const char* scrivi_reader_text(const char* markdownUtf8);
+
 /* SP-174 / T-0601 (EP-048 S3a) -- THE FORMAT COMMANDS AND BALANCED EDITS, for both platforms (a port of Apple's Swift).
  * Stateless: each takes ONE SCENE's text (UTF-8; a formatting block never crosses a scene) and returns ONE edit to apply as ONE
  * history event. ALL OFFSETS ARE UTF-16 UNITS of that text (both platforms index text in UTF-16).

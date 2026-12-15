@@ -2156,6 +2156,65 @@ QStringList ScriviBridge::markdownBalancePastePieces(const QStringList& pieces, 
     return out.size() == pieces.size() ? out : pieces;
 }
 
+QList<ScriviBridge::PositionCluster> ScriviBridge::clusterPositions(const QList<qint64>& at, qint64 min, qint64 max, qint64 slices)
+{
+    QJsonArray items;
+    for (int i = 0; i < at.size(); ++i) { items.append(QJsonObject{{QStringLiteral("id"), QString::number(i)}, {QStringLiteral("at"), at.at(i)}}); }
+    const QByteArray in = QJsonDocument(QJsonObject{{QStringLiteral("items"), items}, {QStringLiteral("min"), min},
+                                                    {QStringLiteral("max"), max}, {QStringLiteral("slices"), slices}}).toJson(QJsonDocument::Compact);
+    const char* raw = scrivi_cluster_positions(in.constData());
+    if (raw == nullptr) { return {}; }
+    const QJsonObject root = QJsonDocument::fromJson(QByteArray(raw)).object();
+    scrivi_free(raw);
+    QList<PositionCluster> out;
+    for (const QJsonValue& v : root.value(QStringLiteral("result")).toObject().value(QStringLiteral("clusters")).toArray()) {
+        const QJsonObject o = v.toObject();
+        PositionCluster c{o.value(QStringLiteral("slice")).toInteger(), o.value(QStringLiteral("anchor")).toInteger(), {}};
+        for (const QJsonValue& m : o.value(QStringLiteral("members")).toArray()) { c.members.append(m.toString().toInt()); }
+        out.append(c);
+    }
+    return out;
+}
+
+ScriviBridge::ReaderText ScriviBridge::readerText(const QString& markdown)
+{
+    const char* raw = scrivi_reader_text(markdown.toUtf8().constData());
+    if (raw == nullptr) { return {}; }
+    const QJsonObject r = QJsonDocument::fromJson(QByteArray(raw)).object().value(QStringLiteral("result")).toObject();
+    scrivi_free(raw);
+    ReaderText out{r.value(QStringLiteral("text")).toString(), {}};
+    for (const QJsonValue& v : r.value(QStringLiteral("segments")).toArray()) {
+        const QJsonObject o = v.toObject();
+        out.segments.append({o.value(QStringLiteral("drawn")).toInt(), o.value(QStringLiteral("source")).toInt(), o.value(QStringLiteral("length")).toInt()});
+    }
+    return out;
+}
+
+// A source position inside a segment maps straight across; one the reader never draws (a marker, link syntax, the gap)
+// snaps to the next drawn unit for a start (`end` false) or just after the previous one for an end (`end` true), so a
+// selection that begins or ends on a hidden `*` still covers the same words.
+int ScriviBridge::ReaderText::drawnAt(int source, bool end) const
+{
+    int previousEnd = 0;
+    for (const ReaderSegment& s : segments) {
+        if (source < s.source) { return end ? previousEnd : s.drawn; }
+        if (source < s.source + s.length || (end && source == s.source + s.length)) { return s.drawn + (source - s.source); }
+        previousEnd = s.drawn + s.length;
+    }
+    return end ? previousEnd : int(text.size());
+}
+
+int ScriviBridge::ReaderText::sourceAt(int drawn, bool end) const
+{
+    int previousEnd = 0;
+    for (const ReaderSegment& s : segments) {
+        if (drawn < s.drawn) { return end ? previousEnd : s.source; }
+        if (drawn < s.drawn + s.length || (end && drawn == s.drawn + s.length)) { return s.source + (drawn - s.drawn); }
+        previousEnd = s.source + s.length;
+    }
+    return previousEnd;
+}
+
 MarkdownAnalysis ScriviBridge::analyzeMarkdown(const QString& block)
 {
     const QByteArray utf8 = block.toUtf8();

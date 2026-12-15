@@ -10,7 +10,23 @@
 #include "ManuscriptTypography.hpp"
 #include "ScriviBridge.hpp"
 
+#include <QAbstractScrollArea>
 #include <QApplication>
+#include <QClipboard>
+#include <QComboBox>
+#include <QCursor>
+#include <QFormLayout>
+#include <QFrame>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QListWidget>
+#include <QMenu>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QPainterPath>
+#include <QScreen>
+#include <QDateTime>
+#include <QLocale>
 #include <QCloseEvent>
 #include <QDesktopServices>
 #include <QEvent>
@@ -38,6 +54,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace {
 
@@ -67,6 +84,21 @@ QThreadPool* writes()
 
 QString stepKey(const QString& kind) { return QStringLiteral("arcade/reader/step/") + kind; }
 
+// SP-289: the Mac's fills (ArcadeMarks.swift `css`), one table for the EPUB's CSS and the Qt views' colours.
+struct Fill { const char* kind; int r, g, b; double a; };
+constexpr Fill kFills[] = {{"highlight", 255, 204, 0, 0.38}, {"annotation", 255, 149, 0, 0.32},
+                           {"quotation", 0, 122, 255, 0.24}, {"citation", 52, 199, 89, 0.28}};
+
+QColor fillColor(const QString& kind)
+{
+    for (const Fill& f : kFills) {
+        if (kind == QLatin1String(f.kind)) { return QColor(f.r, f.g, f.b, int(std::lround(f.a * 255))); }
+    }
+    return Qt::transparent;   // a bookmark is not drawn on the text
+}
+
+bool noted(const QVariantMap& m) { return !m.value(QStringLiteral("note")).toString().isEmpty(); }
+
 // ---- PDF (Q5): one page at a time, zoom over the fitted page, Find… to the page --------------------------------------------
 
 class PdfHost : public ArcadeReaderHost
@@ -82,7 +114,13 @@ public:
         view_->installEventFilter(this);
         view_->viewport()->installEventFilter(this);
         doc_->load(path);
-        connect(view_->pageNavigator(), &QPdfPageNavigator::currentPageChanged, this, [this] { report(); });
+        connect(view_->pageNavigator(), &QPdfPageNavigator::currentPageChanged, this, [this] { sel_.reset(); report(); overlay_->update(); });
+        // SP-289 Q3: Qt's PDF view draws no selection and no marks; this layer over its page draws both.
+        overlay_ = new Overlay(this, view_->viewport());
+        for (QScrollBar* b : {view_->horizontalScrollBar(), view_->verticalScrollBar()}) {
+            connect(b, &QScrollBar::valueChanged, overlay_, [this] { overlay_->update(); });
+        }
+        connect(view_, &QPdfView::zoomFactorChanged, overlay_, [this] { overlay_->update(); });
     }
 
     QWidget* view() override { return view_; }
@@ -123,10 +161,73 @@ public:
 
     [[nodiscard]] int pageCount() const { return doc_->pageCount(); }
 
+    // ── SP-289 (T-0878) marks: {page, quads}, each quad [minX, minY, width, height] in page points with the origin at the
+    // bottom left (PDFKit's, so a mark lands on the same words on the Mac); Qt measures from the top left (Q3).
+    void target(const std::function<void(const QVariantMap&)>& done) override
+    {
+        if (!sel_ || sel_->text().trimmed().isEmpty()) { done({}); return; }
+        const double h = doc_->pagePointSize(selPage_).height();
+        QVariantList quads;
+        for (const QPolygonF& poly : sel_->bounds()) {
+            const QRectF b = poly.boundingRect();
+            if (!b.isEmpty()) { quads.append(QVariant(QVariantList{b.x(), h - b.y() - b.height(), b.width(), b.height()})); }   // ⚠️ one item: append(QList) would splice
+        }
+        if (quads.isEmpty()) { done({}); return; }
+        const int n = doc_->pageCount();
+        done({{QStringLiteral("locator"), QVariantMap{{QStringLiteral("page"), selPage_}, {QStringLiteral("quads"), quads}}},
+              {QStringLiteral("fraction"), n > 1 ? double(selPage_) / double(n - 1) : 0.0},
+              {QStringLiteral("excerpt"), sel_->text().simplified()}});
+    }
+
+    void drawMarks(const QVariantList& marks) override
+    {
+        drawn_.clear();
+        for (const QVariant& v : marks) {
+            const QVariantMap m = v.toMap(), at = m.value(QStringLiteral("locator")).toMap();
+            if (m.value(QStringLiteral("kind")).toString() == QLatin1String("bookmark") || !at.contains(QStringLiteral("page"))) { continue; }
+            Drawn d{m.value(QStringLiteral("markID")).toString(), at.value(QStringLiteral("page")).toInt(),
+                    fillColor(m.value(QStringLiteral("kind")).toString()), noted(m), {}};
+            const double h = doc_->pagePointSize(d.page).height();
+            for (const QVariant& q : at.value(QStringLiteral("quads")).toList()) {
+                const QVariantList x = q.toList();
+                if (x.size() == 4) { d.rects.append(QRectF(x[0].toDouble(), h - x[1].toDouble() - x[3].toDouble(), x[2].toDouble(), x[3].toDouble())); }
+            }
+            drawn_.append(d);
+        }
+        overlay_->update();
+    }
+
+    void goTo(const QVariantMap& mark) override { go(mark.value(QStringLiteral("locator")).toMap().value(QStringLiteral("page")).toInt()); }
+
+    // Tests: a drag across the page, in its own points (top-left origin), as the mouse would make it.
+    void select(const QPointF& from, const QPointF& to)
+    {
+        selPage_ = view_->pageNavigator()->currentPage();
+        sel_ = doc_->getSelection(selPage_, from, to);
+        // Qt takes in the space beside a word it starts or ends on; the Mac's selection does not — the same characters, trimmed.
+        const QString t = sel_->text();
+        qsizetype lead = 0, trail = 0;
+        while (lead < t.size() && t.at(lead).isSpace()) { ++lead; }
+        while (trail < t.size() - lead && t.at(t.size() - 1 - trail).isSpace()) { ++trail; }
+        if ((lead > 0 || trail > 0) && lead + trail < t.size()) {
+            sel_ = doc_->getSelectionAtIndex(selPage_, sel_->startIndex() + int(lead), int(t.size() - lead - trail));
+        }
+        overlay_->update();
+    }
+    [[nodiscard]] QPoint viewportPoint(const QPointF& onPage) const { return (pageRect().topLeft() + onPage * scaleToView()).toPoint(); }
+
 protected:
     bool eventFilter(QObject* o, QEvent* e) override
     {
         if (e->type() == QEvent::Resize && o == view_) { QTimer::singleShot(0, this, [this] { fit(); }); }
+        if (o == view_->viewport()) {
+            if (e->type() == QEvent::Resize) { overlay_->setGeometry(view_->viewport()->rect()); }
+            if (mouse(e)) { return true; }
+        }
+        if (e->type() == QEvent::KeyPress && o == view_ && static_cast<QKeyEvent*>(e)->matches(QKeySequence::Copy)) {
+            if (sel_) { QGuiApplication::clipboard()->setText(sel_->text()); }
+            return true;
+        }
         if (e->type() == QEvent::KeyPress && o == view_) {
             switch (static_cast<QKeyEvent*>(e)->key()) {
             case Qt::Key_Right: case Qt::Key_PageDown: case Qt::Key_Space: case Qt::Key_Down: turn(1); return true;
@@ -145,6 +246,24 @@ protected:
     }
 
 private:
+    struct Drawn { QString id; int page = 0; QColor fill; bool noted = false; QList<QRectF> rects; };   // rects: top-left points
+
+    class Overlay : public QWidget
+    {
+    public:
+        Overlay(PdfHost* host, QWidget* viewport) : QWidget(viewport), host_(host)
+        {
+            setAttribute(Qt::WA_TransparentForMouseEvents);
+            setAttribute(Qt::WA_NoSystemBackground);
+            setGeometry(viewport->rect());
+            show();
+        }
+    protected:
+        void paintEvent(QPaintEvent*) override { QPainter p(this); host_->paint(p); }
+    private:
+        PdfHost* host_;
+    };
+
     void go(int page)
     {
         const int p = std::clamp(page, 0, std::max(doc_->pageCount() - 1, 0));
@@ -152,17 +271,88 @@ private:
         report();
     }
 
-    // Q5: 1× is the page fitted to the window; the other steps scale that.
+    // Q5: 1× is the page fitted to the window; the other steps scale that. SP-289: always a zoom of ours (never FitInView,
+    // whose factor Qt keeps to itself), so a point on the page can be found on the screen for the selection and the marks.
     void fit()
     {
         if (doc_->pageCount() == 0) { return; }
-        if (scale_ == 1.0) { view_->setZoomMode(QPdfView::ZoomMode::FitInView); return; }
         const QSizeF pt = doc_->pagePointSize(view_->pageNavigator()->currentPage());
-        const double res = view_->logicalDpiX() / 72.0;
-        const QSize area = view_->viewport()->size();
-        const double f = std::min(area.width() / std::max(pt.width() * res, 1.0), area.height() / std::max(pt.height() * res, 1.0));
+        const QSize area = view_->viewport()->size().shrunkBy(view_->documentMargins()) - QSize(1, 1);
+        const double f = std::min(area.width() / std::max(pt.width() * res(), 1.0), area.height() / std::max(pt.height() * res(), 1.0));
         view_->setZoomMode(QPdfView::ZoomMode::Custom);
-        view_->setZoomFactor(f * scale_);
+        view_->setZoomFactor(std::max(f, 0.05) * scale_);
+    }
+
+    // ⚠️ As QPdfView lays out one page (Qt 6.4–6.10, qpdfview.cpp): its size at the screen's logical DPI times the zoom,
+    // centred across the wider of the viewport and the page with its margins, at the top margin; less the scrolling.
+    [[nodiscard]] static double res() { return QGuiApplication::primaryScreen()->logicalDotsPerInch() / 72.0; }
+    [[nodiscard]] double scaleToView() const { return res() * view_->zoomFactor(); }
+    [[nodiscard]] QRectF pageRect() const
+    {
+        const QSize size = (doc_->pagePointSize(view_->pageNavigator()->currentPage()) * scaleToView()).toSize();
+        const QMargins m = view_->documentMargins();
+        const int x = (std::max(size.width() + m.left() + m.right(), view_->viewport()->width()) - size.width()) / 2;
+        return QRectF(QPointF(x - view_->horizontalScrollBar()->value(), m.top() - view_->verticalScrollBar()->value()), QSizeF(size));
+    }
+    [[nodiscard]] QPointF toPage(const QPoint& p) const { return (QPointF(p) - pageRect().topLeft()) / scaleToView(); }
+    [[nodiscard]] QRectF toView(const QRectF& r) const
+    {
+        const double k = scaleToView();
+        return QRectF(pageRect().topLeft() + r.topLeft() * k, r.size() * k);
+    }
+
+    void paint(QPainter& p) const
+    {
+        const int page = view_->pageNavigator()->currentPage();
+        for (const Drawn& d : drawn_) {
+            if (d.page != page) { continue; }
+            for (const QRectF& r : d.rects) {
+                const QRectF v = toView(r);
+                p.fillRect(v, d.fill);
+                if (d.noted) {   // the Mac's: a mark with a note is underlined
+                    p.setPen(QPen(QColor(d.fill.red(), d.fill.green(), d.fill.blue()), 1.5, Qt::DotLine));
+                    p.drawLine(v.bottomLeft(), v.bottomRight());
+                }
+            }
+        }
+        if (sel_ && selPage_ == page) {
+            QColor c = view_->palette().color(QPalette::Highlight);
+            c.setAlpha(90);
+            for (const QPolygonF& poly : sel_->bounds()) { p.fillRect(toView(poly.boundingRect()), c); }
+        }
+    }
+
+    // Q3: a drag selects (no double- or triple-click: Qt finds no word); a click without one opens the marks under it.
+    bool mouse(QEvent* e)
+    {
+        if (e->type() != QEvent::MouseButtonPress && e->type() != QEvent::MouseMove && e->type() != QEvent::MouseButtonRelease) { return false; }
+        const auto* m = static_cast<QMouseEvent*>(e);
+        const QPoint at = m->position().toPoint();
+        if (e->type() == QEvent::MouseButtonPress) {
+            if (m->button() != Qt::LeftButton) { return false; }
+            pressAt_ = at;
+            dragging_ = pageRect().contains(at);
+            from_ = toPage(at);
+            view_->setFocus();
+            return dragging_;
+        }
+        if (!dragging_) { return false; }
+        if (e->type() == QEvent::MouseMove) {
+            select(from_, toPage(at));
+            return true;
+        }
+        dragging_ = false;
+        if ((at - pressAt_).manhattanLength() >= 4) { select(from_, toPage(at)); return true; }
+        sel_.reset();
+        overlay_->update();
+        const QPointF on = toPage(at);
+        QStringList ids;
+        for (const Drawn& d : drawn_) {
+            if (d.page != view_->pageNavigator()->currentPage() || ids.contains(d.id)) { continue; }
+            if (std::any_of(d.rects.cbegin(), d.rects.cend(), [&](const QRectF& r) { return r.contains(on); })) { ids.append(d.id); }
+        }
+        if (!ids.isEmpty()) { emit marksHit(ids, view_->viewport()->mapToGlobal(at)); }
+        return true;
     }
 
     void report()
@@ -177,6 +367,13 @@ private:
     QPdfView* view_ = nullptr;
     double scale_ = 1.0;
     int wheel_ = 0;
+    Overlay* overlay_ = nullptr;
+    QList<Drawn> drawn_;
+    std::optional<QPdfSelection> sel_;
+    int selPage_ = 0;
+    QPoint pressAt_;
+    QPointF from_;
+    bool dragging_ = false;
 };
 
 // ---- The readable formats (Q6): the Linux Hall reader's view — `text.md` in the manuscript's presenter, scrolling ----------
@@ -184,7 +381,8 @@ private:
 class TextHost : public ArcadeReaderHost
 {
 public:
-    TextHost(const QString& text, const QString& title, QObject* parent) : ArcadeReaderHost(parent)
+    TextHost(const QString& text, const QString& title, QObject* parent)
+        : ArcadeReaderHost(parent), drawnText_(ScriviBridge::readerText(text))
     {
         // As HallReader: a plain-text document laid out by `ManuscriptLayout`, drawn by the presenter, every marker hidden.
         doc_ = new QTextDocument(this);
@@ -202,6 +400,7 @@ public:
         presenter_ = new ManuscriptPresenter(&ScriviBridge::analyzeMarkdown, this);
         presenter_->setHintsEnabled(false, 0, 0);
         connect(view_->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { report(); });
+        view_->viewport()->installEventFilter(this);
     }
 
     ~TextHost() override
@@ -247,7 +446,81 @@ public:
         done(true);
     }
 
+    // ── SP-289 (T-0878, Q2): a mark's {offset, length} counts in the text the Mac's reader draws (`scrivi_reader_text`),
+    // not in `text.md`, which this view shows with its markers hidden; every position crosses through the segments.
+    void target(const std::function<void(const QVariantMap&)>& done) override
+    {
+        const QTextCursor c = view_->textCursor();
+        if (!c.hasSelection() || c.selectedText().trimmed().isEmpty()) { done({}); return; }
+        const int s = drawnText_.drawnAt(c.selectionStart(), false), e = drawnText_.drawnAt(c.selectionEnd(), true);
+        if (e <= s) { done({}); return; }
+        done({{QStringLiteral("locator"), QVariantMap{{QStringLiteral("offset"), s}, {QStringLiteral("length"), e - s}}},
+              {QStringLiteral("fraction"), double(s) / double(std::max<qsizetype>(drawnText_.text.size(), 1))},
+              {QStringLiteral("excerpt"), drawnText_.text.mid(s, e - s)}});
+    }
+
+    void bookmark(const std::function<void(const QVariantMap&)>& done) override
+    {
+        done({{QStringLiteral("offset"), drawnText_.drawnAt(top(), false)}});   // the Mac's: the drawn place shown
+    }
+
+    void drawMarks(const QVariantList& marks) override
+    {
+        drawn_.clear();
+        QList<QTextEdit::ExtraSelection> out;
+        for (const QVariant& v : marks) {
+            const QVariantMap m = v.toMap(), at = m.value(QStringLiteral("locator")).toMap();
+            const QString kind = m.value(QStringLiteral("kind")).toString();
+            if (kind == QLatin1String("bookmark") || !at.contains(QStringLiteral("length"))) { continue; }
+            const int o = at.value(QStringLiteral("offset")).toInt(), l = at.value(QStringLiteral("length")).toInt();
+            drawn_.append({m.value(QStringLiteral("markID")).toString(), o, l});
+            QTextEdit::ExtraSelection x;
+            x.cursor = QTextCursor(doc_);
+            x.cursor.setPosition(std::clamp(drawnText_.sourceAt(o, false), 0, doc_->characterCount() - 1));
+            x.cursor.setPosition(std::clamp(drawnText_.sourceAt(o + l, true), 0, doc_->characterCount() - 1), QTextCursor::KeepAnchor);
+            x.format.setBackground(fillColor(kind));
+            if (noted(m)) { x.format.setUnderlineStyle(QTextCharFormat::DotLine); }
+            out.append(x);
+        }
+        view_->setExtraSelections(out);
+    }
+
+    void goTo(const QVariantMap& mark) override
+    {
+        scrollTo(drawnText_.sourceAt(mark.value(QStringLiteral("locator")).toMap().value(QStringLiteral("offset")).toInt(), false));
+        report();
+    }
+
+    // Tests: a selection over source positions, as the mouse would make it.
+    [[nodiscard]] QPlainTextEdit* edit() const { return view_; }
+
+protected:
+    // Q6: a click (no selection made) on a marked passage opens its marks.
+    bool eventFilter(QObject* o, QEvent* e) override
+    {
+        if (o == view_->viewport() && e->type() == QEvent::MouseButtonPress) { pressAt_ = static_cast<QMouseEvent*>(e)->position().toPoint(); }
+        if (o == view_->viewport() && e->type() == QEvent::MouseButtonRelease && static_cast<QMouseEvent*>(e)->button() == Qt::LeftButton) {
+            const QPoint at = static_cast<QMouseEvent*>(e)->position().toPoint();
+            if ((at - pressAt_).manhattanLength() < 4) {
+                QPointer<TextHost> self(this);
+                QTimer::singleShot(0, this, [self, at] { if (!self.isNull()) { self->hit(at); } });   // after the view's own click
+            }
+        }
+        return ArcadeReaderHost::eventFilter(o, e);
+    }
+
 private:
+    void hit(const QPoint& at)
+    {
+        if (view_->textCursor().hasSelection()) { return; }
+        const int d = drawnText_.drawnAt(view_->cursorForPosition(at).position(), false);
+        QStringList ids;
+        for (const auto& m : std::as_const(drawn_)) {
+            if (d >= m.offset && d < m.offset + m.length && !ids.contains(m.id)) { ids.append(m.id); }
+        }
+        if (!ids.isEmpty()) { emit marksHit(ids, view_->viewport()->mapToGlobal(at)); }
+    }
+
     void applyFont()
     {
         const ManuscriptTypography d;
@@ -282,7 +555,135 @@ private:
     QPlainTextEdit* view_ = nullptr;
     ManuscriptPresenter* presenter_ = nullptr;
     double scale_ = 1.0;
+    ScriviBridge::ReaderText drawnText_;
+    struct Span { QString id; int offset = 0, length = 0; };
+    QList<Span> drawn_;
+    QPoint pressAt_;
 };
+
+// ---- SP-289 Q7: the side tabs — the Mac's `ArcadeSideTabs`: the work's length down the window's right edge; one tab per slice
+// of 28 px, the core's clustering (`scrivi_cluster_positions`, positions scaled to a million) deciding which marks share one.
+
+class MarkTab : public QToolButton
+{
+public:
+    MarkTab(QWidget* parent, QVariantList members) : QToolButton(parent), members_(std::move(members)) { setCursor(Qt::PointingHandCursor); }
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        if (members_.size() == 1) {   // a 12×22 tab in its kind's colour, rounded on the side it comes from
+            const QRectF r(width() - 12, (height() - 22) / 2.0, 12, 22);
+            QPainterPath path;
+            path.addRoundedRect(r.adjusted(0, 0, 4, 0), 4, 4);
+            p.setClipRect(r);
+            p.fillPath(path, ArcadeReader::kindColor(members_.first().toMap().value(QStringLiteral("kind")).toString()));
+            return;
+        }
+        QFont f = font();
+        f.setBold(true);
+        f.setPointSizeF(f.pointSizeF() * 0.8);
+        p.setFont(f);
+        const QString n = QString::number(members_.size());
+        const int w = QFontMetrics(f).horizontalAdvance(n) + 10, h = QFontMetrics(f).height() + 4;
+        const QRectF r(width() - w, (height() - h) / 2.0, w, h);
+        QColor c = palette().color(QPalette::WindowText);
+        c.setAlpha(64);
+        p.setPen(Qt::NoPen);
+        p.setBrush(c);
+        p.drawRoundedRect(r, h / 2.0, h / 2.0);
+        p.setPen(palette().color(QPalette::WindowText));
+        p.drawText(r, Qt::AlignCenter, n);
+    }
+private:
+    QVariantList members_;
+};
+
+class MarkTabs : public QWidget
+{
+public:
+    static constexpr int kPitch = 28;
+    static constexpr double kScale = 1000000;
+    explicit MarkTabs(ArcadeReader* reader) : QWidget(reader), reader_(reader)
+    {
+        setObjectName(QStringLiteral("arcadeReaderTabs"));
+        setFixedWidth(kPitch);
+        setAccessibleName(QObject::tr("Marks"));
+    }
+    void rebuild()
+    {
+        qDeleteAll(findChildren<QToolButton*>(QString(), Qt::FindDirectChildrenOnly));
+        const QVariantList marks = reader_->marks();
+        const double inset = kPitch / 2.0, usable = std::max(height() - kPitch, 1);
+        QList<qint64> at;
+        for (const QVariant& m : marks) { at.append(std::llround(m.toMap().value(QStringLiteral("fraction")).toDouble() * kScale)); }
+        for (const ScriviBridge::PositionCluster& c : ScriviBridge::clusterPositions(at, 0, qint64(kScale), std::max(height() / kPitch, 1))) {
+            QVariantList members;
+            for (int i : c.members) { members.append(marks.value(i)); }
+            if (members.isEmpty()) { continue; }
+            auto* b = new MarkTab(this, members);
+            b->setGeometry(0, int(inset + usable * double(c.anchor) / kScale - kPitch / 2.0), kPitch, kPitch);
+            b->setAccessibleName(ArcadeReader::tabSpoken(members));
+            b->setToolTip(members.size() == 1 ? ArcadeReader::markName(members.first().toMap()) : QObject::tr("%1 marks").arg(members.size()));
+            QPointer<ArcadeReader> r(reader_);
+            QObject::connect(b, &QToolButton::clicked, b, [r, b, members] {
+                if (r.isNull()) { return; }
+                if (members.size() == 1) { r->goTo(members.first().toMap()); return; }
+                QMenu menu(b);   // a cluster: its marks, to choose one
+                for (const QVariant& v : members) {
+                    const QVariantMap m = v.toMap();
+                    QAction* a = menu.addAction(ArcadeReader::markName(m), [r, m] { if (!r.isNull()) { r->goTo(m); } });
+                    a->setIcon(swatch(ArcadeReader::kindColor(m.value(QStringLiteral("kind")).toString())));
+                }
+                menu.exec(b->mapToGlobal(QPoint(0, b->height())));
+            });
+            b->show();
+        }
+        update();
+    }
+    static QIcon swatch(const QColor& c)
+    {
+        QPixmap px(12, 12);
+        px.fill(c);
+        return QIcon(px);
+    }
+protected:
+    void resizeEvent(QResizeEvent*) override { rebuild(); }
+    void paintEvent(QPaintEvent*) override   // where the page shown is
+    {
+        QPainter p(this);
+        QColor c = palette().color(QPalette::WindowText);
+        c.setAlpha(128);
+        const double y = kPitch / 2.0 + std::max(height() - kPitch, 1) * std::clamp(reader_->fraction(), 0.0, 1.0);
+        p.fillRect(QRectF(width() - 10, y - 1, 10, 2), c);
+    }
+private:
+    ArcadeReader* reader_;
+};
+
+// Q6: the popup a mark opens in. What was written in it is kept as it closes — one Undo for the writing.
+class MarkPopup : public QFrame
+{
+public:
+    explicit MarkPopup(QWidget* parent) : QFrame(parent, Qt::Popup) { setAttribute(Qt::WA_DeleteOnClose); setFrameShape(QFrame::StyledPanel); }
+    std::function<void()> closing;
+protected:
+    void hideEvent(QHideEvent* e) override
+    {
+        if (auto c = std::exchange(closing, {})) { c(); }
+        QFrame::hideEvent(e);
+    }
+};
+
+const QStringList& kinds()
+{
+    static const QStringList k{QStringLiteral("bookmark"), QStringLiteral("highlight"), QStringLiteral("annotation"),
+                               QStringLiteral("quotation"), QStringLiteral("citation")};
+    return k;
+}
+
+QByteArray canonical(const QVariantMap& m) { return QJsonDocument(QJsonObject::fromVariantMap(m)).toJson(QJsonDocument::Compact); }
 
 } // namespace
 
@@ -370,6 +771,11 @@ ArcadeReader::ArcadeReader(QString appSupportRoot, const QVariantMap& work, cons
     auto* findButton = new QToolButton(bar);
     findButton->setText(tr("Find…"));
     connect(findButton, &QToolButton::clicked, this, &ArcadeReader::showFind);
+    marksButton_ = new QToolButton(bar);   // SP-289 Q5: the selection's commands, or Add Bookmark; the marks
+    marksButton_->setObjectName(QStringLiteral("arcadeReaderMarks"));
+    marksButton_->setText(tr("Marks"));
+    marksButton_->setAccessibleName(tr("Marks"));
+    connect(marksButton_, &QToolButton::clicked, this, [this] { popMenu(marksButton_->mapToGlobal(QPoint(0, marksButton_->height()))); });
     row->addWidget(modeLabel_);
     row->addWidget(modeButton_);
     row->addStretch(1);
@@ -377,6 +783,7 @@ ArcadeReader::ArcadeReader(QString appSupportRoot, const QVariantMap& work, cons
     row->addStretch(1);
     row->addWidget(smaller_);
     row->addWidget(larger_);
+    row->addWidget(marksButton_);
     row->addWidget(findButton);
 
     findBar_ = new QWidget(this);
@@ -398,8 +805,21 @@ ArcadeReader::ArcadeReader(QString appSupportRoot, const QVariantMap& work, cons
     layout->addWidget(bar);
     layout->addWidget(findBar_);
     if (host_ != nullptr) {
-        layout->addWidget(host_->view(), 1);
+        auto* body = new QHBoxLayout;
+        body->setContentsMargins(0, 0, 0, 0);
+        body->setSpacing(0);
         host_->view()->setParent(this);
+        tabs_ = new MarkTabs(this);
+        body->addWidget(host_->view(), 1);
+        body->addWidget(tabs_);
+        layout->addLayout(body, 1);
+        QWidget* view = host_->view();
+        view->setContextMenuPolicy(Qt::CustomContextMenu);
+        connect(view, &QWidget::customContextMenuRequested, this, [this, view](const QPoint& at) {
+            auto* area = qobject_cast<QAbstractScrollArea*>(view);   // a scroll area tells it in its viewport's coordinates
+            popMenu(area != nullptr ? area->viewport()->mapToGlobal(at) : view->mapToGlobal(at));
+        });
+        connect(host_, &ArcadeReaderHost::marksHit, this, &ArcadeReader::inspect);
         connect(host_, &ArcadeReaderHost::moved, this, &ArcadeReader::moved);
         connect(host_, &ArcadeReaderHost::failed, this, [this](const QString& why) { failure_ = why; footer_->setText(why); });
         host_->setScale(scale());
@@ -413,6 +833,15 @@ ArcadeReader::ArcadeReader(QString appSupportRoot, const QVariantMap& work, cons
     key(QKeySequence(Qt::CTRL | Qt::Key_Plus), [this] { stepSize(1); });
     key(QKeySequence(Qt::CTRL | Qt::Key_Minus), [this] { stepSize(-1); });
     key(QKeySequence::Close, [this] { close(); });
+    // SP-289 Q5: the Mac's Marks menu, ⌘ as Ctrl and ⌥ as Alt.
+    key(QKeySequence(Qt::CTRL | Qt::Key_D), [this] { addBookmark(); });
+    key(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_H), [this] { markSelection(QStringLiteral("highlight")); });
+    key(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_N), [this] { markSelection(QStringLiteral("annotation"), true); });
+    key(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Down), [this] { stepMark(1); });
+    key(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Up), [this] { stepMark(-1); });
+    key(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_M), [this] { showMarks(); });
+    key(QKeySequence::Undo, [this] { undoMark(); });
+    key(QKeySequence::Redo, [this] { redoMark(); });
     auto* escape = new QShortcut(QKeySequence(Qt::Key_Escape), findBar_);
     escape->setContext(Qt::WidgetWithChildrenShortcut);
     connect(escape, &QShortcut::activated, this, [this] { findBar_->hide(); if (host_ != nullptr) { host_->view()->setFocus(); } });
@@ -425,7 +854,7 @@ ArcadeReader::ArcadeReader(QString appSupportRoot, const QVariantMap& work, cons
     resize(QSettings().value(QStringLiteral("arcade/reader/size/") + kind_, QSize(760, 900)).toSize());
     refresh();
     if (host_ == nullptr) { failure_ = tr("Inkwyn cannot show this work."); footer_->setText(failure_); }
-    else { host_->view()->setFocus(); }
+    else { host_->view()->setFocus(); reloadMarks(); }
 }
 
 QString ArcadeReader::pageLabel() const { return label_; }
@@ -451,6 +880,7 @@ void ArcadeReader::moved(const QVariantMap& locator, double fraction, bool atEnd
     atEnd_ = atEnd;
     label_ = label;
     footer_->setText(label);
+    if (tabs_ != nullptr) { tabs_->update(); }
     if (mode_ != Mode::Reading) { return; }   // Q7: Reference never writes
     dirty_ = true;
     pending_.start();
@@ -540,6 +970,428 @@ void ArcadeReader::closeEvent(QCloseEvent* event)
     if (readingWindows().value(workID_) == this) { readingWindows().remove(workID_); }
     allWindows().removeAll(QPointer<ArcadeReader>(this));
     QWidget::closeEvent(event);
+}
+
+// ---- SP-289 (T-0879): the Reader's marks — the Mac's `ArcadeReaderSession` marks commands (ArcadeMarks.swift) ----------------
+
+QString ArcadeReader::kindTitle(const QString& kind)
+{
+    if (kind == QLatin1String("bookmark")) { return tr("Bookmark"); }
+    if (kind == QLatin1String("highlight")) { return tr("Highlight"); }
+    if (kind == QLatin1String("annotation")) { return tr("Annotation"); }
+    if (kind == QLatin1String("quotation")) { return tr("Quotation"); }
+    if (kind == QLatin1String("citation")) { return tr("Citation"); }
+    return kind;
+}
+
+QString ArcadeReader::markName(const QVariantMap& m)
+{
+    const QString label = m.value(QStringLiteral("label")).toString(), excerpt = m.value(QStringLiteral("excerpt")).toString();
+    if (!label.isEmpty()) { return label; }
+    if (!excerpt.isEmpty()) { return excerpt.size() > 60 ? excerpt.left(60) + QStringLiteral("…") : excerpt; }
+    return kindTitle(m.value(QStringLiteral("kind")).toString());
+}
+
+QString ArcadeReader::spoken(const QVariantMap& m)
+{
+    return kindTitle(m.value(QStringLiteral("kind")).toString()) + QStringLiteral(": ") + markName(m) + (noted(m) ? tr(", with a note") : QString());
+}
+
+// Q7: "Highlight, 42 %: …"; a cluster "3 marks, 40 to 44 %".
+QString ArcadeReader::tabSpoken(const QVariantList& members)
+{
+    const auto pct = [](const QVariant& m) { return int(std::lround(m.toMap().value(QStringLiteral("fraction")).toDouble() * 100)); };
+    if (members.size() == 1) {
+        const QVariantMap m = members.first().toMap();
+        return tr("%1, %2 %: %3").arg(kindTitle(m.value(QStringLiteral("kind")).toString())).arg(pct(m)).arg(markName(m))
+               + (noted(m) ? tr(", with a note") : QString());
+    }
+    int lo = 100, hi = 0;
+    for (const QVariant& m : members) { lo = std::min(lo, pct(m)); hi = std::max(hi, pct(m)); }
+    return tr("%1 marks, ").arg(members.size()) + (lo == hi ? tr("%1 %").arg(lo) : tr("%1 to %2 %").arg(lo).arg(hi));
+}
+
+QColor ArcadeReader::kindColor(const QString& kind)   // the Mac's system colours
+{
+    if (kind == QLatin1String("bookmark")) { return QColor(255, 59, 48); }
+    if (kind == QLatin1String("highlight")) { return QColor(255, 204, 0); }
+    if (kind == QLatin1String("annotation")) { return QColor(255, 149, 0); }
+    if (kind == QLatin1String("quotation")) { return QColor(0, 122, 255); }
+    if (kind == QLatin1String("citation")) { return QColor(52, 199, 89); }
+    return Qt::gray;
+}
+
+QString ArcadeReader::kindFill(const QString& kind)
+{
+    for (const Fill& f : kFills) {
+        if (kind == QLatin1String(f.kind)) { return QStringLiteral("rgba(%1,%2,%3,%4)").arg(f.r).arg(f.g).arg(f.b).arg(f.a); }
+    }
+    return QStringLiteral("transparent");
+}
+
+QVariantMap ArcadeReader::mark(const QString& markID) const
+{
+    for (const QVariant& v : marks_) {
+        if (v.toMap().value(QStringLiteral("markID")).toString() == markID) { return v.toMap(); }
+    }
+    return {};
+}
+
+QPoint ArcadeReader::pagePoint(const QPointF& onPage) const
+{
+    return kind_ == QLatin1String("pdf") && host_ != nullptr ? static_cast<PdfHost*>(host_)->viewportPoint(onPage) : QPoint();
+}
+
+void ArcadeReader::reloadMarks()
+{
+    ScriviBridge b;
+    const QVariantList marks = b.arcadeMarks(appSupportRoot_, workID_).value(QStringLiteral("marks")).toList();
+    QList<ArcadeReader*> showing = windows();
+    if (!showing.contains(this)) { showing.append(this); }   // still being made: not yet among the windows
+    for (ArcadeReader* w : std::as_const(showing)) {   // Q6: a mark made in one window shows in the work's other
+        if (w->workID_ != workID_ || w->host_ == nullptr) { continue; }
+        w->marks_ = marks;
+        w->host_->drawMarks(marks);
+        static_cast<MarkTabs*>(w->tabs_)->rebuild();
+        w->refreshList();
+    }
+}
+
+QVariantMap ArcadeReader::apply(const QVariantMap& op)
+{
+    ScriviBridge b;
+    const QVariantMap r = b.arcadeMarkApply(appSupportRoot_, op);
+    if (b.lastCallFailed()) {
+        footer_->setText(tr("The mark could not be saved: %1").arg(HallText::reason(r.value(QStringLiteral("errorDetail")).toString(),
+                                                                                     r.value(QStringLiteral("errorMessage")).toString())));
+        return {};
+    }
+    return r;
+}
+
+// One op, its inverse on this window's Undo (the Mac's per-Reader undo manager); a new change ends the Redo.
+void ArcadeReader::perform(const QVariantMap& op)
+{
+    const QVariantMap r = apply(op);
+    if (r.isEmpty()) { return; }
+    undo_.append(r.value(QStringLiteral("inverse")).toMap());
+    redo_.clear();
+    reloadMarks();
+}
+
+QVariantMap ArcadeReader::make(const QString& kind, const QVariantMap& t, bool open)
+{
+    const QVariantMap at = t.value(QStringLiteral("locator")).toMap();
+    if (at.isEmpty()) { return {}; }
+    const QPoint where = rect().contains(mapFromGlobal(QCursor::pos())) ? QCursor::pos() : mapToGlobal(rect().center());
+    // the same kind on the same passage again: the one already there, not a second (the Mac's)
+    for (const QVariant& v : std::as_const(marks_)) {
+        const QVariantMap m = v.toMap();
+        if (m.value(QStringLiteral("kind")).toString() == kind && canonical(m.value(QStringLiteral("locator")).toMap()) == canonical(at)) {
+            if (open) { inspect({m.value(QStringLiteral("markID")).toString()}, where); }
+            return m;
+        }
+    }
+    QVariantMap op{{QStringLiteral("op"), QStringLiteral("create")}, {QStringLiteral("collectedID"), workID_}, {QStringLiteral("kind"), kind},
+                   {QStringLiteral("locator"), at}, {QStringLiteral("fraction"), t.value(QStringLiteral("fraction"), fraction_)}};
+    if (!t.value(QStringLiteral("excerpt")).toString().isEmpty()) { op.insert(QStringLiteral("excerpt"), t.value(QStringLiteral("excerpt"))); }
+    const QVariantMap r = apply(op);
+    if (r.isEmpty()) { return {}; }
+    undo_.append(r.value(QStringLiteral("inverse")).toMap());
+    redo_.clear();
+    reloadMarks();
+    const QVariantMap m = r.value(QStringLiteral("mark")).toMap();
+    if (open) { inspect({m.value(QStringLiteral("markID")).toString()}, where); }
+    return m;
+}
+
+void ArcadeReader::markSelection(const QString& kind, bool open)
+{
+    if (host_ == nullptr) { return; }
+    QPointer<ArcadeReader> self(this);
+    host_->target([self, kind, open](const QVariantMap& t) { if (!self.isNull() && !t.isEmpty()) { self->make(kind, t, open); } });
+}
+
+// Ctrl+D: the place shown now.
+void ArcadeReader::addBookmark()
+{
+    if (host_ == nullptr) { return; }
+    QPointer<ArcadeReader> self(this);
+    host_->bookmark([self](const QVariantMap& at) {
+        if (self.isNull()) { return; }
+        const QVariantMap place = at.isEmpty() ? self->place_ : at;
+        if (place.isEmpty()) { return; }
+        self->perform({{QStringLiteral("op"), QStringLiteral("create")}, {QStringLiteral("collectedID"), self->workID_},
+                       {QStringLiteral("kind"), QStringLiteral("bookmark")}, {QStringLiteral("locator"), place},
+                       {QStringLiteral("fraction"), self->fraction_}});
+    });
+}
+
+void ArcadeReader::update(const QVariantMap& m, const QString& kind, const QString& note, const QString& label)
+{
+    QVariantMap op{{QStringLiteral("op"), QStringLiteral("update")}, {QStringLiteral("markID"), m.value(QStringLiteral("markID"))}};
+    if (!kind.isEmpty() && kind != m.value(QStringLiteral("kind")).toString()) { op.insert(QStringLiteral("kind"), kind); }
+    if (note != m.value(QStringLiteral("note")).toString()) { op.insert(QStringLiteral("note"), note); }
+    if (m.value(QStringLiteral("kind")).toString() == QLatin1String("citation") && label != m.value(QStringLiteral("label")).toString()) {
+        op.insert(QStringLiteral("label"), label);
+    }
+    if (op.size() > 2) { perform(op); }
+}
+
+void ArcadeReader::remove(const QVariantMap& m)
+{
+    perform({{QStringLiteral("op"), QStringLiteral("delete")}, {QStringLiteral("markID"), m.value(QStringLiteral("markID"))}});
+}
+
+void ArcadeReader::undoMark()
+{
+    if (undo_.isEmpty()) { return; }
+    const QVariantMap r = apply(undo_.takeLast());
+    if (!r.isEmpty()) { redo_.append(r.value(QStringLiteral("inverse")).toMap()); }
+    reloadMarks();
+}
+
+void ArcadeReader::redoMark()
+{
+    if (redo_.isEmpty()) { return; }
+    const QVariantMap r = apply(redo_.takeLast());
+    if (!r.isEmpty()) { undo_.append(r.value(QStringLiteral("inverse")).toMap()); }
+    reloadMarks();
+}
+
+void ArcadeReader::goTo(const QVariantMap& m)
+{
+    cursor_ = m.value(QStringLiteral("markID")).toString();
+    if (host_ != nullptr) { host_->goTo(m); }
+}
+
+// Ctrl+Alt+↓ / ↑: the next or previous mark through the work — from the last one gone to, else from the place shown.
+void ArcadeReader::stepMark(int by)
+{
+    if (marks_.isEmpty()) { return; }
+    int at = -1;
+    for (int i = 0; i < marks_.size(); ++i) {
+        if (marks_.at(i).toMap().value(QStringLiteral("markID")).toString() == cursor_) { at = i; }
+    }
+    const auto f = [this](int i) { return marks_.at(i).toMap().value(QStringLiteral("fraction")).toDouble(); };
+    int next = -1;
+    if (at >= 0) {
+        next = at + by >= 0 && at + by < marks_.size() ? at + by : -1;
+    } else if (by > 0) {
+        for (int i = 0; i < marks_.size() && next < 0; ++i) { if (f(i) >= fraction_ - 1e-9) { next = i; } }
+    } else {
+        for (int i = int(marks_.size()) - 1; i >= 0 && next < 0; --i) { if (f(i) < fraction_ - 1e-9) { next = i; } }
+    }
+    if (next >= 0) { goTo(marks_.at(next).toMap()); }
+}
+
+void ArcadeReader::popMenu(const QPoint& global)
+{
+    if (host_ == nullptr) { return; }
+    QPointer<ArcadeReader> self(this);
+    host_->target([self, global](const QVariantMap& t) {
+        if (self.isNull()) { return; }
+        QMenu* m = self->markMenu(t);
+        m->setAttribute(Qt::WA_DeleteOnClose);
+        m->popup(global);
+    });
+}
+
+QMenu* ArcadeReader::markMenu(const QVariantMap& t)
+{
+    auto* menu = new QMenu(this);
+    menu->setObjectName(QStringLiteral("arcadeMarkMenu"));
+    const auto add = [&](const QString& title, const QKeySequence& shown, std::function<void()> run) {
+        QAction* a = menu->addAction(title, this, std::move(run));
+        a->setShortcut(shown);
+        a->setShortcutContext(Qt::WidgetShortcut);   // shown only: the window's own shortcuts run them
+        return a;
+    };
+    if (!t.isEmpty()) {
+        add(tr("Highlight"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_H), [this, t] { make(QStringLiteral("highlight"), t); });
+        add(tr("Add Note…"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_N), [this, t] { make(QStringLiteral("annotation"), t, true); });
+        add(tr("Quotation"), {}, [this, t] { make(QStringLiteral("quotation"), t); });
+        add(tr("Citation…"), {}, [this, t] { make(QStringLiteral("citation"), t, true); });
+        menu->addSeparator();
+        add(tr("Copy"), {}, [t] { QGuiApplication::clipboard()->setText(t.value(QStringLiteral("excerpt")).toString()); });
+    } else {
+        add(tr("Add Bookmark"), QKeySequence(Qt::CTRL | Qt::Key_D), [this] { addBookmark(); });
+    }
+    menu->addSeparator();
+    add(tr("Next Mark"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Down), [this] { stepMark(1); })->setEnabled(!marks_.isEmpty());
+    add(tr("Previous Mark"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Up), [this] { stepMark(-1); })->setEnabled(!marks_.isEmpty());
+    add(tr("Show Marks"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_M), [this] { showMarks(); });
+    return menu;
+}
+
+void ArcadeReader::inspect(const QStringList& ids, const QPoint& global)
+{
+    if (ids.size() > 1) {   // several marks there: which one
+        QMenu choose(this);
+        for (const QString& id : ids) {
+            const QVariantMap m = mark(id);
+            if (m.isEmpty()) { continue; }
+            choose.addAction(MarkTabs::swatch(kindColor(m.value(QStringLiteral("kind")).toString())), markName(m),
+                             this, [this, id, global] { inspect({id}, global); });
+        }
+        choose.exec(global);
+        return;
+    }
+    const QVariantMap m = mark(ids.value(0));
+    if (m.isEmpty()) { return; }
+    if (!popup_.isNull()) { popup_->close(); }
+    const QString id = m.value(QStringLiteral("markID")).toString();
+    auto* p = new MarkPopup(this);
+    p->setObjectName(QStringLiteral("arcadeMarkPopup"));
+    p->setAccessibleName(spoken(m));
+    auto* form = new QFormLayout(p);
+    auto* kind = new QComboBox(p);
+    kind->setObjectName(QStringLiteral("arcadeMarkKind"));
+    kind->setAccessibleName(tr("Kind"));
+    for (const QString& k : kinds()) { kind->addItem(MarkTabs::swatch(kindColor(k)), kindTitle(k), k); }
+    kind->setCurrentIndex(int(kinds().indexOf(m.value(QStringLiteral("kind")).toString())));
+    form->addRow(tr("Kind"), kind);
+    auto* label = new QLineEdit(m.value(QStringLiteral("label")).toString(), p);
+    label->setObjectName(QStringLiteral("arcadeMarkLabel"));
+    label->setAccessibleName(tr("Label"));
+    label->setPlaceholderText(tr("Author, Title, page"));
+    form->addRow(tr("Label"), label);
+    auto* note = new QPlainTextEdit(m.value(QStringLiteral("note")).toString(), p);
+    note->setObjectName(QStringLiteral("arcadeMarkNote"));
+    note->setAccessibleName(tr("Note"));
+    note->setTabChangesFocus(true);
+    note->setMinimumSize(300, 90);
+    form->addRow(tr("Note"), note);
+    const QString excerpt = m.value(QStringLiteral("excerpt")).toString();
+    if (!excerpt.isEmpty()) {
+        auto* text = new QLabel(excerpt, p);
+        text->setWordWrap(true);
+        text->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        form->addRow(text);
+    }
+    auto* buttons = new QHBoxLayout;
+    auto* copy = new QPushButton(tr("Copy Excerpt"), p);
+    copy->setObjectName(QStringLiteral("arcadeMarkCopy"));
+    copy->setEnabled(!excerpt.isEmpty());
+    auto* history = new QToolButton(p);
+    history->setObjectName(QStringLiteral("arcadeMarkHistory"));
+    history->setText(tr("History"));
+    history->setCheckable(true);
+    auto* del = new QPushButton(tr("Delete"), p);
+    del->setObjectName(QStringLiteral("arcadeMarkDelete"));
+    buttons->addWidget(copy);
+    buttons->addWidget(history);
+    buttons->addStretch(1);
+    buttons->addWidget(del);
+    form->addRow(buttons);
+    auto* entries = new QListWidget(p);
+    entries->setObjectName(QStringLiteral("arcadeMarkHistoryList"));
+    entries->setAccessibleName(tr("History"));
+    entries->hide();
+    form->addRow(entries);
+    const auto citation = [kind] { return kind->currentData().toString() == QLatin1String("citation"); };
+    label->setVisible(citation());
+    form->labelForField(label)->setVisible(citation());
+
+    QPointer<ArcadeReader> self(this);
+    connect(kind, &QComboBox::currentIndexChanged, p, [self, id, kind, label, form] {   // a kind changes at once (the Mac's)
+        if (self.isNull()) { return; }
+        const QVariantMap now = self->mark(id);
+        self->update(now, kind->currentData().toString(), now.value(QStringLiteral("note")).toString(), now.value(QStringLiteral("label")).toString());
+        const bool c = kind->currentData().toString() == QLatin1String("citation");
+        label->setVisible(c);
+        form->labelForField(label)->setVisible(c);
+    });
+    connect(copy, &QPushButton::clicked, p, [excerpt] { QGuiApplication::clipboard()->setText(excerpt); });
+    connect(history, &QToolButton::toggled, p, [self, id, entries](bool on) {
+        entries->setVisible(on);
+        if (!on || self.isNull() || entries->count() > 0) { return; }
+        ScriviBridge b;
+        for (const QVariant& v : b.arcadeHistory(self->appSupportRoot_, id).value(QStringLiteral("entries")).toList()) {
+            const QVariantMap e = v.toMap(), changes = e.value(QStringLiteral("changes")).toMap();
+            const QVariantMap project = changes.value(QStringLiteral("project")).toMap();
+            const QString name = project.value(QStringLiteral("after"), project.value(QStringLiteral("before"))).toString(), op = e.value(QStringLiteral("op")).toString();
+            QString title = op.left(1).toUpper() + op.mid(1);
+            if (op == QLatin1String("link") && !name.isEmpty()) { title = tr("Linked into %1").arg(name); }
+            if (op == QLatin1String("unlink") && !name.isEmpty()) { title = tr("Unlinked from %1").arg(name); }
+            const QDateTime at = QDateTime::fromString(e.value(QStringLiteral("at")).toString(), Qt::ISODateWithMs);
+            entries->addItem(title + QStringLiteral(" — ") + QLocale().toString(at.toLocalTime(), QLocale::ShortFormat));
+        }
+        if (entries->count() == 0) { entries->addItem(tr("No history")); }
+    });
+    auto deleted = std::make_shared<bool>(false);
+    connect(del, &QPushButton::clicked, p, [self, id, deleted, p] {
+        *deleted = true;
+        if (!self.isNull()) { self->remove(self->mark(id)); }
+        p->close();
+    });
+    p->closing = [self, id, note, label, deleted] {
+        if (*deleted || self.isNull()) { return; }
+        const QVariantMap now = self->mark(id);
+        if (!now.isEmpty()) { self->update(now, QString(), note->toPlainText(), label->text()); }
+    };
+    popup_ = p;
+    p->adjustSize();
+    p->move(global);
+    p->show();
+    if (citation() && label->text().isEmpty()) { label->setFocus(); }
+    else if (kind->currentData().toString() == QLatin1String("annotation") && note->toPlainText().isEmpty()) { note->setFocus(); }
+}
+
+// Q7: the Marks list — every mark of the work, a kind to show only it; Return or a double-click goes there.
+void ArcadeReader::showMarks()
+{
+    if (list_.isNull()) {
+        auto* w = new QWidget(this, Qt::Tool);
+        w->setObjectName(QStringLiteral("arcadeMarksWindow"));
+        w->setWindowTitle(tr("Marks — %1").arg(title_));
+        auto* col = new QVBoxLayout(w);
+        auto* filter = new QComboBox(w);
+        filter->setObjectName(QStringLiteral("arcadeMarksFilter"));
+        filter->setAccessibleName(tr("Show"));
+        filter->addItem(tr("All Marks"), QString());
+        for (const QString& k : kinds()) { filter->addItem(MarkTabs::swatch(kindColor(k)), kindTitle(k), k); }
+        auto* rows = new QListWidget(w);
+        rows->setObjectName(QStringLiteral("arcadeMarksList"));
+        rows->setAccessibleName(tr("Marks"));
+        auto* empty = new QLabel(tr("Select a passage to highlight it, or press Ctrl+D to bookmark the page."), w);
+        empty->setObjectName(QStringLiteral("arcadeMarksEmpty"));
+        empty->setWordWrap(true);
+        empty->setAlignment(Qt::AlignCenter);
+        col->addWidget(filter);
+        col->addWidget(rows, 1);
+        col->addWidget(empty, 1);
+        connect(filter, &QComboBox::currentIndexChanged, this, &ArcadeReader::refreshList);
+        connect(rows, &QListWidget::itemActivated, this, [this](QListWidgetItem* i) { goTo(mark(i->data(Qt::UserRole).toString())); });
+        w->resize(320, 420);
+        list_ = w;
+    }
+    refreshList();
+    list_->show();
+    list_->raise();
+    list_->activateWindow();
+}
+
+void ArcadeReader::refreshList()
+{
+    if (list_.isNull()) { return; }
+    auto* filter = list_->findChild<QComboBox*>(QStringLiteral("arcadeMarksFilter"));
+    auto* rows = list_->findChild<QListWidget*>(QStringLiteral("arcadeMarksList"));
+    auto* empty = list_->findChild<QLabel*>(QStringLiteral("arcadeMarksEmpty"));
+    const QString only = filter->currentData().toString();
+    rows->clear();
+    for (const QVariant& v : std::as_const(marks_)) {
+        const QVariantMap m = v.toMap();
+        if (!only.isEmpty() && m.value(QStringLiteral("kind")).toString() != only) { continue; }
+        auto* i = new QListWidgetItem(MarkTabs::swatch(kindColor(m.value(QStringLiteral("kind")).toString())), markName(m), rows);
+        i->setData(Qt::UserRole, m.value(QStringLiteral("markID")));
+        i->setData(Qt::AccessibleTextRole, spoken(m));
+        i->setToolTip(m.value(QStringLiteral("note")).toString());
+    }
+    rows->setVisible(rows->count() > 0);
+    empty->setVisible(rows->count() == 0);
+    if (!only.isEmpty() && rows->count() == 0) { empty->setText(tr("No %1 marks.").arg(kindTitle(only).toLower())); }
+    else { empty->setText(tr("Select a passage to highlight it, or press Ctrl+D to bookmark the page.")); }
 }
 
 // ---- The Arcade's side (T-0876, Q8) ----------------------------------------------------------------------------------------

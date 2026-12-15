@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QColor>
 #include <QPointer>
 #include <QTimer>
 #include <QVariantMap>
@@ -9,6 +10,7 @@
 
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QPushButton;
 class QToolButton;
 
@@ -33,9 +35,18 @@ public:
     virtual void find(const QString& query, bool forward, const std::function<void(bool)>& done) = 0;
     virtual void turn(int by) { Q_UNUSED(by); }
 
+    // EP-069 S6a (SP-289, T-0878) — marks, as the Mac's hosts keep them (Q2–Q4). `target` answers the selection as
+    // {locator, fraction, excerpt}, or nothing; `bookmark` the place shown as a bookmark's locator, or nothing (the window's
+    // place then); `drawMarks` shows the work's marks (scrivi_arcade_marks' `marks`); `goTo` shows one.
+    virtual void target(const std::function<void(const QVariantMap&)>& done) { done({}); }
+    virtual void bookmark(const std::function<void(const QVariantMap&)>& done) { done({}); }
+    virtual void drawMarks(const QVariantList& marks) { Q_UNUSED(marks); }
+    virtual void goTo(const QVariantMap& mark) { Q_UNUSED(mark); }
+
 signals:
     void moved(const QVariantMap& locator, double fraction, bool atEnd, const QString& label);
     void failed(const QString& why);
+    void marksHit(const QStringList& markIDs, const QPoint& global);   // Q6: a click on a marked passage
 };
 
 class ArcadeReader : public QWidget
@@ -79,6 +90,37 @@ public:
     void findText(const QString& query, bool forward);   // tests
     void flush();                      // the latest place written now
 
+    // SP-289 (T-0879) — the Reader's marks (Q5–Q7).
+    [[nodiscard]] QVariantList marks() const { return marks_; }
+    [[nodiscard]] QVariantMap mark(const QString& markID) const;
+    void reloadMarks();                                   // this work's marks read again, in every window showing it
+    QVariantMap make(const QString& kind, const QVariantMap& target, bool open = false);   // the mark (an existing same one)
+    void markSelection(const QString& kind, bool open = false);
+    void addBookmark();
+    void update(const QVariantMap& mark, const QString& kind, const QString& note, const QString& label);   // "" kind: unchanged
+    void remove(const QVariantMap& mark);
+    void undoMark();
+    void redoMark();
+    [[nodiscard]] bool canUndoMark() const { return !undo_.isEmpty(); }
+    [[nodiscard]] bool canRedoMark() const { return !redo_.isEmpty(); }
+    void goTo(const QVariantMap& mark);
+    void stepMark(int by);
+    void inspect(const QStringList& markIDs, const QPoint& global);   // Q6: the popup (a choice first, for several)
+    [[nodiscard]] QWidget* popup() const { return popup_.data(); }
+    [[nodiscard]] QMenu* markMenu(const QVariantMap& target);         // the selection's commands, or Add Bookmark; caller owns
+    void showMarks();                                                 // Q7: the Marks list
+    [[nodiscard]] QWidget* marksList() const { return list_.data(); }
+    [[nodiscard]] QWidget* tabs() const { return tabs_; }
+    [[nodiscard]] QToolButton* marksButton() const { return marksButton_; }
+    [[nodiscard]] QPoint pagePoint(const QPointF& onPage) const;     // tests: a PDF page's point (top-left points) in its viewport
+    // What the Mac calls a mark: its label, else its excerpt's start, else its kind; and what a screen reader says.
+    [[nodiscard]] static QString kindTitle(const QString& kind);
+    [[nodiscard]] static QString markName(const QVariantMap& mark);
+    [[nodiscard]] static QString spoken(const QVariantMap& mark);
+    [[nodiscard]] static QString tabSpoken(const QVariantList& members);
+    [[nodiscard]] static QColor kindColor(const QString& kind);
+    [[nodiscard]] static QString kindFill(const QString& kind);       // the Mac's CSS fill, for EPUB
+
 protected:
     void closeEvent(QCloseEvent* event) override;
 
@@ -88,6 +130,10 @@ private:
     void moved(const QVariantMap& locator, double fraction, bool atEnd, const QString& label);
     void save();
     void refresh();
+    void popMenu(const QPoint& global);
+    QVariantMap apply(const QVariantMap& op);   // one op written; its result (with `inverse`), or empty when refused
+    void perform(const QVariantMap& op);
+    void refreshList();
     [[nodiscard]] double scale() const;
 
     QString appSupportRoot_, workID_, title_, kind_;
@@ -108,4 +154,10 @@ private:
     QWidget* findBar_ = nullptr;
     QLineEdit* findField_ = nullptr;
     QLabel* notFound_ = nullptr;
+    QVariantList marks_;
+    QList<QVariantMap> undo_, redo_;   // inverses: Undo applies the last, and its own inverse becomes the Redo
+    QString cursor_;                   // the last mark gone to: Next and Previous step from it
+    QToolButton* marksButton_ = nullptr;
+    QWidget* tabs_ = nullptr;
+    QPointer<QWidget> popup_, list_;
 };

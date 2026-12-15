@@ -7,6 +7,9 @@
 //   §4 Find… across chapters: the match selected and shown; text size re-paginates and keeps the chapter; wider than tall,
 //      two columns: fewer pages
 //   §5 a fixed layout: one page, no text size
+//   §6 (SP-289, T-0878/T-0879) marks in an EPUB: the golden words' range CFIs are the Mac's; a highlight drawn (CSS highlights,
+//      or the script's boxes where the engine has none — Qt 6.4's), hit by a click into its popup; a bookmark at the first
+//      visible CFI; a mark in another chapter gone to; Undo
 //
 //   argv[1] = scratch dir. $XDG_DATA_HOME drives appSupportRoot; offscreen (set by the script).
 
@@ -19,6 +22,9 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QPushButton>
 #include <QTcpServer>
 #include <QTest>
@@ -201,8 +207,8 @@ int main(int argc, char** argv)
               std::abs(r->place().value(QStringLiteral("progression")).toDouble() - 1.0 / first) < 1e-6,
           QStringLiteral("§2 the place is {href, progression}: %1 %2 of %3").arg(r->place().value(QStringLiteral("href")).toString()).arg(r->place().value(QStringLiteral("progression")).toDouble()).arg(first));
     for (int i = 1; i < first; ++i) { h->turn(1); QTest::qWaitFor([&] { return !h->busy() && h->page() == i + 1; }, 3000); }
-    check(QTest::qWaitFor([&] { return h->chapter() == 1 && !h->busy(); }, 10000) && h->page() == 0,
-          QStringLiteral("§2 past the chapter's last page: the next chapter's first"));
+    check(QTest::qWaitFor([&] { return h->chapter() == 1 && !h->busy(); }, 10000) && h->page() == 0 && h->pages() > 1,
+          QStringLiteral("§2 past the chapter's last page: the next chapter's first, paginated (%1 pages)").arg(h->pages()));
     h->turn(-1);
     check(QTest::qWaitFor([&] { return h->chapter() == 0 && !h->busy(); }, 10000) && h->page() == h->pages() - 1,
           QStringLiteral("§2 back: the chapter before, at its last page"));
@@ -216,7 +222,8 @@ int main(int argc, char** argv)
     QVariantMap kept = reading(bookID);
     check(kept.value(QStringLiteral("status")).toString() == QStringLiteral("reading") &&
               kept.value(QStringLiteral("position")).toMap().value(QStringLiteral("href")).toString().endsWith(QStringLiteral("ch2.xhtml")),
-          QStringLiteral("§3 closing writes the place: the second chapter"));
+          QStringLiteral("§3 closing writes the place: the second chapter (status %1, %2)")
+              .arg(kept.value(QStringLiteral("status")).toString(), kept.value(QStringLiteral("position")).toMap().value(QStringLiteral("href")).toString()));
     r = open(bookID, ArcadeReader::Mode::Reading);
     h = qobject_cast<ArcadeEpubHost*>(r->host());
     check(settled(h) && h->chapter() == 1 && h->page() == 0, QStringLiteral("§3 reopened, it starts where it was left"));
@@ -270,6 +277,94 @@ int main(int argc, char** argv)
     }
     ArcadeReader::waitForWrites();
     check(connections == 0, QStringLiteral("§5 still nothing reached the network"));
+
+    // ── §6 marks in an EPUB (SP-289) ────────────────────────────────────────────────────────────────────────────────────
+    {
+        QFile goldenFile(QStringLiteral(SCRIVI_READER_FIXTURES "/marks-golden.json"));
+        check(goldenFile.open(QIODevice::ReadOnly), QStringLiteral("§6 the golden marks are readable"));
+        const QJsonArray words = QJsonDocument::fromJson(goldenFile.readAll()).object().value(QStringLiteral("epub")).toObject().value(QStringLiteral("words")).toArray();
+        const QString goldenID = bridge.arcadeAdmit(appSupport, QStringLiteral(SCRIVI_READER_FIXTURES "/golden.epub"), {})
+                                     .value(QStringLiteral("work")).toMap().value(QStringLiteral("collectedID")).toString();
+        check(!goldenID.isEmpty() && words.size() == 3, QStringLiteral("§6 the golden EPUB is added; three golden words"));
+        r = open(goldenID, ArcadeReader::Mode::Reference);
+        h = r != nullptr ? qobject_cast<ArcadeEpubHost*>(r->host()) : nullptr;
+        check(h != nullptr && settled(h), QStringLiteral("§6 it opens"));
+        const auto target = [&] {
+            QVariantMap out;
+            bool done = false;
+            h->target([&](const QVariantMap& t) { out = t; done = true; });
+            QTest::qWaitFor([&] { return done; }, 5000);
+            return out;
+        };
+        QVariantMap heron;
+        for (const QJsonValue& v : words) {
+            const QJsonObject w = v.toObject();
+            const QString href = w.value(QStringLiteral("href")).toString();
+            h->goTo({{QStringLiteral("locator"), QVariantMap{{QStringLiteral("href"), href}}}});
+            QTest::qWaitFor([&] { return !h->busy() && r->place().value(QStringLiteral("href")).toString() == href; }, 10000);
+            settled(h);
+            evaluate(h, QStringLiteral("(() => { const r = inkwyn.matches('%1')[0]; getSelection().removeAllRanges(); getSelection().addRange(r); return 1; })()")
+                            .arg(w.value(QStringLiteral("word")).toString()));
+            const QVariantMap t = target();
+            const QVariantMap at = t.value(QStringLiteral("locator")).toMap();
+            check(at.value(QStringLiteral("href")).toString() == href && at.value(QStringLiteral("cfi")).toString() == w.value(QStringLiteral("cfi")).toString() &&
+                      t.value(QStringLiteral("excerpt")).toString().compare(w.value(QStringLiteral("word")).toString(), Qt::CaseInsensitive) == 0,
+                  QStringLiteral("§6 golden “%1”: %2 (the Mac's %3)").arg(w.value(QStringLiteral("word")).toString(), at.value(QStringLiteral("cfi")).toString(),
+                                                                       w.value(QStringLiteral("cfi")).toString()));
+            if (w.value(QStringLiteral("word")).toString() == QStringLiteral("heron")) { heron = t; }
+        }
+
+        // A highlight on “heron”, drawn and hit.
+        h->goTo({{QStringLiteral("locator"), QVariantMap{{QStringLiteral("href"), QStringLiteral("OEBPS/ch1.xhtml")}}}});
+        QTest::qWaitFor([&] { return !h->busy() && h->chapter() == 0; }, 10000);
+        const QVariantMap made = r->make(QStringLiteral("highlight"), heron);
+        check(!made.isEmpty() && r->marks().size() == 1, QStringLiteral("§6 a highlight is made"));
+        check(QTest::qWaitFor([&] { return evaluate(h, QStringLiteral("inkwyn.marks.length")).toInt() == 1; }, 5000),
+              QStringLiteral("§6 the script holds it"));
+        const bool native = evaluate(h, QStringLiteral("!!(window.CSS && CSS.highlights && window.Highlight)")).toBool();
+        std::printf("§6 the engine %s CSS highlights\n", native ? "has" : "lacks");
+        check(native ? evaluate(h, QStringLiteral("CSS.highlights.has('inkwyn-highlight')")).toBool()
+                     : evaluate(h, QStringLiteral("!!inkwyn.boxes && inkwyn.boxes.children.length > 0")).toBool(),
+              QStringLiteral("§6 it is drawn"));
+        // Q4: the fallback's boxes sit on the words, whichever engine this is.
+        check(evaluate(h, QStringLiteral("(() => { const had = inkwyn.boxes; inkwyn.drawBoxes(); const b = inkwyn.boxes.firstChild.getBoundingClientRect(),"
+                                         " r = inkwyn.marks[0].r.getClientRects()[0], ok = Math.abs(b.left - r.left) < 1 && Math.abs(b.top - r.top) < 1 &&"
+                                         " Math.abs(b.width - r.width) < 1 && inkwyn.boxes.parentNode === document.documentElement;"
+                                         " if (!had) { inkwyn.boxes.remove(); inkwyn.boxes = null; } return ok; })()")).toBool(),
+              QStringLiteral("§6 the fallback's boxes lie over the marked words, outside <body>"));
+        evaluate(h, QStringLiteral("getSelection().removeAllRanges()"));
+        const QVariantList box = evaluate(h, QStringLiteral("inkwyn.box(inkwyn.marks[0].r)")).toList();
+        if (box.size() == 4) {
+            h->hitAt(QPoint(int(box[0].toDouble() + box[2].toDouble() / 2), int(box[1].toDouble() + box[3].toDouble() / 2)));
+            check(QTest::qWaitFor([&] { return r->popup() != nullptr; }, 5000), QStringLiteral("§6 a click on it opens its popup"));
+            if (r->popup() != nullptr) { r->popup()->close(); }
+            h->hitAt(QPoint(2, 2));
+            QTest::qWait(300);
+            check(r->popup() == nullptr, QStringLiteral("§6 the margin holds no mark"));
+        }
+
+        // A bookmark; a mark in another chapter gone to; Undo.
+        h->goTo({{QStringLiteral("locator"), QVariantMap{{QStringLiteral("href"), QStringLiteral("OEBPS/ch2.xhtml")}}}});
+        QTest::qWaitFor([&] { return !h->busy() && h->chapter() == 1; }, 10000);
+        r->addBookmark();
+        check(QTest::qWaitFor([&] { return r->marks().size() == 2; }, 5000), QStringLiteral("§6 Add Bookmark"));
+        QVariantMap bookmark;
+        for (const QVariant& m : r->marks()) { if (m.toMap().value(QStringLiteral("kind")).toString() == QStringLiteral("bookmark")) { bookmark = m.toMap(); } }
+        check(bookmark.value(QStringLiteral("locator")).toMap().value(QStringLiteral("cfi")).toString().startsWith(QStringLiteral("epubcfi(/6/4!")) &&
+                  bookmark.value(QStringLiteral("locator")).toMap().value(QStringLiteral("href")).toString() == QStringLiteral("OEBPS/ch2.xhtml"),
+              QStringLiteral("§6 at the first visible CFI of the chapter shown: ") + bookmark.value(QStringLiteral("locator")).toMap().value(QStringLiteral("cfi")).toString());
+        r->goTo(made);
+        check(QTest::qWaitFor([&] { return !h->busy() && h->chapter() == 0; }, 10000), QStringLiteral("§6 a mark in another chapter: there"));
+        r->undoMark();
+        r->undoMark();
+        check(r->marks().isEmpty() && QTest::qWaitFor([&] { return evaluate(h, QStringLiteral("inkwyn.marks.length")).toInt() == 0; }, 5000),
+              QStringLiteral("§6 Undo takes both away, and the drawing with them"));
+        r->redoMark();
+        check(r->marks().size() == 1, QStringLiteral("§6 Redo brings one back"));
+        if (r != nullptr) { r->close(); }
+        ArcadeReader::waitForWrites();
+        check(connections == 0, QStringLiteral("§6 still nothing reached the network"));
+    }
 
     if (failures == 0) { std::printf("reader-ok\n"); }
     return failures == 0 ? 0 : 1;
