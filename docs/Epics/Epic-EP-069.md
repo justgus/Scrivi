@@ -1,6 +1,6 @@
 # EP-069: `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: Collections in arches, the Reader and its marks, under the real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] ✅ Closed 2026-12-14; LA5 and LA6 met. S4 = [SP-287] ✅ Closed 2026-12-15; LA7 met. S5 = [SP-288] 🟡 Active. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] ✅ Closed 2026-12-14; LA5 and LA6 met. S4 = [SP-287] ✅ Closed 2026-12-15; LA7 met. S5 = [SP-288] 🟡 Active. S6a = [SP-289] 🔵 Planning. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
 **Goal:** On Linux, as on the Mac, the Arcade is where the writer keeps what she reads. Works sit in arches and Collections under the
 actual sky. She reads EPUB and PDF in the Reader, which remembers her place and keeps her marks, each linkable to her own work.
 Today the Arcade is a placeholder on Linux.
@@ -82,6 +82,7 @@ DRM removal; [EP-056]'s packaging.
 | [SP-286] | S3: the Group presenter — its geometry in the core (the Mac adopting it), the Arcade's carousel, the Linux Hall's band (LA5, LA6's remainder) ([T-0868]–[T-0870]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-286.md`](../Sprints/Closed/Sprint-SP-286.md) |
 | [SP-287] | S4: Export Collection… and Import Collection…, Associate a File… (LA7) ([T-0871], [T-0872]) | ✅ Closed 2026-12-15 → [`../Sprints/Closed/Sprint-SP-287.md`](../Sprints/Closed/Sprint-SP-287.md) |
 | [SP-288] | S5: the Reader and reading state — the shared script, PDF, the readable formats, EPUB in WebEngine, the ribbon (LA8, LA9) ([T-0873]–[T-0876]) | 🟡 Active → [`../Sprints/Sprint-SP-288.md`](../Sprints/Sprint-SP-288.md) |
+| [SP-289] | S6a: marks in the Reader — the readable reader's text in the core, positions and highlights, commands, popup, tabs, list; the timeline on the core (LA10 without links) ([T-0877]–[T-0880]) | 🔵 Planning → [`../Sprints/Sprint-SP-289.md`](../Sprints/Sprint-SP-289.md) |
 | — | S6–S7, as Q9 | ⏳ each planned when the one before closes |
 
 ## Scope Notes
@@ -122,3 +123,4 @@ DRM removal; [EP-056]'s packaging.
 - 2026-12-15 — [SP-288] 🟡 activated (user, 2026-12-15: *"Installed; activate"*).
 - 2026-12-15 — [SP-288] T-0873–T-0876 🟠 Implemented - Not Verified; ctest and 57 Linux smokes green on `scrivi-vm`. The Mac's interop suite, the live pass and CI to come.
 - 2026-12-15 — [SP-288] live pass 1–11 passed on `ce2d2532` (user, 2026-12-15: *"Live Pass Steps 1-11 passed."*). CI red on that commit (the boundary guard, the ASan job's packages); fixed, awaiting your push.
+- 2026-12-15 — S6a = [SP-289] created in 🔵 Planning (user, 2026-12-15: *"Plan S6"*); Q1–Q10 to rule. T-0877–T-0880. Q1 proposes splitting S6 in two, as the Mac's (links and *Copy as Quotation* in S6b).

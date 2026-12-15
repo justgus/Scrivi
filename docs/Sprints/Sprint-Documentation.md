@@ -548,6 +548,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-286** | `[Cross]` **[EP-069]** S3 — the Group presenter: its geometry in the core, the Arcade's carousel, the Linux Hall's band (T-0868–T-0870) | EP-069 | 2026-12-14 | 2026-12-14 | ✅ Closed |
 | **SP-287** | `[Linux]` **[EP-069]** S4 — Export Collection… and Import Collection…, Associate a File… (T-0871, T-0872) | EP-069 | 2026-12-15 | 2026-12-15 | ✅ Closed |
 | **SP-288** | `[Cross]` **[EP-069]** S5 — the Reader and reading state: the shared script, PDF, the readable formats, EPUB in WebEngine, the ribbon (T-0873–T-0876) | EP-069 | 2026-12-15 | — | 🟡 Active |
+| **SP-289** | `[Cross]` **[EP-069]** S6a — marks in the Reader: the readable reader's text in the core, positions and highlights in three hosts, the commands, popup, tabs and list; the timeline on the core (T-0877–T-0880) | EP-069 | 2026-12-15 | — | 🔵 Planning |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |
@@ -597,6 +598,7 @@ by status, read the table.**
 
 ---
 
+*Last Updated: 2026-12-15 (**SP-289 created in 🔵 Planning** → [`Sprint-SP-289.md`](Sprint-SP-289.md) — EP-069 S6a: marks in the Reader (T-0877–T-0880) (user, 2026-12-15: *"Plan S6"*); Q1–Q10 to rule.)*
 *Last Updated: 2026-12-15 (**SP-288 → 🟡 Active** (user, 2026-12-15: *"Installed; activate"*); the spike first.)*
 *Last Updated: 2026-12-15 (**SP-288: Q1–Q9 ruled as recommended** (user, 2026-12-15: *"As recommended"*); still 🔵 Planning.)*
 *Last Updated: 2026-12-15 (**SP-288 created in 🔵 Planning** → [`Sprint-SP-288.md`](Sprint-SP-288.md) — EP-069 S5: the Reader and reading state (T-0873–T-0876) (user, 2026-12-15: *"Plan S5"*); Q1–Q9 to rule.)*
