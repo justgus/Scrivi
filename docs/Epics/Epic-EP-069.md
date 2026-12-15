@@ -1,6 +1,6 @@
 # EP-069: `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: Collections in arches, the Reader and its marks, under the real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] 🟡 Active. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] 🔵 Planning. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
 **Goal:** On Linux, as on the Mac, the Arcade is where the writer keeps what she reads. Works sit in arches and Collections under the
 actual sky. She reads EPUB and PDF in the Reader, which remembers her place and keeps her marks, each linkable to her own work.
 Today the Arcade is a placeholder on Linux.
@@ -36,9 +36,9 @@ Each mirrors EP-064's criterion of the same number, on Linux (Ubuntu 26.04, Qt 6
 - [x] **LA1 — The Arcade World.** The same World as the Mac's, created on first use. (Worldbuilder browsing is [T-0805], out.)
 - [x] **LA2 — Add a Work….** The original kept unaltered; metadata read and editable with History; the cover chain; no grouping by resemblance.
 - [x] **LA3 — Arches.** Each work its own arch; arches scroll with their Groups, upright, on a shared baseline; Ground and Weave fixed.
-- [ ] **LA4 — Collections.** Move / Copy / Cancel between arches, reorder within, a new arch on empty space, a name on converging; one undo each.
+- [x] **LA4 — Collections.** Move / Copy / Cancel between arches, reorder within, a new arch on empty space, a name on converging; one undo each.
 - [ ] **LA5 — The Group presenter.** Overlap, then a radial carousel as a Group grows, and back; the same presenter serves the Linux Hall's Groups.
-- [ ] **LA6 — Organize… and Find….** The six orders, both directions, three spacings; Find… subtractive, a carousel turning to the match.
+- [x] **LA6 — Organize… and Find….** The six orders, both directions, three spacings; Find… subtractive, a carousel turning to the match. ✅ [SP-285], less the carousel turning to a match — S3's, with the carousel.
 - [ ] **LA7 — Export Collection… and Import Collection….** All four combinations; provenance; missing documents shown as missing.
 - [ ] **LA8 — The Reader.** EPUB and PDF, read-only, with search, magnification and typography where the format allows; several works open
       at once, each in its own window; protected or unsupported files refused with the reason.
@@ -78,7 +78,8 @@ DRM removal; [EP-056]'s packaging.
 | Sprint | Scope | Status |
 |---|---|---|
 | [SP-284] | S1: the binding, the Arcade destination, arches and Collections read-only, Add a Work…, Get Info… (LA1–LA3) ([T-0860]–[T-0863]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-284.md`](../Sprints/Closed/Sprint-SP-284.md) |
-| [SP-285] | S2: the Arcade's Undo, dragging, Collections, Organize…, Find…, Settings ▸ Arcade without the sky (LA4, LA6) ([T-0864]–[T-0867]) | 🟡 Active 2026-12-14 → [`../Sprints/Sprint-SP-285.md`](../Sprints/Sprint-SP-285.md) |
+| [SP-285] | S2: the Arcade's Undo, dragging, Collections, Organize…, Find…, Settings ▸ Arcade without the sky (LA4, LA6) ([T-0864]–[T-0867]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-285.md`](../Sprints/Closed/Sprint-SP-285.md) |
+| [SP-286] | S3: the Group presenter — its geometry in the core (the Mac adopting it), the Arcade's carousel, the Linux Hall's band (LA5, LA6's remainder) ([T-0868]–[T-0870]) | 🔵 Planning 2026-12-14 → [`../Sprints/Sprint-SP-286.md`](../Sprints/Sprint-SP-286.md) |
 | — | S3–S7, as Q9 | ⏳ each planned when the one before closes |
 
 ## Scope Notes
@@ -98,3 +99,7 @@ DRM removal; [EP-056]'s packaging.
 - 2026-12-14 — [SP-285] T-0864–T-0867 🟠 implemented, not verified; all 55 Linux smokes pass on `scrivi-vm`. Live pass and CI to come.
 - 2026-12-14 — [SP-285]: the live pass passes all ten steps (user, 2026-12-14: *"SP-285 Live Pass passes all Steps (1-10)."*).
 - 2026-12-14 — [SP-285]: Find at the top, Ctrl+F in the Hall and Arcade, Ctrl+G / Ctrl+Shift+G re-checked (user, 2026-12-14: *"Both work"*).
+- 2026-12-14 — [SP-285]: CI red since [SP-284]'s push — [I-0412] (a folder's files in the C locale) and [I-0413] (a test race) filed and fixed; Linux App CI green at `c4dc9a2a` (run 49371257226, both jobs).
+- 2026-12-14 — [SP-285] ✅ **closed** (user, 2026-12-14: *"Close when CI is green"*). T-0864–T-0867 ✅ Verified; **LA4 and LA6 ticked** (LA6's carousel turn is S3's). S3 next.
+- 2026-12-14 — [I-0412], [I-0413] ✅ Verified (user, 2026-12-14: *"Verify and plan S3"*).
+- 2026-12-14 — S3 = [SP-286] created in 🔵 Planning (user, 2026-12-14: *"Verify and plan S3"*); Q1–Q8 to rule. T-0868–T-0870. `[Cross]`: Epic Q4's core endpoint, the Mac adopting it.

@@ -1,0 +1,70 @@
+---
+sprint: SP-286
+epic: EP-069
+status: Planning
+platform: Cross
+created: 2026-12-14
+---
+
+# SP-286 — `[Cross]` [EP-069] S3: the Group presenter — its geometry in the core, the Arcade's carousel, the Linux Hall's band
+
+**Status:** 🔵 **PLANNING** 2026-12-14 (user, 2026-12-14: *"Verify and plan S3"*). Q1–Q8 to rule.
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../Epics/Epic-EP-069.md) — S3 of seven (Epic Q9). Closes **LA5**, and LA6's
+remainder (Find… turning a carousel to its match); feeds LA15.
+**Carries:** [T-0868] the presenter's geometry in the core, the Mac adopting it · [T-0869] the Linux presenter, in the Arcade ·
+[T-0870] the Linux Hall's band.
+**Reference:** the finished Mac presenter as EP-064 left it (`Inkwyn/Views/GroupPresenter.swift`, all 353 lines;
+`Inkwyn/Views/ArcadeView.swift:350–400`; `Inkwyn/Views/HallView.swift:126–160`, `:196–232`, `:250–260`;
+`Inkwyn/App/ArcadeModel.swift:210–221`; `Inkwyn/App/HallModel.swift:284–292`), the rulings of [SP-269] (Q2–Q11) and its tuning
+(TU-20), and its tests (`Inkwyn/Tests/ScriviInteropTests.swift:11608–11633`).
+**Precedent:** [EP-066] Q2 — only what two platforms must agree on moves into the core (`scrivi_keep_weave_crossings`,
+`scrivi_keep_rummage`); the drawing is translated.
+**Size:** L — one additive core endpoint, a Mac change (macOS, iPadOS and iOS share the presenter), and two Linux hosts.
+
+---
+
+## What reading the code found (2026-12-14, `main` at `c4dc9a2a`)
+
+1. **The Mac's presenter is two parts.** `GroupGeometry` (`GroupPresenter.swift:33–88`) is pure: the width, the overlap's step,
+   each cover's place in a line, the share of a cover left showing, the switch to a carousel **with hysteresis** (onset 0.30,
+   release 0.38), the ring's radius, a cover's place round the ring (`offset`) and which cover is in front (`front`). The rest
+   (`GroupRing`, `:205–262`) draws: the ring seen from above (`slotAngle` π/5, `lift` 0.10, `backScale` 0.55, `backOpacity` 0.40,
+   nine covers at most), the blend from line to ring, and the turning gestures.
+2. **Epic Q4 moves the geometry into the core**, with the Mac adopting it in this Sprint. It is the part the two platforms must
+   agree on: when a Collection becomes a carousel, and which cover is in front, decide what the writer sees and what Find… turns to.
+3. **The front is already kept by the core.** `setFeatured` exists in both arrangements (`arcade_arrange`'s, the Hall's);
+   the Mac saves a turn when it settles, never on the Undo stack (SP-269 Q7, Q8). **Linux reads and writes none of it yet.**
+4. ⚠️ **Linux's overlap is stacked the other way from the Mac's.** SP-284's `ArcadeSurface` (`ArcadeSurface.cpp:367–372`, `:471`)
+   draws the later cover over the earlier, so the **last** is whole; the Mac's line puts the **first** in front (`zIndex(-i)`,
+   `GroupPresenter.swift:254`). The core's geometry settles it; Linux adopts the Mac's order.
+5. **The Linux Arcade is one painted surface; the Linux Hall is a `QListWidget` in icon mode** (SP-276). So the Linux presenter
+   cannot be a widget in the Arcade: it is a painter-and-events object a host drives, and the Hall wraps it in a widget for its band.
+6. **The Mac's Hall bands an open Group only when its members need more than one row** (`HallView.swift:134–140`); a smaller open
+   Group stays as member cells after the Group, as Linux shows today ([SP-281] Q3).
+7. **What the carousel changes in the hosts:** a carousel takes a drop after its front only (Mac Q10); a work dropped into a
+   carousel comes to the front in the same Undo (`ArcadeModel.swift:218–221`); Find… turns a carousel to its match (`findFront`).
+
+## Questions — to rule
+
+| # | Question | Recommendation |
+|---|---|---|
+| **Q1** | **What moves into the core** (finding 1, 2). | **The decisions, not the drawing**, as [EP-066] Q2: one additive endpoint, `scrivi_group_geometry(inputJson)` — in: each cover's width, the gap, the most width it may use, whether it was a carousel, and the rotation; out: the width, the step (or none), the share showing, carousel or not, each cover's x in a line, the ring's radius, the front's index, and each cover's place round the ring. Onset and release move with it. The ring's drawing tunables stay with each platform's drawing. In `ScriviCore/src/arcade/GroupGeometry.cpp`, pure, with Catch2 tests carrying the Mac's eight expectations. |
+| **Q2** | **The Mac's adoption.** | `GroupGeometry` becomes a decode of the endpoint, same fields, same callers; the Mac's interop tests stay and pass unchanged. ⚠️ The ring asks for each cover's place on every frame while it turns; I'd measure that on the Mac first, and **if one call costs more than 1 ms**, the Mac asks once per change and works out the turning frames itself from the core's `offset` rule. That would leave a three-line copy, checked by the same tests. |
+| **Q3** | **The Linux presenter's shape** (finding 5). | **`GroupPresenter`, a plain object, not a widget**: it holds one Group's covers, its mode, the blend (0.35 s) and the rotation (a 0.4 s settle); it places each cover, paints in the host's painter through a callback for each cover, and takes the host's mouse, wheel and key events. The Arcade keeps one per arch; the Hall's band is a small widget around one. |
+| **Q4** | **Turning** (SP-269 Q6). | As the Mac: drag on the ring, a sideways wheel or trackpad scroll over it, a click on a back cover (the short way round), ← / → when it has focus, snapping to a cover; the front alone has the host's menu, drag and double-click. AT-SPI hears the front as "*n* of *m*" and the back covers not at all. Reduce Motion: every turn and the blend are a cut. |
+| **Q5** | **The front kept** (finding 3). | Read `featured` from both arrangements; a turn that settles writes `setFeatured`, **off the Undo stack**, as the Mac. Find…'s match is a front for the Find only, and is not saved (the Mac's `findFront`). |
+| **Q6** | **The Arcade's carousel** (finding 4, 7). | The presenter replaces SP-284's overlap. The overlap is stacked as the Mac's, the first cover in front. A carousel arch takes a drop after its front only, and a work dropped into one comes to its front in the same Undo (a `batch` with `setFeatured`). Find… turns a carousel to its match, finishing LA6, and SP-285 Q5's draw-on-top is removed. |
+| **Q7** | **The Linux Hall's band** (finding 6). | As the Mac: an open Group whose members need more than one row opens as **one band** the grid's width, through the presenter: a full-width item in the `QListWidget`, so the keyboard and AT-SPI keep working. The front cover reads, drags out and has a member's menu. A smaller open Group stays as it is. |
+| **Q8** | **Tests and verification.** | Catch2 for the endpoint; `scrivi_bridge_parity` or `arcade_bridge_smoke` for its binding; the Mac's interop suite; `arcade_smoke` and `hall_smoke` §s for the presenter (the mode switches at the core's thresholds, turning by key, the front kept, a drop into a carousel, Find… turning). A **live pass on the Mac, iPad, iPhone and `scrivi-vm`**, because the Mac's presenter changes underneath. |
+
+## Acceptance criteria
+
+- [ ] **AC1** — [T-0868] `scrivi_group_geometry` in the core with Catch2 tests; the Mac uses it (Q1, Q2); the Mac's interop suite green.
+- [ ] **AC2** — [T-0869] the Linux presenter in the Arcade: line, overlap (the first in front), carousel and back, at the core's
+      thresholds; turning as Q4; the front kept as Q5; drops and Find… as Q6 (LA5, LA6's remainder).
+- [ ] **AC3** — [T-0870] the Linux Hall's band as Q7 (LA5: the same presenter serves the Hall's Groups).
+- [ ] **AC4** — Q8's tests; ctest green on the Mac and on `scrivi-vm`; a live pass on the Mac, iPad, iPhone and `scrivi-vm`; CI green.
+
+## Progress log
+
+- **2026-12-14** — 🔵 Planned (user, 2026-12-14: *"Verify and plan S3"*). Q1–Q8 to rule.

@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-14 — **I-0412, I-0413 → ✅ Verified**, archived to batch 42 (user, 2026-12-14: *"Verify and plan S3"*).*
+
 *Last Updated: 2026-12-14 — **I-0412, I-0413 filed → 🟠 Resolved - Not Verified**, in [SP-285] (CI red since [SP-284]; found after the re-check (user, 2026-12-14: *"Both work"*)).*
 
 *Last Updated: 2026-12-12 — **I-0411 → ✅ Verified**, archived to batch 42 with [SP-280]'s close (user, 2026-12-12: *"Close it"*).*
@@ -331,39 +333,6 @@ behaviour — **the manuscript not scrolling to that selection** — is differen
 Issue is retitled and rescoped rather than left implying the whole thing is broken. ⚠️ It is flagged to be
 scoped **together with I-0131 and I-0132**, which are the same underlying question — \*what does it mean to
 "be at" a scene?\* — across load, click, and quit. **Backlog is now 1.** Prior note follows.)\*
-
----
-
-## I-0412: `[Linux]` Add a Work… orders a folder's files "Book 10" before "Book 2" in the C locale — CI red since [SP-284]
-
-**Status:** 🟠 **Resolved - Not Verified** 2026-12-14, in [SP-285] — found checking CI after the re-check (user, 2026-12-14: *"Both work"*).
-**Found:** 2026-12-14, Linux App CI `ubuntu-24.04 (Qt 6.4)`, step *Arcade smoke test*, on every push since [SP-284]'s `adf0566d`
-(`adf0566d`, `c817da3e`, `9d1d7d21`): `FAIL: §4 a folder: … numbers counted as numbers: …Book 10.md,…Book 2.md,…`.
-⚠️ [SP-284] was closed before its CI finished (user, 2026-12-14: *"Close now"*); this is the failure it would have shown.
-**Cause:** `ArcadeAdd::expand` (`platforms/linux/src/ArcadeAdd.cpp:146`) sorted with `QCollator` in numeric mode, built for the
-session's locale. **Qt ignores numeric mode in the C locale**, and CI runs with no `LANG` (the C locale); `scrivi-vm` runs
-`en_US.UTF-8`, so the smoke passed there and in the live pass. A user whose session is in the C locale would see the same order.
-**Fix:** in the C locale the collator is built for English, where numeric mode works (`ArcadeAdd.cpp:146–148`).
-**Test:** reproduced on `scrivi-vm` with `LC_ALL=C` (the old build fails §4 as CI did); with the fix, `arcade_smoke` passes under `LC_ALL=C`.
-**Verify:** CI green on the push that carries this.
-
----
-
-## I-0413: `[Linux]` The Hall smoke's §8 renames the shared folder away while the copy into it is still running (CI, once)
-
-**Status:** 🟠 **Resolved - Not Verified** 2026-12-14, in [SP-285] — found with I-0412.
-**Found:** 2026-12-14, Linux App CI `ubuntu-24.04 (Qt 6.4)`, step *Hall smoke test*, on `59331d36` only (passed on the three other
-pushes): `§8 the folder gone: the Hall says so`, `§8 Tell refused …; nothing made in the folder's place`, `§8 back: the Hall again`.
-**Cause (read, not reproduced):** a test race, not an app defect. `scrivi_hall_folder_copy_in` copies one edition at a time
-(`ScriviCore/src/public_api/scrivi_c_api.cpp:7089–7126`), so the first edition's file exists before the rest. §8 waited only for that
-file (`platforms/linux/tests/hall_smoke.cpp:355`), then renamed the folder "unmounted"; on a slow runner the copy, still running,
-made the folder again — so the Hall was not unavailable, Tell was not refused, and the rename back found the folder there. All
-three failures follow from that one.
-**Fix:** after the first edition lands, §8 calls the copy again: it waits on the running copy (the same lock) and must find nothing
-left to copy, before the folder is renamed (`hall_smoke.cpp:355–358`).
-**Test:** `hall_smoke` passes four times on `scrivi-vm` under `LC_ALL=C`. ⚠️ The race was never reproduced locally; CI over
-later pushes is the check.
-**Verify:** CI green on later pushes.
 
 ---
 

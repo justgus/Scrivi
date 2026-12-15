@@ -1,15 +1,15 @@
 ---
 sprint: SP-285
 epic: EP-069
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-14
 ---
 
 # SP-285 — `[Linux]` [EP-069] S2: arranging the Arcade — Undo, dragging, Collections, Organize…, Find…, Settings ▸ Arcade
 
-**Status:** 🟡 **ACTIVE** 2026-12-14 (user, 2026-12-14: *"Activate and implement"*). Planned 2026-12-14 (user, 2026-12-14: *"Plan S2"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-14: *"As recommended"*).
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../Epics/Epic-EP-069.md) — S2 of seven (Epic Q9). Closes **LA4** and **LA6**
+**Status:** ✅ **CLOSED** 2026-12-14 (user, 2026-12-14: *"Close when CI is green"*), after Linux App CI green at `c4dc9a2a` (run 49371257226, both jobs); all 10 live-pass steps ✅ on Linux (user, 2026-12-14: *"SP-285 Live Pass passes all Steps (1-10)."*). Was 🟡 **ACTIVE** 2026-12-14 (user, 2026-12-14: *"Activate and implement"*). Planned 2026-12-14 (user, 2026-12-14: *"Plan S2"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-14: *"As recommended"*).
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Epic-EP-069.md) — S2 of seven (Epic Q9). Closes **LA4** and **LA6**
 (less the carousel turning to a match, S3's); feeds LA14 (Settings ▸ Arcade without the sky) and LA15.
 **Also:** [I-0412], [I-0413] (CI, found 2026-12-14).
 **Carries:** [T-0864] the Arcade's own Undo and its arranging commands · [T-0865] dragging · [T-0866] Organize… and Find… ·
@@ -80,14 +80,14 @@ and the rulings of [SP-268] (arches, Collections, Undo) and [SP-269] (Find…, m
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0864] the Arcade's own Undo as Q1; every command in Q2, each one Undo, acting on every selected work; Remove and
+- [x] **AC1** — [T-0864] the Arcade's own Undo as Q1; every command in Q2, each one Undo, acting on every selected work; Remove and
       Delete Collection with the notice's Undo; the bulk add's placement undoable (LA4).
-- [ ] **AC2** — [T-0865] dragging as Q3, with Q4's dialogs: Move / Copy / Cancel between arches, reorder within, an arch of its own
+- [x] **AC2** — [T-0865] dragging as Q3, with Q4's dialogs: Move / Copy / Cancel between arches, reorder within, an arch of its own
       on empty space, a name on converging; one Undo each (LA4).
-- [ ] **AC3** — [T-0866] Organize… by all six orders, both directions, three spacings, one Undo; Find… subtractive, stepping with
+- [x] **AC3** — [T-0866] Organize… by all six orders, both directions, three spacings, one Undo; Find… subtractive, stepping with
       Ctrl+G, Q5's match on top (LA6, less the carousel).
-- [ ] **AC4** — [T-0867] Settings ▸ Arcade as Q7; Restore Arcade Defaults resets only these (LA14 in part).
-- [ ] **AC5** — Q9's accessibility and smokes; ctest green on `scrivi-vm`; a live pass on `scrivi-vm`; CI green.
+- [x] **AC4** — [T-0867] Settings ▸ Arcade as Q7; Restore Arcade Defaults resets only these (LA14 in part).
+- [x] **AC5** — Q9's accessibility and smokes; ctest green on `scrivi-vm`; a live pass on `scrivi-vm`; CI green.
 
 ## Progress log
 
@@ -127,6 +127,8 @@ and the rulings of [SP-268] (arches, Collections, Undo) and [SP-269] (Find…, m
   `hall_smoke.cpp:355`). On `scrivi-vm` under `LC_ALL=C`: the old build reproduces I-0412; with both fixes `arcade_smoke` and
   `hall_smoke` (×4) pass. ⏳ CI on the push that carries them. `e86d3f7c` (without them) failed §4 again, as expected. **To close when that CI is green**
   (user, 2026-12-14: *"Close when CI is green"*).
+
+- **2026-12-14** — ✅ **CI green** at `c4dc9a2a` (both jobs), with [I-0412] and [I-0413]'s fixes. ✅ **Closed** (user, 2026-12-14: *"Close when CI is green"*): T-0864–T-0867 ✅ Verified; LA4 and LA6 (less S3's carousel turn) ticked in [EP-069].
 
 ## Live pass — ✅ passed 2026-12-14 (on `scrivi-vm`, after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
 
