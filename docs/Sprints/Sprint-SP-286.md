@@ -79,8 +79,13 @@ remainder (Find… turning a carousel to its match); feeds LA15.
   size, so a band can be wider than a cell. CI has not run; the live pass is yours.
 - **2026-12-14** — 🐞 **I-0414** filed and fixed (`[Cross]`) (user, 2026-12-14: *"As with the Mac, I have the same problem here.  If I select multiple items in the Arcade and Drag the \"selecton\" into a collection, I only get the one I dragged into the collection, not all the selected works as expected."*): dragging a selection into a Collection took only the cover
   dragged, on both platforms. Fixed on both; the Mac's `ArcadeBulkInteropTests` and `arcade_smoke` §10 green. Live-pass step 11.
+- **2026-12-14** — ✅ **Live pass: steps 1–11 pass** (user, 2026-12-14: *"Live Pass Steps 1-11 pass."*). CI next.
+- **2026-12-14** — 🐞 **I-0414 widened** (user, 2026-12-14: *"Both, on both platforms"*): a dragged selection onto a work standing alone makes one Collection of all of
+  them, and between arches gives each an arch of its own there, side by side — on the Mac and on Linux. The Mac's
+  `ArcadeBulkInteropTests` and `arcade_smoke` §10 green. Live-pass steps 12–13.
+- **2026-12-14** — ✅ **Live pass: steps 12–13 pass** (user, 2026-12-14: *"Live Pass Steps 12-13 pass."*): every step, 1–13, has passed. CI next.
 
-## Live pass — Mac, iPad, iPhone, then `scrivi-vm` (after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
+## Live pass — ✅ passed 2026-12-14 — Mac, iPad, iPhone, then `scrivi-vm` (after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
 
 Each platform needs an Arcade Collection of about fifteen works: **Add a Folder…** on `docs/Audits` (16 files), into a new
 Collection. On the iPad and iPhone, use a Collection of a dozen or more works you already have.
@@ -115,3 +120,9 @@ Collection. On the iPad and iPhone, use a Collection of a dozen or more works yo
 10. **Reduce Motion.** Settings ▸ Keep ▸ Reduce Motion on: turns and the change into and out of the carousel are immediate.
 11. **I-0414 — a dragged selection** (Mac and `scrivi-vm`). Choose two works standing alone (Cmd-click on the Mac, Ctrl-click on
     Linux), drag one of them onto a Collection and choose **Move**: both join it, next to each other. Undo takes both out.
+12. **I-0414 — a selection onto a work** (Mac and `scrivi-vm`). Choose two works standing alone, drag one onto a third work standing
+    alone, and name the Collection: all three are in it, the one you dropped onto first. Undo: all three stand alone again.
+13. **I-0414 — a selection between arches** (Mac and `scrivi-vm`). Choose two works standing alone, drag one to the end of the
+    Arcade (below every arch): both go there, side by side, in the order you chose them. Undo puts them back. Then choose a work
+    standing alone and a cover inside a Collection, drag one to the left edge of another arch and choose **Move**: both stand there,
+    and the cover has left its Collection. Undo puts both back.

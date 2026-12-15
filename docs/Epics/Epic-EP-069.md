@@ -106,3 +106,5 @@ DRM removal; [EP-056]'s packaging.
 - 2026-12-14 — [SP-286] Q1–Q8 ruled as recommended (user, 2026-12-14: *"As recommended"*).
 - 2026-12-14 — [SP-286] 🟡 activated (user, 2026-12-14: *"Activate and implement"*).
 - 2026-12-14 — [SP-286] T-0868–T-0870 🟠 Implemented - Not Verified: the core decides the Group presenter's layout, the Mac reads it each frame (21 µs), the Linux presenter serves the Arcade and the Hall's band. Every suite green; CI and the live pass to come.
+- 2026-12-14 — [SP-286] live pass: steps 1–11 pass (user, 2026-12-14: *"Live Pass Steps 1-11 pass."*).
+- 2026-12-14 — [SP-286] live pass: steps 12–13 (I-0414) pass (user, 2026-12-14: *"Live Pass Steps 12-13 pass."*).

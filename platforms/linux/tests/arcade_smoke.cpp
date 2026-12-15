@@ -509,6 +509,44 @@ int main(int argc, char** argv)
         undo->undo();
         check(QTest::qWaitFor([&] { return int(collection()->members.size()) == size && archIDs().contains(pdfID) && archIDs().contains(heronID); }, 10000),
               QStringLiteral("§10 I-0414: and one Undo takes them all out"));
+
+        // Onto a work standing alone: one Collection of it and every chosen work; a Collection's member is copied (Mac Q8).
+        const QString m = collection()->members.value(3);
+        arcade->select({pdfID, pdfID});
+        arcade->select({marshID, m}, true);
+        arcade->askNewCollection = [](const QString&) { return QPair<QString, QString>{QStringLiteral("Gathered"), QString()}; };
+        arcade->drop({pdfID, pdfID}, {Zone::Onto, heronID, 0});
+        check(QTest::qWaitFor([&] { return named(QStringLiteral("Gathered")) != nullptr; }, 10000) &&
+                  named(QStringLiteral("Gathered"))->members == QStringList({heronID, pdfID, m}) && collection()->members.contains(m) &&
+                  !archIDs().contains(pdfID) && !archIDs().contains(heronID) && undo->undoText() == QStringLiteral("New Collection"),
+              QStringLiteral("§10 I-0414: a selection dropped onto a work: one Collection of all of them"));
+        undo->undo();
+        QTest::qWaitFor([&] { return named(QStringLiteral("Gathered")) == nullptr && archIDs().contains(pdfID); }, 10000);
+
+        // Between arches: each an arch of its own there, side by side, in the selection's order; one Undo.
+        const int n2 = undo->index();
+        const QStringList start2 = archIDs();
+        arcade->select({heronID, heronID});
+        arcade->select({pdfID, pdfID}, true);
+        arcade->drop({heronID, heronID}, {Zone::End, QString(), int(arcade->arches().size())});
+        check(QTest::qWaitFor([&] { return archIDs().size() >= 2 && archIDs().mid(archIDs().size() - 2) == QStringList({heronID, pdfID}); }, 10000) &&
+                  undo->index() == n2 + 1,
+              QStringLiteral("§10 I-0414: a selection dropped between arches moves together: ") + archIDs().join(u','));
+        undo->undo();
+        check(QTest::qWaitFor([&] { return archIDs() == start2; }, 10000), QStringLiteral("§10 I-0414: one Undo puts them back where they were"));
+        const QStringList before2 = archIDs();
+        const QString m2 = collection()->members.value(4);
+        arcade->select({pdfID, pdfID});
+        arcade->select({marshID, m2}, true);
+        arcade->askMoveCopy = [](const QString&) { return 1; };
+        arcade->drop({pdfID, pdfID}, {Zone::Before, heronID, int(before2.indexOf(heronID))});
+        check(QTest::qWaitFor([&] { return archIDs().indexOf(m2) >= 0 && archIDs().indexOf(m2) == archIDs().indexOf(heronID) - 1 &&
+                                           archIDs().indexOf(pdfID) == archIDs().indexOf(m2) - 1 && !collection()->members.contains(m2); }, 10000) &&
+                  undo->undoText() == QStringLiteral("Move to Its Own Arch"),
+              QStringLiteral("§10 I-0414: with a Collection's member, Move: both stand before the target, it leaves the Collection"));
+        undo->undo();
+        check(QTest::qWaitFor([&] { return archIDs() == before2 && collection()->members.contains(m2); }, 10000),
+              QStringLiteral("§10 I-0414: one Undo puts them back"));
     }
 
     // ── §11 Organize… and Find… ─────────────────────────────────────────────────────────────────────────────────────────

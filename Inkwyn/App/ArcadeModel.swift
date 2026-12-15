@@ -681,8 +681,18 @@ struct ArcadeAssociateMismatch: Identifiable {
     }
 
     /// Q7: dropped between arches (`index` among them): an arch of its own there — asked first when it came from a Collection.
+    /// I-0414: a chosen cover takes every chosen work — each an arch of its own there, side by side, in the selection's order;
+    /// asked Move / Copy only when one of them comes from a Collection.
     func drop(_ work: String, from: String, atSpace index: Int) {
-        if from == work {   // its own arch: the arch moves
+        let picked = actedOn(ArcadeOccurrence(arch: from, work: work)).filter { $0.work != nil }
+        if picked.count > 1 {
+            if picked.allSatisfy({ $0.arch == $0.work }) {
+                change(.batch(spaceOps(picked, at: index, copy: false)), undo: "Move")
+                selection = []
+            } else {
+                dropChoice = ArcadeDropChoice(work: work, from: from, target: .space(index: index))
+            }
+        } else if from == work {   // its own arch: the arch moves
             place(work, at: index)
         } else {
             dropChoice = ArcadeDropChoice(work: work, from: from, target: .space(index: index))
@@ -692,6 +702,14 @@ struct ArcadeAssociateMismatch: Identifiable {
     /// Q7: Move or Copy, as chosen.
     /// I-0414: a chosen cover dragged into a Collection takes every chosen work with it, in the selection's order, one Undo.
     func resolve(_ choice: ArcadeDropChoice, copy: Bool) {
+        if case .space(let index) = choice.target {   // I-0414: between arches, every chosen work
+            let picked = actedOn(ArcadeOccurrence(arch: choice.from, work: choice.work)).filter { $0.work != nil }
+            if picked.count > 1 {
+                change(.batch(spaceOps(picked, at: index, copy: copy)), undo: copy ? "Copy to Its Own Arch" : "Move to Its Own Arch")
+                selection = []
+                return
+            }
+        }
         guard case .collection(let to, let index) = choice.target, let c = collection(to) else {
             let (op, name) = dropOp(choice, copy: copy)
             change(op, undo: name)
@@ -727,9 +745,37 @@ struct ArcadeAssociateMismatch: Identifiable {
         }
     }
 
+    /// I-0414: chosen works dropped between arches (`index` among the arches as shown) — each an arch of its own, side by side
+    /// before the first arch at or after `index` that is not one of them, in the selection's order. Simulated one op at a time,
+    /// so every index is the one the core reads (the arch's place among the others, itself taken out).
+    private func spaceOps(_ picked: [ArcadeOccurrence], at index: Int, copy: Bool) -> [ArcadeArrangeOp] {
+        let chosen = Set(picked.compactMap(\.work))
+        var arches = arrangement.arches.map(\.id)
+        let anchor = arches.indices.first { $0 >= index && !chosen.contains(arches[$0]) }.map { arches[$0] }
+        var ops: [ArcadeArrangeOp] = [], seen: [String] = []
+        for p in picked {
+            guard let w = p.work, !seen.contains(w) else { continue }
+            seen.append(w)
+            let standing = arches.contains(w)
+            arches.removeAll { $0 == w }
+            let at = anchor.flatMap { arches.firstIndex(of: $0) } ?? arches.count
+            arches.insert(w, at: at)
+            ops.append(standing ? .place(arch: w, index: at) : .standAlone(work: w, index: at))
+            if !copy && p.arch != w { ops.append(.collection(.removeMember(collection: p.arch, work: w))) }
+        }
+        return ops
+    }
+
     /// Q7: a standalone work dropped onto another standalone work asks for a Collection's name.
+    /// I-0414: a chosen cover brings every chosen work: one Collection of the target and all of them (Q8: those standing alone
+    /// move in, those in another Collection are copied).
     func converge(_ dragged: String, onto target: String) {
         guard dragged != target else { return }
+        let picked = actedOn(ArcadeOccurrence(arch: dragged, work: dragged)).filter { $0.work != nil && $0.work != target }
+        if picked.count > 1 {
+            naming = ArcadeNaming(origin: .selection([ArcadeOccurrence(arch: target, work: target)] + picked), suggested: work(target)?.title ?? "")
+            return
+        }
         naming = ArcadeNaming(origin: .converge(target: target, dragged: dragged), suggested: work(target)?.title ?? "")
     }
 

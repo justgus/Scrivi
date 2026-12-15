@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-14 — **I-0414 widened**: a dragged selection onto a work and between arches too (user, 2026-12-14: *"Both, on both platforms"*).*
+
 *Last Updated: 2026-12-14 — **I-0414 filed → 🟠 Resolved - Not Verified**, in [SP-286] (user, 2026-12-14: *"As with the Mac, I have the same problem here.  If I select multiple items in the Arcade and Drag the \"selecton\" into a collection, I only get the one I dragged into the collection, not all the selected works as expected."*).*
 
 *Last Updated: 2026-12-14 — **I-0412, I-0413 → ✅ Verified**, archived to batch 42 (user, 2026-12-14: *"Verify and plan S3"*).*
@@ -345,14 +347,19 @@ scoped **together with I-0131 and I-0132**, which are the same underlying questi
 **Cause:** a drop was built from the one cover dragged — `ArcadeModel.resolve` (`Inkwyn/App/ArcadeModel.swift:694`) and
 `ArcadeSurface::drop` (`platforms/linux/src/ArcadeArrange.cpp:586`). I-0397 made a cover's MENU act on the whole selection
 (`send`, `sendTo`); the drag was left out on both platforms.
-**Fix:** a drop **into a Collection** of a chosen cover takes every chosen work, in the selection's order, from the drop's place
-on — Move or Copy asked once, one Undo, as Move to Collection does; a carousel brings the dragged cover to its front
-(`ArcadeModel.swift:694–711`, `ArcadeArrange.cpp:627–641`). ⚠️ Only drops into a Collection: dragging a selection between arches
-or onto a work standing alone still moves the one dragged.
-**Test:** the Mac's `ArcadeBulkInteropTests` (`ScriviInteropTests.swift:11561`: two chosen, one dragged, both go in, one Undo
-takes both out); `arcade_smoke` §10 (`arcade_smoke.cpp:497`) on `scrivi-vm`.
-**Verify:** on the Mac and on `scrivi-vm`: choose two works standing alone (Cmd-click / Ctrl-click), drag one onto a Collection,
-choose **Move**: both join it, next to each other; Undo takes both out.
+**Fix:** a chosen cover dragged takes every chosen work, in the selection's order, one Undo, on both platforms:
+- **into a Collection** — from the drop's place on; Move or Copy asked once, as Move to Collection does; a carousel brings the
+  dragged cover to its front (`ArcadeModel.swift:704`, `ArcadeArrange.cpp:678`);
+- **onto a work standing alone** — one Collection of the target and every chosen work, named as before; those standing alone move
+  in, one chosen inside another Collection is copied, as New Collection from a selection does (Mac Q8) (`ArcadeModel.swift:772`,
+  `ArcadeArrange.cpp:629`);
+- **between arches** — each an arch of its own there, side by side; asked Move / Copy only when one comes from a Collection
+  (`ArcadeModel.swift:686`, `:751` `spaceOps`; `ArcadeArrange.cpp:232`, `:652`).
+The second and third were added after the first fix (user, 2026-12-14: *"Both, on both platforms"*).
+**Test:** the Mac's `ArcadeBulkInteropTests` (`ScriviInteropTests.swift:11561`, `:11573`: into a Collection, onto a work, between
+arches — each one Undo); `arcade_smoke` §10 (`arcade_smoke.cpp:497`: the same three, and between arches with a Collection's member
+moved out) on `scrivi-vm`.
+**Verify:** live-pass steps 11 and 12–13 of [SP-286] — ✅ all passed 2026-12-14 (user, 2026-12-14: *"Live Pass Steps 12-13 pass."*). Yours to verify.
 
 ---
 

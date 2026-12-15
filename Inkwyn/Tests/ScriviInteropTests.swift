@@ -11570,6 +11570,29 @@ struct ArcadeInteropTests {
         await arcade.settle()
         #expect(members(shelf) == [ids[3]] && arcade.standsAlone(ids[0]) && arcade.standsAlone(ids[2]))
 
+        // I-0414: dropped onto a work standing alone — one Collection of it and every chosen work.
+        arcade.select(lone[0]); arcade.select(lone[1], extend: true)
+        arcade.converge(ids[1], onto: ids[2])
+        let naming = try #require(arcade.naming)
+        arcade.name(naming, "Gathered")
+        await arcade.settle()
+        let gathered = try #require(arcade.collections.first { $0.name == "Gathered" }).collectionID
+        #expect(members(gathered) == [ids[2], ids[0], ids[1]] && !arcade.standsAlone(ids[0]) && !arcade.standsAlone(ids[2]))
+        arcade.undoManager.undo()
+        await arcade.settle()
+        #expect(arcade.standsAlone(ids[0]) && arcade.standsAlone(ids[1]) && arcade.standsAlone(ids[2]))
+
+        // I-0414: dropped between arches — each an arch of its own there, side by side, in the selection's order.
+        func arches() -> [String] { arcade.arrangement.arches.map(\.id) }
+        let start = arches()
+        arcade.select(lone[2]); arcade.select(lone[0], extend: true)
+        arcade.drop(ids[2], from: ids[2], atSpace: start.count)
+        await arcade.settle()
+        #expect(Array(arches().suffix(2)) == [ids[2], ids[0]] && arcade.undoManager.undoActionName == "Move")
+        arcade.undoManager.undo()
+        await arcade.settle()
+        #expect(arches() == start)
+
         // Copy: they go in and keep their own arches.
         arcade.select(lone[0]); arcade.select(lone[1], extend: true)
         arcade.send(lone[0], to: shelf, copy: true)

@@ -226,6 +226,34 @@ QList<ArcadeSurface::Occurrence> ArcadeSurface::actedOn(const Occurrence& o) con
 }
 
 // The Mac's dropOp: `work` from `from` (its own arch, or a Collection) to `t` — Move or Copy — and the Undo's name.
+// I-0414: chosen works dropped between arches (`index` among the arches as shown) — each an arch of its own, side by side
+// before the first arch at or after `index` that is not one of them, in the selection's order. Simulated one op at a time, so
+// every index is the one the core reads (the arch's place among the others, itself taken out).
+QVariantList ArcadeSurface::spaceOps(const QList<Occurrence>& picked, int index, bool copy) const
+{
+    QStringList arches;
+    for (const Arch& a : arches_) { arches.append(a.id); }
+    QSet<QString> chosen;
+    for (const Occurrence& p : picked) { chosen.insert(p.work); }
+    QString anchor;
+    for (int i = std::max(0, index); i < arches.size(); ++i) {
+        if (!chosen.contains(arches.at(i))) { anchor = arches.at(i); break; }
+    }
+    QVariantList ops;
+    QStringList seen;
+    for (const Occurrence& p : picked) {
+        if (seen.contains(p.work)) { continue; }
+        seen.append(p.work);
+        const bool standing = arches.removeAll(p.work) > 0;
+        const int at = anchor.isEmpty() ? int(arches.size()) : int(arches.indexOf(anchor));
+        arches.insert(at, p.work);
+        ops.append(standing ? QVariantMap{{"op", "place"}, {"arch", p.work}, {"index", at}}
+                            : QVariantMap{{"op", "standAlone"}, {"work", p.work}, {"index", at}});
+        if (!copy && p.arch != p.work) { ops.append(collectionOp({{"op", "removeMember"}, {"collection", p.arch}, {"work", p.work}})); }
+    }
+    return ops;
+}
+
 // SP-269 Q10: a work dropped into a carousel comes to its front, in the same Undo.
 QVariantMap ArcadeSurface::fronting(const QVariantMap& op, const QString& collection, const QString& work) const
 {
@@ -598,10 +626,18 @@ bool ArcadeSurface::drop(const Occurrence& d, const Target& t)
         if (!askNewCollection) { return false; }
         const auto [name, description] = askNewCollection(work(t.arch).value(QStringLiteral("title")).toString());
         if (name.trimmed().isEmpty()) { return false; }
-        change(batch({collectionOp({{"op", "create"}, {"name", name.trimmed()}, {"description", description}, {"members", QStringList{t.arch, d.work}}},
-                                   archIndex(t.arch)),
-                      QVariantMap{{"op", "unstand"}, {"work", t.arch}}, QVariantMap{{"op", "unstand"}, {"work", d.work}}}),
-               tr("New Collection"));
+        // I-0414: with every chosen work — those standing alone move in, those in another Collection are copied (Mac Q8).
+        QStringList members{t.arch};
+        QVariantList ops;
+        for (const Occurrence& p : actedOn(d)) {
+            if (p.work.isEmpty() || members.contains(p.work)) { continue; }
+            members.append(p.work);
+            if (p.arch == p.work) { ops.append(QVariantMap{{"op", "unstand"}, {"work", p.work}}); }
+        }
+        ops.prepend(QVariantMap{{"op", "unstand"}, {"work", t.arch}});
+        ops.prepend(collectionOp({{"op", "create"}, {"name", name.trimmed()}, {"description", description}, {"members", members}}, archIndex(t.arch)));
+        change(batch(ops), tr("New Collection"));
+        if (members.size() > 2) { selection_.clear(); }
         return true;
     }
     if (t.zone == Zone::Into && d.arch == t.arch) {   // reordered within its own Collection
@@ -612,6 +648,21 @@ bool ArcadeSurface::drop(const Occurrence& d, const Target& t)
             change(fronting(collectionOp({{"op", "reorder"}, {"collection", t.arch}, {"work", d.work}, {"index", to}}), t.arch, d.work), tr("Reorder"));
         }
         return true;
+    }
+    if (t.zone != Zone::Into) {   // I-0414: between arches, every chosen work — each an arch of its own there, side by side
+        QList<Occurrence> picked;
+        for (const Occurrence& p : actedOn(d)) {
+            if (!p.work.isEmpty()) { picked.append(p); }
+        }
+        if (picked.size() > 1) {
+            const bool fromCollection = std::any_of(picked.begin(), picked.end(), [](const Occurrence& p) { return p.arch != p.work; });
+            const int choice = !fromCollection ? 1 : askMoveCopy ? askMoveCopy(work(d.work).value(QStringLiteral("title")).toString()) : 0;
+            if (choice == 0) { return false; }
+            change(batch(spaceOps(picked, t.index, choice == 2)),
+                   !fromCollection ? tr("Move") : choice == 2 ? tr("Copy to Its Own Arch") : tr("Move to Its Own Arch"));
+            selection_.clear();
+            return true;
+        }
     }
     if (t.zone != Zone::Into && d.arch == d.work) {   // its own arch moves
         int to = t.index;

@@ -214,6 +214,7 @@ private:
 
     // The Group presenter (S3, SP-286)
     void placeCovers();
+    [[nodiscard]] QVariantList spaceOps(const QList<Occurrence>& picked, int index, bool copy) const;   // I-0414
     [[nodiscard]] QVariantMap fronting(const QVariantMap& op, const QString& collection, const QString& work) const;
     QHash<QString, GroupPresenter*> presenters_;
     QHash<QString, QString> featured_;    // the arrangement's: a carousel's front, kept (Q5)
