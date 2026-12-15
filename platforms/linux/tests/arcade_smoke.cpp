@@ -26,6 +26,7 @@
 #include "ArcadeAdd.hpp"
 #include "ArcadeInfo.hpp"
 #include "ArcadeSurface.hpp"
+#include "GroupPresenter.hpp"
 #include "HallGround.hpp"
 #include "HallSurface.hpp"
 #include "KeepModel.hpp"
@@ -50,6 +51,7 @@
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QTest>
+#include <QWheelEvent>
 #include <QTimer>
 #include <QToolButton>
 #include <QUndoStack>
@@ -325,13 +327,16 @@ int main(int argc, char** argv)
     QAccessibleInterface* me = QAccessible::queryAccessibleInterface(arcade);
     QStringList names;
     for (int i = 0; me != nullptr && i < me->childCount(); ++i) { names.append(me->child(i)->text(QAccessible::Name)); }
-    check(names.size() == 2 + 1 + 14, QStringLiteral("§7 a child per cover and per Collection plate: %1").arg(names.size()));
+    // Fourteen works overlap past the onset: a carousel, heard by its front alone (SP-286 Q4).
+    check(arcade->presenter(collection()->id) != nullptr && arcade->presenter(collection()->id)->isCarousel(),
+          QStringLiteral("§7 fourteen works in one arch are a carousel"));
+    check(names.size() == 2 + 1 + 1, QStringLiteral("§7 a child per cover and per Collection plate, a carousel's front alone: %1").arg(names.size()));
     check(names.contains(QStringLiteral("Marsh Books, a Collection of 14 works")), QStringLiteral("§7 the plate is named"));
     check(names.contains(QStringLiteral("The Grey Heron, by Arcade Tester")) || std::any_of(names.begin(), names.end(), [](const QString& n) {
               return n.startsWith(QStringLiteral("The Grey Heron"));
           }),
           QStringLiteral("§7 a cover is named by its title"));
-    check(std::any_of(names.begin(), names.end(), [](const QString& n) { return n.startsWith(QStringLiteral("Book 2")) && n.endsWith(QStringLiteral(", in Marsh Books")); }),
+    check(std::any_of(names.begin(), names.end(), [](const QString& n) { return n.endsWith(QStringLiteral(", in Marsh Books")); }),
           QStringLiteral("§7 a cover in a Collection says so: ") + names.join(QStringLiteral(" | ")));
 
     // ── §8 the destination menu ─────────────────────────────────────────────────────────────────────────────────────────
@@ -602,6 +607,98 @@ int main(int argc, char** argv)
           QStringLiteral("§13 Delete Collection asks nothing; its works stand alone"));
     undo->undo();
     check(QTest::qWaitFor([&] { return collection() != nullptr && collection()->members.size() == 14; }, 10000), QStringLiteral("§13 and one Undo brings it back"));
+
+    // ── §14 the Group presenter: a carousel (SP-286, T-0869) ───────────────────────────────────────────────────────────
+    {
+        GroupPresenter* ring = arcade->presenter(marshID);
+        const QStringList members = collection()->members;
+        const auto settled = [&] { return QTest::qWaitFor([&] { return !ring->isTurning(); }, 5000); };
+        settled();
+        // Earlier sections' arrow keys already turned it: its front is the one kept (or the first, when none is).
+        const int start = int(members.indexOf(arcade->featuredOf(marshID).isEmpty() ? members.value(0) : arcade->featuredOf(marshID)));
+        check(ring != nullptr && ring->isCarousel() && start >= 0 && ring->front() == members.value(start),
+              QStringLiteral("§14 fourteen works are a carousel, its kept front in front"));
+        const int entries = undo->index();
+        const int next = start == 13 ? 12 : start + 1;
+        arcade->setFocus();
+        arcade->select({marshID, ring->front()});
+        QTest::keyClick(arcade, start == 13 ? Qt::Key_Left : Qt::Key_Right);
+        settled();
+        check(ring->front() == members.value(next) && arcade->selection().value(0) == ArcadeSurface::Occurrence{marshID, members.value(next)},
+              QStringLiteral("§14 an arrow turns the carousel and chooses its new front"));
+        check(QTest::qWaitFor([&] { return arcade->featuredOf(marshID) == members.value(next); }, 5000) && undo->index() == entries,
+              QStringLiteral("§14 the turn is kept, not on the Undo stack"));
+        QTest::qWait(400);   // the write lands
+        arcade->load();
+        check(QTest::qWaitFor([&] { return arcade->featuredOf(marshID) == members.value(next); }, 10000) && (settled(), ring = arcade->presenter(marshID)) &&
+                  ring->front() == members.value(next),
+              QStringLiteral("§14 and read again: the front kept"));
+        for (int guard = 0; guard < 14 && ring->frontIndex() > 0; ++guard) { QTest::keyClick(arcade, Qt::Key_Left); settled(); }
+        check(ring->front() == members.value(0), QStringLiteral("§14 ← turns back to the first"));
+        QTest::keyClick(arcade, Qt::Key_Left);
+        check(arcade->selection().value(0).arch != marshID && ring->front() == members.value(0),
+              QStringLiteral("§14 ← from its first goes on to the arch before, without turning"));
+
+        // A click on a cover behind the front brings it round (the first one the point reaches).
+        QString back;
+        for (const QString& m : members) {
+            const QPointF c = arcade->rectOf({marshID, m}).center();
+            if (arcade->isBack({marshID, m}) && arcade->occurrenceAt(c).work == m) { back = m; QTest::mouseClick(arcade, Qt::LeftButton, {}, c.toPoint()); break; }
+        }
+        settled();
+        check(!back.isEmpty() && ring->front() == back, QStringLiteral("§14 a click on a cover behind brings it to the front: ") + back);
+        check(QTest::qWaitFor([&] { return arcade->featuredOf(marshID) == back; }, 5000), QStringLiteral("§14 and keeps it"));
+
+        // A sideways scroll turns it, settling on a cover once it stops.
+        const QString before = ring->front();
+        const QPointF over = arcade->rectOf({marshID, before}).center();
+        QWheelEvent wheel(over, arcade->mapToGlobal(over), QPoint(-120, 0), QPoint(-120, 0), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(arcade, &wheel);
+        check(QTest::qWaitFor([&] { return !ring->isTurning(); }, 5000) && ring->front() != before, QStringLiteral("§14 a sideways scroll turns it"));
+
+        // Screen readers hear its front alone, and where it is.
+        QAccessibleInterface* me = QAccessible::queryAccessibleInterface(arcade);
+        QString value;
+        int heard = 0;
+        for (int i = 0; i < me->childCount(); ++i) {
+            if (me->child(i)->text(QAccessible::Name).endsWith(QStringLiteral(", in Marsh Books"))) { ++heard; value = me->child(i)->text(QAccessible::Value); }
+        }
+        check(heard == 1 && value == QStringLiteral("%1 of 14").arg(members.indexOf(ring->front()) + 1),
+              QStringLiteral("§14 one cover heard, saying where it is: ") + value);
+
+        // A drop into a carousel goes after its front and comes to the front — one Undo.
+        const QString front = ring->front();
+        const ArcadeSurface::Target into = arcade->targetAt({pdfID, pdfID}, arcade->rectOf({marshID, front}).center());
+        check(into.zone == ArcadeSurface::Zone::Into && into.index == members.indexOf(front) + 1, QStringLiteral("§14 a drop goes after the front"));
+        const int n = undo->index();
+        arcade->askMoveCopy = [](const QString&) { return 1; };
+        arcade->drop({pdfID, pdfID}, into);
+        check(QTest::qWaitFor([&] { return arcade->featuredOf(marshID) == pdfID && collection()->members.contains(pdfID); }, 10000) && undo->index() == n + 1,
+              QStringLiteral("§14 the work dropped comes to the front, one Undo"));
+        settled();
+        check(ring->front() == pdfID, QStringLiteral("§14 the carousel turns to it"));
+        undo->undo();
+        check(QTest::qWaitFor([&] { return !collection()->members.contains(pdfID) && arcade->featuredOf(marshID) == front; }, 10000),
+              QStringLiteral("§14 Undo takes it out and turns back"));
+
+        // Find… turns a carousel to its match, for the Find only.
+        const QString kept = arcade->featuredOf(marshID);
+        const QString target = members.value(6) == kept ? members.value(7) : members.value(6);
+        arcade->showFind();
+        field->setText(arcade->work(target).value(QStringLiteral("title")).toString());
+        check(QTest::qWaitFor([&] { return arcade->selection().value(0).work == target; }, 10000) && (settled(), ring->front() == target),
+              QStringLiteral("§14 Find… turns the carousel to its match"));
+        arcade->endFind();
+        settled();
+        check(ring->front() == kept && arcade->featuredOf(marshID) == kept, QStringLiteral("§14 and back to the front kept when Find ends"));
+
+        // Reduce Motion: a turn is a cut.
+        w.keep()->setPreference(QStringLiteral("reduceMotion"), true);
+        arcade->select({marshID, ring->front()});
+        QTest::keyClick(arcade, Qt::Key_Right);
+        check(!ring->isTurning(), QStringLiteral("§14 under Reduce Motion a turn is a cut"));
+        w.keep()->setPreference(QStringLiteral("reduceMotion"), QVariant());
+    }
 
     if (failures == 0) { std::printf("arcade-ok\n"); }
     return failures == 0 ? 0 : 1;

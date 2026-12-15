@@ -1,6 +1,6 @@
 # EP-069: `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: Collections in arches, the Reader and its marks, under the real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] 🔵 Planning. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] 🟡 Active. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
 **Goal:** On Linux, as on the Mac, the Arcade is where the writer keeps what she reads. Works sit in arches and Collections under the
 actual sky. She reads EPUB and PDF in the Reader, which remembers her place and keeps her marks, each linkable to her own work.
 Today the Arcade is a placeholder on Linux.
@@ -79,7 +79,7 @@ DRM removal; [EP-056]'s packaging.
 |---|---|---|
 | [SP-284] | S1: the binding, the Arcade destination, arches and Collections read-only, Add a Work…, Get Info… (LA1–LA3) ([T-0860]–[T-0863]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-284.md`](../Sprints/Closed/Sprint-SP-284.md) |
 | [SP-285] | S2: the Arcade's Undo, dragging, Collections, Organize…, Find…, Settings ▸ Arcade without the sky (LA4, LA6) ([T-0864]–[T-0867]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-285.md`](../Sprints/Closed/Sprint-SP-285.md) |
-| [SP-286] | S3: the Group presenter — its geometry in the core (the Mac adopting it), the Arcade's carousel, the Linux Hall's band (LA5, LA6's remainder) ([T-0868]–[T-0870]) | 🔵 Planning 2026-12-14 → [`../Sprints/Sprint-SP-286.md`](../Sprints/Sprint-SP-286.md) |
+| [SP-286] | S3: the Group presenter — its geometry in the core (the Mac adopting it), the Arcade's carousel, the Linux Hall's band (LA5, LA6's remainder) ([T-0868]–[T-0870]) | 🟡 Active 2026-12-14 → [`../Sprints/Sprint-SP-286.md`](../Sprints/Sprint-SP-286.md) |
 | — | S3–S7, as Q9 | ⏳ each planned when the one before closes |
 
 ## Scope Notes
@@ -103,3 +103,6 @@ DRM removal; [EP-056]'s packaging.
 - 2026-12-14 — [SP-285] ✅ **closed** (user, 2026-12-14: *"Close when CI is green"*). T-0864–T-0867 ✅ Verified; **LA4 and LA6 ticked** (LA6's carousel turn is S3's). S3 next.
 - 2026-12-14 — [I-0412], [I-0413] ✅ Verified (user, 2026-12-14: *"Verify and plan S3"*).
 - 2026-12-14 — S3 = [SP-286] created in 🔵 Planning (user, 2026-12-14: *"Verify and plan S3"*); Q1–Q8 to rule. T-0868–T-0870. `[Cross]`: Epic Q4's core endpoint, the Mac adopting it.
+- 2026-12-14 — [SP-286] Q1–Q8 ruled as recommended (user, 2026-12-14: *"As recommended"*).
+- 2026-12-14 — [SP-286] 🟡 activated (user, 2026-12-14: *"Activate and implement"*).
+- 2026-12-14 — [SP-286] T-0868–T-0870 🟠 Implemented - Not Verified: the core decides the Group presenter's layout, the Mac reads it each frame (21 µs), the Linux presenter serves the Arcade and the Hall's band. Every suite green; CI and the live pass to come.

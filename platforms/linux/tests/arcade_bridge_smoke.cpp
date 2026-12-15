@@ -1,4 +1,4 @@
-// arcade_bridge_smoke — EP-069 S1 (SP-284, T-0860): every Arcade endpoint (26) reached THROUGH ScriviBridge, never the C ABI
+// arcade_bridge_smoke — EP-069 S1 (SP-284, T-0860): every Arcade endpoint (26), and SP-286's group_geometry, reached THROUGH ScriviBridge, never the C ABI
 // directly (a facade test cannot see a binding gap — I-0113). Writes are checked by reading back; each refusal is one.
 //
 //   argv[1] = a scratch dir (a project and the files added). $XDG_DATA_HOME drives appSupportRoot; offscreen (the script).
@@ -138,6 +138,15 @@ int main(int argc, char* argv[])
     bridge.arcadeSky({{"instant", "not a time"}});
     check(bridge.lastCallFailed(), "sky refuses a bad instant");
     check(!bridge.arcadeSkyPlaces({{"query", "London"}}).value("places").toList().isEmpty(), "sky_places finds London");
+
+    // group_geometry (SP-286, T-0868) — pure: the presenter's line and ring.
+    const QVariantMap group = bridge.groupGeometry({{"widths", QVariantList{80, 80, 80, 80, 80, 80}}, {"gap", 8}, {"maxWidth", 400},
+                                                    {"rotation", -1}});
+    check(group.value("width").toDouble() == 400 && group.value("step").toDouble() == 64 && group.value("front").toInt() == 5 &&
+              !group.value("carouselFromLine").toBool(),
+          "group_geometry overlaps six covers evenly; rotation -1 puts the last in front");
+    bridge.groupGeometry({{"widths", QVariantList{-1}}, {"gap", 8}, {"maxWidth", 400}});
+    check(bridge.lastCallFailed(), "group_geometry refuses a negative width");
 
     if (failures == 0) { std::printf("arcade-bridge-ok\n"); }
     return failures == 0 ? 0 : 1;

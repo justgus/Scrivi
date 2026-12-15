@@ -1,14 +1,14 @@
 ---
 sprint: SP-286
 epic: EP-069
-status: Planning
+status: Active
 platform: Cross
 created: 2026-12-14
 ---
 
 # SP-286 — `[Cross]` [EP-069] S3: the Group presenter — its geometry in the core, the Arcade's carousel, the Linux Hall's band
 
-**Status:** 🔵 **PLANNING** 2026-12-14 (user, 2026-12-14: *"Verify and plan S3"*). Q1–Q8 to rule.
+**Status:** 🟡 **ACTIVE** 2026-12-14 (user, 2026-12-14: *"Activate and implement"*). Planned 2026-12-14 (user, 2026-12-14: *"Verify and plan S3"*). ✅ **Q1–Q8 ruled as recommended** (user, 2026-12-14: *"As recommended"*).
 **Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../Epics/Epic-EP-069.md) — S3 of seven (Epic Q9). Closes **LA5**, and LA6's
 remainder (Find… turning a carousel to its match); feeds LA15.
 **Carries:** [T-0868] the presenter's geometry in the core, the Mac adopting it · [T-0869] the Linux presenter, in the Arcade ·
@@ -44,7 +44,7 @@ remainder (Find… turning a carousel to its match); feeds LA15.
 7. **What the carousel changes in the hosts:** a carousel takes a drop after its front only (Mac Q10); a work dropped into a
    carousel comes to the front in the same Undo (`ArcadeModel.swift:218–221`); Find… turns a carousel to its match (`findFront`).
 
-## Questions — to rule
+## Questions — ✅ ruled as recommended (user, 2026-12-14: *"As recommended"*)
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -68,3 +68,46 @@ remainder (Find… turning a carousel to its match); feeds LA15.
 ## Progress log
 
 - **2026-12-14** — 🔵 Planned (user, 2026-12-14: *"Verify and plan S3"*). Q1–Q8 to rule.
+- **2026-12-14** — ✅ Q1–Q8 ruled as recommended (user, 2026-12-14: *"As recommended"*). Still 🔵 Planning.
+- **2026-12-14** — 🟡 Activated (user, 2026-12-14: *"Activate and implement"*). T-0868 first.
+- **2026-12-14** — 🟠 **T-0868–T-0870 Implemented - Not Verified.** The core decides (`scrivi_group_geometry`); the Mac reads it
+  every frame (**Q2 measured: 21 µs a turning frame of 20 covers**, under the 1 ms line, so no copy is kept); the Linux
+  `GroupPresenter` serves the Arcade (T-0869) and the Hall's band (T-0870). Green: `ScriviCoreTests` (1,013), the Mac's interop
+  suite, the iOS tests (41 in 10 suites), all 55 Linux smokes on `scrivi-vm` (`arcade_smoke` §14, `hall_smoke` §14), the guard
+  scripts. **Two choices of mine to know:** ← / → on a carousel's front turn it on Linux, going on to the next arch or cell past its
+  ends (the Mac's keys only move between covers); and the Linux Hall's cells are now sized by their items rather than one grid
+  size, so a band can be wider than a cell. CI has not run; the live pass is yours.
+
+## Live pass — Mac, iPad, iPhone, then `scrivi-vm` (after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
+
+Each platform needs an Arcade Collection of about fifteen works: **Add a Folder…** on `docs/Audits` (16 files), into a new
+Collection. On the iPad and iPhone, use a Collection of a dozen or more works you already have.
+
+**On the Mac, iPad and iPhone** (the presenter's decisions now come from the core; nothing should look different):
+
+1. **The carousel.** The Collection's arch shows a carousel: one cover in front, the rest round a ring behind. Make the window (or,
+   on the iPad, the split) narrower and wider: the covers go between overlapping and the carousel as before.
+2. **Turning.** Drag across it, click (tap) a cover behind, and on the Mac scroll sideways: it turns and settles on a cover. Quit and
+   reopen: the same cover is in front.
+3. **The Hall's band** (Mac and iPad). Group two or more editions of a pen name, open the Group, and narrow the window until they need
+   more than one row: they become one band; turn it as in step 2.
+
+**On `scrivi-vm`:**
+
+4. **The carousel.** In the Arcade, the Collection's arch is a carousel, the plate's subtitle its front work's title. Widen and
+   narrow the window: past the overlap's limit it becomes a carousel; widened, it goes back to overlapping covers, **the first cover
+   in front** (SP-284 had the last).
+5. **Turning by mouse.** Click a cover behind the front: it comes round. Drag across the ring (not on the front): it turns and
+   settles. If your mouse or trackpad scrolls sideways, that turns it too; up and down still scroll the Arcade.
+6. **Turning by key, and the front kept.** Click the front cover, then press → a few times: it turns, and the front stays chosen.
+   Press ← until the first cover is in front, then ← once more: the choice goes on to the arch before. Quit and reopen Inkwyn: the
+   front you left is in front. Turning is never on the Undo list.
+7. **A drop.** Drag a work standing alone onto the carousel's front cover and choose **Move**: it joins the Collection **after the
+   front** and comes to the front. Ctrl+Z: it leaves the Collection and the old front comes back, in one Undo.
+8. **Find….** Ctrl+F and type the title of a work behind the front: the carousel turns to it. Escape: it turns back to the front it
+   keeps.
+9. **The Hall's band.** In the Hall, drag one edition onto another (name the Group), open the Group (double-click its cell), then
+   narrow the window until one cover fits across: the members become one band the grid's width — overlapping, then a carousel when
+   narrower still. Turn it with ← / → and by clicking a cover behind; double-click the front cover to read it; right-click it for its
+   menu; drag it out of the band onto another cover. Widen the window: the band becomes the member cells again.
+10. **Reduce Motion.** Settings ▸ Keep ▸ Reduce Motion on: turns and the change into and out of the carousel are immediate.

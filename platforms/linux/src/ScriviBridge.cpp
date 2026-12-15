@@ -2503,6 +2503,10 @@ QVariantMap ScriviBridge::arcadeSkyPlaces(const QVariantMap& input)
 {
     SCRIVI_HALL_CALL(scrivi_arcade_sky_places(keepJson(input).constData()));
 }
+QVariantMap ScriviBridge::groupGeometry(const QVariantMap& input)
+{
+    SCRIVI_HALL_CALL(scrivi_group_geometry(keepJson(input).constData()));
+}
 #undef SCRIVI_HALL_CALL
 
 QVariantMap ScriviBridge::parseEnvelope(const QString& json)

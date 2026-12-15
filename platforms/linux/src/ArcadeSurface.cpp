@@ -98,8 +98,8 @@ QList<ArcadeSurface::Occurrence> accessibleItems(const ArcadeSurface* s)
     QList<ArcadeSurface::Occurrence> out;
     for (const ArcadeSurface::Arch& a : s->arches()) {
         if (a.collection) { out.append({a.id, QString()}); }
-        for (const QString& m : a.members) {
-            if (!s->work(m).isEmpty()) { out.append({a.id, m}); }
+        for (const QString& m : a.members) {   // SP-286 Q4: a carousel's covers behind its front are not heard; its front is
+            if (!s->work(m).isEmpty() && !s->isBack({a.id, m})) { out.append({a.id, m}); }
         }
     }
     return out;
@@ -117,7 +117,16 @@ public:
     QAccessibleInterface* childAt(int, int) const override { return nullptr; }
     int childCount() const override { return 0; }
     int indexOfChild(const QAccessibleInterface*) const override { return -1; }
-    QString text(QAccessible::Text t) const override { return surface_ && t == QAccessible::Name ? surface_->nameOf(o_) : QString(); }
+    QString text(QAccessible::Text t) const override
+    {
+        if (!surface_) { return {}; }
+        if (t == QAccessible::Name) { return surface_->nameOf(o_); }
+        if (t == QAccessible::Value) {   // SP-286 Q4: a carousel's front says where it is in the Group
+            const GroupPresenter* g = carousel();
+            return g != nullptr ? ArcadeSurface::tr("%1 of %2").arg(g->frontIndex() + 1).arg(g->ids().size()) : QString();
+        }
+        return {};
+    }
     void setText(QAccessible::Text, const QString&) override {}
     QRect rect() const override
     {
@@ -139,16 +148,30 @@ public:
     {
         return t == QAccessible::ActionInterface ? static_cast<QAccessibleActionInterface*>(this) : nullptr;
     }
-    QStringList actionNames() const override { return {pressAction(), showMenuAction()}; }
+    QStringList actionNames() const override
+    {
+        QStringList names{pressAction(), showMenuAction()};
+        if (carousel() != nullptr) { names << increaseAction() << decreaseAction(); }   // turning, as VoiceOver's adjustable
+        return names;
+    }
     void doAction(const QString& name) override
     {
         if (!surface_) { return; }
+        if (GroupPresenter* g = carousel(); g != nullptr && (name == increaseAction() || name == decreaseAction())) {
+            surface_->select({o_.arch, g->turnBy(name == increaseAction() ? 1 : -1)});
+            return;
+        }
         surface_->select(o_);
         if (name == showMenuAction()) { surface_->showMenuFor(o_, rect().center()); }
     }
     QStringList keyBindingsForAction(const QString&) const override { return {}; }
     int index() const { return surface_ ? int(accessibleItems(surface_).indexOf(o_)) : -1; }
     const ArcadeSurface::Occurrence& occurrence() const { return o_; }
+    GroupPresenter* carousel() const   // this cover's carousel, if it is one and this is its front
+    {
+        GroupPresenter* g = surface_ && !o_.work.isEmpty() ? surface_->presenter(o_.arch) : nullptr;
+        return g != nullptr && g->isCarousel() && g->front() == o_.work ? g : nullptr;
+    }
 
 private:
     QPointer<ArcadeSurface> surface_;
@@ -258,6 +281,9 @@ void ArcadeSurface::load()
 void ArcadeSurface::applyArrangement(const QVariantMap& arr)
 {
     spacing_ = arr.value(QStringLiteral("spacing"), QStringLiteral("balanced")).toString();
+    featured_.clear();   // SP-286 Q5: each carousel's front, kept
+    const QVariantMap featured = arr.value(QStringLiteral("featured")).toMap();
+    for (auto it = featured.cbegin(); it != featured.cend(); ++it) { featured_.insert(it.key(), it.value().toString()); }
     arches_.clear();
     QStringList shown;
     for (const QVariant& v : arr.value(QStringLiteral("arches")).toList()) {
@@ -358,18 +384,32 @@ void ArcadeSurface::relayout()
     const double width = this->width() - scroll_->sizeHint().width();
     const Metrics m(spacing_, std::max(0.0, width - 2 * kPadding));
     QList<Placed> all;
+    QSet<QString> shownArches;
     for (const Arch& a : std::as_const(arches_)) {
         QStringList ids;
         QList<double> widths;
         for (const QString& id : a.members) {
             if (works_.contains(id)) { ids.append(id); widths.append(aspect(works_.value(id)) * m.coverHeight); }
         }
-        // Q3: side by side; past the widest an arch may be, overlapping evenly — the front cover whole at the right.
-        double natural = 0;
-        for (double w : widths) { natural += w; }
-        natural += m.coverGap * std::max<qsizetype>(0, widths.size() - 1);
-        const double inner = ids.isEmpty() ? m.coverHeight * 0.66 : std::min(natural, m.maxInner());
-        const double step = widths.size() > 1 && natural > inner ? (inner - widths.last()) / double(widths.size() - 1) : 0;
+        // SP-286 Q6: the presenter places them — side by side; past the widest an arch may be, overlapping evenly with the
+        // first in front; past the onset a carousel (the core's geometry, as the Mac's).
+        GroupPresenter* g = presenters_.value(a.id);
+        if (g == nullptr) {
+            g = new GroupPresenter(this);
+            g->reduceMotion = [this] { return keep_ != nullptr && keep_->reduceMotion(); };
+            connect(g, &GroupPresenter::changed, this, [this] { placeCovers(); update(); });
+            connect(g, &GroupPresenter::featured, this, [this, id = a.id](const QString& work) {
+                // Q5: a turn the writer made is kept when it settles — not on the Undo stack (SP-269 Q7, Q8).
+                featured_.insert(id, work);
+                findFront_.remove(id);
+                write([id, work] { return QVariantList{QVariantMap{{"arrange", QVariantMap{{"op", "setFeatured"}, {"collection", id}, {"work", work}}}}}; },
+                      [](bool, const QVariantList&) {});
+            });
+            presenters_.insert(a.id, g);
+        }
+        g->setGroup(ids, widths, m.coverHeight, m.coverGap, m.maxInner(), featuredOf(a.id));
+        shownArches.insert(a.id);
+        const double inner = ids.isEmpty() ? m.coverHeight * 0.66 : g->width();
         Placed p;
         p.arch = a.id;
         const double archWidth = inner + 2 * (Metrics::pier + Metrics::inset);
@@ -379,12 +419,13 @@ void ArcadeSurface::relayout()
         const double height = coverTop + m.coverHeight + plateHeight + 14;
         p.rect = QRectF(0, 0, archWidth, height);
         p.plate = QRectF(Metrics::pier, height - plateHeight - 6, archWidth - 2 * Metrics::pier, plateHeight);
-        double x = Metrics::pier + Metrics::inset;
-        for (int i = 0; i < ids.size(); ++i) {
-            p.covers.append({ids.at(i), QRectF(x, coverTop, widths.at(i), m.coverHeight)});
-            x += step > 0 ? step : widths.at(i) + m.coverGap;
-        }
+        p.coversAt = QPointF(Metrics::pier + Metrics::inset, coverTop);
         all.append(p);
+    }
+    for (auto it = presenters_.begin(); it != presenters_.end();) {   // an arch gone takes its presenter with it
+        if (shownArches.contains(it.key())) { ++it; continue; }
+        it.value()->deleteLater();
+        it = presenters_.erase(it);
     }
     // Rows that wrap to the width, each row's arches on one baseline (bottoms aligned), centred.
     const double avail = std::max(0.0, width - 2 * kPadding);
@@ -403,13 +444,14 @@ void ArcadeSurface::relayout()
             const QPointF at(x, y + rowHeight - p.rect.height());
             p.rect.translate(at);
             p.plate.translate(at);
-            for (auto& c : p.covers) { c.second.translate(at); }
+            p.coversAt += at;
             placed_.append(p);
             x += p.rect.width() + m.gap;
         }
         y += rowHeight + m.gap;
         i = j;
     }
+    placeCovers();
     contentHeight_ = all.isEmpty() ? 0 : y - m.gap + kPadding + kBottom;
     scroll_->setGeometry(this->width() - scroll_->sizeHint().width(), 0, scroll_->sizeHint().width(), this->height());
     scroll_->setPageStep(this->height());
@@ -417,6 +459,35 @@ void ArcadeSurface::relayout()
     scroll_->setRange(0, std::max(0, int(std::ceil(contentHeight_ - this->height()))));
     scroll_->setVisible(scroll_->maximum() > 0);
     update();
+}
+
+// Each cover where its presenter puts it now — again on every frame of a turn or a change of mode.
+void ArcadeSurface::placeCovers()
+{
+    for (Placed& p : placed_) {
+        p.covers.clear();
+        p.drawn.clear();
+        if (const GroupPresenter* g = presenters_.value(p.arch)) {
+            for (GroupPresenter::Cover c : g->covers()) {
+                c.rect.translate(p.coversAt);
+                p.covers.append({c.id, c.rect});
+                p.drawn.append(c);
+            }
+        }
+    }
+}
+
+QString ArcadeSurface::featuredOf(const QString& arch) const { return findFront_.value(arch, featured_.value(arch)); }
+
+bool ArcadeSurface::isBack(const Occurrence& o) const
+{
+    for (const Placed& p : placed_) {
+        if (p.arch != o.arch) { continue; }
+        for (const GroupPresenter::Cover& c : p.drawn) {
+            if (c.id == o.work) { return !c.front; }
+        }
+    }
+    return false;
 }
 
 void ArcadeSurface::resizeEvent(QResizeEvent*)
@@ -468,8 +539,8 @@ ArcadeSurface::Occurrence ArcadeSurface::occurrenceAt(QPointF at) const
     const QPointF p = at + QPointF(0, scrollY());
     for (const Placed& pl : placed_) {
         if (!pl.rect.contains(p)) { continue; }
-        for (auto it = pl.covers.crbegin(); it != pl.covers.crend(); ++it) {   // the later cover lies over the earlier
-            if (it->second.contains(p)) { return {pl.arch, it->first}; }
+        if (const GroupPresenter* g = presenters_.value(pl.arch)) {   // the nearest cover there (SP-286: the first in a line)
+            if (const QString id = g->coverAt(p - pl.coversAt); !id.isEmpty()) { return {pl.arch, id}; }
         }
         const Arch* a = arch(pl.arch);
         if (a != nullptr && a->collection && pl.plate.contains(p)) { return {pl.arch, QString()}; }
@@ -561,17 +632,22 @@ void ArcadeSurface::paintArch(QPainter& g, const Placed& p, const Arch& a)
                           p.rect.width() - 2 * (Metrics::pier + Metrics::inset), Metrics(spacing_, 1e9).coverHeight),
                    Qt::AlignCenter, tr("Empty"));
     }
-    const Occurrence match = finding_ && matchAt_ >= 0 ? matches_.value(matchAt_) : Occurrence{};
-    for (const auto& c : p.covers) {
-        const Occurrence o{a.id, c.first};
-        if (o == match) { continue; }
+    QList<GroupPresenter::Cover> order = p.drawn;   // back to front (SP-286): a line's first in front, a ring's nearest
+    std::stable_sort(order.begin(), order.end(), [](const auto& x, const auto& y) { return x.z < y.z; });
+    const GroupPresenter* presenter = presenters_.value(a.id);
+    const bool carousel = presenter != nullptr && presenter->isCarousel();
+    for (const GroupPresenter::Cover& c : std::as_const(order)) {
+        if (c.opacity <= 0.01) { continue; }
+        const Occurrence o{a.id, c.id};
         g.save();
-        if (recedes(o)) { g.setOpacity(g.opacity() * 0.3); }
-        paintCover(g, c.second, c.first, selection_.contains(o));
+        g.setOpacity(g.opacity() * c.opacity * (recedes(o) ? 0.3 : 1));
+        if (carousel && c.front) {   // Q3: the front marked by a deeper shadow (the Mac's .shadow(0.35, radius 6, y 4))
+            g.setPen(Qt::NoPen);
+            g.setBrush(QColor(0, 0, 0, 60));
+            g.drawRoundedRect(c.rect.adjusted(-2, 2, 2, 6), 5, 5);
+        }
+        paintCover(g, c.rect, c.id, selection_.contains(o) && c.front);
         g.restore();
-    }
-    for (const auto& c : p.covers) {   // Q5: the match on top of its neighbours, until S3's carousel turns to it
-        if (Occurrence{a.id, c.first} == match) { paintCover(g, c.second, c.first, selection_.contains(match)); }
     }
 
     // The plate on the baseline: a Collection's name and the title of the work last chosen in it; a work's title.
@@ -591,7 +667,8 @@ void ArcadeSurface::paintArch(QPainter& g, const Placed& p, const Arch& a)
         const QRectF top(text.left(), text.top() + 2, text.width(), Metrics::plate - 6);
         g.drawText(top, Qt::AlignCenter, QFontMetrics(name).elidedText(a.name, Qt::ElideRight, int(top.width())));
         QString shown;
-        for (auto it = selection_.crbegin(); it != selection_.crend(); ++it) {
+        if (carousel) { shown = works_.value(presenter->front()).value(QStringLiteral("title")).toString(); }   // its front, always
+        for (auto it = selection_.crbegin(); !carousel && it != selection_.crend(); ++it) {
             if (it->arch == a.id && !it->work.isEmpty()) { shown = works_.value(it->work).value(QStringLiteral("title")).toString(); break; }
         }
         QFont small = serif;
@@ -715,6 +792,17 @@ void ArcadeSurface::announceFocus()
 
 void ArcadeSurface::wheelEvent(QWheelEvent* e)
 {
+    // SP-286 Q4: a sideways scroll over a carousel turns it; anything mostly vertical scrolls the page as ever.
+    if (const QPoint d = e->angleDelta(); std::abs(d.x()) > std::abs(d.y())) {
+        const QPointF p = e->position() + QPointF(0, scrollY());
+        for (const Placed& pl : std::as_const(placed_)) {
+            GroupPresenter* g = presenters_.value(pl.arch);
+            if (g != nullptr && g->isCarousel() && pl.rect.contains(p)) {
+                g->wheel(e->pixelDelta().isNull() ? d.x() / 4.0 : double(e->pixelDelta().x()));
+                return;
+            }
+        }
+    }
     if (!scroll_->isVisible()) { return; }
     scroll_->setValue(scroll_->value() - e->angleDelta().y() / 3);
 }
@@ -723,6 +811,21 @@ void ArcadeSurface::mousePressEvent(QMouseEvent* e)
 {
     setFocus(Qt::MouseFocusReason);
     const Occurrence o = occurrenceAt(e->position());
+    if (e->button() == Qt::LeftButton) {   // SP-286 Q4: on a carousel's ring behind its front, a click turns it, a drag rotates it
+        const double coverHeight = Metrics(spacing_, 1e9).coverHeight;
+        for (const Placed& pl : std::as_const(placed_)) {
+            const GroupPresenter* g = presenters_.value(pl.arch);
+            if (g == nullptr || !g->isCarousel()) { continue; }
+            const QRectF floor = QRectF(pl.coversAt, QSizeF(g->width(), coverHeight)).translated(0, -scrollY());
+            const bool back = o.arch == pl.arch && !o.work.isEmpty() && isBack(o);
+            if (back || (o.arch.isEmpty() && floor.contains(e->position()))) {
+                ringPress_ = {pl.arch, back ? o.work : QString()};
+                ringDragging_ = false;
+                pressAt_ = e->position().toPoint();
+                return;
+            }
+        }
+    }
     if (o.arch.isEmpty()) {
         selection_.clear();
         update();
@@ -767,7 +870,10 @@ void ArcadeSurface::showMenuFor(const Occurrence& o, QPoint global)
 
 void ArcadeSurface::keyPressEvent(QKeyEvent* e)
 {
-    const QList<Occurrence> all = occurrences();
+    QList<Occurrence> all;   // what the keys reach: a carousel's front, never the covers behind it
+    for (const Occurrence& o : occurrences()) {
+        if (!isBack(o)) { all.append(o); }
+    }
     const Occurrence current = selection_.isEmpty() ? Occurrence{} : selection_.last();
     const int at = current.work.isEmpty() ? -1 : int(all.indexOf(current));
     const Qt::KeyboardModifiers mods = e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier);
@@ -781,6 +887,15 @@ void ArcadeSurface::keyPressEvent(QKeyEvent* e)
     case Qt::Key_Right:
     case Qt::Key_Left: {
         if (all.isEmpty()) { return; }
+        // SP-286 Q4: on a carousel's front, ← / → turn it; from its last cover (or its first) they go on to the next arch.
+        if (GroupPresenter* g = presenters_.value(current.arch); g != nullptr && g->isCarousel() && !current.work.isEmpty()
+            && !(e->modifiers() & Qt::ShiftModifier)) {
+            const int f = g->frontIndex(), n = int(g->ids().size());
+            if (e->key() == Qt::Key_Right ? f < n - 1 : f > 0) {
+                select({current.arch, g->turnBy(e->key() == Qt::Key_Right ? 1 : -1)});
+                return;
+            }
+        }
         const int next = at < 0 ? 0 : std::clamp(at + (e->key() == Qt::Key_Right ? 1 : -1), 0, int(all.size()) - 1);
         select(all.at(next), (e->modifiers() & Qt::ShiftModifier) != 0);
         return;

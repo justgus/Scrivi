@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 
+class GroupPresenter;
 class HallGround;
 class KeepModel;
 class QDialog;
@@ -124,6 +125,14 @@ public:
     // kCellRole the top-level item (an edition's or a Group's ID; empty on an open Group's member); kGroupRole the Group
     // (a Group's own cell, or the Group a member belongs to).
     static constexpr int kCellRole = Qt::UserRole + 1, kGroupRole = Qt::UserRole + 2;
+    // EP-069 S3 (SP-286 Q7, T-0870): a large open Group's band — one item the grid's width, its Group in kBandRole; its
+    // Qt::UserRole is the front cover's edition, so Return, the menu, a drag and the Weave act on the front as on a member.
+    static constexpr int kBandRole = Qt::UserRole + 3;
+    [[nodiscard]] GroupPresenter* band(const QString& group) const { return bands_.value(group); }
+    [[nodiscard]] QListWidgetItem* bandItem(const QString& group) const;
+    [[nodiscard]] QString featuredOf(const QString& group) const;   // Find…'s while it shows a match, else the one kept
+    [[nodiscard]] int columns() const;                              // cells across the grid as wide as it is now
+    void gridResized();                                             // HallGrid: the bands follow the width
     enum class Zone { Before, Onto, After };
 
     struct Entry;   // an undo entry's op, shared with the write that fills it (HallArrange.cpp)
@@ -237,4 +246,13 @@ private:
     QStringList                matches_;       // cells
     int                        matchAt_ = -1;
     bool                       finding_ = false;
+
+    // EP-069 S3 (SP-286, T-0870)
+    void bandTurned(const QString& group);   // its front changed: the item's edition and what screen readers hear
+    QHash<QString, GroupPresenter*> bands_;   // by Group, kept while it is banded
+    QHash<QString, QString>    findFront_;    // Find…'s match, in front while it lasts; never kept
+    int                        bandedColumns_ = 0;
+    bool                       resizePending_ = false;
+public:
+    void chooseInBand(const QString& group, const QString& edition);   // a band not turning: the cover its item stands for
 };

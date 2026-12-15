@@ -1199,6 +1199,17 @@ public final class ScriviEngine: @unchecked Sendable {
         return r.places
     }
 
+    // MARK: — The Group presenter's geometry (EP-069 S3, SP-286): pure, no I/O
+
+    /// SP-286 Q1: where a Group's covers go — side by side, overlapping, or a carousel — and, with `rotation`, which is in front
+    /// and each cover's place round the ring. The decisions every platform must agree on (arcade/GroupGeometry.hpp).
+    public func groupGeometry(widths: [Double], gap: Double, maxWidth: Double, rotation: Double? = nil) throws -> GroupGeometryResult {
+        struct Input: Encodable { let widths: [Double], gap: Double, maxWidth: Double, rotation: Double? }
+        let json = String(decoding: try JSONEncoder().encode(Input(widths: widths, gap: gap, maxWidth: maxWidth, rotation: rotation)),
+                          as: UTF8.self)
+        return try decodeC(json.withCString { scrivi_group_geometry($0) })
+    }
+
     // MARK: — The Arcade (EP-064 S1, SP-267): collected works, Collections, History
 
     /// Add a Work… — or, `preview`, what it would be, writing nothing (`alreadyCollected` set when the original is). A PDF's
@@ -2713,6 +2724,7 @@ public final class ScriviEngine: @unchecked Sendable {
     public func arcadeSky(instant: Date, utcOffsetMinutes: Int = 0, reference: ArcadeSkyReference? = nil, stars: Bool = false,
                           constellations: Bool = false) throws -> ArcadeSky { try unavailable() }
     public func arcadeSkyPlaces(query: String) throws -> [ArcadeSkyPlace] { try unavailable() }
+    public func groupGeometry(widths: [Double], gap: Double, maxWidth: Double, rotation: Double? = nil) throws -> GroupGeometryResult { try unavailable() }
     public func arcadeAdmit(appSupportRoot: String, sourcePath: String, title: String? = nil, pdf: ArcadePDFFacts? = nil,
                             coverPath: String? = nil, preview: Bool = false, force: Bool = false) throws -> ArcadeAdmitResult { try unavailable() }
     public func arcadeList(appSupportRoot: String) throws -> [CollectedWork] { try unavailable() }
@@ -4053,6 +4065,20 @@ public struct HallSeason: Decodable, Sendable, Equatable {
     public let position: Double, month: Double
     public let hemisphere: String
     public let bud: Double, leafOut: Double, blossom: Double, turn: Double, fall: Double
+}
+
+/// SP-286 (T-0868): `scrivi_group_geometry` — a Group's place in a line or on the ring (arcade/GroupGeometry.hpp).
+public struct GroupGeometryResult: Decodable, Sendable, Equatable {
+    public let width: Double
+    /// The overlap's step from one cover to the next; nil while they fit side by side.
+    public let step: Double?
+    public let exposed: Double
+    public let carouselFromLine: Bool, carouselFromCarousel: Bool
+    public let lineXs: [Double]
+    public let radius: Double
+    /// With a rotation: the front's index, and each cover's place round the ring from it, in (−n/2, n/2].
+    public let front: Int?
+    public let offsets: [Double]?
 }
 
 /// SP-274 (T-0828, T-0829): `scrivi_arcade_sky` — the sky, normative for every renderer (arcade/ArcadeSky.hpp). Degrees;

@@ -161,6 +161,7 @@ target_sources(ScriviCore
         src/arcade/CollectionPackage.cpp   # EP-064 S4 (SP-270): the .inkwyncollection zip
         src/arcade/ArcadeMarks.cpp         # EP-064 S6 (SP-272): marks, ops and inverses
         src/arcade/ArcadeSky.cpp           # EP-064 S7 (SP-274): the sky — Sun, Moon, twilight, the key light
+        src/arcade/GroupGeometry.cpp       # EP-069 S3 (SP-286): the Group presenter's geometry
         src/arcade/ArcadeSkyData.cpp       # EP-064 S7 (SP-274): GENERATED — places, stars, constellation lines
         src/util/PositionClusters.cpp      # EP-064 S6 (SP-272): the shared clustering rule (timeline, side tabs)
         ${md4c_SOURCE_DIR}/src/md4c.c

@@ -2,6 +2,7 @@
 
 #include "AsyncCall.hpp"
 #include "DocumentExport.hpp"
+#include "GroupPresenter.hpp"
 #include "HallDialogs.hpp"
 #include "HallGround.hpp"
 #include "ImportNotes.hpp"
@@ -37,6 +38,8 @@
 #include <cmath>
 #include <QTimer>
 #include <QScrollBar>
+#include <QApplication>
+#include <QWheelEvent>
 
 namespace {
 
@@ -55,6 +58,7 @@ class HallGrid : public QListWidget
 {
 public:
     explicit HallGrid(HallSurface* hall) : QListWidget(hall), hall_(hall) {}
+    void dragFront() { startDrag(Qt::MoveAction); }   // SP-286 Q7: the band's front drags out as a member's cell does
 
 protected:
     void contextMenuEvent(QContextMenuEvent* e) override
@@ -79,6 +83,20 @@ protected:
             hall_->nudge(currentItem()->data(HallSurface::kCellRole).toString(), e->key() == Qt::Key_Left ? -1 : 1);
             return;
         }
+        // SP-286 Q4, Q7: on a band, ← / → turn its carousel; from its last cover (or its first) they go on to the next cell.
+        if (e->modifiers() == Qt::NoModifier && (e->key() == Qt::Key_Left || e->key() == Qt::Key_Right) && currentItem() != nullptr) {
+            const QString group = currentItem()->data(HallSurface::kBandRole).toString();
+            if (GroupPresenter* g = hall_->band(group)) {
+                const bool right = e->key() == Qt::Key_Right;
+                const int n = int(g->ids().size());
+                const int f = g->isCarousel() ? g->frontIndex() : int(g->ids().indexOf(currentItem()->data(Qt::UserRole).toString()));
+                if (right ? f < n - 1 : f > 0) {
+                    if (g->isCarousel()) { g->turnBy(right ? 1 : -1); }
+                    else { hall_->chooseInBand(group, g->ids().value(f + (right ? 1 : -1))); viewport()->update(); }
+                    return;
+                }
+            }
+        }
         QListWidget::keyPressEvent(e);
     }
 
@@ -95,6 +113,12 @@ protected:
         hint_.reset();
         hall_->ground()->release();   // the drag's disturbance relaxes where it is, also when it is cancelled
         viewport()->update();
+    }
+
+    void resizeEvent(QResizeEvent* e) override
+    {
+        QListWidget::resizeEvent(e);
+        hall_->gridResized();
     }
 
     // Scrolling moves the covers, never the Ground: no blit of what was painted.
@@ -175,6 +199,120 @@ private:
     HallSurface* hall_;
     QString dragged_;
     std::optional<std::pair<int, HallSurface::Zone>> hint_;
+};
+
+// EP-069 S3 (SP-286 Q7, T-0870) — the Mac's Hall band (`HallView.swift` `band`): a large open Group's members through the
+// shared presenter, on a faint band the grid's width. Its item stands for the front cover; a click on a cover behind turns
+// the carousel to it, a drag across the ring turns it, and the front reads, drags out and has a member's menu.
+class HallBand : public QWidget
+{
+public:
+    static constexpr double kPad = 8, kLift = 0.10;
+    HallBand(HallSurface* hall, HallGrid* grid, QListWidgetItem* item, GroupPresenter* presenter, QHash<QString, QPixmap> covers)
+        : QWidget(grid->viewport()), hall_(hall), grid_(grid), item_(item), presenter_(presenter), covers_(std::move(covers))
+    {
+        setAttribute(Qt::WA_TranslucentBackground);
+        connect(presenter, &GroupPresenter::changed, this, qOverload<>(&QWidget::update));
+    }
+    [[nodiscard]] QPointF origin() const { return {(width() - presenter_->width()) / 2, kPad + kLift * presenter_->coverHeight()}; }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter g(this);
+        g.setRenderHint(QPainter::Antialiasing);
+        g.setRenderHint(QPainter::SmoothPixmapTransform);
+        QColor band = palette().color(QPalette::Highlight);
+        band.setAlphaF(0.07);
+        g.setPen(Qt::NoPen);
+        g.setBrush(band);
+        g.drawRoundedRect(QRectF(rect()), 8, 8);
+        const bool chosen = grid_->currentItem() == item_ && grid_->hasFocus();
+        for (GroupPresenter::Cover c : presenter_->drawOrder()) {
+            if (c.opacity <= 0.01) { continue; }
+            c.rect.translate(origin());
+            g.setOpacity(c.opacity * ((item_->flags() & Qt::ItemIsEnabled) ? 1.0 : 0.35));   // Find…: a band without a match recedes
+            g.drawPixmap(c.rect.toRect(), covers_.value(c.id));
+            const bool marked = presenter_->isCarousel() ? c.front : c.id == item_->data(Qt::UserRole).toString();
+            if (marked && (chosen || grid_->currentItem() == item_)) {
+                g.setOpacity(1);
+                g.setPen(QPen(palette().color(QPalette::Highlight), 3));
+                g.setBrush(Qt::NoBrush);
+                g.drawRoundedRect(c.rect.adjusted(-1, -1, 1, 1), 4, 4);
+                g.setPen(Qt::NoPen);
+            }
+        }
+    }
+
+    void mousePressEvent(QMouseEvent* e) override
+    {
+        grid_->setFocus(Qt::MouseFocusReason);
+        grid_->setCurrentItem(item_);
+        pressAt_ = e->position();
+        pressed_ = presenter_->coverAt(e->position() - origin());
+        dragging_ = false;
+        if (!presenter_->isCarousel() && !pressed_.isEmpty()) { hall_->chooseInBand(item_->data(HallSurface::kBandRole).toString(), pressed_); }
+        if (pressed_ == presenter_->front() || !presenter_->isCarousel()) { emit grid_->itemClicked(item_); }
+        update();
+    }
+
+    void mouseMoveEvent(QMouseEvent* e) override
+    {
+        if (!(e->buttons() & Qt::LeftButton)) { return; }
+        const double dx = e->position().x() - pressAt_.x();
+        const bool front = !pressed_.isEmpty() && (pressed_ == presenter_->front() || !presenter_->isCarousel());
+        if (front && !dragging_ && (e->position() - pressAt_).manhattanLength() >= QApplication::startDragDistance()) {
+            pressed_.clear();
+            grid_->dragFront();   // the band's item: its edition is the front's
+            return;
+        }
+        if (!front && presenter_->isCarousel()) {   // across the ring: it turns
+            if (!dragging_ && std::abs(dx) >= 6) { presenter_->beginDrag(); dragging_ = true; }
+            if (dragging_) { presenter_->dragBy(dx); }
+        }
+    }
+
+    void mouseReleaseEvent(QMouseEvent*) override
+    {
+        if (dragging_) { presenter_->endDrag(); }
+        else if (!pressed_.isEmpty() && pressed_ != presenter_->front() && presenter_->isCarousel()) { presenter_->turnTo(pressed_); }
+        dragging_ = false;
+        pressed_.clear();
+    }
+
+    void mouseDoubleClickEvent(QMouseEvent* e) override
+    {
+        if (presenter_->coverAt(e->position() - origin()) == item_->data(Qt::UserRole).toString()) { emit grid_->itemActivated(item_); }
+    }
+
+    void contextMenuEvent(QContextMenuEvent* e) override
+    {
+        grid_->setCurrentItem(item_);
+        QContextMenuEvent forwarded(QContextMenuEvent::Keyboard, grid_->viewport()->mapFromGlobal(e->globalPos()), e->globalPos());
+        if (presenter_->coverAt(QPointF(e->pos()) - origin()) == item_->data(Qt::UserRole).toString()) {
+            QApplication::sendEvent(grid_->viewport(), &forwarded);   // the front's menu, as a member's
+        }
+    }
+
+    void wheelEvent(QWheelEvent* e) override
+    {
+        const QPoint d = e->angleDelta();
+        if (presenter_->isCarousel() && std::abs(d.x()) > std::abs(d.y())) {   // sideways turns it; up and down scroll the grid
+            presenter_->wheel(e->pixelDelta().isNull() ? d.x() / 4.0 : double(e->pixelDelta().x()));
+            return;
+        }
+        e->ignore();
+    }
+
+private:
+    HallSurface* hall_;
+    HallGrid* grid_;
+    QListWidgetItem* item_;
+    GroupPresenter* presenter_;
+    QHash<QString, QPixmap> covers_;
+    QPointF pressAt_;
+    QString pressed_;
+    bool dragging_ = false;
 };
 
 // SP-281 Q8 — the Mac's `EditionOrnament` (`HallView.swift`), its constants named alike: on the cover's edge, the art untouched.
@@ -311,8 +449,7 @@ HallSurface::HallSurface(QString appSupportRoot, QWidget* parent) : QWidget(pare
     grid_->viewport()->setAcceptDrops(true);
     grid_->setDragDropMode(QAbstractItemView::DragDrop);
     grid_->setDropIndicatorShown(false);   // HallGrid draws its own: a line between, a frame onto
-    grid_->setWordWrap(true);
-    grid_->setUniformItemSizes(true);
+    grid_->setWordWrap(true);   // SP-286 Q7: cells sized by their items (a band is the grid's width), not one grid size
     grid_->setSelectionMode(QAbstractItemView::SingleSelection);
     grid_->setFrameShape(QFrame::NoFrame);
     layout->addWidget(grid_, 1);
@@ -542,11 +679,16 @@ void HallSurface::rebuildGrid()
     const int top = grid_->verticalScrollBar() != nullptr ? grid_->verticalScrollBar()->value() : 0;
     grid_->clear();
     const QSize size = coverSize(spacing_);
+    const int gap = gapFor(spacing_);
+    const QSize cell(size.width() + gap, size.height() + 64);
+    bandedColumns_ = columns();
+    QSet<QString> banded;
     const auto coverOf = [&](const QString& id) { return cover(editions_.value(id), palette(), art_.value(id).value<QImage>(), size); };
     const auto add = [&](const QString& id, const QString& group, const QString& groupName) {
         const QVariantMap e = editions_.value(id);
         if (e.isEmpty()) { return; }
         auto* it = new QListWidgetItem(QIcon(coverOf(id)), titleOf(e) + QLatin1Char('\n') + editionCaption(e), grid_);
+        it->setSizeHint(cell);
         it->setData(Qt::UserRole, id);
         it->setData(kCellRole, group.isEmpty() ? id : QString());
         it->setData(kGroupRole, group);
@@ -570,15 +712,52 @@ void HallSurface::rebuildGrid()
         for (const QString& m : members.mid(0, 3)) { covers.append(coverOf(m)); }
         const QString count = members.size() == 1 ? tr("1 edition") : tr("%1 editions").arg(members.size());
         auto* it = new QListWidgetItem(QIcon(groupCover(covers, size)), name + QLatin1Char('\n') + count, grid_);
+        it->setSizeHint(cell);
         it->setData(Qt::UserRole, QString());
         it->setData(kCellRole, g);
         it->setData(kGroupRole, g);
         const QString spoken = tr("%1, a Group of %2").arg(name, count) + (isOpen(g) ? tr(", open") : QString());
         it->setData(Qt::AccessibleTextRole, spoken);
         it->setToolTip(spoken);
-        if (isOpen(g)) {
+        if (isOpen(g) && members.size() > bandedColumns_) {   // SP-286 Q7: more than a row — one band through the presenter
+            QStringList ids;
+            QHash<QString, QPixmap> art;
+            for (const QString& m : members) {
+                if (editions_.contains(m)) { ids.append(m); art.insert(m, coverOf(m)); }
+            }
+            const int width = std::max(grid_->viewport()->width() - 4, cell.width());
+            auto* band = new QListWidgetItem(grid_);
+            band->setSizeHint(QSize(width, int(size.height() * (1 + HallBand::kLift) + 2 * HallBand::kPad)));
+            band->setData(kBandRole, g);
+            band->setData(kGroupRole, g);
+            band->setData(kCellRole, QString());
+            GroupPresenter* p = bands_.value(g);
+            if (p == nullptr) {
+                p = new GroupPresenter(this);
+                p->reduceMotion = [this] { return keep_ != nullptr && keep_->reduceMotion(); };
+                connect(p, &GroupPresenter::changed, this, [this, g] { bandTurned(g); });
+                connect(p, &GroupPresenter::featured, this, [this, g](const QString& edition) {   // Q5: kept, not on the Undo stack
+                    findFront_.remove(g);
+                    write([tab = shownTab_, g, edition] {
+                        return QVariantMap{{"op", "setFeatured"}, {"tab", tab}, {"group", g}, {"edition", edition}};
+                    }, [](bool, const QVariantMap&) {});
+                });
+                bands_.insert(g, p);
+            }
+            p->setGroup(ids, QList<double>(ids.size(), double(size.width())), size.height(), gap / 2.0, width - 2 * HallBand::kPad - 8,
+                        featuredOf(g));
+            band->setData(Qt::UserRole, p->isCarousel() ? p->front() : ids.value(0));
+            grid_->setItemWidget(band, new HallBand(this, static_cast<HallGrid*>(grid_), band, p, art));
+            banded.insert(g);
+            bandTurned(g);
+        } else if (isOpen(g)) {
             for (const QString& m : members) { add(m, g, name); }
         }
+    }
+    for (auto it = bands_.begin(); it != bands_.end();) {   // a Group no longer banded takes its presenter with it
+        if (banded.contains(it.key())) { ++it; continue; }
+        it.value()->deleteLater();
+        it = bands_.erase(it);
     }
     for (int i = 0; i < grid_->count(); ++i) {
         if (cellOf(grid_->item(i)) == selected) { grid_->setCurrentRow(i); break; }
@@ -593,6 +772,72 @@ void HallSurface::rebuildGrid()
         else { shown.append(item.value(QStringLiteral("editionID")).toString()); }
     }
     ground_->show(editions_.isEmpty() ? QString() : shownTab_, shown);
+}
+
+// ---- The band (SP-286 Q7, T-0870) ---------------------------------------------------------------------------------------
+
+QListWidgetItem* HallSurface::bandItem(const QString& group) const
+{
+    for (int i = 0; i < grid_->count(); ++i) {
+        if (grid_->item(i)->data(kBandRole).toString() == group) { return grid_->item(i); }
+    }
+    return nullptr;
+}
+
+QString HallSurface::featuredOf(const QString& group) const
+{
+    if (findFront_.contains(group)) { return findFront_.value(group); }
+    for (const QVariant& iv : shownItems()) {
+        const QVariantMap item = iv.toMap();
+        if (item.value(QStringLiteral("groupID")).toString() == group) { return item.value(QStringLiteral("featured")).toString(); }
+    }
+    return {};
+}
+
+int HallSurface::columns() const
+{
+    const QSize c = coverSize(spacing_);
+    return std::max(1, grid_->viewport()->width() / (c.width() + gapFor(spacing_)));
+}
+
+void HallSurface::gridResized()
+{
+    if (resizePending_ || (bands_.isEmpty() && open_.isEmpty())) { return; }
+    resizePending_ = true;
+    QTimer::singleShot(120, this, [this] {   // once the width has settled: the bands follow it, and a Group may band or not
+        resizePending_ = false;
+        if (!bands_.isEmpty() || columns() != bandedColumns_) { rebuildGrid(); }
+    });
+}
+
+void HallSurface::chooseInBand(const QString& group, const QString& edition)
+{
+    if (QListWidgetItem* it = bandItem(group); it != nullptr && it->data(Qt::UserRole).toString() != edition) {
+        it->setData(Qt::UserRole, edition);
+        bandTurned(group);
+    }
+}
+
+void HallSurface::bandTurned(const QString& group)
+{
+    QListWidgetItem* it = bandItem(group);
+    const GroupPresenter* p = bands_.value(group);
+    if (it == nullptr || p == nullptr) { return; }
+    if (p->isCarousel() && !p->front().isEmpty() && it->data(Qt::UserRole).toString() != p->front()) {
+        it->setData(Qt::UserRole, p->front());
+    }
+    const QString edition = it->data(Qt::UserRole).toString();
+    QString name;
+    for (const QVariant& iv : shownItems()) {
+        if (iv.toMap().value(QStringLiteral("groupID")).toString() == group) { name = iv.toMap().value(QStringLiteral("name")).toString(); }
+    }
+    // What screen readers hear: the cover the band stands for, its Group, and — a carousel — where it is (Q4).
+    QString spoken = spokenLabel(editions_.value(edition)) + tr(", in %1").arg(name);
+    if (p->isCarousel()) { spoken += tr(", %1 of %2").arg(p->frontIndex() + 1).arg(p->ids().size()); }
+    if (it->data(Qt::AccessibleTextRole).toString() != spoken) {
+        it->setData(Qt::AccessibleTextRole, spoken);
+        it->setToolTip(spoken);
+    }
 }
 
 void HallSurface::setKeep(KeepModel* keep)

@@ -84,6 +84,7 @@
 #include "arcade/ArcadeDocuments.hpp"
 #include "arcade/ArcadeMarks.hpp"
 #include "arcade/ArcadeSky.hpp"
+#include "arcade/GroupGeometry.hpp"
 #include "arcade/CollectionPackage.hpp"
 #include "keep/FolioConstruction.hpp"
 #include "keep/KeepGround.hpp"
@@ -7329,6 +7330,19 @@ const char* scrivi_arcade_sky(const char* inputJson) {
         return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "inputJson must be a JSON object"));
     }
     auto r = scrivi::arcade::sky(in.value());
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    return heap(okEnvelope(std::move(r.value())));
+  });
+}
+
+// EP-069 S3 (SP-286, T-0868): the Group presenter's geometry. Pure, no I/O (arcade/GroupGeometry.hpp).
+const char* scrivi_group_geometry(const char* inputJson) {
+  return guarded([&]() -> const char* {
+    auto in = scrivi::util::parseJson(S(inputJson));
+    if (!in.ok() || !in.value().isObject()) {
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "inputJson must be a JSON object"));
+    }
+    auto r = scrivi::arcade::groupGeometry(in.value());
     if (!r.ok()) return heap(errorEnvelope(r.error()));
     return heap(okEnvelope(std::move(r.value())));
   });

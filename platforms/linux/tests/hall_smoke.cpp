@@ -29,6 +29,7 @@
 #include "HallReader.hpp"
 #include "HallDialogs.hpp"
 #include "HallGround.hpp"
+#include "GroupPresenter.hpp"
 #include "HallSurface.hpp"
 #include "HallTell.hpp"
 #include "HallTree.hpp"
@@ -1240,6 +1241,71 @@ int main(int argc, char** argv)
         keep->setPreference(QString::fromLatin1(KeepSettings::kHallRest), {});
         keep->setPreference(QString::fromLatin1(KeepSettings::kHallTreeActivity), {});
         qunsetenv("SCRIVI_HALL_BREEZE");
+    }
+
+    // ── §14 the band (SP-286, T-0870; Q4, Q5, Q7) ───────────────────────────────────────────────────────────────────────
+    {
+        w.setDestination(LandingWindow::Destination::Hall);
+        settle();
+        QStringList singles;   // two editions standing alone, grouped and opened
+        for (const QVariant& v : hall->shownItems()) {
+            if (!v.toMap().contains(QStringLiteral("groupID"))) { singles.append(v.toMap().value(QStringLiteral("editionID")).toString()); }
+        }
+        check(singles.size() >= 2, QStringLiteral("§14 two editions to group (%1)").arg(singles.size()));
+        const int start14 = hall->undoStack()->index();
+        hall->askGroupName = [](const QString&, const QString&) { return QStringLiteral("Banded"); };
+        hall->drop(singles.value(0), hall->grid()->item(hall->indexOf(singles.value(1))), HallSurface::Zone::Onto);
+        settle();
+        const QString g = hall->groupOf(singles.value(0));
+        hall->toggleOpen(g);
+        check(hall->band(g) == nullptr, QStringLiteral("§14 Q7: two members in a wide grid stay as cells"));
+        const QSize wide = w.size();
+        w.resize(300, wide.height());   // one cell across: two members need more than a row
+        check(QTest::qWaitFor([&] { return hall->band(g) != nullptr && hall->bandItem(g) != nullptr; }, 5000) && hall->columns() == 1,
+              QStringLiteral("§14 Q7: more than a row: one band (%1 across)").arg(hall->columns()));
+        GroupPresenter* ring = hall->band(g);
+        QListWidgetItem* bandCell = hall->bandItem(g);
+        QTest::qWaitFor([&] { return !ring->isTurning(); }, 3000);
+        // Overlapping, short of the carousel's onset: the band stands for the cover chosen on it; → chooses the next.
+        check(!ring->isCarousel() && bandCell->sizeHint().width() >= hall->grid()->viewport()->width() - 8 &&
+                  bandCell->data(Qt::UserRole).toString() == ring->ids().value(0),
+              QStringLiteral("§14 the band is the grid's width; overlapping, its first chosen (%1 wide)").arg(bandCell->sizeHint().width()));
+        hall->grid()->setFocus();
+        hall->grid()->setCurrentItem(bandCell);
+        QTest::keyClick(hall->grid(), Qt::Key_Right);
+        check(hall->bandItem(g)->data(Qt::UserRole).toString() == ring->ids().value(1) &&
+                  hall->bandItem(g)->data(Qt::AccessibleTextRole).toString().endsWith(QStringLiteral(", in Banded")),
+              QStringLiteral("§14 → chooses the next cover on an overlapping band: ") + hall->bandItem(g)->data(Qt::AccessibleTextRole).toString());
+        w.resize(200, wide.height());   // narrower still: past the core's onset, a carousel
+        check(QTest::qWaitFor([&] { return hall->band(g) != nullptr && hall->band(g)->isCarousel() && !hall->band(g)->isTurning(); }, 5000),
+              QStringLiteral("§14 Q3: past the onset, the band is a carousel"));
+        ring = hall->band(g);
+        bandCell = hall->bandItem(g);
+        const QStringList members = ring->ids();
+        const QString front = ring->front();
+        check(bandCell->data(Qt::UserRole).toString() == front &&
+                  bandCell->data(Qt::AccessibleTextRole).toString().endsWith(QStringLiteral(", in Banded, %1 of 2").arg(members.indexOf(front) + 1)),
+              QStringLiteral("§14 the band stands for its front; heard with where it is: ") + bandCell->data(Qt::AccessibleTextRole).toString());
+        const int entries = hall->undoStack()->index();
+        hall->grid()->setFocus();
+        hall->grid()->setCurrentItem(bandCell);
+        QTest::keyClick(hall->grid(), members.indexOf(front) == 0 ? Qt::Key_Right : Qt::Key_Left);
+        const QString other = members.value(1 - members.indexOf(front));
+        check(QTest::qWaitFor([&] { return !ring->isTurning() && ring->front() == other; }, 3000) && hall->bandItem(g)->data(Qt::UserRole).toString() == other,
+              QStringLiteral("§14 Q4: an arrow turns it; the band stands for the new front"));
+        check(QTest::qWaitFor([&] { return settle() && hall->featuredOf(g) == other; }, 5000) && hall->undoStack()->index() == entries,
+              QStringLiteral("§14 Q5: the turn is kept, not on the Undo stack"));
+        // Find… turns it to its match, for the Find only.
+        hall->showFind();
+        hall->findChild<QLineEdit*>(QStringLiteral("hallFindField"))->setText(HallSurface::titleOf(hall->edition(front)));
+        check(QTest::qWaitFor([&] { return !ring->isTurning() && ring->front() == front; }, 5000), QStringLiteral("§14 Find… turns the band to its match"));
+        hall->endFind();
+        check(QTest::qWaitFor([&] { return !ring->isTurning() && ring->front() == other && hall->featuredOf(g) == other; }, 3000),
+              QStringLiteral("§14 and back to the front kept when Find ends"));
+        w.resize(wide);
+        check(QTest::qWaitFor([&] { return hall->band(g) == nullptr; }, 5000), QStringLiteral("§14 wide again: the members are cells again"));
+        hall->toggleOpen(g);
+        while (hall->undoStack()->index() > start14) { hall->undoStack()->undo(); settle(); }
     }
 
     if (failures != 0) { return 1; }

@@ -1,5 +1,7 @@
 # Task Backlog
 
+*Last Updated: 2026-12-14 (**T-0868–T-0870 → `Task-active.md`** with [SP-286]'s activation (user, 2026-12-14: *"Activate and implement"*).)*
+
 *Last Updated: 2026-12-14 (**T-0868–T-0870 filed**, carried by [SP-286] (🔵 Planning) — EP-069 S3 (user, 2026-12-14: *"Verify and plan S3"*).)*
 
 *Last Updated: 2026-12-14 (**T-0864–T-0867 → `Task-active.md`** with [SP-285]'s activation (user, 2026-12-14: *"Activate and implement"*).)*
@@ -360,9 +362,6 @@ status changes on its own layer.
 
 | Task | Title | Epic | Status |
 | ---- | ----- | ---- | ------ |
-| T-0868 | `[Cross]` EP-069 S3: The Group presenter's geometry in the core — `scrivi_group_geometry`, the Mac adopting it | EP-069 | 🔵 Backlog — [SP-286] |
-| T-0869 | `[Linux]` EP-069 S3: The Linux Group presenter, in the Arcade — overlap, carousel, turning, the front kept | EP-069 | 🔵 Backlog — [SP-286] |
-| T-0870 | `[Linux]` EP-069 S3: The Linux Hall's band — a large open Group through the presenter | EP-069 | 🔵 Backlog — [SP-286] |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | EP-055 | 🔵 Backlog — [SP-228] |
 | T-0701 | `[Cross]` Delete a relationship type no edge uses (a new endpoint, every platform) | ⚠️ None yet | 🔵 Backlog — [SP-237] Q5 (ruled 2026-11-22) |
 | T-0118 | Scroll bar fidelity — per-scene character-ratio thumb position and size | EP-011 | 🔵 Backlog |
@@ -403,36 +402,6 @@ status changes on its own layer.
 ---
 
 ## Detail
-
-## 🔵 T-0868 — `[Cross]` EP-069 S3: The Group presenter's geometry in the core — `scrivi_group_geometry`, the Mac adopting it
-
-**Epic:** [EP-069] · **Sprint:** [SP-286] (🔵 Planning) → [`../Sprints/Sprint-SP-286.md`](../Sprints/Sprint-SP-286.md) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-14 (user, 2026-12-14: *"Verify and plan S3"*)
-
-**Scope:** One additive endpoint with the decisions two platforms must agree on (width, step, line, carousel with hysteresis, radius, front, ring places); Catch2 tests carrying the Mac's; the Mac's `GroupGeometry` a decode of it, measured per frame (Q1, Q2; LA5).
-
-**Reference:** the Mac's `GroupPresenter.swift:16–88` and its tests (`ScriviInteropTests.swift:11608–11633`); [EP-066] Q2.
-
----
-
-## 🔵 T-0869 — `[Linux]` EP-069 S3: The Linux Group presenter, in the Arcade — overlap, carousel, turning, the front kept
-
-**Epic:** [EP-069] · **Sprint:** [SP-286] (🔵 Planning) → [`../Sprints/Sprint-SP-286.md`](../Sprints/Sprint-SP-286.md) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-14 (user, 2026-12-14: *"Verify and plan S3"*)
-
-**Scope:** A painter-and-events `GroupPresenter` (Q3); turning as the Mac (Q4); `featured` read and written off the Undo stack (Q5); replacing SP-284's overlap, the first cover in front; drops after the front only, a drop coming to the front in one Undo; Find… turning to the match (Q6; LA5, LA6).
-
-**Reference:** the Mac's `GroupPresenter.swift:90–352`, `ArcadeView.swift:350–400`, `ArcadeModel.swift:210–221`; [SP-269].
-
----
-
-## 🔵 T-0870 — `[Linux]` EP-069 S3: The Linux Hall's band — a large open Group through the presenter
-
-**Epic:** [EP-069] · **Sprint:** [SP-286] (🔵 Planning) → [`../Sprints/Sprint-SP-286.md`](../Sprints/Sprint-SP-286.md) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-14 (user, 2026-12-14: *"Verify and plan S3"*)
-
-**Scope:** An open Group needing more than one row opens as one full-width band through the presenter; the front reads, drags out and has a member's menu; the front kept by the Hall's `setFeatured` (Q5, Q7; LA5).
-
-**Reference:** the Mac's `HallView.swift:126–160`, `:196–232`, `HallModel.swift:284–292`; [SP-269] Q11; the Linux Hall's [SP-281].
-
----
 
 ## 🔵 T-0805 — `[Cross]` Open the Arcade World and the Bibliography World in Worldbuilder
 

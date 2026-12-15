@@ -14,12 +14,9 @@ import SwiftUI
 import AppKit
 #endif
 
-/// TU-20: the presenter's tunables — set in the live pass.
+/// TU-20: the ring's drawing — set in the live pass. Where the covers go, and when a Group is a carousel, is the core's
+/// (`scrivi_group_geometry`, SP-286 Q1: onset 0.30, release 0.38), so the Mac and Linux decide alike.
 enum GroupTuning {
-    /// Q4: a Group becomes a carousel when overlap would show less than this share of each cover…
-    static let onset: CGFloat = 0.30
-    /// …and goes back to overlap only above this one.
-    static let release: CGFloat = 0.38
     /// Q3: covers drawn each side of the front (nine in all).
     static let slots = 4
     /// The angle between two covers on the ring.
@@ -30,36 +27,44 @@ enum GroupTuning {
     static let backScale: CGFloat = 0.55, backOpacity: CGFloat = 0.40
 }
 
-/// Q4: where each cover goes — pure, so the thresholds and the ring are testable without a view.
+/// Q4: where each cover goes — the core's answer (SP-286 Q1, `arcade/GroupGeometry.hpp`), asked once per change of covers,
+/// sizes or width. Without the core (visionOS, which has no Arcade), every cover at the left and never a carousel.
 struct GroupGeometry: Equatable {
     let widths: [CGFloat]
     let gap: CGFloat
     let maxWidth: CGFloat
+    private let core: GroupGeometryResult?
 
-    /// Side by side, with gaps.
-    var natural: CGFloat { widths.reduce(0, +) + gap * CGFloat(max(widths.count - 1, 0)) }
-    /// The presenter's width: side by side while they fit, else all the width it may use.
-    var width: CGFloat { max(min(natural, maxWidth), widths.max() ?? 0) }
-    private var mean: CGFloat { widths.isEmpty ? 0 : widths.reduce(0, +) / CGFloat(widths.count) }
-    /// The overlap's step from one cover to the next; nil while they fit side by side.
-    var step: CGFloat? {
-        guard widths.count > 1, natural > maxWidth else { return nil }
-        return max(0, (width - (widths.last ?? 0)) / CGFloat(widths.count - 1))
+    init(widths: [CGFloat], gap: CGFloat, maxWidth: CGFloat) {
+        self.widths = widths
+        self.gap = gap
+        self.maxWidth = maxWidth
+        core = try? ScriviEngine().groupGeometry(widths: widths.map(Double.init), gap: Double(gap), maxWidth: Double(maxWidth))
     }
-    /// The share of each cover overlap leaves showing (1 side by side).
-    var exposed: CGFloat { step.map { mean > 0 ? $0 / mean : 1 } ?? 1 }
 
-    /// Q4: a carousel below `onset`; once one, until above `release`.
-    func isCarousel(was: Bool) -> Bool { exposed < (was ? GroupTuning.release : GroupTuning.onset) }
+    /// The presenter's width: side by side while they fit, else all the width it may use.
+    var width: CGFloat { core.map { CGFloat($0.width) } ?? (widths.max() ?? 0) }
+    /// The overlap's step from one cover to the next; nil while they fit side by side.
+    var step: CGFloat? { core?.step.map { CGFloat($0) } }
+    /// The share of each cover overlap leaves showing (1 side by side).
+    var exposed: CGFloat { core.map { CGFloat($0.exposed) } ?? 1 }
+
+    /// Q4: a carousel below the onset; once one, until above the release.
+    func isCarousel(was: Bool) -> Bool { core.map { was ? $0.carouselFromCarousel : $0.carouselFromLine } ?? false }
 
     /// Each cover's leading x in a line (side by side, or overlapping evenly, the first in front).
-    var lineXs: [CGFloat] {
-        if let step { return widths.indices.map { CGFloat($0) * step } }
-        return widths.indices.map { i in widths[..<i].reduce(0, +) + gap * CGFloat(i) }
-    }
+    var lineXs: [CGFloat] { core.map { $0.lineXs.map { CGFloat($0) } } ?? widths.map { _ in 0 } }
 
     /// The ring's radius: the front cover centred, the side covers (drawn smaller) inside the width.
-    var radius: CGFloat { max(0, (width - (widths.max() ?? 0) * 0.75) / 2) }
+    var radius: CGFloat { core.map { CGFloat($0.radius) } ?? 0 }
+
+    /// The ring turned to `rotation` (the front's index, unwrapped): the front's index and each cover's place from it, in
+    /// (−n/2, n/2] — one call for every cover, each frame of a turn (SP-286 Q2, measured).
+    static func turned(_ rotation: Double, count n: Int) -> (front: Int, offsets: [Double]) {
+        guard n > 0, let r = try? ScriviEngine().groupGeometry(widths: Array(repeating: 0, count: n), gap: 0, maxWidth: 0,
+                                                              rotation: rotation) else { return (0, Array(repeating: 0, count: max(n, 0))) }
+        return (r.front ?? 0, r.offsets ?? Array(repeating: 0, count: n))
+    }
 
     /// `k` covers round the ring from the front (fractional while turning): where it stands and how near the front it is.
     static func ring(_ k: Double) -> (sine: CGFloat, depth: CGFloat) {
@@ -69,19 +74,12 @@ struct GroupGeometry: Equatable {
 
     /// `i`'s place round the ring from `rotation` (the front's index, unwrapped), in (−n/2, n/2].
     static func offset(_ i: Int, rotation: Double, count n: Int) -> Double {
-        guard n > 0 else { return 0 }
-        var k = (Double(i) - rotation).truncatingRemainder(dividingBy: Double(n))
-        if k > Double(n) / 2 { k -= Double(n) }
-        if k <= -Double(n) / 2 { k += Double(n) }
-        return k
+        let o = turned(rotation, count: n).offsets
+        return o.indices.contains(i) ? o[i] : 0
     }
 
     /// The front's index for an unwrapped rotation.
-    static func front(_ rotation: Double, count n: Int) -> Int {
-        guard n > 0 else { return 0 }
-        let r = Int(rotation.rounded()) % n
-        return r < 0 ? r + n : r
-    }
+    static func front(_ rotation: Double, count n: Int) -> Int { turned(rotation, count: n).front }
 }
 
 /// Q2: one Group's covers — `ids` in order, each `aspect` wide for its height.
@@ -236,13 +234,14 @@ private struct GroupRing<Cover: View, Rotate: Gesture>: View, Animatable {
         let g = geometry
         let xs = g.lineXs
         let t = CGFloat(blend)
+        let turn = GroupGeometry.turned(rotation, count: ids.count)
         ZStack(alignment: .topLeading) {
             if front != nil {   // the ring's floor: a drag here turns it
                 Color.clear.contentShape(Rectangle()).gesture(rotate).accessibilityHidden(true)
             }
             ForEach(Array(ids.enumerated()), id: \.element) { i, id in
                 let w = g.widths[i]
-                let k = GroupGeometry.offset(i, rotation: rotation, count: ids.count)
+                let k = turn.offsets[i]
                 let (sine, depth) = GroupGeometry.ring(k)
                 let near = (1 + depth) / 2                       // 1 at the front, 0 at the back
                 let beyond = max(0, abs(k) - Double(GroupTuning.slots))

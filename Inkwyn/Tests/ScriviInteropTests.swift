@@ -11631,6 +11631,17 @@ struct GroupPresenterGeometryTests {
         #expect(GroupGeometry.front(-1, count: 10) == 9)
         #expect(GroupGeometry.front(12.4, count: 10) == 2)
     }
+
+    @Test("SP-286 Q2: the ring asks the core once a frame while it turns — measured, under 1 ms for 20 covers")
+    func turnCost() {
+        var fronts = 0
+        let elapsed = ContinuousClock().measure {
+            for r in 0..<200 { fronts += GroupGeometry.turned(Double(r) * 0.05, count: 20).front }
+        }
+        let perFrame = elapsed / 200
+        print("SP-286 Q2: one turning frame, 20 covers: \(perFrame)")
+        #expect(perFrame < .milliseconds(1) && fronts > 0)
+    }
 }
 
 // MARK: - EP-064 S4 (SP-270): Export Collection…, Import Collection…, Associate a File…

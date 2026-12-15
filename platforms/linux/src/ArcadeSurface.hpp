@@ -9,6 +9,8 @@
 #include <QVariantMap>
 #include <QWidget>
 
+#include "GroupPresenter.hpp"
+
 #include <functional>
 #include <memory>
 
@@ -58,7 +60,9 @@ public:
         QString arch;
         QRectF rect, plate;
         double rise = 0;
-        QList<QPair<QString, QRectF>> covers;
+        QList<QPair<QString, QRectF>> covers;   // each cover where it is drawn, in the arch's order
+        QList<GroupPresenter::Cover> drawn;     // the same, as the presenter places them (SP-286): opacity, nearness, front
+        QPointF coversAt;                       // the presenter's top-left
     };
 
     [[nodiscard]] const QList<Arch>& arches() const { return arches_; }
@@ -73,6 +77,10 @@ public:
     [[nodiscard]] Occurrence occurrenceAt(QPointF p) const;      // a cover, or a plate (work empty), or none
     [[nodiscard]] QString nameOf(const Occurrence& o) const;     // what AT-SPI says (the Mac's spokenLabel)
     [[nodiscard]] bool coverReady(const QString& id) const;      // tests: its image or its design is in hand
+    // EP-069 S3 (SP-286, T-0869): each arch's Group presenter — side by side, overlapping, a carousel (Q3, Q6).
+    [[nodiscard]] GroupPresenter* presenter(const QString& arch) const { return presenters_.value(arch); }
+    [[nodiscard]] bool isBack(const Occurrence& o) const;        // a cover on a carousel's ring behind its front
+    [[nodiscard]] QString featuredOf(const QString& arch) const; // the front kept, or Find…'s while it shows a match (Q5)
     [[nodiscard]] HallGround* ground() const { return ground_; }
     void showMenuFor(const Occurrence& o, QPoint global);
     void addCommands(QMenu* m, const Occurrence& o);             // the cover's or plate's commands; shared with the menus
@@ -203,4 +211,13 @@ private:
     Occurrence pressed_;
     QPoint pressAt_;
     Target hint_;
+
+    // The Group presenter (S3, SP-286)
+    void placeCovers();
+    [[nodiscard]] QVariantMap fronting(const QVariantMap& op, const QString& collection, const QString& work) const;
+    QHash<QString, GroupPresenter*> presenters_;
+    QHash<QString, QString> featured_;    // the arrangement's: a carousel's front, kept (Q5)
+    QHash<QString, QString> findFront_;   // Find…'s match, shown in front while it lasts; never kept
+    Occurrence ringPress_;                // a press on a carousel's ring behind its front: a click turns, a drag rotates
+    bool ringDragging_ = false;
 };

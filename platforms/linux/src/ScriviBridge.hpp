@@ -698,6 +698,7 @@ public:
     QVariantMap arcadeQuotation(const QString& root, const QString& markID);
     QVariantMap arcadeSky(const QVariantMap& input);
     QVariantMap arcadeSkyPlaces(const QVariantMap& input);
+    QVariantMap groupGeometry(const QVariantMap& input);   // EP-069 S3 (SP-286 Q1): the Group presenter's geometry
 
     // EP-048 L3 (SP-166) — `scrivi_analyze_markdown`: what one Markdown block is, in UTF-16 offsets.
     // ✅ STATIC: the endpoint is stateless (no project), and the manuscript presenter calls it per block

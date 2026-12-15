@@ -1033,6 +1033,10 @@ const char* scrivi_hall_season(const char* inputJson);
    refused invalidInstant, invalidReference. Without a reference, an explicitly simplified cycle on the local clock.
    arcade_sky_places {query} → {places:[{name, zone, countryCode, latitude, longitude}]} (≤ 50). Normative: arcade/ArcadeSky.hpp. */
 const char* scrivi_arcade_sky(const char* inputJson);
+/* EP-069 S3 (SP-286, T-0868): the Group presenter's geometry — the Arcade's arches and the Hall's open Groups. Pure, no I/O.
+   group_geometry {widths:[…], gap, maxWidth, rotation?} → {width, step?, exposed, carouselFromLine, carouselFromCarousel,
+   lineXs:[…], radius, front?, offsets?:[…]}. Normative for every presenter: arcade/GroupGeometry.hpp. */
+const char* scrivi_group_geometry(const char* inputJson);
 const char* scrivi_arcade_sky_places(const char* inputJson);
 const char* scrivi_set_project_literary(const char* projectRootPath, const char* literaryJson);
 const char* scrivi_folio_construction(const char* inputJson);

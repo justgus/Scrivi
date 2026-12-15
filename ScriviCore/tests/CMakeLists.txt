@@ -57,6 +57,7 @@ add_executable(ScriviCoreTests
     integration/BibliographyCApiTests.cpp      # EP-063 S1 (SP-260): the Bibliography World, editions, Tell
     integration/HallTreeCApiTests.cpp          # EP-063 S5a (SP-265): Yggdrasil and its season
     integration/ArcadeCApiTests.cpp            # EP-064 S1 (SP-267): the Arcade World, collected works, Collections
+    integration/GroupGeometryCApiTests.cpp     # EP-069 S3 (SP-286): the Group presenter's geometry
     integration/ArcadeSkyCApiTests.cpp         # EP-064 S7 (SP-274): the sky against JPL Horizons
     integration/AssetCApiTests.cpp
     integration/CommentTests.cpp

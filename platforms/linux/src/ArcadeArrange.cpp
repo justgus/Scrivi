@@ -226,6 +226,13 @@ QList<ArcadeSurface::Occurrence> ArcadeSurface::actedOn(const Occurrence& o) con
 }
 
 // The Mac's dropOp: `work` from `from` (its own arch, or a Collection) to `t` — Move or Copy — and the Undo's name.
+// SP-269 Q10: a work dropped into a carousel comes to its front, in the same Undo.
+QVariantMap ArcadeSurface::fronting(const QVariantMap& op, const QString& collection, const QString& work) const
+{
+    const GroupPresenter* g = presenters_.value(collection);
+    return g != nullptr && g->isCarousel() ? batch({op, QVariantMap{{"op", "setFeatured"}, {"collection", collection}, {"work", work}}}) : op;
+}
+
 QVariantMap ArcadeSurface::dropOp(const QString& w, const QString& from, const Target& t, bool copy, QString& name) const
 {
     const bool fromCollection = from != w;
@@ -463,6 +470,15 @@ void ArcadeSurface::placeOverlays()
 
 void ArcadeSurface::mouseMoveEvent(QMouseEvent* e)
 {
+    if (!ringPress_.arch.isEmpty()) {   // SP-286 Q4: a drag on a carousel's ring turns it
+        GroupPresenter* g = presenters_.value(ringPress_.arch);
+        const double dx = e->position().x() - pressAt_.x();
+        if (g != nullptr && (e->buttons() & Qt::LeftButton)) {
+            if (!ringDragging_ && std::abs(dx) >= 6) { g->beginDrag(); ringDragging_ = true; }
+            if (ringDragging_) { g->dragBy(dx); }
+        }
+        return;
+    }
     if (!(e->buttons() & Qt::LeftButton) || pressed_.arch.isEmpty()
         || (e->position().toPoint() - pressAt_).manhattanLength() < QApplication::startDragDistance()) {
         return;
@@ -487,6 +503,15 @@ void ArcadeSurface::mouseMoveEvent(QMouseEvent* e)
 
 void ArcadeSurface::mouseReleaseEvent(QMouseEvent* e)
 {
+    if (!ringPress_.arch.isEmpty()) {   // released: a drag settles on a cover; a click on a back cover brings it round
+        if (GroupPresenter* g = presenters_.value(ringPress_.arch)) {
+            if (ringDragging_) { g->endDrag(); }
+            else if (!ringPress_.work.isEmpty()) { g->turnTo(ringPress_.work); }
+        }
+        ringPress_ = {};
+        ringDragging_ = false;
+        return;
+    }
     // A press on a chosen cover waited, in case it was dragged with the others: not dragged, it is the one chosen.
     if (e->button() == Qt::LeftButton && !pressed_.arch.isEmpty() && selection_.contains(pressed_) && selection_.size() > 1
         && !(e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier))) {
@@ -543,6 +568,9 @@ ArcadeSurface::Target ArcadeSurface::targetAt(const Occurrence& d, QPointF at) c
         if (a == nullptr) { return {}; }
         if (a->collection) {
             if (d.arch != a->id && a->members.contains(d.work)) { return {}; }
+            if (const GroupPresenter* g = presenters_.value(a->id); g != nullptr && g->isCarousel()) {
+                return {Zone::Into, a->id, g->frontIndex() + 1};   // SP-269 Q10: after its front only
+            }
             int into = 0;
             for (const auto& c : pl.covers) {
                 if (c.second.center().x() < p.x()) { ++into; }
@@ -580,7 +608,9 @@ bool ArcadeSurface::drop(const Occurrence& d, const Target& t)
         const Arch* c = arch(t.arch);
         const int i = int(c->members.indexOf(d.work));
         const int to = t.index > i ? t.index - 1 : t.index;
-        if (i >= 0 && to != i) { change(collectionOp({{"op", "reorder"}, {"collection", t.arch}, {"work", d.work}, {"index", to}}), tr("Reorder")); }
+        if (i >= 0 && to != i) {
+            change(fronting(collectionOp({{"op", "reorder"}, {"collection", t.arch}, {"work", d.work}, {"index", to}}), t.arch, d.work), tr("Reorder"));
+        }
         return true;
     }
     if (t.zone != Zone::Into && d.arch == d.work) {   // its own arch moves
@@ -595,7 +625,7 @@ bool ArcadeSurface::drop(const Occurrence& d, const Target& t)
     if (choice == 0) { return false; }
     QString name;
     const QVariantMap op = dropOp(d.work, d.arch, t, choice == 2, name);
-    change(op, name);
+    change(t.zone == Zone::Into ? fronting(op, t.arch, d.work) : op, name);
     return true;
 }
 
@@ -614,6 +644,11 @@ void ArcadeSurface::paintHint(QPainter& g)
         case Zone::After: g.drawLine(QPointF(p.rect.right() + 6, p.rect.top()), QPointF(p.rect.right() + 6, p.rect.bottom())); break;
         case Zone::Into: {   // a bar where it would go among the members
             const int i = hint_.index;
+            if (const GroupPresenter* ring = presenters_.value(p.arch); ring != nullptr && ring->isCarousel()) {   // after its front
+                const QRectF f = p.covers.value(ring->frontIndex()).second;
+                g.drawLine(QPointF(f.right() + 4, f.top() - 4), QPointF(f.right() + 4, f.bottom() + 4));
+                break;
+            }
             const double x = p.covers.isEmpty() ? p.rect.center().x()
                              : i < p.covers.size() ? p.covers.at(i).second.left() - 4 : p.covers.last().second.right() + 4;
             const QRectF r = p.covers.isEmpty() ? p.rect : p.covers.first().second;
@@ -676,6 +711,8 @@ void ArcadeSurface::endFind()
     finding_ = false;
     matches_.clear();
     matchAt_ = -1;
+    findFront_.clear();   // SP-269 Q9: each carousel turns back to the front it keeps
+    for (auto it = presenters_.cbegin(); it != presenters_.cend(); ++it) { it.value()->follow(featured_.value(it.key())); }
     findBar_->hide();
     placeOverlays();
     setFocus();
@@ -713,6 +750,10 @@ void ArcadeSurface::findStep(int by)
     const int n = int(matches_.size());
     matchAt_ = matchAt_ < 0 ? (by > 0 ? 0 : n - 1) : (matchAt_ + by + n) % n;
     const Occurrence m = matches_.at(matchAt_);
+    if (!m.work.isEmpty() && m.arch != m.work) {   // SP-269 Q9: a carousel turns to its match, for the Find only (LA6)
+        findFront_.insert(m.arch, m.work);
+        if (GroupPresenter* g = presenters_.value(m.arch)) { g->follow(m.work); }
+    }
     selection_ = {m};
     scrollToShow(m.work.isEmpty() ? plateOf(m.arch) : rectOf(m));
     findCount_->setText(tr("%1 of %2").arg(matchAt_ + 1).arg(n));

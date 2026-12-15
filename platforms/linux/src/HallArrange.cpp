@@ -8,8 +8,11 @@
 #include "HallSurface.hpp"
 
 #include "AsyncCall.hpp"
+#include "GroupPresenter.hpp"
 #include "HallGround.hpp"
 #include "ScriviBridge.hpp"
+
+#include <algorithm>
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -219,8 +222,7 @@ int HallSurface::gapFor(const QString& spacing)
 void HallSurface::applySpacing()
 {
     const QSize c = coverSize(spacing_);
-    grid_->setIconSize(c);
-    grid_->setGridSize(QSize(c.width() + gapFor(spacing_), c.height() + 64));
+    grid_->setIconSize(c);   // each cell's size is its item's (rebuildGrid): a band is wider than a cell (SP-286 Q7)
     ground_->reach = c.width() + gapFor(spacing_);   // a disturbance spreads about a cell (the Mac's coverWidth)
 }
 
@@ -411,6 +413,8 @@ void HallSurface::endFind()
     finding_ = false;
     matches_.clear();
     matchAt_ = -1;
+    findFront_.clear();   // SP-269 Q9: each band turns back to the front it keeps
+    for (auto it = bands_.cbegin(); it != bands_.cend(); ++it) { it.value()->follow(featuredOf(it.key())); }
     findBar_->hide();
     for (int i = 0; i < grid_->count(); ++i) { grid_->item(i)->setFlags(grid_->item(i)->flags() | Qt::ItemIsEnabled); }   // nothing recedes
     grid_->setFocus();
@@ -435,7 +439,10 @@ void HallSurface::runFind()
         for (int i = 0; i < grid_->count(); ++i) {   // the rest recede; nothing moves
             QListWidgetItem* it = grid_->item(i);
             const QString c = it->data(kCellRole).toString().isEmpty() ? it->data(Qt::UserRole).toString() : it->data(kCellRole).toString();
-            const bool match = query.isEmpty() || cells.contains(c);
+            bool match = query.isEmpty() || cells.contains(c);
+            if (const GroupPresenter* b = band(it->data(kBandRole).toString()); b != nullptr && !match) {   // SP-286: any member
+                match = std::any_of(b->ids().begin(), b->ids().end(), [&](const QString& m) { return cells.contains(m); });
+            }
             it->setFlags(match ? (it->flags() | Qt::ItemIsEnabled) : (it->flags() & ~Qt::ItemIsEnabled));   // faded and grey
         }
         findCount_->setText(query.isEmpty() ? QString() : cells.isEmpty() ? tr("No matches") : tr("%1 of %2").arg(1).arg(cells.size()));
@@ -449,7 +456,14 @@ void HallSurface::findStep(int by)
     if (matches_.isEmpty()) { return; }
     matchAt_ = matchAt_ < 0 ? (by > 0 ? 0 : static_cast<int>(matches_.size()) - 1)
                             : (matchAt_ + by + static_cast<int>(matches_.size())) % static_cast<int>(matches_.size());
-    if (QListWidgetItem* cell = cellItem(matches_.at(matchAt_))) {
+    QListWidgetItem* cell = cellItem(matches_.at(matchAt_));
+    if (const QString g = groupOf(matches_.at(matchAt_)); cell == nullptr && band(g) != nullptr) {   // SP-286 Q6: on a band
+        findFront_.insert(g, matches_.at(matchAt_));
+        if (band(g)->isCarousel()) { band(g)->follow(matches_.at(matchAt_)); }
+        else { chooseInBand(g, matches_.at(matchAt_)); }
+        cell = bandItem(g);
+    }
+    if (cell != nullptr) {
         grid_->setCurrentItem(cell);
         grid_->scrollToItem(cell);
     }
