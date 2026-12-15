@@ -1,5 +1,7 @@
 # Verified Issues — I-0411 – I-0420
 
+*Last Updated: 2026-12-15 — I-0414 archived (user, 2026-12-15: *"Verify I-0414"*).*
+
 *Last Updated: 2026-12-14 — I-0412, I-0413 archived (user, 2026-12-14: *"Verify and plan S3"*).*
 
 *Last Updated: 2026-12-12 — batch opened: I-0411 archived with [SP-280]'s close (user, 2026-12-12: *"Close it"*).*
@@ -61,3 +63,26 @@ left to copy, before the folder is renamed (`hall_smoke.cpp:355–358`).
 **Test:** `hall_smoke` passes four times on `scrivi-vm` under `LC_ALL=C`. ⚠️ The race was never reproduced locally; CI over
 later pushes is the check.
 **Verify:** CI green on later pushes. ✅ CI green at `c4dc9a2a`, 2026-12-14 — yours to verify.
+
+---
+
+## I-0414: `[Cross]` Dragging a selection into a Collection takes only the cover dragged
+
+**Status:** ✅ **Verified** 2026-12-15 (user, 2026-12-15: *"Verify I-0414"*), after [SP-286]'s live-pass steps 11–13 and Linux App CI and Apple CI green at `0a4ca2d5`. Was 🟠 Resolved - Not Verified 2026-12-14, in [SP-286].
+**Found:** 2026-12-14, on Linux and the Mac (user, 2026-12-14: *"As with the Mac, I have the same problem here.  If I select multiple items in the Arcade and Drag the \"selecton\" into a collection, I only get the one I dragged into the collection, not all the selected works as expected."*).
+**Cause:** a drop was built from the one cover dragged — `ArcadeModel.resolve` (`Inkwyn/App/ArcadeModel.swift:694`) and
+`ArcadeSurface::drop` (`platforms/linux/src/ArcadeArrange.cpp:586`). I-0397 made a cover's MENU act on the whole selection
+(`send`, `sendTo`); the drag was left out on both platforms.
+**Fix:** a chosen cover dragged takes every chosen work, in the selection's order, one Undo, on both platforms:
+- **into a Collection** — from the drop's place on; Move or Copy asked once, as Move to Collection does; a carousel brings the
+  dragged cover to its front (`ArcadeModel.swift:704`, `ArcadeArrange.cpp:678`);
+- **onto a work standing alone** — one Collection of the target and every chosen work, named as before; those standing alone move
+  in, one chosen inside another Collection is copied, as New Collection from a selection does (Mac Q8) (`ArcadeModel.swift:772`,
+  `ArcadeArrange.cpp:629`);
+- **between arches** — each an arch of its own there, side by side; asked Move / Copy only when one comes from a Collection
+  (`ArcadeModel.swift:686`, `:751` `spaceOps`; `ArcadeArrange.cpp:232`, `:652`).
+The second and third were added after the first fix (user, 2026-12-14: *"Both, on both platforms"*).
+**Test:** the Mac's `ArcadeBulkInteropTests` (`ScriviInteropTests.swift:11561`, `:11573`: into a Collection, onto a work, between
+arches — each one Undo); `arcade_smoke` §10 (`arcade_smoke.cpp:497`: the same three, and between arches with a Collection's member
+moved out) on `scrivi-vm`.
+**Verify:** live-pass steps 11 and 12–13 of [SP-286] — ✅ all passed 2026-12-14 (user, 2026-12-14: *"Live Pass Steps 12-13 pass."*).

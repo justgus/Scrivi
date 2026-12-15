@@ -85,7 +85,7 @@ remainder (Find… turning a carousel to its match); feeds LA15.
   `ArcadeBulkInteropTests` and `arcade_smoke` §10 green. Live-pass steps 12–13.
 - **2026-12-14** — ✅ **Live pass: steps 12–13 pass** (user, 2026-12-14: *"Live Pass Steps 12-13 pass."*): every step, 1–13, has passed. CI next.
 - **2026-12-14** — Pushed as `0a4ca2d5`; Apple CI green there. **To close when CI is green** (user, 2026-12-14: *"Close when CI is green"*).
-- **2026-12-14** — ✅ **Closed** (user, 2026-12-14: *"Close when CI is green"*): Linux App CI and Apple CI green at `0a4ca2d5`. T-0868–T-0870 ✅ Verified and archived; [I-0414] stays 🟠 for your verification. LA5 and LA6's remainder met.
+- **2026-12-14** — ✅ **Closed** (user, 2026-12-14: *"Close when CI is green"*): Linux App CI and Apple CI green at `0a4ca2d5`. T-0868–T-0870 ✅ Verified and archived; [I-0414] stays 🟠 for your verification. ✅ Verified 2026-12-15 (user, 2026-12-15: *"Verify I-0414"*). LA5 and LA6's remainder met.
 
 ## Live pass — ✅ passed 2026-12-14 — Mac, iPad, iPhone, then `scrivi-vm` (after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
 

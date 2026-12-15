@@ -1,5 +1,7 @@
 # Issues (I) — Index
 
+*Last Updated: 2026-12-15 — batch 42 now 4: I-0414 verified (user, 2026-12-15: *"Verify I-0414"*).*
+
 *Last Updated: 2026-12-14 — batch 42 now 3: I-0412, I-0413 verified (user, 2026-12-14: *"Verify and plan S3"*).*
 
 *Last Updated: 2026-12-12 — batch 42 opened: I-0411 verified with [SP-280]'s close (user, 2026-12-12: *"Close it"*).*
@@ -127,7 +129,7 @@ never used). **This is not a filing defect** — do not re-open it as one.
 | 38 | I-0371 – I-0380 | [`Issue-verified-0371-0380.md`](Verified/Issue-verified-0371-0380.md) | 7 |
 | 40 | I-0391 – I-0400 | [`Issue-verified-0391-0400.md`](Verified/Issue-verified-0391-0400.md) | 10 |
 | 41 | I-0401 – I-0410 | [`Issue-verified-0401-0410.md`](Verified/Issue-verified-0401-0410.md) | 10 |
-| 42 | I-0411 – I-0420 | [`Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) | 3 |
+| 42 | I-0411 – I-0420 | [`Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) | 4 |
 
 ⚠️ **Rows 15 onward added 2026-09-30 ([SP-148] Audit Check A6)** — the table had stopped at batch 14. ✅ Each count is re-derived from the file (distinct IDs in its table rows ∪ `## I-0` sections), ⛔ never copied.
 

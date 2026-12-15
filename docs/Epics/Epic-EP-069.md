@@ -108,4 +108,4 @@ DRM removal; [EP-056]'s packaging.
 - 2026-12-14 — [SP-286] T-0868–T-0870 🟠 Implemented - Not Verified: the core decides the Group presenter's layout, the Mac reads it each frame (21 µs), the Linux presenter serves the Arcade and the Hall's band. Every suite green; CI and the live pass to come.
 - 2026-12-14 — [SP-286] live pass: steps 1–11 pass (user, 2026-12-14: *"Live Pass Steps 1-11 pass."*).
 - 2026-12-14 — [SP-286] live pass: steps 12–13 (I-0414) pass (user, 2026-12-14: *"Live Pass Steps 12-13 pass."*).
-- 2026-12-14 — [SP-286] ✅ **closed** (user, 2026-12-14: *"Close when CI is green"*): Linux App CI and Apple CI green at `0a4ca2d5`. T-0868–T-0870 ✅ Verified; **LA5 and LA6 ticked**; [I-0414] 🟠 for verification. S4 next.
+- 2026-12-14 — [SP-286] ✅ **closed** (user, 2026-12-14: *"Close when CI is green"*): Linux App CI and Apple CI green at `0a4ca2d5`. T-0868–T-0870 ✅ Verified; **LA5 and LA6 ticked**; [I-0414] 🟠 for verification. ✅ Verified 2026-12-15 (user, 2026-12-15: *"Verify I-0414"*). S4 next.
