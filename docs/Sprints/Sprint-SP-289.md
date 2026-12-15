@@ -106,7 +106,7 @@ devices (O-12); visionOS beyond stubs; the sky (S7).
 4. [T-0879] The Reader's marks: commands, toolbar button, shortcuts, popup with History, Undo, window-to-window refresh, the tab strip,
    the Marks list, AT-SPI. Then the live pass.
 
-## Live pass
+## Live pass — ✅ steps 1–10 pass; step 11 dropped (user, 2026-12-15: *"Live Pass Steps 1-10 pass.  I'm not doing Step 11."*)
 
 Linux on `scrivi-vm`, from your commit in `~/Dev/Scrivi`; steps 9–10 also on the Mac, and step 10 on the iPad and the iPhone.
 Have in the Arcade: a Markdown file with *emphasis* and a heading, a PDF of several pages, and an EPUB of several chapters.
@@ -163,3 +163,21 @@ Have in the Arcade: a Markdown file with *emphasis* and a heading, a PDF of seve
   alone and on the full rerun), **58/58 smokes** (`arcade_reader_smoke` 3/3, `arcade_smoke` 2/2 alone). The engine on `scrivi-vm`
   has CSS highlights; the fallback path is checked by drawing its boxes directly, and runs whole on CI's Qt 6.4. Live pass written
   (11 steps). Nothing committed.
+- **2026-12-15** — ✅ Live pass steps 1–10 pass (user, 2026-12-15: *"Live Pass Steps 1-10 pass.  I'm not doing Step 11.  that is
+  stupid."*). Step 11 (a mark file copied by hand between devices) is dropped: it stood in for marks moving between devices, which
+  nothing does (O-12, not in EP-069); the same-words proof rests on the golden fixtures, which the Mac's tests and Linux's smokes
+  both pass. Raised by the live pass: on Linux the Reader window has no drop shadow, so it is hard to tell from the Arcade behind it.
+- **2026-12-15** — ✅ **AC1 stands as ruled: the Mac draws the core's text** (user, 2026-12-15: *"The Mac will use the core's rule."*). `EditionReaderText` (`HallView.swift`) now takes
+  WHICH characters are drawn from `scrivi_reader_text` and only styles them, each by the source character it came from
+  (`ReaderLinkScan` records each kept character's source index). The old Swift version is kept for the moment only in the tests
+  (`LegacyEditionReaderText`, `ReaderTextAdoptionProof`) to prove the two give identical text AND attributes before it is deleted;
+  not yet run (Inkwyn was open on the Mac). Needs a live pass on Mac, iPad and iPhone (Hall reader and Arcade readable reader).
+- **2026-12-15** — T-0877's Mac adoption done. Before the Swift rule was removed, `ReaderTextAdoptionProof` held the old Swift
+  `EditionReaderText` and the core-based one to the SAME attributed string (text and every attribute: fonts, paragraph styles,
+  links, anchor and heading targets) over the golden file, the structural corpus, the 4,000-case S5 corpus and link/anchor cases,
+  in three typographies — **passed**; the old copy and the proof were then deleted. Mac interop **474/474**; iOS builds.
+  `ReaderTextAgreementTests` now holds the styling pass to the core's text. Needs the live pass on Mac, iPad and iPhone (Hall
+  reader, Arcade readable reader: headings, emphasis, links and in-text link targets; marks on their words).
+  **Drop shadow (Linux):** under Wayland GNOME draws no frame or shadow for Qt windows and Qt's own frame reserves the shadow's
+  margin but paints none (Qt 6.10 `qwaylandadwaitadecoration.cpp`); under X11 GNOME frames the window itself (checked on
+  `scrivi-vm`: a `mutter-x11-frames` frame with 50 px `_GTK_FRAME_EXTENTS` around it). `~/shadow-test.sh 1|2` on the VM for the user.

@@ -12619,9 +12619,9 @@ enum ArcadeSkyStudy {
 // MARK: - EP-069 S6a (SP-289, T-0877) — the reader's text: the core's rule and Apple's builder agree
 
 /// ✅ SP-289 Q2: a readable mark's `{offset, length}` counts in the text a reader DRAWS. The rule is the core's
-/// (`scrivi_reader_text`, which Linux maps its positions through); Apple's `EditionReaderText` keeps building its attributed
-/// string (styles, links, anchors) by the same rule, and this suite holds the two to the same text — as EP-048 L2 holds the two
-/// Markdown analyzers. ⚠️ A disagreement means a mark made on one platform lands on other words on the other (LA10).
+/// (`scrivi_reader_text`, which Linux maps its positions through); Apple's `EditionReaderText` takes its characters from it and
+/// only styles them (ruled 2026-12-15). This suite holds that styling pass to the core's text exactly: a character it dropped or
+/// added would move a mark made on one platform onto other words on the other (LA10).
 /// Q9: `ScriviCore/tests/fixtures/reader/` (bundled) is shared with the core test and Linux's smokes.
 @Suite("Reader text agreement: scrivi_reader_text vs EditionReaderText (SP-289)")
 @MainActor
@@ -12769,3 +12769,4 @@ struct ReaderTextAgreementTests {
         if try golden().pdf == nil { Issue.record("no golden PDF words yet; the Mac's: [\(got.joined(separator: ","))]") }
     }
 }
+

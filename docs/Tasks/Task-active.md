@@ -420,9 +420,9 @@ Tests: `arcade_smoke` §16.
 
 ---
 
-## 🟡 T-0877 — `[Cross]` EP-069 S6a: The readable reader's text in the core — `scrivi_reader_text`, the Mac adopting it
+## 🟠 T-0877 — `[Cross]` EP-069 S6a: The readable reader's text in the core — `scrivi_reader_text`, the Mac adopting it
 
-**Epic:** [EP-069] · **Sprint:** [SP-289] (🟡 Active) → [`../Sprints/Sprint-SP-289.md`](../Sprints/Sprint-SP-289.md) · **Status:** 🟡 Active 2026-12-15 (user, 2026-12-15: *"Activate and implement"*) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S6"*)
+**Epic:** [EP-069] · **Sprint:** [SP-289] (🟡 Active) → [`../Sprints/Sprint-SP-289.md`](../Sprints/Sprint-SP-289.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15, user: *"Activate and implement"*)
 
 **Scope:** The Mac's drawn-text rule (`EditionReaderText`, `HallView.swift:1050`; `MarkdownEmphasis.blocks`, `ReaderLinkScan`) moved into the core as `scrivi_reader_text` → `{text, segments}`; the Mac's and iOS's Hall reader and Arcade readable reader build their text from it with no visible change; the golden reader fixtures and the equality proof first (Q2, Q9; LA10).
 
@@ -438,6 +438,9 @@ core tests `[reader-text]` (`tests/integration/ReaderTextCApiTests.cpp`, 5 cases
 ⚠️ **Not done: `EditionReaderText` still builds its own string** (AC1 as written). Its scan also produces the styles, link targets
 and anchors, so taking only the string from the core keeps the Swift rule rather than removing it; the agreement test holds the two
 equal instead (the EP-048 L2 pattern). To rule before this Task is marked implemented.
+✅ **Ruled (user, 2026-12-15: *"The Mac will use the core's rule."*):** done — `EditionReaderText.attributed` (`HallView.swift`) takes
+its characters from `scrivi_reader_text` and only styles them, each by the source character it came from (`ReaderLinkScan.source`).
+Proven identical, text and attributes, to the Swift rule it replaced before that was deleted; Mac 474/474, iOS builds.
 
 
 ---
