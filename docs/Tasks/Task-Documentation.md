@@ -1,5 +1,9 @@
 # Task — Index
 
+*Last Updated: 2026-12-15 (**T-0873–T-0876 → 🟠 Implemented - Not Verified** ([SP-288]).)*
+*Last Updated: 2026-12-15 (**T-0873–T-0876 → 🟡 Active** ([SP-288]) (user, 2026-12-15: *"Installed; activate"*).)*
+*Last Updated: 2026-12-15 (**T-0873–T-0876 filed** for [SP-288] (user, 2026-12-15: *"Plan S5"*).)*
+*Last Updated: 2026-12-15 (**T-0871, T-0872 → ✅ Verified** ([SP-287] closed (user, 2026-12-15: *"Verify and close"*)).)*
 *Last Updated: 2026-12-15 (**T-0871, T-0872 → 🟠 Implemented - Not Verified** ([SP-287]).)*
 *Last Updated: 2026-12-15 (**T-0871, T-0872 → 🟡 Active** ([SP-287]) (user, 2026-12-15: *"Activate and implement"*).)*
 *Last Updated: 2026-12-15 (**T-0871, T-0872 filed** for [SP-287] (user, 2026-12-15: *"Please begin planning S4."*).)*
@@ -1056,8 +1060,12 @@ archive files reconstructed after the fact from secondary sources.
 | T-0868 | `[Cross]` EP-069 S3: The Group presenter's geometry in the core — `scrivi_group_geometry`, the Mac adopting it | ✅ SP-286 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0868.md`](Verified/Task-verified-0868.md) |
 | T-0869 | `[Linux]` EP-069 S3: The Linux Group presenter, in the Arcade — overlap, carousel, turning, the front kept | ✅ SP-286 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0869.md`](Verified/Task-verified-0869.md) |
 | T-0870 | `[Linux]` EP-069 S3: The Linux Hall's band — a large open Group through the presenter | ✅ SP-286 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0870.md`](Verified/Task-verified-0870.md) |
-| T-0871 | `[Linux]` EP-069 S4: Export Collection… — the dialog, its two choices, the save, off the UI thread | 🟡 SP-287 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0872 | `[Linux]` EP-069 S4: Import Collection… — the preview, one Undo, the refusals — and Associate a File… | 🟡 SP-287 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0871 | `[Linux]` EP-069 S4: Export Collection… — the dialog, its two choices, the save, off the UI thread | ✅ SP-287 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0871.md`](Verified/Task-verified-0871.md) |
+| T-0872 | `[Linux]` EP-069 S4: Import Collection… — the preview, one Undo, the refusals — and Associate a File… | ✅ SP-287 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0872.md`](Verified/Task-verified-0872.md) |
+| T-0873 | `[Cross]` EP-069 S5: The Reader's script shared — `Resources/Reader/inkwyn-reader.js`, the Mac adopting it, after the WebEngine spike | 🟡 SP-288 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0874 | `[Linux]` EP-069 S5: The Reader window — PDF and the readable formats, Reading and Reference | 🟡 SP-288 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0875 | `[Linux]` EP-069 S5: The EPUB Reader in Qt WebEngine | 🟡 SP-288 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0876 | `[Linux]` EP-069 S5: The Arcade's side — the ribbon, Read / Resume / Reference / Restart, Mark as Read, Open in Another App | 🟡 SP-288 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

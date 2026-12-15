@@ -1,15 +1,15 @@
 ---
 sprint: SP-287
 epic: EP-069
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-15
 ---
 
 # SP-287 — `[Linux]` [EP-069] S4: Export Collection… and Import Collection…
 
-**Status:** 🟡 **ACTIVE** 2026-12-15 (user, 2026-12-15: *"Activate and implement"*). Planned 2026-12-15 (user, 2026-12-15: *"Please begin planning S4."*). ✅ **Q1–Q8 ruled as recommended** (user, 2026-12-15: *"As recommended"*).
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../Epics/Epic-EP-069.md) — S4 of seven (Epic Q9). Closes **LA7**; feeds LA15.
+**Status:** ✅ **CLOSED** 2026-12-15 (user, 2026-12-15: *"Verify and close"*), after Linux App CI green at `1c3d1d26` (run 49583489551); all 10 live-pass steps ✅ on `scrivi-vm`, step 10 with the Mac (user, 2026-12-15: *"committed, pushed, built, run.  Live Pass Steps 1-10 pass."*). Activated 2026-12-15 (user, 2026-12-15: *"Activate and implement"*). Planned 2026-12-15 (user, 2026-12-15: *"Please begin planning S4."*). ✅ **Q1–Q8 ruled as recommended** (user, 2026-12-15: *"As recommended"*).
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Epic-EP-069.md) — S4 of seven (Epic Q9). Closes **LA7**; feeds LA15.
 **Carries:** [T-0871] Export Collection… · [T-0872] Import Collection… and Associate a File….
 **Reference:** the finished Mac surface as [SP-270] left it, and its rulings Q1–Q14 and live-pass findings [I-0396] (the sheet's
 title names the Collection when there is no picker) and [I-0397] (Copy / Move follow the selection; Get Info… and Associate a
@@ -53,12 +53,12 @@ File… stay on the clicked work); the endpoints' contract in `ScriviCore/includ
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0871] Export Collection… as Q2–Q4: the dialog, its defaults, the counts and the rights line, the save dialog, the
+- [x] **AC1** — [T-0871] Export Collection… as Q2–Q4: the dialog, its defaults, the counts and the rights line, the save dialog, the
       four combinations, the result naming what was left out, off the UI thread with no timeout (LA7).
-- [ ] **AC2** — [T-0872] Import Collection… as Q4, Q5: the preview, *Add copies instead*, the arch at the front, one Undo and its Redo,
+- [x] **AC2** — [T-0872] Import Collection… as Q4, Q5: the preview, *Add copies instead*, the arch at the front, one Undo and its Redo,
       the three refusals with nothing added; the ghosted cover, its AT-SPI name and Get Info…'s *Imported from* seen for the first
       time; Associate a File… as Q6 (LA7).
-- [ ] **AC3** — Q8's tests; all Linux smokes green on `scrivi-vm`; the live pass on `scrivi-vm`, with a package from the Mac imported
+- [x] **AC3** — Q8's tests; all Linux smokes green on `scrivi-vm`; the live pass on `scrivi-vm`, with a package from the Mac imported
       on Linux and one from Linux imported on the Mac; CI green (LA15).
 
 ## Not in this Sprint
@@ -87,8 +87,12 @@ it in — Associate a File… does.
   left documents out says so in a message rather than the six-second notice, so the titles can be read; the imported Collection is
   not selected, the Arcade scrolls to the top where its arch is; and, as every Linux Collection so far, no `createdBy` is sent (the
   Mac sends the identity). Nothing seen on screen yet: the dialogs, the ghost and AT-SPI's reading are the live pass's. CI has not run.
+- **2026-12-15** — ✅ **Live pass: steps 1–10 pass** (user, 2026-12-15: *"committed, pushed, built, run.  Live Pass Steps 1-10 pass."*), step 10 being the package each way between the Mac and
+  `scrivi-vm`. CI green on `1c3d1d26` (Scrivi Linux App CI, run 49583489551). Every AC met; T-0871, T-0872 await your verification
+  and the Sprint its close.
+- **2026-12-15** — ✅ **Closed** (user, 2026-12-15: *"Verify and close"*). T-0871, T-0872 ✅ Verified and archived. LA7 met.
 
-## Live pass — to run on `scrivi-vm` after your push (`~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
+## Live pass — ✅ passed 2026-12-15 on `scrivi-vm`, with step 10 on the Mac (`~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
 
 1. Make a Collection of five: an EPUB, a protected EPUB, a PDF, a `.docx`, a `.scriv`. **Export Collection…** from its plate's menu:
    the title names the Collection; the defaults are *Current revision* and *References only*. Choose *Include documents*: it says

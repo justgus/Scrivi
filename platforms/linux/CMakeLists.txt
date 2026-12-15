@@ -19,7 +19,7 @@
 # ⚠️ A QTimer cannot fix that: the UI thread is INSIDE a blocking read(), so no
 # timer fires. Getting the call OFF the thread is what makes a timeout expressible
 # at all -- the async move is the mechanism, not preparation for it.
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Test Concurrent Svg Pdf)   # Pdf: SP-284 Q2, the Arcade reads a PDF
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Test Concurrent Svg Pdf PdfWidgets WebEngineWidgets)   # Pdf: SP-284 Q2, the Arcade reads a PDF; PdfWidgets, WebEngineWidgets: SP-288 Q2, Q5, the Reader
 
 # Qt's AUTOMOC etc. are enabled per-target below via qt_standard_project_setup.
 qt_standard_project_setup(REQUIRES 6.4)
@@ -48,6 +48,13 @@ function(scrivi_add_bundled_fonts target)
     # two targets sharing a name collide ("already has a custom rule" — the rig's first configure, 2026-10-15).
     qt_add_resources(${target} "scrivi_bundled_fonts_${target}" PREFIX "/fonts" BASE "${SCRIVI_FONTS_DIR}" BIG_RESOURCES
                      FILES ${SCRIVI_FONT_FILES})
+endfunction()
+
+# SP-288 Q3: the Reader's script, shared with the Mac (`Resources/Reader/inkwyn-reader.js`). A name unique per target (see above).
+set(SCRIVI_READER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../Resources/Reader")
+function(scrivi_add_reader_script target)
+    qt_add_resources(${target} "scrivi_reader_script_${target}" PREFIX "/reader" BASE "${SCRIVI_READER_DIR}"
+                     FILES "${SCRIVI_READER_DIR}/inkwyn-reader.js")
 endfunction()
 
 qt_add_executable(scrivi_linux
@@ -87,6 +94,10 @@ qt_add_executable(scrivi_linux
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -226,6 +237,8 @@ target_link_libraries(scrivi_linux
         ScriviCore          # brings scrivi.h via its PUBLIC include dir
         Qt6::Widgets        # QFileDialog picker + QMainWindow/QPlainTextEdit shell
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent     # I-0193: world/project reads off the UI thread
 )
 scrivi_add_bundled_fonts(scrivi_linux)   # [SP-182]
@@ -1712,6 +1725,10 @@ qt_add_executable(scrivi_linux_buffers_smoke
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -1810,6 +1827,8 @@ target_link_libraries(scrivi_linux_buffers_smoke
         ScriviCore
         Qt6::Widgets
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent
         Qt6::Test           # QTest key clicks: the real dispatch, ShortcutOverride included
 )
@@ -1853,6 +1872,10 @@ qt_add_executable(scrivi_linux_background_wait_smoke
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -1951,6 +1974,8 @@ target_link_libraries(scrivi_linux_background_wait_smoke
         ScriviCore
         Qt6::Widgets
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent
         Qt6::Test
 )
@@ -1992,6 +2017,10 @@ qt_add_executable(scrivi_linux_settings_smoke
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -2090,6 +2119,8 @@ target_link_libraries(scrivi_linux_settings_smoke
         ScriviCore
         Qt6::Widgets
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent
         Qt6::Test
 )
@@ -2131,6 +2162,10 @@ qt_add_executable(scrivi_linux_authorship_smoke
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -2229,6 +2264,8 @@ target_link_libraries(scrivi_linux_authorship_smoke
         ScriviCore
         Qt6::Widgets
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent
         Qt6::Test
 )
@@ -2269,6 +2306,10 @@ qt_add_executable(scrivi_linux_keep_smoke
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -2367,6 +2408,8 @@ target_link_libraries(scrivi_linux_keep_smoke
         ScriviCore
         Qt6::Widgets
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent
         Qt6::Test
 )
@@ -2407,6 +2450,10 @@ qt_add_executable(scrivi_linux_hall_smoke
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -2505,6 +2552,8 @@ target_link_libraries(scrivi_linux_hall_smoke
         ScriviCore
         Qt6::Widgets
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent
         Qt6::Test
 )
@@ -2545,6 +2594,10 @@ qt_add_executable(scrivi_linux_arcade_smoke
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -2643,6 +2696,8 @@ target_link_libraries(scrivi_linux_arcade_smoke
         ScriviCore
         Qt6::Widgets
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent
         Qt6::Test
 )
@@ -2650,6 +2705,151 @@ target_link_libraries(scrivi_linux_arcade_smoke
 target_include_directories(scrivi_linux_arcade_smoke PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
 add_dependencies(scrivi_linux_arcade_smoke scrivi_version)
 target_compile_features(scrivi_linux_arcade_smoke PRIVATE cxx_std_23)
+
+# arcade_reader_smoke (EP-069 S5 / SP-288, Q9) — the EPUB Reader on Qt WebEngine, offscreen: the book's own script never runs
+# and ours does, nothing from the network, pages and the place, a fixed layout, Find… across chapters. Driven by
+# arcade_reader_smoke.sh.
+qt_add_executable(scrivi_linux_arcade_reader_smoke
+    tests/arcade_reader_smoke.cpp
+    src/AppSupport.cpp
+    src/AppSupport.hpp
+    src/AppEnvironment.hpp
+    src/SessionStore.cpp
+    src/SessionStore.hpp
+    src/ProjectWindowManager.hpp
+    src/ScriviBridge.cpp
+    src/ScriviBridge.hpp
+    src/AppEnvironment.cpp
+    src/LandingWindow.cpp
+    src/HallSurface.cpp
+    src/HallArrange.cpp
+    src/HallSurface.hpp
+    src/HallTree.cpp
+    src/HallTree.hpp
+    src/HallGround.cpp
+    src/HallGround.hpp
+    src/ArcadeSurface.cpp
+    src/GroupPresenter.cpp
+    src/ArcadeArrange.cpp
+    src/ArcadeSurface.hpp
+    src/GroupPresenter.hpp
+    src/ArcadeAdd.cpp
+    src/ArcadeAdd.hpp
+    src/ArcadeInfo.cpp
+    src/ArcadeInfo.hpp
+    src/ArcadeExchange.cpp
+    src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
+    src/HallTell.cpp
+    src/HallTell.hpp
+    src/HallReader.cpp
+    src/HallReader.hpp
+    src/KeepModel.cpp
+    src/KeepGround.cpp
+    src/KeepWeave.cpp
+    src/KeepGround.hpp
+    src/KeepSettings.cpp
+    src/KeepSettings.hpp
+    src/KeepModel.hpp
+    src/KeepSurface.cpp
+    src/KeepSurface.hpp
+    src/KeepShelf.cpp
+    src/KeepShelf.hpp
+    src/KeepArtwork.cpp
+    src/KeepArtwork.hpp
+    src/KeepArtworkMenu.cpp
+    src/KeepArtworkMenu.hpp
+    src/BeginStoryDialog.cpp
+    src/BeginStoryDialog.hpp
+    src/LandingWindow.hpp
+    src/ScriviWindow.cpp
+    src/DiagnosticLog.cpp
+    src/DiagnosticLog.hpp
+    src/ProjectSettingsDialog.cpp
+    src/ProjectSettingsDialog.hpp
+    src/ScriviWindow.hpp
+    src/BuffersPalette.cpp
+    src/BuffersPalette.hpp
+    src/EditorShell.cpp
+    src/ManuscriptTypography.cpp
+    src/ManuscriptTypography.hpp
+    src/ProjectPreferences.cpp
+    src/ProjectPreferences.hpp
+    src/HistoryCapture.cpp
+    src/HistoryCapture.hpp
+    src/BufferService.cpp
+    src/BufferService.hpp
+    src/EditorShell.hpp
+    src/ProjectSession.hpp
+    src/OpenProjectRegistry.cpp
+    src/OpenProjectRegistry.hpp
+    src/SceneDocument.cpp
+    src/SceneDocument.hpp
+    src/ManuscriptLayout.cpp
+    src/ManuscriptLayout.hpp
+    src/ManuscriptEditor.cpp
+    src/ManuscriptPresenter.cpp
+    src/ManuscriptPresenter.hpp
+    src/MarkdownAnalysis.hpp
+    src/ManuscriptEditor.hpp
+    src/ManuscriptEscapes.cpp
+    src/ManuscriptEscapes.hpp
+    src/FormatMenu.cpp
+    src/FormatMenu.hpp
+    src/FindBar.cpp
+    src/FindBar.hpp
+    src/ManuscriptFind.cpp
+    src/ManuscriptFind.hpp
+    src/NavigatorTree.cpp
+    src/NavigatorTree.hpp
+    src/SceneInspector.cpp
+    src/ObjectDetailDialog.cpp
+    src/ObjectDetailDialog.hpp
+    src/RelationTypes.cpp
+    src/RelationTypes.hpp
+    src/HistorySection.cpp
+    src/HistorySection.hpp
+    src/SceneInspector.hpp
+    src/ObjectKindScope.cpp
+    src/ObjectKindScope.hpp
+    src/InspectorLayoutStore.cpp
+    src/InspectorLayoutStore.hpp
+    src/WorldsDialog.cpp
+    src/WorldWarningStrip.cpp
+    src/AuthorshipDialogs.cpp
+    src/WorldsDialog.hpp
+    src/WorldStatusText.hpp
+    src/ThemeColours.hpp
+    src/PackageFolderDialog.hpp
+    src/TimelinePanel.cpp
+    src/TimelinePanel.hpp
+    src/TimeDeltaPicker.cpp
+    src/TimeDeltaPicker.hpp
+    src/StoryStructures.cpp
+    src/StoryStructures.hpp
+    src/HistoricalEventDialog.cpp
+    src/HistoricalEventDialog.hpp
+    src/EpochOffsetDialog.cpp
+    src/EpochOffsetDialog.hpp
+)
+
+target_link_libraries(scrivi_linux_arcade_reader_smoke
+    PRIVATE
+        ScriviCore
+        Qt6::Widgets
+        Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
+        Qt6::Concurrent
+        Qt6::Test
+)
+
+target_include_directories(scrivi_linux_arcade_reader_smoke PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
+add_dependencies(scrivi_linux_arcade_reader_smoke scrivi_version)
+target_compile_features(scrivi_linux_arcade_reader_smoke PRIVATE cxx_std_23)
 
 # branch_smoke (EP-026 S3 / SP-204, T-0662) — branching undo: the chooser on Ctrl+Shift+Z, the branch mark in the gutter, a
 # branch written before the window opened, the History section, Undo History settings, the stale-branch purge. A REAL
@@ -2684,6 +2884,10 @@ qt_add_executable(scrivi_linux_branch_smoke
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -2782,6 +2986,8 @@ target_link_libraries(scrivi_linux_branch_smoke
         ScriviCore
         Qt6::Widgets
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent
         Qt6::Test
 )
@@ -2824,6 +3030,10 @@ qt_add_executable(scrivi_linux_indent_smoke
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -2922,6 +3132,8 @@ target_link_libraries(scrivi_linux_indent_smoke
         ScriviCore
         Qt6::Widgets
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent
         Qt6::Test
 )
@@ -2964,6 +3176,10 @@ qt_add_executable(scrivi_linux_chapter_titles_smoke
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -3062,6 +3278,8 @@ target_link_libraries(scrivi_linux_chapter_titles_smoke
         ScriviCore
         Qt6::Widgets
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent
         Qt6::Test
 )
@@ -3103,6 +3321,10 @@ qt_add_executable(scrivi_linux_navigator_search_smoke
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -3201,6 +3423,8 @@ target_link_libraries(scrivi_linux_navigator_search_smoke
         ScriviCore
         Qt6::Widgets
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent
         Qt6::Test
 )
@@ -3242,6 +3466,10 @@ qt_add_executable(scrivi_linux_world_warning_smoke
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -3340,6 +3568,8 @@ target_link_libraries(scrivi_linux_world_warning_smoke
         ScriviCore
         Qt6::Widgets
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent
         Qt6::Test
 )
@@ -3381,6 +3611,10 @@ qt_add_executable(scrivi_linux_toolbar_smoke
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -3479,6 +3713,8 @@ target_link_libraries(scrivi_linux_toolbar_smoke
         ScriviCore
         Qt6::Widgets
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent
         Qt6::Test
 )
@@ -3520,6 +3756,10 @@ qt_add_executable(scrivi_linux_inspector_stack_smoke
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -3618,6 +3858,8 @@ target_link_libraries(scrivi_linux_inspector_stack_smoke
         ScriviCore
         Qt6::Widgets
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent
         Qt6::Test
 )
@@ -3659,6 +3901,10 @@ qt_add_executable(scrivi_linux_inspector_objects_smoke
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -3757,6 +4003,8 @@ target_link_libraries(scrivi_linux_inspector_objects_smoke
         ScriviCore
         Qt6::Widgets
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent
         Qt6::Test
 )
@@ -3797,6 +4045,10 @@ qt_add_executable(scrivi_linux_object_detail_smoke
     src/ArcadeInfo.hpp
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
+    src/ArcadeReader.cpp
+    src/ArcadeReader.hpp
+    src/ArcadeEpub.cpp
+    src/ArcadeEpub.hpp
     src/HallTell.cpp
     src/HallTell.hpp
     src/HallReader.cpp
@@ -3895,6 +4147,8 @@ target_link_libraries(scrivi_linux_object_detail_smoke
         ScriviCore
         Qt6::Widgets
         Qt6::Pdf           # SP-284 Q2
+        Qt6::PdfWidgets       # SP-288 Q5: the Reader's PDF
+        Qt6::WebEngineWidgets  # SP-288 Q3: the Reader's EPUB
         Qt6::Concurrent
         Qt6::Test
 )
@@ -4079,3 +4333,23 @@ endforeach()
 qt_add_executable(scrivi_linux_glyph_smoke tests/glyph_smoke.cpp)
 target_link_libraries(scrivi_linux_glyph_smoke PRIVATE scrivi_linux_glyphs Qt6::Widgets)
 target_compile_features(scrivi_linux_glyph_smoke PRIVATE cxx_std_23)
+
+# SP-288 Q3: every target with the Arcade's Reader carries its script.
+scrivi_add_reader_script(scrivi_linux)
+scrivi_add_reader_script(scrivi_linux_buffers_smoke)
+scrivi_add_reader_script(scrivi_linux_background_wait_smoke)
+scrivi_add_reader_script(scrivi_linux_settings_smoke)
+scrivi_add_reader_script(scrivi_linux_authorship_smoke)
+scrivi_add_reader_script(scrivi_linux_keep_smoke)
+scrivi_add_reader_script(scrivi_linux_hall_smoke)
+scrivi_add_reader_script(scrivi_linux_arcade_smoke)
+scrivi_add_reader_script(scrivi_linux_branch_smoke)
+scrivi_add_reader_script(scrivi_linux_indent_smoke)
+scrivi_add_reader_script(scrivi_linux_chapter_titles_smoke)
+scrivi_add_reader_script(scrivi_linux_navigator_search_smoke)
+scrivi_add_reader_script(scrivi_linux_world_warning_smoke)
+scrivi_add_reader_script(scrivi_linux_toolbar_smoke)
+scrivi_add_reader_script(scrivi_linux_inspector_stack_smoke)
+scrivi_add_reader_script(scrivi_linux_inspector_objects_smoke)
+scrivi_add_reader_script(scrivi_linux_object_detail_smoke)
+scrivi_add_reader_script(scrivi_linux_arcade_reader_smoke)

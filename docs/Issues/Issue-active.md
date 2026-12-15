@@ -66,6 +66,8 @@
 
 # Active Issues
 
+*Last Updated: 2026-12-15 — **I-0415 filed → 🟠 Resolved - Not Verified**: the Linux AT-SPI smoke expected no "End of chapter" ([SP-184] Q4); found while testing [SP-288].*
+
 *Last Updated: 2026-11-30 — **I-0359 → here** from the backlog, fixed → 🟠 **Resolved - Not Verified** (user, 2026-11-30: *"Fix F-1 to F-7.  Execute I-359.  I am going AFK, so you have the authorization to access github.  Commit and push until you get a green CI.  When the CI is green, close EP-061."*).*
 
 *Last Updated: 2026-11-30 — **I-0378, I-0379 archived** → `Verified/Issue-verified-0371-0380.md` with [SP-250]'s close (user, 2026-11-30: *"Close SP-250.  Implement SP-251"*).*
@@ -339,6 +341,32 @@ behaviour — **the manuscript not scrolling to that selection** — is differen
 Issue is retitled and rescoped rather than left implying the whole thing is broken. ⚠️ It is flagged to be
 scoped **together with I-0131 and I-0132**, which are the same underlying question — \*what does it mean to
 "be at" a scene?\* — across load, click, and quit. **Backlog is now 1.** Prior note follows.)\*
+
+---
+
+## I-0415: `[Linux]` The AT-SPI accessibility smoke still expects the page before "End of chapter"
+
+**Status:** 🟠 **Resolved - Not Verified** 2026-12-15 — the test's expectation fixed; the app unchanged.
+
+**Sprint:** [SP-288] → [`../Sprints/Sprint-SP-288.md`](../Sprints/Sprint-SP-288.md)
+
+**Found:** 2026-12-15, while testing [SP-288] on `scrivi-vm`. `platforms/linux/tests/accessibility_atspi.sh` (EP-050 S4, [SP-203],
+T-0659; not run in CI) failed with `FAIL: character count 174 = the page's 160` and `FAIL: AT-SPI did not report atspi-ok`.
+✅ The same on the user's committed build `1c3d1d26` (before SP-288), so SP-288 did not cause it.
+
+**Root cause — the TEST is wrong, the app is right.** Over AT-SPI the manuscript reads `…Second scene.\nEnd of chapter\nChapter Two…`:
+the divider closing a chapter is read as "End of chapter" ([SP-184] Q4, Apple's words; `ManuscriptFind.cpp:89`). [SP-184]'s live
+pass (`1228d3b3`, 2026-11-06) updated the in-process smoke's page (`accessibility_smoke.cpp:118-120`) but not the AT-SPI checker's
+copy, `PAGE` in `accessibility_atspi.py:16-17`, which still had `Second scene.\n\nChapter Two`. The 14 extra characters are
+`End of chapter`. Every later check (lines, caret, typing) sits before that point and was not affected.
+
+**Fix:** `accessibility_atspi.py:17` — `PAGE` now matches `accessibility_smoke.cpp`. ⚠️ The page is restated in two files; a
+future change to what the page reads must edit both.
+
+**Test:** ✅ `scrivi-vm`, the committed binary at `1c3d1d26` (`~/Dev/Scrivi/build-native/platforms/linux/scrivi_linux_accessibility_smoke`)
+with the fixed scripts run from a temporary folder (the checkout left clean): `atspi-ok`, `PASS: over AT-SPI, Orca is given the page
+the writer reads.`
+- ⚠️ **Not verified by the user** — mark Verified only on the user's word.
 
 ---
 

@@ -282,8 +282,11 @@
 		F001_BF /* ScriviInteropTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F001 /* ScriviInteropTests.swift */; };
 		F020_BF /* libScriviCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = SCRIVI_CORE_LIB /* libScriviCore.a */; };
 		FONTS_BF1 /* Fonts in Resources */ = {isa = PBXBuildFile; fileRef = FONTS_REF /* Fonts */; };
+		READER_BF1 /* Reader in Resources */ = {isa = PBXBuildFile; fileRef = READER_REF /* Reader */; };
 		FONTS_BF2 /* Fonts in Resources */ = {isa = PBXBuildFile; fileRef = FONTS_REF /* Fonts */; };
+		READER_BF2 /* Reader in Resources */ = {isa = PBXBuildFile; fileRef = READER_REF /* Reader */; };
 		FONTS_BF3 /* Fonts in Resources */ = {isa = PBXBuildFile; fileRef = FONTS_REF /* Fonts */; };
+		READER_BF3 /* Reader in Resources */ = {isa = PBXBuildFile; fileRef = READER_REF /* Reader */; };
 		G001_BF /* ScriviManuscriptTests-iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = G001 /* ScriviManuscriptTests-iOS.swift */; };
 		ICON_BF1 /* Inkwyn/Inkwyn.icon in Resources */ = {isa = PBXBuildFile; fileRef = ICON_REF /* Inkwyn/Inkwyn.icon */; };
 		ICON_BF2 /* Inkwyn/Inkwyn.icon in Resources */ = {isa = PBXBuildFile; fileRef = ICON_REF /* Inkwyn/Inkwyn.icon */; };
@@ -403,6 +406,7 @@
 		E_PRODUCT /* Inkwyn.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Inkwyn.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F001 /* ScriviInteropTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ScriviInteropTests.swift; path = Inkwyn/Tests/ScriviInteropTests.swift; sourceTree = SOURCE_ROOT; };
 		FONTS_REF /* Fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Fonts; path = Resources/Fonts; sourceTree = SOURCE_ROOT; };
+		READER_REF /* Reader */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Reader; path = Resources/Reader; sourceTree = SOURCE_ROOT; };
 		F_PRODUCT /* InkwynInteropTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = InkwynInteropTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		G001 /* ScriviManuscriptTests-iOS.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = "ScriviManuscriptTests-iOS.swift"; path = "Inkwyn/Tests/ScriviManuscriptTests-iOS.swift"; sourceTree = SOURCE_ROOT; };
 		GRP_SCRIVI /* Inkwyn */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Inkwyn; sourceTree = SOURCE_ROOT; };
@@ -576,6 +580,7 @@
 				ASSETS_REF /* Inkwyn/Assets.xcassets */,
 				ICON_REF /* Inkwyn/Inkwyn.icon */,
 				FONTS_REF /* Fonts */,
+				READER_REF /* Reader */,
 			);
 			name = Sources;
 			sourceTree = "<group>";
@@ -728,6 +733,7 @@
 				86BF02842FEDE0AE00531EAC /* Inkwyn/Assets.xcassets in Resources */,
 				ICON_BF2 /* Inkwyn/Inkwyn.icon in Resources */,
 				FONTS_BF2 /* Fonts in Resources */,
+				READER_BF2 /* Reader in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -737,6 +743,7 @@
 			files = (
 				86BF02862FEDE0BF00531EAC /* Inkwyn/Assets.xcassets in Resources */,
 				FONTS_BF3 /* Fonts in Resources */,
+				READER_BF3 /* Reader in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -747,6 +754,7 @@
 				ASSETS_BF /* Inkwyn/Assets.xcassets in Resources */,
 				ICON_BF1 /* Inkwyn/Inkwyn.icon in Resources */,
 				FONTS_BF1 /* Fonts in Resources */,
+				READER_BF1 /* Reader in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

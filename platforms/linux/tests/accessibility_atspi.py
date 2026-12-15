@@ -14,7 +14,7 @@ gi.require_version("Atspi", "2.0")
 from gi.repository import Atspi, GLib  # noqa: E402
 
 PAGE = ("Chapter One\n\nMr. Smith said bold and soft here.\n\nThe claim stated plainly\n\n- a list item"
-        "\nScene break\nSecond scene.\n\nChapter Two\n\nThe third scene, 1. not a list.")
+        "\nScene break\nSecond scene.\nEnd of chapter\nChapter Two\n\nThe third scene, 1. not a list.")   # ✅ [SP-184] Q4, as accessibility_smoke.cpp
 APP = "scrivi_linux_accessibility_smoke"
 failures = []
 

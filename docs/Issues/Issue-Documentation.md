@@ -1,5 +1,7 @@
 # Issues (I) — Index
 
+*Last Updated: 2026-12-15 — I-0415 filed → 🟠 Resolved - Not Verified (the Linux AT-SPI smoke's stale page).*
+
 *Last Updated: 2026-12-15 — batch 42 now 4: I-0414 verified (user, 2026-12-15: *"Verify I-0414"*).*
 
 *Last Updated: 2026-12-14 — batch 42 now 3: I-0412, I-0413 verified (user, 2026-12-14: *"Verify and plan S3"*).*
@@ -45,6 +47,7 @@ when SP-116 closed. ⚠️ **The index was still describing them as pending work
 
 | ID | Title | Severity | Sprint |
 | -- | ----- | -------- | ------ |
+| I-0415 | `[Linux]` 🟠 Resolved - Not Verified — the AT-SPI smoke still expected the page before "End of chapter" ([SP-184] Q4) | Low | found testing SP-288 |
 | **I-0171** | `[Build]` ⚠️ **Both `.dockerignore` files exclude only `build/` while FIVE build dirs exist** — container builds still poisoned by host `CMakeCache.txt`. ⚠️ **Reproduced live**; ⚠️ **SP-121's fix matched the one directory it had seen, not the pattern** | Medium | SP-122 |
 | I-0147 | `[ScriviCore]` ⚠️ **Accepted limitation (user-ruled 2026-08-21)** — a world is unwritable for up to 60 s after an interrupted write | Low | ⚠️ Deferred — network-worlds design |
 

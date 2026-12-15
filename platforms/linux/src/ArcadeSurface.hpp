@@ -138,6 +138,19 @@ public:
     std::function<QString(bool package)> askOpenPath;
     std::function<bool(const QString& question)> askUseAnyway;
 
+    // ---- The Reader (S5, SP-288: ArcadeReader.cpp) ----
+    // Q8: Read (the saved place, or the beginning) / Open for Reference / Restart; a protected work says why; another format
+    // opens in another app. A missing document: nothing (the commands are disabled).
+    void read(const QString& collectedID, bool reference = false, bool restart = false);
+    void markRead(const Occurrence& o, bool read);       // the selection, as every multi-work command
+    void openElsewhere(const QString& collectedID);      // Open in Another App: the desktop's default
+    [[nodiscard]] static bool started(const QVariantMap& work);    // a place kept: Resume and Restart
+    [[nodiscard]] static bool isRead(const QVariantMap& work);
+    [[nodiscard]] static double readFraction(const QVariantMap& work);   // the ribbon: -1 none (unread), else 0…1
+    // Tests replace them: a file handed to the desktop; the protected message (true: Open in Another App).
+    std::function<void(const QString& path)> openedExternally;
+    std::function<bool(const QString& title)> askProtected;
+
     // The aspect a cover is drawn at: its image's, or 2:3 for a generated one, clamped 0.5…1.6 (the Mac's `aspect`).
     [[nodiscard]] static double aspect(const QVariantMap& work);
 
@@ -152,6 +165,7 @@ protected:
     void resizeEvent(QResizeEvent*) override;
     void wheelEvent(QWheelEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
+    void mouseDoubleClickEvent(QMouseEvent*) override;
     void contextMenuEvent(QContextMenuEvent*) override;
     void keyPressEvent(QKeyEvent*) override;
     void mouseMoveEvent(QMouseEvent*) override;
@@ -185,6 +199,10 @@ private:
     void paintArch(QPainter& g, const Placed& p, const Arch& a);
     void paintCover(QPainter& g, const QRectF& r, const QString& id, bool selected);
     void paintEmpty(QPainter& g);
+    void paintRibbon(QPainter& g, const QRectF& r, const QVariantMap& work);
+    [[nodiscard]] bool onRibbon(const Occurrence& o, QPointF p) const;
+    void openExternally(const QString& path);
+    void refuse(const QVariantMap& work);
     void scrollToShow(const QRectF& r);
     void announceFocus();
     [[nodiscard]] const Arch* arch(const QString& id) const;

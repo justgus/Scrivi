@@ -58,6 +58,8 @@ int main(int argc, char* argv[])
 
     // QApplication (Widgets): the host shell is a QMainWindow, and the New Project
     // folder picker uses a Qt Widgets QFileDialog (ScriviBridge::chooseFolder).
+    // SP-288: Qt WebEngine (the Arcade's EPUB Reader) shares GL contexts; it must be asked before the application exists.
+    QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("Scrivi"));
     QApplication::setOrganizationName(QStringLiteral("Caposoft"));

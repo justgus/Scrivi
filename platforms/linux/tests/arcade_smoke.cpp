@@ -23,6 +23,13 @@
 //       preview's marks, Add copies instead, a new arch first, ghosted and named missing, one Undo and its Redo; what would be
 //       left out; Associate a File… (a different file asked about, the same one making it whole); the three refusals
 //
+//   EP-069 S5 (SP-288, T-0874, T-0876):
+//   §16 the Reader and reading state: the menu's commands (unread, begun, read, missing); a PDF read — its window, its pages,
+//       the place written, the ribbon and its spoken fraction; Read again brings the same window; Reference never writes,
+//       Continue Reading from Here does; Mark as Unread; a readable work — scrolled, reopened there, Find…, text size,
+//       Restart; Mark as Read on a selection; a protected work's message and Open in Another App; another format handed to
+//       the desktop; double-click, Return and the ribbon read. (The EPUB host: arcade_reader_smoke.)
+//
 //   argv[1] = scratch dir. $XDG_DATA_HOME drives appSupportRoot; offscreen (set by the script).
 
 #include "AppEnvironment.hpp"
@@ -30,6 +37,7 @@
 #include "ArcadeAdd.hpp"
 #include "ArcadeExchange.hpp"
 #include "ArcadeInfo.hpp"
+#include "ArcadeReader.hpp"
 #include "ArcadeSurface.hpp"
 #include "GroupPresenter.hpp"
 #include "HallGround.hpp"
@@ -54,7 +62,10 @@
 #include <QPageSize>
 #include <QPainter>
 #include <QPdfWriter>
+#include <QPlainTextEdit>
 #include <QPushButton>
+#include <QScrollBar>
+#include <QSettings>
 #include <QStackedWidget>
 #include <QTest>
 #include <QWheelEvent>
@@ -930,6 +941,223 @@ int main(int argc, char** argv)
                       int(arcade->arches().size()) == arches1,
                   QStringLiteral("§15 refused, nothing added: ") + said);
         }
+    }
+
+    // ── §16 the Reader and reading state (SP-288) ───────────────────────────────────────────────────────────────────────
+    {
+        const auto admit = [&](const QString& path) {
+            const QString id = bridge.arcadeAdmit(appSupport, path, {}).value(QStringLiteral("work")).toMap().value(QStringLiteral("collectedID")).toString();
+            arcade->load();
+            QTest::qWaitFor([&] { return !arcade->work(id).isEmpty(); }, 10000);
+            return id;
+        };
+        const auto commands = [&](const ArcadeSurface::Occurrence& o) {
+            QMenu m;
+            arcade->addCommands(&m, o);
+            QMap<QString, bool> out;
+            for (QAction* a : m.actions()) { if (!a->isSeparator()) { out.insert(a->text(), a->isEnabled()); } }
+            return out;
+        };
+        const auto readingOf = [&](const QString& id) { return arcade->work(id).value(QStringLiteral("reading")).toMap(); };
+        const auto settle = [&] { QTest::qWait(700); ArcadeReader::waitForWrites(); QTest::qWait(300); };
+
+        const QString bookPdf = scratch + QStringLiteral("/in/three.pdf");
+        {
+            QPdfWriter pdf(bookPdf);
+            pdf.setTitle(QStringLiteral("Three Pages of Reeds"));
+            QPainter g(&pdf);
+            for (int i = 0; i < 3; ++i) {
+                if (i > 0) { pdf.newPage(); }
+                g.drawText(QRect(0, pdf.height() / 2, pdf.width(), 400), Qt::AlignCenter, QStringLiteral("Page %1 reedbed").arg(i + 1));
+            }
+        }
+        QByteArray md = "# The Long Marsh\n\n";
+        for (int i = 0; i < 300; ++i) { md += "The water stood still among the reeds, and the morning came up grey over line " + QByteArray::number(i) + ".\n\n"; }
+        md += "A needleword hides here.\n\n";
+        for (int i = 0; i < 100; ++i) { md += "More of the marsh, line " + QByteArray::number(i) + ".\n\n"; }
+        write(scratch + QStringLiteral("/in/longmarsh.md"), md);
+        const QString pdfID = admit(bookPdf), mdID = admit(scratch + QStringLiteral("/in/longmarsh.md"));
+        const ArcadeSurface::Occurrence pdfAt{pdfID, pdfID}, mdAt{mdID, mdID};
+        check(!pdfID.isEmpty() && !mdID.isEmpty(), QStringLiteral("§16 a PDF and a long readable work added"));
+
+        QMap<QString, bool> c = commands(pdfAt);
+        check(c.value(QStringLiteral("Read")) && c.value(QStringLiteral("Open for Reference")) && c.contains(QStringLiteral("Mark as Read")) &&
+                  c.contains(QStringLiteral("Open in Another App")) && !c.contains(QStringLiteral("Restart")) && !c.contains(QStringLiteral("Resume")),
+              QStringLiteral("§16 unread: Read, Open for Reference, Mark as Read, Open in Another App; no Restart: ") + c.keys().join(u','));
+        check(!arcade->nameOf(pdfAt).contains(QStringLiteral("read")), QStringLiteral("§16 unread: no ribbon spoken: ") + arcade->nameOf(pdfAt));
+
+        // A PDF read: its window, its pages, the place written, the ribbon.
+        arcade->read(pdfID);
+        check(QTest::qWaitFor([&] { return ArcadeReader::readingWindow(pdfID) != nullptr; }, 10000), QStringLiteral("§16 Read opens a Reading window"));
+        ArcadeReader* r = ArcadeReader::readingWindow(pdfID);
+        if (r != nullptr) {
+            check(r->kind() == QStringLiteral("pdf") && r->windowTitle() == arcade->work(pdfID).value(QStringLiteral("title")).toString() + QStringLiteral(" — Reading") &&
+                      QTest::qWaitFor([&] { return r->pageLabel() == QStringLiteral("Page 1 of 3"); }, 5000),
+                  QStringLiteral("§16 the PDF opens at its first page, titled for the work and its mode: ") + r->windowTitle() + QStringLiteral(", ") + r->pageLabel());
+            r->host()->turn(1);
+            settle();
+            check(QTest::qWaitFor([&] { return std::abs(readingOf(pdfID).value(QStringLiteral("fraction")).toDouble() - 0.5) < 1e-6; }, 10000) &&
+                      readingOf(pdfID).value(QStringLiteral("position")).toMap().value(QStringLiteral("page")).toInt() == 1,
+                  QStringLiteral("§16 Reading writes the place: page 2 of 3, half read"));
+            check(arcade->nameOf(pdfAt).contains(QStringLiteral(", 50 % read")), QStringLiteral("§16 the ribbon is spoken: ") + arcade->nameOf(pdfAt));
+            const int open = int(ArcadeReader::windows().size());
+            arcade->read(pdfID);
+            QTest::qWait(300);
+            check(int(ArcadeReader::windows().size()) == open && ArcadeReader::readingWindow(pdfID) == r, QStringLiteral("§16 Read again brings the same window"));
+
+            // Reference never writes; Continue Reading from Here does, once.
+            arcade->read(pdfID, true);
+            check(QTest::qWaitFor([&] { return int(ArcadeReader::windows().size()) == open + 1; }, 10000), QStringLiteral("§16 Open for Reference: a second window"));
+            ArcadeReader* ref = ArcadeReader::windows().last();
+            check(ref->mode() == ArcadeReader::Mode::Reference && ref->windowTitle().endsWith(QStringLiteral("— Reference")) &&
+                      QTest::qWaitFor([&] { return ref->pageLabel() == QStringLiteral("Page 2 of 3"); }, 5000),
+                  QStringLiteral("§16 it opens at the saved place, in Reference"));
+            ref->host()->turn(1);
+            settle();
+            check(readingOf(pdfID).value(QStringLiteral("position")).toMap().value(QStringLiteral("page")).toInt() == 1,
+                  QStringLiteral("§16 Reference never writes the place"));
+            ref->modeButton()->click();   // Continue Reading from Here
+            settle();
+            check(ref->mode() == ArcadeReader::Mode::Reading && r->mode() == ArcadeReader::Mode::Reference &&
+                      QTest::qWaitFor([&] { return readingOf(pdfID).value(QStringLiteral("status")).toString() == QStringLiteral("read"); }, 10000),
+                  QStringLiteral("§16 Continue Reading from Here writes it — the last page: read — and the other window gives way"));
+            check(arcade->nameOf(pdfAt).contains(QStringLiteral(", read")), QStringLiteral("§16 read, spoken: ") + arcade->nameOf(pdfAt));
+            ref->close();
+            r->close();
+            settle();
+        }
+        c = commands(pdfAt);
+        check(c.contains(QStringLiteral("Resume")) && c.contains(QStringLiteral("Restart")) && c.contains(QStringLiteral("Mark as Unread")),
+              QStringLiteral("§16 begun and read: Resume, Restart, Mark as Unread: ") + c.keys().join(u','));
+        arcade->markRead(pdfAt, false);
+        settle();
+        check(QTest::qWaitFor([&] { return readingOf(pdfID).value(QStringLiteral("status")).toString() == QStringLiteral("unread"); }, 10000) &&
+                  !readingOf(pdfID).contains(QStringLiteral("position")) && !arcade->nameOf(pdfAt).contains(QStringLiteral("read")),
+              QStringLiteral("§16 Mark as Unread clears the place and the ribbon"));
+
+        // A readable work: scrolled, reopened there, Find…, text size, Restart.
+        arcade->read(mdID);
+        check(QTest::qWaitFor([&] { return ArcadeReader::readingWindow(mdID) != nullptr; }, 10000), QStringLiteral("§16 a readable work opens"));
+        r = ArcadeReader::readingWindow(mdID);
+        if (r != nullptr) {
+            auto* text = r->findChild<QPlainTextEdit*>(QStringLiteral("arcadeReaderText"));
+            check(r->kind() == QStringLiteral("readable") && text != nullptr, QStringLiteral("§16 in the Hall reader's view"));
+            QTest::qWait(200);
+            text->verticalScrollBar()->setValue(text->verticalScrollBar()->maximum() / 2);
+            QTest::qWait(100);
+            r->close();
+            settle();
+            const int offset = readingOf(mdID).value(QStringLiteral("position")).toMap().value(QStringLiteral("offset")).toInt();
+            const double f = readingOf(mdID).value(QStringLiteral("fraction")).toDouble();
+            check(offset > 1000 && f > 0.25 && f < 0.75, QStringLiteral("§16 closing writes the offset and the fraction: %1, %2").arg(offset).arg(f));
+            arcade->read(mdID);
+            QTest::qWaitFor([&] { return ArcadeReader::readingWindow(mdID) != nullptr; }, 10000);
+            r = ArcadeReader::readingWindow(mdID);
+            text = r->findChild<QPlainTextEdit*>(QStringLiteral("arcadeReaderText"));
+            QTest::qWait(300);
+            const int top = text->cursorForPosition(QPoint(0, 0)).position();
+            check(std::abs(top - offset) < 200, QStringLiteral("§16 reopened at the place: %1 (kept %2)").arg(top).arg(offset));
+            r->findText(QStringLiteral("needleword"), true);
+            check(QTest::qWaitFor([&] { return text->textCursor().selectedText() == QStringLiteral("needleword"); }, 5000),
+                  QStringLiteral("§16 Find… selects the match"));
+            const int step = r->step();
+            r->stepSize(1);
+            check(r->step() == step + 1 && QSettings().value(QStringLiteral("arcade/reader/step/readable")).toInt() == step + 1,
+                  QStringLiteral("§16 text size: a step larger, kept on this device for the format"));
+            r->stepSize(-1);
+            r->close();
+            settle();
+            arcade->read(mdID, false, true);   // Restart
+            QTest::qWaitFor([&] { return ArcadeReader::readingWindow(mdID) != nullptr; }, 10000);
+            r = ArcadeReader::readingWindow(mdID);
+            text = r->findChild<QPlainTextEdit*>(QStringLiteral("arcadeReaderText"));
+            QTest::qWait(300);
+            check(text->cursorForPosition(QPoint(0, 0)).position() == 0, QStringLiteral("§16 Restart opens at the beginning"));
+            r->close();
+            settle();
+            check(readingOf(mdID).value(QStringLiteral("status")).toString() == QStringLiteral("reading") &&
+                      readingOf(mdID).value(QStringLiteral("position")).toMap().value(QStringLiteral("offset")).toInt() < 50,
+                  QStringLiteral("§16 and reads from there"));
+        }
+
+        // Mark as Read on a selection.
+        arcade->select(pdfAt);
+        arcade->select(mdAt, true);
+        arcade->markRead(pdfAt, true);
+        settle();
+        check(QTest::qWaitFor([&] { return readingOf(pdfID).value(QStringLiteral("status")).toString() == QStringLiteral("read") &&
+                                           readingOf(mdID).value(QStringLiteral("status")).toString() == QStringLiteral("read"); }, 10000),
+              QStringLiteral("§16 Mark as Read acts on every chosen work"));
+
+        // A protected work says why; Open in Another App hands it on. Another format goes to the desktop.
+        const QString lockedPath = scratch + QStringLiteral("/in/locked.epub");
+        write(lockedPath, storedZip({{"mimetype", "application/epub+zip"},
+            {"META-INF/container.xml", "<?xml version=\"1.0\"?><container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\">"
+                                       "<rootfiles><rootfile full-path=\"c.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>"},
+            {"META-INF/rights.xml", "<rights/>"},
+            {"c.opf", "<?xml version=\"1.0\"?><package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\"><metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\">"
+                      "<dc:title>Locked Away</dc:title></metadata><manifest><item id=\"a\" href=\"a.xhtml\" media-type=\"application/xhtml+xml\"/></manifest>"
+                      "<spine><itemref idref=\"a\"/></spine></package>"},
+            {"a.xhtml", "<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><p>x</p></body></html>"}}));
+        const QString lockedID = admit(lockedPath);
+        QStringList handed;
+        arcade->openedExternally = [&](const QString& path) { handed.append(path); };
+        int asked = 0;
+        arcade->askProtected = [&](const QString&) { ++asked; return asked == 2; };
+        const int windows = int(ArcadeReader::windows().size());
+        arcade->read(lockedID);
+        check(arcade->work(lockedID).value(QStringLiteral("protected")).toBool() && asked == 1 && handed.isEmpty() &&
+                  int(ArcadeReader::windows().size()) == windows,
+              QStringLiteral("§16 a protected work: the message, no window"));
+        arcade->read(lockedID);
+        check(asked == 2 && handed.size() == 1 && handed.value(0).endsWith(QStringLiteral(".epub")),
+              QStringLiteral("§16 Open in Another App hands it to the desktop"));
+        const QString picture = scratch + QStringLiteral("/in/plate.png");
+        QDir().mkpath(scratch + QStringLiteral("/in"));
+        QImage(40, 60, QImage::Format_RGB32).save(picture);
+        const QString pictureID = admit(picture);
+        check(!pictureID.isEmpty(), QStringLiteral("§16 an image is added"));
+        if (!pictureID.isEmpty()) {
+            arcade->read(pictureID);
+            check(QTest::qWaitFor([&] { return handed.size() == 2; }, 10000) && handed.value(1).endsWith(QStringLiteral(".png")),
+                  QStringLiteral("§16 another format opens in another app"));
+        }
+
+        // A missing document: Read and Open for Reference disabled.
+        QString missingID;
+        for (const auto& a : arcade->arches()) {
+            for (const QString& m : a.members) { if (arcade->work(m).value(QStringLiteral("document")).toString() == QStringLiteral("missing")) { missingID = m; } }
+            if (a.members.isEmpty() && arcade->work(a.id).value(QStringLiteral("document")).toString() == QStringLiteral("missing")) { missingID = a.id; }
+        }
+        check(!missingID.isEmpty(), QStringLiteral("§16 a work whose document is missing (from §15)"));
+        if (!missingID.isEmpty()) {
+            ArcadeSurface::Occurrence at;
+            for (const auto& o : arcade->occurrences()) { if (o.work == missingID) { at = o; } }
+            c = commands(at);
+            check(c.contains(QStringLiteral("Read")) && !c.value(QStringLiteral("Read")) && !c.value(QStringLiteral("Open for Reference")),
+                  QStringLiteral("§16 a missing document: Read and Open for Reference disabled"));
+        }
+
+        // Double-click, Return and the ribbon read.
+        arcade->select(pdfAt);   // chosen: scrolled into view
+        QTest::mouseDClick(arcade, Qt::LeftButton, Qt::NoModifier, arcade->rectOf(pdfAt).center().toPoint());
+        check(QTest::qWaitFor([&] { return ArcadeReader::readingWindow(pdfID) != nullptr; }, 10000), QStringLiteral("§16 a double-click reads"));
+        if (ArcadeReader* d = ArcadeReader::readingWindow(pdfID)) { d->close(); }
+        settle();
+        arcade->select(mdAt);
+        arcade->setFocus();
+        QTest::keyClick(arcade, Qt::Key_Return);
+        check(QTest::qWaitFor([&] { return ArcadeReader::readingWindow(mdID) != nullptr; }, 10000), QStringLiteral("§16 Return reads"));
+        if (ArcadeReader* d = ArcadeReader::readingWindow(mdID)) { d->close(); }
+        settle();
+        arcade->select(pdfAt);   // chosen: scrolled into view
+        const QRectF cover = arcade->rectOf(pdfAt);
+        QTest::mouseClick(arcade, Qt::LeftButton, Qt::NoModifier, QPoint(int(cover.center().x()), int(cover.top() + 3)));
+        check(QTest::qWaitFor([&] { return ArcadeReader::readingWindow(pdfID) != nullptr; }, 10000), QStringLiteral("§16 a click on the ribbon resumes"));
+        for (ArcadeReader* d : ArcadeReader::windows()) { d->close(); }
+        settle();
+        arcade->openedExternally = {};
+        arcade->askProtected = {};
     }
 
     if (failures == 0) { std::printf("arcade-ok\n"); }

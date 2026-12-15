@@ -1,0 +1,276 @@
+// arcade_reader_smoke — EP-069 S5 (SP-288, T-0875): the EPUB Reader on Qt WebEngine, offscreen (Q9).
+//
+//   §1 a reflowable book: it opens at its first page, paginated; the book's own <script> never ran and the Reader's did;
+//      nothing reached the network (a local server the book points at hears nothing)
+//   §2 pages: turning on, into the next chapter and back; the place {href, progression} and the whole-book fraction
+//   §3 Reading writes the place, closing writes it; reopened, it starts there; Reference never writes
+//   §4 Find… across chapters: the match selected and shown; text size re-paginates and keeps the chapter; wider than tall,
+//      two columns: fewer pages
+//   §5 a fixed layout: one page, no text size
+//
+//   argv[1] = scratch dir. $XDG_DATA_HOME drives appSupportRoot; offscreen (set by the script).
+
+#include "AppSupport.hpp"
+#include "ArcadeEpub.hpp"
+#include "ArcadeReader.hpp"
+#include "ScriviBridge.hpp"
+
+#include <QApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QPushButton>
+#include <QTcpServer>
+#include <QTest>
+#include <QToolButton>
+
+#include <cstdio>
+#include <functional>
+
+namespace {
+
+int failures = 0;
+
+void check(bool cond, const QString& what)
+{
+    if (!cond) {
+        std::printf("FAIL: %s\n", qUtf8Printable(what));
+        ++failures;
+    }
+}
+
+void write(const QString& path, const QByteArray& text)
+{
+    QDir().mkpath(QFileInfo(path).path());
+    QFile f(path);
+    f.open(QIODevice::WriteOnly);
+    f.write(text);
+}
+
+// A zip of stored entries (arcade_smoke's): an EPUB by hand, no library.
+QByteArray storedZip(const QList<QPair<QByteArray, QByteArray>>& entries)
+{
+    const auto le = [](QByteArray& b, quint32 v, int bytes) { for (int i = 0; i < bytes; ++i) { b.append(char((v >> (8 * i)) & 0xff)); } };
+    const auto crc32 = [](const QByteArray& d) {
+        quint32 c = 0xffffffffu;
+        for (const char ch : d) {
+            c ^= quint8(ch);
+            for (int k = 0; k < 8; ++k) { c = (c >> 1) ^ (0xedb88320u & (0u - (c & 1u))); }
+        }
+        return ~c;
+    };
+    QByteArray out, central;
+    for (const auto& [name, data] : entries) {
+        const quint32 offset = quint32(out.size()), crc = crc32(data), size = quint32(data.size());
+        le(out, 0x04034b50, 4); le(out, 20, 2); le(out, 0, 2); le(out, 0, 2); le(out, 0, 2); le(out, 0x21, 2);
+        le(out, crc, 4); le(out, size, 4); le(out, size, 4); le(out, quint32(name.size()), 2); le(out, 0, 2);
+        out += name + data;
+        le(central, 0x02014b50, 4); le(central, 20, 2); le(central, 20, 2); le(central, 0, 2); le(central, 0, 2); le(central, 0, 2);
+        le(central, 0x21, 2); le(central, crc, 4); le(central, size, 4); le(central, size, 4); le(central, quint32(name.size()), 2);
+        le(central, 0, 2); le(central, 0, 2); le(central, 0, 2); le(central, 0, 2); le(central, 0, 4); le(central, offset, 4);
+        central += name;
+    }
+    const quint32 at = quint32(out.size());
+    out += central;
+    le(out, 0x06054b50, 4); le(out, 0, 2); le(out, 0, 2); le(out, quint32(entries.size()), 2); le(out, quint32(entries.size()), 2);
+    le(out, quint32(central.size()), 4); le(out, at, 4); le(out, 0, 2);
+    return out;
+}
+
+QByteArray chapter(const QByteArray& head, const QByteArray& body)
+{
+    return "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>c</title>"
+           + head + "</head><body>" + body + "</body></html>";
+}
+
+QByteArray epub(const QByteArray& title, bool fixed, const QList<QPair<QByteArray, QByteArray>>& chapters)
+{
+    QByteArray manifest, spine;
+    for (int i = 0; i < chapters.size(); ++i) {
+        manifest += "<item id=\"c" + QByteArray::number(i) + "\" href=\"" + chapters.at(i).first + "\" media-type=\"application/xhtml+xml\"/>";
+        spine += "<itemref idref=\"c" + QByteArray::number(i) + "\"/>";
+    }
+    const QByteArray opf = "<?xml version=\"1.0\"?><package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\" unique-identifier=\"id\">"
+        "<metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>" + title + "</dc:title><dc:identifier id=\"id\">urn:x:"
+        + title + "</dc:identifier><dc:language>en</dc:language>"
+        + (fixed ? QByteArray("<meta property=\"rendition:layout\">pre-paginated</meta>") : QByteArray()) + "</metadata>"
+        "<manifest>" + manifest + "</manifest><spine>" + spine + "</spine></package>";
+    QList<QPair<QByteArray, QByteArray>> entries{
+        {"mimetype", "application/epub+zip"},
+        {"META-INF/container.xml", "<?xml version=\"1.0\"?><container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\">"
+                                   "<rootfiles><rootfile full-path=\"OEBPS/content.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>"},
+        {"OEBPS/content.opf", opf}};
+    for (const auto& c : chapters) { entries.append({"OEBPS/" + c.first, c.second}); }
+    return storedZip(entries);
+}
+
+QByteArray paragraphs(int n, const QByteArray& word)
+{
+    QByteArray out;
+    for (int i = 0; i < n; ++i) {
+        out += "<p>" + word + " " + QByteArray::number(i) + ": the reeds bent over the water and the light moved slowly along the bank, "
+               "where the old boat lay with its painter trailing in the current.</p>";
+    }
+    return out;
+}
+
+QVariant evaluate(ArcadeEpubHost* h, const QString& code)
+{
+    QVariant out;
+    bool done = false;
+    h->evaluate(code, [&](const QVariant& v) { out = v; done = true; });
+    QTest::qWaitFor([&] { return done; }, 10000);
+    return out;
+}
+
+} // namespace
+
+int main(int argc, char** argv)
+{
+    QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
+    QApplication app(argc, argv);
+    QApplication::setOrganizationName(QStringLiteral("CaposoftArcadeReaderSmoke"));
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    if (argc < 2) {
+        std::fprintf(stderr, "usage: arcade_reader_smoke <scratchDir>\n");
+        return 2;
+    }
+    const QString scratch = QString::fromUtf8(argv[1]);
+    QDir().mkpath(scratch);
+    const QString appSupport = scrivi::linux_app::appSupportRoot();
+    QDir().mkpath(appSupport);
+    ScriviBridge bridge;
+    bridge.bootstrap(QStringLiteral("Reader Tester"), appSupport);
+
+    // The book points at a server of ours: Q4 says it must never hear from it.
+    QTcpServer server;
+    server.listen(QHostAddress::LocalHost);
+    int connections = 0;
+    QObject::connect(&server, &QTcpServer::newConnection, [&] { ++connections; });
+    const QByteArray remote = "http://127.0.0.1:" + QByteArray::number(server.serverPort());
+
+    const QString bookPath = scratch + QStringLiteral("/in/marsh.epub");
+    write(bookPath, epub("Marsh Notes", false, {
+        {"ch1.xhtml", chapter("<style>p{font-size:18px}</style><script>document.documentElement.setAttribute('data-book','ran');</script>",
+                              "<h1>One</h1><img src=\"" + remote + "/x.png\" alt=\"r\"/><link rel=\"stylesheet\" href=\"" + remote
+                                  + "/s.css\"/>" + paragraphs(60, "first"))},
+        {"ch2.xhtml", chapter("", "<h1>Two</h1>" + paragraphs(30, "second") + "<p id=\"far\">heronsong at last</p>" + paragraphs(10, "after"))}}));
+    const QString fixedPath = scratch + QStringLiteral("/in/plates.epub");
+    write(fixedPath, epub("Plates", true, {
+        {"p1.xhtml", chapter("<meta name=\"viewport\" content=\"width=600, height=800\"/>", "<h1>Plate</h1>")}}));
+
+    const QString bookID = bridge.arcadeAdmit(appSupport, bookPath, {}).value(QStringLiteral("work")).toMap().value(QStringLiteral("collectedID")).toString();
+    const QString fixedID = bridge.arcadeAdmit(appSupport, fixedPath, {}).value(QStringLiteral("work")).toMap().value(QStringLiteral("collectedID")).toString();
+    check(!bookID.isEmpty() && !fixedID.isEmpty(), QStringLiteral("the two books are added"));
+
+    int saves = 0;
+    const auto open = [&](const QString& id, ArcadeReader::Mode mode) -> ArcadeReader* {
+        const QVariantMap opened = bridge.arcadeOpen(appSupport, id);
+        if (opened.value(QStringLiteral("kind")).toString() != QLatin1String("epub")) { return nullptr; }
+        auto* r = ArcadeReader::show(appSupport, bridge.arcadeGet(appSupport, id).value(QStringLiteral("work")).toMap(), opened, mode,
+                                     [&] { ++saves; });
+        r->resize(700, 900);
+        return r;
+    };
+    const auto settled = [](ArcadeEpubHost* h) { return QTest::qWaitFor([h] { return !h->busy() && h->pages() >= 1; }, 20000) && !h->busy(); };
+    const auto reading = [&](const QString& id) {
+        return bridge.arcadeGet(appSupport, id).value(QStringLiteral("work")).toMap().value(QStringLiteral("reading")).toMap();
+    };
+
+    // ── §1 a reflowable book ────────────────────────────────────────────────────────────────────────────────────────────
+    ArcadeReader* r = open(bookID, ArcadeReader::Mode::Reading);
+    auto* h = r != nullptr ? qobject_cast<ArcadeEpubHost*>(r->host()) : nullptr;
+    check(h != nullptr, QStringLiteral("§1 an EPUB opens in the EPUB host"));
+    if (h == nullptr) { return 1; }
+    check(settled(h) && h->chapter() == 0 && h->page() == 0, QStringLiteral("§1 it opens at the first page"));
+    QTest::qWait(300);
+    check(h->pages() > 2, QStringLiteral("§1 the chapter is paginated: %1 pages").arg(h->pages()));
+    check(evaluate(h, QStringLiteral("typeof window.inkwyn")).toString() == QStringLiteral("object"), QStringLiteral("§1 the Reader's script runs"));
+    check(evaluate(h, QStringLiteral("document.documentElement.getAttribute('data-book')")).toString().isEmpty(),
+          QStringLiteral("§1 the book's own script never ran"));
+    QTest::qWait(1000);
+    check(connections == 0, QStringLiteral("§1 nothing reached the network: %1 connections").arg(connections));
+    check(r->windowTitle() == QStringLiteral("Marsh Notes — Reading"), QStringLiteral("§1 the window is titled for the work and its mode: ") + r->windowTitle());
+
+    // ── §2 pages ────────────────────────────────────────────────────────────────────────────────────────────────────────
+    const int first = h->pages();
+    h->turn(1);
+    check(QTest::qWaitFor([&] { return h->page() == 1 && r->place().value(QStringLiteral("progression")).toDouble() > 0; }, 5000),
+          QStringLiteral("§2 a page on"));
+    check(r->place().value(QStringLiteral("href")).toString().endsWith(QStringLiteral("ch1.xhtml")) &&
+              std::abs(r->place().value(QStringLiteral("progression")).toDouble() - 1.0 / first) < 1e-6,
+          QStringLiteral("§2 the place is {href, progression}: %1 %2 of %3").arg(r->place().value(QStringLiteral("href")).toString()).arg(r->place().value(QStringLiteral("progression")).toDouble()).arg(first));
+    for (int i = 1; i < first; ++i) { h->turn(1); QTest::qWaitFor([&] { return !h->busy() && h->page() == i + 1; }, 3000); }
+    check(QTest::qWaitFor([&] { return h->chapter() == 1 && !h->busy(); }, 10000) && h->page() == 0,
+          QStringLiteral("§2 past the chapter's last page: the next chapter's first"));
+    h->turn(-1);
+    check(QTest::qWaitFor([&] { return h->chapter() == 0 && !h->busy(); }, 10000) && h->page() == h->pages() - 1,
+          QStringLiteral("§2 back: the chapter before, at its last page"));
+    h->turn(1);
+    QTest::qWaitFor([&] { return h->chapter() == 1 && !h->busy(); }, 10000);
+    check(r->fraction() > 0.5 && r->fraction() < 1, QStringLiteral("§2 the fraction weighs each chapter by its size: %1").arg(r->fraction()));
+
+    // ── §3 the place written ────────────────────────────────────────────────────────────────────────────────────────────
+    r->close();
+    ArcadeReader::waitForWrites();
+    QVariantMap kept = reading(bookID);
+    check(kept.value(QStringLiteral("status")).toString() == QStringLiteral("reading") &&
+              kept.value(QStringLiteral("position")).toMap().value(QStringLiteral("href")).toString().endsWith(QStringLiteral("ch2.xhtml")),
+          QStringLiteral("§3 closing writes the place: the second chapter"));
+    r = open(bookID, ArcadeReader::Mode::Reading);
+    h = qobject_cast<ArcadeEpubHost*>(r->host());
+    check(settled(h) && h->chapter() == 1 && h->page() == 0, QStringLiteral("§3 reopened, it starts where it was left"));
+    r->close();
+    ArcadeReader::waitForWrites();
+    const int savesBefore = saves;
+    r = open(bookID, ArcadeReader::Mode::Reference);
+    h = qobject_cast<ArcadeEpubHost*>(r->host());
+    settled(h);
+    h->turn(-1);
+    QTest::qWaitFor([&] { return h->chapter() == 0 && !h->busy(); }, 10000);
+    QTest::qWait(900);
+    r->close();
+    ArcadeReader::waitForWrites();
+    check(saves == savesBefore && reading(bookID).value(QStringLiteral("position")).toMap().value(QStringLiteral("href")).toString().endsWith(QStringLiteral("ch2.xhtml")),
+          QStringLiteral("§3 Reference never writes"));
+
+    // ── §4 Find…, text size, two columns ────────────────────────────────────────────────────────────────────────────────
+    bridge.arcadeSetReading(appSupport, bookID, {{QStringLiteral("status"), QStringLiteral("unread")}});
+    r = open(bookID, ArcadeReader::Mode::Reading);
+    h = qobject_cast<ArcadeEpubHost*>(r->host());
+    check(settled(h) && h->chapter() == 0, QStringLiteral("§4 unread: it opens at the beginning"));
+    r->findText(QStringLiteral("heronsong"), true);
+    check(QTest::qWaitFor([&] { return h->chapter() == 1 && !h->busy(); }, 10000) &&
+              QTest::qWaitFor([&] { return evaluate(h, QStringLiteral("getSelection().toString()")).toString() == QStringLiteral("heronsong"); }, 5000),
+          QStringLiteral("§4 Find… crosses into the chapter that holds it, the match selected"));
+    const int matchPage = h->page();
+    check(evaluate(h, QStringLiteral("inkwyn.pageOf(getSelection().getRangeAt(0).getBoundingClientRect())")).toInt() == matchPage && matchPage > 0,
+          QStringLiteral("§4 and its page is shown: %1").arg(matchPage));
+    const int before = h->pages();
+    r->stepSize(2);
+    check(QTest::qWaitFor([&] { return !h->busy() && h->pages() > before; }, 10000) && h->chapter() == 1,
+          QStringLiteral("§4 larger text: more pages (%1 → %2), the same chapter").arg(before).arg(h->pages()));
+    r->stepSize(-2);
+    QTest::qWaitFor([&] { return !h->busy() && h->pages() == before; }, 10000);
+    r->resize(1600, 800);
+    check(QTest::qWaitFor([&] { return !h->busy() && h->pages() < before; }, 10000),
+          QStringLiteral("§4 wider than tall: two columns, fewer pages (%1 → %2)").arg(before).arg(h->pages()));
+    r->close();
+    ArcadeReader::waitForWrites();
+
+    // ── §5 a fixed layout ───────────────────────────────────────────────────────────────────────────────────────────────
+    r = open(fixedID, ArcadeReader::Mode::Reading);
+    h = r != nullptr ? qobject_cast<ArcadeEpubHost*>(r->host()) : nullptr;
+    check(h != nullptr && settled(h) && h->pages() == 1 && !h->offersSize(), QStringLiteral("§5 a fixed layout: one page, never reflowed"));
+    if (r != nullptr) {
+        bool sizeShown = false;
+        for (QToolButton* b : r->findChildren<QToolButton*>()) { sizeShown = sizeShown || (b->toolTip() == QStringLiteral("Larger Text") && b->isVisible()); }
+        check(!sizeShown, QStringLiteral("§5 no text size offered"));
+        r->close();
+    }
+    ArcadeReader::waitForWrites();
+    check(connections == 0, QStringLiteral("§5 still nothing reached the network"));
+
+    if (failures == 0) { std::printf("reader-ok\n"); }
+    return failures == 0 ? 0 : 1;
+}

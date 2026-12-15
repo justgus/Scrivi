@@ -548,6 +548,16 @@ ArcadeSurface::Occurrence ArcadeSurface::occurrenceAt(QPointF at) const
     return {};
 }
 
+namespace {
+QString readName(const QVariantMap& w)
+{
+    const double f = ArcadeSurface::readFraction(w);
+    if (f < 0) { return {}; }
+    if (ArcadeSurface::isRead(w)) { return QObject::tr(", read"); }
+    return QObject::tr(", %1 % read").arg(std::max(1, int(std::lround(f * 100))));
+}
+} // namespace
+
 QString ArcadeSurface::nameOf(const Occurrence& o) const
 {
     const Arch* a = arch(o.arch);
@@ -564,6 +574,7 @@ QString ArcadeSurface::nameOf(const Occurrence& o) const
     }
     return w.value(QStringLiteral("title")).toString() + (authors.isEmpty() ? QString() : tr(", by %1").arg(join(authors)))
            + (a->collection ? tr(", in %1").arg(a->name) : QString())
+           + readName(w)   // SP-288 Q8: the ribbon, spoken
            + (w.value(QStringLiteral("protected")).toBool() ? tr(", protected") : QString())
            + (w.value(QStringLiteral("document")).toString() == QLatin1String("missing") ? tr(", document missing") : QString());
 }
@@ -732,6 +743,7 @@ void ArcadeSurface::paintCover(QPainter& g, const QRectF& r, const QString& id, 
                    w.value(QStringLiteral("title")).toString() + (by.isEmpty() ? QString() : QStringLiteral("\n") + by));
     }
     g.setClipping(false);
+    paintRibbon(g, r, w);   // SP-288 Q8
     if (w.value(QStringLiteral("protected")).toBool()) {   // a padlock at the top left
         const QRectF lock(r.left() + 5, r.top() + 8, 9, 7);
         g.setPen(QPen(QColor(80, 80, 80), 1.4));
@@ -807,6 +819,50 @@ void ArcadeSurface::wheelEvent(QWheelEvent* e)
     scroll_->setValue(scroll_->value() - e->angleDelta().y() / 3);
 }
 
+// SP-288 Q8 (the Mac's ArcadeRibbon, SP-271 Q12): a thin band across the cover's top — none when unread, filled to the fraction
+// read (a work just begun still shows it is begun), full with a check when read. Its measures are TU-21's.
+constexpr double kRibbonHeight = 5, kRibbonTarget = 13;
+
+void ArcadeSurface::paintRibbon(QPainter& g, const QRectF& r, const QVariantMap& w)
+{
+    const double f = readFraction(w);
+    if (f < 0) { return; }
+    const bool read = isRead(w);
+    const QColor accent = palette().color(QPalette::Highlight);
+    g.save();
+    QPainterPath clip;
+    clip.addRoundedRect(r, 3, 3);
+    g.setClipPath(clip);
+    const QRectF band(r.left(), r.top(), r.width(), kRibbonHeight);
+    g.fillRect(band, QColor(0, 0, 0, 64));
+    g.fillRect(QRectF(band.left(), band.top(), band.width() * (read ? 1.0 : std::clamp(f, 0.03, 1.0)), band.height()), accent);
+    g.setClipping(false);
+    if (read) {
+        const QRectF dot(r.right() - 3 - 11, r.top() + kRibbonHeight + 4 - 5.5, 11, 11);
+        g.setRenderHint(QPainter::Antialiasing);
+        g.setPen(Qt::NoPen);
+        g.setBrush(accent);
+        g.drawEllipse(dot);
+        g.setPen(QPen(Qt::white, 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        g.drawPolyline(QPolygonF{dot.topLeft() + QPointF(3, 5.8), dot.topLeft() + QPointF(4.8, 7.6), dot.topLeft() + QPointF(8, 3.6)});
+    }
+    g.restore();
+}
+
+bool ArcadeSurface::onRibbon(const Occurrence& o, QPointF p) const
+{
+    if (o.work.isEmpty() || isBack(o) || readFraction(works_.value(o.work)) < 0) { return false; }
+    const QRectF r = rectOf(o);
+    return r.contains(p) && p.y() - r.top() <= kRibbonTarget;   // a taller target than the band itself
+}
+
+void ArcadeSurface::mouseDoubleClickEvent(QMouseEvent* e)
+{
+    const Occurrence o = occurrenceAt(e->position());
+    if (e->button() == Qt::LeftButton && !o.work.isEmpty() && !isBack(o)) { read(o.work); return; }   // Q8: double-click reads
+    QWidget::mouseDoubleClickEvent(e);
+}
+
 void ArcadeSurface::mousePressEvent(QMouseEvent* e)
 {
     setFocus(Qt::MouseFocusReason);
@@ -825,6 +881,12 @@ void ArcadeSurface::mousePressEvent(QMouseEvent* e)
                 return;
             }
         }
+    }
+    if (e->button() == Qt::LeftButton && onRibbon(o, e->position())
+        && !(e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier))) {   // Q8: a click on the ribbon resumes
+        select(o);
+        read(o.work);
+        return;
     }
     if (o.arch.isEmpty()) {
         selection_.clear();
@@ -852,6 +914,18 @@ void ArcadeSurface::contextMenuEvent(QContextMenuEvent* e)
 void ArcadeSurface::addCommands(QMenu* m, const Occurrence& o)
 {
     if (!o.work.isEmpty()) {
+        // SP-288 Q8 (the Mac's SP-271 Q13): Read / Resume, Open for Reference, Restart, Mark as Read / Unread, another app.
+        const QVariantMap w = works_.value(o.work);
+        const bool missing = w.value(QStringLiteral("document")).toString() == QLatin1String("missing"), begun = started(w);
+        m->addAction(begun ? tr("Resume") : tr("Read"), this, [this, id = o.work] { read(id); })->setEnabled(!missing);
+        m->addAction(tr("Open for Reference"), this, [this, id = o.work] { read(id, true); })->setEnabled(!missing);
+        if (begun) { m->addAction(tr("Restart"), this, [this, id = o.work] { read(id, false, true); })->setEnabled(!missing); }
+        if (isRead(w)) { m->addAction(tr("Mark as Unread"), this, [this, o] { markRead(o, false); }); }
+        else { m->addAction(tr("Mark as Read"), this, [this, o] { markRead(o, true); }); }
+        if (!w.value(QStringLiteral("originalPath")).toString().isEmpty()) {
+            m->addAction(tr("Open in Another App"), this, [this, id = o.work] { openElsewhere(id); });
+        }
+        m->addSeparator();
         QAction* info = m->addAction(tr("Get Info…"), this, [this, id = o.work] { emit infoRequested(id); });
         info->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_I));
         if (works_.value(o.work).value(QStringLiteral("document")).toString() == QLatin1String("missing")) {   // SP-287 Q6
@@ -930,6 +1004,10 @@ void ArcadeSurface::keyPressEvent(QKeyEvent* e)
     }
     case Qt::Key_I:
         if ((e->modifiers() & Qt::ControlModifier) && !current.work.isEmpty()) { emit infoRequested(current.work); return; }
+        break;
+    case Qt::Key_Return:
+    case Qt::Key_Enter:   // SP-288 Q8: Return reads the chosen work
+        if (!current.work.isEmpty() && mods == Qt::NoModifier) { read(current.work); return; }
         break;
     case Qt::Key_Escape:
         if (finding_) { endFind(); return; }

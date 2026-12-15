@@ -1,0 +1,346 @@
+// EP-069 S5 (SP-288, T-0875) — the EPUB Reader on Qt WebEngine. Rulings: docs/Sprints/Sprint-SP-288.md (Q2–Q4).
+#include "ArcadeEpub.hpp"
+
+#include <QDesktopServices>
+#include <QDir>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QKeyEvent>
+#include <QRegularExpression>
+#include <QWebEnginePage>
+#include <QWebEngineProfile>
+#include <QWebEngineScript>
+#include <QWebEngineScriptCollection>
+#include <QWebEngineSettings>
+#include <QWebEngineUrlRequestInfo>
+#include <QWebEngineUrlRequestInterceptor>
+#include <QWebEngineView>
+#include <QWheelEvent>
+
+#include <algorithm>
+#include <cmath>
+
+namespace {
+
+// Q4: only the book's own files (and data: / blob:) load; everything else — the network above all — is refused.
+class BookOnly : public QWebEngineUrlRequestInterceptor
+{
+public:
+    BookOnly(QString root, QObject* parent) : QWebEngineUrlRequestInterceptor(parent), root_(std::move(root)) {}
+    void interceptRequest(QWebEngineUrlRequestInfo& info) override
+    {
+        const QUrl u = info.requestUrl();
+        const QString scheme = u.scheme().toLower();
+        const bool book = scheme == QLatin1String("file") && inside(QDir::cleanPath(u.toLocalFile()));
+        if (!book && scheme != QLatin1String("data") && scheme != QLatin1String("blob")) { info.block(true); }
+    }
+    [[nodiscard]] bool inside(const QString& path) const { return path.startsWith(root_ + QLatin1Char('/')); }
+
+private:
+    QString root_;
+};
+
+QString jsString(const QString& s)
+{
+    const QByteArray a = QJsonDocument(QJsonArray{s}).toJson(QJsonDocument::Compact);   // ["…"]
+    return QString::fromUtf8(a.mid(1, a.size() - 2));
+}
+
+QString readerScript()
+{
+    QFile f(QStringLiteral(":/reader/inkwyn-reader.js"));
+    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+}
+
+} // namespace
+
+// The book's page: links inside it move within it; a link out opens in the browser only because the writer clicked it;
+// nothing opens a window.
+class ReaderPage : public QWebEnginePage
+{
+public:
+    ReaderPage(QWebEngineProfile* profile, ArcadeEpubHost* host, QString root)
+        : QWebEnginePage(profile, host), host_(host), root_(std::move(root)) {}
+
+protected:
+    bool acceptNavigationRequest(const QUrl& url, NavigationType type, bool isMainFrame) override
+    {
+        if (url.isLocalFile()) {
+            const QString path = QDir::cleanPath(url.toLocalFile());
+            if (!path.startsWith(root_ + QLatin1Char('/'))) { return false; }
+            if (type != NavigationTypeLinkClicked || !isMainFrame) { return true; }
+            host_->follow(path.mid(root_.size() + 1), url.fragment());
+            return false;
+        }
+        const QString scheme = url.scheme().toLower();
+        if (type == NavigationTypeLinkClicked
+            && (scheme == QLatin1String("http") || scheme == QLatin1String("https") || scheme == QLatin1String("mailto"))) {
+            QDesktopServices::openUrl(url);
+        }
+        return false;
+    }
+    QWebEnginePage* createWindow(WebWindowType) override { return nullptr; }
+
+private:
+    ArcadeEpubHost* host_;
+    QString root_;
+};
+
+ArcadeEpubHost::ArcadeEpubHost(const QVariantMap& epub, QObject* parent)
+    : ArcadeReaderHost(parent), root_(QDir::cleanPath(epub.value(QStringLiteral("root")).toString())),
+      fixed_(epub.value(QStringLiteral("layout")).toString() == QLatin1String("fixed"))
+{
+    for (const QVariant& s : epub.value(QStringLiteral("spine")).toList()) {
+        hrefs_.append(s.toMap().value(QStringLiteral("href")).toString());
+        bytes_.append(s.toMap().value(QStringLiteral("bytes")).toLongLong());
+    }
+    profile_ = new QWebEngineProfile(this);   // no storage name: off the record
+    profile_->setUrlRequestInterceptor(new BookOnly(root_, profile_));
+    profile_->setHttpCacheType(QWebEngineProfile::MemoryHttpCache);
+    profile_->setPersistentCookiesPolicy(QWebEngineProfile::NoPersistentCookies);
+    QWebEngineScript script;
+    script.setName(QStringLiteral("inkwyn-reader"));
+    script.setWorldId(QWebEngineScript::ApplicationWorld);
+    script.setInjectionPoint(QWebEngineScript::DocumentReady);   // the Mac's atDocumentEnd
+    script.setRunsOnSubFrames(false);
+    script.setSourceCode(readerScript());
+    profile_->scripts()->insert(script);
+
+    page_view_ = new ReaderPage(profile_, this, root_);
+    QWebEngineSettings* s = page_view_->settings();
+    s->setAttribute(QWebEngineSettings::JavascriptEnabled, false);   // the book's own scripts (its world only)
+    s->setAttribute(QWebEngineSettings::LocalContentCanAccessRemoteUrls, false);
+    s->setAttribute(QWebEngineSettings::LocalContentCanAccessFileUrls, true);
+    s->setAttribute(QWebEngineSettings::PluginsEnabled, false);
+    s->setAttribute(QWebEngineSettings::ShowScrollBars, false);
+    s->setAttribute(QWebEngineSettings::JavascriptCanOpenWindows, false);
+    view_ = new QWebEngineView(static_cast<QWidget*>(nullptr));
+    view_->setObjectName(QStringLiteral("arcadeReaderEpub"));
+    view_->setPage(page_view_);
+    view_->setContextMenuPolicy(Qt::NoContextMenu);   // S6 brings the selection's commands
+    view_->installEventFilter(this);
+    connect(page_view_, &QWebEnginePage::loadFinished, this, [this](bool ok) {
+        if (auto done = std::exchange(loaded_, {})) { done(ok); }
+    });
+    resizing_.setSingleShot(true);
+    resizing_.setInterval(250);
+    connect(&resizing_, &QTimer::timeout, this, &ArcadeEpubHost::relayout);
+}
+
+ArcadeEpubHost::~ArcadeEpubHost()
+{
+    // ⚠️ The page before its profile ("Release of profile requested but WebEnginePage still not deleted").
+    if (view_ != nullptr) { view_->setPage(nullptr); }
+    delete page_view_;
+    page_view_ = nullptr;
+}
+
+QWidget* ArcadeEpubHost::view() { return view_.data(); }
+
+void ArcadeEpubHost::evaluate(const QString& code, const std::function<void(const QVariant&)>& done)
+{
+    if (page_view_ == nullptr) { return; }
+    page_view_->runJavaScript(code, QWebEngineScript::ApplicationWorld, [done](const QVariant& v) { if (done) { done(v); } });
+}
+
+void ArcadeEpubHost::start(const QVariantMap& at)
+{
+    if (hrefs_.isEmpty()) { emit failed(tr("This book has nothing to show.")); return; }
+    if (readerScript().isEmpty()) { emit failed(tr("This book cannot be shown safely on this device.")); return; }
+    const QString href = at.value(QStringLiteral("href")).toString();
+    const int i = std::max(int(hrefs_.indexOf(href)), 0);
+    load(i, href.isEmpty() ? 0 : at.value(QStringLiteral("progression"), 0).toDouble(), false, {}, {});
+}
+
+// Opens spine item `index` and shows the page at `progression` (or its last page, or a fragment's).
+void ArcadeEpubHost::load(int index, double progression, bool last, const QString& fragment, const std::function<void(bool)>& then)
+{
+    if (index < 0 || index >= hrefs_.size()) { if (then) { then(false); } return; }
+    busy_ = true;
+    chapter_ = index;
+    lastFind_ = {};
+    const int generation = ++generation_;
+    loaded_ = [this, generation, progression, last, fragment, then](bool ok) {
+        if (generation != generation_) { return; }   // another load overtook this one
+        if (!ok) { busy_ = false; emit failed(tr("This chapter could not be shown.")); if (then) { then(false); } return; }
+        laidOut([this, generation, progression, last, fragment, then](int pages) {
+            if (generation != generation_) { return; }
+            pages_ = pages;
+            auto finish = [this, then](int p) { show(p, [this, then] { busy_ = false; if (then) { then(true); } }); };
+            if (last) { finish(pages_ - 1); }
+            else if (!fragment.isEmpty()) {
+                evaluate(QStringLiteral("inkwyn.fragmentPage(%1)").arg(jsString(fragment)),
+                         [this, finish](const QVariant& v) { finish(std::clamp(v.toInt(), 0, pages_ - 1)); });
+            } else { finish(pageAt(progression)); }
+        });
+    };
+    page_view_->load(QUrl::fromLocalFile(root_ + QLatin1Char('/') + hrefs_.at(index)));
+}
+
+void ArcadeEpubHost::laidOut(const std::function<void(int)>& then)
+{
+    const bool dark = view_->palette().color(QPalette::Window).lightness() < 128;
+    evaluate(QStringLiteral("inkwyn.layout(%1, %2, %3)").arg(scale_).arg(dark ? "true" : "false").arg(fixed_ ? "true" : "false"),
+             [then](const QVariant& v) { then(std::max(v.toInt(), 1)); });
+    if (filtered_ == nullptr && view_->focusProxy() != nullptr) {   // the keys and the wheel reach the render widget
+        filtered_ = view_->focusProxy();
+        filtered_->installEventFilter(this);
+    }
+}
+
+int ArcadeEpubHost::pageAt(double progression) const
+{
+    return std::clamp(int(std::floor(progression * pages_)), 0, pages_ - 1);
+}
+
+void ArcadeEpubHost::show(int page, const std::function<void()>& then)
+{
+    page_ = std::clamp(page, 0, pages_ - 1);
+    evaluate(QStringLiteral("inkwyn.go(%1)").arg(page_), [this, then](const QVariant&) {
+        report();
+        if (then) { then(); }
+    });
+}
+
+void ArcadeEpubHost::turn(int by)
+{
+    if (busy_) { return; }
+    if (by > 0) {
+        if (page_ < pages_ - 1) { show(page_ + 1); }
+        else if (chapter_ < hrefs_.size() - 1) { load(chapter_ + 1, 0, false, {}, {}); }
+    } else {
+        if (page_ > 0) { show(page_ - 1); }
+        else if (chapter_ > 0) { load(chapter_ - 1, 0, true, {}, {}); }
+    }
+}
+
+void ArcadeEpubHost::setScale(double scale)
+{
+    if (scale_ == scale) { return; }
+    scale_ = scale;
+    relayout();
+}
+
+// The size or the text size changed: the same place, re-paginated.
+void ArcadeEpubHost::relayout()
+{
+    if (busy_ || page_view_->url().isEmpty()) { return; }
+    const double progression = double(page_) / double(pages_);
+    busy_ = true;
+    laidOut([this, progression](int pages) {
+        pages_ = pages;
+        show(pageAt(progression), [this] { busy_ = false; });
+    });
+}
+
+// Q3: the whole-book fraction, each chapter weighed by its size.
+double ArcadeEpubHost::fractionThrough(double through) const
+{
+    qint64 total = 0, before = 0;
+    for (int i = 0; i < bytes_.size(); ++i) {
+        total += bytes_.at(i);
+        if (i < chapter_) { before += bytes_.at(i); }
+    }
+    return std::min((double(before) + through * double(bytes_.value(chapter_))) / double(std::max<qint64>(total, 1)), 1.0);
+}
+
+void ArcadeEpubHost::report()
+{
+    const QString label = hrefs_.size() > 1 ? tr("Chapter %1 of %2 · page %3 of %4").arg(chapter_ + 1).arg(hrefs_.size()).arg(page_ + 1).arg(pages_)
+                                            : tr("Page %1 of %2").arg(page_ + 1).arg(pages_);
+    emit moved({{QStringLiteral("href"), hrefs_.value(chapter_)}, {QStringLiteral("progression"), double(page_) / double(pages_)}},
+               fractionThrough(double(page_ + 1) / double(pages_)), chapter_ == hrefs_.size() - 1 && page_ == pages_ - 1, label);
+}
+
+void ArcadeEpubHost::follow(const QString& href, const QString& fragment)
+{
+    const int i = int(hrefs_.indexOf(href));
+    if (i < 0) { return; }
+    if (i == chapter_ && !fragment.isEmpty()) {
+        evaluate(QStringLiteral("inkwyn.fragmentPage(%1)").arg(jsString(fragment)), [this](const QVariant& v) { show(v.toInt()); });
+    } else {
+        load(i, 0, false, fragment, {});
+    }
+}
+
+// ---- Find… (Q9 of SP-271): this chapter from the page shown, then the others in order, round to here -----------------------
+
+void ArcadeEpubHost::find(const QString& query, bool forward, const std::function<void(bool)>& done)
+{
+    if (busy_) { done(false); return; }
+    evaluate(QStringLiteral("inkwyn.matchPages(%1)").arg(jsString(query)), [this, query, forward, done](const QVariant& v) {
+        QList<int> here;
+        for (const QVariant& p : v.toList()) { here.append(p.toInt()); }
+        int index = -1;
+        if (lastFind_.query == query && lastFind_.chapter == chapter_) { index = lastFind_.index + (forward ? 1 : -1); }
+        else if (forward) { for (int i = 0; i < here.size(); ++i) { if (here.at(i) >= page_) { index = i; break; } } }
+        else { for (int i = int(here.size()) - 1; i >= 0; --i) { if (here.at(i) <= page_) { index = i; break; } } }
+        if (index >= 0 && index < here.size()) { selectMatch(query, index, done); return; }
+        findFrom(query, forward, 1, done);
+    });
+}
+
+void ArcadeEpubHost::findFrom(const QString& query, bool forward, int step, const std::function<void(bool)>& done)
+{
+    const int n = int(hrefs_.size());
+    for (; step <= n; ++step) {
+        const int i = ((chapter_ + (forward ? step : -step)) % n + n) % n;
+        if (!chapterContains(i, query)) { continue; }
+        load(i, 0, false, {}, [this, query, forward, step, done](bool ok) {
+            if (!ok) { findFrom(query, forward, step + 1, done); return; }
+            evaluate(QStringLiteral("inkwyn.matchPages(%1)").arg(jsString(query)), [this, query, forward, step, done](const QVariant& v) {
+                const int count = int(v.toList().size());
+                if (count == 0) { findFrom(query, forward, step + 1, done); return; }
+                selectMatch(query, forward ? 0 : count - 1, done);
+            });
+        });
+        return;
+    }
+    done(false);
+}
+
+void ArcadeEpubHost::selectMatch(const QString& query, int n, const std::function<void(bool)>& done)
+{
+    evaluate(QStringLiteral("inkwyn.select(%1, %2)").arg(jsString(query)).arg(n), [this, query, n, done](const QVariant& v) {
+        const int p = v.isValid() ? v.toInt() : -1;
+        if (p < 0) { done(false); return; }
+        lastFind_ = {query, chapter_, n};
+        show(p, [done] { done(true); });
+    });
+}
+
+// Whether a chapter's text holds `query` — read from the unpacked file, its markup dropped, without loading it.
+bool ArcadeEpubHost::chapterContains(int index, const QString& query) const
+{
+    QFile f(root_ + QLatin1Char('/') + hrefs_.value(index));
+    if (!f.open(QIODevice::ReadOnly)) { return false; }
+    static const QRegularExpression tags(QStringLiteral("<[^>]*>"));
+    QString text = QString::fromUtf8(f.readAll()).replace(tags, QStringLiteral(" "));
+    text.replace(QStringLiteral("&amp;"), QStringLiteral("&")).replace(QStringLiteral("&nbsp;"), QStringLiteral(" "))
+        .replace(QStringLiteral("&#160;"), QStringLiteral(" "));
+    return text.contains(query, Qt::CaseInsensitive);
+}
+
+// ---- Turning: the keys, and the wheel a page per notch (the Mac's paged reader) ------------------------------------------
+
+bool ArcadeEpubHost::eventFilter(QObject* o, QEvent* e)
+{
+    if (o == view_ && e->type() == QEvent::Resize) { resizing_.start(); }
+    if (o == filtered_ && e->type() == QEvent::KeyPress) {
+        const auto* k = static_cast<QKeyEvent*>(e);
+        if (k->modifiers() & (Qt::ControlModifier | Qt::AltModifier)) { return false; }
+        switch (k->key()) {
+        case Qt::Key_Right: case Qt::Key_PageDown: case Qt::Key_Space: case Qt::Key_Down: turn(1); return true;
+        case Qt::Key_Left: case Qt::Key_PageUp: case Qt::Key_Up: turn(-1); return true;
+        default: break;
+        }
+    }
+    if (o == filtered_ && e->type() == QEvent::Wheel) {
+        const QPoint d = static_cast<QWheelEvent*>(e)->angleDelta();
+        wheel_ += std::abs(d.x()) > std::abs(d.y()) ? d.x() : d.y();
+        if (std::abs(wheel_) >= 120) { turn(wheel_ < 0 ? 1 : -1); wheel_ = 0; }
+        return true;
+    }
+    return ArcadeReaderHost::eventFilter(o, e);
+}

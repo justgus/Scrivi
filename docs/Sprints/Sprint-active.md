@@ -1,7 +1,12 @@
+*Last Updated: 2026-12-15 (**SP-288**: T-0873–T-0876 🟠; ctest and 57 Linux smokes pass on `scrivi-vm`; the Mac's interop suite and the live pass to come.)*
+*Last Updated: 2026-12-15 (**SP-288 → 🟡 Active** (user, 2026-12-15: *"Installed; activate"*); the spike first.)*
+*Last Updated: 2026-12-15 (**SP-288: Q1–Q9 ruled as recommended** (user, 2026-12-15: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-15 (**SP-288 created in 🔵 Planning** → [`Sprint-SP-288.md`](Sprint-SP-288.md) — EP-069 S5: the Reader and reading state (T-0873–T-0876) (user, 2026-12-15: *"Plan S5"*); Q1–Q9 to rule.)*
+*Last Updated: 2026-12-15 (**SP-287 → ✅ Closed** → [`Closed/Sprint-SP-287.md`](Closed/Sprint-SP-287.md) (user, 2026-12-15: *"Verify and close"*); no Sprint active.)*
 *Last Updated: 2026-12-15 (**SP-287**: T-0871, T-0872 🟠; all 55 Linux smokes pass on `scrivi-vm`; the live pass is yours.)*
 *Last Updated: 2026-12-15 (**SP-287 → 🟡 Active** (user, 2026-12-15: *"Activate and implement"*); T-0871 first.)*
 *Last Updated: 2026-12-15 (**SP-287: Q1–Q8 ruled as recommended** (user, 2026-12-15: *"As recommended"*); still 🔵 Planning.)*
-*Last Updated: 2026-12-15 (**SP-287 created in 🔵 Planning** → [`Sprint-SP-287.md`](Sprint-SP-287.md) — EP-069 S4: Export Collection…, Import Collection…, Associate a File… on Linux (T-0871, T-0872) (user, 2026-12-15: *"Please begin planning S4."*); Q1–Q8 to rule.)*
+*Last Updated: 2026-12-15 (**SP-287 created in 🔵 Planning** → [`Closed/Sprint-SP-287.md`](Closed/Sprint-SP-287.md) — EP-069 S4: Export Collection…, Import Collection…, Associate a File… on Linux (T-0871, T-0872) (user, 2026-12-15: *"Please begin planning S4."*); Q1–Q8 to rule.)*
 *Last Updated: 2026-12-14 (**SP-286 → ✅ Closed** → [`Closed/Sprint-SP-286.md`](Closed/Sprint-SP-286.md) (user, 2026-12-14: *"Close when CI is green"*); no Sprint active.)*
 *Last Updated: 2026-12-14 (**SP-286 → 🟡 Active** (user, 2026-12-14: *"Activate and implement"*); T-0868 first.)*
 *Last Updated: 2026-12-14 (**SP-286: Q1–Q8 ruled as recommended** (user, 2026-12-14: *"As recommended"*); still 🔵 Planning.)*

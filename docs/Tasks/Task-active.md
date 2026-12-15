@@ -1,5 +1,8 @@
 # Active Tasks
 
+*Last Updated: 2026-12-15 (**T-0873–T-0876 → 🟠 Implemented - Not Verified** ([SP-288]); the Mac's interop suite and the live pass to come.)*
+*Last Updated: 2026-12-15 (**T-0873–T-0876 → 🟡 Active** ([SP-288]) (user, 2026-12-15: *"Installed; activate"*).)*
+*Last Updated: 2026-12-15 (**T-0871, T-0872 → ✅ Verified** → `Verified/` ([SP-287] closed (user, 2026-12-15: *"Verify and close"*)).)*
 *Last Updated: 2026-12-15 (**T-0871, T-0872 → 🟠 Implemented - Not Verified** ([SP-287]); the live pass is yours.)*
 *Last Updated: 2026-12-15 (**T-0871, T-0872 → 🟡 Active** ([SP-287]) (user, 2026-12-15: *"Activate and implement"*).)*
 *Last Updated: 2026-12-14 (**T-0868–T-0870 → ✅ Verified**, archived → `Verified/Task-verified-0868–0870.md` with [SP-286]'s close (user, 2026-12-14: *"Close when CI is green"*).)*
@@ -339,45 +342,76 @@
 
 ---
 
-## 🟠 T-0871 — `[Linux]` EP-069 S4: Export Collection… — the dialog, its two choices, the save, off the UI thread
+## 🟠 T-0873 — `[Cross]` EP-069 S5: The Reader's script shared — `Resources/Reader/inkwyn-reader.js`, the Mac adopting it, after the WebEngine spike
 
-**Epic:** [EP-069] · **Sprint:** [SP-287] (🟡 Active) → [`../Sprints/Sprint-SP-287.md`](../Sprints/Sprint-SP-287.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15, user: *"Activate and implement"*) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Please begin planning S4."*)
+**Epic:** [EP-069] · **Sprint:** [SP-288] (🟡 Active) → [`../Sprints/Sprint-SP-288.md`](../Sprints/Sprint-SP-288.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15 (user, 2026-12-15: *"Installed; activate"*)) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S5"*)
 
-**Scope:** Export Collection… on a Collection's plate menu and in the destination menu (a picker only when none is chosen); History and Documents, defaults *Current revision* and *References only*; the count left out (protected, missing) and the rights line; a save dialog for `<name>.inkwyncollection`; the call through `AsyncCall` with no timeout and a progress line; the result naming what was left out (SP-287 Q2–Q4; LA7).
+**Scope:** The spike on `scrivi-vm` (Q2); the Mac's EPUB script moved whole into `Resources/Reader/inkwyn-reader.js`, its one `postMessage` through `inkwyn.post`; the Mac loads it from its bundle; its interop suite green (Q3).
 
-**Reference:** the Mac's `ArcadeExportSheet` and [SP-270] Q2–Q5, Q14, [I-0396]; `scrivi_arcade_export_collection` (bound, `ScriviBridge.cpp:2456`).
+**Reference:** `ArcadeEpubReader.swift:322–504`, `:464`; Epic Q3.
 
-**Implementation (🟠 Implemented - Not Verified, 2026-12-15):** `platforms/linux/src/ArcadeExchange.hpp/.cpp` (both in every
-Arcade target's CMake list). `ArcadeExportDialog` (`ArcadeExchange.cpp:77`): the title names a Collection given, otherwise a picker on
-the chosen work's Collection ([I-0396]); History and Documents, defaults *Current revision* / *References only*; with *Include
-documents*, *"N will be left out: protected."* / *"… the document is not here."* from `ArcadeSurface::leftOut` (`:227`) and
-*"Include only documents you may share."* (`:148`). Export… asks where (`<name>.inkwyncollection`, the suffix added), then writes off
-the UI thread with **no timeout** and an indeterminate bar (`:162`); a refusal stays in the dialog. `ArcadeSurface::exportCollection`
-(`:204`): a notice *Exported "file".*, or a message naming each work whose document was left out, and why. The commands
-(`ArcadeSurface.cpp:865`): **Import Collection…** and **Export Collection…** in `addCommands`, so every menu built there — a cover's, a
-plate's (that Collection, no picker), the empty space's, the destination menu — has each once; Export is disabled with no Collection.
-Tests: `arcade_smoke` §15 (the menus, the dialog's title and defaults, the picker, the four combinations written and larger with
-documents and History, what would be left out); ctest 1,019/1,019 and all 55 Linux smokes green on `scrivi-vm`.
+**Implementation (🟠 Implemented - Not Verified, 2026-12-15):** the spike first (Q2): passed on `scrivi-vm`, recorded in the Sprint.
+`Resources/Reader/inkwyn-reader.js` is the Mac's script moved whole (the 180 lines of `ArcadeEpubReader.swift:322–504`, S6's
+marks included); its one WebKit tie is now `inkwyn.post(body)`, a no-op the host replaces. The Mac loads it from its bundle
+(`ArcadeEpubReader.swift:324`, `Reader` a folder reference in `Inkwyn.xcodeproj` for all three app targets, as `Fonts`) and points
+`post` at WebKit's handler; a script missing from the bundle refuses to show the book (`:71`). Linux loads it from a Qt resource
+(`scrivi_add_reader_script`, every Arcade target). The Mac, iOS and visionOS apps build; ⚠️ the Mac's interop suite has not run
+(Inkwyn was open on the Mac).
 
 ---
 
-## 🟠 T-0872 — `[Linux]` EP-069 S4: Import Collection… — the preview, one Undo, the refusals — and Associate a File…
+## 🟠 T-0874 — `[Linux]` EP-069 S5: The Reader window — PDF and the readable formats, Reading and Reference
 
-**Epic:** [EP-069] · **Sprint:** [SP-287] (🟡 Active) → [`../Sprints/Sprint-SP-287.md`](../Sprints/Sprint-SP-287.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15, user: *"Activate and implement"*) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Please begin planning S4."*)
+**Epic:** [EP-069] · **Sprint:** [SP-288] (🟡 Active) → [`../Sprints/Sprint-SP-288.md`](../Sprints/Sprint-SP-288.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15 (user, 2026-12-15: *"Installed; activate"*)) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S5"*)
 
-**Scope:** Import Collection… in the destination and empty-space menus; the core's preview in a dialog shaped as Add a Folder…'s, with *Add copies instead*; the import off the UI thread, its arch at the front, one Undo through `recorded(inverse)`; notACollection, laterSchema and unsafeEntry refused in plain words; Associate a File… on a missing work's menu, asking before `force` (SP-287 Q4–Q6; LA7).
+**Scope:** One Reading window per work and Reference windows, the toolbar, the place written as the Mac's rules; PDF in `QPdfView` with zoom and Find…; the readable formats in the Linux Hall reader's view with text size and Find… (Q5–Q7; LA8, LA9).
 
-**Reference:** the Mac's `ArcadeImportSheet` and [SP-270] Q7–Q13, [I-0398]; `scrivi_arcade_import_collection`, `scrivi_arcade_associate` (bound, `ScriviBridge.cpp:2460–2464`); `ArcadeArrange.cpp:121`.
+**Reference:** The Mac's `ArcadeReaderView.swift:15–157`, `:546–640`; [SP-271] Q8–Q11; `HallReader.{hpp,cpp}`.
 
-**Implementation (🟠 Implemented - Not Verified, 2026-12-15):** `ArcadeSurface::importCollection` (`ArcadeExchange.cpp:311`): the
-file chosen, the core's preview off the UI thread, the refusals in plain words (`:39`: *This is not an Inkwyn Collection.* /
-*… made by a later Inkwyn.* / *… not safe to open.*), then `ArcadeImportDialog` (`:242`): the name, description, the package's
-choices, each work *New* / *Already in the Arcade* / *Document not included[: protected]*, and *Add copies instead* when any is
-already here. The import is a new step in the Arcade's write queue (`ArcadeArrange.cpp:181`), so no Undo overtakes it, with **no
-timeout** (`:160`); one Undo, *Import Collection*, deletes the Collection and leaves its works standing alone; Redo brings it back; the
-Arcade scrolls to the top, where its arch is. `ArcadeSurface::associate` (`ArcadeExchange.cpp:344`): **Associate a File…** on a
-missing work's menu only (`ArcadeSurface.cpp:857`); a different file asks *"This file is not the one that was exported. Use it
-anyway?"* (Use It / Cancel) and only then sends `force`; not on the Undo list. The ghosted cover, *"…, document missing"* and Get
-Info…'s *Imported from* were SP-284's and are now reached. Tests: `arcade_smoke` §15 (the preview's marks with and without copies,
-the arch first with provenance and its missing name, Undo and Redo, Associate a File… asked / cancelled / whole / Use It, the three
-refusals with nothing added — two of them from packages the test writes as stored zips); ctest 1,019/1,019 and all 55 Linux smokes green on `scrivi-vm`.
+**Implementation (🟠 Implemented - Not Verified, 2026-12-15):** `platforms/linux/src/ArcadeReader.{hpp,cpp}` (new). The window
+(`ArcadeReader.cpp:291`): one Reading window per work, a Reference window per Open for Reference, titled *"<title> — Reading /
+Reference"*, its size kept per format in `QSettings`; the toolbar's mode, *Switch to Reference* / *Continue Reading from Here*
+(`:487`; an older Reading window gives way), the place, − / + and Find… (Ctrl+F, Ctrl+G, Ctrl+Shift+G, Ctrl+= / Ctrl+−). The Mac's
+rules: the place written 600 ms after it settles and on close (`:459`), the end reached *read*, Reference never writing; every
+reading write on one worker in order (`:58`, `:318`). **PDF** (`:72`): `QPdfView` one page at a time, the Mac's five zoom steps over
+the fitted page, the keys and a page per wheel notch, Find… to the page that holds the match. **Readable** (`:184`): `text.md` in
+the manuscript's presenter as the Linux Hall reader, scrolling, text size in five steps keeping the place, Find… selecting the
+match, `{offset}` in Linux's own positions (Q6). Tests: `arcade_smoke` §16.
+
+---
+
+## 🟠 T-0875 — `[Linux]` EP-069 S5: The EPUB Reader in Qt WebEngine
+
+**Epic:** [EP-069] · **Sprint:** [SP-288] (🟡 Active) → [`../Sprints/Sprint-SP-288.md`](../Sprints/Sprint-SP-288.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15 (user, 2026-12-15: *"Installed; activate"*)) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S5"*)
+
+**Scope:** The shared script in its own world; the book's scripts off; an interceptor refusing all but the book's folder; reflowable paged (two columns when wider than tall), fixed layout scaled, never reflowed; `{href, progression}`; Find… across the book; text size; CI's apt line (Q4; LA8).
+
+**Reference:** The Mac's `ArcadeEpubReader.swift`; [SP-271] Q7, Q8, [I-0399], [I-0400].
+
+**Implementation (🟠 Implemented - Not Verified, 2026-12-15):** `platforms/linux/src/ArcadeEpub.{hpp,cpp}` (new): the Mac's
+controller on Qt WebEngine, the shared script in `ApplicationWorld`. Q4 (`ArcadeEpub.cpp:27`, `:60`, `:90`): an off-the-record
+profile; `JavascriptEnabled` off; an interceptor refusing all but files inside the book's unpacked folder (and data: / blob:);
+remote access from local content off; no plugins, no windows; a link inside the book moves within it, one out opens in the browser
+only on a click. One chapter at a time (`:157`), the place `{href, progression}`, the fraction weighed by chapter size (`:238`),
+turning by the keys and the wheel (`:327`), relaid out 250 ms after a resize (two columns when wider than tall), Find… across
+chapters (`:269`), a fixed layout one page without text size. `Qt6::PdfWidgets` and `Qt6::WebEngineWidgets` in every Arcade
+target; `Qt::AA_ShareOpenGLContexts` in `main.cpp`; CI installs `qt6-webengine-dev`. Tests: the new `arcade_reader_smoke`
+(§1–§5), its CI step.
+
+---
+
+## 🟠 T-0876 — `[Linux]` EP-069 S5: The Arcade's side — the ribbon, Read / Resume / Reference / Restart, Mark as Read, Open in Another App
+
+**Epic:** [EP-069] · **Sprint:** [SP-288] (🟡 Active) → [`../Sprints/Sprint-SP-288.md`](../Sprints/Sprint-SP-288.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15 (user, 2026-12-15: *"Installed; activate"*)) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S5"*)
+
+**Scope:** The ribbon and its AT-SPI names; a click on it resumes; double-click / Return reads; the work's menu as Q8 with the selection; the protected message; a missing document's commands disabled (Q8; LA9).
+
+**Reference:** The Mac's `ArcadeView.swift:564–600`, `:689–695`, `ArcadeModel.swift:540–615`; [SP-271] Q12, Q13.
+
+**Implementation (🟠 Implemented - Not Verified, 2026-12-15):** `ArcadeSurface.cpp:826` the ribbon (the Mac's: a 5 px band in the
+accent colour, at least begun, full with a check when read; a 13 px target, `:886`, resumes); `:552` AT-SPI's *", n % read"* /
+*", read"*; `:859` a double-click and `:1009` Return read; `:917` the menu — Read / Resume, Open for Reference, Restart once begun,
+Mark as Read / Unread on the selection, Open in Another App — with Read and Reference disabled for a missing document.
+`ArcadeReader.cpp:568` reading (a Reading window already open comes forward; a restart sets the place back first; an `external`
+work goes to the desktop's default app), `:617` Mark as Read / Unread, `:645` the protected message with *Open in Another App*.
+Tests: `arcade_smoke` §16.

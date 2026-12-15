@@ -68,7 +68,7 @@ import UIKit
     }
 
     func start() async {
-        guard let store = WKContentRuleListStore.default(),
+        guard !Self.script.isEmpty, let store = WKContentRuleListStore.default(),
               let rules = try? await store.compileContentRuleList(forIdentifier: "InkwynReaderNoNetwork", encodedContentRuleList: Self.noNetwork)
         else {
             session.failure = "This book cannot be shown safely on this device."
@@ -319,189 +319,14 @@ import UIKit
     }
 
     // ⚠️ Runs in the `.defaultClient` world, so the book's own scripts (off) never see it, and it works with them off.
-    nonisolated static let script = #"""
-    window.inkwyn = {
-      style: null,
-      sheet() {
-        if (!this.style) { this.style = document.createElement('style'); (document.head || document.documentElement).appendChild(this.style); }
-        return this.style;
-      },
-      layout(scale, dark, fixed) {
-        const W = window.innerWidth, H = window.innerHeight;
-        if (fixed) {
-          let vw = W, vh = H;
-          const m = document.querySelector('meta[name=viewport]');
-          if (m) {
-            const w = /width\s*=\s*(\d+)/.exec(m.content), h = /height\s*=\s*(\d+)/.exec(m.content);
-            if (w) vw = +w[1]; if (h) vh = +h[1];
-          }
-          const s = Math.min(W / vw, H / vh);
-          this.sheet().textContent = `html{overflow:hidden!important;width:${vw}px!important;height:${vh}px!important;` +
-            `transform-origin:0 0;transform:translate(${(W - vw * s) / 2}px,${(H - vh * s) / 2}px) scale(${s});}`;
-          return 1;
-        }
-        // SP-271 live pass: wider than tall, a page is two columns. Either way a column and its gap step W / n, so a page is W.
-        const px = Math.round(Math.max(24, W * 0.06)), py = 40, n = W > H ? 2 : 1;
-        // A cover drawn as an SVG told not to keep its proportions (`none`) would stretch to the page's shape.
-        for (const e of document.querySelectorAll('svg[preserveAspectRatio], image[preserveAspectRatio]'))
-          if (/none/.test(e.getAttribute('preserveAspectRatio'))) e.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-        this.sheet().textContent =
-          `:root{box-sizing:border-box!important;height:${H}px!important;max-height:${H}px!important;margin:0!important;` +
-          `padding:${py}px ${px}px!important;column-width:${W / n - 2 * px}px!important;column-gap:${2 * px}px!important;` +
-          `column-fill:auto!important;overflow:hidden!important;font-size:${scale * 100}%!important;}` +
-          `body{margin:0!important;padding:0!important;max-width:none!important;}` +
-          `img,svg,video{max-width:100%!important;max-height:${H - 2 * py}px!important;object-fit:contain!important;break-inside:avoid;}` +
-          (dark ? `:root{background:#1e1e1e!important;color:#e6e6e6!important}body{background:transparent!important;color:inherit!important}a{color:#8ab4f8!important}` : ``);
-        return Math.max(1, Math.round(document.scrollingElement.scrollWidth / W));
-      },
-      go(p) { document.scrollingElement.scrollLeft = p * window.innerWidth; },
-      pageOf(rect) { return Math.max(0, Math.floor((rect.left + document.scrollingElement.scrollLeft + 1) / window.innerWidth)); },
-      fragmentPage(id) { const e = document.getElementById(id); return e ? this.pageOf(e.getBoundingClientRect()) : 0; },
-      matches(q) {
-        q = q.toLocaleLowerCase();
-        const out = [], w = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
-        for (let n = w.nextNode(); n; n = w.nextNode()) {
-          const t = n.data.toLocaleLowerCase();
-          for (let i = t.indexOf(q); i >= 0; i = t.indexOf(q, i + q.length)) {
-            const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + q.length); out.push(r);
-          }
-        }
-        return out;
-      },
-      matchPages(q) { return this.matches(q).map(r => this.pageOf(r.getBoundingClientRect())); },
-      select(q, n) {
-        const r = this.matches(q)[n];
-        if (!r) return -1;
-        const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-        return this.pageOf(r.getBoundingClientRect());
-      },
-      // SP-272 Q4: EPUB CFIs within this chapter — even steps for elements, odd for the text between them, `:offset` in text.
-      steps(node, offset) {
-        const out = [];
-        if (node.nodeType === 3) {
-          let k = 0, chars = 0, c = node.parentNode.firstChild;
-          for (; c && c !== node; c = c.nextSibling) {
-            if (c.nodeType === 1) { k++; chars = 0; } else if (c.nodeType === 3) chars += c.data.length;
-          }
-          out.push(`/${2 * k + 1}:${chars + offset}`);
-          node = node.parentNode;
-        } else {   // a boundary between children: the child after it, or the end
-          const c = node.childNodes[offset];
-          if (c && c.nodeType === 3) return this.steps(c, 0);
-          if (c && c.nodeType === 1) node = c;
-          else out.push(`/${2 * Array.from(node.childNodes).filter(x => x.nodeType === 1).length + 1}:0`);
-        }
-        while (node && node !== document.documentElement && node.parentNode) {
-          const i = Array.from(node.parentNode.children).indexOf(node);
-          out.unshift(`/${2 * (i + 1)}`);
-          node = node.parentNode;
-        }
-        return out;
-      },
-      cfi(spine, r) {
-        const a = this.steps(r.startContainer, r.startOffset);
-        if (r.collapsed) return `epubcfi(${spine}!${a.join('')})`;
-        const b = this.steps(r.endContainer, r.endOffset);
-        let n = 0;
-        while (n < a.length - 1 && n < b.length - 1 && a[n] === b[n]) n++;
-        return `epubcfi(${spine}!${a.slice(0, n).join('')},${a.slice(n).join('')},${b.slice(n).join('')})`;
-      },
-      resolve(path) {
-        let node = document.documentElement, offset = 0;
-        for (const m of path.matchAll(/\/(\d+)(?::(\d+))?/g)) {
-          const step = +m[1];
-          if (step % 2 === 0) {
-            const e = node.children[step / 2 - 1];
-            if (!e) return null;
-            node = e;
-          } else {   // the text between elements: walk its nodes to the offset
-            const k = (step - 1) / 2;
-            let left = +(m[2] || 0), seen = 0, c = node.firstChild, last = null;
-            for (; c; c = c.nextSibling) {
-              if (c.nodeType === 1) { seen++; if (seen > k) break; continue; }
-              if (seen === k && c.nodeType === 3) {
-                last = c;
-                if (left <= c.data.length) return [c, left];
-                left -= c.data.length;
-              }
-            }
-            return last ? [last, last.data.length] : [node, Math.min(k, node.childNodes.length)];
-          }
-        }
-        return [node, offset];
-      },
-      rangeFor(cfi) {
-        const m = /^epubcfi\(([^!]*)!(.*)\)$/.exec(cfi || '');
-        if (!m) return null;
-        const parts = m[2].split(',');
-        const r = document.createRange();
-        try {
-          const a = this.resolve(parts[0] + (parts[1] || '')), b = parts.length > 2 ? this.resolve(parts[0] + parts[2]) : a;
-          if (!a || !b) return null;
-          r.setStart(a[0], a[1]); r.setEnd(b[0], b[1]);
-        } catch (e) { return null; }
-        return r;
-      },
-      pageOfCfi(cfi) { const r = this.rangeFor(cfi); return r ? this.pageOf(r.getClientRects()[0] || r.getBoundingClientRect()) : -1; },
-      // A popover points at the first line on this page — a whole range's box spans lines and the column gap.
-      box(r) {
-        const W = window.innerWidth, b = Array.from(r.getClientRects()).find(b => b.right > 0 && b.left < W && b.width > 0) || r.getBoundingClientRect();
-        return [b.left, b.top, b.width, b.height];
-      },
-      // The selection, told to the Reader as it changes, so its menus are ready when they open.
-      spine: '',
-      selectionInfo() {
-        const s = getSelection();
-        if (!s.rangeCount || s.isCollapsed || !s.toString().trim()) return null;
-        const r = s.getRangeAt(0);
-        return { cfi: this.cfi(this.spine, r), text: s.toString(), box: this.box(r), page: this.pageOf(r.getBoundingClientRect()) };
-      },
-      watch(spine) {
-        this.spine = spine;
-        if (this.watching) return;
-        this.watching = true;
-        document.addEventListener('selectionchange', () => {
-          window.webkit.messageHandlers.inkwyn.postMessage(this.selectionInfo());
-        });
-      },
-      firstVisibleCfi() {
-        const W = window.innerWidth, w = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
-        for (let n = w.nextNode(); n; n = w.nextNode()) {
-          if (!n.data.trim()) continue;
-          const r = document.createRange(); r.selectNodeContents(n);
-          const b = r.getClientRects()[0];
-          if (b && b.right > 0 && b.left < W) { r.collapse(true); return this.cfi(this.spine, r); }
-        }
-        return null;
-      },
-      // Q7: CSS Custom Highlights, one per kind and one for marks with notes — drawn, never written into the book.
-      marks: [],
-      drawMarks(list, css) {
-        this.marks = [];
-        if (!window.CSS || !CSS.highlights) return;
-        CSS.highlights.clear();
-        const byKind = {}, noted = [];
-        for (const m of list) {
-          const r = this.rangeFor(m.cfi);
-          if (!r) continue;
-          this.marks.push({ id: m.id, r });
-          (byKind[m.kind] = byKind[m.kind] || []).push(r);
-          if (m.noted) noted.push(r);
-        }
-        for (const k in byKind) CSS.highlights.set('inkwyn-' + k, new Highlight(...byKind[k]));
-        if (noted.length) CSS.highlights.set('inkwyn-noted', new Highlight(...noted));
-        if (!this.markStyle) { this.markStyle = document.createElement('style'); (document.head || document.documentElement).appendChild(this.markStyle); }
-        this.markStyle.textContent = css;
-      },
-      marksAt(x, y) {
-        const c = document.caretRangeFromPoint(x, y);
-        if (!c) return null;
-        const hits = this.marks.filter(m => m.r.isPointInRange(c.startContainer, c.startOffset));
-        return hits.length ? { ids: hits.map(h => h.id) } : null;
-      },
-      clearSelection() { getSelection().removeAllRanges(); }
-    };
-    """#
+    /// SP-288 Q3 (T-0873): the script is `Resources/Reader/inkwyn-reader.js`, shared with Linux; its one message goes through
+    /// `inkwyn.post`, which the Mac points at WebKit's handler.
+    nonisolated static let script: String = {
+        guard let url = Bundle.main.url(forResource: "inkwyn-reader", withExtension: "js", subdirectory: "Reader"),
+              let source = try? String(contentsOf: url, encoding: .utf8)
+        else { return "" }
+        return source + "\nwindow.inkwyn.post = b => window.webkit.messageHandlers.inkwyn.postMessage(b);\n"
+    }()
 }
 
 /// The script's messages (the selection as it changes). A separate object: the content controller keeps its handler.
