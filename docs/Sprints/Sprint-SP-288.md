@@ -165,3 +165,11 @@ EPUB; [EP-056]'s packaging.
 10. Organize… by **Last Accessed**, most recent first: the works just opened come first. Ctrl+Z restores the order.
 11. **On the Mac** (the shared script): read the same EPUB as in step 2: it pages, finds and keeps its place as before; a mark made in
     it still draws.
+- **2026-12-15** — ⚠️ **Not closed: Linux CI is red on every SP-288 push** (49611566300, 49626210257, and 49643024047 on
+  `7d3c00be`), each time `arcade_reader_smoke` §3 on CI's Qt 6.4 only. The `laidOut` retry pushed in `7d3c00be` did not fix it.
+  The log of 49643024047 shows the cause: `ASSERT failure in ArcadeReader: "Called object is not of the correct type (class
+  destructor may have already run)"`, and the place saved as **read**, not reading. While a closed Reader is destroyed, the EPUB
+  view shrinks to nothing, reports its last page, and that "moved" reaches the half-destroyed window, which marks the book read.
+  Fixed: `ArcadeReader::closeEvent` (`ArcadeReader.cpp:966`) cuts the view's connections to the window once the place is written.
+  Both Reader smokes pass on `scrivi-vm` (Qt 6.10, where the teardown never sent it); Qt 6.4 cannot be run on the VM, so CI on the
+  next push is the check. AC5 and the close wait on it.

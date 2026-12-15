@@ -181,3 +181,8 @@ Have in the Arcade: a Markdown file with *emphasis* and a heading, a PDF of seve
   **Drop shadow (Linux):** under Wayland GNOME draws no frame or shadow for Qt windows and Qt's own frame reserves the shadow's
   margin but paints none (Qt 6.10 `qwaylandadwaitadecoration.cpp`); under X11 GNOME frames the window itself (checked on
   `scrivi-vm`: a `mutter-x11-frames` frame with 50 px `_GTK_FRAME_EXTENTS` around it). `~/shadow-test.sh 1|2` on the VM for the user.
+- **2026-12-15** — **Drop shadow:** `scripts/linux-shadow-test.sh` on `scrivi-vm` — **2 (X11) shows the shadow, 1 (Qt's Wayland
+  frame) does not** (user, 2026-12-15: *"The shadow-test with 2 showed the drop shadow.  The shadow-test with 1 showed no
+  shadow."*). The app now starts as an X11 window on GNOME under Wayland (`main.cpp`, before the `QApplication`), unless
+  `QT_QPA_PLATFORM` is already set (every smoke sets it). Cost: on a fractionally scaled display (125 %, 150 %) X11 windows may
+  draw slightly soft. To check in the live pass: the shadow, the dock icon still Inkwyn's, the EPUB Reader, Orca.

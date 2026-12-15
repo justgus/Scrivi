@@ -966,6 +966,9 @@ void ArcadeReader::findText(const QString& query, bool forward)
 void ArcadeReader::closeEvent(QCloseEvent* event)
 {
     flush();
+    // SP-288 CI (Qt 6.4): the place is written; the view torn down after this must not move it — an EPUB view shrinking to
+    // nothing reports its last page, which marked the book read, and reached this window half-destroyed.
+    if (host_ != nullptr) { disconnect(host_, nullptr, this, nullptr); }
     QSettings().setValue(QStringLiteral("arcade/reader/size/") + kind_, size());
     if (readingWindows().value(workID_) == this) { readingWindows().remove(workID_); }
     allWindows().removeAll(QPointer<ArcadeReader>(this));

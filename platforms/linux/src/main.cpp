@@ -60,6 +60,12 @@ int main(int argc, char* argv[])
     // folder picker uses a Qt Widgets QFileDialog (ScriviBridge::chooseFolder).
     // SP-288: Qt WebEngine (the Arcade's EPUB Reader) shares GL contexts; it must be asked before the application exists.
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
+    // SP-289 live pass: GNOME on Wayland frames no Qt window (and Qt's own frame paints no shadow), so the Reader and the
+    // Arcade ran together edge to edge. As an X11 window GNOME frames it, shadow and all. A QT_QPA_PLATFORM already set wins.
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM") && qgetenv("XDG_SESSION_TYPE") == "wayland" &&
+        qgetenv("XDG_CURRENT_DESKTOP").contains("GNOME") && !qEnvironmentVariableIsEmpty("DISPLAY")) {
+        qputenv("QT_QPA_PLATFORM", "xcb");
+    }
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("Scrivi"));
     QApplication::setOrganizationName(QStringLiteral("Caposoft"));
