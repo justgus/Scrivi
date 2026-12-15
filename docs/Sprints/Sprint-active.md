@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-15 (**SP-288**: live pass 1–11 passed (user, 2026-12-15: *"Live Pass Steps 1-11 passed."*); CI fixes awaiting a push.)*
 *Last Updated: 2026-12-15 (**SP-288**: T-0873–T-0876 🟠; ctest and 57 Linux smokes pass on `scrivi-vm`; the Mac's interop suite and the live pass to come.)*
 *Last Updated: 2026-12-15 (**SP-288 → 🟡 Active** (user, 2026-12-15: *"Installed; activate"*); the spike first.)*
 *Last Updated: 2026-12-15 (**SP-288: Q1–Q9 ruled as recommended** (user, 2026-12-15: *"As recommended"*); still 🔵 Planning.)*

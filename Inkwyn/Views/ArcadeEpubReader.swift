@@ -323,7 +323,7 @@ import UIKit
     /// `inkwyn.post`, which the Mac points at WebKit's handler.
     nonisolated static let script: String = {
         guard let url = Bundle.main.url(forResource: "inkwyn-reader", withExtension: "js", subdirectory: "Reader"),
-              let source = try? String(contentsOf: url, encoding: .utf8)
+              let source = try? String(contentsOf: url, encoding: .utf8)   // boundary-ok: the Reader's script in the app bundle (SP-288 T-0873), not a package
         else { return "" }
         return source + "\nwindow.inkwyn.post = b => window.webkit.messageHandlers.inkwyn.postMessage(b);\n"
     }()

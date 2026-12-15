@@ -64,14 +64,14 @@ Mac's own script, after a spike on `scrivi-vm`)**, Q5 (each Reader its own windo
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0873] the spike passed and recorded (Q2); `Resources/Reader/inkwyn-reader.js` the one script, the Mac loading it, its
+- [x] **AC1** — [T-0873] the spike passed and recorded (Q2); `Resources/Reader/inkwyn-reader.js` the one script, the Mac loading it, its
       interop suite green, its EPUB reading unchanged (Q3).
-- [ ] **AC2** — [T-0874] the Reader window for PDF and the readable formats: the saved place or the beginning, Find…, zoom / text size;
+- [x] **AC2** — [T-0874] the Reader window for PDF and the readable formats: the saved place or the beginning, Find…, zoom / text size;
       Reading writes, Reference never, Continue Reading from Here once; the windows as Q7 (LA8, LA9).
-- [ ] **AC3** — [T-0875] the EPUB Reader: reflowable paged with the book's CSS, two columns when wider than tall, fixed layout never
+- [x] **AC3** — [T-0875] the EPUB Reader: reflowable paged with the book's CSS, two columns when wider than tall, fixed layout never
       reflowed, the place as `{href, progression}`, Find… across the book, text size; the book's scripts never run and nothing loads
       from outside its folder (Q4) (LA8).
-- [ ] **AC4** — [T-0876] the Arcade: the ribbon, a click on it resuming, double-click / Return, the menu of Q8 with the selection, the
+- [x] **AC4** — [T-0876] the Arcade: the ribbon, a click on it resuming, double-click / Return, the menu of Q8 with the selection, the
       protected message, a missing document's commands disabled, AT-SPI's names (LA9).
 - [ ] **AC5** — Q9's tests; all Linux smokes green on `scrivi-vm`; the live pass on `scrivi-vm` and the Mac's EPUB step; CI green (LA15).
 
@@ -130,8 +130,15 @@ EPUB; [EP-056]'s packaging.
   - **After each place written, the whole Arcade is re-read** to redraw the ribbon (the Mac replaces the one work).
   - `arcade_reader_smoke` drives the Reader directly, not through the Landing window, and proves "no network" with a local
     server the book points at, which must hear nothing.
+- **2026-12-15** — ✅ **Live pass 1–11 passed** on `scrivi-vm` and the Mac, on `ce2d2532` (user, 2026-12-15: *"Live Pass Steps 1-11 passed."*). ⚠️ **CI red on `ce2d2532`, both
+  workflows, before any test ran:** (1) the boundary guard (`scripts/check-package-boundary.sh`, first step of each) flagged four
+  reads with no `boundary-ok:` reason — the Reader's script (`ArcadeEpubReader.swift:326`, `ArcadeEpub.cpp:52`), an EPUB chapter
+  read for Find… (`ArcadeEpub.cpp:316`, the Mac's precedent at `ArcadeEpubReader.swift:269`), and the `text.md` the core hands
+  the Reader (`ArcadeReader.cpp:592`); each now carries its reason. (2) The ASan job (`indent-asan`) did not install
+  `qt6-webengine-dev`, so CMake could not configure; added. All four guards pass locally. **Not yet seen:** the Reader on CI's
+  Qt 6.4 — the next push is its first run there.
 
-## Live pass — to run on `scrivi-vm` after your push (`~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
+## Live pass — ✅ PASSED 2026-12-15 (1–11, on `ce2d2532`) — run on `scrivi-vm` after your push (`~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
 
 1. A Collection with an unread reflowable EPUB, a fixed-layout EPUB, a PDF, a `.docx`, a protected EPUB, an image, and a work whose
    document is missing. No cover shows a ribbon.

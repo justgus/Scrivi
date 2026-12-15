@@ -121,3 +121,4 @@ DRM removal; [EP-056]'s packaging.
 - 2026-12-15 — [SP-288] Q1–Q9 ruled as recommended (user, 2026-12-15: *"As recommended"*). The spike first, once `qt6-webengine-dev` is on `scrivi-vm`.
 - 2026-12-15 — [SP-288] 🟡 activated (user, 2026-12-15: *"Installed; activate"*).
 - 2026-12-15 — [SP-288] T-0873–T-0876 🟠 Implemented - Not Verified; ctest and 57 Linux smokes green on `scrivi-vm`. The Mac's interop suite, the live pass and CI to come.
+- 2026-12-15 — [SP-288] live pass 1–11 passed on `ce2d2532` (user, 2026-12-15: *"Live Pass Steps 1-11 passed."*). CI red on that commit (the boundary guard, the ASan job's packages); fixed, awaiting your push.

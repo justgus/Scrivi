@@ -589,7 +589,7 @@ void ArcadeSurface::read(const QString& collectedID, bool reference, bool restar
         QVariantMap opened = b.arcadeOpen(root, collectedID);
         if (b.lastCallFailed()) { opened.insert(QStringLiteral("failed"), true); return opened; }
         if (opened.value(QStringLiteral("kind")).toString() == QLatin1String("readable")) {
-            QFile f(opened.value(QStringLiteral("path")).toString());
+            QFile f(opened.value(QStringLiteral("path")).toString());   // boundary-ok: the text.md path scrivi_arcade_open handed us to show (as the Mac's ArcadeReaderView)
             opened.insert(QStringLiteral("text"), f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString());
         }
         opened.insert(QStringLiteral("work"), b.arcadeGet(root, collectedID).value(QStringLiteral("work")));

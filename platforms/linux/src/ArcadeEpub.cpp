@@ -49,7 +49,7 @@ QString jsString(const QString& s)
 
 QString readerScript()
 {
-    QFile f(QStringLiteral(":/reader/inkwyn-reader.js"));
+    QFile f(QStringLiteral(":/reader/inkwyn-reader.js"));   // boundary-ok: the Reader's script compiled into the app (a Qt resource), not a package
     return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
 }
 
@@ -313,7 +313,7 @@ void ArcadeEpubHost::selectMatch(const QString& query, int n, const std::functio
 // Whether a chapter's text holds `query` — read from the unpacked file, its markup dropped, without loading it.
 bool ArcadeEpubHost::chapterContains(int index, const QString& query) const
 {
-    QFile f(root_ + QLatin1Char('/') + hrefs_.value(index));
+    QFile f(root_ + QLatin1Char('/') + hrefs_.value(index));   // boundary-ok: the book's own chapter (shown by the Reader anyway), read only to find text (SP-271 Q9, as the Mac)
     if (!f.open(QIODevice::ReadOnly)) { return false; }
     static const QRegularExpression tags(QStringLiteral("<[^>]*>"));
     QString text = QString::fromUtf8(f.readAll()).replace(tags, QStringLiteral(" "));
