@@ -1,5 +1,8 @@
 # Task Backlog
 
+*Last Updated: 2026-12-15 (**T-0871, T-0872 → `Task-active.md`** with [SP-287]'s activation (user, 2026-12-15: *"Activate and implement"*).)*
+*Last Updated: 2026-12-15 (**T-0871, T-0872 filed**, carried by [SP-287] (🔵 Planning) — EP-069 S4 (user, 2026-12-15: *"Please begin planning S4."*).)*
+
 *Last Updated: 2026-12-14 (**T-0868–T-0870 → `Task-active.md`** with [SP-286]'s activation (user, 2026-12-14: *"Activate and implement"*).)*
 
 *Last Updated: 2026-12-14 (**T-0868–T-0870 filed**, carried by [SP-286] (🔵 Planning) — EP-069 S3 (user, 2026-12-14: *"Verify and plan S3"*).)*
@@ -402,6 +405,7 @@ status changes on its own layer.
 ---
 
 ## Detail
+
 
 ## 🔵 T-0805 — `[Cross]` Open the Arcade World and the Bibliography World in Worldbuilder
 

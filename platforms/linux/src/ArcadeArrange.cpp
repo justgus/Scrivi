@@ -98,11 +98,12 @@ QString directionName(const QString& key, bool ascending)
 } // namespace
 
 // A gesture's steps written; its inverses kept for its Undo. `failure` says what could not be done.
-void ArcadeSurface::record(const QString& undoName, const QVariantList& steps, const QString& failure, const QString& notice)
+void ArcadeSurface::record(const QString& undoName, const QVariantList& steps, const QString& failure, const QString& notice,
+                           const std::function<void()>& landed)
 {
     auto entry = std::make_shared<Entry>();
     undo_->push(new ArcadeCommand(undoName, entry, [this](const std::shared_ptr<Entry>& e) { replay(e); }));
-    write([steps] { return steps; }, [this, entry, failure, notice](bool ok, const QVariantList& inverses) {
+    write([steps] { return steps; }, [this, entry, failure, notice, landed](bool ok, const QVariantList& inverses) {
         if (!ok) {
             entry->dead = true;
             QMessageBox::warning(this, tr("The Arcade"), failure);
@@ -110,6 +111,7 @@ void ArcadeSurface::record(const QString& undoName, const QVariantList& steps, c
         }
         entry->steps = inverses;
         if (!notice.isEmpty()) { showNotice(notice); }
+        if (landed) { landed(); }
     });
 }
 
@@ -155,6 +157,8 @@ void ArcadeSurface::runNext()
         return;
     }
     writing_ = true;
+    // SP-287 Q3: an import may carry minutes of documents; giving up would not stop it.
+    const bool slow = std::any_of(steps.begin(), steps.end(), [](const QVariant& v) { return v.toMap().contains(QStringLiteral("import")); });
     AsyncCall::run<QVariantMap>(this, [root = appSupportRoot_, steps] {
         ScriviBridge b;
         QVariantList inverses;
@@ -173,6 +177,12 @@ void ArcadeSurface::runNext()
                 if (b.lastCallFailed()) { return QVariantMap{{QStringLiteral("failed"), true}}; }
                 inverses.prepend(arrange({{"op", "restore"}, {"arches", st.value(QStringLiteral("arches"))}, {"spacing", st.value(QStringLiteral("spacing"))}}));
                 inverses.prepend(QVariantMap{{QStringLiteral("restore"), id}});
+                reread = true;
+            } else if (st.contains(QStringLiteral("import"))) {   // SP-287 Q5: its inverse deletes the Collection, its works stay
+                const QVariantMap r = b.arcadeImportCollection(root, st.value(QStringLiteral("import")).toString(),
+                                                               {{QStringLiteral("copies"), st.value(QStringLiteral("copies")).toBool()}});
+                if (b.lastCallFailed()) { return QVariantMap{{QStringLiteral("failed"), true}}; }
+                inverses.prepend(arrange(r.value(QStringLiteral("inverse")).toMap()));
                 reread = true;
             } else if (st.contains(QStringLiteral("restore"))) {
                 const QString id = st.value(QStringLiteral("restore")).toString();
@@ -202,7 +212,7 @@ void ArcadeSurface::runNext()
         load();
         done(false, {});
         runNext();
-    }, AsyncCall::kDefaultTimeoutMs);
+    }, slow ? 0 : AsyncCall::kDefaultTimeoutMs);
 }
 
 // ---- The commands (Q2), each one Undo, on every work chosen (I-0397) -------------------------------------------------------

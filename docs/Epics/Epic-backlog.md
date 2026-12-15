@@ -1,5 +1,6 @@
 # Epic Backlog
 
+*Last Updated: 2026-12-15 (**EP-056 gains opening `.inkwynarchive` and `.inkwyncollection` from Files** ([SP-287] Q7) (user, 2026-12-15: *"As recommended"*).)*
 *Last Updated: 2026-12-07 (**EP-067 created 🔵 Proposed** — the iPhone Duo's layouts (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*).)*
 
 *Last Updated: 2026-12-05 (**EP-064 → 🔵 Draft** (user, 2026-12-05: *"As recommended"*) → `Epic-active.md`, record [`Epic-EP-064.md`](Closed/Epic-EP-064.md).)*
@@ -120,6 +121,8 @@ reach the rig by `rig-build.sh` / `deploy-to-rig.sh` with a build stamp (`bump-b
 for `.scrivi` projects (folders on Linux, so double-click needs care); the package with its Qt runtime dependencies; the
 version shown in Help ▸ About; upgrade and uninstall that never touch the writer's projects or settings; where testers
 download it.
+
+**➕ Scope added 2026-12-15** ([SP-287] Q7 (user, 2026-12-15: *"As recommended"*)): the MIME types and Open-with entries for `.inkwynarchive` and `.inkwyncollection`, so each opens from Files as on the Mac (a collection brings the Arcade forward with its import preview); `main.cpp` reads the file argument. Neither opens from Files today.
 
 **Acceptance Criteria (draft):**
 - [ ] AC1 — `install()` rules: a staged install runs the app with every resource found (no build-tree paths)

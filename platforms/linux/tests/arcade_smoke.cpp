@@ -18,12 +18,17 @@
 //   §11 Organize… (Q6) by a key and a spacing, one Undo; Find… (Q5): what does not match recedes, the match chosen, stepping
 //   §12 Settings ▸ Arcade (Q7): the Weave and Rest written; Spacing not on the undo stack; Restore Arcade Defaults
 //   §13 the menus: the destination menu's and a cover's arranging commands
+//   EP-069 S4 (SP-287, T-0871, T-0872):
+//   §15 Export Collection…: the menus, the dialog's title and defaults, the four combinations written; Import Collection…: the
+//       preview's marks, Add copies instead, a new arch first, ghosted and named missing, one Undo and its Redo; what would be
+//       left out; Associate a File… (a different file asked about, the same one making it whole); the three refusals
 //
 //   argv[1] = scratch dir. $XDG_DATA_HOME drives appSupportRoot; offscreen (set by the script).
 
 #include "AppEnvironment.hpp"
 #include "AppSupport.hpp"
 #include "ArcadeAdd.hpp"
+#include "ArcadeExchange.hpp"
 #include "ArcadeInfo.hpp"
 #include "ArcadeSurface.hpp"
 #include "GroupPresenter.hpp"
@@ -45,6 +50,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMessageBox>
 #include <QPageSize>
 #include <QPainter>
 #include <QPdfWriter>
@@ -100,6 +106,36 @@ void write(const QString& path, const QByteArray& text)
     QFile f(path);
     f.open(QIODevice::WriteOnly);
     f.write(text);
+}
+
+// A zip of stored entries, for packages the core must refuse (SP-287 Q8): the format by hand, no library.
+QByteArray storedZip(const QList<QPair<QByteArray, QByteArray>>& entries)
+{
+    const auto le = [](QByteArray& b, quint32 v, int bytes) { for (int i = 0; i < bytes; ++i) { b.append(char((v >> (8 * i)) & 0xff)); } };
+    const auto crc32 = [](const QByteArray& d) {
+        quint32 c = 0xffffffffu;
+        for (const char ch : d) {
+            c ^= quint8(ch);
+            for (int k = 0; k < 8; ++k) { c = (c >> 1) ^ (0xedb88320u & (0u - (c & 1u))); }
+        }
+        return ~c;
+    };
+    QByteArray out, central;
+    for (const auto& [name, data] : entries) {
+        const quint32 offset = quint32(out.size()), crc = crc32(data), size = quint32(data.size());
+        le(out, 0x04034b50, 4); le(out, 20, 2); le(out, 0, 2); le(out, 0, 2); le(out, 0, 2); le(out, 0x21, 2);
+        le(out, crc, 4); le(out, size, 4); le(out, size, 4); le(out, quint32(name.size()), 2); le(out, 0, 2);
+        out += name + data;
+        le(central, 0x02014b50, 4); le(central, 20, 2); le(central, 20, 2); le(central, 0, 2); le(central, 0, 2); le(central, 0, 2);
+        le(central, 0x21, 2); le(central, crc, 4); le(central, size, 4); le(central, size, 4); le(central, quint32(name.size()), 2);
+        le(central, 0, 2); le(central, 0, 2); le(central, 0, 2); le(central, 0, 2); le(central, 0, 4); le(central, offset, 4);
+        central += name;
+    }
+    const quint32 at = quint32(out.size());
+    out += central;
+    le(out, 0x06054b50, 4); le(out, 0, 2); le(out, 0, 2); le(out, quint32(entries.size()), 2); le(out, quint32(entries.size()), 2);
+    le(out, quint32(central.size()), 4); le(out, at, 4); le(out, 0, 2);
+    return out;
 }
 
 QStringList nextMenu(const std::function<void()>& open)
@@ -753,6 +789,147 @@ int main(int argc, char** argv)
         QTest::keyClick(arcade, Qt::Key_Right);
         check(!ring->isTurning(), QStringLiteral("§14 under Reduce Motion a turn is a cut"));
         w.keep()->setPreference(QStringLiteral("reduceMotion"), QVariant());
+    }
+
+    // ── §15 Export Collection… and Import Collection… (SP-287, T-0871, T-0872) ─────────────────────────────────────────
+    {
+        const auto names = [&](const ArcadeSurface::Occurrence& o) {
+            QMenu m;
+            arcade->addCommands(&m, o);
+            QStringList out;
+            for (QAction* a : m.actions()) { out.append(a->text()); }
+            return out;
+        };
+        const QStringList plateCmds = names({marshID, QString()}), coverCmds = names({heronID, heronID});
+        check(plateCmds.contains(QStringLiteral("Export Collection…")) && plateCmds.contains(QStringLiteral("Import Collection…")) &&
+                  coverCmds.contains(QStringLiteral("Import Collection…")) && !coverCmds.contains(QStringLiteral("Associate a File…")),
+              QStringLiteral("§15 the menus: Export and Import Collection…; Associate a File… only for a missing work"));
+        const QStringList destination15 = nextMenu([&] { menuButton->click(); });
+        check(destination15.count(QStringLiteral("Export Collection…")) == 1 && destination15.count(QStringLiteral("Import Collection…")) == 1,
+              QStringLiteral("§15 the destination menu has each once: ") + destination15.join(u','));
+
+        {   // Q2: the title names a Collection given; defaults; with none given, a picker on the chosen work's Collection
+            ArcadeExportDialog given(arcade, marshID, &w);
+            check(given.windowTitle() == QStringLiteral("Export “Marsh Books”") && given.collection()->isHidden() &&
+                      given.history()->currentText() == QStringLiteral("Current revision") &&
+                      given.documents()->currentText() == QStringLiteral("References only") && given.leftOutText().isEmpty(),
+                  QStringLiteral("§15 Export “Marsh Books”: no picker, Current revision and References only"));
+            arcade->select({marshID, collection()->members.value(0)});
+            ArcadeExportDialog asked(arcade, QString(), &w);
+            check(asked.windowTitle() == QStringLiteral("Export Collection") && !asked.collection()->isHidden() &&
+                      asked.collection()->currentData().toString() == marshID,
+                  QStringLiteral("§15 with no Collection given, the picker, on the chosen work's"));
+        }
+
+        // Q2, Q3: the four combinations, each a package; the suffix added; with documents, larger.
+        QString suggested15, target;
+        arcade->askSavePath = [&](const QString& s) { suggested15 = s; return target; };
+        QHash<QString, qint64> sizes;
+        for (int h = 0; h < 2; ++h) {
+            for (int d = 0; d < 2; ++d) {
+                target = scratch + QStringLiteral("/out/marsh-%1%2").arg(h).arg(d);
+                QDir().mkpath(scratch + QStringLiteral("/out"));
+                whenModal<ArcadeExportDialog>([h, d](ArcadeExportDialog* dlg) {
+                    dlg->history()->setCurrentIndex(h);
+                    dlg->documents()->setCurrentIndex(d);
+                    dlg->exportButton()->click();
+                    return true;
+                });
+                arcade->exportCollection(marshID);
+                const QString file = target + QStringLiteral(".inkwyncollection");
+                sizes.insert(QStringLiteral("%1%2").arg(h).arg(d), QFileInfo(file).size());
+                check(QFileInfo::exists(file) && arcade->notice() == QStringLiteral("Exported “marsh-%1%2.inkwyncollection”.").arg(h).arg(d),
+                      QStringLiteral("§15 exported, History %1, documents %2: ").arg(h).arg(d) + arcade->notice());
+            }
+        }
+        check(suggested15.endsWith(QStringLiteral("/Marsh Books.inkwyncollection")), QStringLiteral("§15 the file is named for the Collection: ") + suggested15);
+        check(sizes.value("01") > sizes.value("00") && sizes.value("11") > sizes.value("10") && sizes.value("10") > sizes.value("00"),
+              QStringLiteral("§15 documents and History each make it larger"));
+
+        // Q5: the references-only package — each work already here; with copies, each without its document.
+        const QString refs = scratch + QStringLiteral("/out/marsh-00.inkwyncollection");
+        const int n = int(collection()->members.size()), arches0 = int(arcade->arches().size()), entries = undo->index();
+        QStringList marks, copiedMarks;
+        whenModal<ArcadeImportDialog>([&](ArcadeImportDialog* dlg) {
+            for (int i = 0; i < n; ++i) { marks.append(dlg->rowText(i, 1)); }
+            dlg->copies()->setChecked(true);
+            for (int i = 0; i < n; ++i) { copiedMarks.append(dlg->rowText(i, 1)); }
+            dlg->importButton()->click();
+            return true;
+        });
+        arcade->importCollection(refs);
+        check(QTest::qWaitFor([&] { return int(arcade->arches().size()) == arches0 + 1 && arcade->arches().first().id != marshID &&
+                                           arcade->arches().first().collection; }, 15000) &&
+                  undo->index() == entries + 1 && undo->undoText() == QStringLiteral("Import Collection"),
+              QStringLiteral("§15 a new Collection's arch, first, one Undo"));
+        check(marks.count(QStringLiteral("Already in the Arcade")) == n, QStringLiteral("§15 the preview: every work already in the Arcade"));
+        check(copiedMarks.count(QStringLiteral("Document not included")) == n, QStringLiteral("§15 with copies: every one without its document"));
+        const ArcadeSurface::Arch imported = arcade->arches().first();
+        const QString copy0 = imported.members.value(0);
+        check(imported.name == QStringLiteral("Marsh Books") && imported.members.size() == n &&
+                  arcade->work(copy0).value(QStringLiteral("document")).toString() == QStringLiteral("missing") &&
+                  arcade->nameOf({imported.id, copy0}).contains(QStringLiteral("document missing")) &&
+                  !arcade->work(copy0).value(QStringLiteral("provenance")).toMap().isEmpty(),
+              QStringLiteral("§15 independent copies, missing their documents, named so, with provenance: ") + arcade->nameOf({imported.id, copy0}));
+        check(names({imported.id, copy0}).contains(QStringLiteral("Associate a File…")), QStringLiteral("§15 a missing work's menu has Associate a File…"));
+        {
+            ArcadeExportDialog d(arcade, imported.id, &w);
+            d.documents()->setCurrentIndex(1);
+            check(d.leftOutText() == QStringLiteral("%1 will be left out: the document is not here.").arg(n),
+                  QStringLiteral("§15 with documents, what would be left out: ") + d.leftOutText());
+        }
+
+        // Q5: one Undo takes the Collection away; its works stay, standing alone. Redo brings it back.
+        undo->undo();
+        check(QTest::qWaitFor([&] { return int(arcade->arches().size()) == arches0 + n && archIDs().contains(copy0); }, 15000),
+              QStringLiteral("§15 Undo: the Collection goes, its works stand alone"));
+        undo->redo();
+        check(QTest::qWaitFor([&] { return int(arcade->arches().size()) == arches0 + 1 && !archIDs().contains(copy0); }, 15000),
+              QStringLiteral("§15 Redo: back in its Collection"));
+
+        // Q6: Associate a File… — a different file asked about (Cancel changes nothing), the same one makes it whole.
+        QString original;
+        for (const QString& m : imported.members) {
+            const QString from = arcade->work(arcade->work(m).value(QStringLiteral("provenance")).toMap().value(QStringLiteral("originalID")).toString())
+                                     .value(QStringLiteral("source")).toMap().value(QStringLiteral("admittedFrom")).toString();
+            if (from.endsWith(QStringLiteral("Book 2.md"))) { original = m; }
+        }
+        int askedUse = 0;
+        arcade->askUseAnyway = [&](const QString&) { ++askedUse; return false; };
+        arcade->associate(original, heron);
+        check(QTest::qWaitFor([&] { return askedUse == 1; }, 10000) &&
+                  arcade->work(original).value(QStringLiteral("document")).toString() == QStringLiteral("missing"),
+              QStringLiteral("§15 a different file is asked about first; Cancel leaves it missing"));
+        arcade->associate(original, shelf + QStringLiteral("/Book 2.md"));
+        check(!original.isEmpty() && QTest::qWaitFor([&] { return arcade->work(original).value(QStringLiteral("document")).toString() != QStringLiteral("missing"); }, 10000) &&
+                  askedUse == 1,
+              QStringLiteral("§15 its very file makes it whole, asking nothing"));
+        const QString other = imported.members.value(original == copy0 ? 1 : 0);
+        arcade->askUseAnyway = [&](const QString&) { ++askedUse; return true; };
+        arcade->associate(other, heron);
+        check(QTest::qWaitFor([&] { return arcade->work(other).value(QStringLiteral("document")).toString() != QStringLiteral("missing"); }, 10000) &&
+                  askedUse == 2,
+              QStringLiteral("§15 Use It makes it whole with a different file"));
+
+        // Q5: the refusals, in the writer's words; nothing added.
+        const QString manifest = QStringLiteral(R"({"schema":"%1","exportedAt":"2026-12-15T00:00:00Z","history":false,"documents":false,)"
+                                                R"("collection":{"collectionID":"collection_x","name":"X","members":[]},"works":[]})");
+        write(scratch + QStringLiteral("/out/plain.inkwyncollection"), "not a zip at all");
+        write(scratch + QStringLiteral("/out/later.inkwyncollection"),
+              storedZip({{"collection.json", manifest.arg(QStringLiteral("scrivi.collection-package.v9")).toUtf8()}}));
+        write(scratch + QStringLiteral("/out/stray.inkwyncollection"),
+              storedZip({{"collection.json", manifest.arg(QStringLiteral("scrivi.collection-package.v1")).toUtf8()}, {"stray.txt", "x"}}));
+        const int arches1 = int(arcade->arches().size());
+        for (const auto& [file, words] : {std::pair{"plain", "This is not an Inkwyn Collection."},
+                                          std::pair{"later", "This Collection was made by a later Inkwyn."},
+                                          std::pair{"stray", "This Collection's contents are not safe to open."}}) {
+            QString said;
+            whenModal<QMessageBox>([&](QMessageBox* m) { said = m->text(); m->close(); return true; });
+            arcade->importCollection(scratch + QStringLiteral("/out/%1.inkwyncollection").arg(QString::fromLatin1(file)));
+            check(QTest::qWaitFor([&] { return !said.isEmpty(); }, 10000) && said.endsWith(QString::fromUtf8(words)) &&
+                      int(arcade->arches().size()) == arches1,
+                  QStringLiteral("§15 refused, nothing added: ") + said);
+        }
     }
 
     if (failures == 0) { std::printf("arcade-ok\n"); }

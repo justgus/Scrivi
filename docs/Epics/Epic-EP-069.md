@@ -1,6 +1,6 @@
 # EP-069: `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: Collections in arches, the Reader and its marks, under the real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] ✅ Closed 2026-12-14; LA5 and LA6 met. S4 next. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] ✅ Closed 2026-12-14; LA5 and LA6 met. S4 = [SP-287] 🟡 Active. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
 **Goal:** On Linux, as on the Mac, the Arcade is where the writer keeps what she reads. Works sit in arches and Collections under the
 actual sky. She reads EPUB and PDF in the Reader, which remembers her place and keeps her marks, each linkable to her own work.
 Today the Arcade is a placeholder on Linux.
@@ -80,7 +80,8 @@ DRM removal; [EP-056]'s packaging.
 | [SP-284] | S1: the binding, the Arcade destination, arches and Collections read-only, Add a Work…, Get Info… (LA1–LA3) ([T-0860]–[T-0863]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-284.md`](../Sprints/Closed/Sprint-SP-284.md) |
 | [SP-285] | S2: the Arcade's Undo, dragging, Collections, Organize…, Find…, Settings ▸ Arcade without the sky (LA4, LA6) ([T-0864]–[T-0867]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-285.md`](../Sprints/Closed/Sprint-SP-285.md) |
 | [SP-286] | S3: the Group presenter — its geometry in the core (the Mac adopting it), the Arcade's carousel, the Linux Hall's band (LA5, LA6's remainder) ([T-0868]–[T-0870]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-286.md`](../Sprints/Closed/Sprint-SP-286.md) |
-| — | S3–S7, as Q9 | ⏳ each planned when the one before closes |
+| [SP-287] | S4: Export Collection… and Import Collection…, Associate a File… (LA7) ([T-0871], [T-0872]) | 🟡 Active → [`../Sprints/Sprint-SP-287.md`](../Sprints/Sprint-SP-287.md) |
+| — | S5–S7, as Q9 | ⏳ each planned when the one before closes |
 
 ## Scope Notes
 
@@ -109,3 +110,7 @@ DRM removal; [EP-056]'s packaging.
 - 2026-12-14 — [SP-286] live pass: steps 1–11 pass (user, 2026-12-14: *"Live Pass Steps 1-11 pass."*).
 - 2026-12-14 — [SP-286] live pass: steps 12–13 (I-0414) pass (user, 2026-12-14: *"Live Pass Steps 12-13 pass."*).
 - 2026-12-14 — [SP-286] ✅ **closed** (user, 2026-12-14: *"Close when CI is green"*): Linux App CI and Apple CI green at `0a4ca2d5`. T-0868–T-0870 ✅ Verified; **LA5 and LA6 ticked**; [I-0414] 🟠 for verification. ✅ Verified 2026-12-15 (user, 2026-12-15: *"Verify I-0414"*). S4 next.
+- 2026-12-15 — S4 = [SP-287] created in 🔵 Planning (user, 2026-12-15: *"Please begin planning S4."*); Q1–Q8 to rule. T-0871, T-0872. `[Linux]` only: the core and its bindings are done (SP-270, SP-284).
+- 2026-12-15 — [SP-287] Q1–Q8 ruled as recommended (user, 2026-12-15: *"As recommended"*). Its Q7 moves opening a `.inkwyncollection` from the file manager to [EP-056].
+- 2026-12-15 — [SP-287] 🟡 activated (user, 2026-12-15: *"Activate and implement"*).
+- 2026-12-15 — [SP-287] T-0871, T-0872 🟠 Implemented - Not Verified; ctest and all 55 Linux smokes green on `scrivi-vm`. Live pass and CI to come.

@@ -854,11 +854,21 @@ void ArcadeSurface::addCommands(QMenu* m, const Occurrence& o)
     if (!o.work.isEmpty()) {
         QAction* info = m->addAction(tr("Get Info…"), this, [this, id = o.work] { emit infoRequested(id); });
         info->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_I));
+        if (works_.value(o.work).value(QStringLiteral("document")).toString() == QLatin1String("missing")) {   // SP-287 Q6
+            m->addAction(tr("Associate a File…"), this, [this, id = o.work] { associate(id); });
+        }
         m->addSeparator();
     }
     addArrangeCommands(m, o);   // S2 (ArcadeArrange.cpp)
     m->addAction(tr("Add a Work…"), this, [this] { emit chooseRequested(false); });
     m->addAction(tr("Add a Folder…"), this, [this] { emit chooseRequested(true); });
+    // SP-287 Q4: one place, so every menu built here has them once — a plate's exports its Collection; elsewhere, the dialog asks.
+    m->addSeparator();
+    m->addAction(tr("Import Collection…"), this, [this] { importCollection(); });
+    const Arch* a = o.work.isEmpty() ? arch(o.arch) : nullptr;
+    const bool any = std::any_of(arches_.begin(), arches_.end(), [](const Arch& x) { return x.collection; });
+    m->addAction(tr("Export Collection…"), this, [this, id = a != nullptr && a->collection ? a->id : QString()] { exportCollection(id); })
+        ->setEnabled(any);
 }
 
 void ArcadeSurface::showMenuFor(const Occurrence& o, QPoint global)

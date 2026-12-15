@@ -128,6 +128,16 @@ public:
     std::function<QString(const QString& title, const QString& old, bool multiline, bool& ok)> askText;
     std::function<bool(QVariantMap& choice)> askOrganize;
 
+    // ---- Export and Import Collection…, Associate a File… (S4, SP-287: ArcadeExchange.cpp) ----
+    void exportCollection(const QString& collectionID);    // empty: the dialog asks which (Q2)
+    void importCollection(const QString& packagePath = {}); // empty: asks for the file; then its preview (Q5)
+    void associate(const QString& collectedID, const QString& filePath = {}, bool force = false);   // a missing work's file (Q6)
+    [[nodiscard]] QPair<int, int> leftOut(const QString& collectionID) const;   // with documents: {protected, missing here}
+    // The file dialogs and the question (tests replace them): where to save; a package (true) or any file; Use It.
+    std::function<QString(const QString& suggested)> askSavePath;
+    std::function<QString(bool package)> askOpenPath;
+    std::function<bool(const QString& question)> askUseAnyway;
+
     // The aspect a cover is drawn at: its image's, or 2:3 for a generated one, clamped 0.5…1.6 (the Mac's `aspect`).
     [[nodiscard]] static double aspect(const QVariantMap& work);
 
@@ -162,7 +172,8 @@ private:
     void buildArrangement();
     void write(const std::function<QVariantList()>& steps, const std::function<void(bool, const QVariantList&)>& done);
     void runNext();
-    void record(const QString& undoName, const QVariantList& steps, const QString& failure, const QString& notice);
+    void record(const QString& undoName, const QVariantList& steps, const QString& failure, const QString& notice,
+                const std::function<void()>& landed = {});
     void replay(const std::shared_ptr<Entry>& e);
     void showNotice(const QString& text);
     void placeOverlays();

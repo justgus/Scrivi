@@ -1,5 +1,7 @@
 # Active Tasks
 
+*Last Updated: 2026-12-15 (**T-0871, T-0872 → 🟠 Implemented - Not Verified** ([SP-287]); the live pass is yours.)*
+*Last Updated: 2026-12-15 (**T-0871, T-0872 → 🟡 Active** ([SP-287]) (user, 2026-12-15: *"Activate and implement"*).)*
 *Last Updated: 2026-12-14 (**T-0868–T-0870 → ✅ Verified**, archived → `Verified/Task-verified-0868–0870.md` with [SP-286]'s close (user, 2026-12-14: *"Close when CI is green"*).)*
 *Last Updated: 2026-12-14 (**T-0868–T-0870 → 🟠 Implemented - Not Verified** ([SP-286]); the live pass is yours.)*
 *Last Updated: 2026-12-14 (**T-0868–T-0870 → 🟡 Active** ([SP-286]) (user, 2026-12-14: *"Activate and implement"*).)*
@@ -335,3 +337,47 @@
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
 
+---
+
+## 🟠 T-0871 — `[Linux]` EP-069 S4: Export Collection… — the dialog, its two choices, the save, off the UI thread
+
+**Epic:** [EP-069] · **Sprint:** [SP-287] (🟡 Active) → [`../Sprints/Sprint-SP-287.md`](../Sprints/Sprint-SP-287.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15, user: *"Activate and implement"*) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Please begin planning S4."*)
+
+**Scope:** Export Collection… on a Collection's plate menu and in the destination menu (a picker only when none is chosen); History and Documents, defaults *Current revision* and *References only*; the count left out (protected, missing) and the rights line; a save dialog for `<name>.inkwyncollection`; the call through `AsyncCall` with no timeout and a progress line; the result naming what was left out (SP-287 Q2–Q4; LA7).
+
+**Reference:** the Mac's `ArcadeExportSheet` and [SP-270] Q2–Q5, Q14, [I-0396]; `scrivi_arcade_export_collection` (bound, `ScriviBridge.cpp:2456`).
+
+**Implementation (🟠 Implemented - Not Verified, 2026-12-15):** `platforms/linux/src/ArcadeExchange.hpp/.cpp` (both in every
+Arcade target's CMake list). `ArcadeExportDialog` (`ArcadeExchange.cpp:77`): the title names a Collection given, otherwise a picker on
+the chosen work's Collection ([I-0396]); History and Documents, defaults *Current revision* / *References only*; with *Include
+documents*, *"N will be left out: protected."* / *"… the document is not here."* from `ArcadeSurface::leftOut` (`:227`) and
+*"Include only documents you may share."* (`:148`). Export… asks where (`<name>.inkwyncollection`, the suffix added), then writes off
+the UI thread with **no timeout** and an indeterminate bar (`:162`); a refusal stays in the dialog. `ArcadeSurface::exportCollection`
+(`:204`): a notice *Exported "file".*, or a message naming each work whose document was left out, and why. The commands
+(`ArcadeSurface.cpp:865`): **Import Collection…** and **Export Collection…** in `addCommands`, so every menu built there — a cover's, a
+plate's (that Collection, no picker), the empty space's, the destination menu — has each once; Export is disabled with no Collection.
+Tests: `arcade_smoke` §15 (the menus, the dialog's title and defaults, the picker, the four combinations written and larger with
+documents and History, what would be left out); ctest 1,019/1,019 and all 55 Linux smokes green on `scrivi-vm`.
+
+---
+
+## 🟠 T-0872 — `[Linux]` EP-069 S4: Import Collection… — the preview, one Undo, the refusals — and Associate a File…
+
+**Epic:** [EP-069] · **Sprint:** [SP-287] (🟡 Active) → [`../Sprints/Sprint-SP-287.md`](../Sprints/Sprint-SP-287.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15, user: *"Activate and implement"*) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Please begin planning S4."*)
+
+**Scope:** Import Collection… in the destination and empty-space menus; the core's preview in a dialog shaped as Add a Folder…'s, with *Add copies instead*; the import off the UI thread, its arch at the front, one Undo through `recorded(inverse)`; notACollection, laterSchema and unsafeEntry refused in plain words; Associate a File… on a missing work's menu, asking before `force` (SP-287 Q4–Q6; LA7).
+
+**Reference:** the Mac's `ArcadeImportSheet` and [SP-270] Q7–Q13, [I-0398]; `scrivi_arcade_import_collection`, `scrivi_arcade_associate` (bound, `ScriviBridge.cpp:2460–2464`); `ArcadeArrange.cpp:121`.
+
+**Implementation (🟠 Implemented - Not Verified, 2026-12-15):** `ArcadeSurface::importCollection` (`ArcadeExchange.cpp:311`): the
+file chosen, the core's preview off the UI thread, the refusals in plain words (`:39`: *This is not an Inkwyn Collection.* /
+*… made by a later Inkwyn.* / *… not safe to open.*), then `ArcadeImportDialog` (`:242`): the name, description, the package's
+choices, each work *New* / *Already in the Arcade* / *Document not included[: protected]*, and *Add copies instead* when any is
+already here. The import is a new step in the Arcade's write queue (`ArcadeArrange.cpp:181`), so no Undo overtakes it, with **no
+timeout** (`:160`); one Undo, *Import Collection*, deletes the Collection and leaves its works standing alone; Redo brings it back; the
+Arcade scrolls to the top, where its arch is. `ArcadeSurface::associate` (`ArcadeExchange.cpp:344`): **Associate a File…** on a
+missing work's menu only (`ArcadeSurface.cpp:857`); a different file asks *"This file is not the one that was exported. Use it
+anyway?"* (Use It / Cancel) and only then sends `force`; not on the Undo list. The ghosted cover, *"…, document missing"* and Get
+Info…'s *Imported from* were SP-284's and are now reached. Tests: `arcade_smoke` §15 (the preview's marks with and without copies,
+the arch first with provenance and its missing name, Undo and Redo, Associate a File… asked / cancelled / whole / Use It, the three
+refusals with nothing added — two of them from packages the test writes as stored zips); ctest 1,019/1,019 and all 55 Linux smokes green on `scrivi-vm`.
