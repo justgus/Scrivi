@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-14 — **I-0414 filed → 🟠 Resolved - Not Verified**, in [SP-286] (user, 2026-12-14: *"As with the Mac, I have the same problem here.  If I select multiple items in the Arcade and Drag the \"selecton\" into a collection, I only get the one I dragged into the collection, not all the selected works as expected."*).*
+
 *Last Updated: 2026-12-14 — **I-0412, I-0413 → ✅ Verified**, archived to batch 42 (user, 2026-12-14: *"Verify and plan S3"*).*
 
 *Last Updated: 2026-12-14 — **I-0412, I-0413 filed → 🟠 Resolved - Not Verified**, in [SP-285] (CI red since [SP-284]; found after the re-check (user, 2026-12-14: *"Both work"*)).*
@@ -333,6 +335,24 @@ behaviour — **the manuscript not scrolling to that selection** — is differen
 Issue is retitled and rescoped rather than left implying the whole thing is broken. ⚠️ It is flagged to be
 scoped **together with I-0131 and I-0132**, which are the same underlying question — \*what does it mean to
 "be at" a scene?\* — across load, click, and quit. **Backlog is now 1.** Prior note follows.)\*
+
+---
+
+## I-0414: `[Cross]` Dragging a selection into a Collection takes only the cover dragged
+
+**Status:** 🟠 **Resolved - Not Verified** 2026-12-14, in [SP-286].
+**Found:** 2026-12-14, on Linux and the Mac (user, 2026-12-14: *"As with the Mac, I have the same problem here.  If I select multiple items in the Arcade and Drag the \"selecton\" into a collection, I only get the one I dragged into the collection, not all the selected works as expected."*).
+**Cause:** a drop was built from the one cover dragged — `ArcadeModel.resolve` (`Inkwyn/App/ArcadeModel.swift:694`) and
+`ArcadeSurface::drop` (`platforms/linux/src/ArcadeArrange.cpp:586`). I-0397 made a cover's MENU act on the whole selection
+(`send`, `sendTo`); the drag was left out on both platforms.
+**Fix:** a drop **into a Collection** of a chosen cover takes every chosen work, in the selection's order, from the drop's place
+on — Move or Copy asked once, one Undo, as Move to Collection does; a carousel brings the dragged cover to its front
+(`ArcadeModel.swift:694–711`, `ArcadeArrange.cpp:627–641`). ⚠️ Only drops into a Collection: dragging a selection between arches
+or onto a work standing alone still moves the one dragged.
+**Test:** the Mac's `ArcadeBulkInteropTests` (`ScriviInteropTests.swift:11561`: two chosen, one dragged, both go in, one Undo
+takes both out); `arcade_smoke` §10 (`arcade_smoke.cpp:497`) on `scrivi-vm`.
+**Verify:** on the Mac and on `scrivi-vm`: choose two works standing alone (Cmd-click / Ctrl-click), drag one onto a Collection,
+choose **Move**: both join it, next to each other; Undo takes both out.
 
 ---
 

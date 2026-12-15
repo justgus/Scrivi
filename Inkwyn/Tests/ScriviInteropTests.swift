@@ -11558,6 +11558,18 @@ struct ArcadeInteropTests {
         await arcade.settle()
         #expect(members(shelf) == [ids[3]] && arcade.standsAlone(ids[0]) && arcade.standsAlone(ids[2]))
 
+        // I-0414: a chosen cover DRAGGED into a Collection takes every chosen work with it, as Move to Collection does.
+        arcade.select(lone[0]); arcade.select(lone[2], extend: true)
+        arcade.drop(ids[2], from: ids[2], into: shelf, at: 1)
+        let choice = try #require(arcade.dropChoice)
+        arcade.resolve(choice, copy: false)
+        await arcade.settle()
+        #expect(members(shelf) == [ids[3], ids[0], ids[2]])
+        #expect(!arcade.standsAlone(ids[0]) && !arcade.standsAlone(ids[2]) && arcade.undoManager.undoActionName == "Move to Collection")
+        arcade.undoManager.undo()
+        await arcade.settle()
+        #expect(members(shelf) == [ids[3]] && arcade.standsAlone(ids[0]) && arcade.standsAlone(ids[2]))
+
         // Copy: they go in and keep their own arches.
         arcade.select(lone[0]); arcade.select(lone[1], extend: true)
         arcade.send(lone[0], to: shelf, copy: true)

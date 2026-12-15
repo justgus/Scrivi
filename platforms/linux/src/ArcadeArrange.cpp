@@ -624,8 +624,21 @@ bool ArcadeSurface::drop(const Occurrence& d, const Target& t)
     const int choice = askMoveCopy ? askMoveCopy(work(d.work).value(QStringLiteral("title")).toString()) : 0;
     if (choice == 0) { return false; }
     QString name;
-    const QVariantMap op = dropOp(d.work, d.arch, t, choice == 2, name);
-    change(t.zone == Zone::Into ? fronting(op, t.arch, d.work) : op, name);
+    if (t.zone == Zone::Into) {   // I-0414: a chosen cover takes every chosen work with it, in the selection's order, one Undo
+        const Arch* c = arch(t.arch);
+        QVariantList ops;
+        QStringList sent;
+        for (const Occurrence& p : actedOn(d)) {
+            if (c == nullptr || c->members.contains(p.work) || sent.contains(p.work)) { continue; }
+            ops.append(dropOp(p.work, p.arch, {Zone::Into, t.arch, t.index + int(sent.size())}, choice == 2, name));
+            sent.append(p.work);
+        }
+        if (ops.isEmpty()) { return false; }
+        change(fronting(batch(ops), t.arch, d.work), name);
+        if (sent.size() > 1) { selection_.clear(); }
+        return true;
+    }
+    change(dropOp(d.work, d.arch, t, choice == 2, name), name);
     return true;
 }
 

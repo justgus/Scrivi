@@ -77,6 +77,8 @@ remainder (Find… turning a carousel to its match); feeds LA15.
   scripts. **Two choices of mine to know:** ← / → on a carousel's front turn it on Linux, going on to the next arch or cell past its
   ends (the Mac's keys only move between covers); and the Linux Hall's cells are now sized by their items rather than one grid
   size, so a band can be wider than a cell. CI has not run; the live pass is yours.
+- **2026-12-14** — 🐞 **I-0414** filed and fixed (`[Cross]`) (user, 2026-12-14: *"As with the Mac, I have the same problem here.  If I select multiple items in the Arcade and Drag the \"selecton\" into a collection, I only get the one I dragged into the collection, not all the selected works as expected."*): dragging a selection into a Collection took only the cover
+  dragged, on both platforms. Fixed on both; the Mac's `ArcadeBulkInteropTests` and `arcade_smoke` §10 green. Live-pass step 11.
 
 ## Live pass — Mac, iPad, iPhone, then `scrivi-vm` (after your push: `~/Dev/Scrivi`, `build-native/platforms/linux/scrivi_linux`)
 
@@ -111,3 +113,5 @@ Collection. On the iPad and iPhone, use a Collection of a dozen or more works yo
    narrower still. Turn it with ← / → and by clicking a cover behind; double-click the front cover to read it; right-click it for its
    menu; drag it out of the band onto another cover. Widen the window: the band becomes the member cells again.
 10. **Reduce Motion.** Settings ▸ Keep ▸ Reduce Motion on: turns and the change into and out of the carousel are immediate.
+11. **I-0414 — a dragged selection** (Mac and `scrivi-vm`). Choose two works standing alone (Cmd-click on the Mac, Ctrl-click on
+    Linux), drag one of them onto a Collection and choose **Move**: both join it, next to each other. Undo takes both out.

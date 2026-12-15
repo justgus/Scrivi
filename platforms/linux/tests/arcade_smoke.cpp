@@ -494,6 +494,23 @@ int main(int argc, char** argv)
     undo->undo();
     QTest::qWaitFor([&] { return archIDs().last() != marshID; }, 10000);
 
+    // I-0414: a chosen cover DRAGGED into a Collection takes every chosen work with it, in the selection's order, one Undo.
+    {
+        const int n = undo->index();
+        const int size = int(collection()->members.size());
+        arcade->select({pdfID, pdfID});
+        arcade->select({heronID, heronID}, true);
+        arcade->askMoveCopy = [](const QString&) { return 1; };
+        arcade->drop({heronID, heronID}, {Zone::Into, marshID, 1});
+        check(QTest::qWaitFor([&] { return collection()->members.contains(pdfID) && collection()->members.contains(heronID); }, 10000) &&
+                  collection()->members.indexOf(pdfID) == 1 && collection()->members.indexOf(heronID) == 2 &&
+                  !archIDs().contains(pdfID) && !archIDs().contains(heronID) && undo->index() == n + 1,
+              QStringLiteral("§10 I-0414: a dragged selection goes into the Collection together, one Undo"));
+        undo->undo();
+        check(QTest::qWaitFor([&] { return int(collection()->members.size()) == size && archIDs().contains(pdfID) && archIDs().contains(heronID); }, 10000),
+              QStringLiteral("§10 I-0414: and one Undo takes them all out"));
+    }
+
     // ── §11 Organize… and Find… ─────────────────────────────────────────────────────────────────────────────────────────
     const QStringList unorganized = archIDs();
     arcade->askOrganize = [](QVariantMap& c) { c.insert(QStringLiteral("key"), QStringLiteral("title")); c.insert(QStringLiteral("ascending"), true);

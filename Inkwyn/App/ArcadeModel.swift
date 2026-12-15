@@ -690,9 +690,23 @@ struct ArcadeAssociateMismatch: Identifiable {
     }
 
     /// Q7: Move or Copy, as chosen.
+    /// I-0414: a chosen cover dragged into a Collection takes every chosen work with it, in the selection's order, one Undo.
     func resolve(_ choice: ArcadeDropChoice, copy: Bool) {
-        let (op, name) = dropOp(choice, copy: copy)
-        change(op, undo: name)
+        guard case .collection(let to, let index) = choice.target, let c = collection(to) else {
+            let (op, name) = dropOp(choice, copy: copy)
+            change(op, undo: name)
+            return
+        }
+        var sent: [String] = [], ops: [ArcadeArrangeOp] = [], name = ""
+        for p in actedOn(ArcadeOccurrence(arch: choice.from, work: choice.work)) {
+            guard let w = p.work, !c.members.contains(w), !sent.contains(w) else { continue }
+            let (op, n) = dropOp(ArcadeDropChoice(work: w, from: p.arch, target: .collection(to, index: index + sent.count)), copy: copy)
+            ops.append(op); name = n; sent.append(w)
+        }
+        guard !ops.isEmpty else { return }
+        if sent.count > 1, carousels.contains(to) { ops.append(.setFeatured(collection: to, work: choice.work)) }   // the one dragged in front
+        change(ops.count == 1 ? ops[0] : .batch(ops), undo: name)
+        if sent.count > 1 { selection = [] }
     }
 
     private func dropOp(_ choice: ArcadeDropChoice, copy: Bool) -> (ArcadeArrangeOp, String) {
