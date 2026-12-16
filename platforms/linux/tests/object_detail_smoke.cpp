@@ -31,6 +31,7 @@
 //   argv[1] = a scratch directory; $XDG_DATA_HOME drives appSupportRoot; Qt offscreen.
 
 #include "AppEnvironment.hpp"
+#include "ArcadeReader.hpp"
 #include "AppSupport.hpp"
 #include "EditorShell.hpp"
 #include "ManuscriptTypography.hpp"
@@ -45,6 +46,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QDir>
+#include <QFile>
 #include <QFileDialog>
 #include <QFrame>
 #include <QImage>
@@ -833,6 +835,36 @@ int main(int argc, char** argv)
     check(showing(QStringLiteral("Histories")), QStringLiteral("§11 a double-click opens the source's detail"));
     if (d != nullptr) { action(d, "detailClose")->trigger(); }
     check(closed(), QStringLiteral("§11 closes"));
+
+    // §11b [SP-290] Q8: a passage marked in the Arcade, cited by Cara, is listed beside her source; it opens in the Reader.
+    {
+        const QString mdPath = QDir(argv[1]).filePath(QStringLiteral("annals.md"));
+        QFile md(mdPath);
+        md.open(QIODevice::WriteOnly);
+        md.write("# Annals\n\nThe marsh rose in the night.\n");
+        md.close();
+        const QString mdID = bridge.arcadeAdmit(appSupport, mdPath, {}).value(QStringLiteral("work")).toMap()
+                                 .value(QStringLiteral("collectedID")).toString();
+        const QString markID = bridge.arcadeMarkApply(appSupport, {{"op", "create"}, {"collectedID", mdID}, {"kind", "quotation"},
+            {"locator", QVariantMap{{"offset", 2}, {"length", 5}}}, {"fraction", 0.1}, {"excerpt", QStringLiteral("marsh")}})
+                                   .value(QStringLiteral("mark")).toMap().value(QStringLiteral("markID")).toString();
+        bridge.arcadeLink(dir, appSupport, {{"op", "create"}, {"markID", markID}, {"fromID", caraID}, {"relationTypeCode", "cites"}});
+        inspector->reload();
+        check(waitFor([&] { return card->count() == 2; }) && card->item(1)->text().startsWith(QStringLiteral("❝ "))
+                  && card->item(1)->text().endsWith(QStringLiteral("\nvia Cara")),
+              QStringLiteral("§11b the cited passage is listed, marked ❝, via Cara: %1").arg(card->count() > 1 ? card->item(1)->text() : QString()));
+        emit card->itemActivated(card->item(1));
+        ArcadeReader* reader = nullptr;
+        check(waitFor([&] {
+            for (QWidget* t : QApplication::topLevelWidgets()) {
+                if (auto* r = qobject_cast<ArcadeReader*>(t); r != nullptr && r->isVisible()) { reader = r; }
+            }
+            return reader != nullptr;
+        }, 5000), QStringLiteral("§11b opening it shows the passage in the Reader"));
+        check(w->findChild<ObjectDetailDialog*>() == nullptr || !w->findChild<ObjectDetailDialog*>()->isVisible(),
+              QStringLiteral("§11b … and no detail view"));
+        if (reader != nullptr) { reader->close(); }
+    }
 
     // ── §13 [SP-240] A9: ⋯ ▸ Change to Artifact / Item, Delete <Kind>… — the Mac's ([SP-239]) ───────────────────
     const QString keyID = bridge.createObject(dir, QStringLiteral("item"), QStringLiteral("Key"), QString(), worldID)

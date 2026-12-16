@@ -1,5 +1,7 @@
 # Verified Issues — I-0411 – I-0420
 
+*Last Updated: 2026-12-15 — I-0416 archived (user, 2026-12-15: *"I-0416 fix is verified."*).*
+
 *Last Updated: 2026-12-15 — I-0415 archived with [SP-288]'s close (user, 2026-12-15: *"Verify and close SP-288 when CI passes"*).*
 
 *Last Updated: 2026-12-15 — I-0414 archived (user, 2026-12-15: *"Verify I-0414"*).*
@@ -7,6 +9,32 @@
 *Last Updated: 2026-12-14 — I-0412, I-0413 archived (user, 2026-12-14: *"Verify and plan S3"*).*
 
 *Last Updated: 2026-12-12 — batch opened: I-0411 archived with [SP-280]'s close (user, 2026-12-12: *"Close it"*).*
+
+---
+
+## I-0416: `[Linux]` Clicking a link inside an EPUB crashes the app
+
+**Status:** ✅ **Verified** 2026-12-15 (user, 2026-12-15: *"I-0416 fix is verified."*); on the user's build `791f84ad`. Was 🟠 Resolved - Not Verified, in [SP-290].
+
+**Sprint:** [SP-290] → [`../../Sprints/Sprint-SP-290.md`](../../Sprints/Sprint-SP-290.md)
+
+**Found:** 2026-12-15, in [SP-290]'s live pass (user, 2026-12-15: *"It's pretty clear that the app crashes when viewing an ePub with a TOC and I click one of the chapters in the TOC.  Actually clicking any of the internal links causes the app to crash."*). Present since [SP-288] (`ce2d2532`): its live pass and its smoke turned pages
+and called `follow()` directly, never clicked a link. Nothing reached the journal; `arcade_reader_smoke` with a real click
+(`element.click()` from the Reader's own world) reproduced it as **SIGTRAP**, exit 133, nothing printed.
+
+**Root cause — two, at the same place** (`ReaderPage::acceptNavigationRequest`, `platforms/linux/src/ArcadeEpub.cpp`):
+1. The clicked link was refused and `follow()` → `load()` → `QWebEnginePage::load()` ran **inside** the navigation check, which
+   traps Chromium. That is the crash.
+2. Deferring that load is not enough: the refused navigation's own `loadFinished(false)` arrives after the new load began, takes
+   its completion, and reports *"This chapter could not be shown"*. The chapter number changes, the old page stays. Found by the
+   same test once the crash was gone.
+
+**Fix:** `ArcadeEpubHost::followClicked()` never loads. A link to another chapter of the spine is **accepted**, the host first made
+ready for that load (`arm()`, split out of `load()`), so the engine's own navigation is the only load. A target in the chapter
+shown is refused and shown a moment later (queued `follow()`), as before; a file outside the spine is refused.
+
+**Test:** `arcade_reader_smoke` §1 now clicks a link in chapter one to `ch2.xhtml#far` and checks it lands in chapter two at a page
+past the first. ❌ Before: SIGTRAP. ✅ After: 3 of 3 runs pass on `scrivi-vm`; `arcade_smoke` and the six guards pass.
 
 ---
 

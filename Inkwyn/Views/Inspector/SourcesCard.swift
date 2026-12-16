@@ -32,8 +32,11 @@ struct SourceEntry: Identifiable, Sendable {
     /// Display names of the objects whose `cites` edges reached this source, in the order
     /// encountered. Never empty — a source with no citing object cannot be reached at all.
     let viaObjects:  [String]
+    /// `source`, or `mark`: a passage in the Arcade cited as a source is (SP-290 Q8). A mark opens in the Reader.
+    var kind: String = "source"
 
     var id: String { sourceID }
+    var isMark: Bool { kind == "mark" }
 
     /// "via Alanna Vex" / "via Alanna Vex, The Sunless Court"
     var attribution: String {
@@ -104,6 +107,7 @@ final class SourcesCardModel {
             var order: [String] = []
             var names: [String: String] = [:]
             var via: [String: [String]] = [:]
+            var kinds: [String: String] = [:]
 
             for objectEdge in sceneEdges {
                 let objectID = objectEdge.otherID
@@ -122,10 +126,11 @@ final class SourcesCardModel {
                     // object we arrived from.
                     let farID = citation.otherID
                     guard farID != objectID,
-                          citation.otherKind == Self.sourceKind else { continue }
+                          citation.otherKind == Self.sourceKind || citation.otherKind == Self.markKind else { continue }
 
                     if names[farID] == nil {
                         order.append(farID)
+                        kinds[farID] = citation.otherKind
                         names[farID] = citation.otherDisplayName
                         via[farID] = []
                     }
@@ -139,7 +144,8 @@ final class SourcesCardModel {
             entries = order.map { id in
                 SourceEntry(sourceID: id,
                             displayName: names[id] ?? id,
-                            viaObjects: via[id] ?? [])
+                            viaObjects: via[id] ?? [],
+                            kind: kinds[id] ?? Self.sourceKind)
             }
             loadError = nil
         } catch {
@@ -189,6 +195,8 @@ final class SourcesCardModel {
     static let citesType  = "cites"
     /// `source` is the one project-scoped object kind (SP-098/T-0406).
     static let sourceKind = "source"
+    /// A passage marked in the Arcade (SP-273 Q6), cited from an object as a source is.
+    nonisolated static let markKind = "mark"
 }
 
 struct SourcesCard: InspectorCard {
@@ -223,7 +231,7 @@ private struct SourcesCardBody: View {
     /// package that does not hold it.
     private func openDetail(_ entry: SourceEntry) {
         context.openObjectDetail?(entry.sourceID,
-                                  SourcesCardModel.sourceKind,
+                                  entry.kind,   // a mark: the host opens the Reader (SP-290 Q8)
                                   "",
                                   entry.displayName)
     }
@@ -237,7 +245,7 @@ private struct SourcesCardBody: View {
             } else if let entries = model?.entries, !entries.isEmpty {
                 ForEach(entries) { entry in
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(entry.displayName)
+                        Text(entry.isMark ? "\u{275D} " + entry.displayName : entry.displayName)   // ❝ a passage
                             .font(.callout)
                             .foregroundStyle(.primary)
                         // Naming the citing object is required, not decorative: without
@@ -263,15 +271,20 @@ private struct SourcesCardBody: View {
                     // the single tap consumes the event and the double-click never
                     // fires — the same trap the relations section documents.
                     .onTapGesture(count: 2) { openDetail(entry) }
-                    .onTapGesture { detailEntry = entry }
+                    // A passage has no citation record: a click opens it in the Reader (SP-290 Q8, as the object's Sources).
+                    .onTapGesture { if entry.isMark { openDetail(entry) } else { detailEntry = entry } }
                     .contextMenu {
-                        // R7's discoverable half. Double-click is invisible until
-                        // someone tries it; the menu is how a writer FINDS the sheet.
-                        Button("View Detail", systemImage: "square.text.square") {
-                            openDetail(entry)
-                        }
-                        Button("Show Citation", systemImage: "quote.opening") {
-                            detailEntry = entry
+                        if entry.isMark {
+                            Button("Open in Reader", systemImage: "book") { openDetail(entry) }
+                        } else {
+                            // R7's discoverable half. Double-click is invisible until
+                            // someone tries it; the menu is how a writer FINDS the sheet.
+                            Button("View Detail", systemImage: "square.text.square") {
+                                openDetail(entry)
+                            }
+                            Button("Show Citation", systemImage: "quote.opening") {
+                                detailEntry = entry
+                            }
                         }
                     }
                 }

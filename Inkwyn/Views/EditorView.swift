@@ -769,6 +769,8 @@ private struct ManuscriptEditorView: View {
                 // T-0438 / R7: the card ASKS; the editor hosts. A card cannot
                 // present an editor-level pane from inside the 280pt inspector.
                 openObjectDetail: { objectID, kind, worldID, displayName in
+                    // A cited passage (the Sources card, SP-290 Q8): the Reader, for reference — as the sheet's `onOpenMark`.
+                    if kind == SourcesCardModel.markKind { Task { await env.arcade.openInReader(markID: objectID) }; return }
                     let entry = ObjectDetailHistory.Entry(objectID: objectID,
                                                           kind: kind,
                                                           worldID: worldID,

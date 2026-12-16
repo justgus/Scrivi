@@ -12029,6 +12029,36 @@ struct GroupPresenterGeometryTests {
         #expect(throws: ScriviError.self) { try engine.arcadeMark(appSupportRoot: root, markID: "mark_nope") }
     }
 
+    @Test("SP-290 Q8: the scene's Sources card lists a passage its object cites, beside sources, as a mark")
+    func sourcesCardListsCitedPassage() throws {
+        let engine = ScriviEngine()
+        let (root, w) = try work(engine)
+        let ref = AuthorshipRef(identityID: "identity-001", personaID: "persona-001", displayName: "Kit")
+        let projectRoot = base.appendingPathComponent("Cited.inkwyn").path
+        let project = try engine.createProject(projectRootPath: projectRoot, appSupportRoot: root, title: "Cited", slug: "cited",
+                                               authorshipRef: ref)
+        let sceneID = project.firstScene.sceneID
+        let annals = try engine.createObject(projectRootPath: projectRoot, objectKind: "source", displayName: "Annals",
+                                             authorshipRef: ref).objectID
+        let ledger = try engine.createObject(projectRootPath: projectRoot, objectKind: "source", displayName: "Ledger",
+                                             authorshipRef: ref).objectID
+        _ = try engine.createEdge(projectRootPath: projectRoot, fromID: sceneID, toID: annals, relationTypeCode: "cites")
+        _ = try engine.createEdge(projectRootPath: projectRoot, fromID: annals, toID: ledger, relationTypeCode: "cites")
+        let quote = try #require(try engine.arcadeMarkApply(appSupportRoot: root, .create(
+            collectedID: w.collectedID, kind: .quotation, locator: ArcadeLocator(offset: 10, length: 5), fraction: 0.5, excerpt: "words")).mark)
+        _ = try engine.arcadeLink(projectRootPath: projectRoot, appSupportRoot: root, markID: quote.markID, fromID: annals,
+                                  relationTypeCode: "cites")
+
+        let model = SourcesCardModel(engine: engine, projectRootPath: projectRoot, sceneID: sceneID)
+        model.load()
+        #expect(model.loadError == nil)
+        let ledgerRow = try #require(model.entries.first { $0.sourceID == ledger })
+        #expect(!ledgerRow.isMark && ledgerRow.attribution == "via Annals")
+        let passage = try #require(model.entries.first { $0.sourceID == quote.markID })
+        #expect(passage.isMark && passage.kind == "mark" && passage.attribution == "via Annals")
+        #expect(passage.displayName.hasPrefix("\u{201C}words\u{201D}"))
+    }
+
     private func step(_ s: ArcadeReaderSession, _ act: () -> Void) {
         s.undo.beginUndoGrouping(); act(); s.undo.endUndoGrouping()
     }

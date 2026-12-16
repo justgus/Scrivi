@@ -334,7 +334,7 @@ private:
     [[nodiscard]] QString originSceneLabel() const;
     static QString singular(const QString& title);
     // ---- [SP-236] C4: the Sources card (Apple: `SourcesCard.swift`) — the sources this scene's OBJECTS cite, read-only ----
-    struct SourceRow { QString sourceID; QString name; QStringList via; };
+    struct SourceRow { QString sourceID; QString name; QStringList via; QString kind; };   // kind: source, or a cited passage (mark)
     QList<SourceRow> sourceRows_;
     QWidget* sourcesBody_ = nullptr;
     QListWidget* sourcesList_ = nullptr;

@@ -379,7 +379,10 @@
 
 **Reference:** [SP-273] (the Mac's S6b) and its code; [SP-290] findings.
 
-**Implementation (2026-12-15):** `ObjectDetailDialog.{hpp,cpp}` — Sources lists a citation from a mark (❝, beside sources), its note under its name and in its spoken name; one click or Return, its menu's *Open in Reader*, or Related's (renamed for a passage) opens it through `activateEdge` → `ArcadeReader::openMark` (new: the work for reference, at the mark, the reading place unmoved). *Edit Note…* on any citation row, through `scrivi_update_edge` (bound). `EditorShell` hands the Detail the app-support root. Tests: `arcade_smoke` §18 (the passage in the source's Sources, a note kept and shown, Open in Reader). ⚠️ **The scene's Sources card is unchanged** — see SP-290's progress log.
+**Implementation (2026-12-15):** `ObjectDetailDialog.{hpp,cpp}` — Sources lists a citation from a mark (❝, beside sources), its note under its name and in its spoken name; one click or Return, its menu's *Open in Reader*, or Related's (renamed for a passage) opens it through `activateEdge` → `ArcadeReader::openMark` (new: the work for reference, at the mark, the reading place unmoved). *Edit Note…* on any citation row, through `scrivi_update_edge` (bound). `EditorShell` hands the Detail the app-support root. Tests: `arcade_smoke` §18 (the passage in the source's Sources, a note kept and shown, Open in Reader). ⚠️ **The scene's Sources card lists a cited passage too, on the Mac and Linux** (user, 2026-12-15: *"Mac and Linux both"*): `SourcesCard.swift` (`SourceEntry.kind`,
+`isMark`; ❝ before its name; a click or *Open in Reader*), `EditorView.swift` (`openObjectDetail` sends a mark to
+`openInReader`); Linux `SceneInspector.{hpp,cpp}` (`SourceRow::kind`; the same) and `EditorShell::onOpenObjectRequested`
+(a mark → `ArcadeReader::openMark`). Tests: Mac `sourcesCardListsCitedPassage`; Linux `object_detail_smoke` §11b.
 
 ---
 

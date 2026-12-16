@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-15 — I-0416 ✅ Verified, archived (user, 2026-12-15: *"I-0416 fix is verified."*).*
 *Last Updated: 2026-12-15 — I-0416 filed → 🟠 Resolved - Not Verified (a clicked EPUB link crashed the Linux app).*
 # Issues (I) — Index
 
@@ -49,7 +50,7 @@ when SP-116 closed. ⚠️ **The index was still describing them as pending work
 
 | ID | Title | Severity | Sprint |
 | -- | ----- | -------- | ------ |
-| I-0416 | `[Linux]` 🟠 Resolved - Not Verified — clicking a link inside an EPUB crashed the app (a load inside the navigation check) | High | [SP-290] |
+| I-0416 | `[Linux]` ✅ Verified — clicking a link inside an EPUB crashed the app (a load inside the navigation check) | High | [SP-290]; archived → [`Verified/Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) |
 | I-0415 | `[Linux]` ✅ Verified — the AT-SPI smoke still expected the page before "End of chapter" ([SP-184] Q4) | Low | found testing SP-288; archived → [`Verified/Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) |
 | **I-0171** | `[Build]` ⚠️ **Both `.dockerignore` files exclude only `build/` while FIVE build dirs exist** — container builds still poisoned by host `CMakeCache.txt`. ⚠️ **Reproduced live**; ⚠️ **SP-121's fix matched the one directory it had seen, not the pattern** | Medium | SP-122 |
 | I-0147 | `[ScriviCore]` ⚠️ **Accepted limitation (user-ruled 2026-08-21)** — a world is unwritable for up to 60 s after an interrupted write | Low | ⚠️ Deferred — network-worlds design |

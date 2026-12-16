@@ -244,7 +244,13 @@ QWidget* SceneInspector::buildWritingTab()
         sourceClickRow_ = sourcesList_->row(item);
         sourceClick_->start();
     });
-    connect(sourceClick_, &QTimer::timeout, this, [this] { showSourceCitation(sourceClickRow_); });
+    connect(sourceClick_, &QTimer::timeout, this, [this] {
+        if (sourceClickRow_ >= 0 && sourceClickRow_ < sourceRows_.size() && sourceRows_.at(sourceClickRow_).kind == QLatin1String("mark")) {
+            openSource(sourceClickRow_);   // a passage has no citation record: it opens in the Reader (SP-290 Q8)
+        } else {
+            showSourceCitation(sourceClickRow_);
+        }
+    });
     connect(sourcesList_, &QListWidget::itemActivated, this, [this](QListWidgetItem* item) {
         sourceClick_->stop();
         openSource(sourcesList_->row(item));
@@ -257,8 +263,12 @@ QWidget* SceneInspector::buildWritingTab()
         auto* menu = new QMenu(this);
         menu->setObjectName(QStringLiteral("sourcesCardMenu"));
         menu->setAttribute(Qt::WA_DeleteOnClose);
-        menu->addAction(tr("View Detail"), this, [this, row] { openSource(row); });
-        menu->addAction(tr("Show Citation"), this, [this, row] { showSourceCitation(row); });
+        if (sourceRows_.at(row).kind == QLatin1String("mark")) {
+            menu->addAction(tr("Open in Reader"), this, [this, row] { openSource(row); });
+        } else {
+            menu->addAction(tr("View Detail"), this, [this, row] { openSource(row); });
+            menu->addAction(tr("Show Citation"), this, [this, row] { showSourceCitation(row); });
+        }
         menu->popup(sourcesList_->viewport()->mapToGlobal(pos));
     });
 
@@ -2126,7 +2136,8 @@ void SceneInspector::applySources(const ReloadPayload& p)
             const QVariantMap m = v.toMap();
             citationsOf.insert(m.value(QStringLiteral("objectID")).toString(), m.value(QStringLiteral("edges")).toList());
         }
-        // Apple's `SourcesCardModel.apply`: a source reached through two objects appears ONCE, naming both.
+        // Apple's `SourcesCardModel.apply`: a source reached through two objects appears ONCE, naming both; a cited passage
+        // (a mark in the Arcade) is listed beside them (SP-290 Q8).
         for (const QVariant& v : p.edgesResult.value(QStringLiteral("edges")).toList()) {
             const QVariantMap objectEdge = v.toMap();
             if (objectEdge.value(QStringLiteral("otherPending")).toBool()) { continue; }   // its edges cannot be read
@@ -2135,13 +2146,14 @@ void SceneInspector::applySources(const ReloadPayload& p)
             for (const QVariant& c : citationsOf.value(objectID)) {
                 const QVariantMap cite = c.toMap();
                 const QString farID = cite.value(QStringLiteral("otherID")).toString();
+                const QString kind = cite.value(QStringLiteral("otherKind")).toString();
                 if (cite.value(QStringLiteral("relationType")).toString() != QLatin1String("cites") || farID == objectID
-                    || cite.value(QStringLiteral("otherKind")).toString() != QLatin1String("source")) {
+                    || (kind != QLatin1String("source") && kind != QLatin1String("mark"))) {
                     continue;
                 }
                 auto it = std::find_if(sourceRows_.begin(), sourceRows_.end(), [&](const SourceRow& r) { return r.sourceID == farID; });
                 if (it == sourceRows_.end()) {
-                    sourceRows_.append({farID, cite.value(QStringLiteral("otherDisplayName")).toString(), {}});
+                    sourceRows_.append({farID, cite.value(QStringLiteral("otherDisplayName")).toString(), {}, kind});
                     it = sourceRows_.end() - 1;
                 }
                 if (!it->via.contains(objectName)) { it->via.append(objectName); }
@@ -2149,9 +2161,12 @@ void SceneInspector::applySources(const ReloadPayload& p)
         }
     }
     for (const SourceRow& r : std::as_const(sourceRows_)) {
-        auto* item = new QListWidgetItem(r.name + QLatin1Char('\n') + tr("via %1").arg(r.via.join(QStringLiteral(", "))),
+        const bool mark = r.kind == QLatin1String("mark");
+        auto* item = new QListWidgetItem((mark ? QStringLiteral("❝ ") : QString()) + r.name + QLatin1Char('\n')
+                                             + tr("via %1").arg(r.via.join(QStringLiteral(", "))),
                                          sourcesList_);
-        item->setToolTip(tr("Click to show the citation; double-click to show the source"));
+        item->setToolTip(mark ? tr("A passage in the Arcade: click to open it in the Reader")
+                              : tr("Click to show the citation; double-click to show the source"));
     }
     sourcesEmpty_->setText(failed ? tr("This scene's sources could not be read.")
                                   : tr("No sources cited by this scene's objects."));
@@ -2176,5 +2191,5 @@ void SceneInspector::openSource(int row)
 {
     if (row < 0 || row >= sourceRows_.size()) { return; }
     const SourceRow& r = sourceRows_.at(row);
-    emit openObjectRequested(QStringLiteral("source"), r.sourceID, QString(), r.name, false);   // project-scoped: no world
+    emit openObjectRequested(r.kind, r.sourceID, QString(), r.name, false);   // project-scoped: no world; a mark → the Reader
 }

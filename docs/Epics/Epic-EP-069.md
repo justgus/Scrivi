@@ -132,3 +132,4 @@ DRM removal; [EP-056]'s packaging.
 - 2026-12-15 — [SP-289] ✅ Closed (user, 2026-12-15: *"Close SP-289"*); T-0877–T-0881 ✅ Verified. LA10 completes with S6b ([SP-290]).
 - 2026-12-15 — [SP-290] Q1–Q10 ruled as recommended (user, 2026-12-15: *"For SP-290 Questions.  “As recommended.”"*).
 - 2026-12-15 — [SP-290] 🟡 Active (user, 2026-12-15: *"Activate and implement"*).
+- 2026-12-15 — [SP-290] live pass steps 1–10 pass (`791f84ad`), I-0416 Verified, CI green; awaiting verification and close.

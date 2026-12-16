@@ -66,14 +66,14 @@ readable readers' links). Nothing new to bind but two calls.
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0882] `scrivi_reader_text` returns the links and targets; core tests; the Mac draws its links from them, proven
+- [x] **AC1** — [T-0882] `scrivi_reader_text` returns the links and targets; core tests; the Mac draws its links from them, proven
   identical (text and attributes) before `ReaderLinkScan` is deleted.
-- [ ] **AC2** — [T-0885] Linux's readable readers (Arcade and Hall) hide link syntax and anchors, underline links and follow them
+- [x] **AC2** — [T-0885] Linux's readable readers (Arcade and Hall) hide link syntax and anchors, underline links and follow them
   out and in; PDF links followed on Qt 6.6+; EPUB unchanged.
-- [ ] **AC3** — [T-0883] From the Reader: *Link to…* any project on the Keep, the popup's links followed into the project, Unlink,
+- [x] **AC3** — [T-0883] From the Reader: *Link to…* any project on the Keep, the popup's links followed into the project, Unlink,
   *Copy as Quotation*; the Marks list's link glyph.
-- [ ] **AC4** — [T-0884] From a project: a mark in Sources and relations, *Open in Reader* at the mark; *Edit Note…* on a citation.
-- [ ] **AC5** — Q10's tests; all Linux smokes green on `scrivi-vm`; the Mac's interop suite; the live pass; CI green (LA10, LA15).
+- [x] **AC4** — [T-0884] From a project: a mark in Sources and relations, *Open in Reader* at the mark; *Edit Note…* on a citation.
+- [x] **AC5** — Q10's tests; all Linux smokes green on `scrivi-vm`; the Mac's interop suite; the live pass; CI green (LA10, LA15).
 
 ## Not in this Sprint
 
@@ -88,7 +88,7 @@ on Qt 6.4 (Q6); marks moving between devices (O-12); a Collection's title (findi
 4. [T-0884] the project's side: Sources, *Open in Reader*, *Edit Note…*.
 5. Tests on `scrivi-vm` and the Mac; then the live pass.
 
-## Live pass
+## Live pass — ✅ steps 1–10 pass on `791f84ad` (user, 2026-12-15: *"I-0416 fix is verified.  SP-290 Live Steps 1-10 pass"*)
 
 On `scrivi-vm`, from your build in `~/Dev/Scrivi` after your push (Inkwyn's launcher); steps 9–10 on the Mac, iPad and iPhone.
 You need a project on the Keep with at least one scene and one source object (any of yours will do), and in the Arcade one Markdown
@@ -119,6 +119,13 @@ You need a project on the Keep with at least one scene and one source object (an
     the source's Sources shows it, as before.
 
 
+### Live pass — the scene's Sources card (Q8, added 2026-12-15)
+
+11. **`scrivi-vm`:** in a project, cite a passage from an object in a scene (*Link to…* from the Reader, relation *cites*). In
+    the scene's Inspector, add the **Sources** card: the passage is listed, ❝ before it, "via" the object. Click it: the Reader
+    opens at the passage, your reading place unmoved. Right-click: *Open in Reader* only.
+12. **Mac, iPad and iPhone:** the same in the scene's Sources card.
+
 ## Progress log
 
 - **2026-12-15** — Planned (user, 2026-12-15: *"Plan S6b"*), while [SP-288]'s CI run and [SP-289]'s close were pending. IDs
@@ -137,4 +144,15 @@ You need a project on the Keep with at least one scene and one source object (an
   the Reader loaded the next chapter from inside Chromium's navigation check (a trap), and refusing the click left a stale
   `loadFinished(false)` to fail the new chapter. Fixed in `ArcadeEpub.cpp` (`followClicked`, `arm`); `arcade_reader_smoke` §1 now
   clicks a link: crashed before, 3/3 pass after on `scrivi-vm`; `arcade_smoke` and the six guards pass. Live pass to be rerun.
+- **2026-12-15** — **Live pass steps 1–10 pass** on the user's build `791f84ad` (`scrivi-vm`; Mac, iPad and iPhone), and **I-0416 ✅
+  Verified** (user, 2026-12-15: *"I-0416 fix is verified.  SP-290 Live Steps 1-10 pass"*). CI green on it: Scrivi Linux App CI run 49711472235 (Qt 6.4 and the ASan job); on `aed71e4d` ScriviCore CI
+  49708471134 and Apple CI 49708471043. **AC1–AC5 ticked.** ⚠️ Still open: whether the scene's Sources card lists a cited passage
+  (Q8; today it matches the Mac, which does not). Awaiting verification and close.
+- **2026-12-15** — **Q8 settled: the scene's Sources card lists a cited passage on the Mac and Linux both** (user, 2026-12-15: *"Mac and Linux both"*). A passage its
+  objects cite is listed beside sources, ❝ before its name, "via" its objects; a click (or *Open in Reader*) opens it in the
+  Reader for reference. On the Mac, the Inspector's `openObjectDetail` now sends a mark to the Reader; on Linux, so does
+  `EditorShell::onOpenObjectRequested` (which also covers a passage reached from the scene's relations). Mac interop 475: all
+  pass but T-0739's Weave timing flake (its suite 3/3 alone); new `sourcesCardListsCitedPassage` passes. `scrivi-vm`: 58 smokes,
+  57 in the full run (`accessibility_smoke` failed once, 2/2 alone); `object_detail_smoke` §11b new; the six guards pass.
+  ⚠️ AC4 was ticked on the live pass before this change: steps 11–12 below check it.
 

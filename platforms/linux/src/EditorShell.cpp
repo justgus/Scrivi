@@ -2,6 +2,7 @@
 
 #include <QElapsedTimer>
 
+#include "ArcadeReader.hpp"
 #include "AsyncCall.hpp"
 #include "DiagnosticLog.hpp"
 #include "ThemeColours.hpp"
@@ -4492,6 +4493,10 @@ void EditorShell::onOpenObjectRequested(const QString& objectKind,
                                        bool pending)
 {
     if (objectID.isEmpty() || bridge_ == nullptr) {
+        return;
+    }
+    if (objectKind == QLatin1String("mark")) {   // a passage in the Arcade: the Reader, for reference (SP-290 Q8, as the Mac)
+        ArcadeReader::openMark(appSupportRoot_, objectID, this);
         return;
     }
     // [SP-235] B1: the detail view, over this window (Q1). It reads on its own worker, so a world away at open is NAMED
