@@ -1,5 +1,6 @@
 # Task — Index
 
+*Last Updated: 2026-12-16 (**T-0882–T-0885 ✅ Verified** with [SP-290]'s close (user, 2026-12-16: *"Verify and close"*).)*
 *Last Updated: 2026-12-15 (**T-0882–T-0885 → 🟠 Implemented - Not Verified** ([SP-290]).)*
 
 *Last Updated: 2026-12-15 (**T-0882–T-0885 → 🟡 Active** ([SP-290]) (user, 2026-12-15: *"Activate and implement"*).)*
@@ -1080,10 +1081,10 @@ archive files reconstructed after the fact from secondary sources.
 | T-0879 | `[Linux]` EP-069 S6a: The marks in the Linux Reader — commands, popup with History, Undo, side tabs, Marks list | ✅ SP-289 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0879.md`](Verified/Task-verified-0879.md) |
 | T-0880 | `[Linux]` EP-069 S6a: Linux's timeline on the core's clustering | ✅ SP-289 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0880.md`](Verified/Task-verified-0880.md) |
 | T-0881 | `[Linux]` The Linux build compiles the app once — a shared library for the app and its smokes | ✅ SP-289 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0881.md`](Verified/Task-verified-0881.md) |
-| T-0882 | `[Cross]` EP-069 S6b: The reader's link targets in the core — `scrivi_reader_text` links and targets, the Mac adopting them | 🟡 SP-290 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0883 | `[Linux]` EP-069 S6b: Marks linked from the Linux Reader — Link to…, the popup's links, Unlink, Copy as Quotation | 🟡 SP-290 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0884 | `[Linux]` EP-069 S6b: A mark seen from a Linux project — Sources, relations, Open in Reader, a citation's note | 🟡 SP-290 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0885 | `[Linux]` EP-069 S6b: Links inside documents in the Linux readers | 🟡 SP-290 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0882 | `[Cross]` EP-069 S6b: The reader's link targets in the core — `scrivi_reader_text` links and targets, the Mac adopting them | ✅ SP-290 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0882.md`](Verified/Task-verified-0882.md) |
+| T-0883 | `[Linux]` EP-069 S6b: Marks linked from the Linux Reader — Link to…, the popup's links, Unlink, Copy as Quotation | ✅ SP-290 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0883.md`](Verified/Task-verified-0883.md) |
+| T-0884 | `[Linux]` EP-069 S6b: A mark seen from a Linux project — Sources, relations, Open in Reader, a citation's note | ✅ SP-290 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0884.md`](Verified/Task-verified-0884.md) |
+| T-0885 | `[Linux]` EP-069 S6b: Links inside documents in the Linux readers | ✅ SP-290 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0885.md`](Verified/Task-verified-0885.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

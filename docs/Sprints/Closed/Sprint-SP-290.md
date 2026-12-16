@@ -1,15 +1,15 @@
 ---
 sprint: SP-290
 epic: EP-069
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-15
 ---
 
 # SP-290 — `[Cross]` [EP-069] S6b: links — marks linked into projects, links inside documents
 
-**Status:** 🟡 **ACTIVE** 2026-12-15 (user, 2026-12-15: *"Activate and implement"*). Planned 2026-12-15 (user, 2026-12-15: *"Plan S6b"*). ✅ **Q1–Q10 ruled as recommended** (user, 2026-12-15: *"For SP-290 Questions.  “As recommended.”"*).
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../Epics/Epic-EP-069.md) — S6b of eight (Epic Q9 as amended by [SP-289] Q1): the rest of
+**Status:** ✅ **CLOSED** 2026-12-16 (user, 2026-12-16: *"Verify and close"*); live pass steps 1–10 on `791f84ad` (user, 2026-12-15: *"SP-290 Live Steps 1-10 pass"*) and 11–12 on `9d5bcb4a` (user, 2026-12-15: *"Live Pass Steps 11-12 pass"*); CI green: Linux App at `9d5bcb4a` (run 49714516860), Apple at `9d5bcb4a` (run 49714516846), ScriviCore at `aed71e4d` (run 49708471134). Active 2026-12-15 (user, 2026-12-15: *"Activate and implement"*). Planned 2026-12-15 (user, 2026-12-15: *"Plan S6b"*). ✅ **Q1–Q10 ruled as recommended** (user, 2026-12-15: *"For SP-290 Questions.  “As recommended.”"*).
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Epic-EP-069.md) — S6b of eight (Epic Q9 as amended by [SP-289] Q1): the rest of
 **LA10** — *"links into projects; Copy as Quotation"*. The Mac's S6b was [SP-273] (rulings Q1–Q14, Q4 amended).
 **Carries:** [T-0882] the reader's link targets in the core · [T-0883] marks linked from the Linux Reader: *Link to…*, the popup's
 links, Unlink, *Copy as Quotation* · [T-0884] a mark seen from a Linux project: Sources, relations, *Open in Reader*, a citation's
@@ -119,7 +119,7 @@ You need a project on the Keep with at least one scene and one source object (an
     the source's Sources shows it, as before.
 
 
-### Live pass — the scene's Sources card (Q8, added 2026-12-15)
+### Live pass — the scene's Sources card (Q8, added 2026-12-15) — ✅ steps 11–12 pass on `9d5bcb4a` (user, 2026-12-15: *"Live Pass Steps 11-12 pass"*)
 
 11. **`scrivi-vm`:** in a project, cite a passage from an object in a scene (*Link to…* from the Reader, relation *cites*). In
     the scene's Inspector, add the **Sources** card: the passage is listed, ❝ before it, "via" the object. Click it: the Reader
@@ -131,7 +131,7 @@ You need a project on the Keep with at least one scene and one source object (an
 - **2026-12-15** — Planned (user, 2026-12-15: *"Plan S6b"*), while [SP-288]'s CI run and [SP-289]'s close were pending. IDs
   from `next-id.py`: SP-290, T-0882–T-0885. Q1–Q10 to rule.
 - **2026-12-15** — ✅ Q1–Q10 ruled as recommended (user, 2026-12-15: *"For SP-290 Questions.  “As recommended.”"*): one Sprint, four Tasks; the Mac's SP-273 rulings carried; the link targets from the core, the Mac adopting them (`ReaderLinkScan` removed after an equality proof); Linux hides what the core does not draw; links followed as the Mac's; PDF links on Qt 6.6+ only; the Reader's and the project's sides; Edit Note…; the live pass on `scrivi-vm` and on Mac, iPad and iPhone, no hand-copied files.
-- **2026-12-15** — 🟡 Activated (user, 2026-12-15: *"Activate and implement"*). T-0882–T-0885 → `Task-active.md`.
+- **2026-12-15** — 🟡 Activated (user, 2026-12-15: *"Activate and implement"*). T-0882–T-0885 → `Task-active.md` (archived to `Tasks/Verified/` at the close).
 - **2026-12-15** — 🟠 Built; T-0882–T-0885 → Implemented - Not Verified. Core `[reader-text]` 292 assertions / 8 cases; the Mac's
   adoption held equal (12,222 comparisons, text and attributes) before `ReaderLinkScan` was deleted; Mac interop 474/474; iOS
   builds; `arcade_smoke` §18 green on `scrivi-vm`. ⚠️ **Two things beyond or short of the ruling, for the user:** (1) the core also
@@ -155,4 +155,7 @@ You need a project on the Keep with at least one scene and one source object (an
   pass but T-0739's Weave timing flake (its suite 3/3 alone); new `sourcesCardListsCitedPassage` passes. `scrivi-vm`: 58 smokes,
   57 in the full run (`accessibility_smoke` failed once, 2/2 alone); `object_detail_smoke` §11b new; the six guards pass.
   ⚠️ AC4 was ticked on the live pass before this change: steps 11–12 below check it.
-
+- **2026-12-15** — **Live pass steps 11–12 pass** on `9d5bcb4a` (`scrivi-vm`; Mac, iPad and iPhone) (user, 2026-12-15: *"Live Pass Steps 11-12 pass"*); Scrivi Linux App CI run
+  49714516860 and Apple CI 49714516846 green on it. AC4 confirmed for the scene's Sources card. All five ACs met; awaiting
+  verification and close.
+- **2026-12-16** — ✅ **Closed** (user, 2026-12-16: *"Verify and close"*). T-0882–T-0885 ✅ Verified, archived to `Tasks/Verified/`. CI green: Linux App at `9d5bcb4a` (run 49714516860), Apple at `9d5bcb4a` (run 49714516846), ScriviCore at `aed71e4d` (run 49708471134). LA10 met.

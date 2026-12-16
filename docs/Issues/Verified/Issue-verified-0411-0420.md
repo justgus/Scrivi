@@ -16,7 +16,7 @@
 
 **Status:** ✅ **Verified** 2026-12-15 (user, 2026-12-15: *"I-0416 fix is verified."*); on the user's build `791f84ad`. Was 🟠 Resolved - Not Verified, in [SP-290].
 
-**Sprint:** [SP-290] → [`../../Sprints/Sprint-SP-290.md`](../../Sprints/Sprint-SP-290.md)
+**Sprint:** [SP-290] → [`../../Sprints/Closed/Sprint-SP-290.md`](../../Sprints/Closed/Sprint-SP-290.md)
 
 **Found:** 2026-12-15, in [SP-290]'s live pass (user, 2026-12-15: *"It's pretty clear that the app crashes when viewing an ePub with a TOC and I click one of the chapters in the TOC.  Actually clicking any of the internal links causes the app to crash."*). Present since [SP-288] (`ce2d2532`): its live pass and its smoke turned pages
 and called `follow()` directly, never clicked a link. Nothing reached the journal; `arcade_reader_smoke` with a real click
