@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ArcadeSky.hpp"
 #include "HallTree.hpp"
 #include "KeepModel.hpp"
 #include "KeepSettings.hpp"
@@ -86,6 +87,14 @@ public:
     [[nodiscard]] int frameInterval() const { return frames_.interval(); }
     [[nodiscard]] bool underPressure() const { return pressure_; }
     static void forgetArrival();   // tests: the next showing is the launch's first again
+
+    // SP-291 (T-0888): the Arcade's sky, beneath its Weave — from `scrivi_arcade_sky` once a minute while seen, never while
+    // hidden; a change crossfaded over 1 s; the stars twinkling at 10 fps. Rest and Reduce Motion still both. The first
+    // showing in a launch rises from midnight to now in 2 s (SP-280), unless Reduce Motion. None for the Hall.
+    [[nodiscard]] const ArcadeSky::Light& light() const { return light_; }   // the stone's and the covers'
+    [[nodiscard]] QVariantMap sky() const { return sky_; }
+    [[nodiscard]] QString skyDescription() const;
+    [[nodiscard]] bool rising() const { return sweeping_; }
     [[nodiscard]] static double now();   // the breeze's clock: seconds since 2001-01-01, as the Mac's
 
 private:
@@ -101,6 +110,10 @@ private:
     void newMotion();         // a new showing: at rest, every leaf the season holds
     void configureMotion();   // the breeze from Ambient Activity, Rest, Reduce Motion and the season
     void checkAwakenings(bool seen);
+    void refreshSky(const QDateTime& at, bool newGeneration);
+    [[nodiscard]] bool skyFading() const;
+    [[nodiscard]] bool twinkles() const;
+    [[nodiscard]] bool still() const;
     void endArrival();
     [[nodiscard]] QString detail() const;   // the writer's, or the next lower under frame pressure (Q4)
     const QVariantList& base(const QVariantMap& weave, int slot);
@@ -145,4 +158,11 @@ private:
 
     QTimer frames_, seasonTimer_;
     bool   watchingWindow_ = false, wasSeen_ = false, treeLive_ = false;
+
+    QVariantMap      sky_, previousSky_;
+    ArcadeSky::Light light_, skyLight_;   // the stone's (held through the rise, as the Mac's); the sky's own
+    QElapsedTimer    skyFade_;
+    QTimer           skyTimer_;
+    bool             arrivalDecided_ = false, sweeping_ = false;
+    QDateTime        sweepFrom_, sweepTo_;
 };

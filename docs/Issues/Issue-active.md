@@ -71,6 +71,10 @@
 
 # Active Issues
 
+*Last Updated: 2026-12-16 — **I-0420 ruled: the limit is accepted** (user, 2026-12-16: *"Accept the limit"*).*
+
+*Last Updated: 2026-12-16 — **I-0417–I-0420 filed** from [SP-291]'s LA15 sweep: I-0417–I-0419 → 🟠 Resolved - Not Verified; I-0420 🔴 Open, to rule.*
+
 *Last Updated: 2026-12-15 — **I-0415 filed → 🟠 Resolved - Not Verified**: the Linux AT-SPI smoke expected no "End of chapter" ([SP-184] Q4); found while testing [SP-288].*
 
 *Last Updated: 2026-11-30 — **I-0359 → here** from the backlog, fixed → 🟠 **Resolved - Not Verified** (user, 2026-11-30: *"Fix F-1 to F-7.  Execute I-359.  I am going AFK, so you have the authorization to access github.  Commit and push until you get a green CI.  When the CI is green, close EP-061."*).*
@@ -349,6 +353,47 @@ scoped **together with I-0131 and I-0132**, which are the same underlying questi
 
 ---
 
+
+## I-0417: `[Linux]` The Reader: a mark's popup and a link in the text reachable only by the pointer
+
+**Status:** 🟠 Resolved - Not Verified 2026-12-16, in [SP-291].
+**Found:** 2026-12-16, in [SP-291]'s LA15 sweep ([T-0890], Q9: gaps filed here and fixed).
+**Cause:** a mark's popup (kind, note, label, History, links, Delete) opened only from a click on its passage; the Marks list's
+Return went to the mark and stopped (`ArcadeReader.cpp`, the list's `itemActivated`). A link in a Markdown, text or `.docx` work
+was followed only by a click (`ReaderLinks.cpp`, a mouse filter).
+**Fix:** Return (or a double-click) in the Marks list goes to the mark and opens its popup; Return in the text reader follows the
+link at the caret (`ArcadeReader.cpp`, `TextHost::eventFilter`).
+**Test:** `arcade_smoke` §17 (Return in the Marks list opens the popup), §18 (Return on a link follows it), on `scrivi-vm`.
+
+## I-0418: `[Linux]` The PDF and EPUB reading views have no name for AT-SPI
+
+**Status:** 🟠 Resolved - Not Verified 2026-12-16, in [SP-291].
+**Found:** 2026-12-16, in [SP-291]'s LA15 sweep ([T-0890], Q9: gaps filed here and fixed).
+**Cause:** the text view is named "‹title›, the text" (`ArcadeReader.cpp`, `TextHost`); the PDF view and the EPUB view were not.
+**Fix:** every reading view is named the same way once made (`ArcadeReader.cpp`, after the host is chosen).
+**Test:** read in the live pass with Orca.
+
+## I-0419: `[Linux]` Three endpoints the Reader uses had no ScriviBridge test
+
+**Status:** 🟠 Resolved - Not Verified 2026-12-16, in [SP-291].
+**Found:** 2026-12-16, in [SP-291]'s LA15 sweep ([T-0890], Q9: gaps filed here and fixed).
+**Cause:** `scrivi_list_scenes` (the Link to… picker), `scrivi_reader_text` (the text reader) and `scrivi_cluster_positions` (the
+side tabs) were reached only through the UI or the timeline's smoke.
+**Fix:** a direct check of each in `tests/arcade_bridge_smoke.cpp` (the scenes listed; the drawn words, a link and its anchor; two
+clusters by slice).
+**Test:** `arcade_bridge_smoke` on `scrivi-vm`.
+
+## I-0420: `[Cross]` In a PDF or an EPUB, a passage can be selected (and a PDF's link followed) only by the pointer
+
+**Status:** ✅ **Ruled: the limit is accepted** (user, 2026-12-16: *"Accept the limit"*) — not fixed, on either platform. Was 🔴 Open, to rule: the Mac has the
+same limit and its own sweep ([SP-275] Q11) did not count it. Archived with [SP-291]'s close.
+**Found:** 2026-12-16, in [SP-291]'s LA15 sweep ([T-0890], Q9: gaps filed here and fixed).
+**Cause:** the PDF reader selects by dragging only (`ArcadeReader.cpp`, `PdfHost::mouse`); the EPUB reader turns Shift+arrows into
+page turns (`ArcadeEpub.cpp`, its key filter), and QtWebEngine has no caret browsing on. A selection is what Highlight, Note,
+Quotation, Citation and Link to… act on. A PDF's links are clicked only. On the Mac, PDFKit and WebKit select by the pointer too.
+**Ruling:** accepted (user, 2026-12-16: *"Accept the limit"*). Marks on a PDF or an EPUB passage are made with the pointer; every other Reader command has its keyboard way.
+
+---
 
 ## I-0359: `[Linux]` Heap corruption at exit in the indent smoke (CI, once)
 

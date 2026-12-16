@@ -48,7 +48,6 @@ struct Metrics {
 
 constexpr double kPadding = 24, kTop = 56, kBottom = 72;   // clear of the destination menu, and of Add a Story
 constexpr int kCoverPixels = 720;                          // the Mac's coverPixels: one decode for every place it is drawn
-const QColor kStone = QColor::fromRgbF(0.80f, 0.77f, 0.70f);   // ArcadeLighting.stone: the unlit stone (Q4)
 
 QString join(const QStringList& names)
 {
@@ -143,6 +142,32 @@ private:
     ArcadeSurface::Occurrence o_;
 };
 
+// SP-291 Q8: the sky, one element named by the core's description ("Morning. The Sun low in the east. …").
+class SkyAccessible : public QAccessibleInterface
+{
+public:
+    explicit SkyAccessible(ArcadeSurface* s) : surface_(s) {}
+    bool isValid() const override { return surface_ && !surface_->ground()->skyDescription().isEmpty(); }
+    QObject* object() const override { return nullptr; }
+    QWindow* window() const override { return surface_ ? surface_->window()->windowHandle() : nullptr; }
+    QAccessibleInterface* parent() const override { return QAccessible::queryAccessibleInterface(surface_.data()); }
+    QAccessibleInterface* child(int) const override { return nullptr; }
+    QAccessibleInterface* childAt(int, int) const override { return nullptr; }
+    int childCount() const override { return 0; }
+    int indexOfChild(const QAccessibleInterface*) const override { return -1; }
+    QString text(QAccessible::Text t) const override
+    {
+        return surface_ && t == QAccessible::Name ? surface_->ground()->skyDescription() : QString();
+    }
+    void setText(QAccessible::Text, const QString&) override {}
+    QRect rect() const override { return surface_ ? QRect(surface_->mapToGlobal(QPoint()), surface_->size()) : QRect(); }
+    QAccessible::Role role() const override { return QAccessible::Graphic; }
+    QAccessible::State state() const override { return {}; }
+
+private:
+    QPointer<ArcadeSurface> surface_;
+};
+
 class SurfaceAccessible : public QAccessibleWidget
 {
 public:
@@ -150,16 +175,24 @@ public:
     ~SurfaceAccessible() override
     {
         for (const QAccessible::Id id : std::as_const(children_)) { QAccessible::deleteAccessibleInterface(id); }
+        if (sky_ != 0) { QAccessible::deleteAccessibleInterface(sky_); }
     }
     ArcadeSurface* surface() const { return static_cast<ArcadeSurface*>(widget()); }
-    int childCount() const override { return int(accessibleItems(surface()).size()); }
+    // The covers and plates, then the sky last (the Mac's sky sits behind the arches).
+    bool hasSky() const { return !surface()->ground()->skyDescription().isEmpty(); }
+    int childCount() const override { return int(accessibleItems(surface()).size()) + (hasSky() ? 1 : 0); }
     QAccessibleInterface* child(int i) const override
     {
         const QList<ArcadeSurface::Occurrence> items = accessibleItems(surface());
+        if (i == items.size() && hasSky()) {
+            if (sky_ == 0) { sky_ = QAccessible::registerAccessibleInterface(new SkyAccessible(surface())); }
+            return QAccessible::accessibleInterface(sky_);
+        }
         return i >= 0 && i < items.size() ? item(items.at(i)) : nullptr;
     }
     int indexOfChild(const QAccessibleInterface* c) const override
     {
+        if (dynamic_cast<const SkyAccessible*>(c) != nullptr) { return hasSky() ? int(accessibleItems(surface()).size()) : -1; }
         const auto* it = dynamic_cast<const ItemAccessible*>(c);
         return it != nullptr ? it->index() : -1;
     }
@@ -182,6 +215,7 @@ public:
 
 private:
     mutable QHash<QString, QAccessible::Id> children_;
+    mutable QAccessible::Id sky_ = 0;
 };
 
 QAccessibleInterface* arcadeFactory(const QString& className, QObject* object)
@@ -203,7 +237,7 @@ ArcadeSurface::ArcadeSurface(QString appSupportRoot, QWidget* parent) : QWidget(
     setAcceptDrops(true);   // Q6: files and folders dropped are added
     scroll_ = new QScrollBar(Qt::Vertical, this);
     connect(scroll_, &QScrollBar::valueChanged, this, qOverload<>(&QWidget::update));
-    ground_ = new HallGround(this, HallGround::kArcadeKeys);   // Q4: the Weave seeded by the works shown; no tree, no sky yet
+    ground_ = new HallGround(this, HallGround::kArcadeKeys);   // the Weave seeded by the works shown, the sky beneath it (SP-291)
     buildArrangement();   // S2: its own Undo, the notice, Find…, the dialogs (ArcadeArrange.cpp)
 }
 
@@ -588,17 +622,23 @@ void ArcadeSurface::paintEmpty(QPainter& g)
 
 void ArcadeSurface::paintArch(QPainter& g, const Placed& p, const Arch& a)
 {
-    const QPainterPath path = ArcadeSky::archPath(p.rect, Metrics::pier, p.rise);
     g.save();
     if (recedes(Occurrence{a.id, QString()})) { g.setOpacity(0.35); }   // Q5: Find… — what does not match recedes
-    g.setPen(Qt::NoPen);
-    g.setBrush(kStone);
-    g.drawPath(path);
-    QColor edge = kStone;
-    edge.setRgbF(kStone.redF() * 0.7f, kStone.greenF() * 0.7f, kStone.blueF() * 0.7f);
-    g.setPen(QPen(edge, 0.8));
-    g.setBrush(Qt::NoBrush);
-    g.drawPath(path);
+    {   // SP-291 Q4: the stone lit by the sky, its soft shadow drawn once per shape and kept
+        const QPainterPath shape = ArcadeSky::archPath(QRectF(QPointF(), p.rect.size()), Metrics::pier, p.rise);
+        const ArcadeSky::Light& light = ground_->light();
+        QImage shadow;
+        if (light.shadowOpacity > 0) {
+            const qreal dpr = devicePixelRatioF();
+            const QString key = QStringLiteral("%1x%2|%3|%4").arg(p.rect.width()).arg(p.rect.height()).arg(p.rise).arg(dpr);
+            if (!shadows_.contains(key)) { shadows_.insert(key, ArcadeSky::silhouette(shape, dpr)); }
+            shadow = shadows_.value(key);
+        }
+        g.save();
+        g.translate(p.rect.topLeft());
+        ArcadeSky::drawStone(g, shape, light, shadow);
+        g.restore();
+    }
 
     if (p.covers.isEmpty()) {   // an empty Collection
         QFont f = font();
@@ -706,6 +746,11 @@ void ArcadeSurface::paintCover(QPainter& g, const QRectF& r, const QString& id, 
         const QRectF text(r.left() + 6, y + 4, r.width() - 12, r.bottom() - y - 8);
         g.drawText(text, Qt::AlignHCenter | Qt::AlignVCenter | Qt::TextWordWrap,
                    w.value(QStringLiteral("title")).toString() + (by.isEmpty() ? QString() : QStringLiteral("\n") + by));
+    }
+    if (const QColor tint = ground_->light().cover; tint != QColor(Qt::white)) {   // SP-275 Q4: tinted ≤ 15 % by the sky
+        g.setCompositionMode(QPainter::CompositionMode_Multiply);
+        g.fillRect(r, tint);
+        g.setCompositionMode(QPainter::CompositionMode_SourceOver);
     }
     g.setClipping(false);
     paintRibbon(g, r, w);   // SP-288 Q8

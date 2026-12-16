@@ -125,6 +125,17 @@ int main(int argc, char* argv[])
     const QVariantMap links = bridge.arcadeMarkLinks(appSupport, markID, {projectPath});
     check(links.value("links").toList().isEmpty(), "mark_links finds no link");
 
+    // LA15 (SP-291 Q9): the three other endpoints the Reader uses — the Link to… picker's scenes, the reader's text, the side tabs.
+    check(bridge.listScenes(projectPath).contains("scenes") && !bridge.lastCallFailed(), "list_scenes gives the Link to… picker its scenes");
+    const ScriviBridge::ReaderText drawnText = ScriviBridge::readerText(QStringLiteral("A **bold** [heron](#marsh) and *more*.\n\n## Marsh\n"));
+    check(drawnText.text.startsWith(QStringLiteral("A bold heron and more.")) && drawnText.links.size() == 1 &&
+              drawnText.links.value(0).target == QStringLiteral("#marsh") && drawnText.targetOf(QStringLiteral("marsh")) > 0 &&
+              drawnText.linkAt(drawnText.links.value(0).drawn) == 0,
+          "reader_text draws the words, its link and where the link goes");
+    const QList<ScriviBridge::PositionCluster> clusters = ScriviBridge::clusterPositions({10, 12, 900}, 0, 1000, 10);
+    check(clusters.size() == 2 && clusters.value(0).members == QList<int>{0, 1} && clusters.value(1).members == QList<int>{2},
+          "cluster_positions gathers the side tabs by slice");
+
     // remove / restore — out and back, its Collection membership too.
     const QVariantMap removed = bridge.arcadeRemove(appSupport, id);
     check(bridge.arcadeList(appSupport).value("works").toList().size() == 1 && removed.contains("inverse"), "remove takes it out");

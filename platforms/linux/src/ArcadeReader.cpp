@@ -468,6 +468,7 @@ public:
         presenter_->setReaderText(&drawnText_);   // SP-290 Q4: what the core draws, and nothing else
         connect(view_->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { report(); });
         view_->viewport()->installEventFilter(this);
+        view_->installEventFilter(this);   // LA15: Return on a link follows it
         links_ = new ReaderLinks(view_, &drawnText_, [this](int source) { scrollTo(source); report(); }, this);   // Q5
     }
 
@@ -566,6 +567,13 @@ protected:
     // Q6: a click (no selection made) on a marked passage opens its marks.
     bool eventFilter(QObject* o, QEvent* e) override
     {
+        if (o == view_ && e->type() == QEvent::KeyPress) {   // LA15 (SP-291 Q9): a link followed from the keyboard, at the caret
+            const int key = static_cast<QKeyEvent*>(e)->key();
+            if (key == Qt::Key_Return || key == Qt::Key_Enter) {
+                const int link = links_->linkAt(view_->cursorRect().center());
+                if (link >= 0) { return links_->follow(link); }
+            }
+        }
         if (o == view_->viewport() && e->type() == QEvent::MouseButtonPress) { pressAt_ = static_cast<QMouseEvent*>(e)->position().toPoint(); }
         if (o == view_->viewport() && e->type() == QEvent::MouseButtonRelease && static_cast<QMouseEvent*>(e)->button() == Qt::LeftButton) {
             const QPoint at = static_cast<QMouseEvent*>(e)->position().toPoint();
@@ -815,6 +823,7 @@ ArcadeReader::ArcadeReader(QString appSupportRoot, const QVariantMap& work, cons
     if (kind_ == QLatin1String("pdf")) { host_ = new PdfHost(opened.value(QStringLiteral("path")).toString(), this); }
     else if (kind_ == QLatin1String("readable")) { host_ = new TextHost(opened.value(QStringLiteral("text")).toString(), title_, this); }
     else if (kind_ == QLatin1String("epub")) { host_ = new ArcadeEpubHost(opened.value(QStringLiteral("epub")).toMap(), this); }
+    if (host_ != nullptr) { host_->view()->setAccessibleName(tr("%1, the text").arg(title_)); }   // LA15: every reading view named
 
     // The toolbar: the mode and its one way across, the place, the size or zoom, Find….
     auto* bar = new QWidget(this);
@@ -1489,7 +1498,12 @@ void ArcadeReader::showMarks()
         col->addWidget(rows, 1);
         col->addWidget(empty, 1);
         connect(filter, &QComboBox::currentIndexChanged, this, &ArcadeReader::refreshList);
-        connect(rows, &QListWidget::itemActivated, this, [this](QListWidgetItem* i) { goTo(mark(i->data(Qt::UserRole).toString())); });
+        // LA15 (SP-291 Q9): Return (or a double-click) goes to the mark and opens its popup — the click on a passage, by keyboard.
+        connect(rows, &QListWidget::itemActivated, this, [this, rows](QListWidgetItem* i) {
+            const QString id = i->data(Qt::UserRole).toString();
+            goTo(mark(id));
+            inspect({id}, rows->viewport()->mapToGlobal(rows->visualItemRect(i).center()));
+        });
         w->resize(320, 420);
         list_ = w;
     }

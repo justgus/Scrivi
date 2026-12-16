@@ -94,9 +94,52 @@ section and the Epic's sweep.
 3. [T-0888], after the sign-off: the Ground, the light on the stone, the clock, the Awakening.
 4. [T-0890] the sweep, last.
 
+## The LA15 sweep (T-0890) — the list
+
+Read over the whole Linux Arcade and Reader (`platforms/linux/src`), then fixed. Gaps are [I-0417]–[I-0420].
+
+| Gesture or surface | Its command | ✓ |
+|---|---|---|
+| Click a cover or plate — select; Shift extends | ←/→/↑/↓, Shift+←/→ (`ArcadeSurface.cpp`, `keyPressEvent`) | ✓ |
+| Click empty space — deselect | Escape | ✓ |
+| Double-click — Read; click the ribbon — Resume | Return; Read / Resume in the menu | ✓ |
+| Right-click — the menu | the Menu key, Shift+F10 | ✓ |
+| Drag to reorder; into, onto, out of a Collection | Move Earlier / Later (Ctrl+Shift+←/→); Move to / Copy to Collection ▸; New Collection…; Stand Alone | ✓ |
+| Drop files from outside | Add a Work…, Add a Folder… | ✓ |
+| A carousel: wheel, drag, a back cover clicked | ←/→ on its front; AT-SPI increase / decrease | ✓ |
+| Reader: a page turned by the wheel | arrows, Page Up / Down, Space, Home / End | ✓ |
+| Reader: the marks' menu; a side tab; the Marks list | the Marks button, its shortcuts (Ctrl+D, …); Tab to the side tabs, Ctrl+Alt+↑/↓; Return in the list | ✓ |
+| Reader: a click on a marked passage — its popup | **was none** → Return in the Marks list opens it ([I-0417]) | ✓ fixed |
+| Reader (text): a click on a link | **was none** → Return at the caret ([I-0417]) | ✓ fixed |
+| Reader (PDF, EPUB): a passage selected; a PDF's link | **none, as on the Mac** — [I-0420], ✅ the limit accepted (user, 2026-12-16: *"Accept the limit"*) | ✓ ruled |
+| AT-SPI names | works, Collections (plates), marks, the side tabs, the sky (the last child); the text view; **the PDF and EPUB views were not** → named ([I-0418]) | ✓ fixed |
+| Reduce Motion | carousels, the Arcade, the Reader (no animation), the sky (no crossfade, no twinkle, no rise), the Awakening | ✓ |
+| Nothing drawn while hidden | the Ground's frames, the sky's minute and the season stop unless seen; other timers are single-shot | ✓ |
+| A ScriviBridge test per endpoint | all 26 `scrivi_arcade_*` in `arcade_bridge_smoke`; **`list_scenes`, `reader_text`, `cluster_positions` were not** → tested there ([I-0419]) | ✓ fixed |
+
 ## Live pass
 
-Written when the Sprint is built.
+Linux on `~/Dev/Scrivi` after your push; the Mac, iPad and iPhone from Xcode.
+
+1. **Linux — the Awakening.** Launch and open the Arcade: the sky rises from midnight to now in about 2 seconds while the Weave
+   draws in. Quit, launch again, open the Arcade and press a key while it rises: it stops on now's sky.
+2. **Linux — the sky and the stone.** The sky fits the hour (daytime blue with the Sun, or night with stars twinkling). The arches are
+   lit on the Sun's or Moon's side and cast a soft shadow; at dusk or night the covers are slightly dimmed. Labels stay readable.
+3. **Linux — Settings ▸ Arcade ▸ Sky.** Choose *A Place* and pick a city; then *Coordinates*, try latitude 91 (refused), then a real
+   one; then *None* and *Use ‹your city›*. The sky changes within a second each time.
+4. **Linux — the other Sky settings.** Celestial Prominence Vivid (bigger bodies, richer colour); Illumination Off (flat stone, covers
+   untinted); Shadow Off (no shadow); Show Constellations (lines, at night). Restore Arcade Defaults returns all of it, and the sky to
+   *None — Simplified*.
+5. **Linux — Rest and Reduce Motion.** Rest on: the stars stop twinkling and the caption says the sky keeps following the clock.
+   Reduce Motion on, quit and relaunch: the Arcade opens on now's sky with no rise, and a sky change has no crossfade.
+6. **Linux — Orca.** In the Arcade, after the covers, Orca reads the sky's description ("Morning. The Sun …"). In the Reader, a PDF's
+   and an EPUB's page are read as "‹title›, the text".
+7. **Linux — the Reader by keyboard.** In the Marks list, choose a mark and press Return: the Reader goes to it and its popup opens.
+   In a Markdown or `.docx` work, put the caret on a link and press Return: it is followed.
+8. **Linux — Help ▸ About ▸ Acknowledgements.** The stars, the constellation lines with their BSD notice, and the places.
+9. **Mac, iPad, iPhone — the sky.** The Arcade's sky, stone and covers look as before at this hour, and VoiceOver reads the sky's
+   description. About ▸ Acknowledgements shows the same three sections as before.
+10. **Linux beside the Mac.** Choose the same city in both: the Sun and the Moon stand in the same places in both skies.
 
 ## Progress log
 
@@ -106,3 +149,7 @@ Written when the Sprint is built.
 - **2026-12-16** — 🟠 **T-0886** implemented: the core's `scene`; the Mac takes its light, view and description from it. The agreement test (6,784 skies) passed before the Swift was deleted; x/y are now unrounded (rounding moved 70 stars at the view's edge). Core `[sky]` 11/11, Mac 477/477, iOS builds.
 - **2026-12-16** — 🟠 **T-0887** implemented: the sky painted on Linux (`ArcadeSky.cpp`), `arcade_smoke` §19. The arch is filled non-zero as SwiftUI does (even-odd had cut the plinths and keystone out). ⏸ **The render study is ready for sign-off:** [`SP-291-render-study/`](SP-291-render-study/README.md).
 - **2026-12-16** — 🟠 **T-0889** implemented: Settings ▸ Arcade ▸ Sky on Linux; the acknowledgements from one text (`Resources/About/acknowledgements.md`, added to all three Apple app targets). `arcade_smoke` §12, `ArcadeSkyDrawnTests.acknowledgements`. Guards clean.
+- **2026-12-16** — ✅ **The render study is signed off** (user, 2026-12-16: *"Signed off"*). T-0888 begins.
+- **2026-12-16** — 🟠 **T-0888** implemented: the sky as the Linux Arcade's Ground, the lit stone and its shadow, the covers and the Weave tinted, the Awakening's rise, the sky to AT-SPI. `arcade_smoke` §7 (the sky the last child) and §20 (settings, a refused place, the rise ended by a key, once per launch). Found while testing: a window shown for the first time could be looked at before it was on screen and then show no sky; the Ground now looks again on its first paint.
+- **2026-12-16** — 🟠 **T-0890** — the LA15 sweep: the list above. Gaps filed and fixed in this Sprint: [I-0417] (a mark's popup and a text link by keyboard), [I-0418] (the PDF and EPUB views named), [I-0419] (three endpoints tested); [I-0420] (keyboard selection in a PDF or an EPUB, as on the Mac) left 🔴 Open, to rule. `arcade_smoke` §17, §18; `arcade_bridge_smoke`. Live pass written.
+- **2026-12-16** — ✅ [I-0420] ruled: the limit is accepted (user, 2026-12-16: *"Accept the limit"*). Keyboard selection in a PDF or an EPUB is not built, on either platform.

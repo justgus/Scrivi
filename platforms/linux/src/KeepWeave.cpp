@@ -142,8 +142,12 @@ QVariantList restCrossings(ScriviBridge& bridge, const QVariantMap& weave, const
 }
 
 void draw(QPainter& g, ScriviBridge& bridge, const QVariantMap& weave, const QVariantList& base, double t, double activity, bool dark,
-          const QSizeF& size, double opacity, double drawn, double bloom, const QList<Touch>& touches, double reach)
+          const QSizeF& size, double opacity, double drawn, double bloom, const QList<Touch>& touches, double reach, const QColor& tint)
 {
+    const auto tinted = [&](QColor c) {   // as SwiftUI's colorMultiply
+        c.setRgbF(c.redF() * tint.redF(), c.greenF() * tint.greenF(), c.blueF() * tint.blueF(), c.alphaF());
+        return c;
+    };
     if (opacity <= 0.01 || drawn <= 0) { return; }
     std::function<QPointF(QPointF)> push;
     QList<Touch> sources;
@@ -206,7 +210,7 @@ void draw(QPainter& g, ScriviBridge& bridge, const QVariantMap& weave, const QVa
     layer.fill(Qt::transparent);
     QPainter w(&layer);
     w.setRenderHint(QPainter::Antialiasing);
-    const QPen threadPen(teal(dark), kThreadWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    const QPen threadPen(tinted(teal(dark)), kThreadWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
     w.setPen(threadPen);
     w.setBrush(Qt::NoBrush);
     // 2. Each thread, cut where it passes under: clipped by its cuts, even-odd as the Mac's eoFill (so where cuts overlap — three
@@ -253,7 +257,7 @@ void draw(QPainter& g, ScriviBridge& bridge, const QVariantMap& weave, const QVa
     // 4. The junctions: where paths truly connect.
     if (bloom > 0) {
         for (const QPointF& n : now.nodes) {
-            w.setBrush(magenta(dark));
+            w.setBrush(tinted(magenta(dark)));
             w.setPen(QPen(QColor::fromRgbF(0, 0, 0, 0.25), 0.75));
             w.drawEllipse(n, kNodeRadius * bloom, kNodeRadius * bloom);
         }

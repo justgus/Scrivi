@@ -400,7 +400,14 @@ int main(int argc, char** argv)
     // Fourteen works overlap past the onset: a carousel, heard by its front alone (SP-286 Q4).
     check(arcade->presenter(collection()->id) != nullptr && arcade->presenter(collection()->id)->isCarousel(),
           QStringLiteral("§7 fourteen works in one arch are a carousel"));
-    check(names.size() == 2 + 1 + 1, QStringLiteral("§7 a child per cover and per Collection plate, a carousel's front alone: %1").arg(names.size()));
+    // … and the sky last (SP-291 Q8): one element, named by the core's description.
+    check(names.size() == 2 + 1 + 1 + 1, QStringLiteral("§7 a child per cover and per Collection plate, a carousel's front alone, and the sky: %1").arg(names.size()));
+    {
+        QAccessibleInterface* sky = me != nullptr && me->childCount() > 0 ? me->child(me->childCount() - 1) : nullptr;
+        check(sky != nullptr && sky->role() == QAccessible::Graphic && !sky->text(QAccessible::Name).isEmpty() &&
+                  sky->text(QAccessible::Name) == arcade->ground()->skyDescription() && me->indexOfChild(sky) == me->childCount() - 1,
+              QStringLiteral("§7 the sky is heard by its description: ") + (sky != nullptr ? sky->text(QAccessible::Name) : QString()));
+    }
     check(names.contains(QStringLiteral("Marsh Books, a Collection of 14 works")), QStringLiteral("§7 the plate is named"));
     check(names.contains(QStringLiteral("The Grey Heron, by Arcade Tester")) || std::any_of(names.begin(), names.end(), [](const QString& n) {
               return n.startsWith(QStringLiteral("The Grey Heron"));
@@ -1379,6 +1386,13 @@ int main(int argc, char** argv)
             auto* filter = r->marksList()->findChild<QComboBox*>(QStringLiteral("arcadeMarksFilter"));
             filter->setCurrentIndex(filter->findData(QStringLiteral("quotation")));
             check(list->count() == 1 && list->item(0)->text() == QStringLiteral("Marsh"), QStringLiteral("§17 filtered to one kind"));
+            // LA15 (SP-291 Q9): Return in the list goes to the mark and opens its popup — the click on a passage, by keyboard.
+            list->setCurrentRow(0);
+            emit list->itemActivated(list->item(0));
+            check(QTest::qWaitFor([&] { return r->popup() != nullptr; }, 5000) && r->popup()->accessibleName().contains(QStringLiteral("Marsh")),
+                  QStringLiteral("§17 Return in the Marks list opens the mark's popup: ") + (r->popup() ? r->popup()->accessibleName() : QString()));
+            if (r->popup() != nullptr) { r->popup()->close(); }
+            QTest::qWaitFor([&] { return r->popup() == nullptr || !r->popup()->isVisible(); }, 2000);
             filter->setCurrentIndex(filter->findData(QStringLiteral("annotation")));
             check(!list->isVisibleTo(r->marksList()) && r->marksList()->findChild<QLabel*>(QStringLiteral("arcadeMarksEmpty"))->isVisibleTo(r->marksList()),
                   QStringLiteral("§17 none of a kind: the list says so"));
@@ -1501,6 +1515,14 @@ int main(int argc, char** argv)
             QTest::mouseRelease(text->viewport(), Qt::LeftButton, Qt::NoModifier, dragFrom + QPoint(40, 0));
             QTest::qWait(100);
             check(opened18.size() == 1, QStringLiteral("§18 a drag over a link selects; it is not followed"));
+            {   // LA15 (SP-291 Q9): Return at the caret follows the link there
+                QTextCursor caret(text->document());
+                caret.setPosition(words + 2);
+                text->setTextCursor(caret);
+                text->setFocus();
+                QTest::keyClick(text, Qt::Key_Return);
+                check(QTest::qWaitFor([&] { return opened18.size() == 2; }, 3000), QStringLiteral("§18 Return on a link follows it"));
+            }
             text->verticalScrollBar()->setValue(0);
             clickOn(int(source.indexOf(QStringLiteral("the notes"))) + 2);
             const int list = int(source.indexOf(QStringLiteral("- a list item")));
@@ -1538,7 +1560,7 @@ int main(int argc, char** argv)
             }
             check(!at.isNull(), QStringLiteral("§18 the test PDF carries its link"));
             QTest::mouseClick(area->viewport(), Qt::LeftButton, Qt::NoModifier, r->pagePoint(at.center()));
-            check(QTest::qWaitFor([&] { return opened18.size() == 2; }, 3000) && opened18.value(1) == QUrl(QStringLiteral("https://example.com/pdf")),
+            check(QTest::qWaitFor([&] { return opened18.size() == 3; }, 3000) && opened18.value(2) == QUrl(QStringLiteral("https://example.com/pdf")),
                   QStringLiteral("§18 a click on a PDF's link opens it (Qt 6.6+)"));
 #else
             Q_UNUSED(area);
@@ -1725,6 +1747,54 @@ int main(int argc, char** argv)
                 img.save(renders + QStringLiteral("/linux-sky-hours-%1.png").arg(dark ? QStringLiteral("dark") : QStringLiteral("light")));
             }
         }
+    }
+
+    // ── §20 the sky as the Arcade's Ground (SP-291, T-0888) ──────────────────────────────────────────────────────────────
+    {
+        HallGround* ground = arcade->ground();
+        const auto key = [](const char* k) { return QString::fromLatin1(k); };
+        check(ground->sky().contains(QStringLiteral("scene")) && ground->light() == ArcadeSky::Light::from(ground->sky()),
+              QStringLiteral("§20 the Arcade shows a sky, and its stone takes the sky's light"));
+        w.keep()->setPreference(key(KeepSettings::kArcadeSkyConstellations), true);
+        check(!ground->sky().value(QStringLiteral("constellations")).toList().isEmpty(),
+              QStringLiteral("§20 Show Constellations asks for the sky again, with its lines"));
+        w.keep()->setPreference(key(KeepSettings::kArcadeSkyConstellations), {});
+        w.keep()->setPreference(key(KeepSettings::kArcadeSkyShadow), QStringLiteral("off"));
+        w.keep()->setPreference(key(KeepSettings::kArcadeSkyIllumination), QStringLiteral("off"));
+        check(ground->light().shadowOpacity == 0 && ground->light().cover == QColor(Qt::white),
+              QStringLiteral("§20 Shadow and Illumination Off: no shadow, the covers untinted"));
+        w.keep()->setPreference(key(KeepSettings::kArcadeSkyShadow), {});
+        w.keep()->setPreference(key(KeepSettings::kArcadeSkyIllumination), {});
+        w.keep()->setPreference(key(KeepSettings::kArcadeSkyReference), QStringLiteral("{\"latitude\":95,\"longitude\":0}"));
+        check(ground->sky().contains(QStringLiteral("scene")), QStringLiteral("§20 a place the core refuses leaves the sky shown"));
+        w.keep()->setPreference(key(KeepSettings::kArcadeSkyReference), {});
+
+        // The Awakening (SP-291 Q5): a launch's first showing rises from midnight to now in 2 s; a key ends it, then now's sky.
+        HallGround::forgetArrival();
+        struct GroundView : QWidget {   // paints its Ground, as the Arcade does
+            HallGround* ground = nullptr;
+            void paintEvent(QPaintEvent*) override { QPainter g(this); if (ground != nullptr) { ground->paint(g); } }
+        };
+        GroundView viewport;   // a window of its own, first shown: the Ground looks again once it is painted
+        viewport.resize(640, 400);
+        HallGround fresh(&viewport, HallGround::kArcadeKeys);
+        fresh.setKeep(w.keep());
+        viewport.ground = &fresh;
+        viewport.show();
+        check(QTest::qWaitFor([&] { return fresh.rising(); }, 3000), QStringLiteral("§20 the first showing rises"));
+        QTest::qWait(300);
+        const QVariantMap partway = fresh.sky();
+        QTest::keyClick(&viewport, Qt::Key_Shift);
+        check(QTest::qWaitFor([&] { return !fresh.rising(); }, 1000) && fresh.sky() != partway,
+              QStringLiteral("§20 a key ends the rise, on now's sky"));
+        check(fresh.light() == ArcadeSky::Light::from(fresh.sky()), QStringLiteral("§20 the stone takes the light when the rise ends"));
+        viewport.hide();
+        HallGround twice(&viewport, HallGround::kArcadeKeys);
+        twice.setKeep(w.keep());
+        viewport.ground = &twice;
+        viewport.show();
+        QTest::qWait(200);
+        check(!twice.rising() && twice.sky().contains(QStringLiteral("scene")), QStringLiteral("§20 once per launch: the next showing does not rise"));
     }
 
     if (failures == 0) { std::printf("arcade-ok\n"); }

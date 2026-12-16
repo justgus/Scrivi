@@ -356,13 +356,13 @@
 
 ## 🟠 T-0887 — `[Linux]` EP-069 S7: The sky painted on Linux and its render study
 
-**Epic:** [EP-069] · **Sprint:** [SP-291] (🟡 Active) → [`../Sprints/Sprint-SP-291.md`](../Sprints/Sprint-SP-291.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-16 — `platforms/linux/src/ArcadeSky.{hpp,cpp}` (the `SkyPainter` translated, the lit stone, the cached soft shadow); `arcade_smoke` §19; the study in [`SP-291-render-study/`](../Sprints/SP-291-render-study/README.md), Linux beside the Mac's shipped painter (`ArcadeSkyDrawnTests.linuxSkyStudy`). ⏸ Awaiting sign-off. · **Date Requested:** 2026-12-16 (user, 2026-12-16: *"Plan S7"*)
+**Epic:** [EP-069] · **Sprint:** [SP-291] (🟡 Active) → [`../Sprints/Sprint-SP-291.md`](../Sprints/Sprint-SP-291.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-16 — `platforms/linux/src/ArcadeSky.{hpp,cpp}` (the `SkyPainter` translated, the lit stone, the cached soft shadow); `arcade_smoke` §19; the study in [`SP-291-render-study/`](../Sprints/SP-291-render-study/README.md), Linux beside the Mac's shipped painter (`ArcadeSkyDrawnTests.linuxSkyStudy`). ✅ Signed off (user, 2026-12-16: *"Signed off"*). · **Date Requested:** 2026-12-16 (user, 2026-12-16: *"Plan S7"*)
 
 **Scope:** Q3: `SkyPainter` translated to `QPainter`; the study, Linux's half from `arcade_smoke` (`ARCADE_RENDER_DIR`), the Mac's from a new `SCRIVI_STUDY` test drawing the shipped painter and the lit arch. ⏸ Signed off by the writer.
 
-## 🟡 T-0888 — `[Linux]` EP-069 S7: The sky as the Linux Arcade's Ground — the stone lit, the shadows, the covers, the Weave, the clock, the Awakening
+## 🟠 T-0888 — `[Linux]` EP-069 S7: The sky as the Linux Arcade's Ground — the stone lit, the shadows, the covers, the Weave, the clock, the Awakening
 
-**Epic:** [EP-069] · **Sprint:** [SP-291] (🟡 Active) → [`../Sprints/Sprint-SP-291.md`](../Sprints/Sprint-SP-291.md) · **Status:** 🟡 Active 2026-12-16 (user, 2026-12-16: *"Activate and implement"*) · **Date Requested:** 2026-12-16 (user, 2026-12-16: *"Plan S7"*)
+**Epic:** [EP-069] · **Sprint:** [SP-291] (🟡 Active) → [`../Sprints/Sprint-SP-291.md`](../Sprints/Sprint-SP-291.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-16 — the sky in the Arcade's Ground (`HallGround` with the Arcade's keys: `refreshSky`, the minute timer while seen, the 1 s crossfade, the twinkle at 10 fps, Rest and Reduce Motion still both, the rise from midnight in 2 s ended by a key or a click, once per launch); the stone lit with its cached soft shadow and the covers tinted (`ArcadeSurface::paintArch`, `paintCover`); the Weave's palette from the sky and its tint (`KeepWeave::draw`); the sky the last AT-SPI child, named by its description. `arcade_smoke` §7, §20. A window first shown: the Ground looks again once painted. · **Date Requested:** 2026-12-16 (user, 2026-12-16: *"Plan S7"*)
 
 **Scope:** Q4, Q5, Q8: the sky fixed behind the arches, the lit stone and its cached soft shadows, the covers' cap, the Weave's palette by the sky; once a minute while seen, the crossfade and the twinkle; the Awakening; the sky's accessible name.
 
@@ -372,8 +372,8 @@
 
 **Scope:** Q6, Q7: the Sky section as the Mac's, Restore Arcade Defaults covering it; `Acknowledgements` moved to a shared resource read by the Mac, iOS and Linux's About.
 
-## 🟡 T-0890 — `[Linux]` EP-069 S7: The LA15 sweep — the Linux Arcade and Reader, read then fix
+## 🟠 T-0890 — `[Linux]` EP-069 S7: The LA15 sweep — the Linux Arcade and Reader, read then fix
 
-**Epic:** [EP-069] · **Sprint:** [SP-291] (🟡 Active) → [`../Sprints/Sprint-SP-291.md`](../Sprints/Sprint-SP-291.md) · **Status:** 🟡 Active 2026-12-16 (user, 2026-12-16: *"Activate and implement"*) · **Date Requested:** 2026-12-16 (user, 2026-12-16: *"Plan S7"*)
+**Epic:** [EP-069] · **Sprint:** [SP-291] (🟡 Active) → [`../Sprints/Sprint-SP-291.md`](../Sprints/Sprint-SP-291.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-16 — the list in [SP-291]'s record; [I-0417]–[I-0419] fixed, [I-0420] to rule. · **Date Requested:** 2026-12-16 (user, 2026-12-16: *"Plan S7"*)
 
 **Scope:** Q9: every gesture with its command, AT-SPI names, Reduce Motion's final states, nothing drawn while hidden, a bridge test per Arcade endpoint; gaps filed as Issues in SP-291 and fixed.

@@ -223,6 +223,7 @@ private:
 
     QHash<QString, QImage> coverArt_;    // by path, decoded once and kept for the launch (the Mac's coverArt)
     QHash<QString, QImage> generated_;   // by seed: the design drawn
+    QHash<QString, QImage> shadows_;     // SP-291 Q4: an arch's soft shadow, by its shape and the screen's scale
     QSet<QString> coverLoading_;
 
     // Arranging (S2)

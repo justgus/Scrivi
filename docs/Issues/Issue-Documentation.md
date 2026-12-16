@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-16 — I-0420 ruled: the limit is accepted (user, 2026-12-16: *"Accept the limit"*).*
+*Last Updated: 2026-12-16 — I-0417–I-0420 filed from [SP-291]'s LA15 sweep (three fixed, one to rule).*
 *Last Updated: 2026-12-15 — I-0416 ✅ Verified, archived (user, 2026-12-15: *"I-0416 fix is verified."*).*
 *Last Updated: 2026-12-15 — I-0416 filed → 🟠 Resolved - Not Verified (a clicked EPUB link crashed the Linux app).*
 # Issues (I) — Index
@@ -50,6 +52,10 @@ when SP-116 closed. ⚠️ **The index was still describing them as pending work
 
 | ID | Title | Severity | Sprint |
 | -- | ----- | -------- | ------ |
+| I-0420 | `[Cross]` ✅ Ruled, limit accepted — in a PDF or an EPUB, a passage selected (and a PDF's link followed) only by the pointer, as on the Mac | Medium | [SP-291] |
+| I-0419 | `[Linux]` 🟠 Resolved - Not Verified — three endpoints the Reader uses had no ScriviBridge test | Low | [SP-291] |
+| I-0418 | `[Linux]` 🟠 Resolved - Not Verified — the PDF and EPUB reading views had no AT-SPI name | Medium | [SP-291] |
+| I-0417 | `[Linux]` 🟠 Resolved - Not Verified — a mark's popup and a text link reachable only by the pointer | Medium | [SP-291] |
 | I-0416 | `[Linux]` ✅ Verified — clicking a link inside an EPUB crashed the app (a load inside the navigation check) | High | [SP-290]; archived → [`Verified/Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) |
 | I-0415 | `[Linux]` ✅ Verified — the AT-SPI smoke still expected the page before "End of chapter" ([SP-184] Q4) | Low | found testing SP-288; archived → [`Verified/Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) |
 | **I-0171** | `[Build]` ⚠️ **Both `.dockerignore` files exclude only `build/` while FIVE build dirs exist** — container builds still poisoned by host `CMakeCache.txt`. ⚠️ **Reproduced live**; ⚠️ **SP-121's fix matched the one directory it had seen, not the pattern** | Medium | SP-122 |

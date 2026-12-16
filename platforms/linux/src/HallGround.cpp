@@ -7,7 +7,10 @@
 #include <QApplication>
 #include <QEvent>
 #include <QGuiApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QPainter>
+#include <QTimeZone>
 #include <QWidget>
 #include <QWindow>
 
@@ -21,9 +24,21 @@ constexpr int kSeasonMs = 10 * 60 * 1000;                  // the season read ag
 constexpr int kMotionMs = 33;                              // SP-283 Q2: 30 fps while the tree moves (≥ 24, SP-280 Q4)
 constexpr int kArrivalMs = 2400;                           // the first showing: the tree's awakening is its longest part
 bool arrivalPlayed = false;                                // once per launch (SP-280 Q2)
+bool arcadeArrivalPlayed = false;                          // the Arcade's own, once per launch too (SP-291 Q5)
+constexpr int kSkyMinuteMs = 60 * 1000, kSkyFadeMs = 1000, kTwinkleMs = 100, kSweepMs = 2000;   // SP-275 Q6, SP-280 Q4
 const QString kUncredited = QStringLiteral("uncredited");
 
 double smooth(double p) { p = std::clamp(p, 0.0, 1.0); return p * p * (3 - 2 * p); }
+
+// SP-280 Q4: where the Arcade's rise begins — the reference place's local mean midnight (from its longitude: a reference keeps
+// no zone), else this computer's; within its first hour, the midnight before, so the sky still turns a full day.
+QDateTime sweepStart(const QDateTime& now, std::optional<double> longitude)
+{
+    const QTimeZone zone = longitude ? QTimeZone(int(std::lround(*longitude / 15 * 3600))) : QTimeZone::systemTimeZone();
+    QDateTime m(now.toTimeZone(zone).date(), QTime(0, 0), zone);
+    if (m.secsTo(now) < 3600) { m = m.addDays(-1); }
+    return m;
+}
 } // namespace
 
 HallGround::HallGround(QWidget* viewport, Keys keys) : QObject(viewport), viewport_(viewport), keys_(keys)
@@ -39,6 +54,8 @@ HallGround::HallGround(QWidget* viewport, Keys keys) : QObject(viewport), viewpo
     seasonTimer_.setInterval(kSeasonMs);
     connect(&seasonTimer_, &QTimer::timeout, this, &HallGround::fetch);
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, &HallGround::gate);
+    skyTimer_.setInterval(kSkyMinuteMs);
+    connect(&skyTimer_, &QTimer::timeout, this, [this] { if (!sweeping_) { refreshSky(clock(), true); } });
 }
 
 void HallGround::setKeep(KeepModel* keep)
@@ -67,7 +84,7 @@ QDateTime HallGround::clock()
 
 double HallGround::now() { return KeepGround::secondsSinceReference(); }
 
-void HallGround::forgetArrival() { arrivalPlayed = false; }
+void HallGround::forgetArrival() { arrivalPlayed = arcadeArrivalPlayed = false; }
 
 QString HallGround::localStamp(const QDateTime& t)
 {
@@ -103,6 +120,7 @@ void HallGround::settingsChanged()
     }
     configureMotion();
     if (reduceMotion() && arrival_.isValid()) { endArrival(); }
+    if (!keys_.tree && arrivalDecided_ && !sweeping_) { refreshSky(clock(), true); }   // the place, constellations, strengths
     viewport_->update();   // prominence, Rest, Activity, Reduce Motion: drawn again, the frames gated again
     gate();
 }
@@ -270,7 +288,19 @@ void HallGround::checkAwakenings(bool s)
             if (const std::optional<QPointF> at = coverAt(edition)) { stir(*at, 0.8); }   // the accretion pulse (none under Reduce Motion)
         }
     }
-    if (keys_.tree && !arrivalPlayed && !weave_.isEmpty()) {   // the Arcade's Awakening is S7's
+    if (!keys_.tree && !arrivalDecided_) {   // SP-291 Q5: the Arcade's Awakening — its Weave drawn in, the sky rising from midnight
+        arrivalDecided_ = true;
+        if (std::exchange(arcadeArrivalPlayed, true) || reduceMotion()) { refreshSky(clock(), true); return; }
+        arrival_.start();
+        arrivalAt_ = now();
+        const QJsonObject ref = QJsonDocument::fromJson(pref(KeepSettings::kArcadeSkyReference, {}).toUtf8()).object();
+        sweepTo_ = clock();
+        sweepFrom_ = sweepStart(sweepTo_, ref.isEmpty() ? std::nullopt : std::optional(ref.value(QStringLiteral("longitude")).toDouble()));
+        sweeping_ = true;
+        refreshSky(sweepFrom_, false);
+        qApp->installEventFilter(this);   // a key or a click ends it there
+    }
+    if (keys_.tree && !arrivalPlayed && !weave_.isEmpty()) {
         arrivalPlayed = true;
         if (reduceMotion()) { return; }   // SP-280 Q6: none under Reduce Motion
         arrival_.start();
@@ -285,6 +315,7 @@ void HallGround::endArrival()
     if (!arrival_.isValid()) { return; }
     arrival_.invalidate();
     qApp->removeEventFilter(this);
+    if (sweeping_) { sweeping_ = false; refreshSky(clock(), true); }   // now's sky, crossfaded as any change
     // Ended early, at rest — unless a Tell's awakening is playing with it.
     if (motion_ && motion_->awakenedAt && *motion_->awakenedAt == arrivalAt_) { motion_->awakenedAt.reset(); }
     viewport_->update();
@@ -304,10 +335,18 @@ void HallGround::gate()
     if (s && !seasonTimer_.isActive()) { seasonTimer_.start(); }
     if (!s) { seasonTimer_.stop(); }
     checkAwakenings(s);
+    if (!keys_.tree) {   // the sky: asked when shown and once a minute while seen; never while hidden (SP-275 Q6)
+        if (s && arrivalDecided_ && !skyTimer_.isActive()) {
+            skyTimer_.start();
+            if (!sweeping_) { refreshSky(clock(), true); }
+        }
+        if (!s) { skyTimer_.stop(); }
+    }
     if (arrival_.isValid() && !arriving()) { endArrival(); }
     const bool tree = s && (treeMoving() || arriving());
-    const bool moves = (!weave_.isEmpty() && weaveActivity() > 0) || fading() || recomposing() || !touches().isEmpty() || tree;
-    const int interval = tree ? kMotionMs : KeepModel::kGroundFrameMs;
+    const bool busy = (!weave_.isEmpty() && weaveActivity() > 0) || fading() || recomposing() || !touches().isEmpty() || skyFading();
+    const bool moves = busy || tree || sweeping_ || twinkles();
+    const int interval = tree || sweeping_ ? kMotionMs : busy ? KeepModel::kGroundFrameMs : kTwinkleMs;
     if (frames_.interval() != interval) { frames_.setInterval(interval); }
     if (s && moves && !frames_.isActive()) { frames_.start(); }
     if (!(s && moves) && frames_.isActive()) {
@@ -400,7 +439,34 @@ void HallGround::paint(QPainter& g)
 {
     const QSize size = viewport_->size();
     if (size.isEmpty()) { return; }
-    const bool dark = viewport_->palette().color(QPalette::Window).lightness() < 128;
+    if (!keys_.tree) {   // the Arcade's sky, beneath the rest
+        // Painted means on screen: a window first shown may not have been when the Ground last looked.
+        if (!arrivalDecided_) { QTimer::singleShot(0, this, &HallGround::gate); }
+        if (sweeping_) {
+            const double p = std::clamp(arrival_.isValid() ? arrival_.elapsed() / double(kSweepMs) : 1.0, 0.0, 1.0);
+            if (p >= 1) {
+                sweeping_ = false;
+                refreshSky(clock(), true);
+            } else {   // easing out, so it settles gently on now
+                refreshSky(sweepFrom_.addMSecs(qint64(double(sweepFrom_.msecsTo(sweepTo_)) * (1 - std::pow(1 - p, 3)))), false);
+            }
+        }
+        const ArcadeSky::Prominence prominence = ArcadeSky::prominence(pref(KeepSettings::kArcadeSkyProminence, QStringLiteral("normal")));
+        const bool lines = keep_ != nullptr && keep_->preference(QString::fromLatin1(KeepSettings::kArcadeSkyConstellations)).toBool();
+        const std::optional<double> twinkle = twinkles() ? std::optional(now()) : std::nullopt;
+        g.save();
+        if (skyFading()) {
+            ArcadeSky::draw(g, previousSky_, ArcadeSky::Light::from(previousSky_), prominence, lines, twinkle, size);
+            g.setOpacity(smooth(skyFade_.elapsed() / double(kSkyFadeMs)));
+        } else {
+            previousSky_.clear();
+        }
+        if (!sky_.isEmpty()) { ArcadeSky::draw(g, sky_, skyLight_, prominence, lines, twinkle, size); }
+        g.restore();
+    }
+    // The Arcade's Weave takes its palette from the sky, and its tint (≤ 10 %), as the Mac's (SP-275 Q5).
+    const bool dark = !keys_.tree && !sky_.isEmpty() ? light_.skyDark : viewport_->palette().color(QPalette::Window).lightness() < 128;
+    const QColor tint = keys_.tree ? QColor(Qt::white) : light_.weave;
     const double opacity = HallTree::prominenceOpacity(pref(KeepSettings::kHallProminence, QStringLiteral("normal")));
     const qreal dpr = viewport_->devicePixelRatioF();
     // The tree is drawn once and kept until its season, size, style, detail, theme or tab changes (Q1).
@@ -444,8 +510,8 @@ void HallGround::paint(QPainter& g)
     const double t = KeepGround::clockNow(), activity = weaveActivity();
     if (recomposing()) {
         const double q = smooth(weaveChanged_.elapsed() / double(KeepModel::kGroundRecomposeMs));
-        KeepWeave::draw(g, weaveBridge_, previousWeave_, base(previousWeave_, 1), t, activity, dark, size, 1 - q);
-        if (!weave_.isEmpty()) { KeepWeave::draw(g, weaveBridge_, weave_, base(weave_, 0), t, activity, dark, size, q); }
+        KeepWeave::draw(g, weaveBridge_, previousWeave_, base(previousWeave_, 1), t, activity, dark, size, 1 - q, 1, 1, {}, reach, tint);
+        if (!weave_.isEmpty()) { KeepWeave::draw(g, weaveBridge_, weave_, base(weave_, 0), t, activity, dark, size, q, 1, 1, {}, reach, tint); }
     } else {
         previousWeave_.clear();
         if (!weave_.isEmpty()) {
@@ -455,7 +521,55 @@ void HallGround::paint(QPainter& g)
                 drawn = std::clamp((ms - KeepModel::kWeaveDrawStartMs) / double(KeepModel::kGroundDrawMs - KeepModel::kWeaveDrawStartMs), 0.0, 1.0);
                 bloom = std::clamp((ms - KeepModel::kGroundDrawMs) / double(KeepModel::kAwakeningMs - KeepModel::kGroundDrawMs), 0.0, 1.0);
             }
-            KeepWeave::draw(g, weaveBridge_, weave_, base(weave_, 0), t, activity, dark, size, 1, drawn, bloom, touches(), reach);
+            KeepWeave::draw(g, weaveBridge_, weave_, base(weave_, 0), t, activity, dark, size, 1, drawn, bloom, touches(), reach, tint);
         }
     }
+}
+
+// ---- The Arcade's sky (SP-291, T-0888) -----------------------------------------------------------------------------------
+
+bool HallGround::still() const
+{
+    return reduceMotion() || (keep_ != nullptr && keep_->preference(QString::fromLatin1(keys_.rest)).toBool());
+}
+
+bool HallGround::twinkles() const { return !keys_.tree && !still() && !sky_.isEmpty() && ArcadeSky::starAlpha(sky_) > 0; }
+
+bool HallGround::skyFading() const { return !previousSky_.isEmpty() && skyFade_.isValid() && skyFade_.elapsed() < kSkyFadeMs; }
+
+QString HallGround::skyDescription() const
+{
+    return sky_.value(QStringLiteral("scene")).toMap().value(QStringLiteral("description")).toString();
+}
+
+// The sky at `at`, from the core with the device's settings (the Mac's `ArcadeModel.showSky`). `newGeneration`: a change
+// crossfades, unless Rest or Reduce Motion; the rise moves one sky instead. The stone keeps its light until the rise ends.
+void HallGround::refreshSky(const QDateTime& at, bool newGeneration)
+{
+    if (keys_.tree) { return; }
+    const auto strength = [this](const char* key, double high) {
+        const QString s = pref(key, QStringLiteral("normal"));
+        return s == QLatin1String("off") ? 0.0 : s == QLatin1String("low") ? 0.5 : s == QLatin1String("high") ? high : 1.0;
+    };
+    QVariantMap input{{QStringLiteral("instant"), at.toUTC().toString(Qt::ISODate)},
+                      {QStringLiteral("stars"), true},
+                      {QStringLiteral("constellations"),
+                       keep_ != nullptr && keep_->preference(QString::fromLatin1(KeepSettings::kArcadeSkyConstellations)).toBool()},
+                      {QStringLiteral("scene"), QVariantMap{{QStringLiteral("illumination"), strength(KeepSettings::kArcadeSkyIllumination, 1.25)},
+                                                            {QStringLiteral("shadow"), strength(KeepSettings::kArcadeSkyShadow, 1.5)}}}};
+    const QJsonObject ref = QJsonDocument::fromJson(pref(KeepSettings::kArcadeSkyReference, {}).toUtf8()).object();
+    if (!ref.isEmpty()) { input.insert(QStringLiteral("reference"), ref.toVariantMap()); }   // none: the simplified sky
+    const QVariantMap next = weaveBridge_.arcadeSky(input);
+    if (!next.contains(QStringLiteral("scene"))) { return; }   // refused: what is shown stays
+    const ArcadeSky::Light light = ArcadeSky::Light::from(next);
+    if (next == sky_ && light == skyLight_ && (sweeping_ || light == light_)) { return; }
+    if (newGeneration && !sky_.isEmpty() && !still()) {
+        previousSky_ = sky_;
+        skyFade_.start();
+    }
+    sky_ = next;
+    skyLight_ = light;
+    if (!sweeping_) { light_ = light; }
+    viewport_->update();
+    if (newGeneration) { gate(); }   // a crossfade wants frames
 }

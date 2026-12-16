@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QColor>
 #include <QList>
 #include <QPointF>
 #include <QPolygonF>
@@ -47,7 +48,7 @@ struct Touch {
 // each thread from its start and `bloom` 0…1 grows the nodes (the Awakening). `touches` push it, spreading about `reach`.
 void draw(QPainter& g, ScriviBridge& bridge, const QVariantMap& weave, const QVariantList& base, double t, double activity,
           bool dark, const QSizeF& size, double opacity = 1, double drawn = 1, double bloom = 1, const QList<Touch>& touches = {},
-          double reach = 200);
+          double reach = 200, const QColor& tint = Qt::white);   // tint: SP-291 Q4, the Arcade's sky on the Weave
 
 // T-0764: the hand's field — away from each touch, strongest near 0.7 of `reach`, nothing at the touch and nothing far off.
 [[nodiscard]] QPointF field(QPointF p, const QList<Touch>& sources, double reach);
