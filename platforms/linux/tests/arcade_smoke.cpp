@@ -37,6 +37,7 @@
 //   argv[1] = scratch dir. $XDG_DATA_HOME drives appSupportRoot; offscreen (set by the script).
 
 #include "AppEnvironment.hpp"
+#include "ArcadeSky.hpp"
 #include "AppSupport.hpp"
 #include "ArcadeAdd.hpp"
 #include "ArcadeExchange.hpp"
@@ -687,7 +688,8 @@ int main(int argc, char** argv)
         activity->setCurrentIndex(activity->findData(QStringLiteral("lively")));
         check(w.keep()->preference(QString::fromLatin1(KeepSettings::kArcadeWeaveActivity)).toString() == QStringLiteral("lively"),
               QStringLiteral("§12 the Weave's Activity is written under the Mac's key"));
-        auto* rest = pane->findChild<QCheckBox*>();
+        QCheckBox* rest = nullptr;
+        for (auto* c : pane->findChildren<QCheckBox*>()) { if (c->text() == QStringLiteral("Rest")) { rest = c; } }
         rest->setChecked(true);
         check(w.keep()->preference(QString::fromLatin1(KeepSettings::kArcadeRest)).toBool(), QStringLiteral("§12 Rest is written"));
         const int n = undo->index();
@@ -695,7 +697,34 @@ int main(int argc, char** argv)
         spacing->setCurrentIndex(spacing->findData(QStringLiteral("spacious")));
         check(QTest::qWaitFor([&] { return arcade->spacing() == QStringLiteral("spacious"); }, 10000) && undo->index() == n,
               QStringLiteral("§12 Spacing changes the arches, not on the undo stack"));
+        // SP-291 Q6: Settings ▸ Arcade ▸ Sky — the Mac's keys; coordinates refused outside ±90°, ±180°.
+        auto* sky = pane->findChild<QGroupBox*>(QStringLiteral("arcadeSkySettings"));
+        auto* mode = sky->findChild<QComboBox*>(QStringLiteral("arcadeSkyReferenceMode"));
+        check(mode->currentData().toString() == QStringLiteral("none"), QStringLiteral("§12 the sky starts Simplified (no place)"));
+        mode->setCurrentIndex(2);
+        auto* lat = sky->findChild<QLineEdit*>(QStringLiteral("arcadeSkyLatitude"));
+        auto* lon = sky->findChild<QLineEdit*>(QStringLiteral("arcadeSkyLongitude"));
+        auto* use = sky->findChild<QPushButton*>(QStringLiteral("arcadeSkyUseCoordinates"));
+        lat->setText(QStringLiteral("91")); lon->setText(QStringLiteral("10"));
+        check(!use->isEnabled(), QStringLiteral("§12 a latitude past 90° is refused"));
+        lat->setText(QStringLiteral("51.5")); lon->setText(QStringLiteral("\u22120.12"));
+        use->click();
+        const QJsonObject ref = QJsonDocument::fromJson(
+            w.keep()->preference(QString::fromLatin1(KeepSettings::kArcadeSkyReference)).toString().toUtf8()).object();
+        check(ref.value(QStringLiteral("latitude")).toDouble() == 51.5 && ref.value(QStringLiteral("longitude")).toDouble() == -0.12,
+              QStringLiteral("§12 coordinates are kept under the Mac's key, a minus sign read as one"));
+        auto* search = sky->findChild<QLineEdit*>(QStringLiteral("arcadeSkyPlaceSearch"));
+        mode->setCurrentIndex(1);
+        search->setText(QStringLiteral("Paris"));
+        auto* places = sky->findChild<QListWidget*>(QStringLiteral("arcadeSkyPlaces"));
+        check(places->count() > 0, QStringLiteral("§12 a place is found by its name"));
+        if (places->count() > 0) { emit places->itemActivated(places->item(0)); }
+        check(w.keep()->preference(QString::fromLatin1(KeepSettings::kArcadeSkyPlace)).toString() == QStringLiteral("Paris"),
+              QStringLiteral("§12 the chosen place is kept by its name"));
         button(pane, QStringLiteral("Restore Arcade Defaults"))->click();
+        check(w.keep()->preference(QString::fromLatin1(KeepSettings::kArcadeSkyReference)).toString().isEmpty() &&
+                  mode->currentData().toString() == QStringLiteral("none"),
+              QStringLiteral("§12 Restore Arcade Defaults returns the sky to Simplified"));
         check(QTest::qWaitFor([&] { return arcade->spacing() == QStringLiteral("balanced"); }, 10000) &&
                   !w.keep()->preference(QString::fromLatin1(KeepSettings::kArcadeWeaveActivity)).isValid() &&
                   !w.keep()->preference(QString::fromLatin1(KeepSettings::kArcadeRest)).toBool() && !rest->isChecked() &&
@@ -1598,6 +1627,104 @@ int main(int argc, char** argv)
         lr->close();
         QTest::qWait(300);
         ArcadeReader::waitForWrites();
+    }
+
+    // ── §19 the sky painted, and its render study (SP-291, T-0887) ────────────────────────────────────────────────────────
+    {
+        const QVariantMap newYork{{"latitude", 40.7128}, {"longitude", -74.006}};
+        const QVariantMap scene{{"illumination", 1.0}, {"shadow", 1.0}};
+        const auto skyAt = [&](const QString& instant, const QVariantMap& ref, bool constellations = false) {
+            return bridge.arcadeSky({{"instant", instant}, {"reference", ref}, {"stars", true}, {"constellations", constellations},
+                                     {"scene", scene}});
+        };
+        // The study's tile, as the Mac's `linuxSkyStudy` draws it (ScriviInteropTests): the sky, three lit arches, their covers.
+        const auto tile = [&](QPainter& g, const QVariantMap& sky, bool constellations, QSizeF size) {
+            const ArcadeSky::Light light = ArcadeSky::Light::from(sky);
+            ArcadeSky::draw(g, sky, light, ArcadeSky::prominence(QStringLiteral("normal")), constellations, std::nullopt, size);
+            const QColor covers[] = {QColor::fromRgbF(0.62f, 0.18f, 0.16f), QColor::fromRgbF(0.16f, 0.24f, 0.46f),
+                                     QColor::fromRgbF(0.80f, 0.62f, 0.24f)};
+            for (int i = 0; i < 3; ++i) {
+                const QRectF r(40 + 120 * i, 132, 100, 130);
+                const QPainterPath arch = ArcadeSky::archPath(r, 10, 40);
+                ArcadeSky::drawStone(g, arch, light, ArcadeSky::silhouette(arch, g.device()->devicePixelRatioF()));
+                const QColor c = covers[i];
+                g.fillRect(QRectF(r.left() + 16, r.top() + 28, r.width() - 32, 70),
+                           QColor::fromRgbF(c.redF() * light.cover.redF(), c.greenF() * light.cover.greenF(), c.blueF() * light.cover.blueF()));
+            }
+        };
+
+        const QVariantMap noon = skyAt(QStringLiteral("2026-06-21T17:00:00Z"), newYork);
+        const QVariantMap midnight = skyAt(QStringLiteral("2026-12-24T05:00:00Z"), newYork);
+        check(noon.value(QStringLiteral("scene")).toMap().contains(QStringLiteral("lighting")) &&
+                  noon.value(QStringLiteral("bodies")).toList().value(0).toMap().contains(QStringLiteral("x")),
+              QStringLiteral("§19 the core's scene: the light and the places"));
+        QImage day(420, 270, QImage::Format_ARGB32_Premultiplied), night(420, 270, QImage::Format_ARGB32_Premultiplied);
+        for (auto& [img, sky] : {std::pair<QImage*, const QVariantMap*>{&day, &noon}, {&night, &midnight}}) {
+            img->fill(Qt::transparent);
+            QPainter g(img);
+            g.setRenderHint(QPainter::Antialiasing);
+            tile(g, *sky, false, QSizeF(420, 270));
+        }
+        check(day.pixelColor(210, 10).blueF() > 0.6 && night.pixelColor(210, 10).lightnessF() < 0.2,
+              QStringLiteral("§19 the sky drawn: a blue noon, a dark midnight (%1, %2)")
+                  .arg(day.pixelColor(210, 10).name(), night.pixelColor(210, 10).name()));
+        check(ArcadeSky::Light::from(noon).stoneLit != ArcadeSky::Light::from(midnight).stoneLit &&
+                  ArcadeSky::Light::from(midnight).skyDark,
+              QStringLiteral("§19 the stone lit by the sky; the Weave dark under a night sky"));
+
+        // Q3: the render study, laid out as the Mac's half (four rows of three, 2×), light and dark around the same skies.
+        const QString renders = qEnvironmentVariable("ARCADE_RENDER_DIR");
+        if (!renders.isEmpty()) {
+            const QVariantMap longyearbyen{{"latitude", 78.2232}, {"longitude", 15.6267}};
+            const QList<std::tuple<QString, QString, QVariantMap, bool>> hours{
+                {"pre-dawn", "2026-03-20T10:00:00Z", newYork, false}, {"civil dawn", "2026-03-20T10:45:00Z", newYork, false},
+                {"morning", "2026-03-20T13:30:00Z", newYork, false}, {"noon", "2026-06-21T17:00:00Z", newYork, false},
+                {"evening", "2026-06-21T23:00:00Z", newYork, false}, {"dusk", "2026-06-22T01:10:00Z", newYork, false},
+                {"night, full Moon up", "2026-12-24T05:00:00Z", newYork, false}, {"night, Moon down", "2026-05-16T04:00:00Z", newYork, false},
+                {"daytime crescent", "2026-05-20T21:30:00Z", newYork, false}, {"polar noon, December", "2026-12-21T11:00:00Z", longyearbyen, false},
+                {"night, constellations", "2026-05-16T04:00:00Z", newYork, true}};
+            QList<QPair<QString, QVariantMap>> skies;
+            for (const auto& [name, instant, ref, lines] : hours) {
+                const QVariantMap s = skyAt(instant, ref, lines);
+                skies.append({name + QStringLiteral(" — ") + s.value(QStringLiteral("twilight")).toString(), s});
+            }
+            // D-01: the hand-made sky of two suns and three moons (the Mac's `ArcadeSkyStudy.multiBodyJSON`), placed in the view.
+            const auto body = [](const char* id, const char* kind, double alt, double az, double d, double k, double limb) {
+                return QVariantMap{{"id", id}, {"kind", kind}, {"altitude", alt}, {"azimuth", az}, {"angularDiameter", d},
+                                   {"illuminatedFraction", k}, {"brightLimbAngle", limb}, {"x", std::remainder(az - 180, 360.0) / 240},
+                                   {"y", alt / 90}};
+            };
+            skies.append({QStringLiteral("two suns, three moons (D-01)"),
+                          QVariantMap{{"twilight", "day"},
+                                      {"bodies", QVariantList{body("sun-a", "sun", 38, 150, 0.53, 1, 0), body("sun-b", "sun", 12, 232, 0.3, 1, 0),
+                                                              body("moon-a", "moon", 52, 200, 0.9, 0.62, 250),
+                                                              body("moon-b", "moon", 25, 110, 0.5, 0.18, 110),
+                                                              body("moon-c", "moon", 8, 265, 0.3, 0.95, 300)}}}});
+            QFont font = app.font();
+            font.setPixelSize(11);
+            const int labelH = QFontMetrics(font).height(), pad = 16, gap = 10, cw = 420, ch = 270;
+            for (const bool dark : {false, true}) {
+                const QSize logical(pad * 2 + 3 * cw + 2 * gap, pad * 2 + 4 * (labelH + 3 + ch) + 3 * gap);
+                QImage img(logical * 2, QImage::Format_ARGB32_Premultiplied);
+                img.setDevicePixelRatio(2);
+                img.fill(dark ? QColor::fromRgbF(0.1f, 0.1f, 0.1f) : QColor(Qt::white));
+                QPainter g(&img);
+                g.setRenderHint(QPainter::Antialiasing);
+                g.setFont(font);
+                for (int i = 0; i < skies.size(); ++i) {
+                    const QPoint at(pad + (i % 3) * (cw + gap), pad + (i / 3) * (labelH + 3 + ch + gap));
+                    g.setPen(dark ? Qt::white : Qt::black);
+                    g.drawText(QRect(at, QSize(cw, labelH)), Qt::AlignLeft | Qt::AlignVCenter, skies[i].first);
+                    g.save();
+                    g.translate(at + QPoint(0, labelH + 3));
+                    g.setClipRect(QRect(0, 0, cw, ch));
+                    tile(g, skies[i].second, i == 10, QSizeF(cw, ch));
+                    g.restore();
+                }
+                g.end();
+                img.save(renders + QStringLiteral("/linux-sky-hours-%1.png").arg(dark ? QStringLiteral("dark") : QStringLiteral("light")));
+            }
+        }
     }
 
     if (failures == 0) { std::printf("arcade-ok\n"); }

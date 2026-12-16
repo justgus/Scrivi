@@ -185,6 +185,94 @@ util::JsonDoc body(const char* id, double altitude, double azimuth, double diame
 struct Vec { double x, y, z; };
 Vec unit(double alt, double az) { return {std::cos(rad(alt)) * std::sin(rad(az)), std::cos(rad(alt)) * std::cos(rad(az)), std::sin(rad(alt))}; }
 
+// EP-069 S7 (SP-291 Q2, T-0886): the view and the light's effect on what stands before the sky — the Mac's `SkyFrame`,
+// `ArcadeLighting` and `SkyDescription`, moved here so every renderer agrees. Read from the rounded values the result carries.
+struct View {
+    double centre;   // it faces the equator: south in the north, north in the south
+    double offset(double az) const { return std::remainder(az - centre, 360.0); }
+    double x(double az) const { return offset(az) / 240.0; }   // 240° across the width; −0.5…0.5 is in view
+    static double y(double alt) { return alt / 90.0; }         // 0 at the horizon, 1 at the zenith
+};
+
+struct RGB { double r, g, b; };
+RGB clamp01(RGB c) { return {std::clamp(c.r, 0.0, 1.0), std::clamp(c.g, 0.0, 1.0), std::clamp(c.b, 0.0, 1.0)}; }
+RGB mix(RGB a, RGB o, double t) { return clamp01({a.r + (o.r - a.r) * t, a.g + (o.g - a.g) * t, a.b + (o.b - a.b) * t}); }
+RGB scaled(RGB a, double k) { return clamp01({a.r * k, a.g * k, a.b * k}); }
+RGB times(RGB a, RGB o) { return {a.r * o.r, a.g * o.g, a.b * o.b}; }
+std::vector<double> arr(RGB c) { return {c.r, c.g, c.b}; }
+
+util::JsonDoc lighting(const util::JsonDoc& light, const View& view, double illumination, double shadow) {
+    const double warmth = light.getDouble("warmth"), intensity = light.getDouble("intensity");
+    const double directional = light.getDouble("directional"), altitude = light.getDouble("altitude");
+    const RGB white{1, 1, 1}, black{0, 0, 0}, warm{1, 0.82, 0.6}, cool{0.7, 0.8, 1}, stone{0.80, 0.77, 0.70};
+    const RGB colour = warmth >= 0 ? mix(white, warm, warmth) : mix(white, cool, -warmth);
+    const double level = 0.35 + 0.65 * intensity;   // the floor: an arch is always clearly seen at night
+    const double side = std::sin(view.offset(light.getDouble("azimuth")) * kRad);   // −1 from the left … +1 from the right
+    const double u = std::min(1.0, illumination);
+    const RGB lit = mix(stone, scaled(times(stone, colour), level), illumination);
+    const RGB shade = mix(lit, black, 0.35 * directional * u);
+    // Shadows fall away from the light, longer as it lowers; strength from how directional it is.
+    const double lowness = std::min(3.0, 1 / std::tan(std::max(altitude, 6.0) * kRad));
+    util::JsonDoc l, off;
+    l.setDoubleArray("colour", arr(colour));
+    l.setDouble("level", level);
+    l.setDouble("side", side);
+    l.setDouble("illumination", illumination);
+    l.setDoubleArray("stoneLit", arr(lit));
+    l.setDoubleArray("stoneShade", arr(shade));
+    l.setDoubleArray("edge", arr(scaled(shade, 0.7)));
+    off.setDouble("dx", -side * 5 * lowness);
+    off.setDouble("dy", 3 + 2 * lowness);
+    l.setSubDoc("shadowOffset", std::move(off));
+    l.setDouble("shadowOpacity", std::min(0.7, 0.45 * directional * std::min(1.0, intensity * 1.4) * shadow));
+    // Covers: never tinted past 15 %, never darker than 85 % — legible at any hour.
+    l.setDoubleArray("cover", arr(scaled(mix(white, colour, 0.15 * u), 1 - 0.15 * u * (1 - intensity))));
+    l.setDoubleArray("weave", arr(mix(white, colour, 0.10 * u)));
+    l.setBool("skyDark", intensity < 0.5);   // the Weave's palette follows the sky's brightness, not the theme
+    return l;
+}
+
+std::string compass(double az) {
+    static const char* names[] = {"north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"};
+    return names[int(std::fmod(az + 22.5, 360.0) / 45) % 8];
+}
+
+std::string phaseName(double k, bool waxing) {
+    if (k < 0.03) return "new";
+    if (k < 0.47) return waxing ? "waxing crescent" : "waning crescent";
+    if (k < 0.53) return waxing ? "first quarter" : "last quarter";
+    if (k < 0.97) return waxing ? "waxing gibbous" : "waning gibbous";
+    return "full";
+}
+
+// What a screen reader says of the sky: its twilight, and the Moon's phase and place.
+std::string description(const util::JsonDoc& out, double latitude) {
+    double sunAlt = 0, sunAz = 0, moonAlt = 0, moonAz = 0, k = 0;
+    for (std::size_t i = 0; i < out.arraySize("bodies"); ++i) {
+        const auto b = out.arrayItem("bodies", i);
+        if (b.getString("kind") == "sun") { sunAlt = b.getDouble("altitude"); sunAz = b.getDouble("azimuth"); }
+        else { moonAlt = b.getDouble("altitude"); moonAz = b.getDouble("azimuth"); k = b.getDouble("illuminatedFraction"); }
+    }
+    const bool morning = std::remainder(sunAz, 360.0) > 0 && sunAz < 180;
+    const std::string tw = out.getString("twilight");
+    const std::string time = tw == "day" ? "day" : tw == "civil" ? (morning ? "dawn" : "dusk") : tw == "night" ? "night"
+                                                              : (morning ? "early twilight" : "late twilight");
+    std::string s = (out.getBool("simplified") ? "Simplified sky: " : "Sky: ") + time + ".";
+    // Waxing while the Moon trails the Sun westward: its hour angle the smaller (Meeus 13.5, azimuth from the north here).
+    const auto hourAngle = [&](double alt, double az) {
+        const double a = (az - 180) * kRad, h = alt * kRad, phi = latitude * kRad;
+        return deg(std::atan2(std::sin(a), std::cos(a) * std::sin(phi) + std::tan(h) * std::cos(phi)));
+    };
+    const std::string phase = phaseName(k, std::remainder(hourAngle(sunAlt, sunAz) - hourAngle(moonAlt, moonAz), 360.0) > 0);
+    if (moonAlt > 0) {
+        const std::string height = moonAlt < 20 ? "low " : moonAlt > 50 ? "high " : "";
+        s += " The Moon, " + phase + ", " + height + "in the " + compass(moonAz) + ".";
+    } else {
+        s += " The Moon, " + phase + ", is down.";
+    }
+    return s;
+}
+
 }  // namespace
 
 R sky(const util::JsonDoc& input) {
@@ -202,6 +290,11 @@ R sky(const util::JsonDoc& input) {
         if (!(lat >= -90 && lat <= 90) || !(lon >= -180 && lon <= 180)) return bad("reference is outside ±90°, ±180°", "invalidReference");
     }
     const int offsetMinutes = input.getInt("utcOffsetMinutes", 0);
+    const bool scene = input.contains("scene");   // SP-291 Q2: the view and the light's effect, for every renderer
+    const View view{lat >= 0 ? 180.0 : 0.0};
+    const auto placeIn = [&](util::JsonDoc& j, double alt, double az) {
+        if (scene) { j.setDouble("x", view.x(az)); j.setDouble("y", View::y(alt)); }   // unrounded: the view's edge is exact
+    };
 
     const double jd = unixSeconds / 86400.0 + 2440587.5;
     const double T = (jd + 69.0 / 86400.0 - 2451545.0) / 36525.0;
@@ -245,9 +338,15 @@ R sky(const util::JsonDoc& input) {
     out.setString("twilight", sa >= -0.833 ? "day" : sa >= -6 ? "civil" : sa >= -12 ? "nautical" : sa >= -18 ? "astronomical" : "night");
     const double sunApp = referenced ? apparent(sh.altitude) : sh.altitude;
     const double moonApp = referenced ? apparent(mh.altitude) : mh.altitude;
-    out.appendToArray("bodies", body("sun", sunApp, sh.azimuth, 0.53313 * 149597870.7 / s.distanceKm, 1.0, 0.0));
-    out.appendToArray("bodies", body("moon", moonApp, mh.azimuth, 2 * deg(std::asin(1737.4 / moonDistance)), fraction,
-                                     moonLimbFromSun(sunH, sunDec, moonH, moonDec, mh.parallactic)));
+    {
+        auto sb = body("sun", sunApp, sh.azimuth, 0.53313 * 149597870.7 / s.distanceKm, 1.0, 0.0);
+        auto mb = body("moon", moonApp, mh.azimuth, 2 * deg(std::asin(1737.4 / moonDistance)), fraction,
+                       moonLimbFromSun(sunH, sunDec, moonH, moonDec, mh.parallactic));
+        placeIn(sb, rd(sunApp), rd(sh.azimuth));
+        placeIn(mb, rd(moonApp), rd(mh.azimuth));
+        out.appendToArray("bodies", std::move(sb));
+        out.appendToArray("bodies", std::move(mb));
+    }
 
     // Q8: the key light — continuous, a blend of directions weighted by each source's share.
     const double day = smooth(-12, 20, sa);
@@ -286,23 +385,37 @@ R sky(const util::JsonDoc& input) {
             j.setDouble("azimuth", rd(h.azimuth, 1e3));
             j.setDouble("magnitude", st.vmag);
             j.setDouble("colour", st.bv);
+            placeIn(j, rd(h.altitude, 1e3), rd(h.azimuth, 1e3));
             out.appendToArray("stars", std::move(j));
         }
     }
     if (input.getBool("constellations")) {
         const auto pts = skydata::linePoints();
         for (const auto& line : skydata::lines()) {
-            std::vector<double> flat;
+            std::vector<double> flat, xy;
             for (int i = 0; i < line.count; ++i) {
                 const auto h = place(pts[line.start + i].ra, pts[line.start + i].dec);
                 flat.push_back(rd(h.altitude, 1e3));
                 flat.push_back(rd(h.azimuth, 1e3));
+                xy.push_back(view.x(flat[flat.size() - 1]));
+                xy.push_back(View::y(flat[flat.size() - 2]));
             }
             util::JsonDoc j;
             j.setString("id", line.constellation);
             j.setDoubleArray("points", flat);
+            if (scene) j.setDoubleArray("xy", xy);
             out.appendToArray("constellations", std::move(j));
         }
+    }
+    if (scene) {
+        const auto in = input.getSubDoc("scene");
+        util::JsonDoc sc, v;
+        v.setDouble("centre", view.centre);
+        v.setDouble("horizon", 0.9);   // the horizon at 90 % of the height: a low ground band below (SP-275 Q2)
+        sc.setSubDoc("view", std::move(v));
+        sc.setSubDoc("lighting", lighting(out.getSubDoc("light"), view, in.getDouble("illumination", 1), in.getDouble("shadow", 1)));
+        sc.setString("description", description(out, lat));
+        out.setSubDoc("scene", std::move(sc));
     }
     return R::success(std::move(out));
 }

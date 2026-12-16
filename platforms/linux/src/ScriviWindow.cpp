@@ -18,6 +18,7 @@
 #include <QCloseEvent>
 #include <QDesktopServices>
 #include <QDialog>
+#include <QTextBrowser>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFileDialog>
@@ -967,6 +968,25 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
             &dlg);
         stanza->setObjectName(QStringLiteral("aboutWynnStanza"));
         layout->addWidget(stanza);
+
+        // [SP-291] Q7: the acknowledgements — one text with the Mac's and iOS's (Resources/About/acknowledgements.md).
+        auto* thanks = new QPushButton(tr("Acknowledgements"), &dlg);
+        thanks->setObjectName(QStringLiteral("aboutAcknowledgements"));
+        connect(thanks, &QPushButton::clicked, &dlg, [&dlg]() {
+            QDialog sheet(&dlg);
+            sheet.setWindowTitle(tr("Acknowledgements"));
+            sheet.resize(560, 520);
+            auto* v = new QVBoxLayout(&sheet);
+            auto* text = new QTextBrowser(&sheet);
+            QFile f(QStringLiteral(":/about/acknowledgements.md"));   // boundary-ok: compiled into the app (SP-291 Q7), not a package
+            text->setMarkdown(f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString());
+            v->addWidget(text);
+            auto* done = new QDialogButtonBox(QDialogButtonBox::Close, &sheet);
+            connect(done, &QDialogButtonBox::rejected, &sheet, &QDialog::reject);
+            v->addWidget(done);
+            sheet.exec();
+        });
+        layout->addWidget(thanks, 0, Qt::AlignHCenter);
 
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
         connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);

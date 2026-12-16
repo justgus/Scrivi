@@ -53,18 +53,15 @@ enum ArcadeSkySettings {
     }
 }
 
-/// The view's frame (Q3): it faces the equator — south in the north, north in the south; the simplified sky faces south.
+/// The view's frame (Q3), as the core places what is drawn (SP-291 Q2): `x` −0.5…0.5 of the width from the centre, `y` 0 at
+/// the horizon, 1 at the zenith; the horizon at `horizon` of the height.
 struct SkyFrame {
-    static let span = 240.0
-    let centre: Double
     let size: CGSize
-    var horizonY: CGFloat { size.height * 0.9 }
-    init(latitude: Double, size: CGSize) { centre = latitude >= 0 ? 180 : 0; self.size = size }
-    func offset(_ az: Double) -> Double { remainder(az - centre, 360) }
-    func inView(_ az: Double) -> Bool { abs(offset(az)) < Self.span / 2 }
-    /// 240° of azimuth across the width at any aspect; altitude 0–90° up the sky.
-    func point(_ alt: Double, _ az: Double) -> CGPoint {
-        CGPoint(x: size.width / 2 + CGFloat(offset(az) / Self.span) * size.width, y: horizonY - CGFloat(alt / 90) * horizonY)
+    var horizon = 0.9
+    var horizonY: CGFloat { size.height * horizon }
+    static func inView(_ x: Double?) -> Bool { abs(x ?? 1) < 0.5 }
+    func point(_ x: Double?, _ y: Double?) -> CGPoint {
+        CGPoint(x: size.width / 2 + CGFloat(x ?? 0) * size.width, y: horizonY - CGFloat(y ?? 0) * horizonY)
     }
 }
 
@@ -85,72 +82,13 @@ struct ArcadeLighting: Equatable {
     static let stone = SkyRGB(r: 0.80, g: 0.77, b: 0.70)
 
     init() {}
-    init(_ sky: ArcadeSky, latitude: Double, illumination: Double, shadow: Double) {
-        let l = sky.light
-        let warm = SkyRGB(r: 1, g: 0.82, b: 0.6), cool = SkyRGB(r: 0.7, g: 0.8, b: 1)
-        colour = l.warmth >= 0 ? SkyRGB.white.mix(warm, l.warmth) : SkyRGB.white.mix(cool, -l.warmth)
-        level = 0.35 + 0.65 * l.intensity   // the floor: an arch is always clearly seen at night
-        let frame = SkyFrame(latitude: latitude, size: CGSize(width: 1, height: 1))
-        side = sin(frame.offset(l.azimuth) * .pi / 180)
-        self.illumination = illumination
-        let u = min(1, illumination)
-        stoneLit = Self.stone.mix(Self.stone.times(colour).scaled(level), illumination)
-        stoneShade = stoneLit.mix(.black, 0.35 * l.directional * u)
-        edge = stoneShade.scaled(0.7)
-        // Shadows fall away from the light, longer as it lowers; strength from how directional it is.
-        let lowness = min(3, 1 / tan(max(l.altitude, 6) * .pi / 180))
-        shadowOffset = CGSize(width: -side * 5 * lowness, height: 3 + 2 * lowness)
-        shadowOpacity = min(0.7, 0.45 * l.directional * min(1, l.intensity * 1.4) * shadow)
-        // Covers: never tinted past 15 %, never darker than 85 % — legible at any hour.
-        cover = SkyRGB.white.mix(colour, 0.15 * u).scaled(1 - 0.15 * u * (1 - l.intensity))
-        weave = SkyRGB.white.mix(colour, 0.10 * u)
-        skyDark = l.intensity < 0.5
-    }
-}
-
-/// Q10: what VoiceOver says of the sky — its twilight, and the Moon's phase and place.
-enum SkyDescription {
-    static func text(_ sky: ArcadeSky, latitude: Double) -> String {
-        let sun = sky.bodies.first { $0.kind == "sun" }, moon = sky.bodies.first { $0.kind == "moon" }
-        let morning = (sun.map { remainder($0.azimuth, 360) } ?? 0) > 0 && (sun?.azimuth ?? 0) < 180
-        let time = switch sky.twilight {
-        case "day": "day"
-        case "civil": morning ? "dawn" : "dusk"
-        case "night": "night"
-        default: morning ? "early twilight" : "late twilight"
-        }
-        var s = (sky.simplified ? "Simplified sky: " : "Sky: ") + time + "."
-        if let moon, let sun {
-            let phase = phaseName(moon.illuminatedFraction, waxing: waxing(moon: moon, sun: sun, latitude: latitude))
-            s += moon.altitude > 0
-                ? " The Moon, \(phase), \(moon.altitude < 20 ? "low" : moon.altitude > 50 ? "high" : "") in the \(compass(moon.azimuth))."
-                : " The Moon, \(phase), is down."
-            s = s.replacingOccurrences(of: ",  in", with: ", in")
-        }
-        return s
-    }
-
-    /// Waxing while the Moon trails the Sun westward: its hour angle the smaller (Meeus 13.5, azimuth from the north here).
-    static func waxing(moon: ArcadeSky.Body, sun: ArcadeSky.Body, latitude: Double) -> Bool {
-        func hourAngle(_ b: ArcadeSky.Body) -> Double {
-            let a = (b.azimuth - 180) * .pi / 180, h = b.altitude * .pi / 180, φ = latitude * .pi / 180
-            return atan2(sin(a), cos(a) * sin(φ) + tan(h) * cos(φ)) * 180 / .pi
-        }
-        return remainder(hourAngle(sun) - hourAngle(moon), 360) > 0
-    }
-
-    static func phaseName(_ k: Double, waxing: Bool) -> String {
-        switch k {
-        case ..<0.03: "new"
-        case ..<0.47: waxing ? "waxing crescent" : "waning crescent"
-        case ..<0.53: waxing ? "first quarter" : "last quarter"
-        case ..<0.97: waxing ? "waxing gibbous" : "waning gibbous"
-        default: "full"
-        }
-    }
-
-    static func compass(_ az: Double) -> String {
-        ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Int((az + 22.5).truncatingRemainder(dividingBy: 360) / 45) % 8]
+    /// SP-291 Q2: the core's (`scrivi_arcade_sky`'s `scene.lighting`), normative for every renderer.
+    init(_ l: ArcadeSky.Scene.Lighting) {
+        func rgb(_ c: [Double]) -> SkyRGB { SkyRGB(r: c[0], g: c[1], b: c[2]) }
+        colour = rgb(l.colour); level = l.level; side = l.side; illumination = l.illumination
+        stoneLit = rgb(l.stoneLit); stoneShade = rgb(l.stoneShade); edge = rgb(l.edge)
+        shadowOffset = CGSize(width: l.shadowOffset.dx, height: l.shadowOffset.dy); shadowOpacity = l.shadowOpacity
+        cover = rgb(l.cover); weave = rgb(l.weave); skyDark = l.skyDark
     }
 }
 
@@ -183,9 +121,9 @@ enum SkyPainter {
     }
 
     /// `twinkle`: seconds of the slow drift, or nil when still (Rest, Reduce Motion).
-    static func draw(_ sky: ArcadeSky, lighting: ArcadeLighting, latitude: Double, prominence: Double, constellations: Bool,
+    static func draw(_ sky: ArcadeSky, lighting: ArcadeLighting, prominence: Double, constellations: Bool,
                      twinkle: Double?, size: CGSize, in ctx: inout GraphicsContext) {
-        let f = SkyFrame(latitude: latitude, size: size), horizonY = f.horizonY
+        let f = SkyFrame(size: size, horizon: sky.scene?.view.horizon ?? 0.9), horizonY = f.horizonY
         let suns = sky.bodies.filter { $0.kind == "sun" }, moons = sky.bodies.filter { $0.kind == "moon" }
         let sunAlt = suns.map(\.altitude).max() ?? -30
         var (zenith, horizon) = wash(sunAlt)
@@ -196,7 +134,7 @@ enum SkyPainter {
                  with: .linearGradient(Gradient(colors: [zenith.color, horizon.color]), startPoint: .zero, endPoint: CGPoint(x: 0, y: horizonY)))
         // Glow about a Sun near or over the horizon; outside the view, its glow alone, at the edge.
         for s in suns where s.altitude > -12 {
-            var p = f.point(max(s.altitude, -2), s.azimuth)
+            var p = f.point(s.x, max(s.y ?? 0, -2.0 / 90))
             p.x = min(size.width, max(0, p.x))
             let r = max(size.width, size.height) * 0.35
             let strength = 0.55 * (1 - max(0, min(1, s.altitude / 40))) * min(1, (s.altitude + 12) / 10)
@@ -209,17 +147,18 @@ enum SkyPainter {
             if constellations, let lines = sky.constellations {
                 for c in lines {
                     var path = Path(), pen = false
-                    for i in stride(from: 0, to: c.points.count - 1, by: 2) {
-                        let p = f.point(c.points[i], c.points[i + 1])
-                        if c.points[i] > 0, f.inView(c.points[i + 1]) {
+                    let xy = c.xy ?? []
+                    for i in stride(from: 0, to: min(c.points.count, xy.count) - 1, by: 2) {
+                        let p = f.point(xy[i], xy[i + 1])
+                        if c.points[i] > 0, SkyFrame.inView(xy[i]) {
                             if pen { path.addLine(to: p) } else { path.move(to: p) }; pen = true
                         } else { pen = false }
                     }
                     ctx.stroke(path, with: .color(gold.color.opacity(0.35 * alpha)), lineWidth: 0.6)
                 }
             }
-            for (i, st) in (sky.stars ?? []).enumerated() where f.inView(st.azimuth) {
-                let p = f.point(st.altitude, st.azimuth), r = CGFloat(max(0.6, 2.6 - 0.45 * st.magnitude))
+            for (i, st) in (sky.stars ?? []).enumerated() where SkyFrame.inView(st.x) {
+                let p = f.point(st.x, st.y), r = CGFloat(max(0.6, 2.6 - 0.45 * st.magnitude))
                 let tint = st.colour > 1.0 ? SkyRGB(r: 1, g: 0.85, b: 0.7) : st.colour < 0.2 ? SkyRGB(r: 0.85, g: 0.9, b: 1) : SkyRGB(r: 1, g: 0.95, b: 0.82)
                 // Q6: a slow, slight drift on a few stars — the sky's only ambient motion.
                 var drift = 1.0
@@ -236,8 +175,8 @@ enum SkyPainter {
         }
         // The bodies, painted larger than life (a writer's sky, not a planetarium), their size whatever the aspect.
         let base = min(size.width, size.height) / 24 * prominence
-        for m in moons where m.altitude > -2 && f.inView(m.azimuth) {
-            let p = f.point(m.altitude, m.azimuth), r = base * 0.8 * CGFloat(max(0.6, min(1.6, m.angularDiameter / 0.52)))
+        for m in moons where m.altitude > -2 && SkyFrame.inView(m.x) {
+            let p = f.point(m.x, m.y), r = base * 0.8 * CGFloat(max(0.6, min(1.6, m.angularDiameter / 0.52)))
             var inner = ctx
             inner.translateBy(x: p.x, y: p.y)
             inner.rotate(by: .degrees(m.brightLimbAngle - 90))   // +x → the lit limb
@@ -259,8 +198,8 @@ enum SkyPainter {
             ctx.stroke(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)),
                        with: .color(silver.color.opacity(0.35 * night)), lineWidth: 0.6)
         }
-        for s in suns where s.altitude > -2 && f.inView(s.azimuth) {
-            let p = f.point(s.altitude, s.azimuth), r = base * CGFloat(max(0.6, min(1.4, s.angularDiameter / 0.53)))
+        for s in suns where s.altitude > -2 && SkyFrame.inView(s.x) {
+            let p = f.point(s.x, s.y), r = base * CGFloat(max(0.6, min(1.4, s.angularDiameter / 0.53)))
             var rays = Path()
             for i in 0..<24 {
                 let a = Double(i) / 24 * 2 * .pi, long = i % 2 == 0
@@ -311,7 +250,7 @@ struct ArcadeSkyLayer: View {
                 let twinkles = !still && seen && SkyPainter.starAlpha(sky) > 0
                 TimelineView(.animation(minimumInterval: 0.1, paused: !twinkles)) { tl in
                     Canvas { ctx, size in
-                        SkyPainter.draw(sky, lighting: arcade.skyLighting, latitude: arcade.skyLatitude, prominence: p.scale,
+                        SkyPainter.draw(sky, lighting: arcade.skyLighting, prominence: p.scale,
                                         constellations: constellations, twinkle: twinkles ? tl.date.timeIntervalSinceReferenceDate : nil,
                                         size: size, in: &ctx)
                     }
@@ -320,7 +259,7 @@ struct ArcadeSkyLayer: View {
                 .id(arcade.skyGeneration)
                 .transition(.opacity)
                 .accessibilityElement()
-                .accessibilityLabel(SkyDescription.text(sky, latitude: arcade.skyLatitude))
+                .accessibilityLabel(sky.scene?.description ?? "")
             } else {
                 Rectangle().fill(.background).accessibilityHidden(true)
             }

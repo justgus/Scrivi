@@ -34,6 +34,13 @@ inline constexpr const char* kArcadeWeaveActivity = "scrivi.arcade.weave.activit
 inline constexpr const char* kArcadeWeaveDensity = "scrivi.arcade.weave.density.v1";              // sparse · normal · dense
 inline constexpr const char* kArcadeWeaveResponsiveness = "scrivi.arcade.weave.responsiveness.v1";   // off · gentle · lively
 inline constexpr const char* kArcadeRest = "scrivi.arcade.rest.v1";
+// [SP-291] Q6: Settings ▸ Arcade ▸ Sky, the Mac's keys (ArcadeSkySettings), per device.
+inline constexpr const char* kArcadeSkyReference = "scrivi.arcade.sky.reference.v1";        // JSON {latitude, longitude}; "" simplified
+inline constexpr const char* kArcadeSkyPlace = "scrivi.arcade.sky.place.v1";                // the chosen place's name; "" coordinates
+inline constexpr const char* kArcadeSkyProminence = "scrivi.arcade.sky.prominence.v1";      // subtle · normal · vivid
+inline constexpr const char* kArcadeSkyIllumination = "scrivi.arcade.sky.illumination.v1";  // off · low · normal · high
+inline constexpr const char* kArcadeSkyShadow = "scrivi.arcade.sky.shadow.v1";              // off · low · normal · high
+inline constexpr const char* kArcadeSkyConstellations = "scrivi.arcade.sky.constellations.v1";
 void addArcadeSettings(QVBoxLayout* layout, KeepModel* keep, QWidget* pane, QWidget* arches, const std::function<void()>& restoreSpacing);
 
 }   // namespace KeepSettings

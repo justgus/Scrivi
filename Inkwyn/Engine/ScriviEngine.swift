@@ -1179,14 +1179,18 @@ public final class ScriviEngine: @unchecked Sendable {
 
     /// The sky at `instant`. With `reference`, the actual sky there; without, the simplified cycle on the local clock that
     /// `utcOffsetMinutes` gives (the device's). Stars and constellation lines only when asked.
+    /// SP-291 Q2: with `scene` (Settings' illumination and shadow factors), the view, the light's effect and the description too.
     public func arcadeSky(instant: Date, utcOffsetMinutes: Int = TimeZone.current.secondsFromGMT() / 60,
-                          reference: ArcadeSkyReference? = nil, stars: Bool = false, constellations: Bool = false) throws -> ArcadeSky {
+                          reference: ArcadeSkyReference? = nil, stars: Bool = false, constellations: Bool = false,
+                          scene: ArcadeSkySceneInput? = nil) throws -> ArcadeSky {
         struct Input: Encodable {
             let instant: String, utcOffsetMinutes: Int, reference: ArcadeSkyReference?, stars: Bool, constellations: Bool
+            let scene: ArcadeSkySceneInput?
         }
         let json = String(decoding: try JSONEncoder().encode(Input(instant: ISO8601DateFormatter().string(from: instant),
                                                                      utcOffsetMinutes: utcOffsetMinutes, reference: reference,
-                                                                     stars: stars, constellations: constellations)), as: UTF8.self)
+                                                                     stars: stars, constellations: constellations,
+                                                                     scene: scene)), as: UTF8.self)
         return try decodeC(json.withCString { scrivi_arcade_sky($0) })
     }
 
@@ -2727,7 +2731,7 @@ public final class ScriviEngine: @unchecked Sendable {
     public func hallFolderCopyIn(appSupportRoot: String) throws -> Int { try unavailable() }
     public func hallSeason(date: String, hemisphere: String) throws -> HallSeason { try unavailable() }
     public func arcadeSky(instant: Date, utcOffsetMinutes: Int = 0, reference: ArcadeSkyReference? = nil, stars: Bool = false,
-                          constellations: Bool = false) throws -> ArcadeSky { try unavailable() }
+                          constellations: Bool = false, scene: ArcadeSkySceneInput? = nil) throws -> ArcadeSky { try unavailable() }
     public func arcadeSkyPlaces(query: String) throws -> [ArcadeSkyPlace] { try unavailable() }
     public func groupGeometry(widths: [Double], gap: Double, maxWidth: Double, rotation: Double? = nil) throws -> GroupGeometryResult { try unavailable() }
     public func arcadeAdmit(appSupportRoot: String, sourcePath: String, title: String? = nil, pdf: ArcadePDFFacts? = nil,
@@ -4156,6 +4160,8 @@ public struct ArcadeSky: Decodable, Sendable, Equatable {
         public let illuminatedFraction: Double
         /// Where the lit limb points, on a sky drawn azimuth-right: degrees from straight up, clockwise.
         public let brightLimbAngle: Double
+        /// SP-291: its place in the view, with `scene` — −0.5…0.5 of the width from the centre; 0 at the horizon, 1 at the zenith.
+        public var x: Double? = nil, y: Double? = nil
     }
     /// One key light: a continuous blend of the bodies' directions and the zenith's. `warmth` −1 (cool) … +1 (warm);
     /// `directional` 0 (no shadows) … 1 (one body's full shadows).
@@ -4163,9 +4169,24 @@ public struct ArcadeSky: Decodable, Sendable, Equatable {
         public let source: String
         public let altitude: Double, azimuth: Double, intensity: Double, warmth: Double, directional: Double
     }
-    public struct Star: Decodable, Sendable, Equatable { public let altitude: Double, azimuth: Double, magnitude: Double, colour: Double }
-    /// A polyline, `points` flat as [alt, az, alt, az, …]; whole — the renderer clips at the horizon.
-    public struct Constellation: Decodable, Sendable, Equatable { public let id: String; public let points: [Double] }
+    public struct Star: Decodable, Sendable, Equatable {
+        public let altitude: Double, azimuth: Double, magnitude: Double, colour: Double
+        public var x: Double? = nil, y: Double? = nil
+    }
+    /// A polyline, `points` flat as [alt, az, alt, az, …]; whole — the renderer clips at the horizon. `xy` its places, with `scene`.
+    public struct Constellation: Decodable, Sendable, Equatable { public let id: String; public let points: [Double]; public var xy: [Double]? = nil }
+    /// SP-291 Q2: the view, the key light's effect on what stands before the sky, and what a screen reader says (ArcadeSky.hpp).
+    public struct Scene: Decodable, Sendable, Equatable {
+        public struct View: Decodable, Sendable, Equatable { public let centre: Double, horizon: Double }
+        public struct Lighting: Decodable, Sendable, Equatable {
+            public struct Offset: Decodable, Sendable, Equatable { public let dx: Double, dy: Double }
+            public let colour: [Double], level: Double, side: Double, illumination: Double
+            public let stoneLit: [Double], stoneShade: [Double], edge: [Double]
+            public let shadowOffset: Offset, shadowOpacity: Double
+            public let cover: [Double], weave: [Double], skyDark: Bool
+        }
+        public let view: View, lighting: Lighting, description: String
+    }
     public let environment: String
     public let simplified: Bool
     /// "day" | "civil" | "nautical" | "astronomical" | "night"
@@ -4174,6 +4195,13 @@ public struct ArcadeSky: Decodable, Sendable, Equatable {
     public let light: Light
     public let stars: [Star]?
     public let constellations: [Constellation]?
+    public var scene: Scene? = nil
+}
+
+/// SP-291 Q2: Settings' strength factors, for `scrivi_arcade_sky`'s `scene`.
+public struct ArcadeSkySceneInput: Encodable, Sendable, Equatable {
+    public let illumination: Double, shadow: Double
+    public init(illumination: Double, shadow: Double) { self.illumination = illumination; self.shadow = shadow }
 }
 
 public struct ArcadeSkyReference: Codable, Sendable, Equatable {

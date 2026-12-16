@@ -992,8 +992,6 @@ struct ArcadeAssociateMismatch: Identifiable {
     private(set) var lighting = ArcadeLighting()
     /// The sky's own light: with every step of the rise.
     private(set) var skyLighting = ArcadeLighting()
-    /// The simplified sky is the equinox sky at 40°N (SP-274).
-    var skyLatitude: Double { ArcadeSkySettings.reference?.latitude ?? 40 }
 
     func refreshSky(at now: Date = HallModel.clock()) {
         guard !sweeping else { return }   // SP-280: the rise owns the sky until it ends
@@ -1060,11 +1058,12 @@ struct ArcadeAssociateMismatch: Identifiable {
         func strength(_ key: String) -> ArcadeSkySettings.Strength {
             ArcadeSkySettings.Strength(rawValue: d.string(forKey: key) ?? "") ?? .normal
         }
+        let factors = ArcadeSkySceneInput(illumination: ArcadeSkySettings.illumination(strength(ArcadeSkySettings.illuminationKey)),
+                                          shadow: ArcadeSkySettings.shadow(strength(ArcadeSkySettings.shadowKey)))
         guard let next = try? engine.arcadeSky(instant: now, reference: ArcadeSkySettings.reference, stars: true,
-                                               constellations: d.bool(forKey: ArcadeSkySettings.constellationsKey)) else { return }
-        let light = ArcadeLighting(next, latitude: skyLatitude,
-                                   illumination: ArcadeSkySettings.illumination(strength(ArcadeSkySettings.illuminationKey)),
-                                   shadow: ArcadeSkySettings.shadow(strength(ArcadeSkySettings.shadowKey)))
+                                               constellations: d.bool(forKey: ArcadeSkySettings.constellationsKey), scene: factors),
+              let scene = next.scene else { return }
+        let light = ArcadeLighting(scene.lighting)   // SP-291 Q2: the core's
         guard next != sky || light != skyLighting || (!sweeping && light != lighting) else { return }
         sky = next
         skyLighting = light

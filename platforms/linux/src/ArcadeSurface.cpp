@@ -2,6 +2,7 @@
 
 #include "AsyncCall.hpp"
 #include "GlyphIcon.hpp"
+#include "ArcadeSky.hpp"
 #include "HallGround.hpp"
 #include "KeepArtwork.hpp"
 #include "KeepModel.hpp"
@@ -48,42 +49,6 @@ struct Metrics {
 constexpr double kPadding = 24, kTop = 56, kBottom = 72;   // clear of the destination menu, and of Add a Story
 constexpr int kCoverPixels = 720;                          // the Mac's coverPixels: one decode for every place it is drawn
 const QColor kStone = QColor::fromRgbF(0.80f, 0.77f, 0.70f);   // ArcadeLighting.stone: the unlit stone (Q4)
-
-// The study's arch (the Mac's `ArchShape`): two piers on plinths, a round head with a keystone; `rise` above the spring line.
-QPainterPath archPath(const QRectF& r, double pier, double rise)
-{
-    constexpr double k = 0.5523;   // a quarter ellipse as one cubic
-    const double spring = r.top() + rise;
-    QPainterPath p;
-    const auto head = [&](double x0, double x1, double ry, bool reverse) {
-        const double rx = (x1 - x0) / 2, cx = x0 + rx, top = spring - ry;
-        if (!reverse) {
-            p.cubicTo(QPointF(x0, spring - ry * k), QPointF(cx - rx * k, top), QPointF(cx, top));
-            p.cubicTo(QPointF(cx + rx * k, top), QPointF(x1, spring - ry * k), QPointF(x1, spring));
-        } else {
-            p.cubicTo(QPointF(x1, spring - ry * k), QPointF(cx + rx * k, top), QPointF(cx, top));
-            p.cubicTo(QPointF(cx - rx * k, top), QPointF(x0, spring - ry * k), QPointF(x0, spring));
-        }
-    };
-    p.moveTo(r.left(), r.bottom());
-    p.lineTo(r.left(), spring);
-    head(r.left(), r.right(), rise, false);
-    p.lineTo(r.right(), r.bottom());
-    p.lineTo(r.right() - pier, r.bottom());
-    p.lineTo(r.right() - pier, spring);
-    head(r.left() + pier, r.right() - pier, std::max(rise - pier, 4.0), true);
-    p.lineTo(r.left() + pier, r.bottom());
-    p.closeSubpath();
-    p.addRect(QRectF(r.left() - 3, r.bottom() - 6, pier + 6, 6));   // plinths
-    p.addRect(QRectF(r.right() - pier - 3, r.bottom() - 6, pier + 6, 6));
-    const double ks = std::min(14.0, r.width() * 0.12), kh = std::min(rise * 0.4, 16.0);   // the keystone
-    p.moveTo(r.center().x() - ks, r.top() + 1);
-    p.lineTo(r.center().x() + ks, r.top() + 1);
-    p.lineTo(r.center().x() + ks * 0.7, r.top() + kh);
-    p.lineTo(r.center().x() - ks * 0.7, r.top() + kh);
-    p.closeSubpath();
-    return p;
-}
 
 QString join(const QStringList& names)
 {
@@ -623,7 +588,7 @@ void ArcadeSurface::paintEmpty(QPainter& g)
 
 void ArcadeSurface::paintArch(QPainter& g, const Placed& p, const Arch& a)
 {
-    const QPainterPath path = archPath(p.rect, Metrics::pier, p.rise);
+    const QPainterPath path = ArcadeSky::archPath(p.rect, Metrics::pier, p.rise);
     g.save();
     if (recedes(Occurrence{a.id, QString()})) { g.setOpacity(0.35); }   // Q5: Find… — what does not match recedes
     g.setPen(Qt::NoPen);

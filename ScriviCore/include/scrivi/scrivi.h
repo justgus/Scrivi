@@ -1031,6 +1031,7 @@ const char* scrivi_hall_season(const char* inputJson);
    → {environment, simplified, twilight, bodies:[{id, kind, altitude, azimuth, angularDiameter, illuminatedFraction,
    brightLimbAngle}], light:{source, altitude, azimuth, intensity, warmth, directional}, stars?:[…], constellations?:[…]};
    refused invalidInstant, invalidReference. Without a reference, an explicitly simplified cycle on the local clock.
+   EP-069 S7 (SP-291): with scene {illumination?, shadow?} → also scene {view, lighting, description}, and x, y on what is drawn.
    arcade_sky_places {query} → {places:[{name, zone, countryCode, latitude, longitude}]} (≤ 50). Normative: arcade/ArcadeSky.hpp. */
 const char* scrivi_arcade_sky(const char* inputJson);
 /* EP-069 S3 (SP-286, T-0868): the Group presenter's geometry — the Arcade's arches and the Hall's open Groups. Pure, no I/O.

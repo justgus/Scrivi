@@ -83,6 +83,8 @@ qt_add_executable(scrivi_linux
     src/HallTree.hpp
     src/HallGround.cpp
     src/HallGround.hpp
+    src/ArcadeSky.cpp
+    src/ArcadeSky.hpp
     src/ArcadeSurface.cpp
     src/GroupPresenter.cpp
     src/ArcadeArrange.cpp
@@ -288,6 +290,9 @@ target_link_libraries(scrivi_linux_app PUBLIC ScriviCore Qt6::Widgets Qt6::Pdf Q
 target_include_directories(scrivi_linux_app PUBLIC src PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_compile_features(scrivi_linux_app PUBLIC cxx_std_23)
 add_dependencies(scrivi_linux_app scrivi_version)
+# [SP-291] Q7: the acknowledgements, one text with the Mac's (Resources/About), compiled into the app's library.
+qt_add_resources(scrivi_linux_app "scrivi_about" PREFIX "/about" BASE "${CMAKE_CURRENT_SOURCE_DIR}/../../Resources/About"
+                 FILES "${CMAKE_CURRENT_SOURCE_DIR}/../../Resources/About/acknowledgements.md")
 
 # session_store_smoke (EP-043 / SP-147, T-0565) — the SessionStore round-trip.
 # ⚠️ SessionStore owns NO widgets, so this needs Core only: no Gui, no display.

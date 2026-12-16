@@ -1,0 +1,108 @@
+---
+sprint: SP-291
+epic: EP-069
+status: Active
+platform: Cross
+created: 2026-12-16
+---
+
+# SP-291 — `[Cross]` [EP-069] S7: the sky — the celestial Ground drawn, Settings ▸ Arcade ▸ Sky, the acknowledgements, the LA15 sweep
+
+**Status:** 🟡 **ACTIVE** 2026-12-16 (user, 2026-12-16: *"Activate and implement"*). Planned 2026-12-16 (user, 2026-12-16: *"Plan S7"*). ✅ **Q1–Q10 ruled as recommended** (user, 2026-12-16: *"As recommended"*).
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../Epics/Epic-EP-069.md) — S7, the Epic's last (Q9 as amended): **LA11–LA14**, and
+**LA15**'s sweep. The Mac's were [SP-274] (the sky in the core and its study) and [SP-275] (the sky drawn, its settings, the
+acknowledgements, the A15 sweep), with [SP-280]'s Awakening (its Q7 carried the Arcade's to this Epic).
+**Carries:** [T-0886] the sky's light, view and description in the core, the Mac adopting them · [T-0887] the sky painted on Linux
+and its render study · [T-0888] the sky as the Linux Arcade's Ground: the stone lit, the shadows, the covers, the Weave, the clock,
+the Awakening · [T-0889] Settings ▸ Arcade ▸ Sky and the acknowledgements · [T-0890] the LA15 sweep.
+**Reference:** `Inkwyn/Views/ArcadeSky.swift` (`SkyFrame`, `ArcadeLighting`, `SkyDescription`, `SkyPainter`, `ArcadeSkyLayer`,
+`ArcadeSkyReferencePicker`), `ArcadeModel.swift` (the once-a-minute sky, the rise), `ArcadeView.swift` (the lit stone, Settings ▸
+Arcade ▸ Sky), `AboutView.swift` (`Acknowledgements`). Revision 0.4 R1 A02–A03; Acceptance AC-A12–AC-A16.
+**Size:** L — one additive change in the core and the Mac's adoption; on Linux a painter, a study, the Ground's wiring, a settings
+section and the Epic's sweep.
+
+## What reading the code found (2026-12-16, `main` at `9d5bcb4a`)
+
+1. **The astronomy is done and bound.** `scrivi_arcade_sky` and `scrivi_arcade_sky_places` are in `ScriviBridge` since S1
+   (`ScriviBridge.cpp:2595`), tested by `arcade_bridge_smoke`. The same instant and place already give the same Sun, Moon, stars and
+   key light on both platforms (LA12's astronomy).
+2. **Three pieces of the Mac's sky are logic, not drawing,** as EP-069 Q4 foresaw, all in `ArcadeSky.swift`:
+   - **`ArcadeLighting`** (~35 lines): from the core's key light and the two strengths, the stone's lit and shaded faces, the edge,
+     the shadow's offset and opacity, the covers' tint (the 15 % cap), the Weave's tint, and whether the sky is dark enough for the
+     Weave's dark palette.
+   - **`SkyFrame`** (the view): facing the equator, 240° across the width, the horizon at 90 % of the height.
+   - **`SkyDescription`** (what VoiceOver says): the twilight's name, the Moon's phase (waxing or waning from the hour angles), its
+     height and compass point.
+   Each would be restated in C++ if translated. The Mac has tests for all three (`ScriviInteropTests.swift:12335`–`12387`).
+3. **The rest of `ArcadeSky.swift` is drawing** (`SkyPainter`, ~100 lines): the two washes by the Sun's height, the glow about a
+   low Sun, the stars as four-point sparks with their twinkle, constellation lines, the Moon's lit part and earthshine, the Sun's
+   rays, the lit ground band. EP-069 Q4: translate the drawing.
+4. **The Linux Arcade's Ground has no sky yet,** by SP-284 Q4: `ArcadeSurface` paints a `HallGround` (the Weave only, the
+   `kArcadeKeys` set, no first showing) and the stone in the Mac's unlit colour (`kStone`, `ArcadeSurface.cpp:50`). The Weave picks
+   its palette from the **desktop's** light or dark (`HallGround.cpp:403`), which SP-275 Q5 replaces with the sky's brightness.
+5. **The Arcade's Awakening isn't on Linux.** The Hall's is ([SP-283]: the Weave's draw-in, a key or a click ends it); the Arcade
+   opts out (`HallGround.hpp:40`). The Mac's Arcade adds the sky rising from midnight to now in 2 s at 30 fps ([SP-280] Q4).
+6. **Settings ▸ Arcade exists without the sky** (`KeepSettings.cpp:249`): the Weave, Rest (its caption says the stars join it in
+   S7) and Restore Arcade Defaults. **About** is the shared menu bar's (`ScriviWindow.cpp:937`, also on the Landing Page), with no
+   acknowledgements.
+7. **The Mac's study renderer is not what ships.** SP-274's study test (`ScriviInteropTests.swift:12252`) has its own renderer;
+   SP-275 lifted it into `SkyPainter` and changed it as ruled. A study for Linux needs a Mac half drawn by the shipped `SkyPainter`
+   and the lit arch, as the Linux Hall's ([SP-282] Q3) came from the shipped tree.
+8. **Soft shadows need care in Qt.** The Mac uses `.shadow(radius: 6)`; `QPainter` has no blurred shadow on a painted surface.
+   A shadow image per arch size, blurred once and redrawn only when the light changes (once a minute), costs nothing per frame.
+9. **The clock is already shared:** `HallGround::now()` honours `SCRIVI_HALL_DATE` (EP-069 Q8), as the Mac's `HallModel.clock`.
+
+## Questions — ✅ Q1–Q10 as recommended (user, 2026-12-16: *"As recommended"*)
+
+| # | Question | Recommendation |
+|---|---|---|
+| **Q1** | **One Sprint or two.** | **One, with five Tasks** and a pause for the study, as the Linux Hall's [SP-282]: the core needs nothing astronomical, so the Mac's SP-274 has no Linux counterpart beyond the study. ⏸ T-0888 waits for your sign-off on the study; T-0886 and T-0889 are built while you look. |
+| **Q2** | **The sky's light, view and description in the core** (finding 2; EP-069 Q4). | `scrivi_arcade_sky` gains an optional input **`scene: {illumination, shadow}`** (the two strengths' factors); its result then also carries **`scene: {lighting: {colour, level, side, stoneLit, stoneShade, edge, shadowOffset: {dx, dy}, shadowOpacity, cover, weave, skyDark}, view: {centre}, description}`**, and every body, star and constellation point gains its place in the view, **`x` and `y` as fractions** (−0.5…0.5 of the width from the centre; 0 at the horizon, 1 at the zenith). Additive: without `scene` the result is today's. **The Mac adopts it**, as SP-289 Q2: first a test that the core and today's Swift agree over a year of hours at four places and every strength, then the Swift logic deleted; `SkyPainter` keeps only drawing. |
+| **Q3** | **The render study** (LA13; finding 7). | **Before the sky is wired into the Linux Arcade.** Linux beside the Mac, each from its own shipped renderer: **SP-274 Q11's ten hours** (pre-dawn, civil dawn, morning, noon, evening, dusk, night with a full Moon up, night with the Moon down and stars, a daytime crescent, polar noon in December) with **three lit arches and their covers**, **× the desktop's light and dark** (the sky ignores both), plus **constellations on** at night and **the multi-body test sky**. The Mac's half from a new `SCRIVI_STUDY` test drawing `SkyPainter` and the lit arch; Linux's from `arcade_smoke` with `ARCADE_RENDER_DIR`. A README sets each pair side by side. ⏸ You sign off, or ask for another round. |
+| **Q4** | **The Ground drawn** (LA13; SP-275 Q2–Q6). | **As the Mac:** the sky fixed behind the scrolling arches, the low horizon lit by the key light; the stone lit by the sky with its floor at night; soft shadows away from the light (finding 8's cached image); covers tinted ≤ 15 %, never below 85 %; plates, titles and menus on their own backgrounds; the Weave's palette **by the sky's brightness**, its threads tinted ≤ 10 %; the Keep's and the Hall's Weaves unchanged. The core asked **once a minute while seen**, on showing and on Resume; a **1 s crossfade**; the **twinkle** at night. **Rest and Reduce Motion** stop the twinkle and the crossfade, never the clock. Hidden: no timer, nothing drawn. |
+| **Q5** | **The Arcade's Awakening** ([SP-280] Q7, carried here). | **As the Mac's and the Linux Hall's:** on the Arcade's first showing in a launch, the Weave's draw-in (the Hall's code, now with the Arcade's keys) and **the sky rising from the sky's midnight to now in 2 s at 30 fps**, easing out, the stone's light following. A click, a drag or a key ends it. **Reduce Motion: none. Rest does not stop it.** |
+| **Q6** | **Settings ▸ Arcade ▸ Sky** (LA14; SP-275 Q7, Q8). | **As the Mac's**, above the Weave's section: **Celestial Environment** (Earth, alone); **Geographic Reference** — *None — Simplified* (the default, with its caption), **a place** (a search over `scrivi_arcade_sky_places`) or **coordinates** (refused outside ±90°, ±180°), and a *Use ‹city›* button for this computer's time zone, never assumed; **Celestial Prominence** (Subtle · Normal · Vivid); **Illumination** and **Shadow Strength** (Off · Low · Normal · High); **Show Constellations**. Each applied at once. **Restore Arcade Defaults** resets the sky too. Rest's caption: *"Rest stills the stars' twinkle and the Weave's ambient motion. The sky keeps following the clock."* The keys are the Mac's names, per device. |
+| **Q7** | **The acknowledgements** (LA14; EP-069 Q7). | **One text, shared:** the Mac's `Acknowledgements` moves to a resource file (`Resources/Acknowledgements.md`), which the Mac's About panel and iOS sheet read, and Linux's About dialog shows under the stanza, behind an *Acknowledgements* button. Otherwise the BSD notice would be copied into C++ and could drift. |
+| **Q8** | **The sky to Orca** (LA15; SP-275 Q10). | The sky is **one accessible element**, out of the click path, named by the core's description (*"Sky: dusk. The Moon, waxing crescent, low in the west."*), updated with it. |
+| **Q9** | **The LA15 sweep** (the Epic's last criterion; SP-275 Q11). | **T-0890, read then fix**, over the whole Linux Arcade and Reader: every gesture listed with its command (menu, keyboard or toolbar); works, Collections, marks, side tabs and the sky named to AT-SPI; Reduce Motion showing final states (the Arcade, carousels, the Reader, the sky, the Awakening); nothing drawn while hidden; a `ScriviBridge` test for every Arcade endpoint. **Gaps are filed as Issues in this Sprint and fixed.** The list goes in this record. |
+| **Q10** | **Tests and verification.** | **Core:** Catch2 tests for `scene` (the cover cap at every hour, the night floor, the light's side, Off plain, the description's phases and twilight names, the view's fractions). **Mac:** the agreement test, then the existing T-0831 tests through the core. **Linux:** `arcade_smoke` §19 — the sky drawn under `SCRIVI_HALL_DATE`, the stone and Weave following it, each setting applied at once, Rest and Reduce Motion, no timer while hidden, the Awakening ended by a key, the sky's accessible name. **Live pass** on `scrivi-vm`, and on the Mac, iPad and iPhone for the Mac's adoption of `scene`. No step copies files between devices. |
+
+## Endpoints (additive, R1)
+
+- `scrivi_arcade_sky` — the optional `scene` input and result (Q2). No new call.
+
+## Acceptance criteria
+
+- [ ] **AC1** — [T-0886] `scene` from the core, with its tests; the Mac's agreement test passed, then its Swift logic removed; the
+      Mac's sky unchanged on the Mac, iPad and iPhone (live pass).
+- [ ] **AC2** — [T-0887] the render study, Linux beside the Mac, ⏸ **signed off by you**.
+- [ ] **AC3** — [T-0888] the sky as the Linux Arcade's Ground as Q4 and Q5, the same sky as the Mac's for the same instant and place
+      (LA11, LA12, LA13).
+- [ ] **AC4** — [T-0889] Settings ▸ Arcade ▸ Sky as Q6; the acknowledgements on Linux, the Mac and iOS from one text (LA14).
+- [ ] **AC5** — [T-0890] the LA15 sweep's list in this record, its gaps fixed as Issues; CI green.
+
+## Not in this Sprint
+
+- Other skies than Earth's, weather (EP-069's out of scope); the Trunk; [EP-056]'s packaging.
+- The Hall's and the Keep's Weaves: unchanged (SP-275 Q5).
+- The Epic's Audit Check: it runs before EP-069 closes, after this Sprint.
+
+## Build order
+
+1. [T-0886] the core's `scene`, then the Mac's agreement test and adoption.
+2. [T-0887] `SkyPainter` translated on Linux, the study's two halves. ⏸ The study goes to you; [T-0889] is built while you look.
+3. [T-0888], after the sign-off: the Ground, the light on the stone, the clock, the Awakening.
+4. [T-0890] the sweep, last.
+
+## Live pass
+
+Written when the Sprint is built.
+
+## Progress log
+
+- **2026-12-16** — 🔵 Planned (user, 2026-12-16: *"Plan S7"*). T-0886–T-0890 filed. Q1–Q10 to rule.
+- **2026-12-16** — ✅ Q1–Q10 ruled as recommended (user, 2026-12-16: *"As recommended"*). Still 🔵 Planning.
+- **2026-12-16** — 🟡 Activated (user, 2026-12-16: *"Activate and implement"*). T-0886–T-0890 → `Task-active.md`.
+- **2026-12-16** — 🟠 **T-0886** implemented: the core's `scene`; the Mac takes its light, view and description from it. The agreement test (6,784 skies) passed before the Swift was deleted; x/y are now unrounded (rounding moved 70 stars at the view's edge). Core `[sky]` 11/11, Mac 477/477, iOS builds.
+- **2026-12-16** — 🟠 **T-0887** implemented: the sky painted on Linux (`ArcadeSky.cpp`), `arcade_smoke` §19. The arch is filled non-zero as SwiftUI does (even-odd had cut the plinths and keystone out). ⏸ **The render study is ready for sign-off:** [`SP-291-render-study/`](SP-291-render-study/README.md).
+- **2026-12-16** — 🟠 **T-0889** implemented: Settings ▸ Arcade ▸ Sky on Linux; the acknowledgements from one text (`Resources/About/acknowledgements.md`, added to all three Apple app targets). `arcade_smoke` §12, `ArcadeSkyDrawnTests.acknowledgements`. Guards clean.

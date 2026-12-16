@@ -23,6 +23,16 @@
 //   local noon at 12:00, so the Sun rises at 06:00 due east, culminates at 50° and sets at 18:00 due west — and the Moon at its
 //   REAL phase, placed by that phase (a full Moon rises at 18:00). Stars turn with the same clock. `simplified: true`.
 //
+//   EP-069 S7 (SP-291 Q2, T-0886): with `scene: {illumination?, shadow?}` (Settings' strength factors, 1 when omitted) the
+//   result also carries `scene: {view: {centre, horizon}, lighting: {colour, level, side, illumination, stoneLit, stoneShade,
+//   edge, shadowOffset: {dx, dy}, shadowOpacity, cover, weave, skyDark}, description}`, and each body, star and constellation
+//   point its place in the view: `x` (−0.5…0.5 of the width from the centre is in view; 240° across) and `y` (0 at the
+//   horizon, 1 at the zenith; the horizon at `horizon` of the height), a line's as `xy: [x, y, x, y, …]`. The view faces the
+//   equator (`centre` 180 in the north, 0 in the south; the simplified sky at 40° N). Colours are [r, g, b], 0…1. `lighting`
+//   is the key light's effect on what stands before the sky — the stone, its shadow (offset in points), the covers (tinted
+//   ≤ 15 %, never below 85 %), the Weave (≤ 10 %), `skyDark` for the Weave's palette — and `description` what a screen
+//   reader says of the sky. Normative: the Mac's `SkyFrame`, `ArcadeLighting` and `SkyDescription` moved here.
+//
 // places {query} → {places: [{name, zone, countryCode, latitude, longitude}]} — the tz database's principal cities, matched on
 //   the name case- and accent-insensitively; at most 50, by name.
 #pragma once

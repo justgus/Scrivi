@@ -12328,44 +12328,122 @@ struct ArcadeSkyInteropTests {
 @MainActor
 struct ArcadeSkyDrawnTests {
     static let newYork = ArcadeSkyInteropTests.newYork
-    static func sky(_ s: String, _ r: ArcadeSkyReference? = newYork) throws -> ArcadeSky {
-        try ScriviEngine().arcadeSky(instant: ArcadeSkyInteropTests.at(s), reference: r, stars: true)
+    static func sky(_ s: String, _ r: ArcadeSkyReference? = newYork, illumination: Double = 1, shadow: Double = 1) throws -> ArcadeSky {
+        try ScriviEngine().arcadeSky(instant: ArcadeSkyInteropTests.at(s), reference: r, stars: true,
+                                     scene: ArcadeSkySceneInput(illumination: illumination, shadow: shadow))
+    }
+    /// SP-291 Q2: the light, the view and the description are the core's.
+    static func light(_ s: String, illumination: Double = 1, shadow: Double = 1) throws -> ArcadeLighting {
+        ArcadeLighting(try #require(try sky(s, illumination: illumination, shadow: shadow).scene).lighting)
+    }
+
+    @Test("SP-291 Q3 (T-0887): the Mac's half of the Linux sky study — the shipped painter, three lit arches and their covers",
+          .enabled(if: ProcessInfo.processInfo.environment["SCRIVI_STUDY"] != nil))
+    func linuxSkyStudy() throws {
+        let longyearbyen = ArcadeSkyReference(latitude: 78.2232, longitude: 15.6267)
+        let hours: [(String, String, ArcadeSkyReference, Bool)] = [
+            ("pre-dawn", "2026-03-20T10:00:00Z", Self.newYork, false), ("civil dawn", "2026-03-20T10:45:00Z", Self.newYork, false),
+            ("morning", "2026-03-20T13:30:00Z", Self.newYork, false), ("noon", "2026-06-21T17:00:00Z", Self.newYork, false),
+            ("evening", "2026-06-21T23:00:00Z", Self.newYork, false), ("dusk", "2026-06-22T01:10:00Z", Self.newYork, false),
+            ("night, full Moon up", "2026-12-24T05:00:00Z", Self.newYork, false), ("night, Moon down", "2026-05-16T04:00:00Z", Self.newYork, false),
+            ("daytime crescent", "2026-05-20T21:30:00Z", Self.newYork, false), ("polar noon, December", "2026-12-21T11:00:00Z", longyearbyen, false),
+            ("night, constellations", "2026-05-16T04:00:00Z", Self.newYork, true)]
+        var skies: [(String, ArcadeSky, Bool)] = try hours.map { h in
+            let s = try ScriviEngine().arcadeSky(instant: ArcadeSkyInteropTests.at(h.1), reference: h.2, stars: true, constellations: h.3,
+                                                 scene: ArcadeSkySceneInput(illumination: 1, shadow: 1))
+            return ("\(h.0) — \(s.twilight)", s, h.3)
+        }
+        // D-01: the hand-made sky, placed in the view as the core would place it (facing south).
+        var multi = try JSONSerialization.jsonObject(with: Data(ArcadeSkyStudy.multiBodyJSON.utf8)) as! [String: Any]
+        multi["bodies"] = (multi["bodies"] as! [[String: Any]]).map { b -> [String: Any] in
+            var b = b
+            let alt = b["altitude"] as! Double, az = b["azimuth"] as! Double
+            b["x"] = remainder(az - 180, 360) / 240; b["y"] = alt / 90
+            return b
+        }
+        multi.removeValue(forKey: "light")
+        multi["light"] = ["source": "sun", "altitude": 34, "azimuth": 162, "intensity": 0.97, "warmth": 0.35, "directional": 0.95]
+        skies.append(("two suns, three moons (D-01)", try JSONDecoder().decode(ArcadeSky.self, from: JSONSerialization.data(withJSONObject: multi)), false))
+
+        let covers = [SkyRGB(r: 0.62, g: 0.18, b: 0.16), SkyRGB(r: 0.16, g: 0.24, b: 0.46), SkyRGB(r: 0.80, g: 0.62, b: 0.24)]
+        @MainActor func tile(_ sky: ArcadeSky, constellations: Bool) -> some View {
+            let light = sky.scene.map { ArcadeLighting($0.lighting) } ?? ArcadeLighting()
+            let faces = light.side >= 0 ? [light.stoneShade.color, light.stoneLit.color] : [light.stoneLit.color, light.stoneShade.color]
+            return ZStack(alignment: .topLeading) {
+                Canvas { ctx, size in
+                    SkyPainter.draw(sky, lighting: light, prominence: 1, constellations: constellations, twinkle: nil, size: size, in: &ctx)
+                }
+                ForEach(0..<3, id: \.self) { i in
+                    ZStack(alignment: .topLeading) {
+                        ArchShape(pier: 10, rise: 40).fill(LinearGradient(colors: faces, startPoint: .leading, endPoint: .trailing))
+                            .shadow(color: .black.opacity(light.shadowOpacity), radius: 6, x: light.shadowOffset.width, y: light.shadowOffset.height)
+                        ArchShape(pier: 10, rise: 40).stroke(light.edge.color, lineWidth: 0.8)
+                        Rectangle().fill(covers[i].times(light.cover).color).frame(width: 68, height: 70).offset(x: 16, y: 28)
+                    }
+                    .frame(width: 100, height: 130).offset(x: CGFloat(40 + 120 * i), y: 132)
+                }
+            }
+            .frame(width: 420, height: 270).clipped()
+        }
+        for dark in [false, true] {
+            let sheet = VStack(alignment: .leading, spacing: 10) {
+                ForEach(0..<4, id: \.self) { row in
+                    HStack(alignment: .top, spacing: 10) {
+                        ForEach(0..<3, id: \.self) { col in
+                            let i = row * 3 + col
+                            if i < skies.count {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(skies[i].0).font(.system(size: 11)).foregroundStyle(dark ? .white : .black)
+                                    tile(skies[i].1, constellations: skies[i].2)
+                                }
+                            }
+                        }
+                    }
+                }
+            }.padding(16).background(dark ? Color(white: 0.1) : .white).fixedSize()
+            let r = ImageRenderer(content: sheet); r.scale = 2
+            let cg = try #require(r.cgImage)
+            let b64 = Array(try #require(GlyphArt.pngData(cg)).base64EncodedString())
+            for (n, i) in stride(from: 0, to: b64.count, by: 2000).enumerated() {
+                print("[STUDY-mac-sky-hours-\(dark ? "dark" : "light").png \(n)] " + String(b64[i..<min(i + 2000, b64.count)]))
+            }
+        }
     }
 
     @Test("T-0831 Q10: VoiceOver's sky — the twilight, and the Moon waxing before the full Moon of 24 December, waning after")
     func words() throws {
-        let evening = try Self.sky("2026-12-20T23:00:00Z")   // 18:00 in New York
-        let text = SkyDescription.text(evening, latitude: Self.newYork.latitude)
-        #expect(text.hasPrefix("Sky: "))
-        #expect(text.contains("waxing gibbous"), "\(text)")
-        let morning = try Self.sky("2026-12-28T10:00:00Z")   // 05:00
-        #expect(SkyDescription.text(morning, latitude: Self.newYork.latitude).contains("waning gibbous"))
-        let simplified = try Self.sky("2026-12-20T23:00:00Z", nil)
-        #expect(SkyDescription.text(simplified, latitude: 40).hasPrefix("Simplified sky: "))
-        #expect(SkyDescription.phaseName(0.5, waxing: true) == "first quarter")
-        #expect(SkyDescription.compass(350) == "north" && SkyDescription.compass(260) == "west")
+        let evening = try #require(try Self.sky("2026-12-20T23:00:00Z").scene).description   // 18:00 in New York
+        #expect(evening.hasPrefix("Sky: "))
+        #expect(evening.contains("waxing gibbous"), "\(evening)")
+        #expect(try #require(try Self.sky("2026-12-28T10:00:00Z").scene).description.contains("waning gibbous"))   // 05:00
+        #expect(try #require(try Self.sky("2026-12-20T23:00:00Z", nil).scene).description.hasPrefix("Simplified sky: "))
     }
 
     @Test("T-0831 Q4, Q5, Q8: covers within the cap at any hour; a night floor on the stone; the light's side; Off is plain")
     func lighting() throws {
         for instant in ["2026-12-20T14:00:00Z", "2026-12-21T05:00:00Z", "2026-06-21T09:30:00Z", "2026-06-21T23:30:00Z"] {
             for strength in [0.0, 0.5, 1, 1.25] {
-                let l = ArcadeLighting(try Self.sky(instant), latitude: 40.7, illumination: strength, shadow: 1.5)
+                let l = try Self.light(instant, illumination: strength, shadow: 1.5)
                 for c in [l.cover.r, l.cover.g, l.cover.b] { #expect(c >= 0.85 * 0.85 && c <= 1, "\(instant) \(strength)") }
                 let stone = (l.stoneLit.r + l.stoneLit.g + l.stoneLit.b) / 3
                 #expect(stone >= 0.2, "an arch is always clearly seen: \(instant)")
                 #expect(l.shadowOpacity >= 0 && l.shadowOpacity <= 0.7)
             }
         }
-        let noon = ArcadeLighting(try Self.sky("2026-12-20T17:00:00Z"), latitude: 40.7, illumination: 1, shadow: 1)
-        let night = ArcadeLighting(try Self.sky("2026-12-21T05:00:00Z"), latitude: 40.7, illumination: 1, shadow: 1)
+        let noon = try Self.light("2026-12-20T17:00:00Z"), night = try Self.light("2026-12-21T05:00:00Z")
         #expect(!noon.skyDark && night.skyDark)
         #expect(noon.shadowOpacity > night.shadowOpacity)
-        let morning = ArcadeLighting(try Self.sky("2026-12-20T14:00:00Z"), latitude: 40.7, illumination: 1, shadow: 1)
-        let afternoon = ArcadeLighting(try Self.sky("2026-12-20T20:30:00Z"), latitude: 40.7, illumination: 1, shadow: 1)
+        let morning = try Self.light("2026-12-20T14:00:00Z"), afternoon = try Self.light("2026-12-20T20:30:00Z")
         #expect(morning.side < 0 && afternoon.side > 0, "facing south, the morning Sun is on the left")
-        let off = ArcadeLighting(try Self.sky("2026-12-20T14:00:00Z"), latitude: 40.7, illumination: 0, shadow: 0)
+        let off = try Self.light("2026-12-20T14:00:00Z", illumination: 0, shadow: 0)
         #expect(off.stoneLit == ArcadeLighting.stone && off.cover == .white && off.shadowOpacity == 0)
+    }
+
+    @Test("SP-291 Q7 (T-0889): the acknowledgements from the one shared text — the stars, the constellation lines' BSD notice, the places")
+    func acknowledgements() {
+        #expect(Acknowledgements.sections.map(\.heading) == ["The Arcade's stars", "The Arcade's constellation lines", "The Arcade's places"])
+        #expect(Acknowledgements.sections.count == 3 && Acknowledgements.sections[1].body.contains("Copyright (c) 2015, Olaf Frohn"))
+        #expect(Acknowledgements.sections.count == 3 && Acknowledgements.sections[1].body.hasSuffix("OF SUCH DAMAGE."))
     }
 
     @Test("T-0832 Q7: coordinates refused outside ±90°, ±180°; the store round-trips and clears")

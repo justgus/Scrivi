@@ -334,3 +334,63 @@ TEST_CASE("arcade sky: the places (Q5) and the refusals", "[arcade][sky]") {
     CHECK(refusal(scrivi_arcade_sky(R"({"instant":"2026-06-21T16:00:00Z","reference":{"latitude":91,"longitude":0}})")) == "invalidReference");
     CHECK(refusal(scrivi_arcade_sky(R"({"instant":"2026-06-21T16:00:00Z","reference":{"latitude":10}})")) == "invalidReference");
 }
+
+// EP-069 S7 (SP-291 Q2, T-0886): the view, the light's effect and the description, as the Mac's T-0831 tests asked of Swift.
+namespace {
+const std::string kScene = R"(,"scene":{"illumination":)";
+JsonDoc sceneAt(const std::string& instant, double illumination = 1, double shadow = 1, const std::string& extra = "") {
+    return skyAt(instant, 40.7, -74.0, kScene + std::to_string(illumination) + R"(,"shadow":)" + std::to_string(shadow) + "}" + extra);
+}
+std::vector<double> rgb(const JsonDoc& l, const char* key) { return l.getDoubleArray(key); }
+}  // namespace
+
+TEST_CASE("arcade sky scene: covers within the cap; a night floor on the stone; the light's side; Off is plain", "[arcade][sky]") {
+    for (const char* instant : {"2026-12-20T14:00:00Z", "2026-12-21T05:00:00Z", "2026-06-21T09:30:00Z", "2026-06-21T23:30:00Z"}) {
+        for (double strength : {0.0, 0.5, 1.0, 1.25}) {
+            const auto l = sceneAt(instant, strength, 1.5).getSubDoc("scene").getSubDoc("lighting");
+            for (double c : rgb(l, "cover")) { CHECK(c >= 0.85 * 0.85); CHECK(c <= 1); }
+            const auto lit = rgb(l, "stoneLit");
+            CHECK((lit[0] + lit[1] + lit[2]) / 3 >= 0.2);   // an arch is always clearly seen
+            CHECK(l.getDouble("shadowOpacity") >= 0);
+            CHECK(l.getDouble("shadowOpacity") <= 0.7);
+        }
+    }
+    const auto noon = sceneAt("2026-12-20T17:00:00Z").getSubDoc("scene").getSubDoc("lighting");
+    const auto night = sceneAt("2026-12-21T05:00:00Z").getSubDoc("scene").getSubDoc("lighting");
+    CHECK_FALSE(noon.getBool("skyDark"));
+    CHECK(night.getBool("skyDark"));
+    CHECK(noon.getDouble("shadowOpacity") > night.getDouble("shadowOpacity"));
+    CHECK(sceneAt("2026-12-20T14:00:00Z").getSubDoc("scene").getSubDoc("lighting").getDouble("side") < 0);   // morning: left
+    CHECK(sceneAt("2026-12-20T20:30:00Z").getSubDoc("scene").getSubDoc("lighting").getDouble("side") > 0);
+    const auto off = sceneAt("2026-12-20T14:00:00Z", 0, 0).getSubDoc("scene").getSubDoc("lighting");
+    CHECK(rgb(off, "stoneLit") == std::vector<double>{0.80, 0.77, 0.70});
+    CHECK(rgb(off, "cover") == std::vector<double>{1, 1, 1});
+    CHECK(off.getDouble("shadowOpacity") == 0);
+}
+
+TEST_CASE("arcade sky scene: the description — twilight, the Moon waxing before the full Moon of 24 December, waning after", "[arcade][sky]") {
+    const auto evening = sceneAt("2026-12-20T23:00:00Z").getSubDoc("scene").getString("description");   // 18:00 in New York
+    CHECK(evening.rfind("Sky: ", 0) == 0);
+    CHECK(evening.find("waxing gibbous") != std::string::npos);
+    CHECK(sceneAt("2026-12-28T10:00:00Z").getSubDoc("scene").getString("description").find("waning gibbous") != std::string::npos);
+    const auto simplified = result(scrivi_arcade_sky(R"({"instant":"2026-12-20T23:00:00Z","scene":{}})"));
+    CHECK(simplified.getSubDoc("scene").getString("description").rfind("Simplified sky: ", 0) == 0);
+    CHECK(simplified.getSubDoc("scene").getSubDoc("view").getDouble("centre") == 180);
+    CHECK(skyAt("2026-12-20T23:00:00Z", -33.9, 151.2, kScene + "1}").getSubDoc("scene").getSubDoc("view").getDouble("centre") == 0);
+}
+
+TEST_CASE("arcade sky scene: every body, star and line point placed in the view; none without scene", "[arcade][sky]") {
+    const auto sky = sceneAt("2026-12-21T05:00:00Z", 1, 1, R"(,"stars":true,"constellations":true)");
+    for (std::size_t i = 0; i < sky.arraySize("bodies"); ++i) {
+        const auto b = sky.arrayItem("bodies", i);
+        CHECK(std::abs(b.getDouble("x") - std::remainder(b.getDouble("azimuth") - 180, 360) / 240) < 1e-4);
+        CHECK(std::abs(b.getDouble("y") - b.getDouble("altitude") / 90) < 1e-4);
+    }
+    REQUIRE(sky.arraySize("stars") > 0);
+    CHECK(sky.arrayItem("stars", 0).contains("x"));
+    const auto line = sky.arrayItem("constellations", 0);
+    CHECK(line.getDoubleArray("xy").size() == line.getDoubleArray("points").size());
+    const auto plain = skyAt("2026-12-21T05:00:00Z", 40.7, -74.0, R"(,"stars":true)");
+    CHECK_FALSE(plain.contains("scene"));
+    CHECK_FALSE(plain.arrayItem("bodies", 0).contains("x"));
+}

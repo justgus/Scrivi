@@ -1,6 +1,6 @@
 # EP-069: `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: Collections in arches, the Reader and its marks, under the real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] ✅ Closed 2026-12-14; LA5 and LA6 met. S4 = [SP-287] ✅ Closed 2026-12-15; LA7 met. S5 = [SP-288] ✅ Closed 2026-12-15; LA8, LA9 met. S6a = [SP-289] ✅ Closed 2026-12-15. S6b = [SP-290] ✅ Closed 2026-12-16; LA10 met. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] ✅ Closed 2026-12-14; LA5 and LA6 met. S4 = [SP-287] ✅ Closed 2026-12-15; LA7 met. S5 = [SP-288] ✅ Closed 2026-12-15; LA8, LA9 met. S6a = [SP-289] ✅ Closed 2026-12-15. S6b = [SP-290] ✅ Closed 2026-12-16; LA10 met. S7 = [SP-291] 🟡 Active. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
 **Goal:** On Linux, as on the Mac, the Arcade is where the writer keeps what she reads. Works sit in arches and Collections under the
 actual sky. She reads EPUB and PDF in the Reader, which remembers her place and keeps her marks, each linkable to her own work.
 Today the Arcade is a placeholder on Linux.
@@ -84,7 +84,7 @@ DRM removal; [EP-056]'s packaging.
 | [SP-288] | S5: the Reader and reading state — the shared script, PDF, the readable formats, EPUB in WebEngine, the ribbon (LA8, LA9) ([T-0873]–[T-0876]) | ✅ Closed 2026-12-15 → [`../Sprints/Closed/Sprint-SP-288.md`](../Sprints/Closed/Sprint-SP-288.md) |
 | [SP-289] | S6a: marks in the Reader — the readable reader's text in the core, positions and highlights, commands, popup, tabs, list; the timeline on the core (LA10 without links) ([T-0877]–[T-0880]) | ✅ Closed 2026-12-15 → [`../Sprints/Closed/Sprint-SP-289.md`](../Sprints/Closed/Sprint-SP-289.md) |
 | [SP-290] | S6b: links — the reader's link targets in the core, marks linked from the Linux Reader, a mark seen from a project, links inside documents (LA10's rest) ([T-0882]–[T-0885]) | ✅ Closed 2026-12-16 → [`../Sprints/Closed/Sprint-SP-290.md`](../Sprints/Closed/Sprint-SP-290.md) |
-| — | S6–S7, as Q9 | ⏳ each planned when the one before closes |
+| [SP-291] | S7: the sky — its light, view and description in the core (the Mac adopting them), the sky painted on Linux and its study, the Arcade's Ground and Awakening, Settings ▸ Arcade ▸ Sky, the acknowledgements, the LA15 sweep (LA11–LA15) ([T-0886]–[T-0890]) | 🟡 Active → [`../Sprints/Sprint-SP-291.md`](../Sprints/Sprint-SP-291.md) |
 
 ## Scope Notes
 
@@ -135,3 +135,6 @@ DRM removal; [EP-056]'s packaging.
 - 2026-12-15 — [SP-290] live pass steps 1–10 pass (`791f84ad`), I-0416 Verified, CI green; awaiting verification and close.
 - 2026-12-15 — [SP-290] live pass steps 11–12 (the scene's Sources card, Q8) pass on `9d5bcb4a`, CI green; awaiting verification and close.
 - 2026-12-16 — [SP-290] ✅ Closed (user, 2026-12-16: *"Verify and close"*); T-0882–T-0885 ✅ Verified. LA10 met.
+- 2026-12-16 — S7 = [SP-291] created in 🔵 Planning (user, 2026-12-16: *"Plan S7"*); Q1–Q10 to rule. T-0886–T-0890. Findings: the astronomy is bound; `ArcadeLighting`, `SkyFrame` and `SkyDescription` are logic to move into the core (Q4); the Arcade's Awakening is carried here from [SP-280].
+- 2026-12-16 — [SP-291] Q1–Q10 ruled as recommended (user, 2026-12-16: *"As recommended"*).
+- 2026-12-16 — [SP-291] 🟡 Active (user, 2026-12-16: *"Activate and implement"*).
