@@ -3684,13 +3684,56 @@ public struct ReaderTextResult: Decodable, Sendable, Equatable {
         public let source: Int
         public let length: Int
     }
+    /// SP-290 Q3: a link's drawn words and its target as written ("https://…", "#name").
+    public struct Link: Decodable, Sendable, Equatable {
+        public let drawn: Int
+        public let length: Int
+        public let target: String
+    }
+    /// SP-290 Q3: the names an inside link can go to, on the unit drawn there (anchors, then a heading's slug).
+    public struct Target: Decodable, Sendable, Equatable {
+        public let drawn: Int
+        public let names: [String]
+    }
+    /// SP-290 Q3: a line — its drawn units (its newline at `drawn + length` when its block goes on), heading level (0 body),
+    /// first line of its block, and whether the block before was body (the first-line indent rule).
+    public struct Line: Decodable, Sendable, Equatable {
+        public let drawn: Int
+        public let length: Int
+        public let level: Int
+        public let first: Bool
+        public let afterBody: Bool
+        private enum CodingKeys: String, CodingKey { case drawn, length, level, first, afterBody }
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            drawn = try c.decode(Int.self, forKey: .drawn)
+            length = try c.decode(Int.self, forKey: .length)
+            level = try c.decodeIfPresent(Int.self, forKey: .level) ?? 0   // 0 and false are omitted
+            first = try c.decodeIfPresent(Bool.self, forKey: .first) ?? false
+            afterBody = try c.decodeIfPresent(Bool.self, forKey: .afterBody) ?? false
+        }
+    }
+    /// SP-290 Q3: a run of emphasis (1 italic, 2 bold), as the analyzer reads it.
+    public struct Style: Decodable, Sendable, Equatable {
+        public let drawn: Int
+        public let length: Int
+        public let style: Int
+    }
     public let text: String
     public let segments: [Segment]
-    private enum CodingKeys: String, CodingKey { case text, segments }
+    public let links: [Link]
+    public let targets: [Target]
+    public let lines: [Line]
+    public let styles: [Style]
+    private enum CodingKeys: String, CodingKey { case text, segments, links, targets, lines, styles }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         text = try c.decode(String.self, forKey: .text)
         segments = try c.decodeIfPresent([Segment].self, forKey: .segments) ?? []   // an empty array is omitted
+        links = try c.decodeIfPresent([Link].self, forKey: .links) ?? []
+        targets = try c.decodeIfPresent([Target].self, forKey: .targets) ?? []
+        lines = try c.decodeIfPresent([Line].self, forKey: .lines) ?? []
+        styles = try c.decodeIfPresent([Style].self, forKey: .styles) ?? []
     }
 }
 

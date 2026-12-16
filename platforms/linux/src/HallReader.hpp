@@ -5,7 +5,10 @@
 #include <QVariantMap>
 #include <QWidget>
 
+#include "ScriviBridge.hpp"
+
 class ManuscriptPresenter;
+class ReaderLinks;
 class QPlainTextEdit;
 
 // EP-068 S1 (SP-276, T-0838) — Read this Work on Linux (SP-276 Q4; the Mac's reader, SP-261 Q5–Q6): an edition's preserved
@@ -30,6 +33,7 @@ public:
 
     [[nodiscard]] QPlainTextEdit* view() const { return view_; }
     [[nodiscard]] int topPosition() const;   // the character at the top of the page now
+    [[nodiscard]] ReaderLinks* links() const { return links_; }   // SP-290 Q5 (tests)
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -37,10 +41,13 @@ protected:
 private:
     HallReader(const QVariantMap& edition, const QString& text);
     void restorePlace();
+    void scrollTo(int at);   // `at`'s line to the top of the page
 
     QString              editionID_;
+    ScriviBridge::ReaderText drawnText_;   // SP-290 Q4: what the core draws; the presenter and the links read it
     QTextDocument        doc_;
     QPlainTextEdit*      view_ = nullptr;
     ManuscriptPresenter* presenter_ = nullptr;
+    ReaderLinks*         links_ = nullptr;
     QTimer               remember_;
 };

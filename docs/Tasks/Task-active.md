@@ -1,5 +1,8 @@
 # Active Tasks
 
+*Last Updated: 2026-12-15 (**T-0882–T-0885 → 🟡 Active** ([SP-290]) (user, 2026-12-15: *"Activate and implement"*).)*
+*Last Updated: 2026-12-15 (**T-0877–T-0881 ✅ Verified**, archived to `Verified/` with [SP-289]'s close (user, 2026-12-15: *"Close SP-289"*).)*
+*Last Updated: 2026-12-15 (**T-0873–T-0876 ✅ Verified**, archived to `Verified/` with [SP-288]'s close (user, 2026-12-15: *"Verify and close SP-288 when CI passes"*).)*
 *Last Updated: 2026-12-15 (**T-0878–T-0880 → 🟠 Implemented - Not Verified; T-0877 🟡, its Mac adoption to rule** ([SP-289]).)*
 *Last Updated: 2026-12-15 (**T-0877–T-0880 → 🟡 Active** ([SP-289]) (user, 2026-12-15: *"Activate and implement"*).)*
 *Last Updated: 2026-12-15 (**T-0873–T-0876 → 🟠 Implemented - Not Verified** ([SP-288]); the Mac's interop suite and the live pass to come.)*
@@ -344,183 +347,48 @@
 
 ---
 
-## 🟠 T-0873 — `[Cross]` EP-069 S5: The Reader's script shared — `Resources/Reader/inkwyn-reader.js`, the Mac adopting it, after the WebEngine spike
+## 🟠 T-0882 — `[Cross]` EP-069 S6b: The reader's link targets in the core — `scrivi_reader_text` links and targets, the Mac adopting them
 
-**Epic:** [EP-069] · **Sprint:** [SP-288] (🟡 Active) → [`../Sprints/Sprint-SP-288.md`](../Sprints/Sprint-SP-288.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15 (user, 2026-12-15: *"Installed; activate"*)) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S5"*)
+**Epic:** [EP-069] · **Sprint:** [SP-290] (🟡 Active) → [`../Sprints/Sprint-SP-290.md`](../Sprints/Sprint-SP-290.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated: user, 2026-12-15: *"Activate and implement"*)
 
-**Scope:** The spike on `scrivi-vm` (Q2); the Mac's EPUB script moved whole into `Resources/Reader/inkwyn-reader.js`, its one `postMessage` through `inkwyn.post`; the Mac loads it from its bundle; its interop suite green (Q3).
+**Scope:** Q3: `links: [{drawn, length, target}]` and `targets: [{drawn, names}]` (anchors; headings by their GitHub-style slug), additively; core tests. The Mac draws its links from them; old and new held to the same attributed string, then `ReaderLinkScan` deleted.
 
-**Reference:** `ArcadeEpubReader.swift:322–504`, `:464`; Epic Q3.
+**Reference:** [SP-273] (the Mac's S6b) and its code; [SP-290] findings.
 
-**Implementation (🟠 Implemented - Not Verified, 2026-12-15):** the spike first (Q2): passed on `scrivi-vm`, recorded in the Sprint.
-`Resources/Reader/inkwyn-reader.js` is the Mac's script moved whole (the 180 lines of `ArcadeEpubReader.swift:322–504`, S6's
-marks included); its one WebKit tie is now `inkwyn.post(body)`, a no-op the host replaces. The Mac loads it from its bundle
-(`ArcadeEpubReader.swift:324`, `Reader` a folder reference in `Inkwyn.xcodeproj` for all three app targets, as `Fonts`) and points
-`post` at WebKit's handler; a script missing from the bundle refuses to show the book (`:71`). Linux loads it from a Qt resource
-(`scrivi_add_reader_script`, every Arcade target). The Mac, iOS and visionOS apps build; ⚠️ the Mac's interop suite has not run
-(Inkwyn was open on the Mac).
+**Implementation (2026-12-15):** `ScriviCore/src/markdown/ReaderText.{hpp,cpp}` — `readerText` also collects `links` (consecutive drawn units with one target merged), `targets` (an anchor on the next drawn unit; a heading's slug, `manuscript::headingSlug`, on its first), and — beyond Q3's wording, so the Mac drops its own scan entirely — `lines` (level, first, afterBody) and `styles` (1 italic, 2 bold). `scrivi_c_api.cpp` emits them; `scrivi.h` documents them. Core tests: three new cases in `ReaderTextCApiTests.cpp` (292 assertions, 8 cases). Mac: `ScriviEngine.swift` decodes them; `HallView.swift`'s `EditionReaderText.attributed` builds the reader's attributed string from them alone, `ReaderLinkScan` deleted. Held equal first: 12,222 comparisons (golden, the S5 cases, 4,000 generated, link/anchor cases, three typographies) — text and attributes identical — then the old Swift removed. Mac interop 474/474; iOS app builds.
 
 ---
 
-## 🟠 T-0874 — `[Linux]` EP-069 S5: The Reader window — PDF and the readable formats, Reading and Reference
+## 🟠 T-0883 — `[Linux]` EP-069 S6b: Marks linked from the Linux Reader — Link to…, the popup's links, Unlink, Copy as Quotation
 
-**Epic:** [EP-069] · **Sprint:** [SP-288] (🟡 Active) → [`../Sprints/Sprint-SP-288.md`](../Sprints/Sprint-SP-288.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15 (user, 2026-12-15: *"Installed; activate"*)) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S5"*)
+**Epic:** [EP-069] · **Sprint:** [SP-290] (🟡 Active) → [`../Sprints/Sprint-SP-290.md`](../Sprints/Sprint-SP-290.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated: user, 2026-12-15: *"Activate and implement"*)
 
-**Scope:** One Reading window per work and Reference windows, the toolbar, the place written as the Mac's rules; PDF in `QPdfView` with zoom and Find…; the readable formats in the Linux Hall reader's view with text size and Find… (Q5–Q7; LA8, LA9).
+**Scope:** Q2, Q7: bind `scrivi_list_scenes`; *Link to…* (every project on the Keep → scene or object → relation) in the popup and the selection menu; the popup's Links section, each followed into the project (the Landing Page hides, the Reader stays) and unlinked; *Copy as Quotation*; the Marks list's link glyph.
 
-**Reference:** The Mac's `ArcadeReaderView.swift:15–157`, `:546–640`; [SP-271] Q8–Q11; `HallReader.{hpp,cpp}`.
+**Reference:** [SP-273] (the Mac's S6b) and its code; [SP-290] findings.
 
-**Implementation (🟠 Implemented - Not Verified, 2026-12-15):** `platforms/linux/src/ArcadeReader.{hpp,cpp}` (new). The window
-(`ArcadeReader.cpp:291`): one Reading window per work, a Reference window per Open for Reference, titled *"<title> — Reading /
-Reference"*, its size kept per format in `QSettings`; the toolbar's mode, *Switch to Reference* / *Continue Reading from Here*
-(`:487`; an older Reading window gives way), the place, − / + and Find… (Ctrl+F, Ctrl+G, Ctrl+Shift+G, Ctrl+= / Ctrl+−). The Mac's
-rules: the place written 600 ms after it settles and on close (`:459`), the end reached *read*, Reference never writing; every
-reading write on one worker in order (`:58`, `:318`). **PDF** (`:72`): `QPdfView` one page at a time, the Mac's five zoom steps over
-the fitted page, the keys and a page per wheel notch, Find… to the page that holds the match. **Readable** (`:184`): `text.md` in
-the manuscript's presenter as the Linux Hall reader, scrolling, text size in five steps keeping the place, Find… selecting the
-match, `{offset}` in Linux's own positions (Q6). Tests: `arcade_smoke` §16.
+**Implementation (2026-12-15):** `ArcadeReader.{hpp,cpp}` — the popup's Links section (each followed into its project, Unlink beside it), *Link to…* and *Copy as Quotation* in the popup and the selection menu (from a selection: a quotation mark is made first), the Marks list's 🔗; `LinkPicker` (project → scene or object → relation; "A scene cannot cite" warned and not committed, as the Mac's `citesScene`). `ScriviBridge` binds `scrivi_list_scenes`. `LandingWindow.cpp` supplies the Keep's projects (works and Shelf, ready, by title) and follows a link: the project opens as from the Keep, then `EditorShell::showLinked` (new) shows the scene or opens the object once loaded. Tests: `arcade_smoke` §18 (link, refused twice, the picker's rule, the picker lists the project, quotation on the clipboard as text and Markdown, Unlink).
 
 ---
 
-## 🟠 T-0875 — `[Linux]` EP-069 S5: The EPUB Reader in Qt WebEngine
+## 🟠 T-0884 — `[Linux]` EP-069 S6b: A mark seen from a Linux project — Sources, relations, Open in Reader, a citation's note
 
-**Epic:** [EP-069] · **Sprint:** [SP-288] (🟡 Active) → [`../Sprints/Sprint-SP-288.md`](../Sprints/Sprint-SP-288.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15 (user, 2026-12-15: *"Installed; activate"*)) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S5"*)
+**Epic:** [EP-069] · **Sprint:** [SP-290] (🟡 Active) → [`../Sprints/Sprint-SP-290.md`](../Sprints/Sprint-SP-290.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated: user, 2026-12-15: *"Activate and implement"*)
 
-**Scope:** The shared script in its own world; the book's scripts off; an interceptor refusing all but the book's folder; reflowable paged (two columns when wider than tall), fixed layout scaled, never reflowed; `{href, progression}`; Find… across the book; text size; CI's apt line (Q4; LA8).
+**Scope:** Q8, Q9: `ObjectDetailDialog`'s Sources (`:1613`) and the scene's Sources card list a citation from a mark; Open in Reader (for reference, at the mark) there and in relations; bind `scrivi_update_edge`; *Edit Note…* on a citation row ([T-0459] on Linux).
 
-**Reference:** The Mac's `ArcadeEpubReader.swift`; [SP-271] Q7, Q8, [I-0399], [I-0400].
+**Reference:** [SP-273] (the Mac's S6b) and its code; [SP-290] findings.
 
-**Implementation (🟠 Implemented - Not Verified, 2026-12-15):** `platforms/linux/src/ArcadeEpub.{hpp,cpp}` (new): the Mac's
-controller on Qt WebEngine, the shared script in `ApplicationWorld`. Q4 (`ArcadeEpub.cpp:27`, `:60`, `:90`): an off-the-record
-profile; `JavascriptEnabled` off; an interceptor refusing all but files inside the book's unpacked folder (and data: / blob:);
-remote access from local content off; no plugins, no windows; a link inside the book moves within it, one out opens in the browser
-only on a click. One chapter at a time (`:157`), the place `{href, progression}`, the fraction weighed by chapter size (`:238`),
-turning by the keys and the wheel (`:327`), relaid out 250 ms after a resize (two columns when wider than tall), Find… across
-chapters (`:269`), a fixed layout one page without text size. `Qt6::PdfWidgets` and `Qt6::WebEngineWidgets` in every Arcade
-target; `Qt::AA_ShareOpenGLContexts` in `main.cpp`; CI installs `qt6-webengine-dev`. Tests: the new `arcade_reader_smoke`
-(§1–§5), its CI step.
+**Implementation (2026-12-15):** `ObjectDetailDialog.{hpp,cpp}` — Sources lists a citation from a mark (❝, beside sources), its note under its name and in its spoken name; one click or Return, its menu's *Open in Reader*, or Related's (renamed for a passage) opens it through `activateEdge` → `ArcadeReader::openMark` (new: the work for reference, at the mark, the reading place unmoved). *Edit Note…* on any citation row, through `scrivi_update_edge` (bound). `EditorShell` hands the Detail the app-support root. Tests: `arcade_smoke` §18 (the passage in the source's Sources, a note kept and shown, Open in Reader). ⚠️ **The scene's Sources card is unchanged** — see SP-290's progress log.
 
 ---
 
-## 🟠 T-0876 — `[Linux]` EP-069 S5: The Arcade's side — the ribbon, Read / Resume / Reference / Restart, Mark as Read, Open in Another App
+## 🟠 T-0885 — `[Linux]` EP-069 S6b: Links inside documents in the Linux readers
 
-**Epic:** [EP-069] · **Sprint:** [SP-288] (🟡 Active) → [`../Sprints/Sprint-SP-288.md`](../Sprints/Sprint-SP-288.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15 (user, 2026-12-15: *"Installed; activate"*)) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S5"*)
+**Epic:** [EP-069] · **Sprint:** [SP-290] (🟡 Active) → [`../Sprints/Sprint-SP-290.md`](../Sprints/Sprint-SP-290.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated: user, 2026-12-15: *"Activate and implement"*)
 
-**Scope:** The ribbon and its AT-SPI names; a click on it resumes; double-click / Return reads; the work's menu as Q8 with the selection; the protected message; a missing document's commands disabled (Q8; LA9).
+**Scope:** Q4–Q6: the presenter hides every source unit the core does not draw (Arcade readable host and Hall reader); links underlined, the pointing hand, followed on a click without a drag — outside to the browser (`http`, `https`, `mailto`), inside to the target; PDF links via `QPdfLinkModel` on Qt 6.6+, compiled out on 6.4; EPUB unchanged.
 
-**Reference:** The Mac's `ArcadeView.swift:564–600`, `:689–695`, `ArcadeModel.swift:540–615`; [SP-271] Q12, Q13.
+**Reference:** [SP-273] (the Mac's S6b) and its code; [SP-290] findings.
 
-**Implementation (🟠 Implemented - Not Verified, 2026-12-15):** `ArcadeSurface.cpp:826` the ribbon (the Mac's: a 5 px band in the
-accent colour, at least begun, full with a check when read; a 13 px target, `:886`, resumes); `:552` AT-SPI's *", n % read"* /
-*", read"*; `:859` a double-click and `:1009` Return read; `:917` the menu — Read / Resume, Open for Reference, Restart once begun,
-Mark as Read / Unread on the selection, Open in Another App — with Read and Reference disabled for a missing document.
-`ArcadeReader.cpp:568` reading (a Reading window already open comes forward; a restart sets the place back first; an `external`
-work goes to the desktop's default app), `:617` Mark as Read / Unread, `:645` the protected message with *Open in Another App*.
-Tests: `arcade_smoke` §16.
-
----
-
-## 🟠 T-0877 — `[Cross]` EP-069 S6a: The readable reader's text in the core — `scrivi_reader_text`, the Mac adopting it
-
-**Epic:** [EP-069] · **Sprint:** [SP-289] (🟡 Active) → [`../Sprints/Sprint-SP-289.md`](../Sprints/Sprint-SP-289.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15, user: *"Activate and implement"*)
-
-**Scope:** The Mac's drawn-text rule (`EditionReaderText`, `HallView.swift:1050`; `MarkdownEmphasis.blocks`, `ReaderLinkScan`) moved into the core as `scrivi_reader_text` → `{text, segments}`; the Mac's and iOS's Hall reader and Arcade readable reader build their text from it with no visible change; the golden reader fixtures and the equality proof first (Q2, Q9; LA10).
-
-**Reference:** [SP-289] findings 4 and 7; [SP-288] finding 6; [SP-272] Q4 (corrected).
-
-**Progress (🟡 still Active, 2026-12-15) — the core and the proof are done; the Mac's adoption is NOT, and waits on a ruling.**
-`readerText()` (`ScriviCore/src/markdown/ReaderText.cpp:106`) and `scrivi_reader_text` (`scrivi.h:1707`, `scrivi_c_api.cpp:9540`);
-core tests `[reader-text]` (`tests/integration/ReaderTextCApiTests.cpp`, 5 cases); the binding `ScriviEngine.readerText(markdown:)`
-(`ScriviEngine.swift:1404`, visionOS stub `:2767`). The golden fixtures in `ScriviCore/tests/fixtures/reader/` (`golden.md`, `.epub`,
-`.pdf`, `marks-golden.json`), referenced by the interop test target in `Inkwyn.xcodeproj`. Mac interop: `ReaderTextAgreementTests`
-(`ScriviInteropTests.swift:12628`) — the core's text equals `EditionReaderText`'s on the golden file, the structural corpus and
-4,000 generated cases; `ReaderGoldenMarksTests` (`:12696`) — the golden EPUB CFIs and PDF quads through the Mac's own Reader hosts.
-⚠️ **Not done: `EditionReaderText` still builds its own string** (AC1 as written). Its scan also produces the styles, link targets
-and anchors, so taking only the string from the core keeps the Swift rule rather than removing it; the agreement test holds the two
-equal instead (the EP-048 L2 pattern). To rule before this Task is marked implemented.
-✅ **Ruled (user, 2026-12-15: *"The Mac will use the core's rule."*):** done — `EditionReaderText.attributed` (`HallView.swift`) takes
-its characters from `scrivi_reader_text` and only styles them, each by the source character it came from (`ReaderLinkScan.source`).
-Proven identical, text and attributes, to the Swift rule it replaced before that was deleted; Mac 474/474, iOS builds.
-
-
----
-
-## 🟠 T-0878 — `[Linux]` EP-069 S6a: Positions and highlights in the Linux Reader's three hosts
-
-**Epic:** [EP-069] · **Sprint:** [SP-289] (🟡 Active) → [`../Sprints/Sprint-SP-289.md`](../Sprints/Sprint-SP-289.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15, user: *"Activate and implement"*) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S6"*)
-
-**Scope:** A selection becomes `{locator, fraction, excerpt}` at the Mac's exact locator in each host — EPUB by the script's CFI (asked for, not posted), PDF by a new drag selection and PDFKit-space quads, readable by the drawn-text range through `scrivi_reader_text`; each host draws a list of marks; the script's fallback for WebEngine without CSS Custom Highlights (Q3, Q4; LA10).
-
-**Reference:** The Mac's `ArcadeReaderView.swift:283–345`, `:480–545`; `inkwyn-reader.js:137–200`; [SP-272] Q4, Q7.
-
-**Implementation (🟠 Implemented - Not Verified, 2026-12-15).** The host interface gains `target` / `bookmark` / `drawMarks` / `goTo` and
-`marksHit` (`ArcadeReader.hpp`). **Readable** (`ArcadeReader.cpp:451`): positions cross `ScriviBridge::readerText` (`ScriviBridge.cpp:2179`,
-`drawnAt` / `sourceAt` `:2196`, `:2207`); marks drawn as extra selections over the source's words. **PDF**: a drag selection of its
-own (`mouse`, `:326`; Qt's view has none), trimmed of the space Qt takes in beside a word (`select`, `:203`); quads to the bottom-left
-origin (`target`, `:166`); marks and the selection drawn on an overlay; ⚠️ the zoom is now always ours, never `FitInView`, so a page
-point can be found on screen (`pageRect`, `:290`, as QPdfView lays out a page). **EPUB** (`ArcadeEpub.cpp:348–436`): the selection
-asked of the script; ⚠️ **the chapter's spine step is now given to the script after each load (`:175`)** — without it every CFI
-lacked `/6/N`; marks drawn through `drawMarks`, with **Q4's fallback** in the shared script (`inkwyn-reader.js:165–205`: boxes over
-the ranges, in a layer after `<body>`, when `CSS.highlights` is missing). Tests: `arcade_reader_smoke` §6, `arcade_smoke` §17 — the
-golden words land on the Mac's locators in all three (PDF quads within the fixture's tolerances, split X 2 pt / Y 5 pt: pdfium
-measures glyph ink, PDFKit the advance and the line).
-
-
----
-
-## 🟠 T-0879 — `[Linux]` EP-069 S6a: The marks in the Linux Reader — commands, popup with History, Undo, side tabs, Marks list
-
-**Epic:** [EP-069] · **Sprint:** [SP-289] (🟡 Active) → [`../Sprints/Sprint-SP-289.md`](../Sprints/Sprint-SP-289.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15, user: *"Activate and implement"*) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S6"*)
-
-**Scope:** The mark commands and shortcuts (right-click menu, a Marks toolbar button); the popup with kind, note, label, Copy Excerpt, Delete and History; Undo per window on the core's inverses; a mark shown in the work's other window; the side-tab strip on `scrivi_cluster_positions` (bound here); the Marks list; Next / Previous Mark; AT-SPI names (Q5–Q7; LA10, LA15).
-
-**Reference:** The Mac's `ArcadeMarks.swift`; [SP-272] Q8–Q12, Q14.
-
-**Implementation (🟠 Implemented - Not Verified, 2026-12-15)** (`ArcadeReader.cpp`): `markMenu` (`:1200`) from the right-click menu in every
-host and a **Marks** toolbar button; the shortcuts of Q5; `make` (`:1082`, the same kind on the same passage is the one already
-there); per-window `undoMark` / `redoMark` (`:1146`) on the core's inverses; `reloadMarks` (`:1045`) redraws every window of the
-work; the popup `inspect` (`:1227`: kind at once, note and label kept on close, Copy Excerpt, History, Delete; a choice first when
-several marks are there); the side tabs `MarkTabs` (`:603`: pitch 28, `scrivi_cluster_positions` on fractions × 10⁶, a cluster opens
-a menu, each tab's accessible name the Mac's spoken text); the Marks list `showMarks` (`:1342`) with its kind filter; `stepMark`
-(`:1169`). Tests: `arcade_smoke` §17, `arcade_reader_smoke` §6.
-
-
----
-
-## 🟠 T-0880 — `[Linux]` EP-069 S6a: Linux's timeline on the core's clustering
-
-**Epic:** [EP-069] · **Sprint:** [SP-289] (🟡 Active) → [`../Sprints/Sprint-SP-289.md`](../Sprints/Sprint-SP-289.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (activated 2026-12-15, user: *"Activate and implement"*) · **Date Requested:** 2026-12-15 (user, 2026-12-15: *"Plan S6"*)
-
-**Scope:** `TimelinePanel.cpp:489`'s partition replaced by `scrivi_cluster_positions`; pitch, zoom, rings and drawing unchanged; `timeline_cluster_smoke` passes unchanged (Q8).
-
-**Reference:** [SP-272] T-0823 (the Mac's move) and its *Not in this Sprint*; `Scrivi_Timeline_Clustering_Design_v0_1.md` §3.1a.
-
-**Implementation (🟠 Implemented - Not Verified, 2026-12-15).** `TimelinePanel::computeClusters` (`TimelinePanel.cpp:487`) asks
-`ScriviBridge::clusterPositions` (`:524`, cached on its inputs); `timeline_cluster_smoke` unchanged and passing.
-
----
-
-## 🟠 T-0881 — `[Linux]` The Linux build compiles the app once — a shared library for the app and its smokes
-
-**Epic:** [EP-069] · **Sprint:** [SP-289] (🟡 Active) → [`../Sprints/Sprint-SP-289.md`](../Sprints/Sprint-SP-289.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-15 (filed and activated 2026-12-15, user: *"File it as a task and do it now"*)
-
-**Why:** Linux CI takes ~31 min, 27½ of it the build; the VM's full build ~13 min. Each smoke target compiles its own copy of the
-app's sources: on `scrivi-vm`, 475 distinct sources are compiled 2,995 times (`ScriviBridge.cpp` 52×, `TimelinePanel.cpp` 25×,
-`EditorShell.cpp` 24×, `ArcadeReader.cpp` and `ArcadeEpub.cpp` 18×). Compiling is 95 % of the build, linking under 5 %.
-
-**Scope:** `platforms/linux/CMakeLists.txt` — the app's sources (all but `main.cpp`), its moc and resources (bundled fonts, the
-Reader script) in one library compiled once; `scrivi_linux` and every smoke link it and compile only their own test files. No
-source compiled differently for any target (the only per-target defines are the two tests' fixture paths). Not in scope: a
-compiler cache between CI runs (a later step), CI workflow changes beyond what the restructure needs.
-
-**Done when:** a clean build on `scrivi-vm` succeeds; ctest and all 58 smokes pass; the build's compile count and time are
-measured before and after; Linux CI green and faster.
-
-**Implementation (🟠 Implemented - Not Verified, 2026-12-15).** `platforms/linux/CMakeLists.txt` only, no source touched:
-`scrivi_linux_app` (`:275`), a static library of the app target's own source list less `main.cpp`; a loop at the end of the file
-(`:4385`) takes those files (headers too, so moc runs once) out of every executable that lists them and links the library instead.
-The smokes' lists are unchanged and still say what each drives; fonts and the Reader script stay per target. No source registers
-itself at startup, so a static library drops nothing; no test redefines an app function.
-**Measured on `scrivi-vm`** (6 cores, Debug, Ninja, clean build of the same tree): **before 546 s, 1,727 files compiled, 9.7 GB;
-after 73 s, 354 files, 7.5 GB** (7.5× faster). (The 2,995 in the filing came from a build log that kept entries for targets since
-removed.) ctest 1,024/1,024; **58/58 smokes**; the repo's six guard scripts pass. CI's time to be measured on the next push.
+**Implementation (2026-12-15):** `ManuscriptPresenter::setReaderText` — in the readable readers, every source unit the core does not draw is hidden; the core's bold and italic applied; links underlined in the palette's link colour. New `ReaderLinks.{hpp,cpp}`: the pointing hand, a click without a drag follows (outside: `http`, `https`, `mailto` to the browser; inside: scroll to the target; a broken one does nothing). Used by the Arcade's readable host and the Hall's reader (`HallReader.cpp`). PDF (Qt 6.6+ only): links found from `QPdfLinkModel`'s rows and followed (outside to the browser, inside to the page). Tests: `arcade_smoke` §18 (syntax and anchors with no width, underlined, followed out and in, a drag not followed; a PDF link followed on 6.6+, skipped on 6.4 with a line).

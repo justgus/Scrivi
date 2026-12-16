@@ -965,199 +965,63 @@ extension NSAttributedString.Key {
     static let readerTargets = NSAttributedString.Key("inkwyn.reader.targets")
 }
 
-/// SP-273 Q10–Q11: a block's links and anchors taken out of its Markdown before it is styled — `[words](target)` leaves its
-/// words (a `\]` in them is a `]`), `<a id="name"></a>` (or `name=`) leaves nothing — so a target's `_` or `*` is never read
-/// as emphasis. An image (`![…](…)`) is left as it is.
-struct ReaderLinkScan {
-    var text: [UInt16] = []
-    /// Per character of `text`: the index into `targets` of the link it is part of.
-    var linkOf: [Int?] = []
-    var targets: [String] = []
-    /// Anchor names, by the index in `text` they precede.
-    var anchors: [Int: [String]] = [:]
-    /// Per character of `text`: its index in the block scanned (SP-289: styles found here land on the core's drawn text).
-    var source: [Int] = []
-
-    init(_ b: [UInt16]) {
-        let n = b.count
-        var i = 0
-        func matches(_ s: String, at k: Int) -> Bool {
-            let u = Array(s.utf16)
-            return k + u.count <= n && Array(b[k..<k + u.count]) == u
-        }
-        while i < n {
-            let c = b[i]
-            if c == 0x5C, i + 1 < n { append(b[i], at: i); append(b[i + 1], at: i + 1); i += 2; continue }   // an escape stays for the styling
-            if c == 0x3C, let (name, end) = anchor(b, at: i, matches) {   // <a id="…"></a>
-                anchors[text.count, default: []].append(name)
-                i = end
-                continue
-            }
-            if c == 0x5B, i == 0 || b[i - 1] != 0x21, let (words, target, end) = link(b, at: i) {
-                targets.append(target)
-                for (w, at) in words { append(w, at: at, link: targets.count - 1) }
-                i = end
-                continue
-            }
-            append(c, at: i)
-            i += 1
-        }
-    }
-
-    private mutating func append(_ u: UInt16, at: Int, link: Int? = nil) { text.append(u); linkOf.append(link); source.append(at) }
-
-    private func anchor(_ b: [UInt16], at i: Int, _ matches: (String, Int) -> Bool) -> (String, Int)? {
-        guard matches("<a ", i) else { return nil }
-        var k = i + 3
-        guard matches("id=\"", k) || matches("name=\"", k) else { return nil }
-        k += matches("id=\"", k) ? 4 : 6
-        guard let close = b[k...].firstIndex(of: 0x22) else { return nil }
-        let name = String(decoding: b[k..<close], as: UTF16.self)
-        k = close + 1
-        if matches("></a>", k) { return (name, k + 5) }
-        if matches("/>", k) { return (name, k + 2) }
-        return nil
-    }
-
-    private func link(_ b: [UInt16], at i: Int) -> ([(UInt16, Int)], String, Int)? {
-        var words: [(UInt16, Int)] = []
-        var k = i + 1
-        while k < b.count, b[k] != 0x5D, b[k] != 0x0A {
-            if b[k] == 0x5C, k + 1 < b.count, b[k + 1] == 0x5D { words.append((0x5D, k + 1)); k += 2; continue }
-            words.append((b[k], k))
-            k += 1
-        }
-        guard k + 1 < b.count, b[k] == 0x5D, b[k + 1] == 0x28, !words.isEmpty,
-              let close = b[(k + 2)...].firstIndex(where: { $0 == 0x29 || $0 == 0x0A || $0 == 0x20 }), b[close] == 0x29, close > k + 2
-        else { return nil }
-        return (words, String(decoding: b[(k + 2)..<close], as: UTF16.self), close + 1)
-    }
-
-    /// GitHub's heading slug, as the core's `headingSlug`: ASCII letters lowercased, digits, `-` and `_` kept, a space a `-`,
-    /// other ASCII left out, anything else kept.
-    static func slug(_ heading: String) -> String {
-        var out = ""
-        for u in heading.unicodeScalars {
-            if !u.isASCII { out.unicodeScalars.append(u) }
-            else if u.properties.isAlphabetic || ("0"..."9").contains(u) { out += String(u).lowercased() }
-            else if u == " " { out += "-" }
-            else if u == "-" || u == "_" { out.unicodeScalars.append(u) }
-        }
-        return out
-    }
-}
-
-/// The edition's Markdown, drawn read-only: headings and emphasis through `MarkdownBlocks`, markers and heading prefixes
-/// hidden, the body indented as the writer chose. SP-273: links underlined in the link colour, carrying their target.
-/// ✅ SP-289 Q2: WHICH characters are drawn is the core's (`scrivi_reader_text`) — the rule a readable mark's offsets count in,
-/// the same on every platform. Swift only dresses them: each drawn character is styled by the source character it came from.
+/// The edition's Markdown, drawn read-only: headings and emphasis, markers and heading prefixes hidden, the body indented as the
+/// writer chose; SP-273: links underlined in the link colour, carrying their target.
+/// ✅ SP-289 Q2, SP-290 Q3: WHAT is drawn and how it is marked up — the characters, the lines and their heading levels, emphasis,
+/// links and the names an inside link goes to — is the core's (`scrivi_reader_text`), the same on every platform. Swift only
+/// turns it into attributes.
 enum EditionReaderText {
     static func attributed(_ markdown: String, _ t: ManuscriptTypography) -> NSAttributedString {
         let color = PlatformColor.manuscriptText
-        guard let drawn = try? ScriviEngine().readerText(markdown: markdown) else {   // the core unreachable: the text as written
+        guard let r = try? ScriviEngine().readerText(markdown: markdown) else {   // the core unreachable: the text as written
             return NSAttributedString(string: markdown, attributes: [.font: t.bodyFont, .foregroundColor: color, .paragraphStyle: t.paragraphStyle()])
         }
-        let u = Array(markdown.utf16)
-        // Each source character's attributes, as an index into `table` (one entry per line, style and link: a book of millions
-        // of characters keeps a few thousand); the anchors, each waiting for the next character drawn at or after its source.
-        var table: [[NSAttributedString.Key: Any]] = []
-        var of = [Int32](repeating: -1, count: u.count)
-        var anchors: [(source: Int, names: [String])] = []
-        var headings: [(first: Int, last: Int)] = []   // a heading line's first and last source character drawn
-        var previousBody = false
-        for r in MarkdownEmphasis.blocks(of: u) {
-            var end = NSMaxRange(r)
-            if end > r.location, u[end - 1] == 0x0A { end -= 1 }
-            let scan = ReaderLinkScan(Array(u[r.location..<end]))
-            let b = scan.text
-            let a = MarkdownBlocks.analyze(String(decoding: b, as: UTF16.self))
-            let at = { (k: Int) in r.location + (k < b.count ? scan.source[k] : end - r.location) }
-            for (k, names) in scan.anchors.sorted(by: { $0.key < $1.key }) { anchors.append((at(k), names)) }
-            var hidden = Set<Int>()
-            for m in a.markers { hidden.formUnion(m.range.location..<NSMaxRange(m.range)) }
-            for h in a.headings { hidden.formUnion(h.prefix.location..<NSMaxRange(h.prefix)) }
-            var lineStart = 0
-            while lineStart < b.count {
-                var lineEnd = lineStart
-                while lineEnd < b.count, b[lineEnd] != 0x0A { lineEnd += 1 }
-                let level = a.headings.first { $0.line.location == lineStart }?.level
-                let indent = level == nil && lineStart == 0 && (t.indent == .every || (t.indent == .book && previousBody))
-                let style = level.map { t.paragraphStyle(lineFor: t.headingSize(level: $0), heading: true) }
-                    ?? t.paragraphStyle(firstLineIndent: indent ? t.firstLineIndent : 0)
-                var entries: [Int: Int32] = [:]   // this line's (style, link) → table index
-                for k in lineStart..<lineEnd {
-                    let st = a.style(at: k), l = scan.linkOf[k]
-                    let key = Int(st) << 32 | ((l ?? -1) & 0xFFFF_FFFF)
-                    if entries[key] == nil {
-                        var attributes: [NSAttributedString.Key: Any] = [.font: t.font(level: level, style: st), .paragraphStyle: style,
-                                                                         .foregroundColor: color]
-                        if let l {
-                            attributes[.readerLink] = scan.targets[l]
-                            attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
-                            attributes[.foregroundColor] = PlatformColor.linkColorCompat
-                        }
-                        table.append(attributes)
-                        entries[key] = Int32(table.count - 1)
-                    }
-                    of[at(k)] = entries[key]!
+        let out = NSMutableAttributedString(string: r.text)
+        let n = out.length
+        var style = [UInt8](repeating: 0, count: n)
+        for g in r.styles { for d in g.drawn..<min(g.drawn + g.length, n) { style[d] = UInt8(g.style) } }
+        var link = [Int](repeating: -1, count: n)
+        for (j, l) in r.links.enumerated() { for d in l.drawn..<min(l.drawn + l.length, n) { link[d] = j } }
+        var covered = [Bool](repeating: false, count: n)
+        out.beginEditing()
+        for (i, line) in r.lines.enumerated() {
+            let level: Int? = line.level > 0 ? line.level : nil
+            let indent = level == nil && line.first && (t.indent == .every || (t.indent == .book && line.afterBody))
+            let paragraph = level.map { t.paragraphStyle(lineFor: t.headingSize(level: $0), heading: true) }
+                ?? t.paragraphStyle(firstLineIndent: indent ? t.firstLineIndent : 0)
+            let end = min(line.drawn + line.length, n)
+            var d = line.drawn
+            while d < end {   // runs of one style and one link
+                var e = d + 1
+                while e < end, style[e] == style[d], link[e] == link[d] { e += 1 }
+                var attributes: [NSAttributedString.Key: Any] = [.font: t.font(level: level, style: style[d]), .paragraphStyle: paragraph,
+                                                                 .foregroundColor: color]
+                if link[d] >= 0 {
+                    attributes[.readerLink] = r.links[link[d]].target
+                    attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
+                    attributes[.foregroundColor] = PlatformColor.linkColorCompat
                 }
-                if level != nil, let first = (lineStart..<lineEnd).first(where: { !hidden.contains($0) }),
-                   let last = (lineStart..<lineEnd).last(where: { !hidden.contains($0) }) {
-                    headings.append((at(first), at(last)))
-                }
-                if lineEnd < b.count {   // the line's own end
-                    table.append([.font: t.bodyFont, .paragraphStyle: style])
-                    of[at(lineEnd)] = Int32(table.count - 1)
-                }
-                lineStart = lineEnd + 1
+                out.setAttributes(attributes, range: NSRange(location: d, length: e - d))
+                for c in d..<e { covered[c] = true }
+                d = e
             }
-            previousBody = a.headings.isEmpty
+            if i + 1 < r.lines.count, !r.lines[i + 1].first, end < n {   // the line's own end, its block going on
+                out.setAttributes([.font: t.bodyFont, .paragraphStyle: paragraph], range: NSRange(location: end, length: 1))
+                covered[end] = true
+            }
         }
-
-        let text = drawn.text as NSString
-        let n = text.length
-        var source = [Int](repeating: -1, count: n)
-        for s in drawn.segments { for i in 0..<s.length where s.drawn + i < n { source[s.drawn + i] = s.source + i } }
+        // The blank line between blocks: the first newline full, the rest small when an indent is on (P10).
         let gapFirst: [NSAttributedString.Key: Any] = [.font: t.bodyFont, .foregroundColor: color]
         let gapSecond: [NSAttributedString.Key: Any] = [.font: t.bodyFont,
                                                         .paragraphStyle: t.firstLineIndent > 0 ? t.gapParagraphStyle : t.paragraphStyle()]
-        let gap = -2, gap2 = -3
-        let kind = { (d: Int) -> Int in   // a table index, or one of the blank line's two newlines
-            let s = source[d]
-            if s < 0 { return d > 0 && source[d - 1] < 0 ? gap2 : gap }
-            return s < of.count && of[s] >= 0 ? Int(of[s]) : gap
+        var run = 0
+        for d in 0..<n {
+            guard !covered[d] else { run = 0; continue }
+            out.setAttributes(run == 0 ? gapFirst : gapSecond, range: NSRange(location: d, length: 1))
+            run += 1
         }
-        let out = NSMutableAttributedString(string: drawn.text)
-        out.beginEditing()
-        var d = 0
-        while d < n {   // runs of one table entry
-            let k = kind(d)
-            var e = d + 1
-            while e < n, kind(e) == k { e += 1 }
-            out.setAttributes(k == gap2 ? gapSecond : k < 0 ? gapFirst : table[k], range: NSRange(location: d, length: e - d))
-            d = e
-        }
-        var nextAnchor = 0
-        for d in 0..<n where source[d] >= 0 && text.character(at: d) != 0x0A {
-            var names: [String] = []
-            while nextAnchor < anchors.count, anchors[nextAnchor].source <= source[d] { names += anchors[nextAnchor].names; nextAnchor += 1 }
-            if !names.isEmpty { out.addAttribute(.readerTargets, value: names, range: NSRange(location: d, length: 1)) }
-            if nextAnchor == anchors.count { break }
-        }
-        // A heading is a target by its slug, on its first character drawn (after any anchor there).
-        func drawnOf(_ s: Int) -> Int? {
-            var lo = 0, hi = drawn.segments.count - 1
-            while lo <= hi {
-                let m = (lo + hi) / 2, g = drawn.segments[m]
-                if s < g.source { hi = m - 1 } else if s >= g.source + g.length { lo = m + 1 } else { return g.drawn + s - g.source }
-            }
-            return nil
-        }
-        for h in headings {
-            guard let first = drawnOf(h.first), let last = drawnOf(h.last), last >= first else { continue }
-            let had = out.attribute(.readerTargets, at: first, effectiveRange: nil) as? [String] ?? []
-            out.addAttribute(.readerTargets, value: had + [ReaderLinkScan.slug(text.substring(with: NSRange(location: first, length: last - first + 1)))],
-                             range: NSRange(location: first, length: 1))
+        for target in r.targets where target.drawn < n {
+            out.addAttribute(.readerTargets, value: target.names, range: NSRange(location: target.drawn, length: 1))
         }
         out.endEditing()
         return out

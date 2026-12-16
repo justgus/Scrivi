@@ -11,6 +11,7 @@
 
 #include "ManuscriptTypography.hpp"
 #include "MarkdownAnalysis.hpp"
+#include "ScriviBridge.hpp"
 
 class SceneDocument;
 struct ManuscriptLineStyle;
@@ -101,6 +102,11 @@ public:
         indentEm_ = indentEm;
     }
 
+    // ✅ SP-290 Q4 (T-0885): a READER's document (`text.md`, read-only): draw what the core's reader draws (`scrivi_reader_text`)
+    // and nothing else — every source unit outside its segments hidden (markers, heading prefixes, link syntax, anchors), its
+    // emphasis, and its links underlined in the link colour. nullptr: the manuscript's own rules. Set before `attach`.
+    void setReaderText(const ScriviBridge::ReaderText* reader);
+
     // Body text height multipliers, Apple's SP-161 Q1 sizes over its 13 pt body: H1 22 · H2 18 · H3 16.
     static double headingScale(int level);
 
@@ -123,6 +129,7 @@ private:
     QVector<MarkdownRange> revealSpans(int selStart, int selEnd) const;
     bool lineRevealed(int blockNumber) const { return revealedLines_.contains(blockNumber); }
     void onContentsChange(int from, int removed, int added);
+    void drawReader(const QTextBlock& line, const QString& text, const Block& b);
 
     // Draws `count` characters of this line from `start` hidden (W3, [I-0349]).
     void hide(int start, int count, const QString& text);
@@ -137,6 +144,10 @@ private:
     QVector<MarkdownRange> revealedSpans_;    // document positions
     bool rehighlighting_ = false;
     bool hintsEnabled_ = true;
+    // SP-290 Q4: per SOURCE unit (document position) — drawn, its emphasis, its link (-1 none). Empty: no reader.
+    QVector<bool> readerShown_;
+    QVector<quint8> readerStyle_;
+    QVector<int> readerLink_;
     ManuscriptTypography::ParagraphIndent indent_ = ManuscriptTypography::ParagraphIndent::Book;
     double indentEm_ = ManuscriptTypography::kDefaultIndentEm;
     QMetaObject::Connection edits_;

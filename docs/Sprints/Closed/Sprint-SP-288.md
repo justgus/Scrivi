@@ -1,15 +1,15 @@
 ---
 sprint: SP-288
 epic: EP-069
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-15
 ---
 
 # SP-288 — `[Cross]` [EP-069] S5: the Reader and reading state
 
-**Status:** 🟡 **ACTIVE** 2026-12-15 (user, 2026-12-15: *"Installed; activate"*). Planned 2026-12-15 (user, 2026-12-15: *"Plan S5"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-15: *"As recommended"*).
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../Epics/Epic-EP-069.md) — S5 of seven (Epic Q9). Closes **LA8** and **LA9**; feeds LA15.
+**Status:** ✅ **CLOSED** 2026-12-15 (user, 2026-12-15: *"Verify and close SP-288 when CI passes"*); live pass steps 1–11 (user, 2026-12-15: *"Live Pass Steps 1-11 passed."*); Linux App CI green at `69428b90` (run 49672901153, the Reader smoke on Qt 6.4 included). Active 2026-12-15 (user, 2026-12-15: *"Installed; activate"*). Planned 2026-12-15 (user, 2026-12-15: *"Plan S5"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-15: *"As recommended"*).
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Epic-EP-069.md) — S5 of seven (Epic Q9). Closes **LA8** and **LA9**; feeds LA15.
 **Carries:** [T-0873] the Reader's script shared, the Mac adopting it · [T-0874] the Reader window, PDF and the readable formats,
 Reading and Reference · [T-0875] the EPUB Reader in Qt WebEngine · [T-0876] the Arcade's side: the ribbon and the commands. Found in its testing: [I-0415] (a stale AT-SPI smoke).
 **Reference:** the finished Mac Reader as [SP-271] left it (rulings Q1–Q14, D1–D2, [I-0399], [I-0400]):
@@ -73,7 +73,7 @@ Mac's own script, after a spike on `scrivi-vm`)**, Q5 (each Reader its own windo
       from outside its folder (Q4) (LA8).
 - [x] **AC4** — [T-0876] the Arcade: the ribbon, a click on it resuming, double-click / Return, the menu of Q8 with the selection, the
       protected message, a missing document's commands disabled, AT-SPI's names (LA9).
-- [ ] **AC5** — Q9's tests; all Linux smokes green on `scrivi-vm`; the live pass on `scrivi-vm` and the Mac's EPUB step; CI green (LA15).
+- [x] **AC5** — Q9's tests; all Linux smokes green on `scrivi-vm`; the live pass on `scrivi-vm` and the Mac's EPUB step; CI green (LA15).
 
 ## Not in this Sprint
 
@@ -182,3 +182,6 @@ EPUB; [EP-056]'s packaging.
   (`arcade_reader_smoke.cpp:244`): two turns with no events between them, onto chapter 1's last page and past it — **fails
   without the fix on `scrivi-vm`** ("chapter 1, page 0, end 1"), **passes with it, 3/3**; `arcade_smoke` passes. CI on the next
   push decides AC5 and the close.
+- **2026-12-15** — ✅ **Linux App CI green at `69428b90` (run 49672901153, the Reader smoke on Qt 6.4 included)** — the race fix holds; the build took 4½ min (T-0881's library). ✅ **Closed** (user, 2026-12-15: *"Verify and close SP-288 when CI passes"*). T-0873–T-0876
+  ✅ Verified and archived to `Tasks/Verified/`; [I-0415] ✅ Verified (its AT-SPI smoke among the 58 passing on `scrivi-vm`), archived.
+  EP-069 LA8 and LA9 met.

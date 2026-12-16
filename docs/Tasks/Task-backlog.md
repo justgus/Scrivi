@@ -1,5 +1,7 @@
 # Task Backlog
 
+*Last Updated: 2026-12-15 (**T-0882–T-0885 → `Task-active.md`** with [SP-290]'s activation (user, 2026-12-15: *"Activate and implement"*).)*
+*Last Updated: 2026-12-15 (**T-0882–T-0885 filed**, carried by [SP-290] (🔵 Planning) — EP-069 S6b (user, 2026-12-15: *"Plan S6b"*).)*
 *Last Updated: 2026-12-15 (**T-0877–T-0880 → `Task-active.md`** with [SP-289]'s activation (user, 2026-12-15: *"Activate and implement"*).)*
 *Last Updated: 2026-12-15 (**T-0877–T-0880 filed**, carried by [SP-289] (🔵 Planning) — EP-069 S6a (user, 2026-12-15: *"Plan S6"*).)*
 *Last Updated: 2026-12-15 (**T-0873–T-0876 → `Task-active.md`** with [SP-288]'s activation (user, 2026-12-15: *"Installed; activate"*).)*

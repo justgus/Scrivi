@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QColor>
+#include <QDialog>
 #include <QPointer>
 #include <QTimer>
 #include <QVariantMap>
@@ -10,6 +11,7 @@
 
 class QLabel;
 class QLineEdit;
+
 class QMenu;
 class QPushButton;
 class QToolButton;
@@ -73,6 +75,7 @@ public:
 
     [[nodiscard]] Mode mode() const { return mode_; }
     [[nodiscard]] QString workID() const { return workID_; }
+    [[nodiscard]] QString appSupportRoot() const { return appSupportRoot_; }
     [[nodiscard]] QString kind() const { return kind_; }
     [[nodiscard]] QVariantMap place() const { return place_; }
     [[nodiscard]] double fraction() const { return fraction_; }
@@ -113,6 +116,25 @@ public:
     [[nodiscard]] QWidget* tabs() const { return tabs_; }
     [[nodiscard]] QToolButton* marksButton() const { return marksButton_; }
     [[nodiscard]] QPoint pagePoint(const QPointF& onPage) const;     // tests: a PDF page's point (top-left points) in its viewport
+
+    // ── SP-290 (T-0883): a mark linked into a project on the Keep (the Mac's SP-273) ──
+    struct LinkProject { QString projectID, title, path; };
+    // Set by the Landing window, which holds the Keep: every readable project on it by title (Link to… reaches each, open or
+    // not — SP-273 Q4 amended), and opening a project at a link's far end (Q7: the Landing Page hides, the Reader stays).
+    static std::function<QList<LinkProject>()>& keepProjects();
+    static std::function<void(const QVariantMap& link)>& openLinked();
+    // A mark's links in every project on the Keep: list_edges_for's edges + projectPath, projectID, projectTitle.
+    [[nodiscard]] QVariantList links(const QString& markID) const;
+    // The link written (the Arcade World bound on the first); "" when made, else why not.
+    QString link(const QString& markID, const QString& projectPath, const QString& fromID, const QString& type);
+    bool unlink(const QVariantMap& link);
+    void copyQuotation(const QString& markID);       // “excerpt” — Author, Title, label: plain text and Markdown
+    void linkTo(const QString& markID);              // the picker: project → scene or object → relation
+    [[nodiscard]] QDialog* linkPicker() const { return picker_.data(); }
+    // SP-290 Q8 (T-0884, the Mac's SP-273 Q6): Open in Reader from a project — the mark's work, FOR REFERENCE (the reading
+    // place unmoved), at the mark. `done` (tests) gets the window, or nullptr when it could not be opened.
+    static void openMark(const QString& appSupportRoot, const QString& markID, QWidget* parent,
+                         const std::function<void(ArcadeReader*)>& done = {});
     // What the Mac calls a mark: its label, else its excerpt's start, else its kind; and what a screen reader says.
     [[nodiscard]] static QString kindTitle(const QString& kind);
     [[nodiscard]] static QString markName(const QVariantMap& mark);
@@ -160,4 +182,5 @@ private:
     QToolButton* marksButton_ = nullptr;
     QWidget* tabs_ = nullptr;
     QPointer<QWidget> popup_, list_;
+    QPointer<QDialog> picker_;
 };

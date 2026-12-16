@@ -2,12 +2,16 @@
 // Rulings: docs/Sprints/Sprint-SP-288.md (Q5–Q8). The EPUB host is ArcadeEpub.cpp (T-0875).
 #include "ArcadeReader.hpp"
 
+#include "AsyncCall.hpp"
+
 #include "ArcadeEpub.hpp"
 #include "ArcadeSurface.hpp"
 #include "HallDialogs.hpp"
 #include "ManuscriptLayout.hpp"
 #include "ManuscriptPresenter.hpp"
+#include "ReaderLinks.hpp"
 #include "ManuscriptTypography.hpp"
+#include "ObjectKindScope.hpp"
 #include "ScriviBridge.hpp"
 
 #include <QAbstractScrollArea>
@@ -15,7 +19,11 @@
 #include <QClipboard>
 #include <QComboBox>
 #include <QCursor>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QMimeData>
+#include <QSet>
 #include <QFrame>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -38,6 +46,10 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPdfDocument>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+#include <QPdfLink>
+#include <QPdfLinkModel>
+#endif
 #include <QPdfPageNavigator>
 #include <QPdfSelection>
 #include <QPdfView>
@@ -121,9 +133,51 @@ public:
             connect(b, &QScrollBar::valueChanged, overlay_, [this] { overlay_->update(); });
         }
         connect(view_, &QPdfView::zoomFactorChanged, overlay_, [this] { overlay_->update(); });
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+        links_ = new QPdfLinkModel(this);   // SP-290 Q6: the page's links (Qt 6.6+; on 6.4 a PDF's links are not offered)
+        links_->setDocument(doc_);
+        connect(view_->pageNavigator(), &QPdfPageNavigator::currentPageChanged, links_, [this] {
+            links_->setPage(view_->pageNavigator()->currentPage());
+        });
+        view_->viewport()->setMouseTracking(true);
+#endif
     }
 
     QWidget* view() override { return view_; }
+
+    // SP-290 Q6: the link under viewport point `at` followed — inside to its page, outside to the browser. False: none there,
+    // or Qt older than 6.6.
+    bool followLink(const QPoint& at)
+    {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+        const QPdfLink link = linkAt(at);
+        if (link.url().isEmpty() && link.page() < 0) { return false; }
+        if (!link.url().isEmpty()) { return ReaderLinks::openOutside(link.url()); }
+        go(link.page());
+        return true;
+#else
+        Q_UNUSED(at);
+        return false;
+#endif
+    }
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    // The current page's link under viewport point `at`: its URL (outside) or its page (inside, >= 0). ⚠️ `QPdfLink::isValid()`
+    // is false for a web link (Qt 6.10, measured SP-290), so "none" is an empty URL and a negative page.
+    [[nodiscard]] QPdfLink linkAt(const QPoint& at) const
+    {
+        if (!pageRect().contains(at)) { return {}; }
+        links_->setPage(view_->pageNavigator()->currentPage());
+        const QPointF on = toPage(at);
+        for (int i = 0; i < links_->rowCount({}); ++i) {
+            const auto link = links_->data(links_->index(i), int(QPdfLinkModel::Role::Link)).value<QPdfLink>();
+            for (const QRectF& r : link.rectangles()) {
+                if (r.contains(on)) { return link; }
+            }
+        }
+        return {};
+    }
+#endif
 
     void start(const QVariantMap& at) override
     {
@@ -328,6 +382,14 @@ private:
         if (e->type() != QEvent::MouseButtonPress && e->type() != QEvent::MouseMove && e->type() != QEvent::MouseButtonRelease) { return false; }
         const auto* m = static_cast<QMouseEvent*>(e);
         const QPoint at = m->position().toPoint();
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+        if (e->type() == QEvent::MouseMove && m->buttons() == Qt::NoButton) {   // Q6: the pointing hand over a link
+            const QPdfLink link = linkAt(at);
+            const bool on = !link.url().isEmpty() || link.page() >= 0;
+            view_->viewport()->setCursor(on ? Qt::PointingHandCursor : Qt::ArrowCursor);
+            return false;
+        }
+#endif
         if (e->type() == QEvent::MouseButtonPress) {
             if (m->button() != Qt::LeftButton) { return false; }
             pressAt_ = at;
@@ -345,6 +407,7 @@ private:
         if ((at - pressAt_).manhattanLength() >= 4) { select(from_, toPage(at)); return true; }
         sel_.reset();
         overlay_->update();
+        if (followLink(at)) { return true; }   // Q5: a link wins over a mark
         const QPointF on = toPage(at);
         QStringList ids;
         for (const Drawn& d : drawn_) {
@@ -365,6 +428,9 @@ private:
 
     QPdfDocument* doc_ = nullptr;
     QPdfView* view_ = nullptr;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    QPdfLinkModel* links_ = nullptr;
+#endif
     double scale_ = 1.0;
     int wheel_ = 0;
     Overlay* overlay_ = nullptr;
@@ -399,8 +465,10 @@ public:
         view_->setFrameShape(QFrame::NoFrame);
         presenter_ = new ManuscriptPresenter(&ScriviBridge::analyzeMarkdown, this);
         presenter_->setHintsEnabled(false, 0, 0);
+        presenter_->setReaderText(&drawnText_);   // SP-290 Q4: what the core draws, and nothing else
         connect(view_->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { report(); });
         view_->viewport()->installEventFilter(this);
+        links_ = new ReaderLinks(view_, &drawnText_, [this](int source) { scrollTo(source); report(); }, this);   // Q5
     }
 
     ~TextHost() override
@@ -512,7 +580,7 @@ protected:
 private:
     void hit(const QPoint& at)
     {
-        if (view_->textCursor().hasSelection()) { return; }
+        if (view_->textCursor().hasSelection() || links_->linkAt(at) >= 0) { return; }   // Q5: a link wins over a mark
         const int d = drawnText_.drawnAt(view_->cursorForPosition(at).position(), false);
         QStringList ids;
         for (const auto& m : std::as_const(drawn_)) {
@@ -554,6 +622,7 @@ private:
     QTextDocument* doc_ = nullptr;
     QPlainTextEdit* view_ = nullptr;
     ManuscriptPresenter* presenter_ = nullptr;
+    ReaderLinks* links_ = nullptr;
     double scale_ = 1.0;
     ScriviBridge::ReaderText drawnText_;
     struct Span { QString id; int offset = 0, length = 0; };
@@ -1216,6 +1285,9 @@ QMenu* ArcadeReader::markMenu(const QVariantMap& t)
         add(tr("Quotation"), {}, [this, t] { make(QStringLiteral("quotation"), t); });
         add(tr("Citation…"), {}, [this, t] { make(QStringLiteral("citation"), t, true); });
         menu->addSeparator();
+        // SP-290 Q7 (the Mac's SP-273 Q7): the passage kept as a quotation, then linked or copied as one
+        add(tr("Link to…"), {}, [this, t] { linkTo(make(QStringLiteral("quotation"), t).value(QStringLiteral("markID")).toString()); });
+        add(tr("Copy as Quotation"), {}, [this, t] { copyQuotation(make(QStringLiteral("quotation"), t).value(QStringLiteral("markID")).toString()); });
         add(tr("Copy"), {}, [t] { QGuiApplication::clipboard()->setText(t.value(QStringLiteral("excerpt")).toString()); });
     } else {
         add(tr("Add Bookmark"), QKeySequence(Qt::CTRL | Qt::Key_D), [this] { addBookmark(); });
@@ -1282,11 +1354,22 @@ void ArcadeReader::inspect(const QStringList& ids, const QPoint& global)
     history->setCheckable(true);
     auto* del = new QPushButton(tr("Delete"), p);
     del->setObjectName(QStringLiteral("arcadeMarkDelete"));
+    auto* quote = new QPushButton(tr("Copy as Quotation"), p);   // SP-290 Q7
+    quote->setObjectName(QStringLiteral("arcadeMarkQuotation"));
+    quote->setEnabled(!excerpt.isEmpty());
     buttons->addWidget(copy);
+    buttons->addWidget(quote);
     buttons->addWidget(history);
     buttons->addStretch(1);
     buttons->addWidget(del);
     form->addRow(buttons);
+    // SP-290 Q7 (the Mac's SP-273 Q5): its links, in every project on the Keep; choosing one goes there; Unlink; Link to….
+    auto* linksBox = new QWidget(p);
+    linksBox->setObjectName(QStringLiteral("arcadeMarkLinks"));
+    linksBox->setAccessibleName(tr("Links"));
+    auto* linksLayout = new QVBoxLayout(linksBox);
+    linksLayout->setContentsMargins(0, 0, 0, 0);
+    form->addRow(tr("Links"), linksBox);
     auto* entries = new QListWidget(p);
     entries->setObjectName(QStringLiteral("arcadeMarkHistoryList"));
     entries->setAccessibleName(tr("History"));
@@ -1306,6 +1389,47 @@ void ArcadeReader::inspect(const QStringList& ids, const QPoint& global)
         form->labelForField(label)->setVisible(c);
     });
     connect(copy, &QPushButton::clicked, p, [excerpt] { QGuiApplication::clipboard()->setText(excerpt); });
+    connect(quote, &QPushButton::clicked, p, [self, id] { if (!self.isNull()) { self->copyQuotation(id); } });
+    auto fillLinks = std::make_shared<std::function<void()>>();
+    *fillLinks = [self, id, linksBox, linksLayout, p, fillLinks] {
+        while (QLayoutItem* item = linksLayout->takeAt(0)) { delete item->widget(); delete item; }
+        if (self.isNull()) { return; }
+        const QVariantList all = self->links(id);
+        if (all.isEmpty()) {
+            auto* none = new QLabel(tr("Not linked to a project."), linksBox);
+            none->setEnabled(false);
+            linksLayout->addWidget(none);
+        }
+        for (const QVariant& v : all) {
+            const QVariantMap l = v.toMap();
+            auto* row = new QWidget(linksBox);
+            auto* h = new QHBoxLayout(row);
+            h->setContentsMargins(0, 0, 0, 0);
+            const QString label = l.value(QStringLiteral("label")).toString();
+            auto* go = new QPushButton(label.left(1).toUpper() + label.mid(1) + QLatin1Char(' ') + l.value(QStringLiteral("otherDisplayName")).toString()
+                                           + QStringLiteral(" — ") + l.value(QStringLiteral("projectTitle")).toString(), row);
+            go->setObjectName(QStringLiteral("arcadeMarkLinkFollow"));
+            go->setFlat(true);
+            go->setToolTip(tr("Opens it in its project"));
+            auto* unlink = new QPushButton(tr("Unlink"), row);
+            unlink->setObjectName(QStringLiteral("arcadeMarkUnlink"));
+            h->addWidget(go, 1);
+            h->addWidget(unlink);
+            linksLayout->addWidget(row);
+            QObject::connect(go, &QPushButton::clicked, p, [p, l] { p->close(); ArcadeReader::openLinked()(l); });
+            QObject::connect(unlink, &QPushButton::clicked, p, [self, l, fillLinks] {
+                if (!self.isNull() && self->unlink(l)) { (*fillLinks)(); }
+            });
+        }
+        auto* linkTo = new QPushButton(tr("Link to…"), linksBox);
+        linkTo->setObjectName(QStringLiteral("arcadeMarkLinkTo"));
+        linksLayout->addWidget(linkTo);
+        QObject::connect(linkTo, &QPushButton::clicked, p, [self, id, p] {
+            p->close();   // what was written is kept as it closes
+            if (!self.isNull()) { self->linkTo(id); }
+        });
+    };
+    (*fillLinks)();
     connect(history, &QToolButton::toggled, p, [self, id, entries](bool on) {
         entries->setVisible(on);
         if (!on || self.isNull() || entries->count() > 0) { return; }
@@ -1375,6 +1499,268 @@ void ArcadeReader::showMarks()
     list_->activateWindow();
 }
 
+// ── SP-290 (T-0883): links ───────────────────────────────────────────────────────────────────────────────────────────
+
+std::function<QList<ArcadeReader::LinkProject>()>& ArcadeReader::keepProjects()
+{
+    static std::function<QList<LinkProject>()> projects = [] { return QList<LinkProject>(); };
+    return projects;
+}
+
+std::function<void(const QVariantMap&)>& ArcadeReader::openLinked()
+{
+    static std::function<void(const QVariantMap&)> open = [](const QVariantMap&) {};
+    return open;
+}
+
+QVariantList ArcadeReader::links(const QString& markID) const
+{
+    if (markID.isEmpty()) { return {}; }
+    QStringList paths;
+    for (const LinkProject& pr : keepProjects()()) { paths.append(pr.path); }
+    if (paths.isEmpty()) { return {}; }
+    ScriviBridge b;
+    QVariantList out;
+    QSet<QString> seen;   // one project can arrive by two spellings of its path
+    for (const QVariant& v : b.arcadeMarkLinks(appSupportRoot_, markID, paths).value(QStringLiteral("links")).toList()) {
+        const QVariantMap l = v.toMap();
+        if (!seen.contains(l.value(QStringLiteral("projectID")).toString() + QLatin1Char('/') + l.value(QStringLiteral("edgeID")).toString())) {
+            seen.insert(l.value(QStringLiteral("projectID")).toString() + QLatin1Char('/') + l.value(QStringLiteral("edgeID")).toString());
+            out.append(l);
+        }
+    }
+    return out;
+}
+
+QString ArcadeReader::link(const QString& markID, const QString& projectPath, const QString& fromID, const QString& type)
+{
+    ScriviBridge b;
+    const QVariantMap r = b.arcadeLink(projectPath, appSupportRoot_, {{QStringLiteral("op"), QStringLiteral("create")},
+                                                                      {QStringLiteral("markID"), markID},
+                                                                      {QStringLiteral("fromID"), fromID},
+                                                                      {QStringLiteral("relationTypeCode"), type},
+                                                                      {QStringLiteral("note"), QString()}});
+    if (!b.lastCallFailed()) {
+        if (!list_.isNull()) { refreshList(); }
+        return {};
+    }
+    // "A scene cannot cite" is the picker's to say before it gets here, as on the Mac (ArcadeMarks.swift `citesScene`).
+    if (r.value(QStringLiteral("errorDetail")).toString() == QLatin1String("duplicateEdge")) { return tr("Already linked so."); }
+    return HallText::reason(r.value(QStringLiteral("errorDetail")).toString(), r.value(QStringLiteral("errorMessage")).toString());
+}
+
+bool ArcadeReader::unlink(const QVariantMap& link)
+{
+    ScriviBridge b;
+    b.arcadeLink(link.value(QStringLiteral("projectPath")).toString(), appSupportRoot_,
+                 {{QStringLiteral("op"), QStringLiteral("delete")}, {QStringLiteral("edgeID"), link.value(QStringLiteral("edgeID"))}});
+    if (b.lastCallFailed()) { return false; }
+    if (!list_.isNull()) { refreshList(); }
+    return true;
+}
+
+void ArcadeReader::copyQuotation(const QString& markID)
+{
+    if (markID.isEmpty()) { return; }
+    ScriviBridge b;
+    const QVariantMap q = b.arcadeQuotation(appSupportRoot_, markID);
+    if (b.lastCallFailed()) { return; }
+    auto* data = new QMimeData;
+    data->setText(q.value(QStringLiteral("text")).toString());
+    data->setData(QStringLiteral("text/markdown"), q.value(QStringLiteral("markdown")).toString().toUtf8());
+    QGuiApplication::clipboard()->setMimeData(data);
+}
+
+namespace {
+
+// SP-290 Q7 (the Mac's ArcadeLinkPicker): a project on the Keep, one of its scenes or objects, a relation.
+class LinkPicker : public QDialog
+{
+public:
+    LinkPicker(ArcadeReader* reader, const QVariantMap& mark) : QDialog(reader), reader_(reader), mark_(mark)
+    {
+        setObjectName(QStringLiteral("arcadeLinkPicker"));
+        setWindowTitle(tr("Link to"));
+        setMinimumSize(380, 460);
+        auto* form = new QFormLayout(this);
+        projects_ = new QComboBox(this);
+        projects_->setObjectName(QStringLiteral("arcadeLinkProject"));
+        projects_->setAccessibleName(tr("Project"));
+        for (const ArcadeReader::LinkProject& pr : ArcadeReader::keepProjects()()) { projects_->addItem(pr.title, pr.path); }
+        find_ = new QLineEdit(this);
+        find_->setObjectName(QStringLiteral("arcadeLinkFind"));
+        find_->setPlaceholderText(tr("Find"));
+        find_->setAccessibleName(tr("Find"));
+        targets_ = new QListWidget(this);
+        targets_->setObjectName(QStringLiteral("arcadeLinkTargets"));
+        targets_->setAccessibleName(tr("Scenes and objects"));
+        relation_ = new QComboBox(this);
+        relation_->setObjectName(QStringLiteral("arcadeLinkRelation"));
+        relation_->setAccessibleName(tr("Relation"));
+        warning_ = new QLabel(this);
+        warning_->setObjectName(QStringLiteral("arcadeLinkWarning"));
+        warning_->setWordWrap(true);
+        warning_->hide();
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
+        commit_ = buttons->addButton(tr("Link"), QDialogButtonBox::AcceptRole);
+        commit_->setObjectName(QStringLiteral("arcadeLinkCommit"));
+        commit_->setDefault(true);
+        if (projects_->count() == 0) {
+            form->addRow(new QLabel(tr("There is no project on the Keep to link this passage into."), this));
+            projects_->hide();
+            find_->hide();
+            targets_->hide();
+            relation_->hide();
+        } else {
+            form->addRow(tr("Project"), projects_);
+            form->addRow(find_);
+            form->addRow(targets_);
+            form->addRow(tr("Relation"), relation_);
+        }
+        form->addRow(warning_);
+        form->addRow(buttons);
+        connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+        connect(commit_, &QPushButton::clicked, this, [this] { commit(); });
+        connect(projects_, &QComboBox::currentIndexChanged, this, [this] { load(); });
+        connect(find_, &QLineEdit::textChanged, this, [this] { filter(); });
+        connect(targets_, &QListWidget::currentItemChanged, this, [this] { check(); });
+        connect(relation_, &QComboBox::currentIndexChanged, this, [this] { check(); });
+        load();
+    }
+
+    void commit()
+    {
+        const QListWidgetItem* t = targets_->currentItem();
+        if (t == nullptr || relation_->currentData().toString().isEmpty()) { return; }
+        const QString failure = reader_->link(mark_.value(QStringLiteral("markID")).toString(), projects_->currentData().toString(),
+                                              t->data(Qt::UserRole).toString(), relation_->currentData().toString());
+        if (failure.isEmpty()) { accept(); return; }
+        warning_->setText(failure);
+        warning_->show();
+    }
+
+private:
+    void load()
+    {
+        targets_->clear();
+        relation_->clear();
+        warning_->hide();
+        const QString path = projects_->currentData().toString();
+        if (path.isEmpty()) { check(); return; }
+        ScriviBridge b;
+        b.bootstrap(QStringLiteral("Scrivi"), reader_->appSupportRoot());   // objects and relation types need an identity (idempotent)
+        int n = 0;
+        for (const QVariant& v : b.listScenes(path).value(QStringLiteral("scenes")).toList()) {
+            const QVariantMap sc = v.toMap();
+            ++n;
+            const QString title = sc.value(QStringLiteral("title")).toString().trimmed();
+            add(title.isEmpty() ? tr("Scene %1").arg(n) : title, sc.value(QStringLiteral("sceneID")).toString(), QString());
+        }
+        // The core's kinds whose home is "any": Arcade kinds and sources are not offered (derived, never listed).
+        QSet<QString> kinds;
+        for (const ObjectKindScope::KindInfo& k : ObjectKindScope::kinds(&b)) { kinds.insert(k.kind); }
+        QList<QVariantMap> objects;
+        for (const QVariant& v : b.listObjects(path, QString()).value(QStringLiteral("objects")).toList()) {
+            if (kinds.contains(v.toMap().value(QStringLiteral("kind")).toString())) { objects.append(v.toMap()); }
+        }
+        std::sort(objects.begin(), objects.end(), [](const QVariantMap& a, const QVariantMap& c) {
+            return a.value(QStringLiteral("displayName")).toString().localeAwareCompare(c.value(QStringLiteral("displayName")).toString()) < 0;
+        });
+        for (const QVariantMap& o : objects) {
+            add(o.value(QStringLiteral("displayName")).toString(), o.value(QStringLiteral("objectID")).toString(), o.value(QStringLiteral("kind")).toString());
+        }
+        const QString preferred = mark_.value(QStringLiteral("kind")).toString() == QLatin1String("citation") ? QStringLiteral("cites") : QStringLiteral("quotes");
+        for (const QVariant& v : b.listRelationTypes(path).value(QStringLiteral("types")).toList()) {
+            relation_->addItem(v.toMap().value(QStringLiteral("forwardLabel")).toString(), v.toMap().value(QStringLiteral("code")));
+        }
+        relation_->setCurrentIndex(std::max(relation_->findData(preferred), 0));
+        filter();
+        check();
+    }
+
+    void add(const QString& name, const QString& id, const QString& kind)
+    {
+        auto* i = new QListWidgetItem(name + QStringLiteral("  ·  ") + (kind.isEmpty() ? tr("scene") : kind), targets_);
+        i->setData(Qt::UserRole, id);
+        i->setData(Qt::UserRole + 1, kind);
+        i->setData(Qt::UserRole + 2, name);
+    }
+
+    void filter()
+    {
+        for (int i = 0; i < targets_->count(); ++i) {
+            QListWidgetItem* item = targets_->item(i);
+            item->setHidden(!find_->text().isEmpty() && !item->data(Qt::UserRole + 2).toString().contains(find_->text(), Qt::CaseInsensitive));
+        }
+    }
+
+    void check()
+    {
+        const QListWidgetItem* t = targets_->currentItem();
+        const bool citesScene = t != nullptr && relation_->currentData().toString() == QLatin1String("cites") && t->data(Qt::UserRole + 1).toString().isEmpty();
+        warning_->setVisible(citesScene);
+        if (citesScene) { warning_->setText(tr("A scene cannot cite: a citation documents an object.")); }
+        commit_->setEnabled(t != nullptr && !relation_->currentData().toString().isEmpty() && !citesScene);
+    }
+
+    ArcadeReader* reader_;
+    QVariantMap mark_;
+    QComboBox* projects_ = nullptr;
+    QLineEdit* find_ = nullptr;
+    QListWidget* targets_ = nullptr;
+    QComboBox* relation_ = nullptr;
+    QLabel* warning_ = nullptr;
+    QPushButton* commit_ = nullptr;
+};
+
+} // namespace
+
+void ArcadeReader::openMark(const QString& appSupportRoot, const QString& markID, QWidget* parent,
+                            const std::function<void(ArcadeReader*)>& done)
+{
+    QPointer<QWidget> owner(parent);
+    AsyncCall::run<QVariantMap>(parent, [appSupportRoot, markID]() -> QVariantMap {
+        ScriviBridge b;
+        const QVariantMap m = b.arcadeMark(appSupportRoot, markID);
+        if (b.lastCallFailed()) { return {{QStringLiteral("failed"), true}}; }
+        const QString collectedID = m.value(QStringLiteral("work")).toMap().value(QStringLiteral("collectedID")).toString();
+        QVariantMap opened = b.arcadeOpen(appSupportRoot, collectedID);
+        if (b.lastCallFailed()) { opened.insert(QStringLiteral("failed"), true); return opened; }
+        if (opened.value(QStringLiteral("kind")).toString() == QLatin1String("readable")) {
+            QFile f(opened.value(QStringLiteral("path")).toString());   // boundary-ok: the text.md path scrivi_arcade_open handed us to show (as the Mac's ArcadeReaderView)
+            opened.insert(QStringLiteral("text"), f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString());
+        }
+        opened.insert(QStringLiteral("work"), b.arcadeGet(appSupportRoot, collectedID).value(QStringLiteral("work")));
+        opened.insert(QStringLiteral("mark"), m.value(QStringLiteral("mark")));
+        return opened;
+    }, [appSupportRoot, owner, done](const QVariantMap& opened) {
+        const QString kind = opened.value(QStringLiteral("kind")).toString();
+        if (opened.value(QStringLiteral("failed")).toBool() || kind == QLatin1String("external")) {
+            if (!owner.isNull()) {
+                QMessageBox::warning(owner, tr("Open in Reader"), tr("The passage could not be opened: %1").arg(
+                    HallText::reason(opened.value(QStringLiteral("errorDetail")).toString(), opened.value(QStringLiteral("errorMessage")).toString())));
+            }
+            if (done) { done(nullptr); }
+            return;
+        }
+        ArcadeReader* r = show(appSupportRoot, opened.value(QStringLiteral("work")).toMap(), opened, Mode::Reference, {});
+        const QVariantMap mark = opened.value(QStringLiteral("mark")).toMap();
+        QTimer::singleShot(0, r, [r, mark] { r->goTo(mark); });   // after the host's own start
+        if (done) { done(r); }
+    }, [done] { if (done) { done(nullptr); } });
+}
+
+void ArcadeReader::linkTo(const QString& markID)
+{
+    const QVariantMap m = mark(markID);
+    if (m.isEmpty()) { return; }
+    if (!picker_.isNull()) { picker_->close(); }
+    auto* d = new LinkPicker(this, m);
+    d->setAttribute(Qt::WA_DeleteOnClose);
+    picker_ = d;
+    d->open();
+}
+
 void ArcadeReader::refreshList()
 {
     if (list_.isNull()) { return; }
@@ -1386,9 +1772,14 @@ void ArcadeReader::refreshList()
     for (const QVariant& v : std::as_const(marks_)) {
         const QVariantMap m = v.toMap();
         if (!only.isEmpty() && m.value(QStringLiteral("kind")).toString() != only) { continue; }
-        auto* i = new QListWidgetItem(MarkTabs::swatch(kindColor(m.value(QStringLiteral("kind")).toString())), markName(m), rows);
+        // SP-290 Q7: a linked mark shows the link glyph. shortcut: each mark's links read here, on the UI thread, across every
+        // project on the Keep; fine for a Reader's marks, move off the UI thread if a work's marks reach the hundreds.
+        const bool linked = !links(m.value(QStringLiteral("markID")).toString()).isEmpty();
+        auto* i = new QListWidgetItem(MarkTabs::swatch(kindColor(m.value(QStringLiteral("kind")).toString())),
+                                      markName(m) + (linked ? QStringLiteral("  🔗") : QString()), rows);
         i->setData(Qt::UserRole, m.value(QStringLiteral("markID")));
-        i->setData(Qt::AccessibleTextRole, spoken(m));
+        i->setData(Qt::UserRole + 1, linked);
+        i->setData(Qt::AccessibleTextRole, linked ? spoken(m) + tr(", linked") : spoken(m));
         i->setToolTip(m.value(QStringLiteral("note")).toString());
     }
     rows->setVisible(rows->count() > 0);

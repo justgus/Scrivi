@@ -449,6 +449,13 @@ private slots:
                                const QString& displayName,
                                bool pending);
 
+public:
+    // ✅ SP-290 Q7 (the Mac's SP-273 Q5): a mark's link followed into this project — its scene shown (the caret at its
+    // start, as a navigator click), or its object opened (`kind` not empty). Waits for the load when it is still reading.
+    void showLinked(const QString& otherID, const QString& kind, const QString& worldID, const QString& name);
+
+private slots:
+
     // --- EP-025 story structure (SP-081, T-0330/0331/0332) ----------------
     // Band borders re-proportioned (TimelinePanel::bandProportionsChanged): apply the
     // new proportions to the current bands + persist via updateBandLayout.
@@ -715,7 +722,8 @@ private:
     QTimer*             saveTimer_ = nullptr;   // idle-save debounce (~1.5s)
     QSplitter*          splitter_  = nullptr;   // navigator | viewport | inspector
     SceneInspector*     inspector_ = nullptr;   // EP-024 right-side panel
-    QPointer<ObjectDetailDialog> detailDialog_;   // [SP-235] the open object detail view, if any
+    QPointer<ObjectDetailDialog> detailDialog_;
+    bool loaded_ = false;   // SP-290: loadFinished(true) has fired   // [SP-235] the open object detail view, if any
     // World display names, cached from every SUCCESSFUL listWorlds (I-0193).
     //
     // ⚠️ WHY THIS EXISTS: writerFacingError() used to call listWorlds() to

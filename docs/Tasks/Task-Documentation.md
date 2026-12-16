@@ -1,5 +1,11 @@
 # Task — Index
 
+*Last Updated: 2026-12-15 (**T-0882–T-0885 → 🟠 Implemented - Not Verified** ([SP-290]).)*
+
+*Last Updated: 2026-12-15 (**T-0882–T-0885 → 🟡 Active** ([SP-290]) (user, 2026-12-15: *"Activate and implement"*).)*
+*Last Updated: 2026-12-15 (**T-0877–T-0881 ✅ Verified** with [SP-289]'s close (user, 2026-12-15: *"Close SP-289"*).)*
+*Last Updated: 2026-12-15 (**T-0873–T-0876 ✅ Verified** with [SP-288]'s close (user, 2026-12-15: *"Verify and close SP-288 when CI passes"*).)*
+*Last Updated: 2026-12-15 (**T-0882–T-0885 filed** for [SP-290] (user, 2026-12-15: *"Plan S6b"*).)*
 *Last Updated: 2026-12-15 (**T-0878–T-0880 → 🟠 Implemented - Not Verified; T-0877 still 🟡** ([SP-289]).)*
 *Last Updated: 2026-12-15 (**T-0877–T-0880 → 🟡 Active** ([SP-289]) (user, 2026-12-15: *"Activate and implement"*).)*
 *Last Updated: 2026-12-15 (**T-0877–T-0880 filed** for [SP-289] (user, 2026-12-15: *"Plan S6"*).)*
@@ -1065,15 +1071,19 @@ archive files reconstructed after the fact from secondary sources.
 | T-0870 | `[Linux]` EP-069 S3: The Linux Hall's band — a large open Group through the presenter | ✅ SP-286 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0870.md`](Verified/Task-verified-0870.md) |
 | T-0871 | `[Linux]` EP-069 S4: Export Collection… — the dialog, its two choices, the save, off the UI thread | ✅ SP-287 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0871.md`](Verified/Task-verified-0871.md) |
 | T-0872 | `[Linux]` EP-069 S4: Import Collection… — the preview, one Undo, the refusals — and Associate a File… | ✅ SP-287 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0872.md`](Verified/Task-verified-0872.md) |
-| T-0873 | `[Cross]` EP-069 S5: The Reader's script shared — `Resources/Reader/inkwyn-reader.js`, the Mac adopting it, after the WebEngine spike | 🟡 SP-288 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0874 | `[Linux]` EP-069 S5: The Reader window — PDF and the readable formats, Reading and Reference | 🟡 SP-288 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0875 | `[Linux]` EP-069 S5: The EPUB Reader in Qt WebEngine | 🟡 SP-288 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0876 | `[Linux]` EP-069 S5: The Arcade's side — the ribbon, Read / Resume / Reference / Restart, Mark as Read, Open in Another App | 🟡 SP-288 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0877 | `[Cross]` EP-069 S6a: The readable reader's text in the core — `scrivi_reader_text`, the Mac adopting it | 🟡 SP-289 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0878 | `[Linux]` EP-069 S6a: Positions and highlights in the Linux Reader's three hosts | 🟡 SP-289 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0879 | `[Linux]` EP-069 S6a: The marks in the Linux Reader — commands, popup with History, Undo, side tabs, Marks list | 🟡 SP-289 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0880 | `[Linux]` EP-069 S6a: Linux's timeline on the core's clustering | 🟡 SP-289 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0881 | `[Linux]` The Linux build compiles the app once — a shared library for the app and its smokes | 🟡 SP-289 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0873 | `[Cross]` EP-069 S5: The Reader's script shared — `Resources/Reader/inkwyn-reader.js`, the Mac adopting it, after the WebEngine spike | ✅ SP-288 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0873.md`](Verified/Task-verified-0873.md) |
+| T-0874 | `[Linux]` EP-069 S5: The Reader window — PDF and the readable formats, Reading and Reference | ✅ SP-288 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0874.md`](Verified/Task-verified-0874.md) |
+| T-0875 | `[Linux]` EP-069 S5: The EPUB Reader in Qt WebEngine | ✅ SP-288 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0875.md`](Verified/Task-verified-0875.md) |
+| T-0876 | `[Linux]` EP-069 S5: The Arcade's side — the ribbon, Read / Resume / Reference / Restart, Mark as Read, Open in Another App | ✅ SP-288 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0876.md`](Verified/Task-verified-0876.md) |
+| T-0877 | `[Cross]` EP-069 S6a: The readable reader's text in the core — `scrivi_reader_text`, the Mac adopting it | ✅ SP-289 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0877.md`](Verified/Task-verified-0877.md) |
+| T-0878 | `[Linux]` EP-069 S6a: Positions and highlights in the Linux Reader's three hosts | ✅ SP-289 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0878.md`](Verified/Task-verified-0878.md) |
+| T-0879 | `[Linux]` EP-069 S6a: The marks in the Linux Reader — commands, popup with History, Undo, side tabs, Marks list | ✅ SP-289 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0879.md`](Verified/Task-verified-0879.md) |
+| T-0880 | `[Linux]` EP-069 S6a: Linux's timeline on the core's clustering | ✅ SP-289 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0880.md`](Verified/Task-verified-0880.md) |
+| T-0881 | `[Linux]` The Linux build compiles the app once — a shared library for the app and its smokes | ✅ SP-289 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0881.md`](Verified/Task-verified-0881.md) |
+| T-0882 | `[Cross]` EP-069 S6b: The reader's link targets in the core — `scrivi_reader_text` links and targets, the Mac adopting them | 🟡 SP-290 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0883 | `[Linux]` EP-069 S6b: Marks linked from the Linux Reader — Link to…, the popup's links, Unlink, Copy as Quotation | 🟡 SP-290 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0884 | `[Linux]` EP-069 S6b: A mark seen from a Linux project — Sources, relations, Open in Reader, a citation's note | 🟡 SP-290 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0885 | `[Linux]` EP-069 S6b: Links inside documents in the Linux readers | 🟡 SP-290 | **EP-069** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

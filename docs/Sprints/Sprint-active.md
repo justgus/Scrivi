@@ -1,3 +1,8 @@
+*Last Updated: 2026-12-15 (**SP-290 (EP-069 S6b) → 🟡 Active** (user, 2026-12-15: *"Activate and implement"*).)*
+*Last Updated: 2026-12-15 (**SP-290: Q1–Q10 ruled as recommended** (user, 2026-12-15: *"For SP-290 Questions.  “As recommended.”"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-15 (**SP-289 (EP-069 S6a) ✅ Closed** (user, 2026-12-15: *"Close SP-289"*).)*
+*Last Updated: 2026-12-15 (**SP-288 (EP-069 S5) ✅ Closed** (user, 2026-12-15: *"Verify and close SP-288 when CI passes"*); CI green at `69428b90`.)*
+*Last Updated: 2026-12-15 (**SP-290 (EP-069 S6b) created in 🔵 Planning** (user, 2026-12-15: *"Plan S6b"*); Q1–Q10 to rule.)*
 *Last Updated: 2026-12-15 (**SP-289 (EP-069 S6a) → 🟡 Active** (user, 2026-12-15: *"Activate and implement"*).)*
 *Last Updated: 2026-12-15 (**SP-289**: Q1–Q10 ruled as recommended (user, 2026-12-15: *"As recommended"*); ready to activate.)*
 *Last Updated: 2026-12-15 (**SP-289** (EP-069 S6a) created in 🔵 Planning (user, 2026-12-15: *"Plan S6"*); Q1–Q10 to rule.)*
@@ -5,7 +10,7 @@
 *Last Updated: 2026-12-15 (**SP-288**: T-0873–T-0876 🟠; ctest and 57 Linux smokes pass on `scrivi-vm`; the Mac's interop suite and the live pass to come.)*
 *Last Updated: 2026-12-15 (**SP-288 → 🟡 Active** (user, 2026-12-15: *"Installed; activate"*); the spike first.)*
 *Last Updated: 2026-12-15 (**SP-288: Q1–Q9 ruled as recommended** (user, 2026-12-15: *"As recommended"*); still 🔵 Planning.)*
-*Last Updated: 2026-12-15 (**SP-288 created in 🔵 Planning** → [`Sprint-SP-288.md`](Sprint-SP-288.md) — EP-069 S5: the Reader and reading state (T-0873–T-0876) (user, 2026-12-15: *"Plan S5"*); Q1–Q9 to rule.)*
+*Last Updated: 2026-12-15 (**SP-288 created in 🔵 Planning** → [`Closed/Sprint-SP-288.md`](Closed/Sprint-SP-288.md) — EP-069 S5: the Reader and reading state (T-0873–T-0876) (user, 2026-12-15: *"Plan S5"*); Q1–Q9 to rule.)*
 *Last Updated: 2026-12-15 (**SP-287 → ✅ Closed** → [`Closed/Sprint-SP-287.md`](Closed/Sprint-SP-287.md) (user, 2026-12-15: *"Verify and close"*); no Sprint active.)*
 *Last Updated: 2026-12-15 (**SP-287**: T-0871, T-0872 🟠; all 55 Linux smokes pass on `scrivi-vm`; the live pass is yours.)*
 *Last Updated: 2026-12-15 (**SP-287 → 🟡 Active** (user, 2026-12-15: *"Activate and implement"*); T-0871 first.)*

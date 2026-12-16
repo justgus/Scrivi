@@ -7,6 +7,8 @@
 #include "HallGround.hpp"
 #include "ArcadeAdd.hpp"
 #include "ArcadeInfo.hpp"
+#include "ArcadeReader.hpp"
+#include "EditorShell.hpp"
 #include "ArcadeSurface.hpp"
 #include "HallSurface.hpp"
 #include "HallTell.hpp"
@@ -32,6 +34,7 @@
 #include <QLabel>
 #include <QMenu>
 #include <functional>
+#include <utility>
 #include <QMessageBox>
 #include <QActionGroup>
 #include <QProgressBar>
@@ -72,6 +75,31 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
 
     keep_ = new KeepModel(appSupport, this);
     connect(keep_, &KeepModel::errorRaised, this, &LandingWindow::showError);
+
+    // ✅ SP-290 Q7 (T-0883): the Reader's Link to… reaches every readable project on the Keep (its works and its Shelf), by
+    // title; a mark's link followed opens its project (this page hides, the Reader stays) at the scene or object.
+    QPointer<LandingWindow> self(this);
+    ArcadeReader::keepProjects() = [self] {
+        QList<ArcadeReader::LinkProject> out;
+        if (self.isNull()) { return out; }
+        QStringList ids;
+        for (const KeepModel::Work& w : self->keep_->surfaceWorks()) { ids.append(w.projectID); }
+        ids += self->keep_->shelf();
+        for (const QString& id : std::as_const(ids)) {
+            const KeepModel::Work w = self->keep_->work(id);
+            const KeepModel::Card card = self->keep_->card(id);
+            if (card.state != KeepModel::CardState::Ready || w.lastPath.isEmpty()) { continue; }
+            const QString title = card.summary.value(QStringLiteral("title")).toString().trimmed();
+            out.append({id, title.isEmpty() ? tr("Untitled") : title, w.lastPath});
+        }
+        std::sort(out.begin(), out.end(), [](const auto& a, const auto& b) { return a.title.localeAwareCompare(b.title) < 0; });
+        return out;
+    };
+    ArcadeReader::openLinked() = [self](const QVariantMap& link) {
+        if (self.isNull() || !self->openingPath_.isEmpty()) { return; }   // one open at a time
+        self->pendingLink_ = link;
+        self->openPath(link.value(QStringLiteral("projectPath")).toString(), false);
+    };
 
     page_ = new QWidget(this);
     page_->installEventFilter(this);
@@ -220,13 +248,22 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
         if (admit) { keep_->admit(result.value(QStringLiteral("projectID")).toString(), path); }
         // ⚠️ SP-144 ([I-0232] AC5): the envelope goes with it, so the editor does not open the same project again.
         if (shell_ != nullptr) { shell_->openEditor(path, QFileInfo(path).completeBaseName(), result); }
+        // SP-290 Q7: a mark's link followed — its scene or object, once the window has the project.
+        const QVariantMap link = std::exchange(pendingLink_, {});
+        ScriviWindow* window = env_ != nullptr ? env_->existingWindowFor(result.value(QStringLiteral("projectID")).toString()) : nullptr;
+        if (!link.isEmpty() && window != nullptr && window->editorShell() != nullptr) {
+            window->editorShell()->showLinked(link.value(QStringLiteral("otherID")).toString(), link.value(QStringLiteral("otherKind")).toString(),
+                                              link.value(QStringLiteral("otherWorldID")).toString(), link.value(QStringLiteral("otherDisplayName")).toString());
+        }
     });
     connect(&bridge_, &ScriviBridge::projectOpenFailed, this, [this] {   // errorOccurred already said why
         openingPath_.clear();
+        pendingLink_.clear();
         opening_->hide();
     });
     connect(&bridge_, &ScriviBridge::projectOpenTimedOut, this, [this] {
         openingPath_.clear();
+        pendingLink_.clear();
         opening_->hide();
         // ⚠️ Honest wording: NOT known to be broken — never "missing" or "damaged" ([I-0115]).
         showError(tr("This project is taking longer than expected to open and was left alone. It may be on a slow or "

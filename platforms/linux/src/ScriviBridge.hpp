@@ -696,6 +696,9 @@ public:
     QVariantMap arcadeMarkLinks(const QString& root, const QString& markID, const QStringList& projectPaths);
     QVariantMap arcadeMark(const QString& root, const QString& markID);
     QVariantMap arcadeQuotation(const QString& root, const QString& markID);
+    // SP-290 (T-0883, T-0884): a project's scenes without opening it (Link to…); an edge's note changed (Edit Note…).
+    QVariantMap listScenes(const QString& projectRootPath);
+    QVariantMap updateEdge(const QString& projectRootPath, const QString& edgeID, const QString& note);
     QVariantMap arcadeSky(const QVariantMap& input);
     QVariantMap arcadeSkyPlaces(const QVariantMap& input);
     QVariantMap groupGeometry(const QVariantMap& input);   // EP-069 S3 (SP-286 Q1): the Group presenter's geometry
@@ -719,11 +722,32 @@ public:
         int source = 0;
         int length = 0;
     };
+    // SP-290 Q3: a link's drawn words and where it goes; the names an inside link (`#name`) goes to; runs of emphasis (1 italic,
+    // 2 bold) — all in drawn units.
+    struct ReaderLink {
+        int drawn = 0;
+        int length = 0;
+        QString target;
+    };
+    struct ReaderTarget {
+        int drawn = 0;
+        QStringList names;
+    };
+    struct ReaderStyle {
+        int drawn = 0;
+        int length = 0;
+        int style = 0;
+    };
     struct ReaderText {
         QString text;
         QList<ReaderSegment> segments;
+        QList<ReaderLink> links;
+        QList<ReaderTarget> targets;
+        QList<ReaderStyle> styles;
         [[nodiscard]] int drawnAt(int source, bool end) const;   // a source position → the drawn one (see the .cpp)
         [[nodiscard]] int sourceAt(int drawn, bool end) const;   // a drawn position → the source one
+        [[nodiscard]] int linkAt(int drawn) const;               // the index in `links` holding drawn unit `drawn`, or -1
+        [[nodiscard]] int targetOf(const QString& name) const;   // the drawn unit `#name` goes to, or -1
     };
     static ReaderText readerText(const QString& markdown);
 

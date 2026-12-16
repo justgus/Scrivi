@@ -5,6 +5,7 @@
 #include "ManuscriptLayout.hpp"
 #include "ManuscriptPresenter.hpp"
 #include "ManuscriptTypography.hpp"
+#include "ReaderLinks.hpp"
 #include "ScriviBridge.hpp"
 
 #include <QApplication>
@@ -85,7 +86,8 @@ void HallReader::setPlace(const QString& editionID, int position)
 }
 
 HallReader::HallReader(const QVariantMap& edition, const QString& text)
-    : QWidget(nullptr, Qt::Window), editionID_(edition.value(QStringLiteral("editionID")).toString())
+    : QWidget(nullptr, Qt::Window), editionID_(edition.value(QStringLiteral("editionID")).toString()),
+      drawnText_(ScriviBridge::readerText(text))
 {
     setAttribute(Qt::WA_DeleteOnClose);
     // I-0410 (the Mac's window subtitle, T-0776): which edition this is, from the second on.
@@ -116,7 +118,9 @@ HallReader::HallReader(const QVariantMap& edition, const QString& text)
     presenter_ = new ManuscriptPresenter(&ScriviBridge::analyzeMarkdown, this);
     presenter_->setHintsEnabled(false, 0, 0);   // a finished work: every marker hidden, whatever the caret
     presenter_->setParagraphs(type.indent, type.indentEm);
+    presenter_->setReaderText(&drawnText_);   // SP-290 Q4: what the core draws, link syntax and anchors hidden
     presenter_->attach(&doc_);
+    links_ = new ReaderLinks(view_, &drawnText_, [this](int at) { scrollTo(at); }, this);   // Q5: the Hall's reader follows links too
 
     remember_.setSingleShot(true);
     remember_.setInterval(400);
@@ -141,14 +145,17 @@ void HallReader::restorePlace()
     const int at = std::min(place(editionID_), doc_.characterCount() - 1);
     if (at <= 0) { return; }
     // ⚠️ After the presenter's first highlight (the next turn of the event loop), which changes every line's height.
-    QTimer::singleShot(0, this, [this, at] {
-        // Scrolled to the end, then back until the place is visible: the place's line comes to rest at the top.
-        view_->verticalScrollBar()->setValue(view_->verticalScrollBar()->maximum());
-        QTextCursor c(&doc_);
-        c.setPosition(at);
-        view_->setTextCursor(c);
-        view_->ensureCursorVisible();
-    });
+    QTimer::singleShot(0, this, [this, at] { scrollTo(at); });
+}
+
+void HallReader::scrollTo(int at)
+{
+    // Scrolled to the end, then back until the place is visible: the place's line comes to rest at the top.
+    view_->verticalScrollBar()->setValue(view_->verticalScrollBar()->maximum());
+    QTextCursor c(&doc_);
+    c.setPosition(std::clamp(at, 0, std::max(doc_.characterCount() - 1, 0)));
+    view_->setTextCursor(c);
+    view_->ensureCursorVisible();
 }
 
 void HallReader::closeEvent(QCloseEvent* event)

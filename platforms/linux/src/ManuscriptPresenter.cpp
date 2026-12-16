@@ -448,6 +448,10 @@ void ManuscriptPresenter::highlightBlock(const QString& text)
             setFormat(s - line.position(), e - s, dimmedFormat());
         }
     };
+    if (!readerShown_.isEmpty()) {
+        drawReader(line, text, *b);
+        return;
+    }
     const Info& in = info(b->text);
     if (in.a.isEmpty() && in.escapes.isEmpty()) {
         drawPending();
@@ -533,6 +537,74 @@ void ManuscriptPresenter::highlightBlock(const QString& text)
         }
     }
     drawPending();
+}
+
+// ── A reader (SP-290 Q4) ─────────────────────────────────────────────────────────────────────────
+
+void ManuscriptPresenter::setReaderText(const ScriviBridge::ReaderText* reader)
+{
+    readerShown_.clear();
+    readerStyle_.clear();
+    readerLink_.clear();
+    if (reader == nullptr) { return; }
+    int length = 0;
+    for (const auto& g : reader->segments) { length = std::max(length, g.source + g.length); }
+    readerShown_.fill(false, length + 1);   // never empty once set
+    readerStyle_.fill(0, length + 1);
+    readerLink_.fill(-1, length + 1);
+    QVector<int> sourceOf(reader->text.size(), -1);
+    for (const auto& g : reader->segments) {
+        for (int k = 0; k < g.length; ++k) {
+            readerShown_[g.source + k] = true;
+            sourceOf[g.drawn + k] = g.source + k;
+        }
+    }
+    const auto each = [&](int drawn, int count, const auto& apply) {
+        for (int d = drawn; d < drawn + count && d < sourceOf.size(); ++d) {
+            if (sourceOf.at(d) >= 0) { apply(sourceOf.at(d)); }
+        }
+    };
+    for (const auto& st : reader->styles) { each(st.drawn, st.length, [&](int s) { readerStyle_[s] = quint8(st.style); }); }
+    for (int i = 0; i < reader->links.size(); ++i) {
+        each(reader->links.at(i).drawn, reader->links.at(i).length, [&](int s) { readerLink_[s] = i; });
+    }
+}
+
+void ManuscriptPresenter::drawReader(const QTextBlock& line, const QString& text, const Block& b)
+{
+    const MarkdownAnalysis& a = info(b.text).a;
+    const int off = line.position() - b.start, len = int(text.size()), at = line.position();
+    const double body = document()->defaultFont().pointSizeF();
+    int lv = 0;   // the heading this line is (its level holds the whole line)
+    for (const auto& h : a.headings) {
+        if (h.line.contains(off)) { lv = h.level; }
+    }
+    const auto shown = [&](int k) { return at + k < readerShown_.size() && readerShown_.at(at + k); };
+    const auto style = [&](int k) { return at + k < readerStyle_.size() ? readerStyle_.at(at + k) : quint8(0); };
+    const auto link = [&](int k) { return at + k < readerLink_.size() ? readerLink_.at(at + k) : -1; };
+    for (int k = 0; k < len;) {
+        int j = k + 1;
+        while (j < len && shown(j) == shown(k) && style(j) == style(k) && link(j) == link(k)) { ++j; }
+        if (!shown(k)) {
+            hide(k, j - k, text);
+        } else if (lv != 0 || style(k) != 0 || link(k) >= 0) {
+            QTextCharFormat f;
+            f.setFontPointSize(body * headingScale(lv));
+            const bool bold = (style(k) & MarkdownAnalysis::kBold) != 0;
+            f.setFontWeight(lv != 0 ? (bold ? QFont::ExtraBold : QFont::Bold) : (bold ? QFont::Bold : QFont::Normal));
+            f.setFontItalic((style(k) & MarkdownAnalysis::kItalic) != 0);
+            if (link(k) >= 0) {   // Q5: underlined, in the palette's link colour
+                f.setFontUnderline(true);
+                f.setForeground(QGuiApplication::palette().color(QPalette::Link));
+            }
+            setFormat(k, j - k, f);
+        }
+        k = j;
+    }
+    for (const auto& li : a.listItems) {   // list prefixes: drawn, dimmed, as the manuscript
+        const int s = std::max(li.prefix.start - off, 0), e = std::min(li.prefix.end - off, len);
+        if (e > s && shown(s)) { setFormat(s, e - s, dimmedFormat()); }
+    }
 }
 
 // ── Edits ────────────────────────────────────────────────────────────────────────────────────────

@@ -12117,7 +12117,7 @@ struct GroupPresenterGeometryTests {
         #expect(text.attribute(.readerLink, at: s.range(of: "See").location, effectiveRange: nil) == nil)
         #expect((text.attribute(.readerTargets, at: body.location, effectiveRange: nil) as? [String]) == ["here"])
         #expect((text.attribute(.readerTargets, at: 0, effectiveRange: nil) as? [String]) == ["chapter-one"], "a heading by its slug")
-        #expect(ReaderLinkScan.slug("Chapter Two: The Return") == "chapter-two-the-return")
+        #expect(try ScriviEngine().readerText(markdown: "## Chapter Two: The Return").targets.first?.names == ["chapter-two-the-return"])
 
         let pager = ReaderPager(text: text, place: 0) { _ in }
         await pager.layout(CGSize(width: 400, height: 500))?.value
@@ -12769,4 +12769,3 @@ struct ReaderTextAgreementTests {
         if try golden().pdf == nil { Issue.record("no golden PDF words yet; the Mac's: [\(got.joined(separator: ","))]") }
     }
 }
-

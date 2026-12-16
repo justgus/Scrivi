@@ -113,3 +113,53 @@ TEST_CASE("reader text: the golden readable fixture's words sit at their golden 
         CHECK(scrivi::markdown::toUtf8(text.substr(at, n)) == w.getString("word"));
     }
 }
+
+// SP-290 Q3 (T-0882): the links and the targets an inside link goes to.
+TEST_CASE("reader_text: links keep their target; anchors and headings are targets", "[reader-text]")
+{
+    const std::string md = "# A *Head*\n\nOne <a id=\"x\"></a>two [the **link**](https://example.com/a) and [in](#x).\n\n"
+                           "<a name=\"end\"/>";
+    const JsonDoc r = readerText(md);
+    CHECK(r.getString("text") == "A Head\n\nOne two the link and in.\n\n");   // the anchor's block draws nothing; its gap stays
+    REQUIRE(r.arraySize("links") == 2);
+    const auto outside = r.arrayItem("links", 0), inside = r.arrayItem("links", 1);
+    CHECK(outside.getInt64("drawn") == 16);   // "the link": the hidden ** inside it does not split it
+    CHECK(outside.getInt64("length") == 8);
+    CHECK(outside.getString("target") == "https://example.com/a");
+    CHECK(inside.getInt64("drawn") == 29);
+    CHECK(inside.getInt64("length") == 2);
+    CHECK(inside.getString("target") == "#x");
+    // the heading's slug on its first unit; "x" on the 't' of "two"; "end" (at the very end) has nothing after it
+    REQUIRE(r.arraySize("targets") == 2);
+    CHECK(r.arrayItem("targets", 0).getInt64("drawn") == 0);
+    CHECK(r.arrayItem("targets", 0).getStringArray("names") == std::vector<std::string>{"a-head"});
+    CHECK(r.arrayItem("targets", 1).getInt64("drawn") == 12);
+    CHECK(r.arrayItem("targets", 1).getStringArray("names") == std::vector<std::string>{"x"});
+}
+
+TEST_CASE("reader_text: an anchor at a block's end goes to the next block's first unit", "[reader-text]")
+{
+    const JsonDoc r = readerText("<a id=\"top\"></a>\n\n## Two\nline");
+    CHECK(r.getString("text") == "\n\nTwo\nline");   // the anchor's block draws nothing; its gap stays
+    REQUIRE(r.arraySize("targets") == 1);
+    CHECK(r.arrayItem("targets", 0).getInt64("drawn") == 2);
+    CHECK(r.arrayItem("targets", 0).getStringArray("names") == std::vector<std::string>{"top", "two"});
+    CHECK(r.arraySize("links") == 0);
+}
+
+TEST_CASE("reader_text: lines carry level, first line and the block before; styles are runs of emphasis", "[reader-text]")
+{
+    const JsonDoc r = readerText("## Head\nbody *it* **b**\n\nnext\nmore");
+    CHECK(r.getString("text") == "Head\nbody it b\n\nnext\nmore");
+    REQUIRE(r.arraySize("lines") == 4);
+    const auto l0 = r.arrayItem("lines", 0), l1 = r.arrayItem("lines", 1), l2 = r.arrayItem("lines", 2), l3 = r.arrayItem("lines", 3);
+    CHECK((l0.getInt64("drawn") == 0 && l0.getInt64("length") == 4 && l0.getInt64("level") == 2 && l0.getBool("first")));
+    CHECK((l1.getInt64("drawn") == 5 && l1.getInt64("length") == 9 && !l1.contains("level") && !l1.contains("first")));
+    CHECK((l2.getInt64("drawn") == 16 && l2.getBool("first") && !l2.contains("afterBody")));   // the block before had a heading
+    CHECK((l3.getInt64("drawn") == 21 && !l3.contains("first")));
+    REQUIRE(r.arraySize("styles") == 2);
+    CHECK((r.arrayItem("styles", 0).getInt64("drawn") == 10 && r.arrayItem("styles", 0).getInt64("length") == 2
+           && r.arrayItem("styles", 0).getInt64("style") == 1));
+    CHECK((r.arrayItem("styles", 1).getInt64("drawn") == 13 && r.arrayItem("styles", 1).getInt64("style") == 2));
+    CHECK(readerText("one\n\ntwo").arrayItem("lines", 1).getBool("afterBody"));
+}

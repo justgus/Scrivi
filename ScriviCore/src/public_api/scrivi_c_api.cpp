@@ -9549,6 +9549,35 @@ const char* scrivi_reader_text(const char* markdownUtf8) {
         d.setInt("length", g.length);
         doc.appendToArray("segments", std::move(d));
     }
+    for (const auto& l : r.links) {   // SP-290 Q3
+        scrivi::util::JsonDoc d;
+        d.setInt("drawn", l.drawn);
+        d.setInt("length", l.length);
+        d.setString("target", l.target);
+        doc.appendToArray("links", std::move(d));
+    }
+    for (const auto& t : r.targets) {
+        scrivi::util::JsonDoc d;
+        d.setInt("drawn", t.drawn);
+        for (const auto& n : t.names) { d.appendStringToArray("names", n); }
+        doc.appendToArray("targets", std::move(d));
+    }
+    for (const auto& l : r.lines) {
+        scrivi::util::JsonDoc d;
+        d.setInt("drawn", l.drawn);
+        d.setInt("length", l.length);
+        if (l.level != 0) { d.setInt("level", l.level); }
+        if (l.first) { d.setBool("first", true); }
+        if (l.afterBody) { d.setBool("afterBody", true); }
+        doc.appendToArray("lines", std::move(d));
+    }
+    for (const auto& g : r.styles) {
+        scrivi::util::JsonDoc d;
+        d.setInt("drawn", g.drawn);
+        d.setInt("length", g.length);
+        d.setInt("style", g.style);
+        doc.appendToArray("styles", std::move(d));
+    }
     return heap(okEnvelope(std::move(doc)));
   });
 }

@@ -2182,12 +2182,42 @@ ScriviBridge::ReaderText ScriviBridge::readerText(const QString& markdown)
     if (raw == nullptr) { return {}; }
     const QJsonObject r = QJsonDocument::fromJson(QByteArray(raw)).object().value(QStringLiteral("result")).toObject();
     scrivi_free(raw);
-    ReaderText out{r.value(QStringLiteral("text")).toString(), {}};
+    ReaderText out{r.value(QStringLiteral("text")).toString(), {}, {}, {}, {}};
     for (const QJsonValue& v : r.value(QStringLiteral("segments")).toArray()) {
         const QJsonObject o = v.toObject();
         out.segments.append({o.value(QStringLiteral("drawn")).toInt(), o.value(QStringLiteral("source")).toInt(), o.value(QStringLiteral("length")).toInt()});
     }
+    for (const QJsonValue& v : r.value(QStringLiteral("links")).toArray()) {
+        const QJsonObject o = v.toObject();
+        out.links.append({o.value(QStringLiteral("drawn")).toInt(), o.value(QStringLiteral("length")).toInt(), o.value(QStringLiteral("target")).toString()});
+    }
+    for (const QJsonValue& v : r.value(QStringLiteral("targets")).toArray()) {
+        const QJsonObject o = v.toObject();
+        QStringList names;
+        for (const QJsonValue& n : o.value(QStringLiteral("names")).toArray()) { names.append(n.toString()); }
+        out.targets.append({o.value(QStringLiteral("drawn")).toInt(), names});
+    }
+    for (const QJsonValue& v : r.value(QStringLiteral("styles")).toArray()) {
+        const QJsonObject o = v.toObject();
+        out.styles.append({o.value(QStringLiteral("drawn")).toInt(), o.value(QStringLiteral("length")).toInt(), o.value(QStringLiteral("style")).toInt()});
+    }
     return out;
+}
+
+int ScriviBridge::ReaderText::linkAt(int drawn) const
+{
+    for (int i = 0; i < links.size(); ++i) {
+        if (drawn >= links.at(i).drawn && drawn < links.at(i).drawn + links.at(i).length) { return i; }
+    }
+    return -1;
+}
+
+int ScriviBridge::ReaderText::targetOf(const QString& name) const
+{
+    for (const ReaderTarget& t : targets) {
+        if (t.names.contains(name)) { return t.drawn; }
+    }
+    return -1;
 }
 
 // A source position inside a segment maps straight across; one the reader never draws (a marker, link syntax, the gap)
@@ -2553,6 +2583,14 @@ QVariantMap ScriviBridge::arcadeMark(const QString& root, const QString& markID)
 QVariantMap ScriviBridge::arcadeQuotation(const QString& root, const QString& markID)
 {
     SCRIVI_HALL_CALL(scrivi_arcade_quotation(utf8(root).constData(), utf8(markID).constData()));
+}
+QVariantMap ScriviBridge::listScenes(const QString& projectRootPath)
+{
+    SCRIVI_HALL_CALL(scrivi_list_scenes(utf8(projectRootPath).constData()));
+}
+QVariantMap ScriviBridge::updateEdge(const QString& projectRootPath, const QString& edgeID, const QString& note)
+{
+    SCRIVI_HALL_CALL(scrivi_update_edge(utf8(projectRootPath).constData(), utf8(edgeID).constData(), utf8(note).constData()));
 }
 QVariantMap ScriviBridge::arcadeSky(const QVariantMap& input)
 {

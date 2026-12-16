@@ -1703,6 +1703,13 @@ const char* scrivi_analyze_markdown(const char* blockUtf8);
  * counts in `text`.
  * result: {text, segments: [{drawn, source, length}]} -- UTF-16 units; drawn [drawn, drawn+length) was copied from source
  *         [source, source+length) of `markdownUtf8`. A drawn unit in no segment (the blank line between blocks) has no source.
+ * SP-290 Q3 (additive): links: [{drawn, length, target}] -- a link's drawn words and its target as written ("https://…",
+ *         "#name"); targets: [{drawn, names: [..]}] -- what an inside link `#name` can go to, on the first unit drawn there: each
+ *         `<a id>`/`<a name>` anchor on the next non-newline unit drawn at or after it, then a heading's GitHub-style slug on its
+ *         first unit; lines: [{drawn, length, level?, first?, afterBody?}] -- every line of every block: its drawn units (the
+ *         newline after it at drawn+length when the block goes on), its heading level (absent: body), whether it is its block's
+ *         first line, whether the block before had no heading (the first-line indent rule); styles: [{drawn, length, style}] --
+ *         runs of emphasis (1 italic, 2 bold), as `scrivi_analyze_markdown` reads them. Empty arrays and false/0 are omitted.
  * No files, no state. */
 const char* scrivi_reader_text(const char* markdownUtf8);
 

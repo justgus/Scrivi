@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-15 — **I-0415 ✅ Verified**, archived with [SP-288]'s close (user, 2026-12-15: *"Verify and close SP-288 when CI passes"*).*
 *Last Updated: 2026-12-15 — **I-0414 → ✅ Verified**, archived → `Verified/Issue-verified-0411-0420.md` (user, 2026-12-15: *"Verify I-0414"*).*
 
 *Last Updated: 2026-12-14 — **I-0414 widened**: a dragged selection onto a work and between arches too (user, 2026-12-14: *"Both, on both platforms"*).*
@@ -344,31 +345,6 @@ scoped **together with I-0131 and I-0132**, which are the same underlying questi
 
 ---
 
-## I-0415: `[Linux]` The AT-SPI accessibility smoke still expects the page before "End of chapter"
-
-**Status:** 🟠 **Resolved - Not Verified** 2026-12-15 — the test's expectation fixed; the app unchanged.
-
-**Sprint:** [SP-288] → [`../Sprints/Sprint-SP-288.md`](../Sprints/Sprint-SP-288.md)
-
-**Found:** 2026-12-15, while testing [SP-288] on `scrivi-vm`. `platforms/linux/tests/accessibility_atspi.sh` (EP-050 S4, [SP-203],
-T-0659; not run in CI) failed with `FAIL: character count 174 = the page's 160` and `FAIL: AT-SPI did not report atspi-ok`.
-✅ The same on the user's committed build `1c3d1d26` (before SP-288), so SP-288 did not cause it.
-
-**Root cause — the TEST is wrong, the app is right.** Over AT-SPI the manuscript reads `…Second scene.\nEnd of chapter\nChapter Two…`:
-the divider closing a chapter is read as "End of chapter" ([SP-184] Q4, Apple's words; `ManuscriptFind.cpp:89`). [SP-184]'s live
-pass (`1228d3b3`, 2026-11-06) updated the in-process smoke's page (`accessibility_smoke.cpp:118-120`) but not the AT-SPI checker's
-copy, `PAGE` in `accessibility_atspi.py:16-17`, which still had `Second scene.\n\nChapter Two`. The 14 extra characters are
-`End of chapter`. Every later check (lines, caret, typing) sits before that point and was not affected.
-
-**Fix:** `accessibility_atspi.py:17` — `PAGE` now matches `accessibility_smoke.cpp`. ⚠️ The page is restated in two files; a
-future change to what the page reads must edit both.
-
-**Test:** ✅ `scrivi-vm`, the committed binary at `1c3d1d26` (`~/Dev/Scrivi/build-native/platforms/linux/scrivi_linux_accessibility_smoke`)
-with the fixed scripts run from a temporary folder (the checkout left clean): `atspi-ok`, `PASS: over AT-SPI, Orca is given the page
-the writer reads.`
-- ⚠️ **Not verified by the user** — mark Verified only on the user's word.
-
----
 
 ## I-0359: `[Linux]` Heap corruption at exit in the indent smoke (CI, once)
 

@@ -1,5 +1,8 @@
 #pragma once
 
+#include <functional>
+#include <optional>
+
 // [SP-235] EP-059 B1–B4 — the object detail view, as Apple's `ObjectDetailSheet` + `ObjectImageSection`.
 //
 // A window-modal dialog over the project window (Q1): Name, Subtitle, Notes, Tags, the image and the metadata. Save patches the
@@ -49,6 +52,11 @@ public:
     ObjectDetailDialog(ScriviBridge* bridge, const QString& projectRoot, const QString& projectID, const Entry& entry,
                        QWidget* parent = nullptr);
 
+    // SP-290 Q8: where the Arcade lives, so a cited passage opens in its Reader. Empty: Open in Reader is not offered.
+    void setAppSupportRoot(const QString& root) { appSupportRoot_ = root; }
+    // SP-290 Q9: Edit Note… — `ask` (tests) stands in for the prompt: the note typed, or nullopt for Cancel.
+    void editNote(const QString& edgeID, const std::function<std::optional<QString>(const QString& name, const QString& note)>& ask = {});
+
     // Re-read from disk (and the worlds). Fields the writer has edited are kept (I-0165b).
     // The host calls it when the worlds change (Apple: `worldRevision`, I-0162).
     void reload();
@@ -94,6 +102,7 @@ private:
     };
     struct Edge {
         QString edgeID, relationType, label, otherID, otherName, otherKind, otherWorldID, otherWorldStatus;
+        QString note;   // SP-290 Q9 (T-0459): a citation's locator, "p. 12"
         bool pending = false;
     };
     struct Read {
@@ -158,6 +167,7 @@ private:
     ScriviBridge* bridge_;
     QString root_;
     QString projectID_;
+    QString appSupportRoot_;
     Entry entry_;
 
     bool hasDetail_ = false;

@@ -95,6 +95,8 @@ qt_add_executable(scrivi_linux
     src/ArcadeExchange.cpp
     src/ArcadeExchange.hpp
     src/ArcadeReader.cpp
+    src/ReaderLinks.cpp
+    src/ReaderLinks.hpp
     src/ArcadeReader.hpp
     src/ArcadeEpub.cpp
     src/ArcadeEpub.hpp

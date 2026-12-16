@@ -3,6 +3,7 @@
 #include "GlyphIcon.hpp"
 #include "RelationTypes.hpp"
 
+#include "ArcadeReader.hpp"
 #include "AsyncCall.hpp"
 #include "ScriviBridge.hpp"
 #include "WorldStatusText.hpp"
@@ -19,6 +20,7 @@
 #include <QHeaderView>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QInputDialog>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QKeySequence>
@@ -55,6 +57,7 @@ const QSize kPreviewBound(480, 220);   // Apple: scaled to fit, at most 220 high
 // Apple's `SourcesCardModel.citesType` / `.sourceKind`: the citation edge, and the one project-scoped kind it comes from.
 const QString kCites = QStringLiteral("cites");
 const QString kSourceKind = QStringLiteral("source");
+const QString kMarkKind = QStringLiteral("mark");   // SP-290 Q8: the Arcade's marked passage, as a `cites` edge's far end
 // [I-0370] (SP-244 Q5): Apple's `CitationField`, in its order and words, WITHOUT Page — [T-0459] moves it onto the `cites`
 // edge, so a stored Page is shown, not edited. {key, label, placeholder}.
 struct CitationKey { const char* key; const char* label; const char* placeholder; };
@@ -495,11 +498,16 @@ ObjectDetailDialog::ObjectDetailDialog(ScriviBridge* bridge, const QString& proj
         sourceClick_->start();
     });
     connect(sourceClick_, &QTimer::timeout, this, [this] {
-        if (const Edge* e = edgeFor(sourceClickEdge_)) { citeOf(*e); }
+        const Edge* e = edgeFor(sourceClickEdge_);
+        if (e == nullptr) { return; }
+        if (e->otherKind == kMarkKind) { activateEdge(*e); return; }   // SP-290 Q8: a passage has no citation card; it opens
+        citeOf(*e);
     });
     connect(sources_, &QListWidget::itemActivated, this, [this](QListWidgetItem* item) {
         sourceClick_->stop();
-        if (const Edge* e = edgeFor(item->data(Qt::UserRole).toString())) { activateEdge(*e); }
+        const Edge* e = edgeFor(item->data(Qt::UserRole).toString());
+        if (e == nullptr) { return; }
+        activateEdge(*e);
     });
     connect(sources_, &QListWidget::customContextMenuRequested, this, &ObjectDetailDialog::sourceMenu);
 
@@ -691,6 +699,7 @@ void ObjectDetailDialog::reload()
                 e.otherWorldID = m.value(QStringLiteral("otherWorldID")).toString();
                 e.otherWorldStatus = m.value(QStringLiteral("otherWorldStatus")).toString();
                 e.pending = m.value(QStringLiteral("otherPending")).toBool();
+                e.note = m.value(QStringLiteral("note")).toString();
                 r.edges.append(e);
             }
             // The path is the CORE's, from the listing (T-0446) — never a walk of the assets directory here.
@@ -1607,13 +1616,18 @@ void ObjectDetailDialog::rebuildGraph()
 {
     const bool failed = hasDetail_ && !edgesRead_;
 
-    // Sources: the `cites` edges whose other end is a source (Apple: `ObjectSourcesSection.load`).
+    // Sources: the `cites` edges whose other end is a source, or (SP-290 Q8, the Mac's SP-273 Q6) a passage marked in the
+    // Arcade (Apple: `ObjectSourcesSection.load`). Q9: a citation's note under its name.
     sources_->clear();
     for (const Edge& e : edges_) {
-        if (e.relationType != kCites || e.otherKind != kSourceKind || e.otherID == entry_.objectID) { continue; }
-        auto* item = new QListWidgetItem(edgeName(e), sources_);
+        const bool mark = e.otherKind == kMarkKind;
+        if (e.relationType != kCites || (e.otherKind != kSourceKind && !mark) || e.otherID == entry_.objectID) { continue; }
+        auto* item = new QListWidgetItem((mark ? QStringLiteral("❝ ") : QString()) + edgeName(e) +
+                                             (e.note.isEmpty() ? QString() : QLatin1Char('\n') + e.note), sources_);
         item->setData(Qt::UserRole, e.edgeID);
-        item->setToolTip(tr("Click to show the citation; double-click to show the source"));
+        item->setData(Qt::AccessibleTextRole, e.note.isEmpty() ? tr("Cites %1").arg(edgeName(e)) : tr("Cites %1, %2").arg(edgeName(e), e.note));
+        item->setToolTip(mark ? tr("Click to open the passage in the Reader")
+                              : tr("Click to show the citation; double-click to show the source"));
     }
     // A read failure is said here; a write's own error (runGraphWrite) is left standing until the next write.
     auto readFailure = [failed](QLabel* label, const QString& text) {
@@ -1673,6 +1687,10 @@ void ObjectDetailDialog::activateEdge(const Edge& edge)
         emit showSceneRequested(edge.otherID);   // a scene has no detail view (I-0151): the manuscript goes there
         return;
     }
+    if (edge.otherKind == kMarkKind) {   // SP-290 Q8: a passage marked in the Arcade — in Sources or Related — opens in its Reader
+        ArcadeReader::openMark(appSupportRoot_, edge.otherID, this);
+        return;
+    }
     Entry next;
     next.kind = edge.otherKind;
     next.objectID = edge.otherID;
@@ -1691,7 +1709,7 @@ void ObjectDetailDialog::relationMenu(const QPoint& pos)
     auto* menu = new QMenu(this);
     menu->setObjectName(QStringLiteral("relationMenu"));
     menu->setAttribute(Qt::WA_DeleteOnClose);
-    menu->addAction(tr("Show"), this, [this, e] { activateEdge(e); })->setEnabled(!e.pending);
+    menu->addAction(e.otherKind == kMarkKind ? tr("Open in Reader") : tr("Show"), this, [this, e] { activateEdge(e); })->setEnabled(!e.pending);
     QAction* remove = menu->addAction(tr("Remove Relationship"), this, [this, e] {
         const QString root = root_, edgeID = e.edgeID;
         runGraphWrite(relationsError_, [root, edgeID](ScriviBridge& b) {
@@ -1713,8 +1731,14 @@ void ObjectDetailDialog::sourceMenu(const QPoint& pos)
     auto* menu = new QMenu(this);
     menu->setObjectName(QStringLiteral("sourceMenu"));
     menu->setAttribute(Qt::WA_DeleteOnClose);
-    menu->addAction(tr("Show Citation"), this, [this, e] { citeOf(e); });
-    menu->addAction(tr("Show Source"), this, [this, e] { activateEdge(e); });
+    if (e.otherKind == kMarkKind) {   // SP-290 Q8
+        menu->addAction(tr("Open in Reader"), this, [this, e] { activateEdge(e); });
+    } else {
+        menu->addAction(tr("Show Citation"), this, [this, e] { citeOf(e); });
+        menu->addAction(tr("Show Source"), this, [this, e] { activateEdge(e); });
+    }
+    QAction* note = menu->addAction(tr("Edit Note…"), this, [this, e] { editNote(e.edgeID); });   // SP-290 Q9
+    note->setEnabled(!e.pending && !isReadOnly() && !graphWorking_);
     menu->addSeparator();
     QAction* remove = menu->addAction(tr("Remove Citation"), this, [this, e] {
         const QString root = root_, edgeID = e.edgeID;
@@ -1725,6 +1749,33 @@ void ObjectDetailDialog::sourceMenu(const QPoint& pos)
     });
     remove->setEnabled(!isReadOnly() && !graphWorking_);
     menu->popup(sources_->viewport()->mapToGlobal(pos));
+}
+
+void ObjectDetailDialog::editNote(const QString& edgeID,
+                                  const std::function<std::optional<QString>(const QString&, const QString&)>& ask)
+{
+    const Edge* edge = edgeFor(edgeID);
+    if (edge == nullptr || isReadOnly()) { return; }
+    const QString name = edgeName(*edge), before = edge->note;
+    std::optional<QString> typed;
+    if (ask) {
+        typed = ask(name, before);
+    } else {
+        QInputDialog dlg(this);
+        dlg.setWindowTitle(tr("Edit Note"));
+        dlg.setLabelText(tr("Where in “%1”").arg(name));
+        dlg.setTextValue(before);
+        if (auto* field = dlg.findChild<QLineEdit*>()) { field->setPlaceholderText(tr("p. 12")); }
+        if (dlg.exec() == QDialog::Accepted) { typed = dlg.textValue(); }
+    }
+    if (!typed) { return; }
+    const QString note = typed->trimmed();
+    if (note == before) { return; }
+    const QString root = root_;
+    runGraphWrite(sourcesError_, [root, edgeID, note](ScriviBridge& b) {
+        b.updateEdge(root, edgeID, note);
+        return b.lastCallFailed() ? QObject::tr("The note could not be saved.") : QString();
+    });
 }
 
 void ObjectDetailDialog::runGraphWrite(QLabel* errorLabel, std::function<QString(ScriviBridge&)> work)

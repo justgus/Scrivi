@@ -49,6 +49,8 @@
 #include "KeepModel.hpp"
 #include "KeepSettings.hpp"
 #include "LandingWindow.hpp"
+#include "ObjectDetailDialog.hpp"
+#include "ReaderLinks.hpp"
 #include "ScriviBridge.hpp"
 
 #include <QAbstractScrollArea>
@@ -69,6 +71,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMimeData>
 #include <QMessageBox>
 #include <QPageSize>
 #include <QPainter>
@@ -79,6 +82,14 @@
 #include <QSettings>
 #include <QStackedWidget>
 #include <QTest>
+#include <QTextBlock>
+#include <QPdfDocument>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+#include <QPdfLink>
+#include <QPdfLinkModel>
+#endif
+#include <QTextDocument>
+#include <QTextLayout>
 #include <QWheelEvent>
 #include <QTimer>
 #include <QToolButton>
@@ -1250,8 +1261,9 @@ int main(int argc, char** argv)
 
             // The menu: a selection's commands; none: Add Bookmark.
             QStringList menu = titles(r, heronAt);
-            check(menu.mid(0, 5) == QStringList{QStringLiteral("Highlight"), QStringLiteral("Add Note…"), QStringLiteral("Quotation"),
-                                                QStringLiteral("Citation…"), QStringLiteral("Copy")} && menu.contains(QStringLiteral("Show Marks")),
+            check(menu.mid(0, 7) == QStringList{QStringLiteral("Highlight"), QStringLiteral("Add Note…"), QStringLiteral("Quotation"),
+                                                QStringLiteral("Citation…"), QStringLiteral("Link to…"), QStringLiteral("Copy as Quotation"),
+                                                QStringLiteral("Copy")} && menu.contains(QStringLiteral("Show Marks")),
                   QStringLiteral("§17 a selection's commands: ") + menu.join(u','));
             menu = titles(r, {});
             check(menu.value(0) == QStringLiteral("Add Bookmark") && !menu.contains(QStringLiteral("Highlight")), QStringLiteral("§17 none selected: ") + menu.join(u','));
@@ -1419,6 +1431,172 @@ int main(int argc, char** argv)
             r->close();
             QTest::qWait(300);
         }
+
+        // ── §18 links (SP-290). The readable reader: the core's drawn text, link syntax and anchors hidden; links underlined
+        // and followed, out to the browser (caught here, never opened) and in by scrolling (Q4, Q5).
+        QList<QUrl> opened18;
+        const auto realOpen = ReaderLinks::openExternal();
+        ReaderLinks::openExternal() = [&](const QUrl& url) { opened18.append(url); return true; };
+        r = ArcadeReader::show(appSupport, arcade->work(mdID), mdOpened, ArcadeReader::Mode::Reference, {});
+        r->resize(760, 500);
+        QTest::qWait(400);
+        if (r != nullptr) {
+            auto* text = r->findChild<QPlainTextEdit*>(QStringLiteral("arcadeReaderText"));
+            auto* links = r->findChild<ReaderLinks*>();
+            const QString source = text->toPlainText();
+            const auto xAt = [&](int at) { QTextCursor c(text->document()); c.setPosition(at); return text->cursorRect(c).left(); };
+            const int syntax = int(source.indexOf(QStringLiteral("](https://example.com/map)"))), after = syntax + 26;
+            const int anchor = int(source.indexOf(QStringLiteral("<a id=\"cafe\"></a>")));
+            check(syntax > 0 && xAt(syntax) == xAt(after) && anchor > 0 && xAt(anchor) == xAt(anchor + 17),
+                  QStringLiteral("§18 a link's brackets and target, and an anchor, are drawn with no width (%1 %2)").arg(xAt(syntax)).arg(xAt(after)));
+            const int words = int(source.indexOf(QStringLiteral("old map")));
+            bool underlined = false;
+            const QTextBlock line = text->document()->findBlock(words);
+            for (const auto& f : line.layout()->formats()) {
+                if (f.start <= words - line.position() && words - line.position() < f.start + f.length && f.format.fontUnderline()) { underlined = true; }
+            }
+            check(links != nullptr && underlined, QStringLiteral("§18 a link is underlined"));
+            const auto clickOn = [&](int at) {
+                QTextCursor c(text->document());
+                c.setPosition(at);
+                QTest::mouseClick(text->viewport(), Qt::LeftButton, Qt::NoModifier, text->cursorRect(c).center() + QPoint(3, 0));
+            };
+            clickOn(words + 2);
+            check(QTest::qWaitFor([&] { return !opened18.isEmpty(); }, 3000) && opened18.value(0) == QUrl(QStringLiteral("https://example.com/map")),
+                  QStringLiteral("§18 a click on an outside link opens it in the browser"));
+            QTextCursor from(text->document());
+            from.setPosition(words);
+            const QPoint dragFrom = text->cursorRect(from).center();
+            QTest::mousePress(text->viewport(), Qt::LeftButton, Qt::NoModifier, dragFrom);
+            QTest::mouseMove(text->viewport(), dragFrom + QPoint(40, 0));
+            QTest::mouseRelease(text->viewport(), Qt::LeftButton, Qt::NoModifier, dragFrom + QPoint(40, 0));
+            QTest::qWait(100);
+            check(opened18.size() == 1, QStringLiteral("§18 a drag over a link selects; it is not followed"));
+            text->verticalScrollBar()->setValue(0);
+            clickOn(int(source.indexOf(QStringLiteral("the notes"))) + 2);
+            const int list = int(source.indexOf(QStringLiteral("- a list item")));
+            check(QTest::qWaitFor([&] { return text->textCursor().position() == list; }, 3000),
+                  QStringLiteral("§18 an inside link goes to its anchor (%1, the anchor's next drawn unit %2)").arg(text->textCursor().position()).arg(list));
+            check(links != nullptr && !links->follow(-1), QStringLiteral("§18 no link: nothing followed"));
+            r->close();
+            QTest::qWait(300);
+        }
+
+        // A PDF's links (Q6): on Qt 6.6 and later a click follows; on Qt 6.4 they are not offered.
+        const QString linkedPath = scratch + QStringLiteral("/in/linked.pdf");
+        {
+            QPdfWriter pdf(linkedPath);
+            pdf.setPageSize(QPageSize(QPageSize::Letter));
+            pdf.setResolution(72);
+            QTextDocument d;
+            d.setPageSize(QSizeF(612, 792));
+            d.setHtml(QStringLiteral("<p style='font-size:40pt'>See <a href='https://example.com/pdf'>this link</a> now.</p>"));
+            d.print(&pdf);
+        }
+        r = opened(admitted(linkedPath), true);
+        if (r != nullptr) {
+            auto* area = qobject_cast<QAbstractScrollArea*>(r->host()->view());
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+            QPdfDocument probe;
+            probe.load(linkedPath);
+            QPdfLinkModel model;
+            model.setDocument(&probe);
+            model.setPage(0);
+            QRectF at;
+            for (int i = 0; i < model.rowCount({}); ++i) {
+                const auto l = model.data(model.index(i), int(QPdfLinkModel::Role::Link)).value<QPdfLink>();
+                if (l.url() == QUrl(QStringLiteral("https://example.com/pdf")) && !l.rectangles().isEmpty()) { at = l.rectangles().first(); }
+            }
+            check(!at.isNull(), QStringLiteral("§18 the test PDF carries its link"));
+            QTest::mouseClick(area->viewport(), Qt::LeftButton, Qt::NoModifier, r->pagePoint(at.center()));
+            check(QTest::qWaitFor([&] { return opened18.size() == 2; }, 3000) && opened18.value(1) == QUrl(QStringLiteral("https://example.com/pdf")),
+                  QStringLiteral("§18 a click on a PDF's link opens it (Qt 6.6+)"));
+#else
+            Q_UNUSED(area);
+            std::printf("  §18 PDF links: not offered on Qt %s (Q6), skipped\n", qVersion());
+#endif
+            r->close();
+            QTest::qWait(300);
+        }
+        ReaderLinks::openExternal() = realOpen;
+        ArcadeReader::waitForWrites();
+
+        // §18 a mark linked into a project (SP-290 Q7–Q9): Link to… (a scene cannot cite; the same link twice is refused),
+        // the picker, Copy as Quotation, the passage in the cited object's Sources with its note, Open in Reader, Unlink.
+        const QString linksPath = scratch + QStringLiteral("/links.inkwyn");
+        const QString linksID = bridge.createProject(linksPath, appSupport, QStringLiteral("Links"), QStringLiteral("links"))
+                                    .value(QStringLiteral("projectID")).toString();
+        const QString sceneID = bridge.openProject(linksPath, appSupport).value(QStringLiteral("scenes")).toList().value(0).toMap()
+                                    .value(QStringLiteral("sceneID")).toString();
+        const QString annalsID = bridge.createObject(linksPath, QStringLiteral("source"), QStringLiteral("Annals"), QString(), QString())
+                                     .value(QStringLiteral("objectID")).toString();
+        const QString quoteID = bridge.arcadeMarkApply(appSupport, {{"op", "create"}, {"collectedID", mdID}, {"kind", "quotation"},
+            {"locator", QVariantMap{{"offset", 2}, {"length", 5}}}, {"fraction", 0.1}, {"excerpt", QStringLiteral("Marsh")}})
+                                    .value(QStringLiteral("mark")).toMap().value(QStringLiteral("markID")).toString();
+        check(!linksID.isEmpty() && !sceneID.isEmpty() && !annalsID.isEmpty() && !quoteID.isEmpty(),
+              QStringLiteral("§18 fixture: a project with a scene and a source, and a quotation"));
+        const auto realProjects = ArcadeReader::keepProjects();
+        ArcadeReader::keepProjects() = [&] { return QList<ArcadeReader::LinkProject>{{linksID, QStringLiteral("Links"), linksPath}}; };
+        ArcadeReader* lr = ArcadeReader::show(appSupport, arcade->work(mdID), mdOpened, ArcadeReader::Mode::Reference, {});
+        QTest::qWait(300);
+        check(lr->link(quoteID, linksPath, annalsID, QStringLiteral("cites")).isEmpty(), QStringLiteral("§18 Link to… a source"));
+        check(lr->link(quoteID, linksPath, annalsID, QStringLiteral("cites")) == QStringLiteral("Already linked so."),
+              QStringLiteral("§18 the same link twice is refused"));
+        const QVariantList linked = lr->links(quoteID);
+        check(linked.size() == 1 && linked.value(0).toMap().value(QStringLiteral("otherDisplayName")).toString() == QStringLiteral("Annals"),
+              QStringLiteral("§18 the mark's links name the source"));
+
+        lr->linkTo(quoteID);
+        auto* targets = lr->linkPicker() != nullptr ? lr->linkPicker()->findChild<QListWidget*>(QStringLiteral("arcadeLinkTargets")) : nullptr;
+        check(targets != nullptr && QTest::qWaitFor([&] { return !targets->findItems(QStringLiteral("Annals"), Qt::MatchContains).isEmpty(); }, 5000),
+              QStringLiteral("§18 the picker lists the Keep's project's source"));
+        if (targets != nullptr) {   // a scene with "cites": warned, and not committed
+            auto* relation = lr->linkPicker()->findChild<QComboBox*>(QStringLiteral("arcadeLinkRelation"));
+            auto* commit = lr->linkPicker()->findChild<QPushButton*>(QStringLiteral("arcadeLinkCommit"));
+            for (int i = 0; i < targets->count(); ++i) {
+                if (targets->item(i)->data(Qt::UserRole).toString() == sceneID) { targets->setCurrentRow(i); }
+            }
+            relation->setCurrentIndex(relation->findData(QStringLiteral("cites")));
+            check(targets->currentItem() != nullptr && targets->currentItem()->data(Qt::UserRole).toString() == sceneID && commit != nullptr &&
+                      !commit->isEnabled() && lr->linkPicker()->findChild<QLabel*>(QStringLiteral("arcadeLinkWarning"))->isVisibleTo(lr->linkPicker()),
+                  QStringLiteral("§18 the picker: a scene cannot cite"));
+        }
+        if (lr->linkPicker() != nullptr) { lr->linkPicker()->close(); }
+
+        lr->copyQuotation(quoteID);
+        const QMimeData* copied = QGuiApplication::clipboard()->mimeData();
+        check(copied != nullptr && copied->text().contains(QStringLiteral("Marsh")) && copied->hasFormat(QStringLiteral("text/markdown")),
+              QStringLiteral("§18 Copy as Quotation: text and Markdown"));
+
+        {   // The project's side: the Annals' Sources lists the passage; Edit Note…; Open in Reader.
+            ScriviBridge pb;
+            pb.bootstrap(QStringLiteral("Arcade Tester"), appSupport);
+            pb.openProject(linksPath, appSupport);
+            ObjectDetailDialog detail(&pb, linksPath, linksID, {QStringLiteral("source"), annalsID, QString(), QStringLiteral("Annals"), false});
+            detail.setAppSupportRoot(appSupport);
+            detail.show();
+            auto* sources = detail.findChild<QListWidget*>(QStringLiteral("detailSources"));
+            check(sources != nullptr && QTest::qWaitFor([&] { return sources->count() == 1; }, 5000) &&
+                      sources->item(0)->text().startsWith(QStringLiteral("❝ ")),
+                  QStringLiteral("§18 the cited passage is in the object's Sources"));
+            if (sources != nullptr && sources->count() == 1) {
+                detail.editNote(sources->item(0)->data(Qt::UserRole).toString(),
+                                [](const QString&, const QString&) { return std::optional<QString>(QStringLiteral(" p. 12 ")); });
+                check(QTest::qWaitFor([&] { return sources->count() == 1 && sources->item(0)->text().endsWith(QStringLiteral("\np. 12")); }, 5000),
+                      QStringLiteral("§18 Edit Note… keeps the note, shown under the citation"));
+            }
+            ArcadeReader* opened = nullptr;
+            bool answered = false;
+            ArcadeReader::openMark(appSupport, quoteID, &detail, [&](ArcadeReader* w) { opened = w; answered = true; });
+            check(QTest::qWaitFor([&] { return answered; }, 5000) && opened != nullptr && opened->kind() == QStringLiteral("readable"),
+                  QStringLiteral("§18 Open in Reader opens the passage's work"));
+            if (opened != nullptr) { opened->close(); }
+        }
+
+        check(lr->unlink(lr->links(quoteID).value(0).toMap()) && lr->links(quoteID).isEmpty(), QStringLiteral("§18 Unlink"));
+        ArcadeReader::keepProjects() = realProjects;
+        lr->close();
+        QTest::qWait(300);
         ArcadeReader::waitForWrites();
     }
 

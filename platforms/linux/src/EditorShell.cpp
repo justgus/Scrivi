@@ -711,6 +711,7 @@ void EditorShell::load(const QString& projectPath,
             }
             applyLoadedProject(projectPath, appSupportRoot, payload);
             DiagnosticLog::note(QStringLiteral("load: finished in %1 ms (%2 scenes)").arg(loadClock.elapsed()).arg(sceneDoc_.segments().size()));
+            loaded_ = true;
             emit loadFinished(true);
             refreshWorlds();   // [SP-231] D3: the strip, when a world is away
             // EP-058 S3 ([SP-211]): the window's edits are recorded as the project's writing-as author; with no answer yet,
@@ -1059,6 +1060,24 @@ void EditorShell::onNavigatorActivated(const QModelIndex& index)
     // Ensure the highlight reflects the click even when the scene was already active
     // (promoteActiveScene no-ops then).
     selectNavigatorScene(sceneID);
+}
+
+void EditorShell::showLinked(const QString& otherID, const QString& kind, const QString& worldID, const QString& name)
+{
+    if (!loaded_) {
+        connect(this, &EditorShell::loadFinished, this, [this, otherID, kind, worldID, name](bool ok) {
+            if (ok) { showLinked(otherID, kind, worldID, name); }
+        }, Qt::SingleShotConnection);
+        return;
+    }
+    if (!kind.isEmpty()) {
+        onOpenObjectRequested(kind, otherID, worldID, name, false);
+        return;
+    }
+    const int index = sceneDoc_.sceneIndexForScene(otherID);
+    if (index < 0) { return; }   // no longer in this project
+    moveCaretToSegment(index);
+    selectNavigatorScene(otherID);
 }
 
 void EditorShell::onNavigatorContextMenu(const QPoint& pos)
@@ -4488,6 +4507,7 @@ void EditorShell::onOpenObjectRequested(const QString& objectKind,
     entry.displayName = displayName;
     entry.pending = pending;
     detailDialog_ = new ObjectDetailDialog(bridge_, projectPath_, projectID_, entry, this);
+    detailDialog_->setAppSupportRoot(appSupportRoot_);   // SP-290 Q8: a cited passage opens in the Arcade's Reader
     detailDialog_->sceneNamer = [this](const QString& sceneID) {
         const int idx = sceneDoc_.sceneIndexForScene(sceneID);
         return idx >= 0 ? sceneName(idx) : QString();

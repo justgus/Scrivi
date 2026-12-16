@@ -1,15 +1,15 @@
 ---
 sprint: SP-289
 epic: EP-069
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-15
 ---
 
 # SP-289 — `[Cross]` [EP-069] S6a: marks in the Reader
 
-**Status:** 🟡 **ACTIVE** 2026-12-15 (user, 2026-12-15: *"Activate and implement"*). Planned 2026-12-15 (user, 2026-12-15: *"Plan S6"*). ✅ **Q1–Q10 ruled as recommended** (user, 2026-12-15: *"As recommended"*).
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../Epics/Epic-EP-069.md) — S6a of eight (Epic Q9 as amended by Q1): **LA10**. ✅ **Q1 splits S6 in two,
+**Status:** ✅ **CLOSED** 2026-12-15 (user, 2026-12-15: *"Close SP-289"*); live pass steps 1–10 (user, 2026-12-15: *"Live Pass Steps 1-10 pass."*; step 11 dropped), the Mac/iPad/iPhone reader text and the drop shadow (user, 2026-12-15: *"tested and passed."*); CI green: Linux App at `69428b90` (run 49672901153), Apple at `342db8cb`, ScriviCore at `7d3c00be`. Active 2026-12-15 (user, 2026-12-15: *"Activate and implement"*). Planned 2026-12-15 (user, 2026-12-15: *"Plan S6"*). ✅ **Q1–Q10 ruled as recommended** (user, 2026-12-15: *"As recommended"*).
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Epic-EP-069.md) — S6a of eight (Epic Q9 as amended by Q1): **LA10**. ✅ **Q1 splits S6 in two,
 as the Mac's was** ([SP-272] / [SP-273]): **this Sprint makes the marks and shows them** (S6a); **linking them into projects and
 *Copy as Quotation* are S6b**, planned once this one closes. That makes EP-069 eight Sprints, not seven.
 **Carries:** [T-0877] the readable reader's text in the core, the Mac adopting it · [T-0878] positions and highlights in Linux's
@@ -78,17 +78,17 @@ selection for Linux's PDF view; marks drawn in three hosts; the Reader's mark co
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0877] `scrivi_reader_text` reproduces the Mac's drawn text exactly (core tests; the interop equality proof on
+- [x] **AC1** — [T-0877] `scrivi_reader_text` reproduces the Mac's drawn text exactly (core tests; the interop equality proof on
   fixtures); the Mac's and iOS's Hall reader and Arcade readable reader build their text from it with no visible change; marks made
   before still on their words; `Inkwyn.xcodeproj`, visionOS stubs, bindings.
-- [ ] **AC2** — [T-0878] In each Linux host, a selection becomes a mark at the Mac's exact locator (the golden fixtures) and returns to
+- [x] **AC2** — [T-0878] In each Linux host, a selection becomes a mark at the Mac's exact locator (the golden fixtures) and returns to
   it after the Reader is closed and reopened, at another text size, or another window shape; EPUB by CFI, drawn on both script paths;
   PDF by page and quads, with a drag selection; readable by the drawn-text range; the original file unchanged.
-- [ ] **AC3** — [T-0879] The commands and shortcuts of Q5, the popup and History of Q6, Undo, a mark shown in the work's other
+- [x] **AC3** — [T-0879] The commands and shortcuts of Q5, the popup and History of Q6, Undo, a mark shown in the work's other
   window, the side tabs clustering and opening (Q7), the Marks list, Next / Previous Mark, AT-SPI names for tabs and marks.
-- [ ] **AC4** — [T-0880] Linux's timeline clusters through the core; `timeline_cluster_smoke` passes unchanged.
-- [ ] **AC6** — [T-0881] the app's code compiled once; a clean build, ctest and all smokes pass; CI green and faster (added 2026-12-15).
-- [ ] **AC5** — Q10's tests; all Linux smokes green on `scrivi-vm`; the live pass; CI green (LA15).
+- [x] **AC4** — [T-0880] Linux's timeline clusters through the core; `timeline_cluster_smoke` passes unchanged.
+- [x] **AC6** — [T-0881] the app's code compiled once; a clean build, ctest and all smokes pass; CI green and faster (added 2026-12-15).
+- [x] **AC5** — Q10's tests; all Linux smokes green on `scrivi-vm`; the live pass; CI green (LA15).
 
 ## Not in this Sprint
 
@@ -194,3 +194,6 @@ Have in the Arcade: a Markdown file with *emphasis* and a heading, a PDF of seve
 - **2026-12-15** — **T-0881 🟠 Implemented - Not Verified:** a clean Linux build on `scrivi-vm` went from **546 s to 73 s**
   (1,727 files compiled → 354); ctest 1,024/1,024, 58/58 smokes. Only `platforms/linux/CMakeLists.txt` changed. CI's gain shows
   on the next push.
+- **2026-12-15** — ✅ **T-0881 on CI:** Linux App CI at `69428b90` (run 49672901153) green; its build **4 min 29 s** (was 27½ min),
+  the whole job **9 min 18 s** (was ~31 min). AC6 met. ([SP-288] closed on the same run.)
+- **2026-12-15** — ✅ **Closed** (user, 2026-12-15: *"Close SP-289"*). T-0877–T-0881 ✅ Verified, archived to `Tasks/Verified/`. CI green: Linux App at `69428b90` (run 49672901153), Apple at `342db8cb`, ScriviCore at `7d3c00be`. LA10 waits for S6b ([SP-290]).

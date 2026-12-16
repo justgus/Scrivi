@@ -3,6 +3,7 @@
 #include <functional>
 
 #include <QMainWindow>
+#include <QVariantMap>
 
 #include "ScriviBridge.hpp"
 
@@ -115,4 +116,5 @@ private:
     Destination      destination_ = Destination::Keep;
     QString          openingPath_;
     bool             openingAdmits_ = false;
+    QVariantMap      pendingLink_;   // SP-290 Q7: a mark's link being followed into the project opening
 };

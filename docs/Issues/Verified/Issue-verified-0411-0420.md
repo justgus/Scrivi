@@ -1,10 +1,38 @@
 # Verified Issues — I-0411 – I-0420
 
+*Last Updated: 2026-12-15 — I-0415 archived with [SP-288]'s close (user, 2026-12-15: *"Verify and close SP-288 when CI passes"*).*
+
 *Last Updated: 2026-12-15 — I-0414 archived (user, 2026-12-15: *"Verify I-0414"*).*
 
 *Last Updated: 2026-12-14 — I-0412, I-0413 archived (user, 2026-12-14: *"Verify and plan S3"*).*
 
 *Last Updated: 2026-12-12 — batch opened: I-0411 archived with [SP-280]'s close (user, 2026-12-12: *"Close it"*).*
+
+---
+
+## I-0415: `[Linux]` The AT-SPI accessibility smoke still expects the page before "End of chapter"
+
+**Status:** ✅ **Verified** 2026-12-15 — archived with [SP-288]'s close (user, 2026-12-15: *"Verify and close SP-288 when CI passes"*); the AT-SPI smoke among the 58 passing on `scrivi-vm`. Was 🟠 Resolved - Not Verified (the test's expectation fixed; the app unchanged).
+
+**Sprint:** [SP-288] → [`../../Sprints/Closed/Sprint-SP-288.md`](../../Sprints/Closed/Sprint-SP-288.md)
+
+**Found:** 2026-12-15, while testing [SP-288] on `scrivi-vm`. `platforms/linux/tests/accessibility_atspi.sh` (EP-050 S4, [SP-203],
+T-0659; not run in CI) failed with `FAIL: character count 174 = the page's 160` and `FAIL: AT-SPI did not report atspi-ok`.
+✅ The same on the user's committed build `1c3d1d26` (before SP-288), so SP-288 did not cause it.
+
+**Root cause — the TEST is wrong, the app is right.** Over AT-SPI the manuscript reads `…Second scene.\nEnd of chapter\nChapter Two…`:
+the divider closing a chapter is read as "End of chapter" ([SP-184] Q4, Apple's words; `ManuscriptFind.cpp:89`). [SP-184]'s live
+pass (`1228d3b3`, 2026-11-06) updated the in-process smoke's page (`accessibility_smoke.cpp:118-120`) but not the AT-SPI checker's
+copy, `PAGE` in `accessibility_atspi.py:16-17`, which still had `Second scene.\n\nChapter Two`. The 14 extra characters are
+`End of chapter`. Every later check (lines, caret, typing) sits before that point and was not affected.
+
+**Fix:** `accessibility_atspi.py:17` — `PAGE` now matches `accessibility_smoke.cpp`. ⚠️ The page is restated in two files; a
+future change to what the page reads must edit both.
+
+**Test:** ✅ `scrivi-vm`, the committed binary at `1c3d1d26` (`~/Dev/Scrivi/build-native/platforms/linux/scrivi_linux_accessibility_smoke`)
+with the fixed scripts run from a temporary folder (the checkout left clean): `atspi-ok`, `PASS: over AT-SPI, Orca is given the page
+the writer reads.`
+- ⚠️ **Not verified by the user** — mark Verified only on the user's word.
 
 ---
 
