@@ -159,7 +159,7 @@ int main(int argc, char** argv)
     write(bookPath, epub("Marsh Notes", false, {
         {"ch1.xhtml", chapter("<style>p{font-size:18px}</style><script>document.documentElement.setAttribute('data-book','ran');</script>",
                               "<h1>One</h1><img src=\"" + remote + "/x.png\" alt=\"r\"/><link rel=\"stylesheet\" href=\"" + remote
-                                  + "/s.css\"/>" + paragraphs(60, "first"))},
+                                  + "/s.css\"/><p><a id=\"toc\" href=\"ch2.xhtml#far\">to the heron</a></p>" + paragraphs(60, "first"))},
         {"ch2.xhtml", chapter("", "<h1>Two</h1>" + paragraphs(30, "second") + "<p id=\"far\">heronsong at last</p>" + paragraphs(10, "after"))}}));
     const QString fixedPath = scratch + QStringLiteral("/in/plates.epub");
     write(fixedPath, epub("Plates", true, {
@@ -197,6 +197,12 @@ int main(int argc, char** argv)
     QTest::qWait(1000);
     check(connections == 0, QStringLiteral("§1 nothing reached the network: %1 connections").arg(connections));
     check(r->windowTitle() == QStringLiteral("Marsh Notes — Reading"), QStringLiteral("§1 the window is titled for the work and its mode: ") + r->windowTitle());
+    // §1 a link inside the book, clicked (SP-290 live pass: following one crashed the app): into the next chapter, at its target.
+    evaluate(h, QStringLiteral("document.getElementById('toc').click()"));
+    check(QTest::qWaitFor([&] { return h->chapter() == 1 && !h->busy(); }, 10000) && h->page() > 0,
+          QStringLiteral("§1 a clicked link goes to its chapter and target: chapter %1, page %2").arg(h->chapter()).arg(h->page()));
+    h->follow(r->place().value(QStringLiteral("href")).toString().replace(QStringLiteral("ch2"), QStringLiteral("ch1")), {});
+    QTest::qWaitFor([&] { return h->chapter() == 0 && h->page() == 0 && !h->busy(); }, 10000);
 
     // ── §2 pages ────────────────────────────────────────────────────────────────────────────────────────────────────────
     const int first = h->pages();

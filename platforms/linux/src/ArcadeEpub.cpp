@@ -74,8 +74,7 @@ protected:
             const QString path = QDir::cleanPath(url.toLocalFile());
             if (!path.startsWith(root_ + QLatin1Char('/'))) { return false; }
             if (type != NavigationTypeLinkClicked || !isMainFrame) { return true; }
-            host_->follow(path.mid(root_.size() + 1), url.fragment());
-            return false;
+            return host_->followClicked(path.mid(root_.size() + 1), url.fragment());
         }
         const QString scheme = url.scheme().toLower();
         if (type == NavigationTypeLinkClicked
@@ -161,6 +160,13 @@ void ArcadeEpubHost::start(const QVariantMap& at)
 void ArcadeEpubHost::load(int index, double progression, bool last, const QString& fragment, const std::function<void(bool)>& then)
 {
     if (index < 0 || index >= hrefs_.size()) { if (then) { then(false); } return; }
+    arm(index, progression, last, fragment, then);
+    page_view_->load(QUrl::fromLocalFile(root_ + QLatin1Char('/') + hrefs_.at(index)));
+}
+
+// Ready for chapter `index` to finish loading: whoever starts the load (load(), or the engine following a clicked link).
+void ArcadeEpubHost::arm(int index, double progression, bool last, const QString& fragment, const std::function<void(bool)>& then)
+{
     busy_ = true;
     chapter_ = index;
     lastFind_ = {};
@@ -182,7 +188,6 @@ void ArcadeEpubHost::load(int index, double progression, bool last, const QStrin
             } else { finish(pageAt(progression)); }
         });
     };
-    page_view_->load(QUrl::fromLocalFile(root_ + QLatin1Char('/') + hrefs_.at(index)));
 }
 
 void ArcadeEpubHost::laidOut(const std::function<void(int)>& then, int tries)
@@ -274,6 +279,20 @@ void ArcadeEpubHost::report()
                                             : tr("Page %1 of %2").arg(page_ + 1).arg(pages_);
     emit moved({{QStringLiteral("href"), hrefs_.value(chapter_)}, {QStringLiteral("progression"), double(page_) / double(pages_)}},
                fractionThrough(double(page_ + 1) / double(pages_)), chapter_ == hrefs_.size() - 1 && page_ == pages_ - 1, label);
+}
+
+// Never loads: loading from inside the engine's navigation check traps Chromium, and refusing a link to load it here
+// leaves the refused navigation's loadFinished(false) to land on the new chapter (both the SP-290 live pass's crash).
+bool ArcadeEpubHost::followClicked(const QString& href, const QString& fragment)
+{
+    const int i = int(hrefs_.indexOf(href));
+    if (i < 0) { return false; }
+    if (i == chapter_ && !fragment.isEmpty()) {
+        QMetaObject::invokeMethod(this, [this, href, fragment] { follow(href, fragment); }, Qt::QueuedConnection);
+        return false;
+    }
+    arm(i, 0, false, fragment, {});
+    return true;
 }
 
 void ArcadeEpubHost::follow(const QString& href, const QString& fragment)

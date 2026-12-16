@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-15 — **I-0416 filed → 🟠 Resolved - Not Verified**: clicking a link inside an EPUB crashed the Linux app; found in [SP-290]'s live pass.*
+
 *Last Updated: 2026-12-15 — **I-0415 ✅ Verified**, archived with [SP-288]'s close (user, 2026-12-15: *"Verify and close SP-288 when CI passes"*).*
 *Last Updated: 2026-12-15 — **I-0414 → ✅ Verified**, archived → `Verified/Issue-verified-0411-0420.md` (user, 2026-12-15: *"Verify I-0414"*).*
 
@@ -345,6 +347,32 @@ scoped **together with I-0131 and I-0132**, which are the same underlying questi
 
 ---
 
+
+## I-0416: `[Linux]` Clicking a link inside an EPUB crashes the app
+
+**Status:** 🟠 **Resolved - Not Verified** 2026-12-15, in [SP-290].
+
+**Sprint:** [SP-290] → [`../Sprints/Sprint-SP-290.md`](../Sprints/Sprint-SP-290.md)
+
+**Found:** 2026-12-15, in [SP-290]'s live pass (user, 2026-12-15: *"It's pretty clear that the app crashes when viewing an ePub with a TOC and I click one of the chapters in the TOC.  Actually clicking any of the internal links causes the app to crash."*). Present since [SP-288] (`ce2d2532`): its live pass and its smoke turned pages
+and called `follow()` directly, never clicked a link. Nothing reached the journal; `arcade_reader_smoke` with a real click
+(`element.click()` from the Reader's own world) reproduced it as **SIGTRAP**, exit 133, nothing printed.
+
+**Root cause — two, at the same place** (`ReaderPage::acceptNavigationRequest`, `platforms/linux/src/ArcadeEpub.cpp`):
+1. The clicked link was refused and `follow()` → `load()` → `QWebEnginePage::load()` ran **inside** the navigation check, which
+   traps Chromium. That is the crash.
+2. Deferring that load is not enough: the refused navigation's own `loadFinished(false)` arrives after the new load began, takes
+   its completion, and reports *"This chapter could not be shown"*. The chapter number changes, the old page stays. Found by the
+   same test once the crash was gone.
+
+**Fix:** `ArcadeEpubHost::followClicked()` never loads. A link to another chapter of the spine is **accepted**, the host first made
+ready for that load (`arm()`, split out of `load()`), so the engine's own navigation is the only load. A target in the chapter
+shown is refused and shown a moment later (queued `follow()`), as before; a file outside the spine is refused.
+
+**Test:** `arcade_reader_smoke` §1 now clicks a link in chapter one to `ch2.xhtml#far` and checks it lands in chapter two at a page
+past the first. ❌ Before: SIGTRAP. ✅ After: 3 of 3 runs pass on `scrivi-vm`; `arcade_smoke` and the six guards pass.
+
+---
 
 ## I-0359: `[Linux]` Heap corruption at exit in the indent smoke (CI, once)
 

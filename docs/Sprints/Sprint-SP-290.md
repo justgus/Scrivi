@@ -133,3 +133,8 @@ You need a project on the Keep with at least one scene and one source object (an
   Linux alone would differ. Left as the Mac until ruled.
 - **2026-12-15** — On `scrivi-vm`: a clean full build, ctest 1,027/1,027, **all 58 smokes pass**; after the last change (a passage in
   Related opens in the Reader too), `arcade_smoke` and `object_detail_smoke` rerun green. CI and the live pass wait on the push.
+- **2026-12-15** — **Live pass: clicking any link inside an EPUB crashed the Linux app** (user, 2026-12-15: *"It's pretty clear that the app crashes when viewing an ePub with a TOC and I click one of the chapters in the TOC.  Actually clicking any of the internal links causes the app to crash."*). Filed **I-0416** (since [SP-288]):
+  the Reader loaded the next chapter from inside Chromium's navigation check (a trap), and refusing the click left a stale
+  `loadFinished(false)` to fail the new chapter. Fixed in `ArcadeEpub.cpp` (`followClicked`, `arm`); `arcade_reader_smoke` §1 now
+  clicks a link: crashed before, 3/3 pass after on `scrivi-vm`; `arcade_smoke` and the six guards pass. Live pass to be rerun.
+

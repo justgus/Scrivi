@@ -40,6 +40,10 @@ public:
     void evaluate(const QString& code, const std::function<void(const QVariant&)>& done);
     // A link in the book was followed: within the book, the chapter (and fragment) it names.
     void follow(const QString& href, const QString& fragment);
+    // The same, for a link the writer clicked, asked from inside the engine's navigation check: true when the engine should
+    // follow it itself (another chapter, made ready to lay out here); false when it is refused (a target in this chapter,
+    // shown a moment later, or a file outside the spine).
+    bool followClicked(const QString& href, const QString& fragment);
     // SP-289 (T-0878, Q4): marks — {href, cfi}, a range CFI from the shared script; drawn by it (CSS highlights, or its boxes
     // where the engine has none); a click without a selection opens the marks under it.
     void target(const std::function<void(const QVariantMap&)>& done) override;
@@ -53,6 +57,7 @@ protected:
 
 private:
     void load(int index, double progression, bool last, const QString& fragment, const std::function<void(bool)>& then);
+    void arm(int index, double progression, bool last, const QString& fragment, const std::function<void(bool)>& then);
     void laidOut(const std::function<void(int)>& then, int tries = 0);
     void show(int page, const std::function<void()>& then = {});
     void report();
