@@ -1409,6 +1409,13 @@ public final class ScriviEngine: @unchecked Sendable {
         try decodeC(markdown.withCString { scrivi_reader_text($0) })
     }
 
+    /// SP-291 (I-0423): a note's text for the EPUB Reader's popup (scrivi.h arcade_epub_note); nil when it has none to give.
+    public func arcadeEpubNote(root: String, href: String, id: String) -> String? {
+        struct Answer: Decodable { let text: String }
+        let a: Answer? = try? decodeC(root.withCString { r in href.withCString { h in id.withCString { scrivi_arcade_epub_note(r, h, $0) } } })
+        return a?.text
+    }
+
     /// The timeline's ruled clustering (scrivi.h cluster_positions): `slices` equal slices of `min…max`; empty ones absent.
     public func clusterPositions(_ items: [(id: String, at: Int64)], min: Int64, max: Int64, slices: Int) throws -> [PositionCluster] {
         struct Item: Encodable { let id: String; let at: Int64 }
@@ -2769,6 +2776,7 @@ public final class ScriviEngine: @unchecked Sendable {
         try unavailable()
     }
     public func readerText(markdown: String) throws -> ReaderTextResult { try unavailable() }
+    public func arcadeEpubNote(root: String, href: String, id: String) -> String? { nil }
     public func clusterPositions(_ items: [(id: String, at: Int64)], min: Int64, max: Int64, slices: Int) throws -> [PositionCluster] {
         try unavailable()
     }

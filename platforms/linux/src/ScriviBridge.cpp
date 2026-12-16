@@ -2176,6 +2176,15 @@ QList<ScriviBridge::PositionCluster> ScriviBridge::clusterPositions(const QList<
     return out;
 }
 
+QString ScriviBridge::arcadeEpubNote(const QString& epubRoot, const QString& href, const QString& id)
+{
+    const char* raw = scrivi_arcade_epub_note(epubRoot.toUtf8().constData(), href.toUtf8().constData(), id.toUtf8().constData());
+    if (raw == nullptr) { return {}; }
+    const QString text = QJsonDocument::fromJson(QByteArray(raw)).object().value(QStringLiteral("result")).toObject().value(QStringLiteral("text")).toString();
+    scrivi_free(raw);
+    return text;
+}
+
 ScriviBridge::ReaderText ScriviBridge::readerText(const QString& markdown)
 {
     const char* raw = scrivi_reader_text(markdown.toUtf8().constData());

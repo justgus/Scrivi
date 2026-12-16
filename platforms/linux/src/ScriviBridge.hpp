@@ -750,6 +750,8 @@ public:
         [[nodiscard]] int targetOf(const QString& name) const;   // the drawn unit `#name` goes to, or -1
     };
     static ReaderText readerText(const QString& markdown);
+    // SP-291 (I-0423): a note's text for the EPUB Reader's popup (scrivi_arcade_epub_note); empty when it has none to give.
+    static QString arcadeEpubNote(const QString& epubRoot, const QString& href, const QString& id);
 
     // SP-175 / T-0602 (EP-048 S3b) — the Format commands and balanced edits (`scrivi_markdown_*`, built in SP-174): pure
     // functions on ONE SCENE's text, offsets in UTF-16 units (QString indices). ✅ STATIC, as `analyzeMarkdown`. A refusal —

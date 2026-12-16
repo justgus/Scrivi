@@ -6789,6 +6789,24 @@ const char* scrivi_arcade_open(const char* appSupportRoot, const char* collected
   });
 }
 
+const char* scrivi_arcade_epub_note(const char* epubRoot, const char* href, const char* id) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(epubRoot, "epubRoot");
+    const std::filesystem::path root = std::filesystem::path(S(epubRoot)).lexically_normal();
+    const std::filesystem::path file = (root / S(href)).lexically_normal();
+    const auto rel = file.lexically_relative(root);
+    if (std::string_view(S(href)).empty() || rel.empty() || *rel.begin() == "..")
+        return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "the document is not inside the book", S(href), "unsafePath"}));
+    const auto bytes = fileBytes(file.string());
+    if (!bytes) return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "no such document", S(href), "notFound"}));
+    auto text = scrivi::arcade::epubNoteText(*bytes, S(id));
+    if (!text.ok()) return heap(errorEnvelope(text.error()));
+    JsonDoc out;
+    out.setString("text", text.value());
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
 const char* scrivi_arcade_set_reading(const char* appSupportRoot, const char* collectedID, const char* optionsJSON) {
   return guarded([&]() -> const char* {
     SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");

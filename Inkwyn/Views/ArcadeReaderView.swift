@@ -46,6 +46,11 @@ enum ArcadeReaderMode: Sendable { case reading, reference }
     var inspected: ArcadeMarkInspection?
     /// Q12: the Marks list (⇧⌘M).
     var listing = false
+    /// SP-291 (I-0423): a note shown over the page; the way back from a link followed (its button's words, nil: none).
+    var note: ArcadeNoteShown?
+    var backLabel: String?
+    @ObservationIgnored var backHandler: (() -> Void)?
+    @ObservationIgnored var goToNote: ((ArcadeNoteShown) -> Void)?
     /// A mark that could not be saved, shown briefly.
     var failureNotice: String? {
         didSet {
@@ -206,6 +211,14 @@ struct ArcadeReaderView: View {
                 .popover(item: $session.inspected) { ArcadeMarkPopover(session: session, markIDs: $0.markIDs) }
                 .padding(.leading, max(r.minX, 0)).padding(.top, max(r.minY, 0))
         }
+        .overlay(alignment: .topLeading) {   // SP-291 (I-0423): a note, pointing at its link
+            let r = session.note?.rect ?? .zero
+            Color.clear
+                .allowsHitTesting(false)
+                .frame(width: max(r.width, 1), height: max(r.height, 1))
+                .popover(item: $session.note) { ArcadeNotePopover(session: session, note: $0) }
+                .padding(.leading, max(r.minX, 0)).padding(.top, max(r.minY, 0))
+        }
         .overlay(alignment: .trailing) {   // SP-272 Q11
             if !session.marks.isEmpty { ArcadeSideTabs(session: session) }
         }
@@ -268,6 +281,12 @@ struct ArcadeReaderView: View {
                 #endif
             } label: { Label("Marks", systemImage: "bookmark.square") }
             .popover(isPresented: $session.listing) { ArcadeMarksList(session: session) }
+            if let back = session.backLabel {   // SP-291 (I-0423)
+                Button { session.backHandler?() } label: { Label(back, systemImage: "arrow.uturn.backward") }
+                    .labelStyle(.titleAndIcon)
+                    .keyboardShortcut("[", modifiers: .command)
+                    .help("Return to the page the link left")
+            }
             switch session.mode {
             case .reading:
                 Button { session.toReference() } label: { Label("Switch to Reference", systemImage: "bookmark.slash") }
@@ -652,3 +671,38 @@ private struct ArcadePDFHost: UIViewRepresentable {
     func updateUIView(_ uiView: ArcadePDFView, context: Context) {}
 }
 #endif
+
+// MARK: — SP-291 (I-0423): a note in a popup
+
+struct ArcadeNoteShown: Identifiable {
+    let id = UUID()
+    let text: String
+    let rect: CGRect   // below its link, in the host's top-left coordinates
+    let href: String
+    let fragment: String
+}
+
+private struct ArcadeNotePopover: View {
+    let session: ArcadeReaderSession
+    let note: ArcadeNoteShown
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 10) {
+            ViewThatFits(in: .vertical) {   // a long note scrolls; the popover stays a popover
+                words
+                ScrollView { words }.frame(height: 320)
+            }
+            .frame(width: 420, alignment: .leading)
+            .frame(maxHeight: 320)
+            Button("Go to Note") { session.note = nil; session.goToNote?(note) }
+        }
+        .padding(14)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Note")
+    }
+
+    private var words: some View {
+        Text(note.text).textSelection(.enabled).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+

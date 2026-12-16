@@ -2,6 +2,7 @@
 
 #include <functional>
 
+#include <QColor>
 #include <QMainWindow>
 #include <QVariantMap>
 
@@ -87,6 +88,7 @@ private:
     void openWork(const QString& projectID);
     void tellWork(const QString& projectID);
     void showDestinationPage();
+    void tintDestination();   // I-0421
     void showError(const QString& message);
     void layoutOverlays();
     void organize();                                         // Organize… (SP-249 Q7)
@@ -105,6 +107,8 @@ private:
     QLabel*          skeletonName_ = nullptr;
     QLabel*          skeletonInvitation_ = nullptr;
     QToolButton*     destinationButton_ = nullptr;
+    QColor           destinationTint_;          // I-0421: what tintDestination last gave it
+    bool             destinationTinted_ = false;
     QMenu*           destinationMenu_ = nullptr;
     QPushButton*     beginButton_ = nullptr;
     QPushButton*     tellButton_ = nullptr;

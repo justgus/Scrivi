@@ -24,7 +24,9 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QFrame>
 #include <QJsonObject>
+#include <QLabel>
 #include <QPushButton>
 #include <QTcpServer>
 #include <QTest>
@@ -392,6 +394,64 @@ int main(int argc, char** argv)
         if (r != nullptr) { r->close(); }
         ArcadeReader::waitForWrites();
         check(connections == 0, QStringLiteral("§6 still nothing reached the network"));
+    }
+
+    // ── §7 notes in a popup, Back, the whole book's pages (SP-291: I-0423, I-0422) ───────────────────────────────────────
+    {
+        const QByteArray ops = " xmlns:epub=\"http://www.idpf.org/2007/ops\"";
+        const QString notesPath = scratch + QStringLiteral("/in/heron-notes.epub");
+        write(notesPath, epub("Heron Notes", false, {
+            {"a.xhtml", chapter("", "<h1>A</h1><p>A claim<sup><a id=\"r1\" href=\"n1.xhtml#n1\">1</a></sup>, a marked one <a id=\"r2\""
+                                    + ops + " epub:type=\"noteref\" href=\"b.xhtml#aside\">see</a>, and a plain link <a id=\"plain\""
+                                    " href=\"b.xhtml#far\">onward</a>.</p>" + paragraphs(40, "alpha"))},
+            {"b.xhtml", chapter("", "<h1>B</h1>" + paragraphs(20, "beta") + "<p id=\"far\">far mark</p><aside" + ops
+                                    + " epub:type=\"footnote\" id=\"aside\"><p>Asides are kept.</p></aside>")},
+            {"n1.xhtml", chapter("", "<p> </p><p><sup><a id=\"n1\" href=\"a.xhtml#r1\">1</a></sup>  Herons nest in reeds.</p>")}}));
+        const QString notesID = bridge.arcadeAdmit(appSupport, notesPath, {}).value(QStringLiteral("work")).toMap().value(QStringLiteral("collectedID")).toString();
+        r = open(notesID, ArcadeReader::Mode::Reference);
+        h = r != nullptr ? qobject_cast<ArcadeEpubHost*>(r->host()) : nullptr;
+        check(h != nullptr && settled(h), QStringLiteral("§7 the book of notes opens"));
+        if (h == nullptr) { return 1; }
+        check(QTest::qWaitFor([&] { return h->counted() && r->pageLabel().startsWith(QStringLiteral("Page 1 of ")); }, 30000),
+              QStringLiteral("§7 I-0422: the whole book's pages, counted: ") + r->pageLabel());
+        const int total = r->pageLabel().section(QLatin1Char(' '), 3).toInt();
+        check(total >= h->pages() + 2, QStringLiteral("§7 every chapter counted: %1 pages in all, %2 in the first").arg(total).arg(h->pages()));
+        h->turn(1);
+        check(QTest::qWaitFor([&] { return r->pageLabel() == QStringLiteral("Page 2 of %1").arg(total); }, 5000),
+              QStringLiteral("§7 a turn is a page on: ") + r->pageLabel());
+        h->turn(-1);
+        QTest::qWaitFor([&] { return h->page() == 0 && !h->busy(); }, 5000);
+
+        const auto popupText = [&] {
+            QLabel* words = h->notePopup() != nullptr ? h->notePopup()->findChild<QLabel*>(QStringLiteral("arcadeReaderNoteText")) : nullptr;
+            return words != nullptr && h->notePopup()->isVisible() ? words->text() : QString();
+        };
+        evaluate(h, QStringLiteral("document.getElementById('r1').click()"));
+        check(QTest::qWaitFor([&] { return popupText() == QStringLiteral("1 Herons nest in reeds."); }, 5000) && h->chapter() == 0 && h->page() == 0,
+              QStringLiteral("§7 I-0423: a superscript's note opens in a popup, the page unmoved: ") + popupText());
+        if (h->notePopup() != nullptr) { h->notePopup()->close(); }
+        evaluate(h, QStringLiteral("document.getElementById('r2').click()"));
+        check(QTest::qWaitFor([&] { return popupText() == QStringLiteral("Asides are kept."); }, 5000) && h->chapter() == 0,
+              QStringLiteral("§7 a link the book marks as a note: its aside in the popup: ") + popupText());
+        auto* back = r->findChild<QPushButton*>(QStringLiteral("arcadeReaderBack"));
+        check(back != nullptr && !back->isVisible(), QStringLiteral("§7 no Back before a link is followed"));
+        auto* goToNote = h->notePopup() != nullptr ? h->notePopup()->findChild<QPushButton*>(QStringLiteral("arcadeReaderGoToNote")) : nullptr;
+        check(goToNote != nullptr, QStringLiteral("§7 the popup offers Go to Note"));
+        if (goToNote == nullptr) { return 1; }
+        goToNote->click();
+        check(QTest::qWaitFor([&] { return h->chapter() == 1 && !h->busy() && h->page() > 0; }, 10000),
+              QStringLiteral("§7 Go to Note: the note's own page (chapter %1, page %2)").arg(h->chapter()).arg(h->page()));
+        check(back->isVisible() && back->text() == QStringLiteral("Back to Page 1"), QStringLiteral("§7 and Back, to the page it left: ") + back->text());
+        back->click();
+        check(QTest::qWaitFor([&] { return h->chapter() == 0 && h->page() == 0 && !h->busy(); }, 10000) && !back->isVisible(),
+              QStringLiteral("§7 Back returns there, and goes"));
+        evaluate(h, QStringLiteral("document.getElementById('plain').click()"));
+        check(QTest::qWaitFor([&] { return h->chapter() == 1 && !h->busy() && h->page() > 0; }, 10000) && h->notePopup() == nullptr && back->isVisible(),
+              QStringLiteral("§7 a plain link is followed, not shown in a popup, and Back is offered"));
+        back->click();
+        check(QTest::qWaitFor([&] { return h->chapter() == 0 && h->page() == 0 && !h->busy(); }, 10000), QStringLiteral("§7 Back from a followed link"));
+        r->close();
+        ArcadeReader::waitForWrites();
     }
 
     if (failures == 0) { std::printf("reader-ok\n"); }

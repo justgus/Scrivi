@@ -1755,6 +1755,18 @@ int main(int argc, char** argv)
         const auto key = [](const char* k) { return QString::fromLatin1(k); };
         check(ground->sky().contains(QStringLiteral("scene")) && ground->light() == ArcadeSky::Light::from(ground->sky()),
               QStringLiteral("§20 the Arcade shows a sky, and its stone takes the sky's light"));
+        {   // I-0421: the destination's name takes the sky's palette, so it can be read on a night sky. Opposite sides of the
+            // Earth at this instant: one is night unless both are at dusk or dawn.
+            auto* name = w.findChild<QToolButton*>();
+            for (const char* place : {"{\"latitude\":0,\"longitude\":0}", "{\"latitude\":0,\"longitude\":180}"}) {
+                w.keep()->setPreference(QString::fromLatin1(KeepSettings::kArcadeSkyReference), QString::fromLatin1(place));
+                const QColor want = ground->light().skyDark ? QColor(Qt::white) : QColor(Qt::black);
+                check(name != nullptr && name->palette().color(QPalette::ButtonText) == want && name->palette().color(QPalette::WindowText) == want,
+                      QStringLiteral("§20 the Arcade's name over the sky at %1 is %2, as the sky is %3")
+                          .arg(QString::fromLatin1(place), want.name(), ground->light().skyDark ? "dark" : "light"));
+            }
+            w.keep()->setPreference(QString::fromLatin1(KeepSettings::kArcadeSkyReference), {});
+        }
         w.keep()->setPreference(key(KeepSettings::kArcadeSkyConstellations), true);
         check(!ground->sky().value(QStringLiteral("constellations")).toList().isEmpty(),
               QStringLiteral("§20 Show Constellations asks for the sky again, with its lines"));

@@ -7,6 +7,8 @@
 #include <QTimer>
 #include <QVariant>
 
+class QFrame;
+class QWebEnginePage;
 class QWebEngineProfile;
 class QWebEngineView;
 class ReaderPage;
@@ -51,6 +53,13 @@ public:
     void drawMarks(const QVariantList& marks) override;
     void goTo(const QVariantMap& mark) override;
     void hitAt(const QPoint& at);   // the view's own coordinates
+    // SP-291 (I-0423): a note's link (the script's `inkwyn-note:` request) opens the note in a popup over the page, with Go to
+    // Note; a link followed inside the book (and Go to Note) can be undone by Back, one link at a time.
+    void showNote(const QUrl& request);
+    [[nodiscard]] QFrame* notePopup() const { return note_.data(); }
+    void back() override;
+    // SP-291 (I-0422): the whole book's pages at this size and text size, counted in the background, chapter by chapter.
+    [[nodiscard]] bool counted() const;
 
 protected:
     bool eventFilter(QObject* o, QEvent* e) override;
@@ -69,6 +78,10 @@ private:
     void showCfi(const QString& cfi);
     void findFrom(const QString& query, bool forward, int step, const std::function<void(bool)>& done);
     void selectMatch(const QString& query, int n, const std::function<void(bool)>& done);
+    void remember();   // the page shown, for Back
+    [[nodiscard]] QString label() const;
+    void count();      // (again) from the first chapter
+    void countNext();
 
     QString root_;
     bool fixed_ = false;
@@ -82,10 +95,21 @@ private:
     bool busy_ = false;
     int generation_ = 0;
     std::function<void(bool)> loaded_;
+    std::function<void(bool)> countLoaded_;
     struct LastFind { QString query; int chapter = -1, index = -1; } lastFind_;
     QTimer resizing_;
     int wheel_ = 0;
     QObject* filtered_ = nullptr;
     QVariantList marks_;
     QPoint pressAt_;
+    QPointer<QFrame> note_;
+    struct Left { int chapter; double progression; QString label; };
+    QList<Left> back_;
+    QWebEngineView* counter_ = nullptr;   // hidden, the view's size: where chapters are laid out to be counted
+    QWebEnginePage* counterPage_ = nullptr;
+    QList<int> counts_;                   // each chapter's pages; -1 not yet
+    int counting_ = -1;                   // the chapter being counted
+    int countGeneration_ = 0;
+    QSize countedSize_;
+    double countedScale_ = 0;
 };

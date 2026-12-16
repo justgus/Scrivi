@@ -161,6 +161,7 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     arcade_ = new ArcadeSurface(appSupport, stack_);
     arcade_->setKeep(keep_);
     connect(arcade_, &ArcadeSurface::loaded, this, &LandingWindow::showDestinationPage);
+    connect(arcade_->ground(), &HallGround::skyChanged, this, &LandingWindow::tintDestination);
     connect(arcade_, &ArcadeSurface::addRequested, this, &LandingWindow::addToArcade);
     connect(arcade_, &ArcadeSurface::chooseRequested, this, [this](bool folder) { addToArcade(ArcadeAdd::choose(this, folder)); });
     connect(arcade_, &ArcadeSurface::infoRequested, this, &LandingWindow::arcadeInfo);
@@ -288,6 +289,7 @@ void LandingWindow::setDestination(Destination d)
     destinationButton_->setText(tr(info(d).name));
     destinationButton_->setAccessibleName(tr("%1 menu").arg(tr(info(d).name)));
     destinationButton_->adjustSize();
+    tintDestination();
     const bool keep = d == Destination::Keep;
     if (d != Destination::Hall) { hall_->endFind(); }   // SP-281 Q7: Find… is the shown Hall's, never saved
     if (d != Destination::Arcade) { arcade_->endFind(); }   // SP-285 Q5: and the shown Arcade's
@@ -683,4 +685,25 @@ void LandingWindow::arcadeInfo(const QString& collectedID)
     ArcadeInfoDialog d(arcade_->appSupportRoot(), w, this);
     connect(&d, &ArcadeInfoDialog::changed, arcade_, &ArcadeSurface::load);
     d.exec();
+}
+
+// I-0421: over the Arcade's sky the destination's name takes the sky's palette (as its Weave does), never the desktop's —
+// dark text on a night sky could not be read.
+void LandingWindow::tintDestination()
+{
+    const HallGround* ground = arcade_->ground();
+    QColor tint;   // none: the desktop's
+    if (destination_ == Destination::Arcade && ground != nullptr && !ground->sky().isEmpty()) {
+        tint = ground->light().skyDark ? QColor(Qt::white) : QColor(Qt::black);
+    }
+    if (tint == destinationTint_ && destinationTinted_) { return; }   // the sky changes every frame of its rise
+    destinationTint_ = tint;
+    destinationTinted_ = true;
+    QPalette p = palette();
+    if (tint.isValid()) {
+        p.setColor(QPalette::ButtonText, tint);
+        p.setColor(QPalette::WindowText, tint);
+    }
+    destinationButton_->setPalette(p);
+    destinationButton_->setIcon(GlyphIcon::icon(glyphName(destination_), GlyphIcon::Drawing::BySize, tint));
 }

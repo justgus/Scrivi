@@ -97,6 +97,9 @@ public:
     [[nodiscard]] bool rising() const { return sweeping_; }
     [[nodiscard]] static double now();   // the breeze's clock: seconds since 2001-01-01, as the Mac's
 
+signals:
+    void skyChanged();   // I-0421: what is drawn over the sky follows its light
+
 private:
     [[nodiscard]] QString pref(const char* key, const QString& fallback) const;
     [[nodiscard]] double weaveActivity() const;

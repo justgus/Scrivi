@@ -985,6 +985,29 @@ TEST_CASE("Reader: open says how each work is read, unpacks an EPUB once, and re
     CHECK_FALSE(fs::exists(a.pkg() / ".scrivi-cache" / "evil.txt"));
 }
 
+TEST_CASE("Reader: a note's text for the popup — its paragraph, its aside, or nothing (SP-291, I-0423)", "[arcade][capi]") {
+    Arcade a;
+    fs::create_directories(a.base / "book" / "text");
+    const fs::path root = a.base / "book";
+    // Calibre's shape (each note its own document, the id on the number's anchor) and EPUB 3's (an aside), and a chapter.
+    a.file("book/text/n1.html", R"(<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><style>p{}</style></head>)"
+                                R"(<body><div class="body"><p class="cb"> </p><p class="n"><sup><a id="fn_1" href="c.html#r1">1</a></sup>  The great)"
+                                "\n   cape, <i>Umbar</i>.</p></div></body></html>");
+    a.file("book/text/c.html", R"(<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body>)"
+                               R"(<p>Text<a id="r1"/>.</p><aside epub:type="footnote" id="n2"><p>First.</p><p>Second.</p></aside>)"
+                               R"(<span id="loose">loose words</span><p>a break<br/>here</p></body></html>)");
+    a.file("book/text/soup.html", "<html><body><p id=x>not XML<p></body></html>");
+    const auto note = [&](const char* href, const char* id) { return ok(scrivi_arcade_epub_note(root.c_str(), href, id)).getString("text"); };
+    CHECK(note("text/n1.html", "fn_1") == "1 The great cape, Umbar.");   // the anchor's paragraph, white space folded
+    CHECK(note("text/c.html", "n2") == "First.\n\nSecond.");              // the aside, a blank line between its paragraphs
+    CHECK(note("text/c.html", "loose") == "loose words");                 // straight in the body: itself, never the chapter
+    CHECK(detailOf(scrivi_arcade_epub_note(root.c_str(), "text/c.html", "nope")) == "notFound");
+    CHECK(detailOf(scrivi_arcade_epub_note(root.c_str(), "text/soup.html", "x")) == "notFound");   // not XHTML: followed instead
+    CHECK(detailOf(scrivi_arcade_epub_note(root.c_str(), "text/none.html", "x")) == "notFound");
+    CHECK(detailOf(scrivi_arcade_epub_note(root.c_str(), "../support/x.html", "x")) == "unsafePath");
+    CHECK(detailOf(scrivi_arcade_epub_note(root.c_str(), "/etc/hosts", "x")) == "unsafePath");
+}
+
 TEST_CASE("Reader: reading state is set, shared, cleared, kept through remove and restore, and never exported (SP-271 AC1, Q2–Q4)",
           "[arcade][capi]") {
     Shelf a;

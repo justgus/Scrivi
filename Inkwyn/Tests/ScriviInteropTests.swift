@@ -11945,6 +11945,60 @@ struct GroupPresenterGeometryTests {
         await c.go(to: try #require(session.marks.first))
         #expect(c.chapter == 0 && c.page == 0, "a mark in another chapter: there, on its page")
     }
+
+    /// SP-291: the whole book's pages counted (I-0422); a note in a popover, Go to Note and Back (I-0423) — the shared
+    /// script's request, read by the Mac's link check. Linux: `arcade_reader_smoke` §7.
+    @Test("I-0422, I-0423: Page n of m over the book; notes in a popover; Back", .timeLimit(.minutes(2)))
+    func notesAndBack() async throws {
+        let engine = ScriviEngine()
+        let root = try support("n")
+        let w = try notes(engine, root)
+        let book = base.appendingPathComponent("notes-book", isDirectory: true)
+        try FileManager.default.createDirectory(at: book.appendingPathComponent("text"), withIntermediateDirectories: true)
+        let xhtml = #"<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>t</title></head><body>"#
+        let filler = { (w: String) in String(repeating: "<p>\(w): the reeds bent over the water and the light moved slowly along the bank.</p>", count: 60) }
+        try (xhtml + #"<p>A claim<sup><a id="r1" href="n1.xhtml#n1">1</a></sup>, a marked one <a id="r2" epub:type="noteref" href="b.xhtml#aside">see</a>, and a plain link <a id="plain" href="b.xhtml#far">onward</a>.</p>"#
+             + filler("alpha") + "</body></html>").write(to: book.appendingPathComponent("text/a.xhtml"), atomically: true, encoding: .utf8)
+        try (xhtml + filler("beta") + #"<p id="far">far mark</p><aside epub:type="footnote" id="aside"><p>Asides are kept.</p></aside></body></html>"#)
+            .write(to: book.appendingPathComponent("text/b.xhtml"), atomically: true, encoding: .utf8)
+        try (xhtml + #"<p> </p><p><sup><a id="n1" href="a.xhtml#r1">1</a></sup>  Herons nest in reeds.</p></body></html>"#)
+            .write(to: book.appendingPathComponent("text/n1.xhtml"), atomically: true, encoding: .utf8)
+        let json = #"{"kind":"epub","path":"x","reading":{"status":"unread"},"epub":{"root":"\#(book.path)","layout":"reflowable","spine":[{"href":"text/a.xhtml","bytes":9000},{"href":"text/b.xhtml","bytes":9000},{"href":"text/n1.xhtml","bytes":200}]}}"#
+        let opened = try JSONDecoder().decode(ArcadeOpened.self, from: Data(json.utf8))
+        let session = ArcadeReaderSession(work: w, opened: opened, mode: .reference, model: ArcadeModel(engine: engine, appSupportRoot: root))
+        let c = ArcadeEpubController(session: session, book: try #require(opened.epub), dark: false)
+        c.web.frame = CGRect(x: 0, y: 0, width: 600, height: 500)
+        await c.start()
+        func js(_ code: String) async throws { _ = try await c.web.callAsyncJavaScript(code, arguments: [:], in: nil, contentWorld: .defaultClient) }
+        func until(_ ok: () -> Bool) async throws { for _ in 0..<2000 where !ok() { try await Task.sleep(for: .milliseconds(10)) } }
+
+        try await until { session.pageLabel.hasPrefix("Page 1 of ") }
+        let total = Int(session.pageLabel.split(separator: " ").last ?? "") ?? 0
+        #expect(session.pageLabel.hasPrefix("Page 1 of ") && total >= c.pages + 2, "I-0422: every chapter counted — \(session.pageLabel)")
+        await c.turn(1)
+        #expect(session.pageLabel == "Page 2 of \(total)")
+        await c.turn(-1)
+
+        try await js("document.getElementById('r1').click()")
+        try await until { session.note != nil }
+        #expect(session.note?.text == "1 Herons nest in reeds." && c.chapter == 0 && c.page == 0, "a superscript's note, the page unmoved")
+        session.note = nil
+        try await js("document.getElementById('r2').click()")
+        try await until { session.note != nil }
+        let aside = try #require(session.note)
+        #expect(aside.text == "Asides are kept.", "a link the book marks as a note")
+        #expect(session.backLabel == nil)
+        session.note = nil
+        session.goToNote?(aside)
+        try await until { c.chapter == 1 && c.page > 0 && !c.busy }
+        #expect(c.chapter == 1 && session.backLabel == "Back to Page 1", "Go to Note, and Back offered")
+        session.backHandler?()
+        try await until { c.chapter == 0 && !c.busy }
+        #expect(c.chapter == 0 && c.page == 0 && session.backLabel == nil, "Back returns, and goes")
+        try await js("document.getElementById('plain').click()")
+        try await until { c.chapter == 1 && c.page > 0 && !c.busy }
+        #expect(session.note == nil && session.backLabel == "Back to Page 1", "a plain link is followed, with Back")
+    }
 }
 
 

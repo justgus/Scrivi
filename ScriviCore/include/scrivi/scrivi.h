@@ -963,6 +963,11 @@ const char* scrivi_arcade_associate(const char* appSupportRoot, const char* coll
        `reading`; status unread clears position and fraction. Refused: notFound. */
 const char* scrivi_arcade_open(const char* appSupportRoot, const char* collectedID);
 const char* scrivi_arcade_set_reading(const char* appSupportRoot, const char* collectedID, const char* optionsJSON);
+/* SP-291 (I-0423): a note's text, for the Reader's popup. epubRoot is arcade_open's epub.root; href a document's path inside it
+   (as in the spine); id the element the link names. → {text}: that element, or the paragraph (aside, list item…) holding it, as
+   plain text, blocks separated by a blank line, at most about 4000 bytes. Refused (detail): unsafePath (href leaves the root),
+   notFound (no such file or element, or not well-formed XHTML — the Reader then follows the link). */
+const char* scrivi_arcade_epub_note(const char* epubRoot, const char* href, const char* id);
 /* EP-064 S6 (SP-272, T-0820): marks — a bookmark, highlight, annotation, quotation or citation at an exact place in one collected
    work, kept in the Arcade World (`marks/<id>.json`) with its History; never in a Collection package; moved with its work by
    remove / restore. A mark: {markID, collectedID, kind: bookmark | highlight | annotation | quotation | citation, locator (EPUB

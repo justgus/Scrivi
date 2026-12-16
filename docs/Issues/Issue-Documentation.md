@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-16 — I-0421–I-0423 filed (user, 2026-12-16).*
 *Last Updated: 2026-12-16 — I-0420 ruled: the limit is accepted (user, 2026-12-16: *"Accept the limit"*).*
 *Last Updated: 2026-12-16 — I-0417–I-0420 filed from [SP-291]'s LA15 sweep (three fixed, one to rule).*
 *Last Updated: 2026-12-15 — I-0416 ✅ Verified, archived (user, 2026-12-15: *"I-0416 fix is verified."*).*
@@ -53,6 +54,9 @@ when SP-116 closed. ⚠️ **The index was still describing them as pending work
 | ID | Title | Severity | Sprint |
 | -- | ----- | -------- | ------ |
 | I-0420 | `[Cross]` ✅ Ruled, limit accepted — in a PDF or an EPUB, a passage selected (and a PDF's link followed) only by the pointer, as on the Mac | Medium | [SP-291] |
+| I-0421 | `[Cross]` 🟠 Resolved - Not Verified — over a night sky the Arcade's name in the destination menu could not be read | Medium | [SP-291] |
+| I-0422 | `[Cross]` 🟠 Resolved - Not Verified — the EPUB Reader shows chapter and page, not "Page n of m" | Medium | [SP-291] |
+| I-0423 | `[Cross]` 🟠 Resolved - Not Verified — an EPUB footnote link jumps to the note's own chapter | Medium | [SP-291] |
 | I-0419 | `[Linux]` 🟠 Resolved - Not Verified — three endpoints the Reader uses had no ScriviBridge test | Low | [SP-291] |
 | I-0418 | `[Linux]` 🟠 Resolved - Not Verified — the PDF and EPUB reading views had no AT-SPI name | Medium | [SP-291] |
 | I-0417 | `[Linux]` 🟠 Resolved - Not Verified — a mark's popup and a text link reachable only by the pointer | Medium | [SP-291] |

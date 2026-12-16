@@ -23,12 +23,20 @@ import UIKit
     private(set) var chapter = 0
     private(set) var page = 0
     private(set) var pages = 1
-    private var busy = false
+    private(set) var busy = false
     private var loaded: CheckedContinuation<Bool, Never>?
     private var lastFind: (query: String, chapter: Int, index: Int)?
     private var resizing: Task<Void, Never>?
     /// SP-272: the selection as the script last told it (so a menu has it at once).
     private(set) var selection: ArcadeMarkTarget?
+    /// SP-291 (I-0423): the pages links left, for Back — the last first.
+    private var left: [(chapter: Int, progression: Double, label: String)] = []
+    /// SP-291 (I-0422): each chapter's pages at the size and text size counted for, in a hidden view; nil: not yet.
+    private(set) var counts: [Int?] = []
+    private var countedFor: (size: CGSize, scale: Double)?
+    private var counting: Task<Void, Never>?
+    private var counter: WKWebView?
+    private let counterLoads = CounterLoads()
 
     /// Q7: every load that is not the book's own is blocked.
     nonisolated static let noNetwork = #"""
@@ -75,6 +83,16 @@ import UIKit
             return
         }
         web.configuration.userContentController.add(rules)
+        let counted = WKWebViewConfiguration()   // the same script and the same refusals; never shown
+        counted.defaultWebpagePreferences.allowsContentJavaScript = false
+        counted.websiteDataStore = .nonPersistent()
+        counted.userContentController.addUserScript(WKUserScript(source: Self.script, injectionTime: .atDocumentEnd,
+                                                                 forMainFrameOnly: true, in: .defaultClient))
+        counted.userContentController.add(rules)
+        counter = WKWebView(frame: .zero, configuration: counted)
+        counter?.navigationDelegate = counterLoads
+        session.backHandler = { [weak self] in Task { await self?.back() } }
+        session.goToNote = { [weak self] n in self?.remember(); Task { await self?.follow(n.href, n.fragment) } }
         session.findHandler = { [weak self] q, forward in await self?.find(q, forward: forward) ?? false }
         session.resize = { [weak self] _ in Task { await self?.relayout() } }
         session.selectionHandler = { [weak self] in self?.selection }
@@ -109,6 +127,7 @@ import UIKit
         if last { page = pages - 1 } else if let cfi, let p = await cfiPage(cfi) { page = p }
         else if let fragment { page = await fragmentPage(fragment) } else { page = pageAt(progression) }
         await show(page)
+        count()
         return true
     }
 
@@ -135,6 +154,7 @@ import UIKit
         let progression = Double(page) / Double(pages)
         pages = await layout()
         await show(pageAt(progression))
+        count()
     }
 
     func resized() {
@@ -154,8 +174,7 @@ import UIKit
 
     private func report() {
         let fraction = fraction(through: Double(page + 1) / Double(pages))
-        session.pageLabel = book.spine.count > 1 ? "Chapter \(chapter + 1) of \(book.spine.count) · page \(page + 1) of \(pages)"
-                                                 : "Page \(page + 1) of \(pages)"
+        session.pageLabel = placeLabel()
         session.moved(to: ArcadeLocator(href: book.spine[chapter].href, progression: Double(page) / Double(pages)),
                       fraction: fraction, atEnd: chapter == book.spine.count - 1 && page == pages - 1)
     }
@@ -215,6 +234,96 @@ import UIKit
         guard let d = r as? [String: Any], let ids = d["ids"] as? [String], !ids.isEmpty else { return false }
         session.inspected = ArcadeMarkInspection(markIDs: ids, rect: CGRect(x: p.x, y: p.y, width: 1, height: 1))   // I-0402: where it was touched
         return true
+    }
+
+    // MARK: SP-291 — the whole book's pages (I-0422), notes in a popup and Back (I-0423)
+
+    /// "Page n of m" over the whole book, as other readers number it; until the chapters before this one are counted the
+    /// number is not known.
+    private func placeLabel() -> String {
+        guard book.spine.count > 1 else { return "Page \(page + 1) of \(pages)" }
+        var before = 0, total = 0, all = counts.count == book.spine.count
+        for i in book.spine.indices {
+            guard let n = i == chapter ? pages : (counts.indices.contains(i) ? counts[i] : nil) else {
+                if i < chapter { return "Counting pages…" }
+                all = false
+                continue
+            }
+            if i < chapter { before += n }
+            total += n
+        }
+        return all ? "Page \(before + page + 1) of \(total)" : "Page \(before + page + 1)"
+    }
+
+    /// Every chapter laid out at this size and text size in the hidden view, in the background — again when either changes.
+    private func count() {
+        let size = web.bounds.size, scale = session.scale
+        guard size.width > 0, size.height > 0, countedFor?.size != size || countedFor?.scale != scale else { return }
+        countedFor = (size, scale)
+        counting?.cancel()
+        counts = Array(repeating: book.isFixed ? 1 : nil, count: book.spine.count)   // a fixed layout: a page a chapter
+        report()
+        guard !book.isFixed, book.spine.count > 1, let counter else { return }
+        counter.frame = CGRect(origin: .zero, size: size)
+        let chapters = book.spine.count
+        counting = Task { [weak self] in
+            for i in 0..<chapters {   // a closed Reader is not kept alive by its count
+                guard let n = await self?.countChapter(i, scale: scale, in: counter), let self, !Task.isCancelled else { return }
+                counts[i] = n
+                if (i == chapter - 1 || i == chapters - 1) && !busy { report() }   // a load under way reports its own
+            }
+        }
+    }
+
+    private func countChapter(_ i: Int, scale: Double, in counter: WKWebView) async -> Int {
+        let ok = await withCheckedContinuation { c in
+            counterLoads.done?.resume(returning: false)
+            counterLoads.done = c
+            counter.loadFileURL(root.appendingPathComponent(book.spine[i].href), allowingReadAccessTo: root)
+        }
+        guard ok else { return 1 }
+        let r = try? await counter.callAsyncJavaScript("return inkwyn.layout(s, false, false)", arguments: ["s": scale], in: nil, contentWorld: .defaultClient)
+        return max((r as? NSNumber)?.intValue ?? 1, 1)
+    }
+
+    /// The page shown, for Back.
+    private func remember() {
+        let label = session.pageLabel
+        let number = label.hasPrefix("Page ") ? String(label.dropFirst(5).prefix { $0.isNumber }) : ""
+        left.append((chapter, Double(page) / Double(pages), number.isEmpty ? "Back" : "Back to Page \(number)"))
+        session.backLabel = left.last?.label
+    }
+
+    func back() async {
+        guard !busy, let to = left.popLast() else { return }
+        session.backLabel = left.last?.label
+        if to.chapter == chapter { await show(pageAt(to.progression)) } else { await load(to.chapter, progression: to.progression) }
+    }
+
+    /// A link inside the book: its chapter, at its target.
+    func follow(_ href: String, _ fragment: String) async {
+        guard let i = book.spine.firstIndex(where: { $0.href == href }) else { return }
+        if i == chapter, !fragment.isEmpty { await show(await fragmentPage(fragment)) }
+        else { await load(i, fragment: fragment.isEmpty ? nil : fragment) }
+    }
+
+    /// The note's link with `?inkwyn-note=<x>,<y>`: its text, from the core, in a popover below the link; a note the core
+    /// cannot read is followed instead (Back returns).
+    private func showNote(_ request: URL) async {
+        guard var c = URLComponents(url: request, resolvingAgainstBaseURL: false) else { return }
+        let xy = (c.query ?? "").split(separator: "=").last.map { $0.split(separator: ",").compactMap { Double($0) } } ?? []
+        c.query = nil
+        guard xy.count == 2, let link = c.url else { return }
+        let path = link.standardizedFileURL.path
+        guard path.hasPrefix(root.path + "/") else { return }
+        let href = String(path.dropFirst(root.path.count + 1)), fragment = link.fragment ?? ""
+        guard book.spine.contains(where: { $0.href == href }) else { return }
+        guard let text = (session.model?.engine ?? ScriviEngine()).arcadeEpubNote(root: root.path, href: href, id: fragment) else {
+            remember()
+            await follow(href, fragment)
+            return
+        }
+        session.note = ArcadeNoteShown(text: text, rect: CGRect(x: xy[0], y: xy[1], width: 1, height: 1), href: href, fragment: fragment)
     }
 
     // MARK: The Reader's script (its own content world; the DOM is shared with the page)
@@ -296,16 +405,20 @@ import UIKit
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { decisionHandler(.cancel); return }
+        if url.isFileURL, url.query?.hasPrefix("inkwyn-note=") == true {   // SP-291 (I-0423): the script's request for a note
+            decisionHandler(.cancel)
+            Task { await showNote(url) }
+            return
+        }
         if url.isFileURL {
             let path = url.standardizedFileURL.path
             guard path.hasPrefix(root.path + "/") else { decisionHandler(.cancel); return }
             guard action.navigationType == .linkActivated else { decisionHandler(.allow); return }
             decisionHandler(.cancel)
             let href = String(path.dropFirst(root.path.count + 1))
-            guard let i = book.spine.firstIndex(where: { $0.href == href }) else { return }
-            Task {
-                if i == chapter, let f = url.fragment { await show(await fragmentPage(f)) } else { await load(i, fragment: url.fragment) }
-            }
+            guard book.spine.contains(where: { $0.href == href }) else { return }
+            remember()
+            Task { await follow(href, url.fragment ?? "") }
             return
         }
         decisionHandler(.cancel)
@@ -477,6 +590,17 @@ private struct EpubWebView: UIViewRepresentable {
     func updateUIView(_ uiView: ArcadeEpubWebView, context: Context) {}
 }
 #endif
+
+/// The hidden view's loads, for counting (SP-291, I-0422).
+@MainActor final class CounterLoads: NSObject, WKNavigationDelegate {
+    var done: CheckedContinuation<Bool, Never>?
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { done?.resume(returning: true); done = nil }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { done?.resume(returning: false); done = nil }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        done?.resume(returning: false)
+        done = nil
+    }
+}
 
 struct ArcadeEpubHost: View {
     let session: ArcadeReaderSession

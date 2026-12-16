@@ -44,11 +44,13 @@ public:
     virtual void bookmark(const std::function<void(const QVariantMap&)>& done) { done({}); }
     virtual void drawMarks(const QVariantList& marks) { Q_UNUSED(marks); }
     virtual void goTo(const QVariantMap& mark) { Q_UNUSED(mark); }
+    virtual void back() {}   // SP-291 (I-0423): the page a followed link left
 
 signals:
     void moved(const QVariantMap& locator, double fraction, bool atEnd, const QString& label);
     void failed(const QString& why);
     void marksHit(const QStringList& markIDs, const QPoint& global);   // Q6: a click on a marked passage
+    void backChanged(const QString& label);   // the Back button's words; empty: no way back
 };
 
 class ArcadeReader : public QWidget
@@ -171,6 +173,7 @@ private:
     QLabel* modeLabel_ = nullptr;
     QLabel* footer_ = nullptr;
     QPushButton* modeButton_ = nullptr;
+    QPushButton* backButton_ = nullptr;   // SP-291 (I-0423): back to the page a followed link left
     QToolButton* smaller_ = nullptr;
     QToolButton* larger_ = nullptr;
     QWidget* findBar_ = nullptr;

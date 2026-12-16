@@ -384,4 +384,66 @@ DocumentFacts readDocxProperties(std::string_view bytes) {
     return facts;
 }
 
+namespace {
+
+std::string localName(const pugi::xml_node& n) {
+    const std::string name = n.name();
+    const auto colon = name.find(':');
+    return lower(colon == std::string::npos ? name : name.substr(colon + 1));
+}
+
+bool isBlock(const pugi::xml_node& n) {
+    static const char* const kBlocks[] = {"p", "aside", "li", "dd", "dt", "div", "section", "blockquote", "td", "footer", "body"};
+    const std::string name = localName(n);
+    return std::ranges::any_of(kBlocks, [&](const char* b) { return name == b; });
+}
+
+// The text below `n`, a blank line between blocks, runs of white space as one space; scripts and styles left out.
+void noteText(const pugi::xml_node& n, std::string& out) {
+    for (const pugi::xml_node& c : n.children()) {
+        if (c.type() == pugi::node_pcdata || c.type() == pugi::node_cdata) {
+            for (const char ch : std::string_view(c.value())) {
+                const bool space = std::isspace(static_cast<unsigned char>(ch)) != 0;
+                if (!space) out.push_back(ch);
+                else if (!out.empty() && out.back() != ' ' && out.back() != '\n') out.push_back(' ');
+            }
+        } else if (c.type() == pugi::node_element) {
+            const std::string name = localName(c);
+            if (name == "script" || name == "style") continue;
+            const bool block = isBlock(c) || name == "br";
+            if (block) { while (!out.empty() && out.back() == ' ') out.pop_back(); if (!out.empty() && out.back() != '\n') out += "\n\n"; }
+            noteText(c, out);
+        }
+    }
+}
+
+}  // namespace
+
+Result<std::string> epubNoteText(std::string_view xhtml, std::string_view id) {
+    const auto notFound = [] { return Result<std::string>::failure(Error{ErrorCode::invalidArgument, "no such note", {}, "notFound"}); };
+    pugi::xml_document doc;
+    if (id.empty() || !doc.load_buffer(xhtml.data(), xhtml.size(), pugi::parse_default | pugi::parse_ws_pcdata)) return notFound();
+    const pugi::xml_node target = doc.find_node([&](const pugi::xml_node& n) {
+        return n.type() == pugi::node_element && std::string_view(n.attribute("id").value()) == id;
+    });
+    if (!target) return notFound();
+    pugi::xml_node note = target;   // an anchor inside a paragraph: the paragraph
+    while (!isBlock(note) && note.parent() && note.parent().type() == pugi::node_element) note = note.parent();
+    if (localName(note) == "body") note = target;   // never the whole chapter
+    std::string out;
+    noteText(note, out);
+    while (!out.empty() && (out.back() == ' ' || out.back() == '\n')) out.pop_back();
+    const auto first = out.find_first_not_of(" \n");
+    out = first == std::string::npos ? std::string() : out.substr(first);
+    if (out.empty()) return notFound();
+    constexpr std::size_t kLongest = 4000;   // a popup, not a chapter
+    if (out.size() > kLongest) {
+        std::size_t cut = kLongest;
+        while (cut > 0 && (static_cast<unsigned char>(out[cut]) & 0xC0) == 0x80) --cut;   // never inside a UTF-8 character
+        out = out.substr(0, cut) + "…";
+    }
+    return Result<std::string>::success(std::move(out));
+}
+
 }  // namespace scrivi::arcade
+

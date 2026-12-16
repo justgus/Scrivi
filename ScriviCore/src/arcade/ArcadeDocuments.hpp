@@ -54,6 +54,11 @@ struct EpubBook {
 // "unsafeEntry" when a name would leave it. On failure `dest` is removed. The caller renames `dest` into place.
 [[nodiscard]] Result<void> unpackEpub(std::string_view bytes, const std::filesystem::path& dest);
 
+// SP-291 (I-0423): a note's text for the Reader's popup — the element `id` names in an XHTML document, or the block (paragraph,
+// aside, list item…) that holds it, as plain text with blank lines between blocks. invalidArgument "notFound" when the file is
+// not well-formed XHTML or has no such element (the Reader then follows the link instead).
+[[nodiscard]] Result<std::string> epubNoteText(std::string_view xhtml, std::string_view id);
+
 // Its core properties; empty metadata when it has none (or is not a .docx).
 [[nodiscard]] DocumentFacts readDocxProperties(std::string_view bytes);
 

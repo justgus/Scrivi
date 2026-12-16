@@ -571,5 +571,6 @@ void HallGround::refreshSky(const QDateTime& at, bool newGeneration)
     skyLight_ = light;
     if (!sweeping_) { light_ = light; }
     viewport_->update();
+    emit skyChanged();
     if (newGeneration) { gate(); }   // a crossfade wants frames
 }

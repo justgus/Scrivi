@@ -4,7 +4,16 @@
 
 #include <QTimer>
 
+#include "ScriviBridge.hpp"
+
 #include <QDesktopServices>
+#include <QFrame>
+#include <QLabel>
+#include <QPushButton>
+#include <QScreen>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QVBoxLayout>
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -24,6 +33,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 
 namespace {
 
@@ -57,6 +67,16 @@ QString readerScript()
     return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
 }
 
+void bookSettings(QWebEngineSettings* s)
+{
+    s->setAttribute(QWebEngineSettings::JavascriptEnabled, false);   // the book's own scripts (its world only)
+    s->setAttribute(QWebEngineSettings::LocalContentCanAccessRemoteUrls, false);
+    s->setAttribute(QWebEngineSettings::LocalContentCanAccessFileUrls, true);
+    s->setAttribute(QWebEngineSettings::PluginsEnabled, false);
+    s->setAttribute(QWebEngineSettings::ShowScrollBars, false);
+    s->setAttribute(QWebEngineSettings::JavascriptCanOpenWindows, false);
+}
+
 } // namespace
 
 // The book's page: links inside it move within it; a link out opens in the browser only because the writer clicked it;
@@ -70,6 +90,10 @@ public:
 protected:
     bool acceptNavigationRequest(const QUrl& url, NavigationType type, bool isMainFrame) override
     {
+        if (url.isLocalFile() && url.query().startsWith(QLatin1String("inkwyn-note="))) {   // SP-291 (I-0423): the script's request — shown, never loaded
+            QMetaObject::invokeMethod(host_, [h = QPointer<ArcadeEpubHost>(host_), url] { if (h) { h->showNote(url); } }, Qt::QueuedConnection);
+            return false;
+        }
         if (url.isLocalFile()) {
             const QString path = QDir::cleanPath(url.toLocalFile());
             if (!path.startsWith(root_ + QLatin1Char('/'))) { return false; }
@@ -111,13 +135,7 @@ ArcadeEpubHost::ArcadeEpubHost(const QVariantMap& epub, QObject* parent)
     profile_->scripts()->insert(script);
 
     page_view_ = new ReaderPage(profile_, this, root_);
-    QWebEngineSettings* s = page_view_->settings();
-    s->setAttribute(QWebEngineSettings::JavascriptEnabled, false);   // the book's own scripts (its world only)
-    s->setAttribute(QWebEngineSettings::LocalContentCanAccessRemoteUrls, false);
-    s->setAttribute(QWebEngineSettings::LocalContentCanAccessFileUrls, true);
-    s->setAttribute(QWebEngineSettings::PluginsEnabled, false);
-    s->setAttribute(QWebEngineSettings::ShowScrollBars, false);
-    s->setAttribute(QWebEngineSettings::JavascriptCanOpenWindows, false);
+    bookSettings(page_view_->settings());
     view_ = new QWebEngineView(static_cast<QWidget*>(nullptr));
     view_->setObjectName(QStringLiteral("arcadeReaderEpub"));
     view_->setPage(page_view_);
@@ -137,6 +155,9 @@ ArcadeEpubHost::~ArcadeEpubHost()
     if (view_ != nullptr) { view_->setPage(nullptr); }
     delete page_view_;
     page_view_ = nullptr;
+    if (counter_ != nullptr) { counter_->setPage(nullptr); }
+    delete counterPage_;
+    delete counter_;
 }
 
 QWidget* ArcadeEpubHost::view() { return view_.data(); }
@@ -180,7 +201,13 @@ void ArcadeEpubHost::arm(int index, double progression, bool last, const QString
             // The chapter's spine step, as CFIs write it (the package's spine its third child): the Mac's `spineStep`.
             evaluate(QStringLiteral("inkwyn.watch('/6/%1')").arg(2 * (chapter_ + 1)), {});
             applyMarks();
-            auto finish = [this, then](int p) { show(p, [this, then] { busy_ = false; if (then) { then(true); } }); };
+            auto finish = [this, then](int p) {
+                show(p, [this, then] {
+                    busy_ = false;
+                    if (countedSize_ != view_->size() || countedScale_ != scale_) { count(); }
+                    if (then) { then(true); }
+                });
+            };
             if (last) { finish(pages_ - 1); }
             else if (!fragment.isEmpty()) {
                 evaluate(QStringLiteral("inkwyn.fragmentPage(%1)").arg(jsString(fragment)),
@@ -258,7 +285,10 @@ void ArcadeEpubHost::relayout()
     laidOut([this, progression](int pages) {
         pages_ = pages;
         applyMarks();   // the fallback's boxes move with the text
-        show(pageAt(progression), [this] { busy_ = false; });
+        show(pageAt(progression), [this] {
+            busy_ = false;
+            if (countedSize_ != view_->size() || countedScale_ != scale_) { count(); }
+        });
     });
 }
 
@@ -275,10 +305,8 @@ double ArcadeEpubHost::fractionThrough(double through) const
 
 void ArcadeEpubHost::report()
 {
-    const QString label = hrefs_.size() > 1 ? tr("Chapter %1 of %2 · page %3 of %4").arg(chapter_ + 1).arg(hrefs_.size()).arg(page_ + 1).arg(pages_)
-                                            : tr("Page %1 of %2").arg(page_ + 1).arg(pages_);
     emit moved({{QStringLiteral("href"), hrefs_.value(chapter_)}, {QStringLiteral("progression"), double(page_) / double(pages_)}},
-               fractionThrough(double(page_ + 1) / double(pages_)), chapter_ == hrefs_.size() - 1 && page_ == pages_ - 1, label);
+               fractionThrough(double(page_ + 1) / double(pages_)), chapter_ == hrefs_.size() - 1 && page_ == pages_ - 1, label());
 }
 
 // Never loads: loading from inside the engine's navigation check traps Chromium, and refusing a link to load it here
@@ -287,6 +315,7 @@ bool ArcadeEpubHost::followClicked(const QString& href, const QString& fragment)
 {
     const int i = int(hrefs_.indexOf(href));
     if (i < 0) { return false; }
+    remember();
     if (i == chapter_ && !fragment.isEmpty()) {
         QMetaObject::invokeMethod(this, [this, href, fragment] { follow(href, fragment); }, Qt::QueuedConnection);
         return false;
@@ -482,3 +511,161 @@ bool ArcadeEpubHost::eventFilter(QObject* o, QEvent* e)
     }
     return ArcadeReaderHost::eventFilter(o, e);
 }
+
+// ---- SP-291: the whole book's pages (I-0422), notes in a popup and Back (I-0423) ----------------------------------------------
+
+// I-0422: "Page n of m" over the whole book, as other readers number it — every chapter laid out at this size and text size in
+// a hidden view, in the background. Until the chapters before this one are counted the number is not known.
+QString ArcadeEpubHost::label() const
+{
+    if (hrefs_.size() < 2) { return tr("Page %1 of %2").arg(page_ + 1).arg(pages_); }
+    int before = 0, total = 0;
+    bool all = counts_.size() == hrefs_.size();
+    for (int i = 0; i < hrefs_.size(); ++i) {
+        const int n = i == chapter_ ? pages_ : counts_.value(i, -1);
+        if (n < 0) {
+            if (i < chapter_) { return tr("Counting pages…"); }
+            all = false;
+            continue;
+        }
+        if (i < chapter_) { before += n; }
+        total += n;
+    }
+    return all ? tr("Page %1 of %2").arg(before + page_ + 1).arg(total) : tr("Page %1").arg(before + page_ + 1);
+}
+
+bool ArcadeEpubHost::counted() const
+{
+    return counting_ < 0 && counts_.size() == hrefs_.size() && !counts_.contains(-1);
+}
+
+void ArcadeEpubHost::count()
+{
+    ++countGeneration_;
+    countLoaded_ = {};
+    countedSize_ = view_->size();
+    countedScale_ = scale_;
+    counts_ = QList<int>(hrefs_.size(), fixed_ ? 1 : -1);   // a fixed layout: a page a chapter
+    counting_ = -1;
+    if (!fixed_ && hrefs_.size() > 1) {
+        if (counter_ == nullptr) {
+            counter_ = new QWebEngineView(static_cast<QWidget*>(nullptr));
+            counter_->setAttribute(Qt::WA_DontShowOnScreen);
+            counterPage_ = new QWebEnginePage(profile_, this);   // the book's profile: the same script, the same refusals
+            bookSettings(counterPage_->settings());
+            counter_->setPage(counterPage_);
+            connect(counterPage_, &QWebEnginePage::loadFinished, this, [this](bool ok) {
+                if (auto done = std::exchange(countLoaded_, {})) { done(ok); }
+            });
+        }
+        counter_->resize(countedSize_);
+        counter_->show();
+        counting_ = 0;
+        countNext();
+    }
+    if (!busy_) { report(); }
+}
+
+void ArcadeEpubHost::countNext()
+{
+    if (counting_ < 0) { return; }
+    if (counting_ >= hrefs_.size()) {
+        counting_ = -1;
+        if (!busy_) { report(); }   // a load under way reports its own, with its own page
+        return;
+    }
+    const int generation = countGeneration_, i = counting_;
+    const auto next = [this, generation, i](int pages) {
+        if (generation != countGeneration_) { return; }
+        counts_[i] = pages;
+        ++counting_;
+        if (i == chapter_ - 1 && !busy_) { report(); }   // this page's number is known now
+        countNext();
+    };
+    countLoaded_ = [this, generation, next](bool ok) {
+        if (generation != countGeneration_) { return; }
+        if (!ok) { next(1); return; }
+        std::shared_ptr<std::function<void(int)>> ask = std::make_shared<std::function<void(int)>>();
+        *ask = [this, generation, next, ask](int tries) {   // as laidOut: no answer yet means the script is not in yet
+            counterPage_->runJavaScript(QStringLiteral("typeof inkwyn === 'object' ? inkwyn.layout(%1, false, false) : null").arg(scale_),
+                                        QWebEngineScript::ApplicationWorld, [this, generation, next, ask, tries](const QVariant& v) {
+                if (generation != countGeneration_) { return; }
+                if (!v.isValid() && tries < 40) { QTimer::singleShot(50, this, [ask, tries] { (*ask)(tries + 1); }); return; }
+                next(std::max(v.toInt(), 1));
+            });
+        };
+        (*ask)(0);
+    };
+    counterPage_->load(QUrl::fromLocalFile(root_ + QLatin1Char('/') + hrefs_.at(i)));
+}
+
+void ArcadeEpubHost::remember()
+{
+    QString here = label();
+    static const QRegularExpression number(QStringLiteral("^Page (\\d+)"));
+    const QRegularExpressionMatch m = number.match(here);
+    back_.append({chapter_, double(page_) / double(pages_), m.hasMatch() ? tr("Back to Page %1").arg(m.captured(1)) : tr("Back")});
+    emit backChanged(back_.constLast().label);
+}
+
+void ArcadeEpubHost::back()
+{
+    if (back_.isEmpty() || busy_) { return; }
+    const Left left = back_.takeLast();
+    emit backChanged(back_.isEmpty() ? QString() : back_.constLast().label);
+    if (left.chapter == chapter_) { show(pageAt(left.progression)); }
+    else { load(left.chapter, left.progression, false, {}, {}); }
+}
+
+// The note's link with `?inkwyn-note=<x>,<y>` — its text, from the core, in a popup below the link; a note it cannot read is
+// followed instead (Back returns).
+void ArcadeEpubHost::showNote(const QUrl& request)
+{
+    const QStringList parts = request.query().section(QLatin1Char('='), 1).split(QLatin1Char(','));
+    if (parts.size() < 2 || view_ == nullptr) { return; }
+    QUrl link = request;
+    link.setQuery(QString());
+    const QString path = QDir::cleanPath(link.toLocalFile());
+    if (!path.startsWith(root_ + QLatin1Char('/'))) { return; }
+    const QString href = path.mid(root_.size() + 1), fragment = link.fragment();
+    if (hrefs_.indexOf(href) < 0) { return; }
+    const QString text = ScriviBridge::arcadeEpubNote(root_, href, fragment);
+    if (text.isEmpty()) { remember(); follow(href, fragment); return; }
+
+    if (note_ != nullptr) { note_->close(); }
+    auto* f = new QFrame(view_, Qt::Popup);
+    f->setAttribute(Qt::WA_DeleteOnClose);
+    f->setObjectName(QStringLiteral("arcadeReaderNote"));
+    f->setFrameShape(QFrame::StyledPanel);
+    f->setAccessibleName(tr("Note"));
+    auto* l = new QVBoxLayout(f);
+    auto* words = new QLabel(text, f);
+    words->setObjectName(QStringLiteral("arcadeReaderNoteText"));
+    words->setTextFormat(Qt::PlainText);
+    words->setWordWrap(true);
+    words->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+    words->setFixedWidth(420);
+    auto* scroll = new QScrollArea(f);   // a long note scrolls, the popup stays a popup
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidget(words);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    words->adjustSize();
+    scroll->setFixedSize(words->width() + scroll->verticalScrollBar()->sizeHint().width(), std::min(words->height(), 320) + 2);
+    auto* go = new QPushButton(tr("Go to Note"), f);
+    go->setObjectName(QStringLiteral("arcadeReaderGoToNote"));
+    connect(go, &QPushButton::clicked, this, [this, f, href, fragment] { f->close(); remember(); follow(href, fragment); });
+    l->addWidget(scroll);
+    l->addWidget(go, 0, Qt::AlignRight);
+    f->adjustSize();
+    QPoint at = view_->mapToGlobal(QPoint(parts.at(0).toInt() - f->width() / 2, parts.at(1).toInt() + 6));
+    if (const QScreen* screen = view_->screen()) {
+        const QRect room = screen->availableGeometry();
+        at.setX(std::clamp(at.x(), room.left(), std::max(room.left(), room.right() - f->width())));
+        if (at.y() + f->height() > room.bottom()) { at.setY(std::max(room.top(), at.y() - f->height() - 30)); }
+    }
+    f->move(at);
+    f->show();
+    go->setFocus();
+    note_ = f;
+}
+

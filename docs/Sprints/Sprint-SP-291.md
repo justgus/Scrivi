@@ -70,6 +70,7 @@ section and the Epic's sweep.
 ## Endpoints (additive, R1)
 
 - `scrivi_arcade_sky` — the optional `scene` input and result (Q2). No new call.
+- `scrivi_arcade_epub_note(epubRoot, href, id)` → `{text}` — a note's text for the EPUB Reader's popup ([I-0423], ruled 2026-12-16).
 
 ## Acceptance criteria
 
@@ -140,6 +141,16 @@ Linux on `~/Dev/Scrivi` after your push; the Mac, iPad and iPhone from Xcode.
 9. **Mac, iPad, iPhone — the sky.** The Arcade's sky, stone and covers look as before at this hour, and VoiceOver reads the sky's
    description. About ▸ Acknowledgements shows the same three sections as before.
 10. **Linux beside the Mac.** Choose the same city in both: the Sun and the Moon stand in the same places in both skies.
+11. **Linux and Mac — the Arcade's name ([I-0421]).** In Light mode, with the sky at night (or a place where it is night now, e.g.
+    Coordinates 0, 180 or 0, 0 — whichever is dark), the Arcade's name and glyph at the top left are white; at daytime, black.
+    The Keep, the Hall and the Trunk keep the system's colours.
+12. **Linux, then Mac, iPad, iPhone — Page n of m ([I-0422]).** Open *The Lord of the Rings One Volume*: the bar says "Counting
+    pages…" briefly, then "Page n of m" for the whole book (on the VM about 16 s). Turning a page adds one; Larger Text, or
+    resizing the window, counts again.
+13. **Linux, then Mac, iPad, iPhone — notes and Back ([I-0423]).** Click a footnote number: the note opens in a popup by the number
+    and the page does not move; Escape (or a click outside) closes it. *Go to Note* opens the note's own page, and a **Back to
+    Page n** button appears in the bar (⌘[ on the Mac): it returns to the page you left, and goes. A link that is not a note
+    (in the contents) is followed, with Back offered the same way.
 
 ## Progress log
 
@@ -153,3 +164,5 @@ Linux on `~/Dev/Scrivi` after your push; the Mac, iPad and iPhone from Xcode.
 - **2026-12-16** — 🟠 **T-0888** implemented: the sky as the Linux Arcade's Ground, the lit stone and its shadow, the covers and the Weave tinted, the Awakening's rise, the sky to AT-SPI. `arcade_smoke` §7 (the sky the last child) and §20 (settings, a refused place, the rise ended by a key, once per launch). Found while testing: a window shown for the first time could be looked at before it was on screen and then show no sky; the Ground now looks again on its first paint.
 - **2026-12-16** — 🟠 **T-0890** — the LA15 sweep: the list above. Gaps filed and fixed in this Sprint: [I-0417] (a mark's popup and a text link by keyboard), [I-0418] (the PDF and EPUB views named), [I-0419] (three endpoints tested); [I-0420] (keyboard selection in a PDF or an EPUB, as on the Mac) left 🔴 Open, to rule. `arcade_smoke` §17, §18; `arcade_bridge_smoke`. Live pass written.
 - **2026-12-16** — ✅ [I-0420] ruled: the limit is accepted (user, 2026-12-16: *"Accept the limit"*). Keyboard selection in a PDF or an EPUB is not built, on either platform.
+- 2026-12-16 — I-0421 (the Arcade's name over a night sky) fixed on the Mac and Linux; I-0422 (Page n of m) and I-0423 (EPUB footnotes) filed, to rule (user, 2026-12-16).
+- **2026-12-16** — 🟠 [I-0422] and [I-0423] built as recommended (user, 2026-12-16: *"As recommended"*): the core's `scrivi_arcade_epub_note`; the shared script asks for a note by the link's own address with `?inkwyn-note=x,y` (Chromium drops a scheme of our own before Qt sees it); a popup on Linux, a popover on the Mac; Back in the Reader's bar; the whole book counted in a hidden view. Tests: core `[arcade]` 47/47; Linux `arcade_reader_smoke` §7; Mac `notesAndBack`. On the VM the real book counts in 16 s ("Page 766 of 998") and note 41 opens in the popup. Live pass steps 11–13 added.

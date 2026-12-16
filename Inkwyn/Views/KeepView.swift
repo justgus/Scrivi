@@ -24,6 +24,7 @@ struct DestinationActions {
 struct DestinationShell: View {
     @Environment(AppEnvironment.self) private var env
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
     let actions: DestinationActions
     @State private var organizing = false
 
@@ -48,6 +49,9 @@ struct DestinationShell: View {
             #endif
             DestinationMenu(destination: keep.destination) { menuItems }
                 .padding(16)
+                // I-0421: over the Arcade's sky, the label takes the sky's palette (as its Weave does), not the system's.
+                .environment(\.colorScheme, keep.destination == .arcade && env.arcade.sky != nil
+                             ? (env.arcade.lighting.skyDark ? .dark : .light) : scheme)
                 // Q7: from the Keep's menu or the Ground's — a popover on the Mac and iPad, a sheet on the phone.
                 .popover(isPresented: $organizing, arrowEdge: .bottom) {
                     OrganizeSheet { options in Task { await keep.organize(options) } }

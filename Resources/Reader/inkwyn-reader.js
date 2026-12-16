@@ -208,5 +208,28 @@ window.inkwyn = {
     const hits = this.marks.filter(m => m.r.isPointInRange(c.startContainer, c.startOffset));
     return hits.length ? { ids: hits.map(h => h.id) } : null;
   },
-  clearSelection() { getSelection().removeAllRanges(); }
+  clearSelection() { getSelection().removeAllRanges(); },
+  // SP-291 (I-0423): a note — a link the book marks as one (EPUB 3 `noteref`, ARIA `doc-noteref`), or one set in superscript,
+  // as Calibre's viewer also takes it — is shown in a popup, not followed. A link inside the book only.
+  isNote(a) {
+    const kind = `${a.getAttributeNS('http://www.idpf.org/2007/ops', 'type') || ''} ${a.getAttribute('epub:type') || ''} ${a.getAttribute('role') || ''}`;
+    if (/\b(doc-)?noteref\b/.test(kind)) return true;
+    for (let e = a, n = 0; e && n < 3; e = e.parentElement, n++) {
+      if (e.localName === 'sup' || getComputedStyle(e).verticalAlign === 'super') return true;
+    }
+    return false;
+  }
 };
+// The note's link becomes a request the host reads in its link check (no other channel reaches Linux's host): the link with
+// `?inkwyn-note=<x>,<y>`, where x, y is below the link in the view's coordinates. (Chromium drops a navigation to a scheme
+// of our own before the host sees it; the book's own file address always reaches it.)
+document.addEventListener('click', e => {
+  const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+  if (!a || new URL(a.href).protocol !== location.protocol || !inkwyn.isNote(a)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const r = a.getBoundingClientRect();
+  const u = new URL(a.href);
+  u.search = `inkwyn-note=${Math.round(r.left + r.width / 2)},${Math.round(r.bottom)}`;
+  location.href = u.href;
+}, true);

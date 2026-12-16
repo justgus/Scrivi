@@ -854,8 +854,12 @@ ArcadeReader::ArcadeReader(QString appSupportRoot, const QVariantMap& work, cons
     marksButton_->setText(tr("Marks"));
     marksButton_->setAccessibleName(tr("Marks"));
     connect(marksButton_, &QToolButton::clicked, this, [this] { popMenu(marksButton_->mapToGlobal(QPoint(0, marksButton_->height()))); });
+    backButton_ = new QPushButton(bar);
+    backButton_->setObjectName(QStringLiteral("arcadeReaderBack"));
+    backButton_->hide();
     row->addWidget(modeLabel_);
     row->addWidget(modeButton_);
+    row->addWidget(backButton_);
     row->addStretch(1);
     row->addWidget(footer_);
     row->addStretch(1);
@@ -899,6 +903,11 @@ ArcadeReader::ArcadeReader(QString appSupportRoot, const QVariantMap& work, cons
         });
         connect(host_, &ArcadeReaderHost::marksHit, this, &ArcadeReader::inspect);
         connect(host_, &ArcadeReaderHost::moved, this, &ArcadeReader::moved);
+        connect(host_, &ArcadeReaderHost::backChanged, this, [this](const QString& label) {
+            backButton_->setText(label);
+            backButton_->setVisible(!label.isEmpty());
+        });
+        connect(backButton_, &QPushButton::clicked, host_, &ArcadeReaderHost::back);
         connect(host_, &ArcadeReaderHost::failed, this, [this](const QString& why) { failure_ = why; footer_->setText(why); });
         host_->setScale(scale());
     }
