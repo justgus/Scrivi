@@ -13,6 +13,7 @@
 #include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QUrlQuery>
 #include <QVBoxLayout>
 #include <QDir>
 #include <QFile>
@@ -621,7 +622,8 @@ void ArcadeEpubHost::back()
 // followed instead (Back returns).
 void ArcadeEpubHost::showNote(const QUrl& request)
 {
-    const QStringList parts = request.query().section(QLatin1Char('='), 1).split(QLatin1Char(','));
+    const QUrlQuery query(request);
+    const QStringList parts = query.queryItemValue(QStringLiteral("inkwyn-note")).split(QLatin1Char(','));
     if (parts.size() < 2 || view_ == nullptr) { return; }
     QUrl link = request;
     link.setQuery(QString());

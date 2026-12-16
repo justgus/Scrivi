@@ -1006,6 +1006,11 @@ TEST_CASE("Reader: a note's text for the popup — its paragraph, its aside, or 
     CHECK(detailOf(scrivi_arcade_epub_note(root.c_str(), "text/none.html", "x")) == "notFound");
     CHECK(detailOf(scrivi_arcade_epub_note(root.c_str(), "../support/x.html", "x")) == "unsafePath");
     CHECK(detailOf(scrivi_arcade_epub_note(root.c_str(), "/etc/hosts", "x")) == "unsafePath");
+    // A note's number leads back into the text: its target is mid-paragraph (Calibre's anchor; or the reference link itself).
+    a.file("book/text/d.html", R"(<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Text<sup><a id="ref" href="n1.html#fn_1">1</a></sup><a id="anchor"/> more.</p><p><b><a id="lead" href="x">2</a></b> A note.</p></body></html>)");
+    CHECK(detailOf(scrivi_arcade_epub_note(root.c_str(), "text/d.html", "anchor")) == "backLink");
+    CHECK(detailOf(scrivi_arcade_epub_note(root.c_str(), "text/d.html", "ref")) == "backLink");
+    CHECK(ok(scrivi_arcade_epub_note(root.c_str(), "text/d.html", "lead")).getString("text") == "2 A note.");
 }
 
 TEST_CASE("Reader: reading state is set, shared, cleared, kept through remove and restore, and never exported (SP-271 AC1, Q2–Q4)",

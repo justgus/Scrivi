@@ -450,6 +450,12 @@ int main(int argc, char** argv)
               QStringLiteral("§7 a plain link is followed, not shown in a popup, and Back is offered"));
         back->click();
         check(QTest::qWaitFor([&] { return h->chapter() == 0 && h->page() == 0 && !h->busy(); }, 10000), QStringLiteral("§7 Back from a followed link"));
+        // A note's own number leads back to the text: followed, never a popup of the text's paragraph (I-0423, live pass).
+        h->follow(QStringLiteral("text/n1.xhtml"), {});
+        QTest::qWaitFor([&] { return h->chapter() == 2 && !h->busy(); }, 10000);
+        evaluate(h, QStringLiteral("document.getElementById('n1').click()"));
+        check(QTest::qWaitFor([&] { return h->chapter() == 0 && !h->busy(); }, 10000) && h->notePopup() == nullptr,
+              QStringLiteral("§7 a note's number back to the text is followed, not shown (chapter %1)").arg(h->chapter()));
         r->close();
         ArcadeReader::waitForWrites();
     }

@@ -9,6 +9,7 @@
 #include <cctype>
 #include <cstdint>
 #include <map>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -430,6 +431,18 @@ Result<std::string> epubNoteText(std::string_view xhtml, std::string_view id) {
     pugi::xml_node note = target;   // an anchor inside a paragraph: the paragraph
     while (!isBlock(note) && note.parent() && note.parent().type() == pugi::node_element) note = note.parent();
     if (localName(note) == "body") note = target;   // never the whole chapter
+    if (note != target) {   // a note begins at its target; text before it means a link back into the text
+        // 1: text comes first; 2: the target comes first; 0: neither, in this subtree
+        const std::function<int(const pugi::xml_node&)> first = [&](const pugi::xml_node& n) {
+            if (n == target) return 2;
+            if (n.type() == pugi::node_pcdata)
+                return std::string_view(n.value()).find_first_not_of(" \t\r\n") != std::string_view::npos ? 1 : 0;
+            for (pugi::xml_node c = n.first_child(); c; c = c.next_sibling())
+                if (const int r = first(c)) return r;
+            return 0;
+        };
+        if (first(note) == 1) return Result<std::string>::failure(Error{ErrorCode::invalidArgument, "a link back to the text", {}, "backLink"});
+    }
     std::string out;
     noteText(note, out);
     while (!out.empty() && (out.back() == ' ' || out.back() == '\n')) out.pop_back();

@@ -311,7 +311,8 @@ import UIKit
     /// cannot read is followed instead (Back returns).
     private func showNote(_ request: URL) async {
         guard var c = URLComponents(url: request, resolvingAgainstBaseURL: false) else { return }
-        let xy = (c.query ?? "").split(separator: "=").last.map { $0.split(separator: ",").compactMap { Double($0) } } ?? []
+        let item = { (name: String) in c.queryItems?.first { $0.name == name }?.value ?? "" }
+        let xy = item("inkwyn-note").split(separator: ",").compactMap { Double($0) }
         c.query = nil
         guard xy.count == 2, let link = c.url else { return }
         let path = link.standardizedFileURL.path

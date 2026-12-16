@@ -682,18 +682,19 @@ struct ArcadeNoteShown: Identifiable {
     let fragment: String
 }
 
-private struct ArcadeNotePopover: View {
+struct ArcadeNotePopover: View {
     let session: ArcadeReaderSession
     let note: ArcadeNoteShown
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 10) {
-            ViewThatFits(in: .vertical) {   // a long note scrolls; the popover stays a popover
-                words
-                ScrollView { words }.frame(height: 320)
+            // One layout, its height measured once: a size the popover's own layout chose (ViewThatFits) flipped with each pass
+            // until AppKit ended the app (I-0423, live pass).
+            ScrollView {
+                Text(note.text).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(width: 420, alignment: .leading)
-            .frame(maxHeight: 320)
+            .frame(width: Self.width, height: Self.height(of: note.text))
             Button("Go to Note") { session.note = nil; session.goToNote?(note) }
         }
         .padding(14)
@@ -701,8 +702,18 @@ private struct ArcadeNotePopover: View {
         .accessibilityLabel("Note")
     }
 
-    private var words: some View {
-        Text(note.text).textSelection(.enabled).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+    private static let width: CGFloat = 420
+
+    /// The text's height at the popover's width in the body font, at most 320 (then it scrolls).
+    static func height(of text: String) -> CGFloat {
+        #if os(macOS)
+        let font = NSFont.preferredFont(forTextStyle: .body)
+        #else
+        let font = UIFont.preferredFont(forTextStyle: .body)
+        #endif
+        let r = NSAttributedString(string: text, attributes: [.font: font])
+            .boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+        return min(ceil(r.height) + 4, 320)
     }
 }
 

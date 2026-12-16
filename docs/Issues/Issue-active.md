@@ -434,6 +434,13 @@ Page n* button in the Reader's bar, which returns to the page left; each Back un
 script (`inkwyn-reader.js`) decides a link is a note and asks the host by the link's own address with `?inkwyn-note=x,y`; the
 host shows the popup (Linux `ArcadeEpubHost::showNote`, Mac `showNote` → `ArcadeNotePopover`), or follows a note it cannot read.
 Back: `back()` on each host and the bar's button (`arcadeReaderBack`; ⌘[ on the Mac).
+**Live pass, Mac — a crash** (user, 2026-12-16: *"If, when the footnote is displayed you click the linked superscript (the \"3\") the app crashes"*). Two causes, both fixed: (1) the popover chose between two layouts by its own size, and each
+choice changed the size, until AppKit ended the app (`NSGenericException`, too many constraint passes in `_NSPopoverWindow`) —
+it now has one layout, its height measured once (`ArcadeNotePopover.height(of:)`, at most 320, then it scrolls); (2) a note's
+own number, a superscript leading back to the text, was taken for a note and showed the text's paragraph — the core now refuses
+`backLink` when text comes before the link's target in its paragraph (a note begins at its target; a link back lands mid-text),
+so the link is followed. (A first try, matching the clicked link's id, refused real notes too: a note and its reference often
+link to each other.) Tests: core (back link), `arcade_reader_smoke` §7, Mac `notesAndBack`.
 **Not done:** a note marked only on its target (an `aside` reached by a link that is neither marked nor superscript) is followed,
 with Back. The saved reading place still moves with a followed link.
 **Test:** core `Reader: a note's text…`; `arcade_reader_smoke` §7; Mac `notesAndBack`. On `scrivi-vm`, the real book's note 41

@@ -56,7 +56,8 @@ struct EpubBook {
 
 // SP-291 (I-0423): a note's text for the Reader's popup — the element `id` names in an XHTML document, or the block (paragraph,
 // aside, list item…) that holds it, as plain text with blank lines between blocks. invalidArgument "notFound" when the file is
-// not well-formed XHTML or has no such element (the Reader then follows the link instead).
+// not well-formed XHTML or has no such element; "backLink" when text comes before the element in its block — a note begins
+// at its target, a link back to the text lands mid-paragraph (the Reader then follows the link instead).
 [[nodiscard]] Result<std::string> epubNoteText(std::string_view xhtml, std::string_view id);
 
 // Its core properties; empty metadata when it has none (or is not a .docx).

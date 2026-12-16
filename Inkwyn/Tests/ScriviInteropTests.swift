@@ -11998,6 +11998,12 @@ struct GroupPresenterGeometryTests {
         try await js("document.getElementById('plain').click()")
         try await until { c.chapter == 1 && c.page > 0 && !c.busy }
         #expect(session.note == nil && session.backLabel == "Back to Page 1", "a plain link is followed, with Back")
+        // A note's own number leads back to the text: followed, never a popover of the text's paragraph (live pass).
+        await c.load(2)
+        try await js("document.getElementById('n1').click()")
+        try await until { c.chapter == 0 && !c.busy }
+        #expect(c.chapter == 0 && session.note == nil, "a note's number back to the text is followed, not shown")
+        #expect(ArcadeNotePopover.height(of: String(repeating: "word ", count: 2000)) == 320, "a long note scrolls at 320")
     }
 }
 
