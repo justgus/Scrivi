@@ -2592,6 +2592,19 @@ struct ScriviGraphInteropTests {
         #expect(!world.fromCache)
         #expect(world.kinds.first { $0.kind == "character" }?.count == 1)
         #expect(world.total == world.kinds.reduce(0) { $0 + $1.count })
+        #expect(world.path?.isEmpty == false)   // [SP-293] T-0663 Q4
+    }
+
+    @Test("[SP-293] T-0663: the package's file facts cross the boundary")
+    func projectFileInfoCrossesTheBoundary() throws {
+        let f = try makeFixture()
+        let info = try f.engine.getProjectFileInfo(projectRootPath: f.root)
+        #expect(info.path == f.root)
+        #expect(info.folderName == (f.root as NSString).lastPathComponent)
+        #expect(info.createdAt?.isEmpty == false)
+        #expect(info.complete)
+        #expect((info.sizeBytes ?? 0) > 0)
+        #expect(info.lastModified != nil)
     }
 
     // MARK: Error detail (the prerequisite T-0407 had to fix first)

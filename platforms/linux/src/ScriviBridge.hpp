@@ -827,6 +827,8 @@ public:
     // {capacityEvents, staleBranchDays, idleRolloverHours, archiveBytes} — `project.json` is canonical; archiveBytes
     // is read-only ([SP-293]).
     static QVariantMap historyGetSettings(const QString& projectRootPath);
+    // [SP-293] T-0663: the package's file facts — ONCE per open, off the GUI thread (it walks the package, up to 10 s).
+    static QVariantMap getProjectFileInfo(const QString& projectRootPath);
     static QVariantMap historySetSettings(const QString& projectRootPath, const QVariantMap& settings);
 
     // ── EP-026 S5 (SP-179 / T-0606): the copy buffers 1–9 (`scrivi_buffers_*`, `history/buffers.json`) ──

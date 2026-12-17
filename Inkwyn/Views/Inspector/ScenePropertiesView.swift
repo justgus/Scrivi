@@ -52,6 +52,8 @@ struct ScenePropertiesView: View {
     @State private var sceneLinks: Int?
     /// T-0647: the project's and its worlds' figures, read off the main actor.
     @State private var metrics: ProjectMetrics?
+    /// [SP-293] T-0663: the file facts the session read at open (absent in a host without a session).
+    @Environment(ProjectSession.self) private var session: ProjectSession?
 
     var body: some View {
         Group {
@@ -124,16 +126,38 @@ struct ScenePropertiesView: View {
 
     private func projectProperties(_ m: ProjectMetrics) -> [SceneProperty] {
         var rows = [
+            // [SP-293] T-0663: which package is open — a copy and its original look alike.
+            SceneProperty(id: "project.folder", label: "Folder", value: session?.fileInfo?.folderName
+                          ?? ((projectRootPath ?? "") as NSString).lastPathComponent, editability: .derived),
+            SceneProperty(id: "project.location", label: "Location", value: projectRootPath ?? "", editability: .derived),
             SceneProperty(id: "project.scenes", label: "Scenes", value: m.sceneCount.formatted(), editability: .derived),
             SceneProperty(id: "project.chapters", label: "Chapters", value: m.chapterCount.formatted(), editability: .derived),
             SceneProperty(id: "project.links", label: "Links", value: m.links.total.formatted(), editability: .derived),
             SceneProperty(id: "project.worldLinks", label: "World links", value: m.links.world.formatted(), editability: .derived),
         ]
+        rows.insert(contentsOf: fileFacts, at: 2)   // the file facts beside the folder and path
         if m.history.open, let steps = m.history.steps, let bytes = m.history.bytes {
             rows.append(SceneProperty(id: "project.history", label: "History",
                                       value: "\(steps.formatted()) steps · \(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))",
                                       editability: .derived))
         }
+        return rows
+    }
+
+    /// [SP-293] T-0663 Q1–Q3, Q5: Created, Last modified before this session, Size — "Unknown" when the walk gave up.
+    private var fileFacts: [SceneProperty] {
+        guard let f = session?.fileInfo else {
+            return [SceneProperty(id: "project.size", label: "Size", value: "Reading…", editability: .derived)]
+        }
+        var rows: [SceneProperty] = []
+        if let created = f.createdAt {
+            rows.append(SceneProperty(id: "project.created", label: "Created", value: format(created), editability: .derived))
+        }
+        rows.append(SceneProperty(id: "project.modified", label: "Last modified before this session",
+                                  value: f.lastModified.map(format) ?? "Unknown", editability: .derived))
+        rows.append(SceneProperty(id: "project.size", label: "Size",
+                                  value: f.sizeBytes.map { "≈ " + ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) + " on disk" } ?? "Unknown",
+                                  editability: .derived))
         return rows
     }
 
@@ -143,7 +167,8 @@ struct ScenePropertiesView: View {
     }
 
     private func worldProperties(_ w: ProjectMetrics.World) -> [SceneProperty] {
-        [SceneProperty(id: "world.\(w.worldID).total", label: "Objects", value: w.total.formatted(), editability: .derived)]
+        (w.path.map { [SceneProperty(id: "world.\(w.worldID).path", label: "Location", value: $0, editability: .derived)] } ?? [])   // T-0663 Q4
+        + [SceneProperty(id: "world.\(w.worldID).total", label: "Objects", value: w.total.formatted(), editability: .derived)]
             + w.kinds.map { SceneProperty(id: "world.\(w.worldID).\($0.kind)", label: $0.kind.capitalized,
                                           value: $0.count.formatted(), editability: .derived) }
     }

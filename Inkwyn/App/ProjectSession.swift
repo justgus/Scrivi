@@ -27,6 +27,14 @@ import os
 
     var openProjectResult: OpenProjectResult?
     var projectRootPath: String?
+    /// [SP-293] T-0663: the package's file facts, read ONCE when it opens (so "last modified" is from before this session).
+    private(set) var fileInfo: ProjectFileInfo?
+
+    func readFileInfo() {
+        guard let root = projectRootPath else { return }
+        let engine = engine
+        Task { fileInfo = await Task.detached { try? engine.getProjectFileInfo(projectRootPath: root) }.value }
+    }
 
     /// EP-058 (SP-210): the author this window's edits are recorded under — the project's writing-as author from the open,
     /// replaced when a prompt is answered. Before the open, the identity's own; nil while *Which of these authors are you?*

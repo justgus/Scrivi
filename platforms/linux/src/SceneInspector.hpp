@@ -428,6 +428,11 @@ private:
     // the outage. ✅ The package's FOLDER NAME is readable, is what the writer
     // chose, and is what we tried to open, so it degrades far better than an ID.
     QHash<QString, QString> worldPaths_;
+    // [SP-293] T-0663: the file facts, read once per project (fileInfoRoot_), and the last metrics, so either can redraw.
+    QString fileInfoRoot_;
+    QVariantMap fileInfo_;
+    QVariantMap lastMetrics_;
+    void renderProject();
     // Set when the last load failed outright, so an empty tree is never reported
     // as "no objects" when it is really "we could not read them".
     QString loadError_;

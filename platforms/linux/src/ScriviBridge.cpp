@@ -2931,6 +2931,11 @@ QVariantMap ScriviBridge::historyGetSettings(const QString& root)
     return historyEnvelope("scrivi_history_get_settings", scrivi_history_get_settings(u8(root).constData()));
 }
 
+QVariantMap ScriviBridge::getProjectFileInfo(const QString& root)
+{
+    return historyEnvelope("scrivi_get_project_file_info", scrivi_get_project_file_info(u8(root).constData()));
+}
+
 QVariantMap ScriviBridge::historySetSettings(const QString& root, const QVariantMap& settings)
 {
     const QByteArray json = QJsonDocument(QJsonObject::fromVariantMap(settings)).toJson(QJsonDocument::Compact);

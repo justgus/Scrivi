@@ -881,12 +881,34 @@ void KeepModel::clearSelection()
     emit changed();
 }
 
+QString KeepModel::keptCopyOf(const QString& projectID, const QString& path) const
+{
+    for (const Work& w : works_) {
+        if (w.projectID != projectID) { continue; }
+        // shortcut: reads the kept place's summary on the GUI thread; move it off if a share makes it slow.
+        if (w.lastPath != path && QFileInfo::exists(w.lastPath)
+            && QFileInfo(w.lastPath).canonicalFilePath() != QFileInfo(path).canonicalFilePath()
+            && ScriviBridge().getProjectSummary(w.lastPath).value("projectID").toString() == projectID) {
+            return w.lastPath;
+        }
+        return {};
+    }
+    return {};
+}
+
 void KeepModel::admit(const QString& projectID, const QString& path)
 {
     if (projectID.isEmpty()) { return; }
     for (const Work& w : works_) {
         if (w.projectID == projectID) {
-            if (w.lastPath != path) { change(op("setPath", {{"projectID", projectID}, {"lastPath", path}}), true); }
+            if (w.lastPath == path) { return; }
+            // [SP-293] T-0897: repoint the Keep only when the work has MOVED; never to a copy while the original is there.
+            if (!keptCopyOf(projectID, path).isEmpty()) {
+                emit errorRaised(tr("“%1” is a copy of “%2”, which is already in the Keep. Inkwyn has opened it, but cannot "
+                                    "add it to the Keep.").arg(QFileInfo(path).fileName(), QFileInfo(w.lastPath).fileName()));
+                return;
+            }
+            change(op("setPath", {{"projectID", projectID}, {"lastPath", path}}), true);
             return;
         }
     }

@@ -385,10 +385,19 @@ const char* scrivi_list_pending_edges(const char* projectRootPath);
  *           links: { total, world },                       (relationships; `world`: with an end in a bound world)
  *           history: { open, steps, bytes },               (steps and bytes only when the history is open; bytes =
  *                                                            the active log segment, what the next open reads)
- *           worlds: [ { worldID, displayName, status, fromCache, total,
+ *           worlds: [ { worldID, displayName, status, path?, fromCache, total,
  *                       kinds: [ { kind, count } ] } ] }   (kinds in the core's kind order, non-zero only; `fromCache`:
- *                                                            the world is away, the counts are the binding's cache) */
+ *                                                            the world is away, the counts are the binding's cache;
+ *                                                            `path`: the world package, only while it is available) */
 const char* scrivi_get_project_metrics(const char* projectRootPath);
+
+/* [SP-293] T-0663 — the package's file facts, for the Properties tab: call ONCE per open, off the main thread, and keep it.
+ * result: { path, folderName, createdAt?   (project.json's, not the folder's date),
+ *           complete,                     (false: the walk passed 10 s and gave up — show size and modified as Unknown)
+ *           sizeBytes?, lastModified? }   (only when complete: the whole package, hidden files and .git included; the
+ *                                          newest file's mtime, ISO 8601 UTC — "before this session" when read at open)
+ * Holds NO project lock while it walks. */
+const char* scrivi_get_project_file_info(const char* projectRootPath);
 
 /* ---------------------------------------------------------------------------
  * Object discovery (EP-031 SP-098 T-0378) — Worldbuilding Object Model v0.2 §5.5

@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include "util/PathUtils.hpp"
+#include <fstream>
 
 using namespace scrivi::util;
 
@@ -89,4 +90,20 @@ TEST_CASE("isIgnorableFilesystemArtifact rejects volume bookkeeping and dot entr
     REQUIRE(isIgnorableFilesystemArtifact("."));
     REQUIRE(isIgnorableFilesystemArtifact(".."));
     REQUIRE(isIgnorableFilesystemArtifact(""));
+}
+
+TEST_CASE("walkPackage counts every file, hidden ones too, and gives up at its deadline", "[PathUtils][SP-293]") {
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / ("scrivi-walk-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(root / ".git" / "objects");
+    { std::ofstream(root / "project.json") << std::string(100, 'x'); }
+    { std::ofstream(root / ".git" / "objects" / "a") << std::string(250, 'y'); }
+    const auto later = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    const auto w = scrivi::util::walkPackage(root, later);
+    CHECK(w.complete);
+    CHECK(w.bytes == 350);
+    CHECK((w.newest == fs::last_write_time(root / ".git" / "objects" / "a")));   // a bool: Catch cannot print an __int128 time
+    const auto late = scrivi::util::walkPackage(root, std::chrono::steady_clock::now());   // already past it
+    CHECK_FALSE(late.complete);
+    fs::remove_all(root);
 }

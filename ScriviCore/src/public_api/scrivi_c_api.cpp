@@ -2200,6 +2200,41 @@ const char* scrivi_list_pending_edges(const char* projectRootPath)
     return heap(okEnvelope(std::move(doc)));
 }
 
+// [SP-293] T-0663: the package's file facts for the Properties tab, read once per open. See scrivi.h.
+// UNLOCKED: a walk of up to 10 s must not hold the project's lock against its own saves; the size is an estimate.
+const char* scrivi_get_project_file_info(const char* projectRootPath)
+{
+    SCRIVI_PROJECT_UNLOCKED(projectRootPath);
+    const std::filesystem::path root = std::filesystem::path(S(projectRootPath)).lexically_normal();
+    scrivi::util::JsonDoc doc;
+    doc.setString("path", S(projectRootPath));
+    doc.setString("folderName", (root.has_filename() ? root : root.parent_path()).filename().string());
+    if (auto text = abiServices().fileSystem->readTextFile((root / "project.json").string()); text.ok()) {
+        if (auto p = scrivi::schemas::parseProject(text.value()); p.ok()) doc.setString("createdAt", p.value().createdAt);
+    }
+    const auto w = scrivi::util::walkPackage(root, std::chrono::steady_clock::now() + std::chrono::seconds(10));   // Q5
+    doc.setBool("complete", w.complete);
+    if (w.complete) {
+        doc.setInt64("sizeBytes", static_cast<std::int64_t>(w.bytes));
+        if (w.newest != std::filesystem::file_time_type::min()) {
+            // file_clock → system_clock by the two clocks' "now" (clock_cast is not in every standard library we build on).
+            const auto sys = std::chrono::system_clock::now()
+                + std::chrono::duration_cast<std::chrono::system_clock::duration>(w.newest - std::filesystem::file_time_type::clock::now());
+            const std::time_t tt = std::chrono::system_clock::to_time_t(sys);
+            std::tm tm{};
+#if defined(_WIN32)
+            gmtime_s(&tm, &tt);
+#else
+            gmtime_r(&tt, &tm);
+#endif
+            std::ostringstream ss;
+            ss << std::put_time(&tm, "%Y-%m-%dT%H:%M:%SZ");
+            doc.setString("lastModified", ss.str());
+        }
+    }
+    return heap(okEnvelope(std::move(doc)));
+}
+
 // T-0647 (SP-200): the Properties tab's Project and World sections. See scrivi.h.
 const char* scrivi_get_project_metrics(const char* projectRootPath)
 {
@@ -2250,6 +2285,7 @@ const char* scrivi_get_project_metrics(const char* projectRootPath)
         w.setString("worldID", worldID);
         w.setString("displayName", name);
         w.setString("status", scrivi::worlds::worldStatusName(res.status));
+        if (res.status == scrivi::worlds::WorldStatus::available) w.setString("path", res.packagePath);   // T-0663 Q4
         w.setBool("fromCache", fromCache);
         std::int64_t total = 0;
         for (const auto kind : scrivi::kAllStorableKinds) {   // the core's kind order; never a restated list

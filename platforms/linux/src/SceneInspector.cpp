@@ -29,6 +29,7 @@
 #include <QHBoxLayout>
 #include <QScrollArea>
 #include <QToolButton>
+#include <QDateTime>
 #include <QFileInfo>
 #include <QFont>
 #include <QFormLayout>
@@ -611,6 +612,7 @@ QWidget* SceneInspector::buildPropertiesTab()
 
     // T-0647: Project, then one section per bound world — the same sections as Apple's.
     propProject_ = makeValue();
+    propProject_->setObjectName(QStringLiteral("propertiesProject"));
     propProject_->setTextFormat(Qt::RichText);
     outer->addWidget(propProject_);
     outer->addStretch(1);
@@ -648,6 +650,19 @@ void SceneInspector::setContext(ScriviBridge* bridge, const QString& projectRoot
     // reload -- that is precisely when it is the only readable identity we have.
     worldPaths_.clear();
     loadError_.clear();
+    if (fileInfoRoot_ != projectRootPath) {   // [SP-293] T-0663: once per project, before the writer's first save
+        fileInfoRoot_ = projectRootPath;
+        fileInfo_.clear();
+        lastMetrics_.clear();
+        AsyncCall::run<QVariantMap>(
+            this, [projectRootPath]() { return ScriviBridge::getProjectFileInfo(projectRootPath); },
+            [this, projectRootPath](const QVariantMap& f) {
+                if (projectRootPath != fileInfoRoot_) { return; }
+                fileInfo_ = f;
+                renderProject();
+            },
+            {});
+    }
 
     // T-0486: restore the PROJECT's tab selection. ⚠️ Loading the layout must not
     // itself look like a writer choosing a tab, or opening a project would
@@ -1909,8 +1924,15 @@ void SceneInspector::applyMetrics(const ReloadPayload& p)
         propLinks_->setText(QLocale().toString(p.edgesResult.value(QStringLiteral("edges")).toList().size()));
     }
     if (!propProject_ || p.metricsResult.isEmpty()) { return; }
+    lastMetrics_ = p.metricsResult;
+    renderProject();
+}
+
+void SceneInspector::renderProject()
+{
+    if (!propProject_ || lastMetrics_.isEmpty()) { return; }
     const QLocale loc;
-    const QVariantMap& m = p.metricsResult;
+    const QVariantMap& m = lastMetrics_;
     auto num = [&loc](const QVariant& v) { return loc.toString(v.toLongLong()); };
     QString html;
     auto section = [&html](const QString& title, const QList<QPair<QString, QString>>& rows) {
@@ -1923,6 +1945,26 @@ void SceneInspector::applyMetrics(const ReloadPayload& p)
     };
     const QVariantMap links = m.value(QStringLiteral("links")).toMap();
     QList<QPair<QString, QString>> rows = {
+        {tr("Folder"),      QFileInfo(projectRootPath_).fileName()},
+        {tr("Location"),    projectRootPath_},   // [SP-293] T-0663: which package is open — a copy and its original look alike
+    };
+    // T-0663 Q1–Q3, Q5: Created, Last modified before this session, Size — "Unknown" when the walk gave up.
+    const auto when = [&loc](const QString& iso) {
+        const QDateTime t = QDateTime::fromString(iso, Qt::ISODate);
+        return t.isValid() ? loc.toString(t.toLocalTime(), QLocale::ShortFormat) : iso;
+    };
+    if (fileInfo_.isEmpty()) {
+        rows.append({tr("Size"), tr("Reading…")});
+    } else {
+        if (const QString c = fileInfo_.value(QStringLiteral("createdAt")).toString(); !c.isEmpty()) { rows.append({tr("Created"), when(c)}); }
+        const bool complete = fileInfo_.value(QStringLiteral("complete")).toBool();
+        const QString modified = fileInfo_.value(QStringLiteral("lastModified")).toString();
+        rows.append({tr("Last modified before this session"), complete && !modified.isEmpty() ? when(modified) : tr("Unknown")});
+        rows.append({tr("Size"), complete ? tr("≈ %1 on disk").arg(loc.formattedDataSize(
+                                                fileInfo_.value(QStringLiteral("sizeBytes")).toLongLong(), 1, QLocale::DataSizeSIFormat))
+                                          : tr("Unknown")});
+    }
+    rows += QList<QPair<QString, QString>>{
         {tr("Scenes"),      num(m.value(QStringLiteral("sceneCount")))},
         {tr("Chapters"),    num(m.value(QStringLiteral("chapterCount")))},
         {tr("Links"),       num(links.value(QStringLiteral("total")))},
@@ -1941,7 +1983,9 @@ void SceneInspector::applyMetrics(const ReloadPayload& p)
         if (name.isEmpty()) { name = w.value(QStringLiteral("worldID")).toString(); }
         const QString title = w.value(QStringLiteral("fromCache")).toBool()
             ? tr("World — %1 (unavailable; last known)").arg(name) : tr("World — %1").arg(name);
-        QList<QPair<QString, QString>> kinds = {{tr("Objects"), num(w.value(QStringLiteral("total")))}};
+        QList<QPair<QString, QString>> kinds;
+        if (const QString path = w.value(QStringLiteral("path")).toString(); !path.isEmpty()) { kinds.append({tr("Location"), path}); }   // T-0663 Q4
+        kinds.append({tr("Objects"), num(w.value(QStringLiteral("total")))});
         for (const QVariant& kv : w.value(QStringLiteral("kinds")).toList()) {
             const QVariantMap k = kv.toMap();
             QString kind = k.value(QStringLiteral("kind")).toString();

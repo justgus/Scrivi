@@ -1384,6 +1384,7 @@ TEST_CASE("[T-0647] project metrics: scenes, chapters, links, world kinds and hi
         REQUIRE(m.arraySize("worlds") == 1);
         const auto w = m.arrayItem("worlds", 0);
         CHECK(w.getBool("fromCache") == fromCache);
+        CHECK(w.contains("path") == !fromCache);   // [SP-293] T-0663 Q4: the world's path, only while it is there
         CHECK(w.getInt64("total") == 3);
         std::map<std::string, std::int64_t> kinds;
         std::size_t last = 0;
@@ -1413,6 +1414,21 @@ TEST_CASE("[T-0647] project metrics: scenes, chapters, links, world kinds and hi
     fix.detachWorld("Default");
     check(okResult(scrivi_get_project_metrics(fix.root())), true);
     fix.reattachWorld("Default");
+}
+
+// [SP-293] T-0663 — the package's file facts: name, path, created (project.json's), size and newest mtime from one walk.
+TEST_CASE("[SP-293] get_project_file_info reports the package's own facts", "[ObjectCApi][SP-293]") {
+    CApiFixture fix;
+    const auto f = okResult(scrivi_get_project_file_info(fix.root()));
+    CHECK(f.getString("path") == fix.root());
+    CHECK(f.getString("folderName") == std::filesystem::path(fix.root()).filename().string());
+    CHECK_FALSE(f.getString("createdAt").empty());
+    REQUIRE(f.getBool("complete"));
+    std::uint64_t onDisk = 0;
+    for (const auto& e : std::filesystem::recursive_directory_iterator(fix.root()))
+        if (e.is_regular_file()) onDisk += e.file_size();
+    CHECK(static_cast<std::uint64_t>(f.getInt64("sizeBytes")) == onDisk);
+    CHECK(f.getString("lastModified").size() == 20);   // YYYY-MM-DDTHH:MM:SSZ
 }
 
 // ---------------------------------------------------------------------------

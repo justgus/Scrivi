@@ -89,3 +89,4 @@ The full-text index and discovery (the Trunk, [EP-065]); recovering history alre
 - 2026-12-16 — [SP-292] ✅ Closed on green CI (user, 2026-12-16: *"Verify and Close SP-292 once the CI is green."*).
 - 2026-12-16 — S2 = [SP-293] planned (T-0894–T-0896) (user, 2026-12-16: *"Plan S2"*).
 - 2026-12-16 — [SP-293] Q1–Q8 ruled as recommended (user, 2026-12-16: *"As recommended"*).
+- 2026-12-17 — [SP-293] live pass: all but iOS step 3 pass; CI green on `8895c8e4`. Step 3 → an alert; T-0897 (a copy in the Keep) and T-0898 (Project Settings pages) attached (user, 2026-12-17: *"T-0897, T-0898:  Attach to this Sprint and execute."*).

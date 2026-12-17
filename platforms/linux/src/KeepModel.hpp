@@ -69,7 +69,10 @@ public:
 
     // Back to front, WHERE THEY ARE SHOWN (mid-glide, between places) — S1 shows no Shelf: a shelved work is not here.
     [[nodiscard]] QList<Work> surfaceWorks() const;
-    [[nodiscard]] Work work(const QString& projectID) const;   // where it IS (not mid-glide); empty if not on the Keep
+    [[nodiscard]] Work work(const QString& projectID) const;
+    // [SP-293] T-0897: the Keep's place for this work when `path` is a COPY of it — the Keep holds the work somewhere else
+    // and the package there still holds it. Empty when the work is not in the Keep, is here, or has moved.
+    [[nodiscard]] QString keptCopyOf(const QString& projectID, const QString& path) const;   // where it IS (not mid-glide); empty if not on the Keep
     [[nodiscard]] Card card(const QString& projectID) const { return cards_.value(projectID); }
     [[nodiscard]] QVariantMap folio(const QString& projectID) const { return folios_.value(projectID); }
     [[nodiscard]] QVariantMap ghost(const QString& projectID) const { return ghosts_.value(projectID); }

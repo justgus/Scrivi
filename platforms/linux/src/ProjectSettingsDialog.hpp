@@ -15,6 +15,7 @@ class QSpinBox;
 // only what Linux has built ([SP-182] Q2): Project (Title, Subtitle) and Typography (Typeface, Text size, and [SP-183]'s
 // Paragraph indent and Indent), [SP-184] Writing Surface ▸ "Show chapter titles in manuscript". ✅ EP-026 S3 ([SP-204]) adds Undo History: the two values Apple's sheet
 // holds, read off the GUI thread and written when the dialog closes (Apple writes them on Done).
+// [SP-293] T-0898: each section is a page, chosen from a list at the left (side tabs).
 // Changes apply LIVE, as Apple's do — each control writes its preference as it changes; Close only closes.
 class ProjectSettingsDialog : public QDialog
 {

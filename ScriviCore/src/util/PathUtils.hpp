@@ -1,4 +1,7 @@
 #pragma once
+#include <chrono>
+#include <cstdint>
+#include <filesystem>
 
 #include "scrivi/Types.hpp"
 #include "scrivi/Result.hpp"
@@ -75,5 +78,15 @@ Result<void> validateRootPath(const AbsolutePath& path, std::string_view label);
 // counts as a scene file" independently and only one of them was fatal, which is
 // precisely why the defect was so hard to see. Call this instead.
 bool isIgnorableFilesystemArtifact(std::string_view filename);
+
+// [SP-293] T-0663: a package's size on disk and its newest file's mtime, by one walk that gives up at `deadline`
+// (then `complete` is false and neither figure is a fact). Every regular file counts, hidden ones included.
+struct PackageWalk {
+    std::uint64_t bytes = 0;
+    // min() when no file was seen. ⚠️ Not `{}`: libstdc++'s file clock has its zero in 2174, so every real mtime is below it.
+    std::filesystem::file_time_type newest = std::filesystem::file_time_type::min();
+    bool complete = false;
+};
+PackageWalk walkPackage(const std::filesystem::path& root, std::chrono::steady_clock::time_point deadline);
 
 } // namespace scrivi::util

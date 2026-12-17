@@ -209,7 +209,9 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     error_ = new QLabel(page_);
     error_->setWordWrap(true);
     error_->setAlignment(Qt::AlignCenter);
-    error_->setStyleSheet(QStringLiteral("color: #c0392b"));
+    // [SP-293] on the window's own colour, not bare red over the weave (unreadable — the user, 2026-12-17).
+    error_->setAutoFillBackground(true);
+    error_->setStyleSheet(QStringLiteral("QLabel { color: #c0392b; background: palette(window); border-radius: 6px; padding: 4px 8px; }"));
     error_->hide();
 
     // SP-258 Q8 (the Mac's StartupBehavior): Resume and Return to previous destination open where the writer left off;
@@ -561,6 +563,21 @@ void LandingWindow::openPath(const QString& path, bool admit)
 {
     if (path.isEmpty() || !openingPath_.isEmpty()) { return; }   // already opening: never a second read
     showError({});
+    // [SP-293] T-0897: a Finder copy of a work in the Keep — ask BEFORE it opens; it may be the wrong copy.
+    const QString kept = keep_->keptCopyOf(bridge_.getProjectSummary(path).value(QStringLiteral("projectID")).toString(), path);
+    if (!kept.isEmpty()) {
+        QMessageBox box(QMessageBox::Question, tr("“%1” is a copy of a work in the Keep").arg(QFileInfo(path).fileName()),
+                        tr("The Keep's copy of this work is at %1. Inkwyn can open “%2”, but will not add it to the Keep while "
+                           "that copy is in it. To keep this one instead, remove the other from the Keep first.")
+                            .arg(kept, QFileInfo(path).fileName()),
+                        QMessageBox::NoButton, this);
+        box.setObjectName(QStringLiteral("copyQuestion"));
+        QPushButton* open = box.addButton(tr("Open the Copy"), QMessageBox::AcceptRole);
+        box.setDefaultButton(box.addButton(QMessageBox::Cancel));
+        box.exec();
+        if (box.clickedButton() != open) { return; }
+        admit = false;
+    }
     openingPath_ = path;
     openingAdmits_ = admit;
     opening_->show();

@@ -361,7 +361,11 @@ private struct KeepSurface: View {
         }
         .overlay(alignment: .top) {
             if let error = keep.error {
-                Text(error).font(.callout).foregroundStyle(.red).padding(.top, 64).padding(.horizontal)
+                // [SP-293] on a material, not bare red: unreadable over the weave (the user, 2026-12-17).
+                Text(error).font(.callout).foregroundStyle(.red)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                    .padding(.top, 64).padding(.horizontal)
                     .onTapGesture { keep.error = nil }
             }
         }

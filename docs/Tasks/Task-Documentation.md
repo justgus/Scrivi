@@ -1,5 +1,12 @@
 # Task — Index
 
+*Last Updated: 2026-12-17 (**T-0663 → 🟠** ([SP-293]).)*
+*Last Updated: 2026-12-17 (**T-0663 → 🟡 SP-293** (user, 2026-12-17: *"Attach and build"*).)*
+*Last Updated: 2026-12-17 (**T-0663's row added**: filed 2026-11-05 but never indexed.)*
+*Last Updated: 2026-12-17 (**T-0897 → 🟠** (user, 2026-12-17: *"Keep the guard only"*).)*
+*Last Updated: 2026-12-17 (**T-0898 → 🟠**; T-0897 partly built ([SP-293]).)*
+*Last Updated: 2026-12-17 (**T-0897, T-0898 → 🟡 SP-293** (user, 2026-12-17: *"T-0897, T-0898:  Attach to this Sprint and execute."*).)*
+*Last Updated: 2026-12-17 (**T-0897, T-0898 filed** from [SP-293]'s live pass notes.)*
 *Last Updated: 2026-12-16 (**T-0894–T-0896 → 🟠 Implemented - Not Verified** ([SP-293]).)*
 *Last Updated: 2026-12-16 (**T-0891–T-0893 ✅ Verified** with [SP-292]'s close (user, 2026-12-16: *"Verify and Close SP-292 once the CI is green."*).)*
 *Last Updated: 2026-12-16 (**T-0894–T-0896 → 🟡 Active** ([SP-293]) (user, 2026-12-16: *"Activate and implement"*).)*
@@ -911,6 +918,7 @@ archive files reconstructed after the fact from secondary sources.
 | T-0660 | `[Linux]` Rig pass: Orca reads the manuscript as the page shows it | — | **EP-057** | ✅ Verified 2026-11-04 | [`Verified/Task-verified-0660.md`](Verified/Task-verified-0660.md) |
 | T-0661 | `[Linux]` Rig pass: EP-053 over the share — timed, verified, no freeze | — | **EP-057** | ✅ Verified 2026-11-04 | [`Verified/Task-verified-0661.md`](Verified/Task-verified-0661.md) |
 | T-0662 | `[Linux]` EP-026 S3: branching — chooser, margin mark, History section, stale purge, Undo History settings | ✅ **SP-204** | **EP-026** | ✅ Verified 2026-11-05 | [`Task-verified-0662.md`](Verified/Task-verified-0662.md) |
+| T-0663 | `[Cross]` Properties tab: the project's file facts (folder, path, dates, size) | 🟡 SP-293 | **EP-062** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0664 | `[ScriviCore]` EP-054 S1: the project archive and its worlds — export, import, miniz | ✅ **SP-205** | **EP-054** | ✅ Verified 2026-11-06 | [`Task-verified-0664.md`](Verified/Task-verified-0664.md) |
 | T-0665 | `[Cross]` EP-054 S2: Export Archive… / Import Archive… on the Mac, Linux and iPad | ✅ **SP-206** | **EP-054** | ✅ Verified 2026-11-09 | [`Verified/Task-verified-0665.md`](Verified/Task-verified-0665.md) |
 | T-0666 | `[Cross]` EP-054 S3: Markdown and HTML export | ✅ **SP-207** | **EP-054** | ✅ Verified 2026-11-09 | [`Verified/Task-verified-0666.md`](Verified/Task-verified-0666.md) |
@@ -1108,6 +1116,8 @@ archive files reconstructed after the fact from secondary sources.
 | T-0894 | `[Cross]` EP-062 S2: Bind the walk, the text at an event, Delete Permanently and the archive's size on Apple and Linux | 🟡 SP-293 | **EP-062** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0895 | `[Apple]` EP-062 S2: Archive and Delete Permanently on the Mac, iPad and iPhone; Project Settings says where old edits go | 🟡 SP-293 | **EP-062** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0896 | `[Linux]` EP-062 S2: The same on Linux | 🟡 SP-293 | **EP-062** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0897 | `[Cross]` The Keep: a copy of a work already in the Keep | 🟡 SP-293 | **EP-062** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0898 | `[Cross]` Project Settings: side tabs | 🟡 SP-293 | **EP-062** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

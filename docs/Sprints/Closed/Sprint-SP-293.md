@@ -111,6 +111,121 @@ Its branches date from November, so several are stale at the default 7 days.
 6. **Linux** (`~/Dev/Scrivi`, after your push): steps 1–4 — Project ▸ Stale History Branches…, the dialog's Archive and
    Delete Permanently… buttons, Project Settings.
 
+### Live pass result — 2026-12-17 (user)
+
+CI green on `8895c8e4` ("SP-293 Live Pass"): Apple CI 49968854318, ScriviCore CI 49968854328, Linux App CI 49968855066.
+
+| Step | Mac | iPad | iPhone | Linux |
+|---|---|---|---|---|
+| 1 | ✅ | ✅ | ✅ | ✅ |
+| 2 | ✅ | ✅ | ✅ | ✅ |
+| 3 | ✅ | ⚠️ | ⚠️ | ✅ |
+| 4 | ✅ | ✅ | ✅ | ✅ (*"The project settings dialog is now very tall … and very narrow. Time for a redesign."* → [T-0898]) |
+| 5 | — | ✅ | ✅ | — |
+| 6 | — | — | — | ✅ |
+
+⚠️ **Step 3 on iPad and iPhone:** *"No Cancel was presented. Tapping outside the popup dismissed it."* Nothing was deleted by
+the dismissal. The code does supply `Button("Cancel", role: .cancel)` (`StaleBranchesSheet.swift:60`); iOS presents a
+`confirmationDialog` as a popover anchored to its button and leaves the cancel-role button out, tapping outside being the
+cancel. The app's other seven `confirmationDialog`s behave the same. ✅ **Ruled** (user, 2026-12-17: *"Step 3: Use an alert."*): the question is now an `.alert`, which always shows Cancel (`StaleBranchesSheet.swift:52`). ⏳ Step 3 again on iPad and iPhone.
+
+Noted during step 1, not this Sprint's: a Finder copy of a work already in the Keep opens but is not added to the Keep → [T-0897].
+
+## Added during the live pass — 2026-12-17
+
+(user, 2026-12-17: *"T-0897, T-0898:  Attach to this Sprint and execute."*)
+
+### T-0898 — Project Settings in pages — 🟠 Implemented - Not Verified
+
+(user: *"do the layout similar to how Settings is presented on each size class in iOS"*)
+- **Apple** (`ProjectSettingsSheet.swift`): a `NavigationSplitView` — a sidebar of pages beside the page where there is room
+  (Mac, iPad), collapsing by itself to a list that pushes each page on iPhone, which opens on the list as Settings does.
+  Pages: **Project**, **Authors**, **Relationship Types**, **Writing Surface** (with Typography: both are how the manuscript
+  looks), **Undo History**. Done is on the list on iPhone, on the page elsewhere. The Mac sheet is 680×440 at least.
+- **Linux** (`ProjectSettingsDialog.cpp`): the same five pages as side tabs — a list at the left, the page beside it. Every
+  control is still built (the smokes reach them through the accessors), each on its page.
+- ⚠️ **Project** and Typography were not in your list of four; Project is the first page, Typography sits in Writing Surface.
+
+### T-0897 — a copy of a work in the Keep — 🟠 Implemented - Not Verified
+
+**Confirmed** (the user: *"It looks like it did! The history is missing the items we deleted and archived during the first
+live pass."*): opening a Finder copy repointed BOTH the Keep's tile (`setPath`) and the project's bookmark at the copy, so the
+original's tile now opens the copy.
+
+**Built — the copy no longer takes the original's place:**
+- Apple (`AppEnvironment.swift`, `originalOfCopy`): when the bookmark for this projectID resolves somewhere else and the package
+  there still holds the work, the open is a copy — its bookmark is not recorded and Add Work… does not admit it; the Keep says
+  *"“X” is a copy of “Y”, which Inkwyn already knows. Inkwyn has opened it, but cannot add it to the Keep."* A work that has
+  MOVED (nothing left at the old place) still has its bookmark and tile follow it.
+- Linux (`KeepModel::admit`): the same rule on the Keep's `lastPath`, the same words. Test: `keep_smoke` §4.
+- ⚠️ No Apple unit test: the rule lives in the app's open path with real bookmarks. Checked by the live pass.
+
+**Changed after review** (user, 2026-12-17: *"I can't help but think that it would be better to announce the guard in a modal dialog before the project is opened, that way the writer can cancel the open if it is the wrong copy.  Also, your warning message is unreadable when the weave is displayed behind it.  Finally, I asked for an addition to the Manuscript View's properties panel.  I asked for that panel to show the project's file path."*)
+- **Asked BEFORE the copy opens**, so the wrong copy can be cancelled: *"“X” is a copy of a work in the Keep"* — the Keep's copy's
+  full path, and that this one will not be added while that one is in the Keep — **Open the Copy** / **Cancel** (the default on
+  Linux). Mac: an app-modal `NSAlert`; iOS: an alert from `iOSRootView` (`AppEnvironment.copyQuestion`); Linux: a
+  `QMessageBox` in `LandingWindow::openPath`, the rule in `KeepModel::keptCopyOf`. Asked on ANY open on Apple (the bookmark is
+  at stake), on any open from the Landing window on Linux. The after-the-fact Keep message is gone on Apple; Linux keeps it
+  only as `admit`'s fallback.
+- **Only while the work is in the Keep** (user, 2026-12-17: *"I should be able to add the original after removing the copy from the keep."*).
+- **The Keep's message is readable over the weave:** on a material (Apple) or the window's colour (Linux), not bare red.
+- **Properties ▸ Project ▸ Location:** the open package's full path, selectable, first in the section (`ScenePropertiesView.swift`
+  `projectProperties`; Linux `SceneInspector::applyMetrics`). ⚠️ My omission: you asked for it on 2026-12-17 and I asked
+  whether to attach [T-0663] instead of building it. The rest of T-0663 (dates, size, worlds' paths) stays in the backlog.
+
+**Not built — copies as separate works** (your preference). The work's projectID is its identity in ~150 places on Apple alone:
+the Keep and Shelf, bookmarks, the open-project registry (opening a copy while the original is open shows the ORIGINAL's
+window today), window restoration, Spotlight, Hall editions, deep links (`scrivi://open?project=`), and Linux's equivalents.
+Keying by "projectID + path" reaches all of them. ✅ **Ruled (user, 2026-12-17: *"Keep the guard only"*):** the guard is T-0897's whole scope; copies stay one work.
+
+**Only while the work is in the Keep** (user, 2026-12-17: *"I absolutely do not want to delete the copy.  I should be able to add the original after removing the copy from the keep."*): removing a tile frees the work, so the next Add Work… of any copy admits it and
+the bookmark follows. Apple loads the Keep first if the app opened straight into a project. Linux already went by the Keep.
+
+**Your current state:** your tile and bookmark point at the copy. To put it right, keep the copy: **Remove from the Keep** the
+tile, then **Add Work…** the original.
+
+### Checks (2026-12-17)
+
+Mac interop 479/479 (before the Keep-only change, which compiled; the tests could not launch while your Inkwyn was open); iOS 41/41 (iPhone 18 Pro, 27.2); Linux on `scrivi-vm` (`Scrivi-wip`): all 56 smokes pass, `keep_smoke`
+§4 included — `accessibility_smoke`'s I-0346 timing ratio failed once while the Mac was building and passed alone. ScriviCore
+unchanged since `8895c8e4`.
+
+After the review changes (2026-12-17): iOS 41/41; the Mac app and its tests build (the tests could not launch while your
+Inkwyn was open); Linux all 56 smokes pass, `keep_smoke` §4's copy question included.
+
+### T-0663 — the project's file facts in Properties — 🟠 Implemented - Not Verified
+
+(user, 2026-12-17: *"Attach and build"*). Filed 2026-11-05 (Q1–Q5 ruled) but never indexed, so never planned — its index row was added 2026-12-17.
+- **Core:** `scrivi_get_project_file_info` → `{path, folderName, createdAt?, complete, sizeBytes?, lastModified?}`; one walk of the
+  whole package (hidden files and `.git` included, Q3) by `util::walkPackage`, which gives up at 10 s (Q5: then size and
+  modified are absent → "Unknown"). Created is `project.json`'s (Q1). `UNLOCKED`: a 10-second walk must not hold the
+  project's lock against its own saves. `scrivi_get_project_metrics`' worlds gain `path` while available (Q4).
+- **Read ONCE per open** (Q2: "Last modified before this session"): Apple `ProjectSession.readFileInfo()` from
+  `AppEnvironment.loadProject`; Linux `SceneInspector::setContext` when the project changes. Off the main/GUI thread.
+- **Properties ▸ Project:** Folder, Location, Created, Last modified before this session, Size ("≈ 48 MB on disk";
+  "Reading…" until known), then the counts. Each **World** section: its Location.
+- **Tests:** `[SP-293]` walk test (sizes, hidden files, newest mtime, a passed deadline) and C ABI test (path, folder,
+  created, size equals the bytes on disk, timestamp shape); the metrics test checks a world's path; Swift interop
+  `projectFileInfoCrossesTheBoundary`; Linux `inspector_stack_smoke` reads the rows.
+- **Checks:** core (Mac) all pass, the endpoint guard check included; Linux core 1042/1042, all 56 smokes; iOS 41/41; the Mac
+  app and its tests build — ⚠️ the Mac tests (the new Swift test included) did NOT run: your Inkwyn was open throughout.
+- ⚠️ **Caught by the Linux run:** libstdc++'s file clock puts its zero in 2174, so a walk starting "newest" at `{}` never
+  found a newer file and the date was always missing. It starts at `min()` now.
+
+### Live pass, added steps
+
+7. **iPad, iPhone:** step 3 again — the question is an alert with **Cancel** and **Delete N steps**.
+8. **Project Settings**, all four platforms: Mac, iPad and Linux show a list of five pages beside the page; iPhone opens on
+   the list and pushes each page, with Done on the list. Every setting is on its page and still takes effect.
+9. **A copy**, Mac, iPad and Linux (after the repair above — remove the tile, Add Work… the original): with the original in the Keep, duplicate it in Finder/Files, then Add
+   Work… the copy. Before it opens, a question names the Keep's copy's path: **Cancel** opens nothing; **Open the Copy** opens it,
+   and the Keep is unchanged; the original's tile still opens the original. Then remove the tile and Add Work… the copy: it is admitted, and its tile opens the copy.
+
+10. **Properties ▸ Project**, all four platforms: **Folder**, **Location** (the full path), **Created**, **Last modified before
+    this session** (stays put while you write), **Size** ("≈ … on disk"); each World section shows its **Location**. Open the
+    copy and see its own folder and path.
+11. **The Keep's message** (any — e.g. a work that cannot be added) is readable over the weave.
+
 ## Not in this Sprint
 
 - Any surface for the walk: the Trunk's ([EP-065]). Deleting archived history (EP-062 Q7). An Archive All (Q6).
@@ -121,6 +236,12 @@ Its branches date from November, so several are stale at the default 7 days.
 2. [T-0895] and [T-0896], the confirmation's wording first (finding 1).
 3. The live pass.
 
+*Last Updated: 2026-12-17 (**T-0663 attached and built** (user, 2026-12-17: *"Attach and build"*).)*
+*Last Updated: 2026-12-17 (**T-0897: asked before a copy opens; the Keep's message readable; Properties ▸ Location** (user, 2026-12-17: *"I can't help but think that it would be better to announce the guard in a modal dialog before the project is opened, that way the writer can cancel the open if it is the wrong copy.  Also, your warning message is unreadable when the weave is displayed behind it.  Finally, I asked for an addition to the Manuscript View's properties panel.  I asked for that panel to show the project's file path."*).)*
+*Last Updated: 2026-12-17 (**T-0897: the guard only while the work is in the Keep** (user, 2026-12-17: *"I absolutely do not want to delete the copy.  I should be able to add the original after removing the copy from the keep."*).)*
+*Last Updated: 2026-12-17 (**T-0897 → 🟠**: the guard only (user, 2026-12-17: *"Keep the guard only"*).)*
+*Last Updated: 2026-12-17 (**step 3 → alert; T-0897 partly and T-0898 built** (user, 2026-12-17: *"Step 3: Use an alert.  T-0897, T-0898:  Attach to this Sprint and execute."*); T-0897's copies design awaits a ruling.)*
+*Last Updated: 2026-12-17 (**live pass recorded**: all steps pass except step 3's missing Cancel on iPad/iPhone, awaiting ruling; CI green on `8895c8e4`.)*
 *Last Updated: 2026-12-16 (built: T-0894–T-0896 🟠 Implemented - Not Verified; the live pass written.)*
 
 *Last Updated: 2026-12-16 (→ 🟡 Active (user, 2026-12-16: *"Activate and implement"*); T-0894–T-0896 → `Task-active.md`.)*

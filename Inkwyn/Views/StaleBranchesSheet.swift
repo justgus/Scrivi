@@ -49,7 +49,8 @@ struct StaleBranchesSheet: View {
             }
             .formStyle(.grouped)
             .onAppear(perform: scan)
-            .confirmationDialog(
+            // An alert, not a confirmationDialog: iOS shows a dialog as a popover and leaves its Cancel out (SP-293 live pass).
+            .alert(
                 "Delete this branch permanently?",
                 isPresented: Binding(get: { pendingDelete != nil },
                                      set: { if !$0 { pendingDelete = nil } }),

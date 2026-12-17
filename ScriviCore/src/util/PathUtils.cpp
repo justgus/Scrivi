@@ -121,4 +121,19 @@ bool isIgnorableFilesystemArtifact(std::string_view filename) {
     return false;
 }
 
+PackageWalk walkPackage(const std::filesystem::path& root, std::chrono::steady_clock::time_point deadline) {
+    PackageWalk w;
+    std::error_code ec;
+    for (auto it = std::filesystem::recursive_directory_iterator(root, ec); !ec && it != std::filesystem::recursive_directory_iterator();
+         it.increment(ec)) {
+        if (std::chrono::steady_clock::now() >= deadline) return w;   // Q5: too slow — Unknown, not a partial figure
+        std::error_code fe;   // one unreadable file is skipped, not the end of the walk
+        if (!it->is_regular_file(fe)) continue;
+        if (const auto n = it->file_size(fe); !fe) w.bytes += n;
+        if (const auto t = it->last_write_time(fe); !fe && t > w.newest) w.newest = t;
+    }
+    w.complete = !ec && std::chrono::steady_clock::now() < deadline;
+    return w;
+}
+
 } // namespace scrivi::util

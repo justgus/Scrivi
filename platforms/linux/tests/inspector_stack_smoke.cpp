@@ -202,6 +202,15 @@ int main(int argc, char** argv)
     inspector->setScene(sceneID);
     auto* worldHost = inspector->findChild<QWidget*>(QStringLiteral("worldbuildingCards"));
     check(waitFor([&] { return worldHost != nullptr && worldHost->isEnabled(); }), QStringLiteral("the scene's read landed"));
+    {   // [SP-293] T-0663: Properties ▸ Project shows the package's folder, path, created date and size
+        auto* project = inspector->findChild<QLabel*>(QStringLiteral("propertiesProject"));
+        check(project != nullptr && waitFor([&] { return project->text().contains(QStringLiteral(" on disk")); }, 15000),
+              QStringLiteral("T-0663: the size is read"));
+        const QString t = project != nullptr ? project->text() : QString();
+        check(t.contains(QStringLiteral("Folder")) && t.contains(dir.toHtmlEscaped()) && t.contains(QStringLiteral("Created"))
+                  && t.contains(QStringLiteral("Last modified before this session")),
+              QStringLiteral("T-0663: folder, location, created and last modified are shown"));
+    }
     QTest::qWait(100);
 
     // ── §1 the layout's cards ─────────────────────────────────────────────────────────────────────────────────────────

@@ -37,6 +37,7 @@
 #include <QAccessible>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QProcess>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QTabWidget>
@@ -49,6 +50,7 @@
 #include <QJsonObject>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMessageBox>
 #include <QStackedWidget>
 #include <QUndoStack>
 #include <QWheelEvent>
@@ -190,6 +192,31 @@ int main(int argc, char** argv)
     keep->admit(secondID, second);
     QTest::qWait(500);
     check(readAll(keepPath) == before, QStringLiteral("§4 admitting it again moves nothing"));
+    {   // [SP-293] T-0897: a Finder copy keeps the work's projectID; adding it must not repoint the Keep at the copy.
+        const QString copy = scratch + QStringLiteral("/second copy.inkwyn");
+        check(QProcess::execute(QStringLiteral("cp"), {QStringLiteral("-R"), second, copy}) == 0, QStringLiteral("§4 copy made"));
+        QString told;
+        const auto c = QObject::connect(keep, &KeepModel::errorRaised, [&](const QString& m) { told = m; });
+        keep->admit(secondID, copy);
+        QTest::qWait(500);
+        QObject::disconnect(c);
+        check(readAll(keepPath) == before && workFor(keep, secondID).lastPath == second,
+              QStringLiteral("§4 a copy of a work in the Keep does not take its place"));
+        check(told.contains(QStringLiteral("is a copy of")), QStringLiteral("§4 the writer is told why: %1").arg(told));
+        bool asked = false;   // Add a Work… of the copy asks first; Cancel opens nothing and leaves the Keep alone
+        QTimer::singleShot(300, [&] {
+            if (auto* q = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+                q != nullptr && q->objectName() == QStringLiteral("copyQuestion")) {
+                asked = true;
+                q->button(QMessageBox::Cancel)->click();
+            }
+        });
+        keepWindow.openPath(copy, true);
+        QTest::qWait(800);
+        check(asked, QStringLiteral("§4 opening a copy of a work in the Keep asks first"));
+        check(readAll(keepPath) == before, QStringLiteral("§4 Cancel leaves the Keep alone"));
+        QDir(copy).removeRecursively();
+    }
     QTimer::singleShot(200, [] { if (QWidget* m = QApplication::activeModalWidget()) { m->close(); } });
     keepWindow.beginStory();
     QTest::qWait(300);

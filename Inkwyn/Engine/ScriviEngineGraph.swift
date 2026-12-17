@@ -118,6 +118,14 @@ public extension ScriviEngine {
         return try decodeC(raw)
     }
 
+    /// [SP-293] T-0663: the package's file facts — call ONCE per open, off the main thread (it walks the package, up to 10 s).
+    func getProjectFileInfo(projectRootPath: String) throws -> ProjectFileInfo {
+        let raw = projectRootPath.withCString { prp in
+            scrivi_get_project_file_info(prp)
+        }
+        return try decodeC(raw)
+    }
+
     // MARK: — Object discovery (SP-098 T-0378)
 
     /// Objects in the project, optionally filtered by kind. Backs the picker,
@@ -492,6 +500,16 @@ public struct ListPendingEdgesResult: Decodable, Sendable {
     }
 }
 
+/// [SP-293] T-0663: `scrivi_get_project_file_info`. `sizeBytes` and `lastModified` only when the walk finished (`complete`).
+public struct ProjectFileInfo: Decodable, Sendable, Equatable {
+    public let path: String
+    public let folderName: String
+    public let createdAt: String?
+    public let complete: Bool
+    public let sizeBytes: Int?
+    public let lastModified: String?
+}
+
 /// T-0647: `scrivi_get_project_metrics`. An empty list arrives as an absent key.
 public struct ProjectMetrics: Decodable, Sendable, Equatable {
     public struct Links: Decodable, Sendable, Equatable { public let total: Int; public let world: Int }
@@ -501,16 +519,18 @@ public struct ProjectMetrics: Decodable, Sendable, Equatable {
         public let worldID: String
         public let displayName: String
         public let status: String
+        public let path: String?   // [SP-293] T-0663 Q4: only while the world is available
         public let fromCache: Bool
         public let total: Int
         public let kinds: [KindCount]
 
-        private enum CodingKeys: String, CodingKey { case worldID, displayName, status, fromCache, total, kinds }
+        private enum CodingKeys: String, CodingKey { case worldID, displayName, status, path, fromCache, total, kinds }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             worldID = try c.decode(String.self, forKey: .worldID)
             displayName = try c.decode(String.self, forKey: .displayName)
             status = try c.decode(String.self, forKey: .status)
+            path = try c.decodeIfPresent(String.self, forKey: .path)
             fromCache = try c.decode(Bool.self, forKey: .fromCache)
             total = try c.decode(Int.self, forKey: .total)
             kinds = try c.decodeIfPresent([KindCount].self, forKey: .kinds) ?? []

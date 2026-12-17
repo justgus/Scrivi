@@ -484,6 +484,16 @@ import UniformTypeIdentifiers
     /// other open (File ▸ Open, Open Recent, a Files tap, a deep link, the restore) does NOT.
     func loadProject(at path: String, bookmarkURL: URL? = nil, admit: Bool = false) async -> ProjectSession? {
         projectError = nil
+        // [SP-293] T-0897: a Finder copy keeps the work's projectID. Ask BEFORE it opens — it may be the wrong copy — and
+        // never let it take the original's bookmark or Keep tile.
+        // shortcut: reads the package's summary first (a fixed few files while its summary cache is current); cache the ID if opens slow.
+        let engine = engine
+        let openedID = await Task.detached { try? engine.projectSummary(projectRootPath: path).projectID }.value
+        var original: URL?
+        if let openedID, let o = await originalOfCopy(projectID: openedID, at: path) {
+            guard await askToOpenCopy(named: (path as NSString).lastPathComponent, of: o) else { return nil }
+            original = o
+        }
         let session = makeSession()
         do {
             // T-0523 / AC6: the load runs on a worker; progress is published to the
@@ -527,10 +537,11 @@ import UniformTypeIdentifiers
             }
             openProjects.register(session)
             activeSession = session
+            session.readFileInfo()   // [SP-293] T-0663: before the writer's first save
             // Record a bookmark so this project can be reopened/restored by projectID
             // (the per-window path resolves the path from here). Panel-opens pass the
             // user-picked URL; other callers may omit it.
-            if let url = bookmarkURL {
+            if let url = bookmarkURL, original == nil {
                 ProjectBookmarkStore.record(projectID: result.projectID, url: url)
             }
             // ⚠️ Re-acquire sandbox access to this project's WORLDS before anything
@@ -542,7 +553,9 @@ import UniformTypeIdentifiers
             // unavailable and is repairable via Worlds → "Locate…".
             activateWorlds(for: session)
             persistOpenManifest()
-            if admit { await keep.admit(projectID: result.projectID, path: session.projectRootPath ?? path) }
+            if admit, original == nil {
+                await keep.admit(projectID: result.projectID, path: session.projectRootPath ?? path)
+            }
             return session
         } catch let e as ScriviError {
             projectError = e
@@ -551,6 +564,55 @@ import UniformTypeIdentifiers
             projectError = ScriviError(code: -1, message: error.localizedDescription)
             return nil
         }
+    }
+
+    /// [SP-293] T-0897: where the work with this projectID already lives, when it is in the Keep, that is somewhere else than
+    /// `path`, and the package there still holds the work — i.e. `path` is a copy. nil when the work is not in the Keep
+    /// (removing a tile frees the work for another copy), there is no bookmark, it points here, or the work has moved away.
+    private func originalOfCopy(projectID: String, at path: String) async -> URL? {
+        if !keep.loaded { await keep.load() }   // a launch straight into a project has not read the Keep yet
+        guard keep.works.contains(where: { $0.projectID == projectID }),
+              let r = ProjectBookmarkStore.resolve(projectID: projectID) else { return nil }
+        defer { if r.didStartAccess { r.url.stopAccessingSecurityScopedResource() } }
+        let here = URL(fileURLWithPath: path).standardizedFileURL.resolvingSymlinksInPath()
+        guard r.url.standardizedFileURL.resolvingSymlinksInPath() != here else { return nil }
+        let engine = engine, there = r.url.path
+        let id = await Task.detached { try? engine.projectSummary(projectRootPath: there).projectID }.value
+        return id == projectID ? r.url : nil
+    }
+
+    /// [SP-293] T-0897: the question before a copy opens. The Mac asks with an app-modal alert (any window may be in front);
+    /// iOS through `copyQuestion`, which its root view presents.
+    struct CopyQuestion: Identifiable {
+        let id = UUID()
+        let copyName: String
+        let originalPath: String
+        let answer: @MainActor (Bool) -> Void
+        var message: String {
+            "The Keep's copy of this work is at \(originalPath). Inkwyn can open “\(copyName)”, but will not add it to the Keep "
+                + "while that copy is in it. To keep this one instead, remove the other from the Keep first."
+        }
+    }
+    var copyQuestion: CopyQuestion?
+
+    private func askToOpenCopy(named copyName: String, of original: URL) async -> Bool {
+        let question = CopyQuestion(copyName: copyName, originalPath: original.path, answer: { _ in })
+        #if os(macOS)
+        let alert = NSAlert()
+        alert.messageText = "“\(copyName)” is a copy of a work in the Keep"
+        alert.informativeText = question.message
+        alert.addButton(withTitle: "Open the Copy")
+        alert.addButton(withTitle: "Cancel")
+        return alert.runModal() == .alertFirstButtonReturn
+        #else
+        return await withCheckedContinuation { done in
+            copyQuestion = CopyQuestion(copyName: question.copyName, originalPath: question.originalPath) { [weak self] open in
+                guard let self, self.copyQuestion != nil else { return }   // answered once
+                self.copyQuestion = nil
+                done.resume(returning: open)
+            }
+        }
+        #endif
     }
 
     // Re-acquires security-scoped access to every world this project binds.

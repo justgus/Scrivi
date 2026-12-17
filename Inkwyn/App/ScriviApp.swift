@@ -847,6 +847,12 @@ private struct iOSRootView: View {
         }
         .sheet(isPresented: Bindable(env).showAppSettings) { AppSettingsView() }
         .modifier(ArchiveFlowHost(env: env))   // [SP-206] the archive picker and questions, over either surface
+        .alert(env.copyQuestion.map { "“\($0.copyName)” is a copy of a work in the Keep" } ?? "",
+               isPresented: Binding(get: { env.copyQuestion != nil }, set: { _ in }),   // its buttons answer
+               presenting: env.copyQuestion) { q in   // [SP-293] T-0897
+            Button("Open the Copy") { q.answer(true) }
+            Button("Cancel", role: .cancel) { q.answer(false) }
+        } message: { q in Text(q.message) }
     }
 }
 #endif
