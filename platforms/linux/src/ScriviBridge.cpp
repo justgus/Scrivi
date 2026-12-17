@@ -2904,6 +2904,28 @@ QVariantMap ScriviBridge::historyPurgeBranch(const QString& root, const QString&
                            scrivi_history_purge_branch(u8(root).constData(), u8(branchRootEventID).constData()));
 }
 
+QVariantMap ScriviBridge::historyDeleteBranch(const QString& root, const QString& branchRootEventID)
+{
+    return historyEnvelope("scrivi_history_delete_branch",
+                           scrivi_history_delete_branch(u8(root).constData(), u8(branchRootEventID).constData()));
+}
+
+QVariantMap ScriviBridge::historyWalk(const QString& root, const QString& afterEventID, int limit)
+{
+    QJsonObject o{{QStringLiteral("limit"), limit}};
+    if (!afterEventID.isEmpty()) {
+        o.insert(QStringLiteral("afterEventID"), afterEventID);
+    }
+    const QByteArray json = QJsonDocument(o).toJson(QJsonDocument::Compact);
+    return historyEnvelope("scrivi_history_walk", scrivi_history_walk(u8(root).constData(), json.constData()));
+}
+
+QVariantMap ScriviBridge::historyTextAt(const QString& root, const QString& eventID, const QString& sceneID)
+{
+    return historyEnvelope("scrivi_history_text_at",
+                           scrivi_history_text_at(u8(root).constData(), u8(eventID).constData(), u8(sceneID).constData()));
+}
+
 QVariantMap ScriviBridge::historyGetSettings(const QString& root)
 {
     return historyEnvelope("scrivi_history_get_settings", scrivi_history_get_settings(u8(root).constData()));

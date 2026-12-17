@@ -194,7 +194,7 @@ public:
     // session-boundary warning. No-ops when no history is open.
     void undo();
     void redo();
-    // EP-026 S3 ([SP-204]): Project ▸ Purge Stale History Branches… — Apple's `StaleBranchesSheet`: scan (off the GUI
+    // EP-026 S3 ([SP-204]): Project ▸ Stale History Branches… ([SP-293] Q1/Q2: Archive, Delete Permanently…) — Apple's `StaleBranchesSheet`: scan (off the GUI
     // thread), list, and purge each only after its confirmation.
     void purgeStaleBranches();
     [[nodiscard]] bool canUndo() const;

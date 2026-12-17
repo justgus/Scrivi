@@ -145,7 +145,7 @@ int main(int argc, char** argv)
     holds("toolbarNew", {QStringLiteral("New Scene"), QStringLiteral("New Chapter")});
     holds("toolbarMerge", {QStringLiteral("Merge Scene with Previous"), QStringLiteral("Merge Chapter with Previous")});
     holds("toolbarTools", {QStringLiteral("Project Settings…"), QStringLiteral("Settings…"),
-                           QStringLiteral("Purge Stale History Branches…"), QStringLiteral("About Inkwyn")});
+                           QStringLiteral("Stale History Branches…"), QStringLiteral("About Inkwyn")});
     // Each drop-down opens with its header (its own word), then a rule; no Qt drop-down arrow; a glyph on every button.
     for (const char* name : {"toolbarView", "toolbarNavigate", "toolbarNew", "toolbarMerge", "toolbarImportExport", "toolbarTools"}) {
         auto* button = bar->findChild<QToolButton*>(QString::fromLatin1(name));

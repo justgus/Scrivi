@@ -8,6 +8,7 @@ class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
 class QLineEdit;
+class QLabel;
 class QSpinBox;
 
 // EP-048 S5a (SP-182, T-0609) — Project ▸ Project Settings… on Linux. ✅ Apple's sheet (`ProjectSettingsSheet.swift`), with
@@ -32,6 +33,7 @@ public:
     QDoubleSpinBox* indentEmBox() const { return indentEm_; }
     QSpinBox* capacityBox() const { return capacity_; }
     QSpinBox* staleDaysBox() const { return staleDays_; }
+    QLabel* archiveSizeLabel() const { return archiveSize_; }
     // True once the history settings were read (the boxes are disabled until then).
     bool historyLoaded() const { return historyLoaded_; }
 
@@ -49,6 +51,7 @@ private:
     QDoubleSpinBox* indentEm_;
     QSpinBox* capacity_;
     QSpinBox* staleDays_;
+    QLabel* archiveSize_ = nullptr;
     QVariantMap historySettings_;   // as read: `idleRolloverHours` is kept, not edited
     bool historyLoaded_ = false;
 };

@@ -302,10 +302,13 @@ final class HistoryCapture {
     }
 
     @discardableResult
-    func purgeStaleBranch(branchRootEventID: String) -> Bool {
+    func purgeStaleBranch(branchRootEventID: String, permanently: Bool = false) -> Bool {
         guard isOpen else { return false }
         do {
-            let r = try engine.historyPurgeBranch(projectRootPath: projectRootPath, branchRootEventID: branchRootEventID)
+            // [SP-293] Q2: Archive keeps the branch in the project's history; Delete Permanently does not.
+            let r = permanently
+                ? try engine.historyDeleteBranch(projectRootPath: projectRootPath, branchRootEventID: branchRootEventID)
+                : try engine.historyPurgeBranch(projectRootPath: projectRootPath, branchRootEventID: branchRootEventID)
             if r.ok {
                 take(try? engine.captureState(projectRootPath: projectRootPath))
                 bumpRevision()   // I-0105: a subtree was erased

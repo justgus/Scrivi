@@ -13,6 +13,7 @@ struct ProjectSettingsSheet: View {
     // is offered for purge. Loaded from the engine on appear.
     @State private var staleBranchDays: Int = 7
     @State private var historyLoaded = false
+    @State private var archiveBytes: Int = 0   // [SP-293] Q4: read-only
 
     var body: some View {
         NavigationStack {
@@ -68,15 +69,15 @@ struct ProjectSettingsSheet: View {
                     .disabled(prefs.paragraphIndent == ManuscriptTypography.ParagraphIndent.none.rawValue)
                 }
                 Section("Undo History") {
-                    LabeledContent("Maximum undo events") {
-                        TextField("Maximum undo events", value: $historyCapacity, format: .number)
+                    LabeledContent("Undo reaches back") {   // [SP-293] Q3
+                        TextField("Undo reaches back", value: $historyCapacity, format: .number)
                             .multilineTextAlignment(.trailing)
                             .labelsHidden()
                             #if os(macOS)
                             .frame(width: 100)
                             #endif
                     }
-                    Text("Oldest edits fall off once this limit is reached. The current text is always kept.")
+                    Text("Older edits leave undo but stay in the project's archived history. The current text is always kept.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     LabeledContent("Stale after (days)") {
@@ -87,9 +88,14 @@ struct ProjectSettingsSheet: View {
                             .frame(width: 100)
                             #endif
                     }
-                    Text("Abandoned branches untouched for this many days can be purged from Project ▸ Purge Stale History Branches….")
+                    Text("Branches untouched for this many days are listed in Project ▸ Stale History Branches….")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    // [SP-293] Q4 (EP-062 Q7): shown, never capped, no command to delete it.
+                    LabeledContent("Archived history",
+                                   value: archiveBytes > 0
+                                       ? ByteCountFormatter.string(fromByteCount: Int64(archiveBytes), countStyle: .file)
+                                       : "None")
                 }
 
             }
@@ -120,6 +126,7 @@ struct ProjectSettingsSheet: View {
         if let s = try? env.engine.historyGetSettings(projectRootPath: root) {
             historyCapacity = s.capacityEvents
             staleBranchDays = s.staleBranchDays
+            archiveBytes = s.archiveBytes
             historyLoaded = true
         }
     }

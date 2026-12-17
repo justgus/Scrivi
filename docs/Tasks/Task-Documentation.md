@@ -1,5 +1,9 @@
 # Task — Index
 
+*Last Updated: 2026-12-16 (**T-0894–T-0896 → 🟠 Implemented - Not Verified** ([SP-293]).)*
+*Last Updated: 2026-12-16 (**T-0891–T-0893 ✅ Verified** with [SP-292]'s close (user, 2026-12-16: *"Verify and Close SP-292 once the CI is green."*).)*
+*Last Updated: 2026-12-16 (**T-0894–T-0896 → 🟡 Active** ([SP-293]) (user, 2026-12-16: *"Activate and implement"*).)*
+*Last Updated: 2026-12-16 (**T-0894–T-0896 filed** for [SP-293] (user, 2026-12-16: *"Plan S2"*).)*
 *Last Updated: 2026-12-16 (**T-0893 → 🟠 Implemented - Not Verified** ([SP-292]).)*
 *Last Updated: 2026-12-16 (**T-0891, T-0892 → 🟠 Implemented - Not Verified** ([SP-292]).)*
 *Last Updated: 2026-12-16 (**T-0891–T-0893 → 🟡 Active** ([SP-292]) (user, 2026-12-16: *"Activate and implement"*).)*
@@ -1098,9 +1102,12 @@ archive files reconstructed after the fact from secondary sources.
 | T-0888 | `[Linux]` EP-069 S7: The sky as the Linux Arcade's Ground — the stone lit, the shadows, the covers, the Weave, the clock, the Awakening | ✅ SP-291 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0888.md`](Verified/Task-verified-0888.md) |
 | T-0889 | `[Cross]` EP-069 S7: Settings ▸ Arcade ▸ Sky on Linux, and the acknowledgements from one text | ✅ SP-291 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0889.md`](Verified/Task-verified-0889.md) |
 | T-0890 | `[Linux]` EP-069 S7: The LA15 sweep — the Linux Arcade and Reader, read then fix | ✅ SP-291 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0890.md`](Verified/Task-verified-0890.md) |
-| T-0891 | `[ScriviCore]` EP-062 S1: The archived history: nothing housekeeping drops is lost; Delete Permanently in the core | 🟡 SP-292 | **EP-062** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0892 | `[ScriviCore]` EP-062 S1: The walk and the text at an event — `scrivi_history_walk`, `scrivi_history_text_at` | 🟡 SP-292 | **EP-062** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0893 | `[ScriviCore]` EP-062 S1: The 100,000-event history and the measurements (EP-062 AC3) | 🟡 SP-292 | **EP-062** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0891 | `[ScriviCore]` EP-062 S1: The archived history: nothing housekeeping drops is lost; Delete Permanently in the core | ✅ SP-292 | **EP-062** | ✅ Verified | [`Verified/Task-verified-0891.md`](Verified/Task-verified-0891.md) |
+| T-0892 | `[ScriviCore]` EP-062 S1: The walk and the text at an event — `scrivi_history_walk`, `scrivi_history_text_at` | ✅ SP-292 | **EP-062** | ✅ Verified | [`Verified/Task-verified-0891.md`](Verified/Task-verified-0891.md) |
+| T-0893 | `[ScriviCore]` EP-062 S1: The 100,000-event history and the measurements (EP-062 AC3) | ✅ SP-292 | **EP-062** | ✅ Verified | [`Verified/Task-verified-0891.md`](Verified/Task-verified-0891.md) |
+| T-0894 | `[Cross]` EP-062 S2: Bind the walk, the text at an event, Delete Permanently and the archive's size on Apple and Linux | 🟡 SP-293 | **EP-062** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0895 | `[Apple]` EP-062 S2: Archive and Delete Permanently on the Mac, iPad and iPhone; Project Settings says where old edits go | 🟡 SP-293 | **EP-062** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0896 | `[Linux]` EP-062 S2: The same on Linux | 🟡 SP-293 | **EP-062** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

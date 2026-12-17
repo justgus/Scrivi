@@ -153,7 +153,7 @@ import os
         }
     }
     var showProjectSettings: Bool = false
-    /// EP-047 (SP-167 Q1): Project ▸ Purge Stale History Branches… — an ACTION, so its own sheet.
+    /// EP-047 (SP-167 Q1): Project ▸ Stale History Branches… ([SP-293] Q1) — an ACTION, so its own sheet.
     var showStaleBranches: Bool = false
     /// SP-261 Q4: File ▸ Tell this Story… — its sheet is this project's window's.
     var tellTarget: TellTarget?

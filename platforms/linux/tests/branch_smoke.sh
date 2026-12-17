@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # branch_smoke.sh — EP-026 S3 (SP-204 / T-0662): branching undo on Linux through a REAL EditorShell and the real key
 # dispatch — the chooser on Ctrl+Shift+Z (never on an undo), the branch mark, a branch written before the window opened,
-# the History section, Project Settings ▸ Undo History, Project ▸ Purge Stale History Branches…. Text is read back FROM
+# the History section, Project Settings ▸ Undo History, Project ▸ Stale History Branches…. Text is read back FROM
 # DISK. Offscreen.
 #
 # Usage: branch_smoke.sh <path-to-harness-binary>

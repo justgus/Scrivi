@@ -1,5 +1,9 @@
 # Active Epics
 
+*Last Updated: 2026-12-16 (**EP-062: [SP-292] ✅ Closed** (user, 2026-12-16: *"Verify and Close SP-292 once the CI is green."*).)*
+*Last Updated: 2026-12-16 (**EP-062: [SP-293] → 🟡 Active** (user, 2026-12-16: *"Activate and implement"*).)*
+*Last Updated: 2026-12-16 (**EP-062: [SP-293] Q1–Q8 ruled as recommended** (user, 2026-12-16: *"As recommended"*).)*
+*Last Updated: 2026-12-16 (**EP-062: S2 = [SP-293] created in 🔵 Planning** (user, 2026-12-16: *"Plan S2"*).)*
 *Last Updated: 2026-12-16 (**EP-062: [SP-292] → 🟡 Active** (user, 2026-12-16: *"Activate and implement"*).)*
 *Last Updated: 2026-12-16 (**EP-062: [SP-292] Q1–Q8 ruled as recommended** (user, 2026-12-16: *"As recommended"*); ready to activate.)*
 *Last Updated: 2026-12-16 (**EP-062 → 🟡 ACTIVE** (user, 2026-12-16: *"Activate and plan S1"*) → [`Epic-EP-062.md`](Epic-EP-062.md); S1 = [SP-292] created in 🔵 Planning, Q1–Q8 to rule.)*
@@ -436,7 +440,7 @@
 
 ## EP-062: `[ScriviCore]` **History Retention** — trace a project from its first word to its final edit
 
-**Status:** 🟡 **ACTIVE** 2026-12-16 (user, 2026-12-16: *"Activate and plan S1"*) — S1 = [SP-292] 🟡 Active.
+**Status:** 🟡 **ACTIVE** 2026-12-16 (user, 2026-12-16: *"Activate and plan S1"*) — S1 = [SP-292] ✅ Closed; S2 = [SP-293] 🟡 Active.
 **Record:** [`Epic-EP-062.md`](Epic-EP-062.md) · **Before:** the Trunk ([EP-065]).
 
 ---

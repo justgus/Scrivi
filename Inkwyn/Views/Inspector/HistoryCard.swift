@@ -205,7 +205,7 @@ private struct HistoryCardBody: View {
 
             // Stated plainly so the count is never read as scoped to this scene.
             // ✅ [SP-204] Q3: purge left Project Settings for the Project menu in [SP-167]; the badge names where it went.
-            Text("Across the whole project — Project ▸ Purge Stale History Branches…")
+            Text("Across the whole project — Project ▸ Stale History Branches…")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)

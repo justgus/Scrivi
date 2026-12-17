@@ -1946,3 +1946,19 @@ TEST_CASE("[SP-292] a scene's first floor is archived once, not in every archive
     const auto [a, b] = longHistoryTexts(1);
     CHECK(okResult(scrivi_history_text_at(ROOT, w[0].id.c_str(), "")).getSubDoc("texts").getString("scene_b") == b);
 }
+
+TEST_CASE("[SP-293] get_settings reports the archive's size: 0 without one, grown by an archive, recounted at open", "[HistoryCApi][SP-293]") {
+    HistoryRoot ROOT_; const char* ROOT = ROOT_.c();
+    scrivi_free(scrivi_history_open(ROOT));
+    CHECK(okResult(scrivi_history_get_settings(ROOT)).getInt64("archiveBytes") == 0);
+    scrivi_free(scrivi_history_close(ROOT));
+    buildLongHistory(ROOT);
+    scrivi_free(scrivi_history_close(ROOT));   // compacts: the archive is written
+    std::int64_t onDisk = 0;
+    for (const auto& f : archiveFilesOf(ROOT_.path))
+        onDisk += static_cast<std::int64_t>(stdfs::file_size(stdfs::path(ROOT_.path) / "history" / "archive" / f));
+    REQUIRE(onDisk > 0);
+    scrivi_free(scrivi_history_open(ROOT));
+    CHECK(okResult(scrivi_history_get_settings(ROOT)).getInt64("archiveBytes") == onDisk);
+    scrivi_free(scrivi_history_close(ROOT));
+}

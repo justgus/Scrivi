@@ -856,6 +856,8 @@ bool HistoryStore::writeArchive() {
     } else if (!fs_->atomicWriteTextFile(path, text).ok()) {
         return false;
     }
+    // shortcut: a compaction repeated after a crash counts its file twice, until the next open recounts.
+    archiveBytes_ += static_cast<std::int64_t>(text.size());
     service_->clearArchivePending();
     return true;
 }

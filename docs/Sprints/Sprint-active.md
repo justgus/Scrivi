@@ -1,3 +1,8 @@
+*Last Updated: 2026-12-16 (**SP-293 built** — T-0894–T-0896 🟠 Implemented - Not Verified; the live pass is written in the record.)*
+*Last Updated: 2026-12-16 (**SP-292 (EP-062 S1) ✅ Closed** (user, 2026-12-16: *"Verify and Close SP-292 once the CI is green."*); SP-293 🟡 Active.)*
+*Last Updated: 2026-12-16 (**SP-293 (EP-062 S2) → 🟡 Active** (user, 2026-12-16: *"Activate and implement"*).)*
+*Last Updated: 2026-12-16 (**SP-293: Q1–Q8 ruled as recommended** (user, 2026-12-16: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-16 (**SP-293 (EP-062 S2) created in 🔵 Planning** → [`Sprint-SP-293.md`](Closed/Sprint-SP-293.md) (user, 2026-12-16: *"Plan S2"*); Q1–Q8 to rule. SP-292 waits on CI to close.)*
 *Last Updated: 2026-12-16 (**SP-292 built** — T-0891–T-0893 🟠 Implemented - Not Verified; ctest 1033/1034 (one parallel-only flake, not history).)*
 *Last Updated: 2026-12-16 (**SP-292 (EP-062 S1) → 🟡 Active** (user, 2026-12-16: *"Activate and implement"*).)*
 *Last Updated: 2026-12-16 (**SP-292: Q1–Q8 ruled as recommended** (user, 2026-12-16: *"As recommended"*); still 🔵 Planning.)*

@@ -1969,6 +1969,40 @@ public final class ScriviEngine: @unchecked Sendable {
         return try decodeC(raw)
     }
 
+    // [SP-293] Delete Permanently: as historyPurgeBranch, but nothing is archived — the branch is gone for good.
+    @discardableResult
+    public func historyDeleteBranch(projectRootPath: String, branchRootEventID: String) throws -> HistoryPurgeResult {
+        let raw = projectRootPath.withCString { prp in
+            branchRootEventID.withCString { branch in
+                scrivi_history_delete_branch(prp, branch)
+            }
+        }
+        return try decodeC(raw)
+    }
+
+    /// [SP-293] One page of the whole history, archived and live, parents first ([SP-292]). Pass the page's `next`
+    /// as `afterEventID` for the following page; nil starts over (and rereads the archive).
+    public func historyWalk(projectRootPath: String, afterEventID: String? = nil, limit: Int = 500) throws -> HistoryWalkPage {
+        var params: [String: Any] = ["limit": limit]
+        if let afterEventID { params["afterEventID"] = afterEventID }
+        let json = String(data: try JSONSerialization.data(withJSONObject: params), encoding: .utf8) ?? "{}"
+        let raw = projectRootPath.withCString { prp in
+            json.withCString { p in scrivi_history_walk(prp, p) }
+        }
+        return try decodeC(raw)
+    }
+
+    /// [SP-293] The manuscript's text at any event of the whole history; an empty `sceneID` returns every scene's.
+    public func historyTextAt(projectRootPath: String, eventID: String, sceneID: String = "") throws -> [String: String] {
+        let raw = projectRootPath.withCString { prp in
+            eventID.withCString { e in
+                sceneID.withCString { sid in scrivi_history_text_at(prp, e, sid) }
+            }
+        }
+        let r: HistoryTextAtResult = try decodeC(raw)
+        return r.texts
+    }
+
     @discardableResult
     public func historyValidateScene(projectRootPath: String, sceneID: String, currentDiskText: String) throws -> HistoryValidateResult {
         let raw = projectRootPath.withCString { prp in
@@ -2870,6 +2904,10 @@ public final class ScriviEngine: @unchecked Sendable {
     public func historyGetTree(projectRootPath: String, aroundNodeID: String? = nil, maxNodes: Int = 0) throws -> HistoryTreeResult { try unavailable() }
     @discardableResult
     public func historyPurgeBranch(projectRootPath: String, branchRootEventID: String) throws -> HistoryPurgeResult { try unavailable() }
+    @discardableResult
+    public func historyDeleteBranch(projectRootPath: String, branchRootEventID: String) throws -> HistoryPurgeResult { try unavailable() }
+    public func historyWalk(projectRootPath: String, afterEventID: String? = nil, limit: Int = 500) throws -> HistoryWalkPage { try unavailable() }
+    public func historyTextAt(projectRootPath: String, eventID: String, sceneID: String = "") throws -> [String: String] { try unavailable() }
     @discardableResult
     public func historyValidateScene(projectRootPath: String, sceneID: String, currentDiskText: String) throws -> HistoryValidateResult { try unavailable() }
     @discardableResult
@@ -5945,6 +5983,28 @@ public struct HistorySettingsResult: Decodable, Sendable {
     public let capacityEvents:    Int
     public let staleBranchDays:   Int
     public let idleRolloverHours: Int
+    public let archiveBytes:      Int   // [SP-293] Q4: read-only, the bytes in history/archive/
+}
+
+/// [SP-293] A page of `scrivi_history_walk`. `next` is absent on the last page.
+public struct HistoryWalkPage: Decodable, Sendable {
+    public let events: [HistoryWalkEvent]
+    public let next:   String?
+}
+
+public struct HistoryWalkEvent: Decodable, Sendable {
+    public let eventID:   String
+    public let parentID:  String   // "" for the first event
+    public let timestamp: String
+    public let sessionID: String
+    public let sceneID:   String
+    public let kind:      String
+    public let archived:  Bool
+    public let reason:    String?  // why it was archived: evicted, purged, inconsistent
+}
+
+struct HistoryTextAtResult: Decodable, Sendable {
+    let texts: [String: String]
 }
 
 public struct HistoryValidateResult: Decodable, Sendable {

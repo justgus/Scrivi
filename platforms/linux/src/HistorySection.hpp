@@ -16,7 +16,7 @@ class QToolButton;
 // HistorySection — the Scene Inspector's History, on Linux (EP-026 S3, [SP-204] / T-0662). ✅ Apple's `HistoryCard`
 // (`Scrivi/Views/Inspector/HistoryCard.swift`): the windowed tree (the primary line newest first, then the branches), the
 // "This scene only" scope with its honest count, the caret's event in bold, a click on a branch re-primaries its fork (no
-// redo), and a stale-branch BADGE ([I-0108]: purge is Project ▸ Purge Stale History Branches…, never here).
+// redo), and a stale-branch BADGE ([I-0108]: purge is Project ▸ Stale History Branches…, never here).
 // ✅ [SP-204] Q1 (user, 2026-11-05): a fourth section at the foot of the Writing tab, collapsible, closed by default.
 // ✅ [I-0331]: the tree is the PROJECT's — fetched on a history change only, off the GUI thread; a scene change or a caret
 // move only re-filters it.

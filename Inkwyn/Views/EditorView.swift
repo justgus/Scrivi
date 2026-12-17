@@ -124,7 +124,7 @@ private struct ManuscriptEditorView: View {
                               },
                               onCancel: { session.pendingTimelineImport = nil })
         }
-        // EP-047 (SP-167 Q1): Project ▸ Purge Stale History Branches…
+        // EP-047 (SP-167 Q1): Project ▸ Stale History Branches… ([SP-293] Q1)
         .sheet(isPresented: Bindable(session).showStaleBranches) {
             StaleBranchesSheet()
         }

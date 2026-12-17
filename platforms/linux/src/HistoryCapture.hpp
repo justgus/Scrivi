@@ -101,7 +101,8 @@ public:
     // Re-primaries `forkNodeID` onto `childEventID`; moves nothing (redo walks it). False when it failed.
     bool selectBranch(const QString& forkNodeID, const QString& childEventID);
     // Erases a stale branch (user-confirmed). False when the core refused it.
-    bool purgeBranch(const QString& branchRootEventID);
+    // [SP-293] Q2: archives the branch; `permanently` deletes it (Delete Permanently).
+    bool purgeBranch(const QString& branchRootEventID, bool permanently = false);
 
 signals:
     // After every report from the core — the margin mark follows the history pointer (Apple's `onReport`).

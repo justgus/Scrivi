@@ -109,6 +109,9 @@ public:
     void setWriter(Writer writer) { writer_ = std::move(writer); }
 
     const HistorySettings& settings() const { return settings_; }
+    // [SP-293] Q4: the bytes in history/archive/ — counted once at open, grown by each archive written.
+    std::int64_t archiveBytes() const { return archiveBytes_; }
+    void setArchiveBytes(std::int64_t n) { archiveBytes_ = n; }
     void setSettings(const HistorySettings& s) { settings_ = s; }
 
     std::int64_t lastSeq() const { return lastSeq_; }
@@ -161,6 +164,7 @@ private:
     // [SP-292]: the scenes whose first floor an archive file already holds (state.json `archivedFloorScenes`). Only the
     // first is ever read, so each scene's is written once — every file repeating the manuscript cost ~2 MB a compaction.
     std::set<std::string> archivedFloorScenes_;
+    std::int64_t archiveBytes_ = 0;
     // Records whose append failed (volume gone), written ahead of the next (I-0268).
     std::string unwrittenLines_;
     Writer writer_;

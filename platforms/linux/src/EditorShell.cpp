@@ -3840,12 +3840,17 @@ void EditorShell::purgeStaleBranches()
     auto* list = new QListWidget(&dlg);
     list->setObjectName(QStringLiteral("staleBranches"));
     list->setAccessibleName(tr("Stale history branches"));
-    auto* footer = new QLabel(tr("Abandoned undo branches older than the \"Stale after\" threshold in Project Settings."), &dlg);
+    auto* footer = new QLabel(tr("Branches you undid away from and haven't touched for the \"Stale after\" days in Project "
+                                 "Settings. Archiving keeps them in the project's history; deleting removes them for good."),
+                              &dlg);
     footer->setWordWrap(true);
     footer->setEnabled(false);
     auto* buttons = new QDialogButtonBox(&dlg);
-    QPushButton* purge = buttons->addButton(tr("Purge…"), QDialogButtonBox::DestructiveRole);
-    purge->setObjectName(QStringLiteral("purgeBranch"));
+    // [SP-293] Q2: Archive keeps the branch (no confirmation: nothing is lost); Delete Permanently… asks first.
+    QPushButton* archive = buttons->addButton(tr("Archive"), QDialogButtonBox::ActionRole);
+    archive->setObjectName(QStringLiteral("archiveBranch"));
+    QPushButton* purge = buttons->addButton(tr("Delete Permanently…"), QDialogButtonBox::DestructiveRole);
+    purge->setObjectName(QStringLiteral("deleteBranch"));
     QPushButton* rescan = buttons->addButton(tr("Rescan"), QDialogButtonBox::ResetRole);
     buttons->addButton(QDialogButtonBox::Close);
     layout->addWidget(list, 1);
@@ -3854,16 +3859,17 @@ void EditorShell::purgeStaleBranches()
     connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
 
     const QString root = history_->projectRootPath();
-    const auto scan = [&dlg, list, purge, rescan, root] {
+    const auto scan = [&dlg, list, archive, purge, rescan, root] {
         list->clear();
         auto* scanning = new QListWidgetItem(tr("Scanning…"), list);
         scanning->setFlags(Qt::NoItemFlags);
+        archive->setEnabled(false);
         purge->setEnabled(false);
         rescan->setEnabled(false);
         // ⛔ Off the GUI thread: it walks the whole project's history.
         AsyncCall::run<QVariantMap>(
             &dlg, [root]() { return ScriviBridge::historyListStaleBranches(root); },
-            [list, purge, rescan](const QVariantMap& r) {
+            [list, archive, purge, rescan](const QVariantMap& r) {
                 list->clear();
                 rescan->setEnabled(true);
                 const QVariantList branches = r.value(QStringLiteral("branches")).toList();   // ⚠️ absent when empty
@@ -3890,6 +3896,7 @@ void EditorShell::purgeStaleBranches()
                     item->setData(Qt::UserRole + 1, steps);
                 }
                 list->setCurrentRow(0);
+                archive->setEnabled(true);
                 purge->setEnabled(true);
             },
             [list, rescan] {
@@ -3900,33 +3907,43 @@ void EditorShell::purgeStaleBranches()
             });
     };
     connect(rescan, &QPushButton::clicked, &dlg, scan);
-    connect(purge, &QPushButton::clicked, &dlg, [this, &dlg, list, purge] {
+    const auto remove = [this, list, archive, purge](QListWidgetItem* item, bool permanently) {
+        if (history_->purgeBranch(item->data(Qt::UserRole).toString(), permanently)) {
+            delete item;
+            archive->setEnabled(list->count() > 0);
+            purge->setEnabled(list->count() > 0);
+            if (list->count() == 0) {
+                auto* none = new QListWidgetItem(tr("No stale branches."), list);
+                none->setFlags(Qt::NoItemFlags);
+            }
+        }
+    };
+    connect(archive, &QPushButton::clicked, &dlg, [this, list, remove] {
+        QListWidgetItem* item = list->currentItem();
+        if (item != nullptr && !item->data(Qt::UserRole).toString().isEmpty() && history_ != nullptr) {
+            remove(item, false);
+        }
+    });
+    connect(purge, &QPushButton::clicked, &dlg, [this, &dlg, list, remove] {
         QListWidgetItem* item = list->currentItem();
         if (item == nullptr || item->data(Qt::UserRole).toString().isEmpty() || history_ == nullptr) {
             return;
         }
         const int steps = item->data(Qt::UserRole + 1).toInt();
         QMessageBox confirm(&dlg);
-        confirm.setObjectName(QStringLiteral("purgeConfirm"));
+        confirm.setObjectName(QStringLiteral("deleteConfirm"));
         confirm.setIcon(QMessageBox::Warning);
-        confirm.setText(tr("Purge this branch?"));
-        confirm.setInformativeText(tr("This permanently discards the abandoned branch and its edits. It cannot be undone."));
-        QPushButton* yes = confirm.addButton(steps == 1 ? tr("Purge 1 step") : tr("Purge %1 steps").arg(steps),
+        confirm.setText(tr("Delete this branch permanently?"));
+        confirm.setInformativeText(tr("This permanently discards the branch and its edits. It cannot be undone, and it will "
+                                      "not be in the project's history."));
+        QPushButton* yes = confirm.addButton(steps == 1 ? tr("Delete 1 step") : tr("Delete %1 steps").arg(steps),
                                              QMessageBox::DestructiveRole);
         QPushButton* cancel = confirm.addButton(QMessageBox::Cancel);
         confirm.setDefaultButton(cancel);   // a destructive act is never the default
         confirm.setEscapeButton(cancel);
         confirm.exec();
-        if (confirm.clickedButton() != yes) {
-            return;
-        }
-        if (history_->purgeBranch(item->data(Qt::UserRole).toString())) {
-            delete item;
-            purge->setEnabled(list->count() > 0);
-            if (list->count() == 0) {
-                auto* none = new QListWidgetItem(tr("No stale branches."), list);
-                none->setFlags(Qt::NoItemFlags);
-            }
+        if (confirm.clickedButton() == yes) {
+            remove(item, true);
         }
     });
     scan();

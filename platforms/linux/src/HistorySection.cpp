@@ -390,7 +390,7 @@ void HistorySection::render()
     if (staleCount_ > 0) {
         staleMark_->show();
         stale_->setText((staleCount_ == 1 ? tr("1 abandoned branch") : tr("%1 abandoned branches").arg(staleCount_)) +
-                        QLatin1Char('\n') + tr("Across the whole project — Project ▸ Purge Stale History Branches…"));
+                        QLatin1Char('\n') + tr("Across the whole project — Project ▸ Stale History Branches…"));
     }
 }
 

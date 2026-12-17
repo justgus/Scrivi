@@ -1,14 +1,14 @@
 ---
 sprint: SP-292
 epic: EP-062
-status: Active
+status: Closed
 platform: ScriviCore
 created: 2026-12-16
 ---
 
 # SP-292 — `[ScriviCore]` [EP-062] S1: the archived history — kept at eviction, purge and compaction; the walk from first to last; the measurements
 
-**Status:** 🟡 **ACTIVE** 2026-12-16 (user, 2026-12-16: *"Activate and implement"*) — **built**: T-0891–T-0893 🟠 Implemented - Not Verified. ⏳ **To verify and close when CI is green** on the push that carries it (user, 2026-12-16: *"Verify and Close SP-292 once the CI is green."*). Was 🔵 Planning — created 2026-12-16 (user, 2026-12-16: *"Activate and plan S1"*); ✅ **Q1–Q8 ruled 2026-12-16, every one as recommended** (user, 2026-12-16: *"As recommended"*). Ready to activate.
+**Status:** ✅ **CLOSED** 2026-12-16 (user, 2026-12-16: *"Verify and Close SP-292 once the CI is green."*) — CI green at `11b81b5f`: ScriviCore (run 49964884901), Linux App (run 49964884978); Apple CI did not run — the push changed nothing under `Inkwyn/` (its path filter). T-0891–T-0893 ✅ Verified → [`../../Tasks/Verified/Task-verified-0891.md`](../../Tasks/Verified/Task-verified-0891.md).
 **Epic:** [EP-062] → [`../../Epics/Epic-EP-062.md`](../../Epics/Epic-EP-062.md) — S1 (Epic Q8): **AC1–AC4**, and AC6's core part.
 The platforms' controls, the bindings and the live passes are S2.
 **Carries:** [T-0891] the archive: nothing housekeeping drops is lost; Delete Permanently in the core · [T-0892] the walk and the
@@ -62,11 +62,11 @@ disk), [`../../Scrivi_UndoRedo_History_and_Copy_Buffers_Design_v0_1.md`](../../S
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0891] eviction, purge, replay's drops and inconsistent subtrees reach `history/archive/` at compaction (Q1–Q4);
+- [x] **AC1** — [T-0891] eviction, purge, replay's drops and inconsistent subtrees reach `history/archive/` at compaction (Q1–Q4);
       Delete Permanently does not (Q5); undo/redo and the live tree unchanged (the existing history tests pass untouched).
-- [ ] **AC2** — [T-0892] the walk and `text_at` as Q6, over archived and live events (EP-062 AC2's core part).
-- [ ] **AC3** — [T-0893] the measurements as Q7, recorded in this file; open time and memory pass (EP-062 AC3).
-- [ ] **AC4** — the tests as Q8; ctest green; ScriviCore CI green.
+- [x] **AC2** — [T-0892] the walk and `text_at` as Q6, over archived and live events (EP-062 AC2's core part).
+- [x] **AC3** — [T-0893] the measurements as Q7, recorded in this file; open time and memory pass (EP-062 AC3).
+- [x] **AC4** — the tests as Q8; ctest green; ScriviCore CI green.
 
 ## Implementation (2026-12-16)
 
@@ -120,6 +120,8 @@ disk), [`../../Scrivi_UndoRedo_History_and_Copy_Buffers_Design_v0_1.md`](../../S
 2. [T-0891] the pending list, the archive file at compaction, `delete_branch`.
 3. [T-0892] the walk and `text_at`.
 4. [T-0893]'s "after" figures, then the record.
+
+*Last Updated: 2026-12-16 (✅ Closed (user, 2026-12-16: *"Verify and Close SP-292 once the CI is green."*).)*
 
 *Last Updated: 2026-12-16 (close authorized once CI is green (user, 2026-12-16: *"Verify and Close SP-292 once the CI is green."*).)*
 

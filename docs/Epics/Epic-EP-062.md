@@ -2,7 +2,7 @@
 
 ## EP-062: `[ScriviCore]` **History Retention** — trace a project from its first word to its final edit
 
-**Status:** 🟡 **ACTIVE** 2026-12-16 (user, 2026-12-16: *"Activate and plan S1"*) — S1 = [SP-292] 🟡 Active.
+**Status:** 🟡 **ACTIVE** 2026-12-16 (user, 2026-12-16: *"Activate and plan S1"*) — S1 = [SP-292] ✅ Closed; S2 = [SP-293] 🟡 Active.
 Was 🔵 **DRAFT** 2026-12-16 (user, 2026-12-16: *"No current Sprint.  No current Epic.  Please Plan EP-062."*); ✅ **Q1–Q9 ruled 2026-12-16, every one as recommended** (user, 2026-12-16: *"As recommended"*). Was 🔵 Proposed 2026-11-28 (user, 2026-11-28: *"Yes, create a Proposed backlog Epic for the history-retention revisit."*).
 **Date Created:** 2026-11-28 · **Target Close Date:** —
 **Origin:** Revision 0.4 ruling R2 (user, 2026-11-28): *"we need to revisit history purge. I think it may be valuable to be
@@ -75,8 +75,8 @@ The full-text index and discovery (the Trunk, [EP-065]); recovering history alre
 
 | Sprint | Scope | Status |
 |---|---|---|
-| [SP-292] | S1 `[ScriviCore]`: the archive at eviction, purge and compaction; Delete Permanently in the core; the walk and the text at an event; the 100,000-event measurements (AC1–AC4, AC6's core part) ([T-0891]–[T-0893]) | 🟡 Active → [`../Sprints/Closed/Sprint-SP-292.md`](../Sprints/Closed/Sprint-SP-292.md) |
-| S2 | The bindings and the controls on Apple and Linux, Delete Permanently, the archive's size, live passes (AC5, AC6) | — |
+| [SP-292] | S1 `[ScriviCore]`: the archive at eviction, purge and compaction; Delete Permanently in the core; the walk and the text at an event; the 100,000-event measurements (AC1–AC4, AC6's core part) ([T-0891]–[T-0893]) | ✅ Closed 2026-12-16 → [`../Sprints/Closed/Sprint-SP-292.md`](../Sprints/Closed/Sprint-SP-292.md) |
+| [SP-293] | S2 `[Cross]`: the bindings, Archive and Delete Permanently on the Mac, iPad, iPhone and Linux, the settings' wording, the archive's size, live passes (AC2's bindings, AC5, AC6) ([T-0894]–[T-0896]) | 🟡 Active → [`../Sprints/Closed/Sprint-SP-293.md`](../Sprints/Closed/Sprint-SP-293.md) |
 
 ### Scope Notes
 
@@ -85,3 +85,7 @@ The full-text index and discovery (the Trunk, [EP-065]); recovering history alre
 - 2026-12-16 — 🟡 Active; S1 = [SP-292] planned (T-0891–T-0893) (user, 2026-12-16: *"Activate and plan S1"*).
 - 2026-12-16 — ⚠️ [SP-292] finding 5: a log not yet compacted still holds what it dropped, so an existing project's first compaction archives it. AC4's "stays gone" is true only where the log was already compacted.
 - 2026-12-16 — [SP-292] Q1–Q8 ruled as recommended (user, 2026-12-16: *"As recommended"*).
+- 2026-12-16 — [SP-292] built; ⚠️ since then both apps' purge confirmation says "permanently discards", which is no longer true — [SP-293]'s first fix.
+- 2026-12-16 — [SP-292] ✅ Closed on green CI (user, 2026-12-16: *"Verify and Close SP-292 once the CI is green."*).
+- 2026-12-16 — S2 = [SP-293] planned (T-0894–T-0896) (user, 2026-12-16: *"Plan S2"*).
+- 2026-12-16 — [SP-293] Q1–Q8 ruled as recommended (user, 2026-12-16: *"As recommended"*).

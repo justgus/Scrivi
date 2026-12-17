@@ -207,7 +207,7 @@ struct ProjectToolbar: ToolbarContent {
                     }
                     #endif
                     Button { session.showStaleBranches = true } label: {
-                        Label("Purge Stale History Branches…", systemImage: "arrow.triangle.branch")
+                        Label("Stale History Branches…", systemImage: "arrow.triangle.branch")
                     }
                     Divider()
                     Button {
@@ -225,7 +225,7 @@ struct ProjectToolbar: ToolbarContent {
                 toolbarLabel("Tools", "inkwyn.menu.tools")
             }
             .menuIndicator(.hidden)   // the glyph's pips already say "menu"
-            .help("Project Settings, Inkwyn Settings, Purge Stale History Branches, About Inkwyn")
+            .help("Project Settings, Inkwyn Settings, Stale History Branches, About Inkwyn")
         }
 
         ToolbarItem(placement: placement) {

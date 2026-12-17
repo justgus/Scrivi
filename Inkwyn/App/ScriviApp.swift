@@ -348,7 +348,7 @@ struct ScriviApp: App {
         // Project menu: project-scoped settings (acts on the focused window).
         CommandMenu("Project") {
             // ✅ EP-047 (SP-167 Q1): an ACTION, not a setting — its own sheet.
-            Button("Purge Stale History Branches…") {
+            Button("Stale History Branches…") {   // [SP-293] Q1: a purge now archives
                 focusedSession?.showStaleBranches = true
             }
             .disabled(focusedSession == nil)
@@ -594,7 +594,7 @@ struct ScriviApp: App {
         }
 
         CommandMenu("Project") {
-            Button("Purge Stale History Branches…") {
+            Button("Stale History Branches…") {   // [SP-293] Q1: a purge now archives
                 env.activeSession?.showStaleBranches = true
             }
             .disabled(env.activeSession == nil)

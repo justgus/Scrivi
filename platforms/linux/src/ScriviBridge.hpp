@@ -817,7 +817,15 @@ public:
     static QVariantMap historyListStaleBranches(const QString& projectRootPath);
     // {ok, branchRootEventID, purgedCount, canUndo, canRedo}
     static QVariantMap historyPurgeBranch(const QString& projectRootPath, const QString& branchRootEventID);
-    // {capacityEvents, staleBranchDays, idleRolloverHours} — `project.json` is canonical.
+    // [SP-293] Delete Permanently: as historyPurgeBranch, but nothing is archived.
+    static QVariantMap historyDeleteBranch(const QString& projectRootPath, const QString& branchRootEventID);
+    // [SP-293] A page of the whole history, archived and live, parents first: {events:[{eventID, parentID, timestamp,
+    // sessionID, sceneID, kind, archived, reason?}], next?}. An empty `afterEventID` starts over. ⛔ Not on the GUI thread.
+    static QVariantMap historyWalk(const QString& projectRootPath, const QString& afterEventID = {}, int limit = 500);
+    // [SP-293] {texts:{sceneID:text}} at any event of the whole history; an empty `sceneID` gives every scene's.
+    static QVariantMap historyTextAt(const QString& projectRootPath, const QString& eventID, const QString& sceneID = {});
+    // {capacityEvents, staleBranchDays, idleRolloverHours, archiveBytes} — `project.json` is canonical; archiveBytes
+    // is read-only ([SP-293]).
     static QVariantMap historyGetSettings(const QString& projectRootPath);
     static QVariantMap historySetSettings(const QString& projectRootPath, const QVariantMap& settings);
 

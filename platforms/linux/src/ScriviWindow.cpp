@@ -863,7 +863,7 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
     // --- Project ----------------------------------------------------------
     QMenu* project = bar->addMenu(tr("&Project"));
     // ✅ EP-026 S3 ([SP-204]; Apple: EP-047 SP-167 Q1) — an ACTION, not a setting: its own dialog.
-    QAction* purgeStale = project->addAction(tr("Purge Stale History Branches…"));
+    QAction* purgeStale = project->addAction(tr("Stale History Branches…"));   // [SP-293] Q1: a purge now archives
     purgeStale->setObjectName(QStringLiteral("purgeStaleBranchesAction"));
     connect(purgeStale, &QAction::triggered, host, [=]() {
         if (ed() != nullptr) {
@@ -1146,7 +1146,7 @@ QToolBar* ScriviWindow::buildToolbar(QMainWindow* host, const ToolbarActions& a)
     exportSub->addAction(a.copyAsHtml);
     dropDown("toolbarImportExport", tr("Import/Export"), tr("Import or Export"), "inkwyn.menu.import.export", {},
              {importSub, exportSub});
-    dropDown("toolbarTools", tr("Tools"), tr("Project Settings, Settings, Purge Stale History Branches, About Inkwyn"),
+    dropDown("toolbarTools", tr("Tools"), tr("Project Settings, Settings, Stale History Branches, About Inkwyn"),
              "inkwyn.menu.tools", a.tools);
     item(a.closeProject, tr("Close Project"), tr("Close Project (Ctrl+W)"), large("inkwyn.menu.close"));
     // The » overflow button: the theme's icon drew NOTHING on the VM ([SP-232] live pass, twice), so the toolbar's style gives

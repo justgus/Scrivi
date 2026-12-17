@@ -4,6 +4,8 @@ import SwiftUI
 // (T-0212) as an ACTION with its own sheet. It used to sit in Project Settings, a sheet of SETTINGS (user,
 // [I-0278] review: *"Find Stale Branches (we should find another home for this)"*). The "Stale after (days)"
 // threshold it detects against stays in Project Settings.
+// ✅ [SP-293] Q1/Q2: since [SP-292] a purge ARCHIVES the branch, so the menu item lost "Purge"; each branch offers
+// Archive (no confirmation: nothing is lost) and Delete Permanently… (the confirmation, which is now true).
 struct StaleBranchesSheet: View {
 
     @Environment(\.dismiss) private var dismiss
@@ -11,7 +13,7 @@ struct StaleBranchesSheet: View {
 
     @State private var staleBranches: [HistoryStaleBranch] = []
     @State private var didScan = false
-    @State private var pendingPurge: HistoryStaleBranch?
+    @State private var pendingDelete: HistoryStaleBranch?
 
     var body: some View {
         NavigationStack {
@@ -33,27 +35,31 @@ struct StaleBranchesSheet: View {
                                         .foregroundStyle(.secondary)
                                 }
                                 Spacer()
-                                Button("Purge", role: .destructive) { pendingPurge = branch }
+                                // Borderless: in a Form row, two default-styled buttons BOTH fire on any tap (iOS).
+                                Button("Archive") { remove(branch, permanently: false) }
+                                    .buttonStyle(.borderless)
+                                Button("Delete Permanently…", role: .destructive) { pendingDelete = branch }
+                                    .buttonStyle(.borderless)
                             }
                         }
                     }
                 } footer: {
-                    Text("Abandoned undo branches older than the \"Stale after\" threshold in Project Settings.")
+                    Text("Branches you undid away from and haven't touched for the \"Stale after\" days in Project Settings. Archiving keeps them in the project's history; deleting removes them for good.")
                 }
             }
             .formStyle(.grouped)
             .onAppear(perform: scan)
             .confirmationDialog(
-                "Purge this branch?",
-                isPresented: Binding(get: { pendingPurge != nil },
-                                     set: { if !$0 { pendingPurge = nil } }),
-                presenting: pendingPurge
+                "Delete this branch permanently?",
+                isPresented: Binding(get: { pendingDelete != nil },
+                                     set: { if !$0 { pendingDelete = nil } }),
+                presenting: pendingDelete
             ) { branch in
-                Button("Purge \(branch.nodeCount) step\(branch.nodeCount == 1 ? "" : "s")",
-                       role: .destructive) { purge(branch) }
-                Button("Cancel", role: .cancel) { pendingPurge = nil }
+                Button("Delete \(branch.nodeCount) step\(branch.nodeCount == 1 ? "" : "s")",
+                       role: .destructive) { remove(branch, permanently: true) }
+                Button("Cancel", role: .cancel) { pendingDelete = nil }
             } message: { _ in
-                Text("This permanently discards the abandoned branch and its edits. It cannot be undone.")
+                Text("This permanently discards the branch and its edits. It cannot be undone, and it will not be in the project's history.")
             }
             .navigationTitle("Stale History Branches")
             #if os(macOS)
@@ -78,9 +84,10 @@ struct StaleBranchesSheet: View {
         didScan = true
     }
 
-    private func purge(_ branch: HistoryStaleBranch) {
-        pendingPurge = nil
-        guard session.historyCapture?.purgeStaleBranch(branchRootEventID: branch.branchRootEventID) == true
+    private func remove(_ branch: HistoryStaleBranch, permanently: Bool) {
+        pendingDelete = nil
+        guard session.historyCapture?.purgeStaleBranch(branchRootEventID: branch.branchRootEventID,
+                                                       permanently: permanently) == true
         else { return }
         staleBranches.removeAll { $0.branchRootEventID == branch.branchRootEventID }
     }

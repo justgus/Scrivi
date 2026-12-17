@@ -99,12 +99,14 @@ bool HistoryCapture::selectBranch(const QString& forkNodeID, const QString& chil
     return ok;
 }
 
-bool HistoryCapture::purgeBranch(const QString& branchRootEventID)
+bool HistoryCapture::purgeBranch(const QString& branchRootEventID, bool permanently)
 {
     if (!open_) {
         return false;
     }
-    const bool ok = ScriviBridge::historyPurgeBranch(root_, branchRootEventID).value(QStringLiteral("ok")).toBool();
+    const QVariantMap r = permanently ? ScriviBridge::historyDeleteBranch(root_, branchRootEventID)
+                                      : ScriviBridge::historyPurgeBranch(root_, branchRootEventID);
+    const bool ok = r.value(QStringLiteral("ok")).toBool();
     refreshState();
     if (ok) {
         emit historyChanged();   // a subtree was erased

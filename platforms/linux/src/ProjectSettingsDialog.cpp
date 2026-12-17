@@ -6,6 +6,7 @@
 #include <QDoubleSpinBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QLocale>
 #include <QGroupBox>
 #include <QLineEdit>
 #include <QSpinBox>
@@ -114,11 +115,15 @@ ProjectSettingsDialog::ProjectSettingsDialog(ProjectPreferences* prefs, QWidget*
     staleDays_->setObjectName(QStringLiteral("historyStaleDays"));
     staleDays_->setRange(0, 36500);
     staleDays_->setEnabled(false);
-    historyForm->addRow(tr("Maximum undo events"), capacity_);
-    historyForm->addRow(hint(tr("Oldest edits fall off once this limit is reached. The current text is always kept.")));
+    historyForm->addRow(tr("Undo reaches back"), capacity_);   // [SP-293] Q3
+    historyForm->addRow(hint(tr("Older edits leave undo but stay in the project's archived history. The current text is "
+                                "always kept.")));
     historyForm->addRow(tr("Stale after (days)"), staleDays_);
-    historyForm->addRow(hint(tr("Abandoned branches untouched for this many days can be purged from Project ▸ Purge "
-                                "Stale History Branches….")));
+    historyForm->addRow(hint(tr("Branches untouched for this many days are listed in Project ▸ Stale History Branches….")));
+    // [SP-293] Q4 (EP-062 Q7): shown, never capped, no command to delete it.
+    archiveSize_ = new QLabel(QString(), history);
+    archiveSize_->setObjectName(QStringLiteral("historyArchiveSize"));
+    historyForm->addRow(tr("Archived history"), archiveSize_);
     layout->addWidget(history);
     // ⛔ Not on the GUI thread: `project.json` may be on a share.
     const QString root = prefs->projectRootPath();
@@ -131,6 +136,8 @@ ProjectSettingsDialog::ProjectSettingsDialog(ProjectPreferences* prefs, QWidget*
             historySettings_ = s;
             capacity_->setValue(s.value(QStringLiteral("capacityEvents")).toInt());
             staleDays_->setValue(s.value(QStringLiteral("staleBranchDays")).toInt());
+            const qint64 archived = s.value(QStringLiteral("archiveBytes")).toLongLong();
+            archiveSize_->setText(archived > 0 ? QLocale().formattedDataSize(archived) : tr("None"));
             capacity_->setEnabled(true);
             staleDays_->setEnabled(true);
             historyLoaded_ = true;

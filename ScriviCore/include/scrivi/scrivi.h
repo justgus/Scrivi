@@ -1408,7 +1408,8 @@ const char* scrivi_history_note_scene_persisted(const char* projectRootPath,
 
 /* History capacity/session settings (Trade T1). result / settingsJSON:
  * {capacityEvents, staleBranchDays, idleRolloverHours}. project.json is
- * canonical; set writes the checkpoint mirror. */
+ * canonical; set writes the checkpoint mirror. get also returns archiveBytes
+ * (read-only, [SP-293]): the bytes in history/archive/, kept in memory. */
 const char* scrivi_history_get_settings(const char* projectRootPath);
 const char* scrivi_history_set_settings(const char* projectRootPath,
                                         const char* settingsJSON);

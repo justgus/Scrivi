@@ -1219,6 +1219,53 @@ struct ScriviInteropTests {
         try engine.historyClose(projectRootPath: root)
     }
 
+    // [SP-293] T-0894 — the whole history, its texts, Delete Permanently and the archive's size, through the bindings.
+    @Test("The walk reaches archived events, text_at reads them, delete removes a branch, archiveBytes counts the archive")
+    func historyWalkTextAtDeleteAndArchiveBytes() throws {
+        let engine = ScriviEngine()
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("scrivi-walk-\(UUID().uuidString).inkwyn")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let root = dir.path
+        _ = try engine.historyOpen(projectRootPath: root)
+        #expect(try engine.historyGetSettings(projectRootPath: root).archiveBytes == 0)
+        try engine.historySetSettings(projectRootPath: root, capacityEvents: 50, staleBranchDays: 7, idleRolloverHours: 8)
+        var text = "First."
+        _ = try engine.historySeedScene(projectRootPath: root, sceneID: "scene_a", sceneText: text)
+        for _ in 0..<2500 {   // past capacity and past the dead-record threshold: the close compacts and archives
+            text += "x"
+            _ = try engine.historyRecordEvent(projectRootPath: root, sceneID: "scene_a", newSceneText: text)
+        }
+        // A branch: undo one step, type something else.
+        _ = try engine.historyUndo(projectRootPath: root)
+        let branch = try engine.historyRecordEvent(projectRootPath: root, sceneID: "scene_a", newSceneText: text + "!")
+        #expect(branch.createdBranch)
+        _ = try engine.historyUndo(projectRootPath: root)   // off the branch: the core never deletes the current path
+        try engine.historyClose(projectRootPath: root)
+
+        _ = try engine.historyOpen(projectRootPath: root)
+        defer { _ = try? engine.historyClose(projectRootPath: root) }
+        #expect(try engine.historyGetSettings(projectRootPath: root).archiveBytes > 0)
+
+        var events: [HistoryWalkEvent] = []
+        var after: String?
+        repeat {
+            let page = try engine.historyWalk(projectRootPath: root, afterEventID: after, limit: 700)
+            events += page.events
+            after = page.next
+        } while after != nil
+        #expect(events.count >= 2501)
+        #expect(events.contains { $0.archived && $0.reason == "evicted" })
+        #expect(events.first?.parentID == "")
+        let firstWord = try engine.historyTextAt(projectRootPath: root, eventID: try #require(events.first).eventID, sceneID: "scene_a")
+        let first = try #require(firstWord["scene_a"])
+        #expect(first.hasPrefix("First.") && first.count <= "First.".count + 1)   // the first words, long since evicted
+
+        #expect(try engine.historyDeleteBranch(projectRootPath: root, branchRootEventID: branch.eventID).ok)
+        let again = try engine.historyWalk(projectRootPath: root, limit: 5000)
+        #expect(!again.events.contains { $0.eventID == branch.eventID })
+    }
+
     // EP-030 SP-092 (T-0395) — the history tree the inspector card renders.
     @Test("historyGetTree returns a windowed tree and tolerates absent arrays")
     func historyGetTreeWindows() throws {

@@ -8163,6 +8163,11 @@ const char* scrivi_history_open(const char* projectRootPath) {
     // applyForward/applyReverse are now clamp-safe, and `guarded` is the belt-and-
     // suspenders firewall so any residual throw becomes an error envelope instead of
     // terminating the process (I-0065). History is best-effort on the Swift side.
+    {   // [SP-293] Q4 — no archive yet is 0 (byteSize of a missing path is -1)
+        const std::filesystem::path archive = std::filesystem::path(historyDirFor(root)) / "archive";
+        std::error_code ec;
+        store->setArchiveBytes(std::filesystem::is_directory(archive, ec) ? static_cast<std::int64_t>(byteSize(archive)) : 0);
+    }
     store->openOrCreate(mintHistoryID("ses"), nowTimestamp(), loaded);
 
     auto& svc = store->service();
@@ -8591,6 +8596,7 @@ const char* scrivi_history_get_settings(const char* projectRootPath) {
     doc.setInt("capacityEvents",    s.capacityEvents);
     doc.setInt("staleBranchDays",   s.staleBranchDays);
     doc.setInt("idleRolloverHours", s.idleRolloverHours);
+    doc.setInt64("archiveBytes",    it->second->archiveBytes());   // [SP-293] Q4
     return heap(okEnvelope(std::move(doc)));
 }
 

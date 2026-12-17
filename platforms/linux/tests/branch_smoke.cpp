@@ -13,7 +13,8 @@
 //   • the History section: closed by default, fetched on a history change only (never per scene, [I-0331]), a click on a
 //     branch re-primaries it and the next Ctrl+Shift+Z follows it;
 //   • Project Settings ▸ Undo History reads and writes the core's settings;
-//   • Project ▸ Purge Stale History Branches… lists a stale branch and purges it only after its confirmation.
+//   • Project ▸ Stale History Branches… ([SP-293]): Delete Permanently… only after its confirmation, and the branch is
+//     gone from the whole history; Archive without one, and the walk still holds the branch, archived.
 // ⚠️ NOT covered (live pass only): how the chooser and the mark look on GNOME, Orca on the mark.
 //
 //   argv[1] = project dir to create; $XDG_DATA_HOME drives appSupportRoot; Qt offscreen (set by the script).
@@ -35,8 +36,10 @@
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
+#include <QHash>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLabel>
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
@@ -436,6 +439,8 @@ int main(int argc, char** argv)
         check(dlg.capacityBox()->value() == was.value(QStringLiteral("capacityEvents")).toInt()
                   && dlg.staleDaysBox()->value() == was.value(QStringLiteral("staleBranchDays")).toInt(),
               QStringLiteral("the dialog shows the core's values"));
+        check(was.contains(QStringLiteral("archiveBytes")) && dlg.archiveSizeLabel()->text() == QStringLiteral("None"),
+              QStringLiteral("[SP-293] no archive yet: \"Archived history\" reads None (got \"%1\")").arg(dlg.archiveSizeLabel()->text()));
         dlg.capacityBox()->setValue(12345);
         dlg.staleDaysBox()->setValue(3);
         dlg.done(QDialog::Rejected);   // Close
@@ -452,7 +457,7 @@ int main(int argc, char** argv)
 
     rig.close();
 
-    // ── 6. Purge: a branch made stale (its record aged on disk, as weeks would), listed, purged only on confirmation ────
+    // ── 6. [SP-293] Stale branches (records aged on disk, as weeks would): one deleted after its confirmation, the rest archived ──
     {
         // Age every record of the abandoned "Linux one" branch: rewrite the timestamps in the log to 2020.
         QDir dir(rig.projectDir + QStringLiteral("/history"));
@@ -477,6 +482,8 @@ int main(int argc, char** argv)
     }
     check(rig.load(), QStringLiteral("project re-loaded"));
     int answered = 0;
+    QString pendingID, deletedID;
+    QStringList archivedIDs;
     QTimer driver;
     driver.setInterval(50);
     QObject::connect(&driver, &QTimer::timeout, [&] {
@@ -488,13 +495,16 @@ int main(int argc, char** argv)
             ++answered;
             QAbstractButton* pick = nullptr;
             for (QAbstractButton* b : confirm->buttons()) {
-                const bool purge = b->text().startsWith(QStringLiteral("Purge"));
-                if ((answered == 1) != purge) {   // the first answer Cancels, the second Purges
+                const bool del = b->text().startsWith(QStringLiteral("Delete"));
+                if ((answered == 1) != del) {   // the first answer Cancels, the second Deletes
                     pick = b;
                 }
             }
-            check(confirm->defaultButton() != nullptr && !confirm->defaultButton()->text().startsWith(QStringLiteral("Purge")),
-                  QStringLiteral("Purge is never the default button"));
+            check(confirm->defaultButton() != nullptr && !confirm->defaultButton()->text().startsWith(QStringLiteral("Delete")),
+                  QStringLiteral("Delete is never the default button"));
+            if (answered == 2) {
+                deletedID = pendingID;
+            }
             if (pick != nullptr) {
                 pick->click();
             }
@@ -504,14 +514,21 @@ int main(int argc, char** argv)
             return;
         }
         auto* list = dlg->findChild<QListWidget*>(QStringLiteral("staleBranches"));
-        auto* purge = dlg->findChild<QPushButton*>(QStringLiteral("purgeBranch"));
-        if (list == nullptr || purge == nullptr || !purge->isEnabled()) {
+        auto* del = dlg->findChild<QPushButton*>(QStringLiteral("deleteBranch"));
+        auto* archive = dlg->findChild<QPushButton*>(QStringLiteral("archiveBranch"));
+        if (list == nullptr || del == nullptr || archive == nullptr || !del->isEnabled()) {
             if (answered >= 2 && list != nullptr && list->count() == 1 && list->item(0)->flags() == Qt::NoItemFlags) {
-                dlg->reject();   // purged: only "No stale branches." is left
+                dlg->reject();   // all handled: only "No stale branches." is left
             }
             return;
         }
-        QTimer::singleShot(0, purge, &QPushButton::click);   // ⚠️ queued: the confirmation's exec must not run INSIDE this timer
+        pendingID = list->currentItem() != nullptr ? list->currentItem()->data(Qt::UserRole).toString() : QString();
+        if (answered < 2) {
+            QTimer::singleShot(0, del, &QPushButton::click);   // ⚠️ queued: the confirmation's exec must not run INSIDE this timer
+        } else {
+            archivedIDs << pendingID;
+            archive->click();   // no confirmation: nothing is lost
+        }
     });
     driver.start();
     QTimer::singleShot(20000, [] {
@@ -526,13 +543,35 @@ int main(int argc, char** argv)
     check(staleBefore >= 2, QStringLiteral("aged, the abandoned branches are stale (%1)").arg(staleBefore));
     rig.shell->purgeStaleBranches();
     driver.stop();
-    check(answered >= 2, QStringLiteral("the purge asked first; Cancel kept it; Purge took it (answers: %1)").arg(answered));
+    check(answered == 2, QStringLiteral("Delete asked first; Cancel kept it; Delete took it; Archive asked nothing (answers: %1)")
+                             .arg(answered));
     const QVariantMap stale = ScriviBridge::historyListStaleBranches(rig.projectDir);
     check(stale.value(QStringLiteral("branches")).toList().isEmpty(), QStringLiteral("nothing stale is left"));
-    check(answered == staleBefore + 1, QStringLiteral("one Cancel, then one confirmation per branch (%1 answers, %2 branches)")
-                                           .arg(answered).arg(staleBefore));
+    check(!deletedID.isEmpty() && archivedIDs.size() == staleBefore - 1,
+          QStringLiteral("one branch deleted, the other %1 archived (%2)").arg(staleBefore - 1).arg(archivedIDs.size()));
+    {
+        // The whole history, through the bridge: the deleted branch is gone, the archived ones are there, marked.
+        QHash<QString, QVariantMap> walked;
+        QString after;
+        do {
+            const QVariantMap page = ScriviBridge::historyWalk(rig.projectDir, after, 700);
+            for (const QVariant& v : page.value(QStringLiteral("events")).toList()) {
+                walked.insert(v.toMap().value(QStringLiteral("eventID")).toString(), v.toMap());
+            }
+            after = page.value(QStringLiteral("next")).toString();
+        } while (!after.isEmpty());
+        check(!walked.isEmpty(), QStringLiteral("the walk reads the whole history (%1 events)").arg(walked.size()));
+        check(!walked.contains(deletedID), QStringLiteral("the deleted branch is not in the history"));
+        for (const QString& id : archivedIDs) {
+            const QVariantMap e = walked.value(id);
+            check(e.value(QStringLiteral("archived")).toBool() && e.value(QStringLiteral("reason")).toString() == QStringLiteral("purged"),
+                  QStringLiteral("an archived branch is in the history, marked purged (%1)").arg(id));
+            const QVariantMap texts = ScriviBridge::historyTextAt(rig.projectDir, id).value(QStringLiteral("texts")).toMap();
+            check(!texts.isEmpty(), QStringLiteral("its text can still be read (%1)").arg(id));
+        }
+    }
     check(rig.disk(0) == QStringLiteral("Alpha one.") + esc(QStringLiteral(" Linux two.")),
-          QStringLiteral("the purge touched no scene text"));
+          QStringLiteral("archiving and deleting touched no scene text"));
     rig.close();
 
     if (failures == 0) {
