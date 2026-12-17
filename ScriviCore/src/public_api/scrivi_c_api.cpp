@@ -7914,6 +7914,39 @@ static scrivi::AbsolutePath historyDirFor(const std::string& projectRoot) {
     return scrivi::util::join(projectRoot, "history");
 }
 
+// [SP-292] The whole history (`HistoryStore::loadWhole`) per project, kept between a walk's pages and for text_at; read
+// again when a walk starts over, or for an event it does not hold. `order` is its events, parents first.
+struct WholeHistoryCache {
+    scrivi::history::HistoryStore::WholeHistory history;
+    std::vector<std::string> order;
+    std::map<std::string, std::size_t> index;
+};
+static std::mutex& wholeHistoryMutex() { static std::mutex m; return m; }
+static std::map<std::string, WholeHistoryCache>& wholeHistories() { static std::map<std::string, WholeHistoryCache> c; return c; }
+static void forgetWholeHistory(const std::string& root) {
+    std::lock_guard<std::mutex> lock(wholeHistoryMutex());
+    wholeHistories().erase(root);
+}
+// Under wholeHistoryMutex(). Waits for the project's queued history writes, so the walk reads what was recorded.
+static WholeHistoryCache& wholeHistoryFor(const std::string& root, bool reread) {
+    auto& caches = wholeHistories();
+    if (!reread && caches.contains(root)) return caches.at(root);
+    scrivi::abi::projectLockEntry(root.c_str()).queue.waitFor(0, std::chrono::milliseconds(-1));
+    WholeHistoryCache c;
+    c.history = scrivi::history::HistoryStore::loadWhole(historyDirFor(root), &singleton().fileSystem);
+    const auto& svc = *c.history.service;
+    std::vector<std::string> stack{svc.rootID()};
+    while (!stack.empty()) {
+        const std::string id = stack.back();
+        stack.pop_back();
+        const auto it = svc.nodes().find(id);
+        if (it == svc.nodes().end()) continue;
+        if (id != "evt_root") { c.index[id] = c.order.size(); c.order.push_back(id); }   // the anchor holds no edit
+        stack.insert(stack.end(), it->second.childIDs.rbegin(), it->second.childIDs.rend());
+    }
+    return caches[root] = std::move(c);
+}
+
 // ⚠️ Inside the file's `extern "C"` span: these C++ helpers are wrapped in `extern "C++"` (the file's rule).
 extern "C++" {
 namespace {
@@ -8410,6 +8443,99 @@ const char* scrivi_history_purge_branch(const char* projectRootPath,
     doc.setBool("canRedo",           r.canRedo);
     syncCapture(reg, root, r.canUndo, r.canRedo);
     return heap(okEnvelope(std::move(doc)));
+}
+
+const char* scrivi_history_delete_branch(const char* projectRootPath,
+                                         const char* branchRootEventID) {
+    SCRIVI_PROJECT_MEMORY_WRITE(projectRootPath);
+    const std::string root = S(projectRootPath);
+    auto& reg = historyRegistry();
+    std::lock_guard<std::mutex> lock(reg.mutex);
+
+    auto it = reg.byRoot.find(root);
+    if (it == reg.byRoot.end())
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument,
+                                  "history not open for this project"));
+
+    auto& svc = it->second->service();
+    const auto r = svc.purgeBranch(S(branchRootEventID), /*permanent=*/true);
+    if (r.ok) { it->second->persistPurge(r.branchRootEventID, ""); }
+    forgetWholeHistory(root);   // a walk must not show it again
+
+    scrivi::util::JsonDoc doc;
+    doc.setBool("ok",                r.ok);
+    doc.setString("branchRootEventID", r.branchRootEventID);
+    doc.setInt("purgedCount",        r.purgedCount);
+    doc.setBool("canUndo",           r.canUndo);
+    doc.setBool("canRedo",           r.canRedo);
+    syncCapture(reg, root, r.canUndo, r.canRedo);
+    return heap(okEnvelope(std::move(doc)));
+}
+
+const char* scrivi_history_walk(const char* projectRootPath, const char* optionsJSON) {
+    SCRIVI_PROJECT_UNLOCKED(projectRootPath);
+  return guarded([&]() -> const char* {
+    const std::string root = S(projectRootPath);
+    if (root.empty())
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "projectRootPath is required"));
+    const auto opts = scrivi::util::parseJson(S(optionsJSON));
+    const std::string after = opts.ok() ? opts.value().getString("afterEventID") : std::string{};
+    const int asked = opts.ok() ? opts.value().getInt("limit", 500) : 500;
+    const std::size_t limit = static_cast<std::size_t>(std::clamp(asked, 1, 5000));
+
+    std::lock_guard<std::mutex> lock(wholeHistoryMutex());
+    WholeHistoryCache& whole = wholeHistoryFor(root, /*reread=*/after.empty());
+    std::size_t start = 0;
+    if (!after.empty()) {
+        const auto at = whole.index.find(after);
+        if (at == whole.index.end())
+            return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "afterEventID is not in the history"));
+        start = at->second + 1;
+    }
+    scrivi::util::JsonDoc doc;
+    doc.setDoubleArray("events", {});   // [] when there is nothing to walk
+    const auto& nodes = whole.history.service->nodes();
+    const std::size_t end = std::min(whole.order.size(), start + limit);
+    for (std::size_t i = start; i < end; ++i) {
+        const auto& n = nodes.at(whole.order[i]);
+        scrivi::util::JsonDoc e;
+        e.setString("eventID", n.eventID);
+        // The first event's parent is the root, or the anchor the walk leaves out: none.
+        const bool first = n.eventID == whole.history.service->rootID() || n.parentID.value_or("") == "evt_root";
+        e.setString("parentID", first ? "" : n.parentID.value_or(""));
+        e.setString("timestamp", n.timestamp);
+        e.setString("sessionID", n.sessionID);
+        e.setString("sceneID", n.sceneID);
+        e.setString("kind", scrivi::history::eventKindName(n.kind));
+        const auto a = whole.history.archived.find(n.eventID);
+        e.setBool("archived", a != whole.history.archived.end());
+        if (a != whole.history.archived.end()) e.setString("reason", a->second);
+        doc.appendToArray("events", std::move(e));
+    }
+    if (end < whole.order.size()) doc.setString("next", whole.order[end - 1]);
+    return heap(okEnvelope(std::move(doc)));
+  });
+}
+
+const char* scrivi_history_text_at(const char* projectRootPath, const char* eventID, const char* sceneID) {
+    SCRIVI_PROJECT_UNLOCKED(projectRootPath);
+  return guarded([&]() -> const char* {
+    const std::string root = S(projectRootPath), id = S(eventID), scene = S(sceneID);
+    if (root.empty() || id.empty())
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "projectRootPath and eventID are required"));
+    std::lock_guard<std::mutex> lock(wholeHistoryMutex());
+    WholeHistoryCache* whole = &wholeHistoryFor(root, false);
+    if (!whole->index.contains(id)) whole = &wholeHistoryFor(root, true);   // an event recorded since the last read
+    if (!whole->index.contains(id))
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "eventID is not in the history"));
+    scrivi::util::JsonDoc texts;
+    for (const auto& [sid, text] : whole->history.service->textsAt(id)) {
+        if (scene.empty() || sid == scene) texts.setString(sid, text);
+    }
+    scrivi::util::JsonDoc doc;
+    doc.setSubDoc("texts", std::move(texts));
+    return heap(okEnvelope(std::move(doc)));
+  });
 }
 
 const char* scrivi_history_validate_scene(const char* projectRootPath,

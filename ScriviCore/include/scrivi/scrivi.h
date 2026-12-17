@@ -1360,9 +1360,30 @@ const char* scrivi_history_list_stale_branches(const char* projectRootPath);
  * branchRootEventID and all descendants and writes a ctl:purge record so the
  * branch does not resurrect on reload. Rejects (ok=false) an unknown node, the
  * root, or a node on the root->current path. Does NOT move the current pointer.
+ * ✅ [SP-292] (EP-062 Q3): the branch leaves the live tree and is ARCHIVED (history/archive/, at the next compaction):
+ * scrivi_history_walk still finds it. scrivi_history_delete_branch is the permanent form.
  * result: {ok, branchRootEventID, purgedCount, canUndo, canRedo} */
 const char* scrivi_history_purge_branch(const char* projectRootPath,
                                         const char* branchRootEventID);
+
+/* [SP-292] Delete Permanently (EP-062 Q3): as scrivi_history_purge_branch, but the branch is NOT archived — its text is
+ * gone from the history once the log is next compacted. Never reaches what is already archived.
+ * result: as scrivi_history_purge_branch */
+const char* scrivi_history_delete_branch(const char* projectRootPath,
+                                         const char* branchRootEventID);
+
+/* [SP-292] (EP-062 AC2): the WHOLE history, first to last — every event the project's history holds, archived (evicted,
+ * purged, inconsistent) and live, parents before children, from the earliest root; read from disk (the write queue is
+ * waited for), never at open. The history need not be open.
+ * optionsJSON: {afterEventID?, limit? (default 500, at most 5000)} — a walk without afterEventID starts again from
+ * the first event and rereads the disk.
+ * result: {events:[{eventID, parentID ("" for the first), timestamp, sessionID, sceneID, kind, archived, reason?}],
+ *          next?} — next is the afterEventID of the next page, absent on the last. */
+const char* scrivi_history_walk(const char* projectRootPath, const char* optionsJSON);
+
+/* [SP-292] Every scene's text as of eventID (sceneID empty), or that one scene's, in the whole history above.
+ * result: {texts:{sceneID: text}} */
+const char* scrivi_history_text_at(const char* projectRootPath, const char* eventID, const char* sceneID);
 
 /* Head-hash validation (§6.b). Compares currentDiskTextUtf8 for sceneID against
  * the head hash persisted at last close; on mismatch (edited outside Scrivi)

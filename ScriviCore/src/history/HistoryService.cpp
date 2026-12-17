@@ -844,7 +844,7 @@ std::vector<StaleBranch> HistoryService::listStaleBranches(const std::string& no
     return out;
 }
 
-PurgeResult HistoryService::purgeBranch(const std::string& branchRootEventID) {
+PurgeResult HistoryService::purgeBranch(const std::string& branchRootEventID, bool permanent) {
     PurgeResult r;
     r.branchRootEventID = branchRootEventID;
 
@@ -883,7 +883,7 @@ PurgeResult HistoryService::purgeBranch(const std::string& branchRootEventID) {
             parent.primaryChildID = kids.empty() ? std::optional<std::string>{} : kids.front();
         }
     }
-    r.purgedCount = eraseSubtree(branchRootEventID);
+    r.purgedCount = eraseSubtree(branchRootEventID, permanent ? nullptr : "purged");
     r.ok = true;
     r.canUndo = canUndo();
     r.canRedo = canRedo();
@@ -912,6 +912,8 @@ std::string treeKindToStr(EventKind k) {
 constexpr int kDefaultMaxNodes = 200;
 
 } // namespace
+
+std::string eventKindName(EventKind k) { return treeKindToStr(k); }
 
 TreeWindow HistoryService::getTree(const std::string& aroundNodeID, int maxNodes) const {
     TreeWindow out;
@@ -1108,9 +1110,15 @@ int HistoryService::subtreeNodeCount(const std::string& subtreeRootID) const {
 }
 
 void HistoryService::rebuildHeadCache() {
-    // Walk root→current collecting the path, then apply diffs forward per scene.
+    (void)nodeRef(currentNodeID_);   // an unknown current node throws, as it always has
+    headText_ = textsAt(currentNodeID_);
+}
+
+std::map<std::string, std::string> HistoryService::textsAt(const std::string& nodeID) const {
+    if (!nodes_.contains(nodeID)) return {};
+    // Walk root→node collecting the path, then apply diffs forward per scene.
     std::vector<const EventNode*> path;
-    const std::string* id = &currentNodeID_;
+    const std::string* id = &nodeID;
     while (true) {
         const EventNode& n = nodeRef(*id);
         path.push_back(&n);
@@ -1123,14 +1131,15 @@ void HistoryService::rebuildHeadCache() {
     // apply the diffs along the root→current path. The ROOT node's own diff is
     // NOT applied: the root represents the floor state (its diff was folded into
     // floorTexts_ at eviction, or it is the original empty anchor).
-    headText_ = floorTexts_;
+    std::map<std::string, std::string> texts = floorTexts_;
     for (const EventNode* n : path) {
         if (n->eventID == rootID_) continue;
-        applyBarrierTexts(*n, headText_);      // [I-0287]: a barrier resets the scenes it rewrote
+        applyBarrierTexts(*n, texts);          // [I-0287]: a barrier resets the scenes it rewrote
         if (!carriesDiff(n->kind)) continue;   // root/barrier/structural carry no diff
-        auto& text = headText_[n->sceneID];
+        auto& text = texts[n->sceneID];
         text = applyForward(text, n->diff);
     }
+    return texts;
 }
 
 // Returns the root's child that lies on the root→current path (i.e. is current
@@ -1151,7 +1160,7 @@ std::string HistoryService::rootChildTowardCurrent() const {
 // Erases `subtreeRootID` and its entire descendant subtree from nodes_. Used to
 // auto-purge a non-primary branch hanging off the root at eviction (§5), and by
 // user-confirmed purge (T-0212). Returns the number of nodes removed.
-int HistoryService::eraseSubtree(const std::string& subtreeRootID) {
+int HistoryService::eraseSubtree(const std::string& subtreeRootID, const char* reason) {
     int removed = 0;
     std::vector<std::string> stack{subtreeRootID};
     while (!stack.empty()) {
@@ -1160,10 +1169,39 @@ int HistoryService::eraseSubtree(const std::string& subtreeRootID) {
         auto it = nodes_.find(id);
         if (it == nodes_.end()) continue;
         for (const std::string& childID : it->second.childIDs) stack.push_back(childID);
+        if (reason && archiving_) { archivePending_.nodes.emplace_back(std::move(it->second), reason); }
         nodes_.erase(it);
         ++removed;
     }
     return removed;
+}
+
+void HistoryService::promoteRoot(const std::string& keepID) {
+    if (keepID == rootID_) return;
+    EventNode& keep = nodeRef(keepID);
+    if (archiving_) {
+        // The floor each scene had before this archive's first fold: what the archive's oldest events start from.
+        auto keepFloor = [&](const std::string& sceneID) {
+            const auto f = floorTexts_.find(sceneID);
+            archivePending_.floors.try_emplace(sceneID, f != floorTexts_.end() ? f->second : std::string{});
+        };
+        if (carriesDiff(keep.kind)) keepFloor(keep.sceneID);
+        for (const auto& [sceneID, _] : keep.sceneTexts) keepFloor(sceneID);
+        archivePending_.links.emplace_back(keepID, rootID_);   // the parent `keep` loses below
+    }
+    if (carriesDiff(keep.kind)) {
+        auto& floor = floorTexts_[keep.sceneID];
+        floor = applyForward(floor, keep.diff);
+    }
+    applyBarrierTexts(keep, floorTexts_);   // [I-0287]: a promoted barrier's texts become the floor
+    keep.parentID.reset();
+    auto old = nodes_.find(rootID_);
+    if (old != nodes_.end()) {
+        // The constructor's anchor holds no edit; every other old root is an event the writer made.
+        if (archiving_ && old->first != "evt_root") archivePending_.nodes.emplace_back(std::move(old->second), "evicted");
+        nodes_.erase(old);
+    }
+    rootID_ = keepID;
 }
 
 int HistoryService::evictToCapacity(EvictionDetail& detail) {
@@ -1189,21 +1227,13 @@ int HistoryService::evictToCapacity(EvictionDetail& detail) {
             if (childID != keepChildID) purgeRoots.push_back(childID);
         }
         for (const std::string& p : purgeRoots) {
-            evicted += eraseSubtree(p);
+            evicted += eraseSubtree(p, "evicted");
             detail.purgedBranchRoots.push_back(p);   // record for ctl:purge
         }
 
         // Promote the surviving child to the new root, folding its diff into the
         // per-scene floor so replay from the new root reproduces the same text.
-        EventNode& keep = nodeRef(keepChildID);
-        if (carriesDiff(keep.kind)) {
-            auto& floor = floorTexts_[keep.sceneID];
-            floor = applyForward(floor, keep.diff);
-        }
-        applyBarrierTexts(keep, floorTexts_);   // [I-0287]: a promoted barrier's texts become the floor
-        keep.parentID.reset();
-        nodes_.erase(rootID_);
-        rootID_ = keepChildID;
+        promoteRoot(keepChildID);
         detail.promotedRoots.push_back(keepChildID);   // record for ctl:evict
         ++evicted;
     }
@@ -1343,7 +1373,8 @@ void HistoryService::finalizeLoad(const std::vector<std::string>& currentTrail) 
 }
 
 void HistoryService::applyLoadedEviction(const std::vector<std::string>& purgedBranchRoots,
-                                         const std::vector<std::string>& promotedRoots) {
+                                         const std::vector<std::string>& promotedRoots,
+                                         const std::map<std::string, std::string>& purgeReasons) {
     if (purgedBranchRoots.empty() && promotedRoots.empty()) return;
 
     // Drop each purged non-primary subtree (childIDs are already derived).
@@ -1366,24 +1397,17 @@ void HistoryService::applyLoadedEviction(const std::vector<std::string>& purgedB
                 }
             }
         }
-        eraseSubtree(branchRoot);
+        // [SP-292]: what the log dropped is archived at the next compaction, unless it was deleted permanently.
+        const auto reason = purgeReasons.find(branchRoot);
+        const std::string why = reason != purgeReasons.end() ? reason->second : std::string("purged");
+        eraseSubtree(branchRoot, why.empty() ? nullptr : why.c_str());
     }
 
     // Advance the root along each promotion, mirroring evictToCapacity(): fold
     // the promoted child's diff into the floor, detach it, erase the old root.
     for (const std::string& newRoot : promotedRoots) {
-        auto it = nodes_.find(newRoot);
-        if (it == nodes_.end()) continue;   // already gone — nothing to promote
-        EventNode& keep = it->second;
-        if (carriesDiff(keep.kind)) {
-            auto& floor = floorTexts_[keep.sceneID];
-            floor = applyForward(floor, keep.diff);
-        }
-        applyBarrierTexts(keep, floorTexts_);   // [I-0287]: a promoted barrier's texts become the floor
-        const std::string oldRoot = rootID_;
-        keep.parentID.reset();
-        rootID_ = newRoot;
-        if (oldRoot != newRoot) nodes_.erase(oldRoot);
+        if (!nodes_.contains(newRoot)) continue;   // already gone — nothing to promote
+        promoteRoot(newRoot);
     }
 
     // I-0110: the current pointer may have been INSIDE a subtree we just erased.
@@ -1440,7 +1464,7 @@ std::vector<std::string> HistoryService::pruneInconsistentNodes() {
         const std::string id = node.eventID;
         droppedRoots.push_back(id);
         anyDropped = true;
-        eraseSubtree(id);
+        eraseSubtree(id, "inconsistent");   // [SP-292]: an edit the disk never kept is still the writer's
         return false;   // do not recurse into an erased subtree
     });
 

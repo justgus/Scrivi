@@ -1,5 +1,8 @@
 # Active Epics
 
+*Last Updated: 2026-12-16 (**EP-062: [SP-292] → 🟡 Active** (user, 2026-12-16: *"Activate and implement"*).)*
+*Last Updated: 2026-12-16 (**EP-062: [SP-292] Q1–Q8 ruled as recommended** (user, 2026-12-16: *"As recommended"*); ready to activate.)*
+*Last Updated: 2026-12-16 (**EP-062 → 🟡 ACTIVE** (user, 2026-12-16: *"Activate and plan S1"*) → [`Epic-EP-062.md`](Epic-EP-062.md); S1 = [SP-292] created in 🔵 Planning, Q1–Q8 to rule.)*
 *Last Updated: 2026-12-16 (**EP-069 → ✅ CLOSED** (user, 2026-12-16: *"Close EP-069"*) → `Closed/Epic-EP-069.md`: LA1–LA15 met; Apple CI, Linux App CI (Qt 6.4 and ASan) and ScriviCore CI ✅ green on `f8c17e4f` (runs 49911392425, 49911392441, 49911392605); `bb934b47` changed only docs; Audit Check F-1 – F-4 fixed.)*
 
 *Last Updated: 2026-12-16 (**EP-069: [SP-291] ✅ Closed** (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*); every LA met — ready for the Audit Check and close.)*
@@ -430,6 +433,13 @@
 *Last Updated: 2026-11-06 (**EP-054 planned**: Q1–Q9 ruled as recommended; S1 = [SP-205], S2 = [SP-206] created in 🔵 Planning (user: *"You may complete the planning for EP-054."*).)*
 
 *Last Updated: 2026-11-06 (**EP-048 → ✅ CLOSED** (user, 2026-11-06: *"F1–F5 as recommended, close EP-048."*) → `Closed/Epic-EP-048.md`.)*
+
+## EP-062: `[ScriviCore]` **History Retention** — trace a project from its first word to its final edit
+
+**Status:** 🟡 **ACTIVE** 2026-12-16 (user, 2026-12-16: *"Activate and plan S1"*) — S1 = [SP-292] 🟡 Active.
+**Record:** [`Epic-EP-062.md`](Epic-EP-062.md) · **Before:** the Trunk ([EP-065]).
+
+---
 
 ## EP-057: `[Linux]` **Linux Rig Verification** — every Linux live pass waiting for the rig, held here and nowhere else
 

@@ -249,4 +249,9 @@ if(SCRIVI_BUILD_TOOLS)
     add_executable(scrivi_make_test_history tools/scrivi_make_test_history.cpp)
     target_link_libraries(scrivi_make_test_history PRIVATE ScriviCore)
     target_include_directories(scrivi_make_test_history PRIVATE src)
+
+    # [SP-292] — times the history's open, the whole-history walk and text_at on a COPY of a project (EP-062 AC3).
+    add_executable(scrivi_history_probe tools/scrivi_history_probe.cpp)
+    target_link_libraries(scrivi_history_probe PRIVATE ScriviCore)
+    target_include_directories(scrivi_history_probe PRIVATE src)
 endif()

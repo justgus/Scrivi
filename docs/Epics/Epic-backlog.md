@@ -1,5 +1,10 @@
 # Epic Backlog
 
+*Last Updated: 2026-12-16 (**EP-062 → `Epic-active.md`** (🟡 Active) (user, 2026-12-16: *"Activate and plan S1"*); record [`Epic-EP-062.md`](Epic-EP-062.md).)*
+*Last Updated: 2026-12-16 (**EP-062: Q1–Q9 ruled as recommended** (user, 2026-12-16: *"As recommended"*); ready to activate and plan S1.)*
+
+*Last Updated: 2026-12-16 (**EP-062 → 🔵 Draft** (user, 2026-12-16: *"No current Sprint.  No current Epic.  Please Plan EP-062."*): goal, AC1–AC6, ⏸ Q1–Q9 to rule.)*
+
 *Last Updated: 2026-12-15 (**EP-056 gains opening `.inkwynarchive` and `.inkwyncollection` from Files** ([SP-287] Q7) (user, 2026-12-15: *"As recommended"*).)*
 *Last Updated: 2026-12-07 (**EP-067 created 🔵 Proposed** — the iPhone Duo's layouts (user, 2026-12-07: *"So let's log this as a backlog Epic and then close this Sprint."*).)*
 
@@ -81,24 +86,6 @@ revision and branch), **14** (Mosaics with full branching History) and **15** (B
 result; the polygonal Ground (no Weave); multiple persistent Mosaics; creation of a new manuscript from a Mosaic's sequence.
 **Depends on:** [EP-061]; **[EP-062]** (what history is kept decides what can be discovered).
 **Conditional / open:** C-02 (World objects in Mosaics), O-08 (grammar), O-09 (historical spans, dedup), O-10, O-11.
-
----
-
-## EP-062: `[ScriviCore]` **History Retention** — trace a project from its first word to its final edit
-
-**Status:** 🔵 **Proposed** — created 2026-11-28 (user, 2026-11-28: *"Yes, create a Proposed backlog Epic for the history-retention revisit."*). No acceptance criteria, no Sprint.
-**Origin:** Revision 0.4 ruling R2 (user, 2026-11-28): *"we need to revisit history purge. I think it may be valuable to be
-able to trace a project's history from its first word to its final edit."* The Trunk ([EP-065]) discovers
-whatever history exists, so what the history keeps decides what the Trunk can find.
-**Today** ([`../Scrivi_Keep_Integration_Inventory_v0_1.md`](../Scrivi_Keep_Integration_Inventory_v0_1.md) §5):
-- capacity **20,000 events** per project (`HistoryStore.hpp:34`); past it the oldest events fold into a floor text and every
-  branch off the old root is **deleted** (`HistoryService::evictToCapacity`);
-- branches older than **7 days** are offered for purging (`staleBranchDays`; `StaleBranchesSheet.swift`, Linux `EditorShell.cpp`);
-- a project from before EP-019 starts at a seed of its text, not its first word.
-**Rough scope:** decide retention (keep everything? archive old segments rather than delete?) together with the load cost a
-growing log carries (EP-052 / SP-200: 36 MB after one day of passes on a large test project; the history load design's
-compaction); what the stale-branch purge becomes; the defaults for new and existing projects; Apple and Linux together.
-**Before:** the Trunk's discovery (Revision 0.4 roadmap stage 11).
 
 ---
 

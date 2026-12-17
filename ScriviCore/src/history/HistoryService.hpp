@@ -134,6 +134,15 @@ struct EvictionDetail {
     std::vector<std::string> purgedBranchRoots;  // ctl:purge per dropped subtree
 };
 
+// [SP-292] (EP-062): what housekeeping dropped since the last compaction, kept for the archive instead of lost. Eviction,
+// a purge and replay's drops add to it; `HistoryStore::compact` writes it to `history/archive/` and clears it.
+struct ArchivePending {
+    std::vector<std::pair<EventNode, std::string>> nodes;    // each dropped node, with why: evicted, purged, inconsistent
+    std::vector<std::pair<std::string, std::string>> links;  // a promoted root → the root it replaced (its lost parent)
+    std::map<std::string, std::string> floors;               // each scene's floor before the first fold since the last archive
+    [[nodiscard]] bool empty() const { return nodes.empty() && links.empty(); }
+};
+
 struct RecordResult {
     std::string eventID;
     bool createdBranch = false;   // true when this record forked (§5/D1)
@@ -307,6 +316,9 @@ struct PurgeResult {
 };
 
 // The linear history engine for one open project. In-memory only (SP-052).
+// The wire name of an event kind ("typing", "barrier", …), as the tree and the walk give it.
+std::string eventKindName(EventKind k);
+
 class HistoryService {
 public:
     // Opens a fresh, empty history with a single root node and mints a session.
@@ -369,7 +381,8 @@ public:
     // node is unknown, IS the root, or lies on the root→current path (purging it
     // would strand the live pointer). Does NOT move the current pointer. Design §7
     // scrivi_history_purge_branch.
-    PurgeResult purgeBranch(const std::string& branchRootEventID);
+    // [SP-292]: the branch is archived (kept for the walk) unless `permanent` (Delete Permanently, EP-062 Q3).
+    PurgeResult purgeBranch(const std::string& branchRootEventID, bool permanent = false);
 
     // A windowed read-only projection of the node graph for the history card
     // (EP-030 SP-092, T-0394; design §10 Trade T2 option B).
@@ -439,8 +452,11 @@ public:
     // Order matches persistEviction: purges first, then promotions. No-op on an
     // unknown ID (the record referenced a node already gone). Rebuilds the head
     // cache at the end. Called by HistoryStore during replay.
+    // [SP-292]: `purgeReasons` gives each purged root's archive reason; "" = a permanent delete, not archived. A root
+    // absent from it is archived as "purged" (a log from before EP-062).
     void applyLoadedEviction(const std::vector<std::string>& purgedBranchRoots,
-                             const std::vector<std::string>& promotedRoots);
+                             const std::vector<std::string>& promotedRoots,
+                             const std::map<std::string, std::string>& purgeReasons = {});
 
     // Load-time integrity repair (I-0066): after finalizeLoad() (and any eviction
     // replay), walks the tree in parent→child order applying each event's diff to
@@ -476,6 +492,14 @@ public:
     // Number of event nodes currently retained (excludes the root anchor).
     [[nodiscard]] int eventCount() const { return static_cast<int>(nodes_.size()) - 1; }
 
+    // [SP-292]: every scene's text as of `nodeID` (its floor, then the diffs from the root to it). Unknown node → empty.
+    [[nodiscard]] std::map<std::string, std::string> textsAt(const std::string& nodeID) const;
+    // [SP-292]: what was dropped since the last archive; the store writes it at compaction, then clears it.
+    [[nodiscard]] const ArchivePending& archivePending() const { return archivePending_; }
+    void clearArchivePending() { archivePending_ = {}; }
+    // [SP-292]: the walk's own whole tree (`HistoryStore::loadWhole`) must not collect what it never drops.
+    void setArchiving(bool on) { archiving_ = on; }
+
 private:
     // [I-0332]: a walk from the root carrying each scene's text down every path — the load's expansion (T-0644) and
     // consistency check. `before(node, texts)` runs with the texts at the node's PARENT, before the node is applied, and
@@ -509,7 +533,12 @@ private:
 
     // Erases a node and its whole descendant subtree from nodes_. Returns the
     // count removed. Used by eviction auto-purge (§5) and user purge (T-0212).
-    int eraseSubtree(const std::string& subtreeRootID);
+    // [SP-292]: with a `reason`, each erased node goes to the archive pending list; without one it is gone.
+    int eraseSubtree(const std::string& subtreeRootID, const char* reason = nullptr);
+    // [SP-292]: promotes `keepID` to the root in place of the current root (eviction, and its replay): folds its diff and
+    // texts into the floors, keeping each scene's floor from before the first fold, and archives the old root with the
+    // link back to it.
+    void promoteRoot(const std::string& keepID);
 
     // Counts the nodes in a subtree without modifying it (for the stale-branch
     // confirm UI's "N steps" — T-0212). Unknown ID → 0.
@@ -535,6 +564,9 @@ private:
 
     // Max retained event nodes (Trade T1); 0 = unlimited.
     int capacityEvents_ = 0;
+
+    ArchivePending archivePending_;   // [SP-292]
+    bool archiving_ = true;
 };
 
 } // namespace scrivi::history

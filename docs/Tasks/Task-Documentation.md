@@ -1,5 +1,9 @@
 # Task — Index
 
+*Last Updated: 2026-12-16 (**T-0893 → 🟠 Implemented - Not Verified** ([SP-292]).)*
+*Last Updated: 2026-12-16 (**T-0891, T-0892 → 🟠 Implemented - Not Verified** ([SP-292]).)*
+*Last Updated: 2026-12-16 (**T-0891–T-0893 → 🟡 Active** ([SP-292]) (user, 2026-12-16: *"Activate and implement"*).)*
+*Last Updated: 2026-12-16 (**T-0891–T-0893 filed** for [SP-292] (user, 2026-12-16: *"Activate and plan S1"*).)*
 *Last Updated: 2026-12-16 (**T-0886–T-0890 ✅ Verified** with [SP-291]'s close (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*).)*
 *Last Updated: 2026-12-16 (**T-0886, T-0887, T-0889 → 🟠 Implemented - Not Verified** ([SP-291]).)*
 *Last Updated: 2026-12-16 (**T-0886–T-0890 → 🟡 Active** ([SP-291]) (user, 2026-12-16: *"Activate and implement"*).)*
@@ -1094,6 +1098,9 @@ archive files reconstructed after the fact from secondary sources.
 | T-0888 | `[Linux]` EP-069 S7: The sky as the Linux Arcade's Ground — the stone lit, the shadows, the covers, the Weave, the clock, the Awakening | ✅ SP-291 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0888.md`](Verified/Task-verified-0888.md) |
 | T-0889 | `[Cross]` EP-069 S7: Settings ▸ Arcade ▸ Sky on Linux, and the acknowledgements from one text | ✅ SP-291 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0889.md`](Verified/Task-verified-0889.md) |
 | T-0890 | `[Linux]` EP-069 S7: The LA15 sweep — the Linux Arcade and Reader, read then fix | ✅ SP-291 | **EP-069** | ✅ Verified | [`Verified/Task-verified-0890.md`](Verified/Task-verified-0890.md) |
+| T-0891 | `[ScriviCore]` EP-062 S1: The archived history: nothing housekeeping drops is lost; Delete Permanently in the core | 🟡 SP-292 | **EP-062** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0892 | `[ScriviCore]` EP-062 S1: The walk and the text at an event — `scrivi_history_walk`, `scrivi_history_text_at` | 🟡 SP-292 | **EP-062** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0893 | `[ScriviCore]` EP-062 S1: The 100,000-event history and the measurements (EP-062 AC3) | 🟡 SP-292 | **EP-062** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

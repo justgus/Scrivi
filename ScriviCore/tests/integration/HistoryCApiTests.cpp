@@ -8,6 +8,7 @@
 #include <vector>
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <sstream>
 #include <string>
 #include <unistd.h>   // getpid: ctest runs each test case in its own process
@@ -1666,4 +1667,282 @@ TEST_CASE("[T-0644] a structural edit's texts are logged as changes and read bac
     CHECK(okResult(scrivi_history_undo(ROOT)).contains("structuralInverse"));   // across the op
     CHECK(okResult(scrivi_history_undo(ROOT)).arrayItem("changes", 0).getString("newText") == seed);
     scrivi_free(scrivi_history_close(ROOT));
+}
+
+// ── [SP-292] (EP-062): what housekeeping drops is archived, and the whole history walks from first to last ──────────
+namespace {
+
+struct Walked { std::string id, parent, sceneID, reason; bool archived = false; };
+
+std::vector<Walked> walkAll(const char* root) {
+    std::vector<Walked> out;
+    std::string after;
+    for (;;) {
+        JsonDoc o;
+        if (!after.empty()) o.setString("afterEventID", after);
+        o.setInt("limit", 700);   // several pages
+        const auto page = okResult(scrivi_history_walk(root, o.dump().c_str()));
+        for (std::size_t i = 0; i < page.arraySize("events"); ++i) {
+            const auto e = page.arrayItem("events", i);
+            out.push_back({e.getString("eventID"), e.getString("parentID"), e.getString("sceneID"), e.getString("reason"),
+                           e.getBool("archived")});
+        }
+        after = page.getString("next");
+        if (after.empty()) return out;
+    }
+}
+
+std::vector<std::string> archiveFilesOf(const std::string& root) {
+    std::vector<std::string> out;
+    std::error_code ec;
+    for (const auto& e : stdfs::directory_iterator(stdfs::path(root) / "history" / "archive", ec)) {
+        out.push_back(e.path().filename().string());
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+std::string fileText(const stdfs::path& p) { std::ifstream in(p); std::stringstream ss; ss << in.rdbuf(); return ss.str(); }
+
+// buildLongHistory's text of each scene after its first `n` typing events (i < n).
+std::pair<std::string, std::string> longHistoryTexts(int n) {
+    std::string a = "Alpha.", b = "Beta.";
+    for (int i = 0; i < n; ++i) ((i % 3) ? a : b) += " s" + std::to_string(i) + ".";
+    return {a, b};
+}
+
+// Every event once; every parent before its child; the first has none.
+void requireParentsFirst(const std::vector<Walked>& w) {
+    std::set<std::string> seen;
+    REQUIRE_FALSE(w.empty());
+    CHECK(w.front().parent.empty());
+    for (const auto& e : w) {
+        INFO(e.id);
+        REQUIRE(seen.insert(e.id).second);
+        if (&e != &w.front()) REQUIRE(seen.contains(e.parent));
+    }
+}
+
+}  // namespace
+
+TEST_CASE("[SP-292] eviction archives what it drops; the walk reaches the first word", "[HistoryCApi][SP-292]") {
+    HistoryRoot ROOT_; const char* ROOT = ROOT_.c();
+    buildLongHistory(ROOT);   // capacity 50: all but the last ~50 of 2,500+ events evicted
+    const std::string treeBefore = treeOf(ROOT);
+    const auto expectedUndo = undoTexts(ROOT);
+    for (int i = 0; i < 10; ++i) scrivi_free(scrivi_history_redo(ROOT));
+    const auto walkedBefore = walkAll(ROOT);   // from the log: nothing archived on disk yet
+    scrivi_free(scrivi_history_close(ROOT));
+
+    CHECK(archiveFilesOf(ROOT_.path) == std::vector<std::string>{"arch-000001.jsonl"});
+    const auto walked = walkAll(ROOT);
+    requireParentsFirst(walked);
+    CHECK(walked.size() == walkedBefore.size());
+    CHECK(walked.size() > 2500);
+    const auto archived = std::count_if(walked.begin(), walked.end(), [](const Walked& e) { return e.archived; });
+    CHECK(archived > 2400);
+    CHECK(walked[0].reason == "evicted");
+
+    // The chain is single until buildLongHistory forks off typing event 2,499; past it, siblings minted together can sort
+    // either way, so 2,499 is the last event whose place in the walk is fixed. The first ones are the first words.
+    for (int i : {1, 2, 2499}) {
+        const auto [a, b] = longHistoryTexts(i);
+        const auto t = okResult(scrivi_history_text_at(ROOT, walked[static_cast<std::size_t>(i - 1)].id.c_str(), ""))
+                           .getSubDoc("texts");
+        INFO("after typing event " << i);
+        CHECK(t.getString("scene_a") == a);
+        CHECK(t.getString("scene_b") == b);
+    }
+    // One scene only.
+    const auto one = okResult(scrivi_history_text_at(ROOT, walked[0].id.c_str(), "scene_b")).getSubDoc("texts");
+    CHECK(one.objectKeys() == std::vector<std::string>{"scene_b"});
+
+    // The live tree is what it was: undo and the tree card see no archive.
+    scrivi_free(scrivi_history_open(ROOT));
+    CHECK(treeOf(ROOT) == treeBefore);
+    CHECK(undoTexts(ROOT) == expectedUndo);
+    scrivi_free(scrivi_history_close(ROOT));
+}
+
+TEST_CASE("[SP-292] a purged branch is archived; a deleted one is gone", "[HistoryCApi][SP-292]") {
+    HistoryRoot ROOT_; const char* ROOT = ROOT_.c();
+    scrivi_free(scrivi_history_open(ROOT));
+    { JsonDoc s; s.setInt("capacityEvents", 50); scrivi_free(scrivi_history_set_settings(ROOT, s.dump().c_str())); }
+    scrivi_free(scrivi_history_seed_scene(ROOT, "scene_a", "A"));
+    okResult(scrivi_history_record_event(ROOT, "scene_a", "AB", recordParams("typing", 1, 2).c_str()));
+    // Three children of "AB": purged, deleted, kept.
+    const auto purged = okResult(scrivi_history_record_event(ROOT, "scene_a", "ABp", recordParams("typing", 2, 3).c_str()))
+                            .getString("eventID");
+    okResult(scrivi_history_undo(ROOT));
+    const auto deleted = okResult(scrivi_history_record_event(ROOT, "scene_a", "ABd", recordParams("typing", 2, 3).c_str()))
+                             .getString("eventID");
+    okResult(scrivi_history_undo(ROOT));
+    okResult(scrivi_history_record_event(ROOT, "scene_a", "ABk", recordParams("typing", 2, 3).c_str()));
+    REQUIRE(okResult(scrivi_history_purge_branch(ROOT, purged.c_str())).getBool("ok"));
+    REQUIRE(okResult(scrivi_history_delete_branch(ROOT, deleted.c_str())).getBool("ok"));
+
+    auto find = [](const std::vector<Walked>& w, const std::string& id) {
+        return std::find_if(w.begin(), w.end(), [&](const Walked& e) { return e.id == id; });
+    };
+    {   // Before any compaction: read from the log.
+        const auto w = walkAll(ROOT);
+        REQUIRE(find(w, purged) != w.end());
+        CHECK(find(w, purged)->archived);
+        CHECK(find(w, purged)->reason == "purged");
+        CHECK(find(w, deleted) == w.end());
+    }
+    // Enough events past capacity that the close compacts, and the archive is written.
+    std::string t = "ABk";
+    for (int i = 0; i < 2500; ++i) {
+        const auto before = static_cast<int64_t>(t.size());
+        t += "x";
+        scrivi_free(scrivi_history_record_event(ROOT, "scene_a", t.c_str(), recordParams("typing", before, before + 1).c_str()));
+    }
+    scrivi_free(scrivi_history_close(ROOT));
+    const std::string arch = fileText(stdfs::path(ROOT_.path) / "history" / "archive" / "arch-000001.jsonl");
+    CHECK(arch.find(purged) != std::string::npos);
+    CHECK(arch.find(deleted) == std::string::npos);
+
+    const auto w = walkAll(ROOT);
+    requireParentsFirst(w);
+    REQUIRE(find(w, purged) != w.end());
+    CHECK(find(w, purged)->reason == "purged");
+    CHECK(find(w, deleted) == w.end());
+    const auto t2 = okResult(scrivi_history_text_at(ROOT, purged.c_str(), "scene_a")).getSubDoc("texts");
+    CHECK(t2.getString("scene_a") == "ABp");
+}
+
+TEST_CASE("[SP-292] a compaction repeated after a crash archives nothing twice", "[HistoryCApi][SP-292]") {
+    HistoryRoot ROOT_; const char* ROOT = ROOT_.c();
+    buildLongHistory(ROOT);
+    scrivi_free(scrivi_history_close(ROOT));
+    const auto walked = walkAll(ROOT);
+    const auto history = stdfs::path(ROOT_.path) / "history";
+    const std::string firstArchive = fileText(history / "archive" / "arch-000001.jsonl");
+
+    // The archive written, the new segment never moved to: state.json names the old one.
+    stdfs::remove(history / "log-000002.jsonl");
+    setActiveSegment(ROOT_.path, "log-000001.jsonl");
+    scrivi_free(scrivi_history_open(ROOT));   // compacts log-000001 again
+    scrivi_free(scrivi_history_close(ROOT));
+    CHECK(archiveFilesOf(ROOT_.path) == std::vector<std::string>{"arch-000001.jsonl"});
+    const auto again = walkAll(ROOT);
+    CHECK(again.size() == walked.size());
+    requireParentsFirst(again);
+    const std::string secondArchive = fileText(history / "archive" / "arch-000001.jsonl");
+    CHECK(std::count(firstArchive.begin(), firstArchive.end(), '\n') ==
+          std::count(secondArchive.begin(), secondArchive.end(), '\n'));
+}
+
+TEST_CASE("[SP-292] a log from before EP-062 archives what it still holds at its first compaction", "[HistoryCApi][SP-292]") {
+    HistoryRoot ROOT_; const char* ROOT = ROOT_.c();
+    buildLongHistory(ROOT);
+    scrivi_free(scrivi_wait_for_writes(ROOT, 0, -1));
+    const auto walked = walkAll(ROOT);
+    // The session ends without a close (no compaction), and its purge records lose their reasons, as an old log's had.
+    const auto log = stdfs::path(ROOT_.path) / "history" / "log-000001.jsonl";
+    std::string text = fileText(log);
+    for (std::size_t at; (at = text.find(R"(,"reason":"evicted")")) != std::string::npos;) text.erase(at, 19);
+    std::ofstream(log, std::ios::trunc) << text;
+    CHECK(archiveFilesOf(ROOT_.path).empty());
+
+    scrivi_free(scrivi_history_open(ROOT));   // replays, drops, compacts: the drops go to the archive
+    scrivi_free(scrivi_history_close(ROOT));
+    CHECK(archiveFilesOf(ROOT_.path) == std::vector<std::string>{"arch-000001.jsonl"});
+    const auto w = walkAll(ROOT);
+    CHECK(w.size() == walked.size());
+    requireParentsFirst(w);
+    const auto [a, b] = longHistoryTexts(1);
+    CHECK(okResult(scrivi_history_text_at(ROOT, w[0].id.c_str(), "scene_b")).getSubDoc("texts").getString("scene_b") == b);
+}
+
+TEST_CASE("[SP-292] an edit dropped as inconsistent is archived, marked", "[HistoryCApi][SP-292]") {
+    HistoryRoot ROOT_; const char* ROOT = ROOT_.c();
+    std::string last;
+    scrivi_free(scrivi_history_open(ROOT));
+    scrivi_free(scrivi_history_seed_scene(ROOT, "scene_a", ""));
+    for (int i = 1; i <= 3; ++i) {
+        last = okResult(scrivi_history_record_event(ROOT, "scene_a", std::string(static_cast<std::size_t>(i), 'x').c_str(),
+                                                    recordParams("typing", i - 1, i).c_str())).getString("eventID");
+    }
+    scrivi_free(scrivi_history_close(ROOT));
+    std::ofstream(stdfs::path(ROOT_.path) / "history" / "log-000001.jsonl", std::ios::app)
+        << R"({"rec":"event","seq":9000,"eventID":"evt_bogus","parentID":")" << last
+        << R"(","kind":"typing","sceneID":"scene_a","diff":{"offsetUtf8":0,"removed":"NOT-THE-TEXT","inserted":"zz"},)"
+        << R"("cursorBefore":0,"cursorAfter":2,"timestamp":"2026-12-16T00:00:00Z","sessionID":"ses_x"})" << "\n";
+    scrivi_free(scrivi_history_open(ROOT));   // prunes it, writing a purge marked inconsistent
+    const auto w = walkAll(ROOT);
+    const auto bogus = std::find_if(w.begin(), w.end(), [](const Walked& e) { return e.id == "evt_bogus"; });
+    REQUIRE(bogus != w.end());
+    CHECK(bogus->archived);
+    CHECK(bogus->reason == "inconsistent");
+    scrivi_free(scrivi_history_close(ROOT));
+}
+
+TEST_CASE("[SP-292] an open never reads the archive", "[HistoryCApi][SP-292]") {
+    HistoryRoot ROOT_; const char* ROOT = ROOT_.c();
+    buildLongHistory(ROOT);
+    scrivi_free(scrivi_history_close(ROOT));
+    scrivi_free(scrivi_history_open(ROOT));
+    const std::string tree = treeOf(ROOT);
+    scrivi_free(scrivi_history_close(ROOT));
+    // An archive the open would choke on, or be changed by, if it read it.
+    std::ofstream(stdfs::path(ROOT_.path) / "history" / "archive" / "arch-000001.jsonl", std::ios::trunc)
+        << R"({"rec":"floor","seq":1,"sceneID":"scene_a","text":"WRONG"})" << "\n" << "not json\n";
+    scrivi_free(scrivi_history_open(ROOT));
+    CHECK(treeOf(ROOT) == tree);
+    scrivi_free(scrivi_history_close(ROOT));
+}
+
+TEST_CASE("[SP-292] the walk refuses an event it does not hold", "[HistoryCApi][SP-292]") {
+    HistoryRoot ROOT_; const char* ROOT = ROOT_.c();
+    scrivi_free(scrivi_history_open(ROOT));
+    CHECK(okResult(scrivi_history_walk(ROOT, "{}")).arraySize("events") == 0);
+    CHECK_FALSE(envelope(scrivi_history_walk(ROOT, R"({"afterEventID":"evt_nope"})")).getBool("ok"));
+    CHECK_FALSE(envelope(scrivi_history_text_at(ROOT, "evt_nope", "")).getBool("ok"));
+    scrivi_free(scrivi_history_close(ROOT));
+}
+
+TEST_CASE("[SP-292] a scene's first floor is archived once, not in every archive file", "[HistoryCApi][SP-292]") {
+    HistoryRoot ROOT_; const char* ROOT = ROOT_.c();
+    buildLongHistory(ROOT);   // capacity 50: the first archive folds scene_a and scene_b
+    scrivi_free(scrivi_history_close(ROOT));
+    // A second segment's worth of evictions: past the cap, scene_c's events and the rest of scene_a/scene_b fold.
+    scrivi_free(scrivi_history_open(ROOT));
+    const auto walkedBefore = walkAll(ROOT).size();
+    std::string t = "Fresh.";
+    scrivi_free(scrivi_history_seed_scene(ROOT, "scene_c", t.c_str()));
+    for (int i = 0; i < 2500; ++i) {
+        const auto before = static_cast<int64_t>(t.size());
+        t += "y";
+        scrivi_free(scrivi_history_record_event(ROOT, "scene_c", t.c_str(), recordParams("typing", before, before + 1).c_str()));
+    }
+    scrivi_free(scrivi_history_close(ROOT));
+    REQUIRE(archiveFilesOf(ROOT_.path) == std::vector<std::string>{"arch-000001.jsonl", "arch-000002.jsonl"});
+    const auto dir = stdfs::path(ROOT_.path) / "history" / "archive";
+    const std::string first = fileText(dir / "arch-000001.jsonl"), second = fileText(dir / "arch-000002.jsonl");
+    auto floorsOf = [](const std::string& text, const std::string& scene) {
+        int n = 0;
+        std::istringstream in(text);
+        for (std::string line; std::getline(in, line);) {
+            const auto d = parseJson(line);
+            if (d.ok() && d.value().getString("rec") == "floor" && d.value().getString("sceneID") == scene) ++n;
+        }
+        return n;
+    };
+    CHECK(floorsOf(first, "scene_a") == 1);
+    CHECK(floorsOf(first, "scene_b") == 1);
+    CHECK(floorsOf(second, "scene_a") == 0);   // the second file folds them again, and does not repeat them
+    CHECK(floorsOf(second, "scene_b") == 0);
+    CHECK(floorsOf(second, "scene_c") == 1);   // its first, folded only in the second
+    const auto w = walkAll(ROOT);
+    requireParentsFirst(w);
+    CHECK(w.size() == walkedBefore + 2500);
+    // scene_c's events are one chain; the walk's last event may be a branch elsewhere.
+    const auto lastC = std::find_if(w.rbegin(), w.rend(), [](const Walked& e) { return e.sceneID == "scene_c"; });
+    REQUIRE(lastC != w.rend());
+    CHECK(okResult(scrivi_history_text_at(ROOT, lastC->id.c_str(), "scene_c")).getSubDoc("texts").getString("scene_c") == t);
+    // The first words are still the first words, across both files.
+    const auto [a, b] = longHistoryTexts(1);
+    CHECK(okResult(scrivi_history_text_at(ROOT, w[0].id.c_str(), "")).getSubDoc("texts").getString("scene_b") == b);
 }

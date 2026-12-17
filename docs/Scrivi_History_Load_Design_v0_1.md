@@ -50,12 +50,18 @@ reads one segment:
 6. One `persisted` record per scene hash the log had ([I-0299]).
 7. `ctl:compacted` `{fromSegment, liveNodes, droppedRecords}` — forensic, ignored by replay.
 
-Evicted, purged and pruned nodes, undo/redo moves and superseded `setPrimary` records are not written: they are gone.
+Evicted, purged and pruned nodes, undo/redo moves and superseded `setPrimary` records are not written. ✅ Since [SP-292]
+the nodes are not gone: step 0 of §2.2 archives them first (a Delete Permanently excepted).
 
 ### 2.2 Order on disk (crash and pulled-drive safety)
 
 Through the project's write queue (EP-052), in order, so appends made after the compaction land in the new segment:
 
+0. ✅ [SP-292] (EP-062 Q3): when the segment dropped anything (eviction, a purge, replay's drops, an inconsistent subtree),
+   write it to `history/archive/arch-N.jsonl` via temp + rename — named after the segment it drains, so a compaction
+   repeated after a crash writes the same file again. Links first (a promoted root's lost parent), then each scene's floor
+   from before the segment's first fold, then the dropped events (each with its `archivedReason`), then `ctl:archived`.
+   An open never reads `archive/`; `scrivi_history_walk` and `scrivi_history_text_at` do.
 1. Write `log-(N+1).jsonl` via temp + rename (`atomicWriteTextFile`).
 2. Write `state.json` with `activeLogSegment = log-(N+1).jsonl` (atomic, as today).
 3. Remove `log-N.jsonl` and any older segment.
@@ -130,6 +136,8 @@ app's own `rangeJSON` string inside the payload stays as it is (the inverse op p
   word diff at every load).
 - The load's expansion and consistency check share one walk that changes the text map going down and restores it coming
   up; the per-fork copies cost 300 ms on a 906-fork history.
+
+*Last Updated: 2026-12-16 (§2.2 step 0, the archive ([SP-292], EP-062).)*
 
 *Last Updated: 2026-11-01 (§6 implementation notes; Q3's threshold measured.)*
 

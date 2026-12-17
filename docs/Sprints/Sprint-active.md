@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-16 (**SP-292 built** — T-0891–T-0893 🟠 Implemented - Not Verified; ctest 1033/1034 (one parallel-only flake, not history).)*
+*Last Updated: 2026-12-16 (**SP-292 (EP-062 S1) → 🟡 Active** (user, 2026-12-16: *"Activate and implement"*).)*
+*Last Updated: 2026-12-16 (**SP-292: Q1–Q8 ruled as recommended** (user, 2026-12-16: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-16 (**SP-292 (EP-062 S1) created in 🔵 Planning** → [`Sprint-SP-292.md`](Closed/Sprint-SP-292.md) (user, 2026-12-16: *"Activate and plan S1"*); Q1–Q8 to rule.)*
 *Last Updated: 2026-12-16 (**SP-291 (EP-069 S7) ✅ Closed** (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*); no Sprint active.)*
 *Last Updated: 2026-12-16 (**SP-291 (EP-069 S7) → 🟡 Active** (user, 2026-12-16: *"Activate and implement"*).)*
 *Last Updated: 2026-12-16 (**SP-291: Q1–Q10 ruled as recommended** (user, 2026-12-16: *"As recommended"*); still 🔵 Planning.)*

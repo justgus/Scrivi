@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <optional>
+#include <set>
 #include <sstream>
 
 namespace scrivi::history {
@@ -117,6 +119,65 @@ void readBarrierTexts(const util::JsonDoc& b, EventNode& node) {
     for (const auto& sid : b.getStringArray("sceneTextsBeforeSame")) node.sceneTextsBeforeSame.insert(sid);
 }
 
+// One `event` record as a node (open's replay and the whole history's share it).
+EventNode eventFromRecord(const util::JsonDoc& d) {
+    EventNode node;
+    node.eventID = d.getString("eventID");
+    if (d.contains("parentID") && !d.getString("parentID").empty()) {
+        node.parentID = d.getString("parentID");
+    }
+    node.kind = kindFromStr(d.getString("kind"));
+    node.sceneID = d.getString("sceneID");
+    node.cursorBefore = d.getInt64("cursorBefore");
+    node.cursorAfter  = d.getInt64("cursorAfter");
+    node.timestamp = d.getString("timestamp");
+    node.sessionID = d.getString("sessionID");
+    if (node.kind == EventKind::Barrier) {
+        util::JsonDoc b = d.getSubDoc("barrier");
+        node.barrierKind = b.getString("barrierKind");
+        node.barrierNote = b.getString("note");
+        readBarrierTexts(b, node);
+    } else if (node.kind == EventKind::Structural) {
+        // Reversible structural node (T-0356): the barrier-style label plus the
+        // opaque inverse-op payload the app replays. No diff.
+        util::JsonDoc b = d.getSubDoc("barrier");
+        node.barrierKind = b.getString("barrierKind");
+        node.barrierNote = b.getString("note");
+        node.structuralPayload = d.getString("structuralPayload");   // a log before T-0645
+        if (node.structuralPayload.empty()) {
+            if (const auto payload = d.getSubDoc("structuralPayload"); !payload.objectKeys().empty()) {
+                node.structuralPayload = payload.dump(0);   // the core's own form (`scrivi_c_api.cpp`)
+            }
+        }
+        readBarrierTexts(b, node);   // [I-0293]; absent in older logs
+    } else {
+        util::JsonDoc diff = d.getSubDoc("diff");
+        node.diff = diffFromJson(diff);   // one change, or several (T-0643)
+        node.bufferID = d.getString("bufferID");  // cut-into-buffer tag; "" when absent
+        node.groupID = d.getString("groupID");    // edit group (I-0270); "" when absent
+    }
+    return node;
+}
+
+// The segment `state.json` names, if it exists; else the highest-numbered `log-*.jsonl`; empty if none (§2.2).
+std::string namedOrNewestSegment(FileSystem* fs, const AbsolutePath& historyDir, std::vector<std::string>* allSegments) {
+    std::string named;
+    if (auto st = fs->readTextFile(util::join(historyDir, "state.json")); st.ok()) {
+        if (auto parsed = util::parseJson(st.value()); parsed.ok()) named = parsed.value().getString("activeLogSegment");
+    }
+    auto listed = fs->listDirectory(historyDir);
+    if (!listed.ok()) return {};
+    std::vector<std::string> segments;
+    for (const auto& path : listed.value()) {
+        const std::string name = util::filename(path);
+        if (name.starts_with("log-") && name.ends_with(".jsonl")) segments.push_back(name);
+    }
+    if (segments.empty()) return {};
+    std::sort(segments.begin(), segments.end());
+    if (allSegments) *allSegments = segments;
+    return std::find(segments.begin(), segments.end(), named) != segments.end() ? named : segments.back();
+}
+
 } // namespace
 
 HistoryStore::HistoryStore(AbsolutePath historyDir, FileSystem* fs, Clock* clock)
@@ -197,6 +258,7 @@ bool HistoryStore::openOrCreate(const std::string& newSessionID,
         // promotions in log order (mirrors persistEviction()).
         std::vector<std::string> purgedBranchRoots;
         std::vector<std::string> promotedRoots;
+        std::map<std::string, std::string> purgeReasons;   // [SP-292]: "" = deleted permanently
         // [I-0299]: the bytes each save wrote, as the log recorded them — newest wins. Applied after state.json, which a
         // session that ended without closing never got to update.
         std::map<std::string, std::string> replayedPersisted;
@@ -243,41 +305,9 @@ bool HistoryStore::openOrCreate(const std::string& newSessionID,
             }
             lastExternalBarrierID.clear();
             if (rec == "event") {
-                EventNode node;
-                node.eventID = d.getString("eventID");
-                if (d.contains("parentID") && !d.getString("parentID").empty()) {
-                    node.parentID = d.getString("parentID");
-                }
-                node.kind = kindFromStr(d.getString("kind"));
-                node.sceneID = d.getString("sceneID");
-                node.cursorBefore = d.getInt64("cursorBefore");
-                node.cursorAfter  = d.getInt64("cursorAfter");
-                node.timestamp = d.getString("timestamp");
-                node.sessionID = d.getString("sessionID");
-                if (node.kind == EventKind::Barrier) {
-                    util::JsonDoc b = d.getSubDoc("barrier");
-                    node.barrierKind = b.getString("barrierKind");
-                    node.barrierNote = b.getString("note");
-                    readBarrierTexts(b, node);
-                    if (node.barrierKind == "externalChange") lastExternalBarrierID = node.eventID;   // [I-0288]
-                } else if (node.kind == EventKind::Structural) {
-                    // Reversible structural node (T-0356): the barrier-style label plus the
-                    // opaque inverse-op payload the app replays. No diff.
-                    util::JsonDoc b = d.getSubDoc("barrier");
-                    node.barrierKind = b.getString("barrierKind");
-                    node.barrierNote = b.getString("note");
-                    node.structuralPayload = d.getString("structuralPayload");   // a log before T-0645
-                    if (node.structuralPayload.empty()) {
-                        if (const auto payload = d.getSubDoc("structuralPayload"); !payload.objectKeys().empty()) {
-                            node.structuralPayload = payload.dump(0);   // the core's own form (`scrivi_c_api.cpp`)
-                        }
-                    }
-                    readBarrierTexts(b, node);   // [I-0293]; absent in older logs
-                } else {
-                    util::JsonDoc diff = d.getSubDoc("diff");
-                    node.diff = diffFromJson(diff);   // one change, or several (T-0643)
-                    node.bufferID = d.getString("bufferID");  // cut-into-buffer tag; "" when absent
-                    node.groupID = d.getString("groupID");    // edit group (I-0270); "" when absent
+                EventNode node = eventFromRecord(d);
+                if (node.kind == EventKind::Barrier && node.barrierKind == "externalChange") {
+                    lastExternalBarrierID = node.eventID;   // [I-0288]
                 }
                 // Recording a node advances the current pointer to it; in seq
                 // order a later ctl:undo/redo may move it back. Last write wins.
@@ -304,6 +334,9 @@ bool HistoryStore::openOrCreate(const std::string& newSessionID,
                     // Branch-aware eviction (§4.1): a non-primary subtree dropped.
                     // Applied after finalizeLoad() so the subtree doesn't resurrect.
                     purgedBranchRoots.push_back(d.getString("branchRootEventID"));
+                    // [SP-292]: why — archived at the next compaction, unless deleted permanently. Absent: before EP-062.
+                    purgeReasons[d.getString("branchRootEventID")] =
+                        d.getBool("permanent") ? std::string{} : (d.contains("reason") ? d.getString("reason") : "purged");
                 } else if (op == "root") {
                     // T-0400: a compacted segment names its root — an event whose diff the floors already hold.
                     rootID = d.getString("nodeID");
@@ -325,7 +358,7 @@ bool HistoryStore::openOrCreate(const std::string& newSessionID,
             // §4.1/SP-055: replay branch-aware eviction (drop purged subtrees,
             // advance the root) BEFORE restoring fork primaries — evicted forks
             // are gone, so their overrides become harmless no-ops.
-            svc->applyLoadedEviction(purgedBranchRoots, promotedRoots);
+            svc->applyLoadedEviction(purgedBranchRoots, promotedRoots, purgeReasons);
             // D4/SP-055: restore persisted fork primaries so a re-selected branch
             // survives reopen instead of snapping back to finalizeLoad()'s
             // "last child wins" default. The log's ctl:setPrimary records are the
@@ -353,7 +386,7 @@ bool HistoryStore::openOrCreate(const std::string& newSessionID,
 
             std::vector<std::string> prunedRoots = svc->pruneInconsistentNodes();
             for (const std::string& branchRoot : prunedRoots) {
-                persistPurge(branchRoot);   // one ctl:purge per detached subtree root
+                persistPurge(branchRoot, "inconsistent");   // one ctl:purge per detached subtree root
             }
             // Load persisted per-scene head hashes + settings from state.json for
             // §6.b validation (best-effort; the log already rebuilt the tree).
@@ -367,6 +400,7 @@ bool HistoryStore::openOrCreate(const std::string& newSessionID,
                         settings_.capacityEvents    = setDoc.getInt("capacityEvents", settings_.capacityEvents);
                         settings_.staleBranchDays   = setDoc.getInt("staleBranchDays", settings_.staleBranchDays);
                         settings_.idleRolloverHours = setDoc.getInt("idleRolloverHours", settings_.idleRolloverHours);
+                        for (const auto& sid : st.getStringArray("archivedFloorScenes")) archivedFloorScenes_.insert(sid);
                         util::JsonDoc heads = st.getSubDoc("sceneHeads");
                         for (const auto& [sceneID, _] : svc->floorTexts()) {
                             util::JsonDoc h = heads.getSubDoc(sceneID);
@@ -429,10 +463,11 @@ void HistoryStore::persistFloor(const std::string& sceneID, const std::string& t
     appendLine(d.dump(-1));
 }
 
-std::string HistoryStore::eventLine(const EventNode& node, std::int64_t seq) const {
+std::string HistoryStore::eventLine(const EventNode& node, std::int64_t seq, const std::string& archivedReason) const {
     util::JsonDoc d;
     d.setString("rec", "event");
     d.setInt64("seq", seq);
+    if (!archivedReason.empty()) d.setString("archivedReason", archivedReason);   // [SP-292]: in an archive file only
     d.setString("eventID", node.eventID);
     d.setString("parentID", node.parentID.value_or(""));
     d.setString("kind", kindToStr(node.kind));
@@ -527,6 +562,7 @@ void HistoryStore::persistEviction(const EvictionDetail& detail) {
         d.setString("op", "purge");
         d.setString("timestamp", clock_ ? clock_->nowUTC() : std::string{});
         d.setString("branchRootEventID", branchRoot);
+        d.setString("reason", "evicted");   // [SP-292]
         appendLine(d.dump(-1));
     }
     for (const std::string& newRoot : detail.promotedRoots) {
@@ -540,7 +576,7 @@ void HistoryStore::persistEviction(const EvictionDetail& detail) {
     }
 }
 
-void HistoryStore::persistPurge(const std::string& branchRootEventID) {
+void HistoryStore::persistPurge(const std::string& branchRootEventID, const std::string& reason) {
     // Same ctl:purge record eviction writes, so replay drops the subtree the same
     // way (§4.1 collects op=="purge" into purgedBranchRoots).
     util::JsonDoc d;
@@ -549,6 +585,8 @@ void HistoryStore::persistPurge(const std::string& branchRootEventID) {
     d.setString("op", "purge");
     d.setString("timestamp", clock_ ? clock_->nowUTC() : std::string{});
     d.setString("branchRootEventID", branchRootEventID);
+    if (reason.empty()) d.setBool("permanent", true);   // [SP-292]: Delete Permanently — replay archives nothing
+    else d.setString("reason", reason);
     appendLine(d.dump(-1));
 }
 
@@ -572,6 +610,7 @@ void HistoryStore::checkpoint() {
     d.setString("sessionID", service_->sessionID());
     d.setInt64("lastSeq", lastSeq_);
     d.setString("activeLogSegment", activeSegment_);
+    for (const auto& sid : archivedFloorScenes_) d.appendStringToArray("archivedFloorScenes", sid);   // [SP-292]
 
     // Fork primaries — forks only (nodes with >= 2 children); a single child is
     // implicitly primary and omitted (Appendix A.2). Load accelerator for D4.
@@ -640,22 +679,12 @@ void HistoryStore::checkpoint() {
 
 void HistoryStore::resolveActiveSegment() {
     if (!fs_) return;
-    std::string named;
-    if (auto st = fs_->readTextFile(statePath()); st.ok()) {
-        if (auto parsed = util::parseJson(st.value()); parsed.ok()) named = parsed.value().getString("activeLogSegment");
-    }
-    auto listed = fs_->listDirectory(historyDir_);
-    if (!listed.ok()) return;
     std::vector<std::string> segments;
-    for (const auto& path : listed.value()) {
-        const std::string name = util::filename(path);
-        if (name.starts_with("log-") && name.ends_with(".jsonl")) segments.push_back(name);
-    }
-    if (segments.empty()) return;   // a fresh history: log-000001
-    std::sort(segments.begin(), segments.end());
+    const std::string active = namedOrNewestSegment(fs_, historyDir_, &segments);
+    if (active.empty()) return;   // a fresh history: log-000001
     // ⚠️ state.json moves to a new segment only AFTER that segment is complete (§2.2), so the one it names is whole; with
     // no readable state.json, the newest segment is.
-    activeSegment_ = std::find(segments.begin(), segments.end(), named) != segments.end() ? named : segments.back();
+    activeSegment_ = active;
     // Any other segment is one a compaction replaced, or one written before a crash moved state.json to it.
     for (const auto& name : segments) {
         if (name != activeSegment_) (void)fs_->removeFile(util::join(historyDir_, name));
@@ -755,6 +784,9 @@ void HistoryStore::compact(const std::string& sessionID) {
         add(d);
     }
 
+    // [SP-292]: what this segment dropped goes to the archive FIRST, so no moment exists where it is in neither file.
+    if (!writeArchive()) return;   // the old segment is still whole and still named: nothing lost
+
     // §2.2: the new segment whole (temp + rename), THEN state.json moved to it; the old one is removed at the next open.
     const int n = std::atoi(activeSegment_.substr(4, 6).c_str());
     char name[32];
@@ -773,6 +805,186 @@ void HistoryStore::compact(const std::string& sessionID) {
     segmentBytes_ = static_cast<std::int64_t>(text.size());
     checkpoint();
     if (!writer_) (void)fs_->removeFile(util::join(historyDir_, old));
+}
+
+bool HistoryStore::writeArchive() {
+    const ArchivePending& pending = service_->archivePending();
+    if (pending.empty()) return true;
+    // Named after the segment it drains: a compaction repeated after a crash writes the same file again (Q3).
+    const AbsolutePath dir = util::join(historyDir_, "archive");
+    const AbsolutePath path = util::join(dir, "arch-" + activeSegment_.substr(4, 6) + ".jsonl");
+    // A repeat replaces the file that may hold the only copy of a floor: it writes them all again.
+    const auto exists = fs_->exists(path);
+    const bool repeat = exists.ok() && exists.value();
+    std::string text;
+    auto ctl = [&](const std::string& op) {
+        util::JsonDoc d;
+        d.setString("rec", "ctl");
+        d.setInt64("seq", ++lastSeq_);
+        d.setString("op", op);
+        return d;
+    };
+    // Links first: a node read later in the whole history finds the parent its promotion took from it.
+    for (const auto& [nodeID, parentID] : pending.links) {
+        auto d = ctl("link");
+        d.setString("nodeID", nodeID);
+        d.setString("parentID", parentID);
+        text += d.dump(-1) + '\n';
+    }
+    for (const auto& [sceneID, floor] : pending.floors) {
+        if (!archivedFloorScenes_.insert(sceneID).second && !repeat) continue;   // an earlier file holds its first floor
+        util::JsonDoc d;
+        d.setString("rec", "floor");
+        d.setInt64("seq", ++lastSeq_);
+        d.setString("sceneID", sceneID);
+        d.setString("reason", "archived");
+        d.setString("text", floor);
+        d.setString("sha256", util::sha256Hex(floor));
+        text += d.dump(-1) + '\n';
+    }
+    for (const auto& [node, reason] : pending.nodes) text += eventLine(node, ++lastSeq_, reason) + '\n';
+    {
+        auto d = ctl("archived");
+        d.setString("fromSegment", activeSegment_);
+        d.setString("timestamp", clock_ ? clock_->nowUTC() : std::string{});
+        d.setInt64("events", static_cast<std::int64_t>(pending.nodes.size()));
+        text += d.dump(-1) + '\n';
+    }
+    (void)fs_->createDirectories(dir);
+    if (writer_) {
+        writer_(path, text, false);
+    } else if (!fs_->atomicWriteTextFile(path, text).ok()) {
+        return false;
+    }
+    service_->clearArchivePending();
+    return true;
+}
+
+HistoryStore::WholeHistory HistoryStore::loadWhole(const AbsolutePath& historyDir, FileSystem* fs) {
+    WholeHistory whole;
+    whole.service = std::make_unique<HistoryService>("whole", "");
+    HistoryService& svc = *whole.service;
+    svc.setArchiving(false);
+    if (!fs) return whole;
+
+    std::vector<AbsolutePath> files;
+    if (auto listed = fs->listDirectory(util::join(historyDir, "archive")); listed.ok()) {
+        std::vector<std::string> names;
+        for (const auto& path : listed.value()) {
+            const std::string name = util::filename(path);
+            if (name.starts_with("arch-") && name.ends_with(".jsonl")) names.push_back(name);
+        }
+        std::sort(names.begin(), names.end());
+        for (const auto& name : names) files.push_back(util::join(util::join(historyDir, "archive"), name));
+    }
+    const std::string active = namedOrNewestSegment(fs, historyDir, nullptr);
+    const std::size_t archiveFiles = files.size();
+    if (!active.empty()) files.push_back(util::join(historyDir, active));
+
+    std::set<std::string> floored;
+    std::map<std::string, std::string> links;
+    std::map<std::string, std::string> primaries;
+    std::string current = "evt_root";
+    std::vector<std::string> trail;
+    std::vector<std::pair<std::string, std::string>> livePurges;   // root, reason
+    std::vector<std::string> permanent, liveEvicts;
+    for (std::size_t f = 0; f < files.size(); ++f) {
+        const bool archive = f < archiveFiles;
+        auto read = fs->readTextFile(files[f]);
+        if (!read.ok()) continue;
+        std::istringstream ss(read.value());
+        std::string line, lastExternalBarrierID;
+        while (std::getline(ss, line)) {
+            if (line.empty()) continue;
+            auto parsed = util::parseJson(line);
+            if (!parsed.ok()) break;   // a torn last line
+            const util::JsonDoc& d = parsed.value();
+            const std::string rec = d.getString("rec");
+            if (rec == "floor") {
+                const std::string sceneID = d.getString("sceneID");
+                if (d.getString("reason") == "externalChange" && !lastExternalBarrierID.empty()) {
+                    svc.attachLoadedBarrierText(lastExternalBarrierID, sceneID, d.getString("text"));   // [I-0288]
+                } else if (floored.insert(sceneID).second) {
+                    svc.addLoadedFloor(sceneID, d.getString("text"));   // the first a scene had wins: its first word
+                }
+                lastExternalBarrierID.clear();
+                continue;
+            }
+            lastExternalBarrierID.clear();
+            if (rec == "event") {
+                EventNode node = eventFromRecord(d);
+                if (svc.nodes().contains(node.eventID)) continue;   // a later copy of an event already read
+                if (node.kind == EventKind::Barrier && node.barrierKind == "externalChange") lastExternalBarrierID = node.eventID;
+                if (!node.parentID) {
+                    if (auto l = links.find(node.eventID); l != links.end()) node.parentID = l->second;
+                }
+                if (archive) {
+                    whole.archived[node.eventID] = d.getString("archivedReason");
+                } else {
+                    current = node.eventID;
+                    trail.push_back(current);
+                }
+                svc.addLoadedNode(std::move(node));
+            } else if (rec == "ctl") {
+                const std::string op = d.getString("op");
+                if (op == "link") {
+                    links.try_emplace(d.getString("nodeID"), d.getString("parentID"));
+                } else if (op == "setPrimary") {
+                    primaries[d.getString("forkNodeID")] = d.getString("childEventID");
+                } else if (archive) {
+                    continue;
+                } else if (op == "undo" || op == "redo") {
+                    current = d.getString("nodeID");
+                    trail.push_back(current);
+                } else if (op == "purge") {
+                    if (d.getBool("permanent")) permanent.push_back(d.getString("branchRootEventID"));
+                    else livePurges.emplace_back(d.getString("branchRootEventID"),
+                                                 d.contains("reason") ? d.getString("reason") : "purged");
+                } else if (op == "evict") {
+                    liveEvicts.push_back(d.getString("newRootID"));
+                }
+            }
+        }
+    }
+    // The root: the top of the chain above the current node, following each node's parent (links included).
+    std::string root = current;
+    for (;;) {
+        const auto it = svc.nodes().find(root);
+        if (it == svc.nodes().end() || !it->second.parentID || !svc.nodes().contains(*it->second.parentID)) break;
+        root = *it->second.parentID;
+    }
+    if (!svc.nodes().contains(root)) root = "evt_root";
+    svc.setPointers(root, current, "whole");
+    svc.finalizeLoad(trail);
+    if (!permanent.empty()) {
+        std::map<std::string, std::string> none;
+        for (const auto& id : permanent) none[id] = "";
+        svc.applyLoadedEviction(permanent, {}, none);
+    }
+    for (const auto& [forkID, childID] : primaries) svc.applyPrimaryOverride(forkID, childID);
+
+    // What the active segment dropped is not archived yet (the next compaction does it); the walk says so already.
+    const auto& nodes = svc.nodes();
+    for (const auto& [branchRoot, reason] : livePurges) {
+        std::vector<std::string> stack{branchRoot};
+        while (!stack.empty()) {
+            const std::string id = stack.back();
+            stack.pop_back();
+            const auto it = nodes.find(id);
+            if (it == nodes.end() || !whole.archived.try_emplace(id, reason).second) continue;
+            stack.insert(stack.end(), it->second.childIDs.begin(), it->second.childIDs.end());
+        }
+    }
+    for (const auto& newRoot : liveEvicts) {
+        const auto it = nodes.find(newRoot);
+        std::optional<std::string> id = it != nodes.end() ? it->second.parentID : std::nullopt;
+        while (id && *id != "evt_root") {
+            const auto up = nodes.find(*id);
+            if (up == nodes.end() || !whole.archived.try_emplace(*id, "evicted").second) break;
+            id = up->second.parentID;
+        }
+    }
+    return whole;
 }
 
 void HistoryStore::noteScenePersisted(const std::string& sceneID, const std::string& diskText) {

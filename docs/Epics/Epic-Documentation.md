@@ -1,5 +1,10 @@
 # Epics - Index
 
+*Last Updated: 2026-12-16 (**EP-062 → 🟡 ACTIVE** (user, 2026-12-16: *"Activate and plan S1"*); S1 = SP-292 🔵 Planning.)*
+*Last Updated: 2026-12-16 (**EP-062: Q1–Q9 ruled as recommended** (user, 2026-12-16: *"As recommended"*).)*
+
+*Last Updated: 2026-12-16 (**EP-062 → 🔵 Draft** (user, 2026-12-16: *"No current Sprint.  No current Epic.  Please Plan EP-062."*); Q1–Q9 to rule.)*
+
 *Last Updated: 2026-12-16 (**EP-069 → ✅ CLOSED** (user, 2026-12-16: *"Close EP-069"*) → `Closed/Epic-EP-069.md`.)*
 
 This is the main index for all Scrivi Epics. Epics are strategic milestones that span multiple Sprints and deliver a major product capability.
@@ -102,7 +107,7 @@ user-approved), ⛔ not from either copy.\*\* ⚠️ **The table is now ONE unbr
 | EP-059 | `[Linux]` **Linux catches up with the Mac** — every capability gap from the 2026-11-20 review (G1–G9): objects, detail sheet, relationships and sources (EP-035/036/037 carried in), world creation and warnings, untitled-scene titles, Go To, Navigator search | ✅ **CLOSED** 2026-11-23 (user-approved) → [record](Closed/Epic-EP-059.md) | 2026-11-20 | 2026-11-23 |
 | EP-060 | `[Cross]` **Inkwyn Look and Feel** — the Inkwyn app icon and the Inkwyn glyph set (47 glyphs, from SVG) in place of Scrivi art and generic SF Symbols / Qt icons; a Sprint per platform | ✅ **CLOSED** 2026-11-24 (user-approved) → [record](Closed/Epic-EP-060.md) | 2026-11-24 | 2026-11-24 |
 | EP-061 | `[Apple]` **The Keep** — the launch panel from Revision 0.4: Folios (form, growth, artwork), Shelf, Organize, spatial undo, Ground and Weave; the four-destination shell (the Hall, Arcade and Trunk: EP-063–EP-065) | ✅ **CLOSED** 2026-11-30 (user-approved) → [`Closed/Epic-EP-061.md`](Closed/Epic-EP-061.md) | 2026-11-29 | 2026-11-30 |
-| EP-062 | `[ScriviCore]` **History Retention** — trace a project from its first word to its final edit: revisit the 20,000-event cap and the branch purges, with the load cost | 🔵 **Proposed** (backlog) 2026-11-28 | — | — |
+| EP-062 | `[ScriviCore]` **History Retention** — trace a project from its first word to its final edit: revisit the 20,000-event cap and the branch purges, with the load cost | 🟡 **Active** 2026-12-16 → [`Epic-EP-062.md`](Epic-EP-062.md); S1 = [SP-292] 🟡 Active | SP-292 | — |
 | EP-063 | `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name | ✅ **CLOSED** 2026-12-05 (user-approved) → [`Closed/Epic-EP-063.md`](Closed/Epic-EP-063.md) | 2026-12-02 | 2026-12-05 |
 | EP-064 | `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky | ✅ **CLOSED** 2026-12-09 (user-approved) → [`Closed/Epic-EP-064.md`](Closed/Epic-EP-064.md) | 2026-12-05 | 2026-12-09 |
 | EP-065 | `[Apple]` **The Trunk** — discovery and dormancy: full-text search across history, the Scriptorium, the Palimpsest, Mosaics | 🔵 **Proposed** (backlog) 2026-11-28 | — | — |

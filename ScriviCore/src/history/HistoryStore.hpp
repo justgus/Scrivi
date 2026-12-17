@@ -24,6 +24,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 
 namespace scrivi::history {
@@ -77,7 +78,9 @@ public:
     // the same record eviction emits, so replay drops the subtree identically and
     // a purged branch does NOT resurrect on reload. Call after
     // HistoryService::purgeBranch succeeds.
-    void persistPurge(const std::string& branchRootEventID);
+    // [SP-292]: `reason` is why it went — "purged" (archived at the next compaction), "inconsistent", or "" for Delete
+    // Permanently (`permanent: true`, never archived).
+    void persistPurge(const std::string& branchRootEventID, const std::string& reason = "purged");
 
     // Writes the state.json checkpoint (pointers, session, settings, seq, heads).
     void checkpoint();
@@ -119,12 +122,23 @@ public:
     // The same, unconditionally (tests).
     void compact(const std::string& sessionID);
     const std::string& activeSegment() const { return activeSegment_; }
+
+    // [SP-292] (EP-062 AC2): the WHOLE history as the disk holds it — every `history/archive/arch-*.jsonl` in order, then
+    // the active segment — with nothing evicted or purged except what was deleted permanently. Read-only, never at open.
+    struct WholeHistory {
+        std::unique_ptr<HistoryService> service;
+        std::map<std::string, std::string> archived;   // eventID → why it left the live tree (evicted, purged, inconsistent)
+    };
+    static WholeHistory loadWhole(const AbsolutePath& historyDir, FileSystem* fs);
     // T-0647: the bytes of the active segment, kept as it is read, appended to and compacted — what the next open reads.
     std::int64_t segmentBytes() const { return segmentBytes_; }
 
 private:
     // One log line for `node`, stamped `seq` (persistEvent and compact share it).
-    std::string eventLine(const EventNode& node, std::int64_t seq) const;
+    std::string eventLine(const EventNode& node, std::int64_t seq, const std::string& archivedReason = {}) const;
+    // [SP-292]: writes what was dropped since the last compaction to `archive/arch-<this segment's number>.jsonl`.
+    // False if it could not (the compaction then does not happen, so nothing is lost).
+    bool writeArchive();
     // The segment `state.json` names, or the highest-numbered `log-*.jsonl` present; other segments are removed (§2.2).
     void resolveActiveSegment();
     AbsolutePath logPath() const;
@@ -144,6 +158,9 @@ private:
     std::int64_t segmentRecords_ = 0;
     std::int64_t compactedRecords_ = 0;
     std::int64_t segmentBytes_ = 0;   // T-0647
+    // [SP-292]: the scenes whose first floor an archive file already holds (state.json `archivedFloorScenes`). Only the
+    // first is ever read, so each scene's is written once — every file repeating the manuscript cost ~2 MB a compaction.
+    std::set<std::string> archivedFloorScenes_;
     // Records whose append failed (volume gone), written ahead of the next (I-0268).
     std::string unwrittenLines_;
     Writer writer_;
