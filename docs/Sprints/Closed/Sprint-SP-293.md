@@ -1,15 +1,15 @@
 ---
 sprint: SP-293
 epic: EP-062
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-16
 ---
 
 # SP-293 — `[Cross]` [EP-062] S2: the archived history on the Mac, iPad, iPhone and Linux — bindings, Archive and Delete Permanently, what the settings say
 
-**Status:** 🟡 **ACTIVE** 2026-12-16 (user, 2026-12-16: *"Activate and implement"*) — **built**: T-0894–T-0896 🟠 Implemented - Not Verified; ⏳ the live pass and CI — created 2026-12-16 (user, 2026-12-16: *"Plan S2"*); ✅ **Q1–Q8 ruled as recommended** (user, 2026-12-16: *"As recommended"*).
-**Epic:** [EP-062] → [`../../Epics/Epic-EP-062.md`](../../Epics/Epic-EP-062.md) — S2, the Epic's last (Epic Q8): **AC5**, AC2's
+**Status:** ✅ **CLOSED** 2026-12-17 (user, 2026-12-17: *"Yes, close on green"*) — CI green at `1b2e9827` ("SP-293 complete"): Apple (run 50111989724), Linux App (run 50111989817); ScriviCore (run 50107062127, attempt 2 — its macOS jobs had not been given a runner; the push after it changed no ScriviCore file). Carried T-0894–T-0896, and T-0897, T-0898, T-0663 added during the live pass; all ✅ Verified.
+**Epic:** [EP-062] → [`../../Epics/Closed/Epic-EP-062.md`](../../Epics/Closed/Epic-EP-062.md) — S2, the Epic's last (Epic Q8): **AC5**, AC2's
 bindings, and **AC6**'s live passes. After [SP-292] (S1, the core).
 **Carries:** [T-0894] the bindings: `walk`, `text_at`, `delete_branch` and the archive's size, in `ScriviEngine` and
 `ScriviBridge`, with their tests · [T-0895] the Mac, iPad and iPhone: the stale-branches sheet and Project Settings · [T-0896]
@@ -55,15 +55,15 @@ Linux: the same.
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0894] the three endpoints and `archiveBytes` bound and tested on Apple and Linux; the visionOS stub in step
+- [x] **AC1** — [T-0894] the three endpoints and `archiveBytes` bound and tested on Apple and Linux; the visionOS stub in step
       (EP-062 AC2).
-- [ ] **AC2** — [T-0895] the Mac, iPad and iPhone: the menu, the sheet (Archive, Delete Permanently…), Project Settings as Q1–Q4.
-- [ ] **AC3** — [T-0896] Linux: the same, word for word.
-- [ ] **AC4** — the live pass (Q8) on all four; CI green (EP-062 AC5, AC6).
+- [x] **AC2** — [T-0895] the Mac, iPad and iPhone: the menu, the sheet (Archive, Delete Permanently…), Project Settings as Q1–Q4.
+- [x] **AC3** — [T-0896] Linux: the same, word for word.
+- [x] **AC4** — the live pass (Q8) on all four; CI green (EP-062 AC5, AC6).
 
 ## Implementation (2026-12-16)
 
-### 🟠 T-0894 — the bindings (AC1)
+### ✅ T-0894 — the bindings (AC1)
 - **Core:** `scrivi_history_get_settings` returns `archiveBytes`. `HistoryStore::archiveBytes_` is set by `scrivi_history_open`
   (the size of `history/archive/`, 0 when there is none — ⚠️ `byteSize` gives −1 for a missing path, so the open checks first)
   and grown by `writeArchive`. A compaction repeated after a crash counts its file twice until the next open (a `shortcut:`
@@ -73,14 +73,14 @@ Linux: the same.
   `historyWalkTextAtDeleteAndArchiveBytes` (`ScriviInteropTests.swift`).
 - **Linux:** `ScriviBridge::historyDeleteBranch`, `historyWalk`, `historyTextAt`; `HistoryCapture::purgeBranch(id, permanently)`.
 
-### 🟠 T-0895 — the Mac, iPad and iPhone (AC2)
+### ✅ T-0895 — the Mac, iPad and iPhone (AC2)
 - **Project ▸ Stale History Branches…** (both menus in `ScriviApp.swift`, the toolbar's Tools menu, the History card's line).
 - `StaleBranchesSheet.swift`: each branch has **Archive** and **Delete Permanently…**, both `.borderless` (two buttons in a Form
   row otherwise both fire on any tap on iOS); the confirmation is Delete's alone, in Q2's words; Q1's footer.
 - `ProjectSettingsSheet.swift`: **Undo reaches back** with Q3's hint; the stale-days hint names the new menu item; the read-only
   **Archived history** row (`ByteCountFormatter`, "None" at 0).
 
-### 🟠 T-0896 — Linux (AC3)
+### ✅ T-0896 — Linux (AC3)
 - The same words: `ScriviWindow.cpp` (menu, Tools), `HistorySection.cpp`, `EditorShell::purgeStaleBranches` (**Archive**,
   **Delete Permanently…**, the confirmation `deleteConfirm`), `ProjectSettingsDialog` (**Undo reaches back**, **Archived
   history** via `QLocale::formattedDataSize`). `toolbar_smoke` expects the new item.
@@ -94,7 +94,7 @@ Linux: the same.
 - Linux on `scrivi-vm` (`~/Dev/Scrivi-wip`, my copy): ctest **1040/1040** (`-j6`); every smoke passes. ⚠️ The first full smoke
   loop failed `branch_smoke` because my deliberate break was still built in: restoring with `rsync -a` gave the source its older
   Mac timestamp, so the build skipped it. Rebuilt after a `touch`, `branch_smoke` and `toolbar_smoke` pass.
-- ⏳ **AC4: the live pass (Q8) and CI** — yours.
+- ✅ **AC4: the live pass (Q8) and CI** — passed (steps 1–10; step 11 not observable), CI green at `1b2e9827`.
 
 ## Live pass (Q8) — on a COPY of dumas-prose-timelines-history
 
@@ -135,7 +135,7 @@ Noted during step 1, not this Sprint's: a Finder copy of a work already in the K
 
 (user, 2026-12-17: *"T-0897, T-0898:  Attach to this Sprint and execute."*)
 
-### T-0898 — Project Settings in pages — 🟠 Implemented - Not Verified
+### T-0898 — Project Settings in pages — ✅ Verified
 
 (user: *"do the layout similar to how Settings is presented on each size class in iOS"*)
 - **Apple** (`ProjectSettingsSheet.swift`): a `NavigationSplitView` — a sidebar of pages beside the page where there is room
@@ -146,7 +146,7 @@ Noted during step 1, not this Sprint's: a Finder copy of a work already in the K
   control is still built (the smokes reach them through the accessors), each on its page.
 - ⚠️ **Project** and Typography were not in your list of four; Project is the first page, Typography sits in Writing Surface.
 
-### T-0897 — a copy of a work in the Keep — 🟠 Implemented - Not Verified
+### T-0897 — a copy of a work in the Keep — ✅ Verified
 
 **Confirmed** (the user: *"It looks like it did! The history is missing the items we deleted and archived during the first
 live pass."*): opening a Finder copy repointed BOTH the Keep's tile (`setPath`) and the project's bookmark at the copy, so the
@@ -192,7 +192,7 @@ unchanged since `8895c8e4`.
 After the review changes (2026-12-17): iOS 41/41; the Mac app and its tests build (the tests could not launch while your
 Inkwyn was open); Linux all 56 smokes pass, `keep_smoke` §4's copy question included.
 
-### T-0663 — the project's file facts in Properties — 🟠 Implemented - Not Verified
+### T-0663 — the project's file facts in Properties — ✅ Verified
 
 (user, 2026-12-17: *"Attach and build"*). Filed 2026-11-05 (Q1–Q5 ruled) but never indexed, so never planned — its index row was added 2026-12-17.
 - **Core:** `scrivi_get_project_file_info` → `{path, folderName, createdAt?, complete, sizeBytes?, lastModified?}`; one walk of the
@@ -254,6 +254,7 @@ Inkwyn was open); Linux all 56 smokes pass, `keep_smoke` §4's copy question inc
 2. [T-0895] and [T-0896], the confirmation's wording first (finding 1).
 3. The live pass.
 
+*Last Updated: 2026-12-17 (**✅ CLOSED** (user, 2026-12-17: *"Yes, close on green"*); CI green at `1b2e9827` ("SP-293 complete"): Apple (run 50111989724), Linux App (run 50111989817); ScriviCore (run 50107062127, attempt 2 — its macOS jobs had not been given a runner; the push after it changed no ScriviCore file).)*
 *Last Updated: 2026-12-17 (**Close authorized on green CI** (user, 2026-12-17: *"Yes, close on green"*); ⏳ the push.)*
 *Last Updated: 2026-12-17 (**T-0894–T-0898 ✅ Verified** (user, 2026-12-17: *"My word on 894-898 is verified."*); ⏳ CI on the push, then the close.)*
 *Last Updated: 2026-12-17 (**T-0663 attached and built** (user, 2026-12-17: *"Attach and build"*).)*

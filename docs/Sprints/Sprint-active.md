@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-17 (**SP-293 (EP-062 S2) ✅ Closed** (user, 2026-12-17: *"Yes, close on green"*); no Sprint active.)*
 *Last Updated: 2026-12-16 (**SP-293 built** — T-0894–T-0896 🟠 Implemented - Not Verified; the live pass is written in the record.)*
 *Last Updated: 2026-12-16 (**SP-292 (EP-062 S1) ✅ Closed** (user, 2026-12-16: *"Verify and Close SP-292 once the CI is green."*); SP-293 🟡 Active.)*
 *Last Updated: 2026-12-16 (**SP-293 (EP-062 S2) → 🟡 Active** (user, 2026-12-16: *"Activate and implement"*).)*

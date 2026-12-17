@@ -1,5 +1,7 @@
 # Active Epics
 
+*Last Updated: 2026-12-17 (**EP-062 → ✅ CLOSED** (user, 2026-12-17: *"Apply and close"*) → `Closed/Epic-EP-062.md`: AC1–AC6 met; Audit Check F-1–F-4 applied.)*
+*Last Updated: 2026-12-17 (**EP-062: [SP-293] ✅ Closed** (user, 2026-12-17: *"Yes, close on green"*); both Sprints done.)*
 *Last Updated: 2026-12-16 (**EP-062: [SP-292] ✅ Closed** (user, 2026-12-16: *"Verify and Close SP-292 once the CI is green."*).)*
 *Last Updated: 2026-12-16 (**EP-062: [SP-293] → 🟡 Active** (user, 2026-12-16: *"Activate and implement"*).)*
 *Last Updated: 2026-12-16 (**EP-062: [SP-293] Q1–Q8 ruled as recommended** (user, 2026-12-16: *"As recommended"*).)*
@@ -437,13 +439,6 @@
 *Last Updated: 2026-11-06 (**EP-054 planned**: Q1–Q9 ruled as recommended; S1 = [SP-205], S2 = [SP-206] created in 🔵 Planning (user: *"You may complete the planning for EP-054."*).)*
 
 *Last Updated: 2026-11-06 (**EP-048 → ✅ CLOSED** (user, 2026-11-06: *"F1–F5 as recommended, close EP-048."*) → `Closed/Epic-EP-048.md`.)*
-
-## EP-062: `[ScriviCore]` **History Retention** — trace a project from its first word to its final edit
-
-**Status:** 🟡 **ACTIVE** 2026-12-16 (user, 2026-12-16: *"Activate and plan S1"*) — S1 = [SP-292] ✅ Closed; S2 = [SP-293] 🟡 Active.
-**Record:** [`Epic-EP-062.md`](Epic-EP-062.md) · **Before:** the Trunk ([EP-065]).
-
----
 
 ## EP-057: `[Linux]` **Linux Rig Verification** — every Linux live pass waiting for the rig, held here and nowhere else
 

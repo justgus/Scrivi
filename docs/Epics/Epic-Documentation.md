@@ -1,5 +1,7 @@
 # Epics - Index
 
+*Last Updated: 2026-12-17 (**EP-062 → ✅ CLOSED** (user, 2026-12-17: *"Apply and close"*) → `Closed/Epic-EP-062.md`; Audit Check F-1–F-4 applied.)*
+*Last Updated: 2026-12-17 (**EP-062: SP-293 ✅ Closed** — both Sprints done; ⏳ Audit Check and close.)*
 *Last Updated: 2026-12-16 (**EP-062: SP-292 ✅ Closed** (user, 2026-12-16: *"Verify and Close SP-292 once the CI is green."*).)*
 *Last Updated: 2026-12-16 (**EP-062: S2 = SP-293 🔵 Planning** (user, 2026-12-16: *"Plan S2"*).)*
 *Last Updated: 2026-12-16 (**EP-062 → 🟡 ACTIVE** (user, 2026-12-16: *"Activate and plan S1"*); S1 = SP-292 🔵 Planning.)*
@@ -109,7 +111,7 @@ user-approved), ⛔ not from either copy.\*\* ⚠️ **The table is now ONE unbr
 | EP-059 | `[Linux]` **Linux catches up with the Mac** — every capability gap from the 2026-11-20 review (G1–G9): objects, detail sheet, relationships and sources (EP-035/036/037 carried in), world creation and warnings, untitled-scene titles, Go To, Navigator search | ✅ **CLOSED** 2026-11-23 (user-approved) → [record](Closed/Epic-EP-059.md) | 2026-11-20 | 2026-11-23 |
 | EP-060 | `[Cross]` **Inkwyn Look and Feel** — the Inkwyn app icon and the Inkwyn glyph set (47 glyphs, from SVG) in place of Scrivi art and generic SF Symbols / Qt icons; a Sprint per platform | ✅ **CLOSED** 2026-11-24 (user-approved) → [record](Closed/Epic-EP-060.md) | 2026-11-24 | 2026-11-24 |
 | EP-061 | `[Apple]` **The Keep** — the launch panel from Revision 0.4: Folios (form, growth, artwork), Shelf, Organize, spatial undo, Ground and Weave; the four-destination shell (the Hall, Arcade and Trunk: EP-063–EP-065) | ✅ **CLOSED** 2026-11-30 (user-approved) → [`Closed/Epic-EP-061.md`](Closed/Epic-EP-061.md) | 2026-11-29 | 2026-11-30 |
-| EP-062 | `[ScriviCore]` **History Retention** — trace a project from its first word to its final edit: revisit the 20,000-event cap and the branch purges, with the load cost | 🟡 **Active** 2026-12-16 → [`Epic-EP-062.md`](Epic-EP-062.md); S1 = [SP-292] ✅ Closed; S2 = [SP-293] 🟡 Active | SP-292, SP-293 | — |
+| EP-062 | `[ScriviCore]` **History Retention** — trace a project from its first word to its final edit: revisit the 20,000-event cap and the branch purges, with the load cost | ✅ **CLOSED** 2026-12-17 (user-approved) → [`Closed/Epic-EP-062.md`](Closed/Epic-EP-062.md) | SP-292, SP-293 | 2026-12-17 |
 | EP-063 | `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name | ✅ **CLOSED** 2026-12-05 (user-approved) → [`Closed/Epic-EP-063.md`](Closed/Epic-EP-063.md) | 2026-12-02 | 2026-12-05 |
 | EP-064 | `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky | ✅ **CLOSED** 2026-12-09 (user-approved) → [`Closed/Epic-EP-064.md`](Closed/Epic-EP-064.md) | 2026-12-05 | 2026-12-09 |
 | EP-065 | `[Apple]` **The Trunk** — discovery and dormancy: full-text search across history, the Scriptorium, the Palimpsest, Mosaics | 🔵 **Proposed** (backlog) 2026-11-28 | — | — |

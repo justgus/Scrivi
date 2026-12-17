@@ -1,8 +1,8 @@
-# Epic EP-062
+# Epic EP-062 — CLOSED
 
 ## EP-062: `[ScriviCore]` **History Retention** — trace a project from its first word to its final edit
 
-**Status:** 🟡 **ACTIVE** 2026-12-16 (user, 2026-12-16: *"Activate and plan S1"*) — S1 = [SP-292] ✅ Closed; S2 = [SP-293] 🟡 Active.
+**Status:** ✅ **CLOSED** 2026-12-17 (user, 2026-12-17: *"Apply and close"*) — AC1–AC6 met through [SP-292] and [SP-293]; Apple CI and Linux App CI ✅ green on `1b2e9827` (runs 50111989724, 50111989817); ScriviCore CI ✅ green on `1f424919` (run 50107062127, attempt 2), and `1b2e9827` changed no ScriviCore file. Audit Check [`Audit-Check-20261217-EP062.md`](../../Audits/Audit-Check-20261217-EP062.md): F-1–F-4 applied.
 Was 🔵 **DRAFT** 2026-12-16 (user, 2026-12-16: *"No current Sprint.  No current Epic.  Please Plan EP-062."*); ✅ **Q1–Q9 ruled 2026-12-16, every one as recommended** (user, 2026-12-16: *"As recommended"*). Was 🔵 Proposed 2026-11-28 (user, 2026-11-28: *"Yes, create a Proposed backlog Epic for the history-retention revisit."*).
 **Date Created:** 2026-11-28 · **Target Close Date:** —
 **Origin:** Revision 0.4 ruling R2 (user, 2026-11-28): *"we need to revisit history purge. I think it may be valuable to be
@@ -21,7 +21,7 @@ text at any of them. Opening a project costs no more than it does today, however
 - **The purge:** branches whose tip is older than 7 days (`staleBranchDays`) are listed by `scrivi_history_list_stale_branches`
   and deleted one at a time, with confirmation, by `scrivi_history_purge_branch` — **only when the writer asks** (a menu
   command opens `StaleBranchesSheet.swift`; Linux `EditorShell.cpp:3836`). Nothing purges on its own.
-- **The compaction** (SP-200, [`../Scrivi_History_Load_Design_v0_1.md`](../Scrivi_History_Load_Design_v0_1.md) §2): at open
+- **The compaction** (SP-200, [`../Scrivi_History_Load_Design_v0_1.md`](../../Scrivi_History_Load_Design_v0_1.md) §2): at open
   and close it rewrites the log as the LIVE tree only, so evicted and purged events, already gone from memory, **leave the disk
   too**. It is also why opening is cheap: dumas-prose-timelines-history (25,000 events) went 49 MB → 11.7 MB, 0.72 s → 0.33 s.
 - The history design's own estimate (§11): 100k events ≈ 30–40 MB on disk, **50–100 MB in memory** — the reason for the 20,000 default.
@@ -34,19 +34,19 @@ replaying or holding it at every open.
 
 ### Acceptance Criteria (draft)
 
-- [ ] **AC1 — Nothing is deleted by housekeeping.** Eviction past the cap and a branch purge move events out of the live
+- [x] **AC1 — Nothing is deleted by housekeeping.** Eviction past the cap and a branch purge move events out of the live
       tree into the project's **archived history**; a compaction keeps them. Undo/redo, branching and the live tree behave
       exactly as today.
-- [ ] **AC2 — One walk, first to last.** An additive `scrivi_history_*` read gives the whole history — archived and live, every
+- [x] **AC2 — One walk, first to last.** An additive `scrivi_history_*` read gives the whole history — archived and live, every
       branch — in order from the earliest floor, and the manuscript's text at any event. Bound on Apple and Linux, boundary-tested.
-- [ ] **AC3 — The open costs what it costs today.** Opening replays only the live tree; the archive is read only when asked.
+- [x] **AC3 — The open costs what it costs today.** Opening replays only the live tree; the archive is read only when asked.
       Measured on dumas-prose-timelines-history and a generated 100,000-event history: open time and memory within SP-200's
       figures, whatever the archive's size; the figures recorded in the Sprint.
-- [ ] **AC4 — Existing projects adopt it at their next open**, rewriting nothing in place (the load design's ruling 1). What was
+- [x] **AC4 — Existing projects adopt it at their next open**, rewriting nothing in place (the load design's ruling 1). What was
       evicted or purged before this Epic stays gone, and nothing says otherwise.
-- [ ] **AC5 — The writer's controls say what they now do**, on the Mac, iPad, iPhone and Linux alike: the capacity row and the
+- [x] **AC5 — The writer's controls say what they now do**, on the Mac, iPad, iPhone and Linux alike: the capacity row and the
       stale-branches sheet / dialog (Q2, Q3); the archive's size where Q7 rules.
-- [ ] **AC6 — Safety and tests.** The archive is written through the write queue, crash- and pulled-drive-safe like a
+- [x] **AC6 — Safety and tests.** The archive is written through the write queue, crash- and pulled-drive-safe like a
       compaction (load design §2.2); round-trip, crash-point and old-log tests; a Linux smoke; live passes on all three Apple
       platforms and `scrivi-vm`; CI green.
 
@@ -75,8 +75,8 @@ The full-text index and discovery (the Trunk, [EP-065]); recovering history alre
 
 | Sprint | Scope | Status |
 |---|---|---|
-| [SP-292] | S1 `[ScriviCore]`: the archive at eviction, purge and compaction; Delete Permanently in the core; the walk and the text at an event; the 100,000-event measurements (AC1–AC4, AC6's core part) ([T-0891]–[T-0893]) | ✅ Closed 2026-12-16 → [`../Sprints/Closed/Sprint-SP-292.md`](../Sprints/Closed/Sprint-SP-292.md) |
-| [SP-293] | S2 `[Cross]`: the bindings, Archive and Delete Permanently on the Mac, iPad, iPhone and Linux, the settings' wording, the archive's size, live passes (AC2's bindings, AC5, AC6) ([T-0894]–[T-0896]) | 🟡 Active → [`../Sprints/Closed/Sprint-SP-293.md`](../Sprints/Closed/Sprint-SP-293.md) |
+| [SP-292] | S1 `[ScriviCore]`: the archive at eviction, purge and compaction; Delete Permanently in the core; the walk and the text at an event; the 100,000-event measurements (AC1–AC4, AC6's core part) ([T-0891]–[T-0893]) | ✅ Closed 2026-12-16 → [`../Sprints/Closed/Sprint-SP-292.md`](../../Sprints/Closed/Sprint-SP-292.md) |
+| [SP-293] | S2 `[Cross]`: the bindings, Archive and Delete Permanently on the Mac, iPad, iPhone and Linux, the settings' wording, the archive's size, live passes (AC2's bindings, AC5, AC6) ([T-0894]–[T-0898], [T-0663]) | ✅ Closed 2026-12-17 → [`../Sprints/Closed/Sprint-SP-293.md`](../../Sprints/Closed/Sprint-SP-293.md) |
 
 ### Scope Notes
 
@@ -90,3 +90,5 @@ The full-text index and discovery (the Trunk, [EP-065]); recovering history alre
 - 2026-12-16 — S2 = [SP-293] planned (T-0894–T-0896) (user, 2026-12-16: *"Plan S2"*).
 - 2026-12-16 — [SP-293] Q1–Q8 ruled as recommended (user, 2026-12-16: *"As recommended"*).
 - 2026-12-17 — [SP-293] live pass: all but iOS step 3 pass; CI green on `8895c8e4`. Step 3 → an alert; T-0897 (a copy in the Keep) and T-0898 (Project Settings pages) attached (user, 2026-12-17: *"T-0897, T-0898:  Attach to this Sprint and execute."*).
+- 2026-12-17 — [SP-293] ✅ Closed on green CI (user, 2026-12-17: *"Yes, close on green"*); T-0663 and T-0894–T-0898 ✅ Verified.
+- 2026-12-17 — Audit Check: F-1–F-4, applied as recommended. ✅ **EP-062 CLOSED** (user, 2026-12-17: *"Apply and close"*).

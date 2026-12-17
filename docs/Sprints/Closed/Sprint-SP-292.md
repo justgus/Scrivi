@@ -9,7 +9,7 @@ created: 2026-12-16
 # SP-292 — `[ScriviCore]` [EP-062] S1: the archived history — kept at eviction, purge and compaction; the walk from first to last; the measurements
 
 **Status:** ✅ **CLOSED** 2026-12-16 (user, 2026-12-16: *"Verify and Close SP-292 once the CI is green."*) — CI green at `11b81b5f`: ScriviCore (run 49964884901), Linux App (run 49964884978); Apple CI did not run — the push changed nothing under `Inkwyn/` (its path filter). T-0891–T-0893 ✅ Verified → [`../../Tasks/Verified/Task-verified-0891.md`](../../Tasks/Verified/Task-verified-0891.md).
-**Epic:** [EP-062] → [`../../Epics/Epic-EP-062.md`](../../Epics/Epic-EP-062.md) — S1 (Epic Q8): **AC1–AC4**, and AC6's core part.
+**Epic:** [EP-062] → [`../../Epics/Closed/Epic-EP-062.md`](../../Epics/Closed/Epic-EP-062.md) — S1 (Epic Q8): **AC1–AC4**, and AC6's core part.
 The platforms' controls, the bindings and the live passes are S2.
 **Carries:** [T-0891] the archive: nothing housekeeping drops is lost; Delete Permanently in the core · [T-0892] the walk and the
 text at an event · [T-0893] the 100,000-event history and the measurements.
