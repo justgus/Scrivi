@@ -1,5 +1,6 @@
 # Issues (I) — Index
 
+*Last Updated: 2026-12-17 — I-0424 filed (backlog): found by [SP-294]'s passage spike.*
 *Last Updated: 2026-12-16 — EP-069 Audit Check F-2, F-3 fixed (user, 2026-12-16: *"Fix as recommended"*): I-0415 – I-0423 removed from Active Issues (archived or closed); batch 42 is 9, not 7.*
 
 *Last Updated: 2026-12-16 — batch 42 now 7, batch 43 opened (3): I-0417–I-0419, I-0421–I-0423 verified; I-0420 closed (limit accepted) — with [SP-291]'s close (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*).*
@@ -70,7 +71,7 @@ does not exist and is owed to no one yet.**
 
 ## Backlog Issues (open, no Sprint)
 
-✅ **The rows live in [`Issue-backlog.md`](Issue-backlog.md)** — [I-0202], [I-0147], [I-0275] (filed 2026-10-04), [I-0284] (filed 2026-10-08). ([I-0286] fixed and verified 2026-11-02, archived; [I-0322] verified 2026-11-02, archived.) ([I-0287] fixed in [SP-178] 2026-10-11 and verified 2026-10-15, archived.) ([I-0288] fixed in [SP-178] and verified 2026-10-12, archived.) ([I-0277] fixed and verified in [SP-171], archived.) ([I-0283] fixed and verified 2026-10-08, archived.) ([I-0281] fixed and verified in [SP-169], archived.) ([I-0278] fixed and verified in [SP-167], archived.) ⛔ This line read *"Currently: 0 — the backlog is empty"* while two Issues sat there; corrected 2026-10-04.
+✅ **The rows live in [`Issue-backlog.md`](Issue-backlog.md)** — [I-0424] (filed 2026-12-17, `text_at` at an archived event), [I-0202], [I-0147], [I-0275] (filed 2026-10-04), [I-0284] (filed 2026-10-08). ([I-0286] fixed and verified 2026-11-02, archived; [I-0322] verified 2026-11-02, archived.) ([I-0287] fixed in [SP-178] 2026-10-11 and verified 2026-10-15, archived.) ([I-0288] fixed in [SP-178] and verified 2026-10-12, archived.) ([I-0277] fixed and verified in [SP-171], archived.) ([I-0283] fixed and verified 2026-10-08, archived.) ([I-0281] fixed and verified in [SP-169], archived.) ([I-0278] fixed and verified in [SP-167], archived.) ⛔ This line read *"Currently: 0 — the backlog is empty"* while two Issues sat there; corrected 2026-10-04.
 
 ✅ **I-0018 was the last entry**, archived 2026-08-19 as ✅ Verified (audit ruling **R-02**) → batch 2.
 Its rescoped behaviour was delivered by I-0131's restore centring, verified 2026-08-18.

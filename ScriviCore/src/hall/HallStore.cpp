@@ -213,6 +213,31 @@ Result<util::JsonDoc> applyOne(HallState& s, const util::JsonDoc& op, const std:
         return R::success(std::move(inv));
     }
 
+    if (name == "withdraw" || name == "unwithdraw") {
+        const std::string edition = op.getString("edition");
+        bool known = false;
+        for (const auto& tab : tabs) known = known || editionIn(tab, edition) != nullptr;
+        if (!known) return refuse<util::JsonDoc>("no such edition: " + edition);
+        util::JsonDoc inv;
+        if (name == "unwithdraw") {
+            if (!s.withdrawn.erase(edition)) return refuse<util::JsonDoc>("the edition is not withdrawn: " + edition);
+            inv.setString("op", "withdraw");
+            inv.setString("edition", edition);
+            return R::success(std::move(inv));
+        }
+        if (!s.withdrawn.insert(edition).second) return refuse<util::JsonDoc>("the edition is already withdrawn: " + edition);
+        inv.setString("op", "batch");
+        util::JsonDoc back;
+        back.setString("op", "unwithdraw");
+        back.setString("edition", edition);
+        inv.appendToArray("ops", std::move(back));
+        for (const auto& tab : tabs) {   // each tab it stood in, exactly as it was
+            if (editionIn(tab, edition) == nullptr) continue;
+            if (const auto it = s.tabs.find(tab.id); it != s.tabs.end()) inv.appendToArray("ops", restoreOp(tab.id, it->second));
+        }
+        return R::success(std::move(inv));
+    }
+
     const std::string tabID = op.getString("tab");
     const HallTabInput* tab = inputFor(tabs, tabID);
     if (tab == nullptr) return refuse<util::JsonDoc>("no such tab: " + tabID);
@@ -360,6 +385,7 @@ Result<HallState> parseHall(std::string_view json) {
     HallState s;
     s.shownTab = d.getString("shownTab");
     s.spacing = d.getString("spacing", "balanced");
+    for (const auto& id : d.getStringArray("withdrawn")) s.withdrawn.insert(id);
     const auto tabs = d.getSubDoc("tabs");
     for (const auto& id : tabs.objectKeys()) s.tabs[id] = tabFrom(tabs.getSubDoc(id));
     return Result<HallState>::success(std::move(s));
@@ -370,6 +396,7 @@ std::string serializeHall(const HallState& state) {
     d.setString("schema", kSchema);
     d.setString("shownTab", state.shownTab);
     d.setString("spacing", state.spacing);
+    for (const auto& id : state.withdrawn) d.appendStringToArray("withdrawn", id);
     util::JsonDoc tabs;
     for (const auto& [id, t] : state.tabs) tabs.setSubDoc(id, tabJson(t));
     d.setSubDoc("tabs", std::move(tabs));
@@ -380,7 +407,7 @@ void normalizeHall(HallState& state, const std::vector<HallTabInput>& tabs) {
     for (const auto& tab : tabs) {
         HallTabState& t = state.tabs[tab.id];
         std::set<std::string> inTab, seen;
-        for (const auto& e : tab.editions) inTab.insert(e.id);
+        for (const auto& e : tab.editions) if (!state.withdrawn.contains(e.id)) inTab.insert(e.id);
         std::vector<std::string> items;
         std::map<std::string, HallGroup> groups;
         for (const auto& item : t.items) {
@@ -399,7 +426,7 @@ void normalizeHall(HallState& state, const std::vector<HallTabInput>& tabs) {
             }
         }
         std::vector<std::string> unplaced;   // Q4: never arranged — to the front, newest first
-        for (const auto& e : tab.editions) if (!seen.contains(e.id)) unplaced.push_back(e.id);
+        for (const auto& e : tab.editions) if (inTab.contains(e.id) && !seen.contains(e.id)) unplaced.push_back(e.id);
         items.insert(items.begin(), unplaced.begin(), unplaced.end());
         t.items = std::move(items);
         t.groups = std::move(groups);
@@ -426,6 +453,7 @@ util::JsonDoc hallView(const HallState& state, const std::vector<HallTabInput>& 
     util::JsonDoc d;
     d.setString("shownTab", state.shownTab);
     d.setString("spacing", state.spacing);
+    for (const auto& id : state.withdrawn) d.appendStringToArray("withdrawn", id);   // SP-294 Q2
     for (const auto& tab : tabs) {
         util::JsonDoc td;
         td.setString("id", tab.id);

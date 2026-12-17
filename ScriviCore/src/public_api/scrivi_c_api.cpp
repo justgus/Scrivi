@@ -9940,4 +9940,227 @@ const char* scrivi_wait_for_writes(const char* projectRootPath, long long ticket
   });
 }
 
+// ===== EP-065 S1 (SP-294, T-0900): the Trunk World — passages set aside, copies, retained discoveries ==========================
+// Q3: one `.inkwynworld` in the app-support folder, beside the Arcade's, reached by these endpoints alone. An entry is
+// `trunk-entries/<id>.json`; its History `history/<id>.jsonl` (the Arcade's appendHistory). Q4: `text` for setAside and copy,
+// none for retained — that one is read from the work's history when shown. A removed entry waits in `removed/<id>.json`.
+
+static std::mutex& trunkMutex() { static std::mutex m; return m; }
+
+extern "C++" {
+namespace {
+
+std::string trunkPkg(const std::string& appSupportRoot) { return join(appSupportRoot, "Trunk.inkwynworld"); }
+
+// Caller holds trunkMutex. Finds or creates the Trunk World (AC2).
+scrivi::Result<scrivi::worlds::WorldRecord> trunkWorld(const std::string& appSupportRoot) {
+    using R = scrivi::Result<scrivi::worlds::WorldRecord>;
+    auto svc = abiServices();
+    const auto pkg = trunkPkg(appSupportRoot);
+    const auto worldJson = scrivi::worlds::WorldStore::worldJsonPath(pkg);
+    auto there = svc.fileSystem->exists(worldJson);
+    if (!there.ok()) return R::failure(there.error());
+    if (!there.value()) {
+        if (auto r = svc.fileSystem->createDirectories(appSupportRoot); !r.ok()) return R::failure(r.error());
+        return scrivi::worlds::WorldStore{svc}.createWorld("", pkg, "Trunk", "");
+    }
+    auto text = svc.fileSystem->readTextFile(worldJson);
+    if (!text.ok()) return R::failure(text.error());
+    auto w = scrivi::schemas::parseWorld(text.value());
+    if (!w.ok()) return R::failure(scrivi::util::inFile(w.error(), worldJson));
+    return w;
+}
+
+std::string trunkEntryPath(const std::string& pkg, const std::string& id) {
+    return join(join(pkg, std::string(scrivi::objectKindSubdir(scrivi::ObjectKind::trunkEntry))), id + ".json");
+}
+
+// An entry as the endpoints return it: `entryID`, never the schema tag.
+JsonDoc trunkEntryView(const JsonDoc& stored) {
+    JsonDoc e = copyOf(stored);
+    e.erase("schema");
+    e.setString("entryID", stored.getString("objectID"));
+    return e;
+}
+
+// Q4: the admitted entry, validated, or why not.
+scrivi::Result<JsonDoc> trunkEntryFrom(const JsonDoc& in) {
+    using R = scrivi::Result<JsonDoc>;
+    const auto bad = [](std::string m) { return R::failure({.code = scrivi::ErrorCode::invalidArgument, .message = std::move(m)}); };
+    const std::string mode = in.getString("mode");
+    if (mode != "setAside" && mode != "copy" && mode != "retained") return bad("mode is setAside, copy or retained");
+    for (const char* f : {"projectID", "eventID", "sceneID"}) {
+        if (in.getString(f).empty()) return bad(std::string("an entry needs its ") + f);
+    }
+    if (in.getInt64("offsetUtf8", -1) < 0 || in.getInt64("length", -1) < 0) return bad("an entry needs offsetUtf8 and length, not negative");
+    const bool hasText = in.contains("text");
+    if (mode == "retained" && hasText) return bad("a retained discovery keeps its provenance, not a copy of its text");
+    if (mode != "retained" && in.getString("text").empty()) return bad("a passage set aside or copied needs its text");
+    JsonDoc e;
+    e.setString("mode", mode);
+    JsonDoc from;
+    for (const char* f : {"projectID", "workTitle", "eventID", "sceneID"}) from.setString(f, in.getString(f));
+    from.setInt64("offsetUtf8", in.getInt64("offsetUtf8"));
+    from.setInt64("length", in.getInt64("length"));
+    e.setSubDoc("provenance", std::move(from));
+    if (hasText) e.setString("text", in.getString("text"));
+    if (const auto note = in.getString("note"); !note.empty()) e.setString("note", note);
+    return R::success(std::move(e));
+}
+
+// The entry's name in a World view: the start of its text, else its work's title.
+std::string trunkEntryName(const JsonDoc& e) {
+    std::string name = e.getString("text");
+    if (name.empty()) name = e.getSubDoc("provenance").getString("workTitle");
+    if (name.empty()) name = "Discovery";
+    if (const auto nl = name.find('\n'); nl != std::string::npos) name.resize(nl);
+    if (name.size() > 60) {
+        std::size_t cut = 60;
+        while (cut > 0 && (static_cast<unsigned char>(name[cut]) & 0xC0) == 0x80) --cut;   // never inside a UTF-8 character
+        name = name.substr(0, cut) + "…";
+    }
+    return name;
+}
+
+#define SCRIVI_TRUNK_WORLD(world, appSupportRoot)                                    \
+    auto world = trunkWorld(S(appSupportRoot));                                      \
+    if (!world.ok()) return heap(errorEnvelope(world.error()));                      \
+    const std::string pkg = trunkPkg(S(appSupportRoot))
+
+const char* notTrunkEntryID() { return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "not a Trunk entry's ID")); }
+
+}  // namespace
+}  // extern "C++"
+
+const char* scrivi_trunk_admit(const char* appSupportRoot, const char* entryJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    auto parsed = scrivi::util::parseJson(S(entryJSON));
+    if (!parsed.ok() || !parsed.value().isObject()) return parsedObjectError("entryJSON");
+    auto e = trunkEntryFrom(parsed.value());
+    if (!e.ok()) return heap(errorEnvelope(e.error()));
+    std::lock_guard lock(trunkMutex());
+    SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+    auto svc = abiServices();
+    const std::string id = "trunkEntry_" + newSuffix();
+    const std::string now = svc.clock->nowUTC();
+    JsonDoc& entry = e.value();
+    stampObject(entry, scrivi::ObjectKind::trunkEntry, id, trunkEntryName(entry), world.value().worldID, now, now);
+    const auto path = trunkEntryPath(pkg, id);
+    if (auto r = svc.fileSystem->createDirectories(scrivi::util::parent(path)); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = svc.fileSystem->atomicWriteTextFile(path, entry.dump(2)); !r.ok()) return heap(errorEnvelope(r.error()));
+    (void)indexObject(pkg, scrivi::ObjectKind::trunkEntry, entry);
+    JsonDoc changes;
+    changes.setString("mode", entry.getString("mode"));
+    (void)appendHistory(pkg, id, "create", std::move(changes));
+    JsonDoc inverse;
+    inverse.setString("op", "remove");
+    inverse.setString("entryID", id);
+    JsonDoc out;
+    out.setSubDoc("entry", trunkEntryView(entry));
+    out.setSubDoc("inverse", std::move(inverse));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_trunk_list(const char* appSupportRoot) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(trunkMutex());
+    SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+    JsonDoc out;
+    out.copyMember("entries", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    for (const auto& e : readArcadeObjects(pkg, scrivi::ObjectKind::trunkEntry, "createdAt")) out.appendToArray("entries", trunkEntryView(e));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_trunk_get(const char* appSupportRoot, const char* entryID) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const std::string id = S(entryID);
+    if (!safeArcadeID(id, "trunkEntry_")) return notTrunkEntryID();
+    std::lock_guard lock(trunkMutex());
+    SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+    auto e = readJsonFile(trunkEntryPath(pkg, id));
+    if (!e.ok()) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "no Trunk entry with that ID: " + id));
+    JsonDoc out;
+    out.setSubDoc("entry", trunkEntryView(e.value()));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_trunk_remove(const char* appSupportRoot, const char* entryID) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const std::string id = S(entryID);
+    if (!safeArcadeID(id, "trunkEntry_")) return notTrunkEntryID();
+    std::lock_guard lock(trunkMutex());
+    SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+    auto svc = abiServices();
+    const auto from = trunkEntryPath(pkg, id);
+    if (auto there = svc.fileSystem->exists(from); !there.ok() || !there.value())
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "no Trunk entry with that ID: " + id));
+    const auto removed = join(pkg, "removed");
+    if (auto r = svc.fileSystem->createDirectories(removed); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = svc.fileSystem->renamePath(from, join(removed, id + ".json")); !r.ok()) return heap(errorEnvelope(r.error()));
+    (void)scrivi::objects::ObjectIndex{svc}.eraseWorld(pkg, scrivi::ObjectID{id});
+    (void)appendHistory(pkg, id, "remove", JsonDoc{});
+    JsonDoc inverse;
+    inverse.setString("op", "restore");
+    inverse.setString("entryID", id);
+    JsonDoc out;
+    out.setSubDoc("inverse", std::move(inverse));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_trunk_restore(const char* appSupportRoot, const char* entryID) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const std::string id = S(entryID);
+    if (!safeArcadeID(id, "trunkEntry_")) return notTrunkEntryID();
+    std::lock_guard lock(trunkMutex());
+    SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+    auto svc = abiServices();
+    const auto parked = join(join(pkg, "removed"), id + ".json");
+    if (auto there = svc.fileSystem->exists(parked); !there.ok() || !there.value())
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "no removed Trunk entry with that ID: " + id));
+    const auto to = trunkEntryPath(pkg, id);
+    if (auto r = svc.fileSystem->createDirectories(scrivi::util::parent(to)); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = svc.fileSystem->renamePath(parked, to); !r.ok()) return heap(errorEnvelope(r.error()));
+    auto e = readJsonFile(to);
+    if (!e.ok()) return heap(errorEnvelope(e.error()));
+    (void)indexObject(pkg, scrivi::ObjectKind::trunkEntry, e.value());
+    (void)appendHistory(pkg, id, "restore", JsonDoc{});
+    JsonDoc inverse;
+    inverse.setString("op", "remove");
+    inverse.setString("entryID", id);
+    JsonDoc out;
+    out.setSubDoc("entry", trunkEntryView(e.value()));
+    out.setSubDoc("inverse", std::move(inverse));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_trunk_history(const char* appSupportRoot, const char* entryID) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const std::string id = S(entryID);
+    if (!safeArcadeID(id, "trunkEntry_")) return notTrunkEntryID();
+    std::lock_guard lock(trunkMutex());
+    SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+    JsonDoc out;
+    out.copyMember("entries", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    if (auto text = abiServices().fileSystem->readTextFile(join(join(pkg, "history"), id + ".jsonl")); text.ok()) {
+        std::istringstream lines(text.value());
+        for (std::string line; std::getline(lines, line);) {
+            if (auto entry = scrivi::util::parseJson(line); entry.ok()) out.appendToArray("entries", std::move(entry.value()));
+        }
+    }
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+
 } // extern "C"

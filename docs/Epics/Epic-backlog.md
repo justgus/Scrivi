@@ -1,5 +1,8 @@
 # Epic Backlog
 
+*Last Updated: 2026-12-17 (**EP-065 → `Epic-active.md`** (🟡 Active) (user, 2026-12-17: *"Activate and plan S1"*); record [`Epic-EP-065.md`](Epic-EP-065.md).)*
+*Last Updated: 2026-12-17 (**EP-065: Q1–Q16 ruled as recommended** (user, 2026-12-17: *"As recommended"*); TR1–TR10 written; ready to activate.)*
+*Last Updated: 2026-12-17 (**EP-065 → 🔵 Draft** (user, 2026-12-17: *"Plan EP-065"*); Stage 0 inventory written, Q1–Q16 to rule.)*
 *Last Updated: 2026-12-16 (**EP-062 → `Epic-active.md`** (🟡 Active) (user, 2026-12-16: *"Activate and plan S1"*); record [`Epic-EP-062.md`](Epic-EP-062.md).)*
 *Last Updated: 2026-12-16 (**EP-062: Q1–Q9 ruled as recommended** (user, 2026-12-16: *"As recommended"*); ready to activate and plan S1.)*
 
@@ -71,21 +74,6 @@ Apple delivery by **TestFlight**; Linux as a **.deb**.
 - **Open:** what the Hall and the Arcade do half-folded — the user *"would entertain ideas"*.
 **Related:** [EP-055] (iPad and iPhone; the Duo APIs need 27.1+, Q7); the app-resizability work for the Duo; [EP-061] the Keep,
 [EP-063] the Hall, [EP-064] the Arcade. **Before:** nothing ruled; TestFlight ([SP-228]) does not wait for it unless ruled so.
-
----
-
-## EP-065: `[Apple]` **The Trunk** — discovery and dormancy: full-text search across history, the Scriptorium, the Palimpsest, Mosaics
-
-**Status:** 🔵 **Proposed** — created 2026-11-28 (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*). No acceptance criteria, no Sprint.
-**Design:** `docs/Inkwyn_Revision_0.4/`. **Rulings carried from [EP-061]:** existing contracts unchanged, new additive `scrivi_*` allowed (R1); Apple first, Linux after (R4). **Before:** [SP-228] (TestFlight) waits for it (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*).
-**Spec:** §6 (T01–T15); Interaction §5; Acceptance AC-T01–AC-T25. Roadmap stages **11** (Set Aside / Send a Copy / Resume;
-the rebuildable full-text index over current and historical text, abandoned branches included), **12** (the Scriptorium:
-gathering search, discovery by World objects, words and chance), **13** (the Palimpsest: read-only whole-work reading at any
-revision and branch), **14** (Mosaics with full branching History) and **15** (Begin a Story from a Mosaic, and its ceremony).
-**Rough scope:** the search grammar (quoted phrases with punctuation, Boolean, `?`, `*`, optional morphology); provenance on every
-result; the polygonal Ground (no Weave); multiple persistent Mosaics; creation of a new manuscript from a Mosaic's sequence.
-**Depends on:** [EP-061]; **[EP-062]** (what history is kept decides what can be discovered).
-**Conditional / open:** C-02 (World objects in Mosaics), O-08 (grammar), O-09 (historical spans, dedup), O-10, O-11.
 
 ---
 

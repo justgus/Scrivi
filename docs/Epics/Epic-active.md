@@ -1,5 +1,8 @@
 # Active Epics
 
+*Last Updated: 2026-12-17 (**EP-065: [SP-294] → 🟡 Active** (user, 2026-12-17: *"Activate and implement"*).)*
+*Last Updated: 2026-12-17 (**EP-065: [SP-294] Q1–Q8 ruled as recommended** (user, 2026-12-17: *"As recommended"*); ready to activate.)*
+*Last Updated: 2026-12-17 (**EP-065 → 🟡 ACTIVE** (user, 2026-12-17: *"Activate and plan S1"*) → [`Epic-EP-065.md`](Epic-EP-065.md); S1 = [SP-294] created in 🔵 Planning, Q1–Q8 to rule.)*
 *Last Updated: 2026-12-17 (**EP-062 → ✅ CLOSED** (user, 2026-12-17: *"Apply and close"*) → `Closed/Epic-EP-062.md`: AC1–AC6 met; Audit Check F-1–F-4 applied.)*
 *Last Updated: 2026-12-17 (**EP-062: [SP-293] ✅ Closed** (user, 2026-12-17: *"Yes, close on green"*); both Sprints done.)*
 *Last Updated: 2026-12-16 (**EP-062: [SP-292] ✅ Closed** (user, 2026-12-16: *"Verify and Close SP-292 once the CI is green."*).)*
@@ -439,6 +442,13 @@
 *Last Updated: 2026-11-06 (**EP-054 planned**: Q1–Q9 ruled as recommended; S1 = [SP-205], S2 = [SP-206] created in 🔵 Planning (user: *"You may complete the planning for EP-054."*).)*
 
 *Last Updated: 2026-11-06 (**EP-048 → ✅ CLOSED** (user, 2026-11-06: *"F1–F5 as recommended, close EP-048."*) → `Closed/Epic-EP-048.md`.)*
+
+## EP-065: `[Apple]` **The Trunk** — discovery and dormancy: full-text search across history, the Scriptorium, the Palimpsest, Mosaics
+
+**Status:** 🟡 **ACTIVE** 2026-12-17 (user, 2026-12-17: *"Activate and plan S1"*) — S1 = [SP-294] 🟡 Active.
+**Record:** [`Epic-EP-065.md`](Epic-EP-065.md) · **Before:** [SP-228] (TestFlight).
+
+---
 
 ## EP-057: `[Linux]` **Linux Rig Verification** — every Linux live pass waiting for the rig, held here and nowhere else
 

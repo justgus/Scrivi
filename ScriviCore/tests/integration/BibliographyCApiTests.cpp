@@ -706,6 +706,32 @@ TEST_CASE("Hall: Find… matches every word, ignoring case and accents, in grid 
     CHECK(scrivi::hall::foldForSearch("ÀÉÎÕÜ Çß Łódź") == "aeiou cs lodz");
 }
 
+TEST_CASE("Hall: withdraw hides an edition from every tab and Find; its inverse restores the arrangement exactly (SP-294 Q2)",
+          "[hall][capi][SP-294]") {
+    Told w;
+    w.apply(w.op("group", R"("name":"Pair","members":[")" + w.b + "\",\"" + w.a + "\"]"));
+    const std::string before = slurp(w.support / "hall.json");
+    const auto arranged = grid(w.get());
+
+    const JsonDoc out = w.apply(R"({"op":"withdraw","edition":")" + w.b + "\"}");
+    CHECK(grid(out) == std::vector<std::string>{w.c, w.a});                 // the Group of one is its member
+    CHECK(out.getStringArray("withdrawn") == std::vector<std::string>{w.b});
+    CHECK(ok(scrivi_hall_find(w.as(), w.tab.c_str(), "ete")).getStringArray("editionIDs").empty());
+    CHECK(failed(scrivi_hall_apply(w.as(), (R"({"op":"withdraw","edition":")" + w.b + "\"}").c_str())));   // already
+    CHECK(failed(scrivi_hall_apply(w.as(), R"({"op":"withdraw","edition":"nobody"})")));
+
+    const JsonDoc back = w.apply(out.getSubDoc("inverse").dump(0));
+    CHECK(grid(back) == arranged);                                           // the Group and its order, exactly
+    CHECK_FALSE(back.contains("withdrawn"));
+    CHECK(slurp(w.support / "hall.json") == before);
+    CHECK(grid(w.apply(back.getSubDoc("inverse").dump(0))) == std::vector<std::string>{w.c, w.a});   // the redo
+
+    // A bare unwithdraw brings it back at the front; the edition itself was never touched.
+    const JsonDoc bare = w.apply(R"({"op":"unwithdraw","edition":")" + w.b + "\"}");
+    CHECK(grid(bare).front() == w.b);
+    CHECK(failed(scrivi_hall_apply(w.as(), (R"({"op":"unwithdraw","edition":")" + w.b + "\"}").c_str())));
+}
+
 TEST_CASE("Hall: an edition gone is forgotten; a damaged hall.json is reported, never overwritten (SP-264 AC1, Q13)", "[hall][capi]") {
     Told w;
     const std::string stale = std::string(R"({"schema":"scrivi.hall.v1","shownTab":"","spacing":"compact","tabs":{")") + w.tab +

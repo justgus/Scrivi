@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -60,6 +61,9 @@ struct HallTabState {
 
 struct HallState {
     std::string shownTab;
+    // SP-294 Q2: editions withdrawn from the Hall's presentation (a work set aside in the Trunk). Device-local; the edition itself
+    // never changes. A withdrawn edition is in no tab and found by no Find.
+    std::set<std::string> withdrawn;
     std::string spacing = "balanced";          // compact | balanced | spacious
     std::map<std::string, HallTabState> tabs;  // by tab ID; a tab no longer shown keeps its state
 };
@@ -79,6 +83,8 @@ void normalizeHall(HallState& state, const std::vector<HallTabInput>& tabs);
 //   ascending, groupEditions?} (SP-281 Q9: each work's editions in one Group, newest first, before the order; Q11: manual keeps the
 //   order; Q10: the tab remembers all three)   restoreTab {state:{items, groups:[{groupID, name, members, featured?}]}}   showTab {tab}   setSpacing {spacing}
 //   setFeatured {group, edition} (SP-269 Q7: the carousel's front; a member of the Group)
+//   withdraw {edition} / unwithdraw {edition} (SP-294 Q2; no tab: across every tab. withdraw's inverse also restores each tab's
+//   arrangement exactly; a bare unwithdraw brings the edition back to the front)
 //   batch {ops:[…]} (all or nothing; its inverse is the inverses in reverse order)
 // `state` must be normalized; it is changed only on success. `newGroupID` names a Group the op does not.
 Result<util::JsonDoc> applyHallOp(HallState& state, const util::JsonDoc& op, const std::vector<HallTabInput>& tabs,

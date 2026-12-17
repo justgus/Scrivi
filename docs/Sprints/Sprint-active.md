@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-17 (**SP-294 built** — T-0899–T-0901 🟠 Implemented - Not Verified; ctest 1045/1045; the spike says GO; [I-0424] filed.)*
+*Last Updated: 2026-12-17 (**SP-294 (EP-065 S1) → 🟡 Active** (user, 2026-12-17: *"Activate and implement"*).)*
+*Last Updated: 2026-12-17 (**SP-294: Q1–Q8 ruled as recommended** (user, 2026-12-17: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-17 (**SP-294 (EP-065 S1) created in 🔵 Planning** → [`Sprint-SP-294.md`](Closed/Sprint-SP-294.md) (user, 2026-12-17: *"Activate and plan S1"*); Q1–Q8 to rule.)*
 *Last Updated: 2026-12-17 (**SP-293 (EP-062 S2) ✅ Closed** (user, 2026-12-17: *"Yes, close on green"*); no Sprint active.)*
 *Last Updated: 2026-12-16 (**SP-293 built** — T-0894–T-0896 🟠 Implemented - Not Verified; the live pass is written in the record.)*
 *Last Updated: 2026-12-16 (**SP-292 (EP-062 S1) ✅ Closed** (user, 2026-12-16: *"Verify and Close SP-292 once the CI is green."*); SP-293 🟡 Active.)*

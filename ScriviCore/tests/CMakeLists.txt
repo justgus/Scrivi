@@ -13,6 +13,7 @@ add_executable(ScriviCoreTests
     unit/ResultTests.cpp
     unit/IDTests.cpp
     unit/PathUtilsTests.cpp
+    unit/PassageTrackerTests.cpp       # SP-294 T-0901: the passage-identity spike (tools/PassageTracker.hpp)
     unit/SlugTests.cpp
     unit/TextStatsTests.cpp
     unit/MarkdownStripTests.cpp
@@ -57,6 +58,7 @@ add_executable(ScriviCoreTests
     integration/BibliographyCApiTests.cpp      # EP-063 S1 (SP-260): the Bibliography World, editions, Tell
     integration/HallTreeCApiTests.cpp          # EP-063 S5a (SP-265): Yggdrasil and its season
     integration/ArcadeCApiTests.cpp            # EP-064 S1 (SP-267): the Arcade World, collected works, Collections
+    integration/TrunkCApiTests.cpp             # EP-065 S1 (SP-294): the Trunk World and its entries
     integration/GroupGeometryCApiTests.cpp     # EP-069 S3 (SP-286): the Group presenter's geometry
     integration/ArcadeSkyCApiTests.cpp         # EP-064 S7 (SP-274): the sky against JPL Horizons
     integration/AssetCApiTests.cpp
@@ -137,6 +139,7 @@ endif()
 target_include_directories(ScriviCoreTests
     PRIVATE
         ${CMAKE_SOURCE_DIR}/ScriviCore/src
+        ${CMAKE_SOURCE_DIR}/ScriviCore/tools   # SP-294: the spike's PassageTracker.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}
 )
 

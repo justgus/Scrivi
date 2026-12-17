@@ -209,6 +209,56 @@ TEST_CASE("Keep: shelve stamps shelvedAt; unshelve clears it; every inverse rest
     fs::remove_all(support);
 }
 
+TEST_CASE("Keep: setAside and resume — from the surface or the Shelf, each inverse exact (SP-294 Q1)", "[keep][capi][SP-294]") {
+    const auto support = freshDir("setAside");
+    const char* as = support.c_str();
+    auto workOf = [](const JsonDoc& keep, const std::string& id) {
+        for (std::size_t i = 0; i < keep.arraySize("works"); ++i) {
+            if (keep.arrayItem("works", i).getString("projectID") == id) { return keep.arrayItem("works", i); }
+        }
+        FAIL("no work " << id);
+        return JsonDoc{};
+    };
+    ok(scrivi_keep_apply(as, R"({"op":"admit","projectID":"a","lastPath":"","x":10,"y":20})"));
+    ok(scrivi_keep_apply(as, R"({"op":"admit","projectID":"b","lastPath":"","x":0,"y":0})"));
+    ok(scrivi_keep_apply(as, R"({"op":"admit","projectID":"c","lastPath":"","x":0,"y":0})"));
+    ok(scrivi_keep_apply(as, R"({"op":"shelve","projectID":"b"})"));
+    ok(scrivi_keep_apply(as, R"({"op":"shelve","projectID":"c"})"));   // shelf: c, b
+    const std::string before = ok(scrivi_keep_get(as)).getSubDoc("keep").dump();
+
+    // From the surface: stamped, kept in works; the inverse resumes it at its place.
+    JsonDoc out = ok(scrivi_keep_apply(as, R"({"op":"setAside","projectID":"a","setAsideAt":"2026-12-17T00:00:00Z"})"));
+    CHECK(workOf(out.getSubDoc("keep"), "a").getString("setAsideAt") == "2026-12-17T00:00:00Z");
+    CHECK(ok(scrivi_keep_apply(as, out.getSubDoc("inverse").dump().c_str())).getSubDoc("keep").dump() == before);
+
+    // From the Shelf: it leaves shelf[] and its shelvedAt; the inverse puts it back in its slot with its stamp.
+    out = ok(scrivi_keep_apply(as, R"({"op":"setAside","projectID":"b"})"));
+    CHECK(out.getSubDoc("keep").getStringArray("shelf") == std::vector<std::string>{"c"});
+    CHECK_FALSE(workOf(out.getSubDoc("keep"), "b").contains("shelvedAt"));
+    CHECK(refused(scrivi_keep_apply(as, R"({"op":"shelve","projectID":"b"})")));   // refused while set aside
+    const JsonDoc back = ok(scrivi_keep_apply(as, out.getSubDoc("inverse").dump().c_str()));
+    CHECK(back.getSubDoc("keep").dump() == before);
+    // …and the inverse of that sets it aside again with the same stamp.
+    const JsonDoc again = ok(scrivi_keep_apply(as, back.getSubDoc("inverse").dump().c_str()));
+    CHECK(workOf(again.getSubDoc("keep"), "b").getString("setAsideAt") == workOf(out.getSubDoc("keep"), "b").getString("setAsideAt"));
+
+    // Resume to a chosen place; a second resume, or a second setAside, is refused and changes nothing.
+    const JsonDoc resumed = ok(scrivi_keep_apply(as, R"({"op":"resume","projectID":"b","x":5,"y":6})"));
+    CHECK_FALSE(workOf(resumed.getSubDoc("keep"), "b").contains("setAsideAt"));
+    CHECK(workOf(resumed.getSubDoc("keep"), "b").getDouble("x") == 5);
+    const std::string now = ok(scrivi_keep_get(as)).getSubDoc("keep").dump();
+    CHECK(refused(scrivi_keep_apply(as, R"({"op":"resume","projectID":"b"})")));
+    CHECK(ok(scrivi_keep_get(as)).getSubDoc("keep").dump() == now);
+    ok(scrivi_keep_apply(as, R"({"op":"setAside","projectID":"c"})"));
+    CHECK(refused(scrivi_keep_apply(as, R"({"op":"setAside","projectID":"c"})")));
+
+    // remove's inverse restores a set-aside work as set aside.
+    const JsonDoc removed = ok(scrivi_keep_apply(as, R"({"op":"remove","projectID":"c"})"));
+    const JsonDoc restored = ok(scrivi_keep_apply(as, removed.getSubDoc("inverse").dump().c_str()));
+    CHECK_FALSE(workOf(restored.getSubDoc("keep"), "c").getString("setAsideAt").empty());
+    fs::remove_all(support);
+}
+
 TEST_CASE("Keep: a refused op changes nothing — a batch is all or nothing", "[keep][capi]") {
     const auto support = freshDir("refuse");
     const char* as = support.c_str();

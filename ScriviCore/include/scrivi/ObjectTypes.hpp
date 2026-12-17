@@ -62,6 +62,9 @@ enum class ObjectKind : std::uint8_t {
     collection,   // a named, ordered set of collected works (their IDs, never copies)
     mark,         // a bookmark, highlight, annotation, citation or quotation at a position in one document (S6)
 
+    // World-scoped and TRUNK-ONLY (EP-065, SP-294 Q3): in the Trunk World. Written only by the scrivi_trunk_* endpoints.
+    trunkEntry,   // a passage set aside, sent as a copy, or a discovery retained — with where it came from
+
     // Container kind — created by scrivi_create_world (SP-098), never by
     // scrivi_create_object.
     world,
@@ -96,6 +99,7 @@ inline constexpr ObjectKind kAllStorableKinds[] = {
     ObjectKind::collected,
     ObjectKind::collection,
     ObjectKind::mark,
+    ObjectKind::trunkEntry,
 };
 
 inline std::string objectKindSubdir(ObjectKind kind) {
@@ -115,6 +119,7 @@ inline std::string objectKindSubdir(ObjectKind kind) {
         case ObjectKind::collected: return "collected";
         case ObjectKind::collection: return "collections";
         case ObjectKind::mark:      return "marks";
+        case ObjectKind::trunkEntry: return "trunk-entries";
         case ObjectKind::world:     return "worlds";
     }
     return "characters";
@@ -139,6 +144,7 @@ inline std::string objectKindName(ObjectKind kind) {
         case ObjectKind::collected: return "collected";
         case ObjectKind::collection: return "collection";
         case ObjectKind::mark:      return "mark";
+        case ObjectKind::trunkEntry: return "trunkEntry";
         case ObjectKind::world:     return "world";
     }
     return "character";
@@ -200,6 +206,7 @@ inline bool objectKindIsWorldScoped(ObjectKind kind) {
         case ObjectKind::collected: // the Arcade World's (SP-267)
         case ObjectKind::collection:
         case ObjectKind::mark:
+        case ObjectKind::trunkEntry: // the Trunk World's (SP-294)
             return true;
         case ObjectKind::source:   // the sole project-scoped object kind
         case ObjectKind::world:    // container; created by scrivi_create_world
@@ -213,7 +220,7 @@ inline bool objectKindIsWorldScoped(ObjectKind kind) {
 // by the scrivi_arcade_* endpoints. A kind whose home is not `any` is never in an ordinary world's skeleton, never written
 // through the generic object endpoints, and never offered by an app's kind lists — apps read `home` from
 // scrivi_list_object_kinds, never a restated list. An explicit enumeration, like objectKindIsWorldScoped, so a new kind decides.
-enum class ObjectKindHome : std::uint8_t { any, bibliography, arcade };
+enum class ObjectKindHome : std::uint8_t { any, bibliography, arcade, trunk };
 
 inline ObjectKindHome objectKindHome(ObjectKind kind) {
     switch (kind) {
@@ -223,6 +230,8 @@ inline ObjectKindHome objectKindHome(ObjectKind kind) {
         case ObjectKind::collection:
         case ObjectKind::mark:
             return ObjectKindHome::arcade;
+        case ObjectKind::trunkEntry:
+            return ObjectKindHome::trunk;
         case ObjectKind::character:
         case ObjectKind::location:
         case ObjectKind::item:
@@ -245,6 +254,7 @@ inline std::string objectKindHomeName(ObjectKindHome home) {
         case ObjectKindHome::any:          return "any";
         case ObjectKindHome::bibliography: return "bibliography";
         case ObjectKindHome::arcade:       return "arcade";
+        case ObjectKindHome::trunk:        return "trunk";
     }
     return "any";
 }
@@ -316,6 +326,7 @@ struct EditionObject   : WorldObjectFields {};   // the generic fields; the edit
 struct CollectedObject : WorldObjectFields {};   // the generic fields; the Arcade's own are read by the scrivi_arcade_* endpoints
 struct CollectionObject : WorldObjectFields {};
 struct MarkObject      : WorldObjectFields {};
+struct TrunkEntryObject : WorldObjectFields {};   // the generic fields; the Trunk's own are read by the scrivi_trunk_* endpoints
 struct WorldContainerObject : WorldObjectFields {};
 
 // -----------------------------------------------------------------------
@@ -338,6 +349,7 @@ using WorldObject = std::variant<
     CollectedObject,
     CollectionObject,
     MarkObject,
+    TrunkEntryObject,
     WorldContainerObject
 >;
 
@@ -372,6 +384,7 @@ inline ObjectKind worldObjectKind(const WorldObject& obj) {
         else if constexpr (std::is_same_v<U, CollectedObject>) { return ObjectKind::collected; }
         else if constexpr (std::is_same_v<U, CollectionObject>) { return ObjectKind::collection; }
         else if constexpr (std::is_same_v<U, MarkObject>)      { return ObjectKind::mark; }
+        else if constexpr (std::is_same_v<U, TrunkEntryObject>) { return ObjectKind::trunkEntry; }
         else {
             static_assert(std::is_same_v<U, WorldContainerObject>,
                           "worldObjectKind: unhandled WorldObject alternative");

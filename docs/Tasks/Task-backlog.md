@@ -1,5 +1,7 @@
 # Task Backlog
 
+*Last Updated: 2026-12-17 (**T-0899–T-0901 → `Task-active.md`** with [SP-294]'s activation (user, 2026-12-17: *"Activate and implement"*).)*
+*Last Updated: 2026-12-17 (**T-0899–T-0901 filed**, carried by [SP-294] (🔵 Planning) — EP-065 S1 (user, 2026-12-17: *"Activate and plan S1"*).)*
 *Last Updated: 2026-12-17 (**T-0663 → `Task-active.md`** with [SP-293] (user, 2026-12-17: *"Attach and build"*).)*
 *Last Updated: 2026-12-17 (**T-0897, T-0898 → `Task-active.md`** with [SP-293] (user, 2026-12-17: *"T-0897, T-0898:  Attach to this Sprint and execute."*).)*
 *Last Updated: 2026-12-17 (**T-0897, T-0898 filed** from [SP-293]'s live pass notes.)*

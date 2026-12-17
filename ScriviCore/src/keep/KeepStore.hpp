@@ -24,6 +24,7 @@ struct KeepWork {
     double scale = 1.0;
     int64_t z = 0;          // higher is nearer the front
     std::string shelvedAt;  // SP-249 Q11: when it was last shelved (ISO 8601 UTC); empty when it is not on the Shelf
+    std::string setAsideAt; // SP-294 Q1: when it was set aside in the Trunk; empty when it is not. Neither surface nor Shelf.
 };
 
 struct KeepState {
@@ -41,6 +42,9 @@ util::JsonDoc keepJson(const KeepState& state);
 //   move {projectID, x, y}   scale {projectID, scale}   restack {projectID, z}
 //   shelve {projectID, index?, shelvedAt?}   unshelve {projectID}   reorderShelf {projectID, index}   setShelfSide {side}
 //   (admit's shelfIndex and shelve take shelvedAt? — an inverse restores it; otherwise `now`)
+//   setAside {projectID, setAsideAt?}  (from the surface or the Shelf; leaves shelf[])
+//   resume {projectID, x?, y?, shelfIndex?, shelvedAt?}  (to the surface, at x/y if given; setAside's inverse uses shelfIndex
+//   to return a work to its Shelf slot)   — SP-294 Q1; admit takes setAsideAt? so remove's inverse restores it
 //   batch {ops:[…]}  (all or nothing; its inverse is the inverses in reverse order)
 // Returns the inverse op; `state` is changed only on success.
 Result<util::JsonDoc> applyKeepOp(KeepState& state, const util::JsonDoc& op, const std::string& now);

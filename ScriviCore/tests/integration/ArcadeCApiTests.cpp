@@ -176,6 +176,8 @@ TEST_CASE("Arcade: collected, collection and mark are derived, world-scoped, Arc
             CHECK_FALSE(k.getBool("bibliographyOnly"));
         } else if (kind == "edition") {
             CHECK(home == "bibliography");
+        } else if (kind == "trunkEntry") {   // SP-294 Q3: the Trunk World's (TrunkCApiTests)
+            CHECK(home == "trunk");
         } else {
             CHECK(home == "any");
         }

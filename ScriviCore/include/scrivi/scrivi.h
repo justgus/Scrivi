@@ -775,7 +775,7 @@ const char* scrivi_set_project_title(const char* projectRootPath, const char* ti
 /* EP-061 S1 (SP-245) — THE KEEP's core. Design: docs/Inkwyn_Revision_0.4/ (§3), docs/Sprints/Sprint-SP-245.md (Q1–Q9).
 
    keep_get / keep_apply: this device's Keep, `<appSupportRoot>/keep.json` (scrivi.keep.v1) — {keep:{shelfSide,
-                   works:[{projectID, lastPath, x, y, scale, z, shelvedAt?}], shelf:[projectID…] (front first)}} — shelvedAt (ISO 8601 UTC)
+                   works:[{projectID, lastPath, x, y, scale, z, shelvedAt?, setAsideAt?}], shelf:[projectID…] (front first)}} — shelvedAt (ISO 8601 UTC)
                    only while shelved (SP-249). WARNING: `works` and
                    `shelf` are OMITTED when empty. Positions are logical Keep units (a 1600 × 1000 reference surface).
                    apply takes ONE op and returns {keep, inverse}: applying `inverse` undoes it exactly (the app's undo
@@ -784,6 +784,11 @@ const char* scrivi_set_project_title(const char* projectRootPath, const char* ti
                    {projectID, scale (0.25–4)} · restack {projectID, z} · shelve {projectID, index? (default 0, the front), shelvedAt? (default now)}
                    · unshelve {projectID} · reorderShelf {projectID, index} · setShelfSide {side: left|right} · batch
                    {ops:[…]} (all or nothing). A refused op changes nothing.
+                   EP-065 S1 (SP-294 Q1): setAside {projectID, setAsideAt? (default now)} — the work rests in the Trunk:
+                   `setAsideAt` on its works entry, OUT of shelf[], neither on the surface nor the Shelf; nothing in the project
+                   changes · resume {projectID, x?, y?} — back to the surface (its inverse; setAside's own inverse also takes
+                   shelfIndex?, shelvedAt? to return a shelved work to its slot). shelve / reorderShelf refuse a work set aside;
+                   admit takes setAsideAt? (remove's inverse).
    get_project_summary: a project WITHOUT opening it — {projectID, title, authors:[{personaID, displayName, unnamed}],
                    wordCount, wordCountSource ("cache" | "scan"), sceneCount, chapterCount, createdAt, modifiedAt, form,
                    bar, barIsDefault, suggestion ("novella" | "novel" | "")}. WARNING: `authors` is OMITTED when empty;
@@ -1018,11 +1023,32 @@ const char* scrivi_arcade_quotation(const char* appSupportRoot, const char* mark
        index?}; removeFromGroup {edition, index}; renameGroup {group, name}; ungroup {group}; organize {key: told | title | form
        | length, ascending} (a Group by its first member; no form / not counted last); restoreTab {state:{items, groups:[…]}};
        setFeatured {group, edition (a member)}; showTab {tab}; setSpacing {spacing}; batch {ops:[…]} (all or nothing). A refused op writes nothing.
+       EP-065 S1 (SP-294 Q2): withdraw {edition} / unwithdraw {edition} — no tab: the edition leaves every tab and Find, and
+       hall_get lists it in `withdrawn` (omitted when empty); device-local, the edition never changes. withdraw's inverse
+       restores every tab's arrangement exactly; a bare unwithdraw returns it to the front.
    hall_find(tabID, query) → {editionIDs?:[…]}: the tab's editions matching every word (title, subtitle, credited names, form,
        year), case and accents ignored, in grid order. */
 const char* scrivi_hall_get(const char* appSupportRoot);
 const char* scrivi_hall_apply(const char* appSupportRoot, const char* opJson);
 const char* scrivi_hall_find(const char* appSupportRoot, const char* tabID, const char* query);
+/* EP-065 S1 (SP-294, T-0900): the Trunk World — `<appSupport>/Trunk.inkwynworld`, found or created on first use, reached by these
+   endpoints alone. Its kind `trunkEntry` (home "trunk" in scrivi_list_object_kinds) is never written by the generic object
+   endpoints. An entry is a passage SET ASIDE, a COPY sent to the Trunk, or a discovery RETAINED, with where it came from.
+   trunk_admit(entryJSON {mode: setAside | copy | retained, projectID, workTitle?, eventID, sceneID, offsetUtf8, length (the span
+       at that event, UTF-8 bytes), text (setAside and copy: required; retained: refused — read it from the history), note?})
+       → {entry, inverse:{op:"remove", entryID}}. Set Aside of a passage: admit FIRST, then make the edit; remove the entry if
+       the edit fails (Q5).
+   trunk_list → {entries:[entry…]} oldest first · trunk_get(entryID) → {entry}
+   entry = {entryID, mode, provenance:{projectID, workTitle, eventID, sceneID, offsetUtf8, length}, text?, note?, displayName,
+       createdAt, modifiedAt, worldID, …} (`text` and `note` OMITTED when absent).
+   trunk_remove(entryID) → {inverse:{op:"restore", entryID}} — the entry waits in `removed/` · trunk_restore(entryID) → {entry,
+       inverse:{op:"remove", entryID}} · trunk_history(entryID) → {entries:[{at, op: create | remove | restore, changes}]} */
+const char* scrivi_trunk_admit(const char* appSupportRoot, const char* entryJSON);
+const char* scrivi_trunk_list(const char* appSupportRoot);
+const char* scrivi_trunk_get(const char* appSupportRoot, const char* entryID);
+const char* scrivi_trunk_remove(const char* appSupportRoot, const char* entryID);
+const char* scrivi_trunk_restore(const char* appSupportRoot, const char* entryID);
+const char* scrivi_trunk_history(const char* appSupportRoot, const char* entryID);
 /* SP-277 (T-0841): the Hall's folder — where the editions (the Bibliography World), the pen names and the arrangement are kept,
    so devices pointed at one shared folder share one Hall. Every Bibliography, pen-name and Hall call goes through it.
    hall_folder_get → {folder ("" = this device's app-support folder), asked (the one-time choice was made), available}.

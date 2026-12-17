@@ -63,6 +63,10 @@ static Result<void> checkKindWritable(ObjectKind kind) {
             return Result<void>::failure(
                 {.code = ErrorCode::invalidArgument,
                  .message = "kind '" + objectKindName(kind) + "' belongs to the Arcade; it is written by the Arcade"});
+        case ObjectKindHome::trunk:
+            return Result<void>::failure(
+                {.code = ErrorCode::invalidArgument,
+                 .message = "kind '" + objectKindName(kind) + "' belongs to the Trunk; it is written by the Trunk"});
     }
     return Result<void>::success();
 }
