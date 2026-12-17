@@ -9,7 +9,7 @@ created: 2026-12-15
 # SP-290 — `[Cross]` [EP-069] S6b: links — marks linked into projects, links inside documents
 
 **Status:** ✅ **CLOSED** 2026-12-16 (user, 2026-12-16: *"Verify and close"*); live pass steps 1–10 on `791f84ad` (user, 2026-12-15: *"SP-290 Live Steps 1-10 pass"*) and 11–12 on `9d5bcb4a` (user, 2026-12-15: *"Live Pass Steps 11-12 pass"*); CI green: Linux App at `9d5bcb4a` (run 49714516860), Apple at `9d5bcb4a` (run 49714516846), ScriviCore at `aed71e4d` (run 49708471134). Active 2026-12-15 (user, 2026-12-15: *"Activate and implement"*). Planned 2026-12-15 (user, 2026-12-15: *"Plan S6b"*). ✅ **Q1–Q10 ruled as recommended** (user, 2026-12-15: *"For SP-290 Questions.  “As recommended.”"*).
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Epic-EP-069.md) — S6b of eight (Epic Q9 as amended by [SP-289] Q1): the rest of
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Closed/Epic-EP-069.md) — S6b of eight (Epic Q9 as amended by [SP-289] Q1): the rest of
 **LA10** — *"links into projects; Copy as Quotation"*. The Mac's S6b was [SP-273] (rulings Q1–Q14, Q4 amended).
 **Carries:** [T-0882] the reader's link targets in the core · [T-0883] marks linked from the Linux Reader: *Link to…*, the popup's
 links, Unlink, *Copy as Quotation* · [T-0884] a mark seen from a Linux project: Sources, relations, *Open in Reader*, a citation's

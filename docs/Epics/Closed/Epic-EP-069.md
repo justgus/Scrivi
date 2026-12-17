@@ -1,6 +1,8 @@
+# Epic EP-069 — CLOSED
+
 # EP-069: `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: Collections in arches, the Reader and its marks, under the real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] ✅ Closed 2026-12-14; LA5 and LA6 met. S4 = [SP-287] ✅ Closed 2026-12-15; LA7 met. S5 = [SP-288] ✅ Closed 2026-12-15; LA8, LA9 met. S6a = [SP-289] ✅ Closed 2026-12-15. S6b = [SP-290] ✅ Closed 2026-12-16; LA10 met. S7 = [SP-291] ✅ Closed 2026-12-16; LA11–LA15 met — every LA met; the Audit Check and the close are yours. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
+**Status:** ✅ **CLOSED** 2026-12-16 (user, 2026-12-16: *"Close EP-069"*) — LA1–LA15 met; Apple CI, Linux App CI (Qt 6.4 and ASan) and ScriviCore CI ✅ green on `f8c17e4f` (runs 49911392425, 49911392441, 49911392605); `bb934b47` changed only docs. Audit Check [`Audit-Check-20261216-EP069.md`](../../Audits/Audit-Check-20261216-EP069.md), F-1 – F-4 fixed. Complete 2026-12-16. Was 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] ✅ Closed 2026-12-14; LA5 and LA6 met. S4 = [SP-287] ✅ Closed 2026-12-15; LA7 met. S5 = [SP-288] ✅ Closed 2026-12-15; LA8, LA9 met. S6a = [SP-289] ✅ Closed 2026-12-15. S6b = [SP-290] ✅ Closed 2026-12-16; LA10 met. S7 = [SP-291] ✅ Closed 2026-12-16; LA11–LA15 met — every LA met; the Audit Check and the close are yours. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
 **Goal:** On Linux, as on the Mac, the Arcade is where the writer keeps what she reads. Works sit in arches and Collections under the
 actual sky. She reads EPUB and PDF in the Reader, which remembers her place and keeps her marks, each linkable to her own work.
 Today the Arcade is a placeholder on Linux.
@@ -9,7 +11,7 @@ Today the Arcade is a placeholder on Linux.
 
 ## Authority and rulings
 
-- **The reference is the finished Apple Arcade, [EP-064]** ([`Epic-EP-064.md`](Closed/Epic-EP-064.md)), and every ruling in its Sprints
+- **The reference is the finished Apple Arcade, [EP-064]** ([`Epic-EP-064.md`](Epic-EP-064.md)), and every ruling in its Sprints
   [SP-267]–[SP-275]. ⚠️ **Linux adopts Apple's shape**, differing only where Linux needs it. Mirror the FINISHED surface.
 - **Precedent:** [EP-066], the Linux Keep, and [EP-068], the Linux Hall, which comes first (EP-068 Q9). Their rulings carry here
   unless a question below says otherwise.
@@ -77,14 +79,14 @@ DRM removal; [EP-056]'s packaging.
 
 | Sprint | Scope | Status |
 |---|---|---|
-| [SP-284] | S1: the binding, the Arcade destination, arches and Collections read-only, Add a Work…, Get Info… (LA1–LA3) ([T-0860]–[T-0863]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-284.md`](../Sprints/Closed/Sprint-SP-284.md) |
-| [SP-285] | S2: the Arcade's Undo, dragging, Collections, Organize…, Find…, Settings ▸ Arcade without the sky (LA4, LA6) ([T-0864]–[T-0867]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-285.md`](../Sprints/Closed/Sprint-SP-285.md) |
-| [SP-286] | S3: the Group presenter — its geometry in the core (the Mac adopting it), the Arcade's carousel, the Linux Hall's band (LA5, LA6's remainder) ([T-0868]–[T-0870]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-286.md`](../Sprints/Closed/Sprint-SP-286.md) |
-| [SP-287] | S4: Export Collection… and Import Collection…, Associate a File… (LA7) ([T-0871], [T-0872]) | ✅ Closed 2026-12-15 → [`../Sprints/Closed/Sprint-SP-287.md`](../Sprints/Closed/Sprint-SP-287.md) |
-| [SP-288] | S5: the Reader and reading state — the shared script, PDF, the readable formats, EPUB in WebEngine, the ribbon (LA8, LA9) ([T-0873]–[T-0876]) | ✅ Closed 2026-12-15 → [`../Sprints/Closed/Sprint-SP-288.md`](../Sprints/Closed/Sprint-SP-288.md) |
-| [SP-289] | S6a: marks in the Reader — the readable reader's text in the core, positions and highlights, commands, popup, tabs, list; the timeline on the core (LA10 without links) ([T-0877]–[T-0880]) | ✅ Closed 2026-12-15 → [`../Sprints/Closed/Sprint-SP-289.md`](../Sprints/Closed/Sprint-SP-289.md) |
-| [SP-290] | S6b: links — the reader's link targets in the core, marks linked from the Linux Reader, a mark seen from a project, links inside documents (LA10's rest) ([T-0882]–[T-0885]) | ✅ Closed 2026-12-16 → [`../Sprints/Closed/Sprint-SP-290.md`](../Sprints/Closed/Sprint-SP-290.md) |
-| [SP-291] | S7: the sky — its light, view and description in the core (the Mac adopting them), the sky painted on Linux and its study, the Arcade's Ground and Awakening, Settings ▸ Arcade ▸ Sky, the acknowledgements, the LA15 sweep (LA11–LA15) ([T-0886]–[T-0890]) | ✅ Closed 2026-12-16 → [`../Sprints/Closed/Sprint-SP-291.md`](../Sprints/Closed/Sprint-SP-291.md) |
+| [SP-284] | S1: the binding, the Arcade destination, arches and Collections read-only, Add a Work…, Get Info… (LA1–LA3) ([T-0860]–[T-0863]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-284.md`](../../Sprints/Closed/Sprint-SP-284.md) |
+| [SP-285] | S2: the Arcade's Undo, dragging, Collections, Organize…, Find…, Settings ▸ Arcade without the sky (LA4, LA6) ([T-0864]–[T-0867]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-285.md`](../../Sprints/Closed/Sprint-SP-285.md) |
+| [SP-286] | S3: the Group presenter — its geometry in the core (the Mac adopting it), the Arcade's carousel, the Linux Hall's band (LA5, LA6's remainder) ([T-0868]–[T-0870]) | ✅ Closed 2026-12-14 → [`../Sprints/Closed/Sprint-SP-286.md`](../../Sprints/Closed/Sprint-SP-286.md) |
+| [SP-287] | S4: Export Collection… and Import Collection…, Associate a File… (LA7) ([T-0871], [T-0872]) | ✅ Closed 2026-12-15 → [`../Sprints/Closed/Sprint-SP-287.md`](../../Sprints/Closed/Sprint-SP-287.md) |
+| [SP-288] | S5: the Reader and reading state — the shared script, PDF, the readable formats, EPUB in WebEngine, the ribbon (LA8, LA9) ([T-0873]–[T-0876]) | ✅ Closed 2026-12-15 → [`../Sprints/Closed/Sprint-SP-288.md`](../../Sprints/Closed/Sprint-SP-288.md) |
+| [SP-289] | S6a: marks in the Reader — the readable reader's text in the core, positions and highlights, commands, popup, tabs, list; the timeline on the core (LA10 without links) ([T-0877]–[T-0880]) | ✅ Closed 2026-12-15 → [`../Sprints/Closed/Sprint-SP-289.md`](../../Sprints/Closed/Sprint-SP-289.md) |
+| [SP-290] | S6b: links — the reader's link targets in the core, marks linked from the Linux Reader, a mark seen from a project, links inside documents (LA10's rest) ([T-0882]–[T-0885]) | ✅ Closed 2026-12-16 → [`../Sprints/Closed/Sprint-SP-290.md`](../../Sprints/Closed/Sprint-SP-290.md) |
+| [SP-291] | S7: the sky — its light, view and description in the core (the Mac adopting them), the sky painted on Linux and its study, the Arcade's Ground and Awakening, Settings ▸ Arcade ▸ Sky, the acknowledgements, the LA15 sweep (LA11–LA15) ([T-0886]–[T-0890]) | ✅ Closed 2026-12-16 → [`../Sprints/Closed/Sprint-SP-291.md`](../../Sprints/Closed/Sprint-SP-291.md) |
 
 ## Scope Notes
 

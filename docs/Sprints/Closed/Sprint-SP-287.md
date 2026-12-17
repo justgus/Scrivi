@@ -9,7 +9,7 @@ created: 2026-12-15
 # SP-287 — `[Linux]` [EP-069] S4: Export Collection… and Import Collection…
 
 **Status:** ✅ **CLOSED** 2026-12-15 (user, 2026-12-15: *"Verify and close"*), after Linux App CI green at `1c3d1d26` (run 49583489551); all 10 live-pass steps ✅ on `scrivi-vm`, step 10 with the Mac (user, 2026-12-15: *"committed, pushed, built, run.  Live Pass Steps 1-10 pass."*). Activated 2026-12-15 (user, 2026-12-15: *"Activate and implement"*). Planned 2026-12-15 (user, 2026-12-15: *"Please begin planning S4."*). ✅ **Q1–Q8 ruled as recommended** (user, 2026-12-15: *"As recommended"*).
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Epic-EP-069.md) — S4 of seven (Epic Q9). Closes **LA7**; feeds LA15.
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Closed/Epic-EP-069.md) — S4 of seven (Epic Q9). Closes **LA7**; feeds LA15.
 **Carries:** [T-0871] Export Collection… · [T-0872] Import Collection… and Associate a File….
 **Reference:** the finished Mac surface as [SP-270] left it, and its rulings Q1–Q14 and live-pass findings [I-0396] (the sheet's
 title names the Collection when there is no picker) and [I-0397] (Copy / Move follow the selection; Get Info… and Associate a

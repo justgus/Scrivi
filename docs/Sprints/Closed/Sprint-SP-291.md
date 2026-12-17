@@ -9,7 +9,7 @@ created: 2026-12-16
 # SP-291 — `[Cross]` [EP-069] S7: the sky — the celestial Ground drawn, Settings ▸ Arcade ▸ Sky, the acknowledgements, the LA15 sweep
 
 **Status:** ✅ **CLOSED** 2026-12-16 (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*) — live pass steps 1–13 passed (user, 2026-12-16: *"Live Pass Steps 1-10 pass also"*; *"Live Pass Steps 11-13 pass"*); CI green at `f8c17e4f`: Apple (run 49911392425), Linux App (run 49911392441), ScriviCore (run 49911392605; its macOS sanitizer job was cancelled before it started and passed on rerun). T-0886–T-0890, I-0417–I-0419 and I-0421–I-0423 ✅ Verified; I-0420 closed (limit accepted). Active 2026-12-16 (user, 2026-12-16: *"Activate and implement"*). Planned 2026-12-16 (user, 2026-12-16: *"Plan S7"*). ✅ **Q1–Q10 ruled as recommended** (user, 2026-12-16: *"As recommended"*).
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Epic-EP-069.md) — S7, the Epic's last (Q9 as amended): **LA11–LA14**, and
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Closed/Epic-EP-069.md) — S7, the Epic's last (Q9 as amended): **LA11–LA14**, and
 **LA15**'s sweep. The Mac's were [SP-274] (the sky in the core and its study) and [SP-275] (the sky drawn, its settings, the
 acknowledgements, the A15 sweep), with [SP-280]'s Awakening (its Q7 carried the Arcade's to this Epic).
 **Carries:** [T-0886] the sky's light, view and description in the core, the Mac adopting them · [T-0887] the sky painted on Linux

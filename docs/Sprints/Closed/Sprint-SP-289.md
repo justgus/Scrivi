@@ -9,7 +9,7 @@ created: 2026-12-15
 # SP-289 — `[Cross]` [EP-069] S6a: marks in the Reader
 
 **Status:** ✅ **CLOSED** 2026-12-15 (user, 2026-12-15: *"Close SP-289"*); live pass steps 1–10 (user, 2026-12-15: *"Live Pass Steps 1-10 pass."*; step 11 dropped), the Mac/iPad/iPhone reader text and the drop shadow (user, 2026-12-15: *"tested and passed."*); CI green: Linux App at `69428b90` (run 49672901153), Apple at `342db8cb`, ScriviCore at `7d3c00be`. Active 2026-12-15 (user, 2026-12-15: *"Activate and implement"*). Planned 2026-12-15 (user, 2026-12-15: *"Plan S6"*). ✅ **Q1–Q10 ruled as recommended** (user, 2026-12-15: *"As recommended"*).
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Epic-EP-069.md) — S6a of eight (Epic Q9 as amended by Q1): **LA10**. ✅ **Q1 splits S6 in two,
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Closed/Epic-EP-069.md) — S6a of eight (Epic Q9 as amended by Q1): **LA10**. ✅ **Q1 splits S6 in two,
 as the Mac's was** ([SP-272] / [SP-273]): **this Sprint makes the marks and shows them** (S6a); **linking them into projects and
 *Copy as Quotation* are S6b**, planned once this one closes. That makes EP-069 eight Sprints, not seven.
 **Carries:** [T-0877] the readable reader's text in the core, the Mac adopting it · [T-0878] positions and highlights in Linux's

@@ -9,7 +9,7 @@ created: 2026-12-14
 # SP-285 — `[Linux]` [EP-069] S2: arranging the Arcade — Undo, dragging, Collections, Organize…, Find…, Settings ▸ Arcade
 
 **Status:** ✅ **CLOSED** 2026-12-14 (user, 2026-12-14: *"Close when CI is green"*), after Linux App CI green at `c4dc9a2a` (run 49371257226, both jobs); all 10 live-pass steps ✅ on Linux (user, 2026-12-14: *"SP-285 Live Pass passes all Steps (1-10)."*). Was 🟡 **ACTIVE** 2026-12-14 (user, 2026-12-14: *"Activate and implement"*). Planned 2026-12-14 (user, 2026-12-14: *"Plan S2"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-14: *"As recommended"*).
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Epic-EP-069.md) — S2 of seven (Epic Q9). Closes **LA4** and **LA6**
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Closed/Epic-EP-069.md) — S2 of seven (Epic Q9). Closes **LA4** and **LA6**
 (less the carousel turning to a match, S3's); feeds LA14 (Settings ▸ Arcade without the sky) and LA15.
 **Also:** [I-0412], [I-0413] (CI, found 2026-12-14).
 **Carries:** [T-0864] the Arcade's own Undo and its arranging commands · [T-0865] dragging · [T-0866] Organize… and Find… ·

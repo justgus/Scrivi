@@ -9,7 +9,7 @@ created: 2026-12-14
 # SP-286 — `[Cross]` [EP-069] S3: the Group presenter — its geometry in the core, the Arcade's carousel, the Linux Hall's band
 
 **Status:** ✅ **CLOSED** 2026-12-14 (user, 2026-12-14: *"Close when CI is green"*), after Linux App CI and Apple CI green at `0a4ca2d5` (Linux run 49450567272, both jobs); all 13 live-pass steps ✅ on the Mac, iPad, iPhone and Linux (user, 2026-12-14: *"Live Pass Steps 1-11 pass."*) (user, 2026-12-14: *"Live Pass Steps 12-13 pass."*). Was 🟡 **ACTIVE** 2026-12-14 (user, 2026-12-14: *"Activate and implement"*). Planned 2026-12-14 (user, 2026-12-14: *"Verify and plan S3"*). ✅ **Q1–Q8 ruled as recommended** (user, 2026-12-14: *"As recommended"*).
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Epic-EP-069.md) — S3 of seven (Epic Q9). Closes **LA5**, and LA6's
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Closed/Epic-EP-069.md) — S3 of seven (Epic Q9). Closes **LA5**, and LA6's
 remainder (Find… turning a carousel to its match); feeds LA15.
 **Carries:** [T-0868] the presenter's geometry in the core, the Mac adopting it · [T-0869] the Linux presenter, in the Arcade ·
 [T-0870] the Linux Hall's band.

@@ -9,7 +9,7 @@ created: 2026-12-13
 # SP-284 — `[Linux]` [EP-069] S1: the Arcade on Linux — the binding, the destination, arches and Collections read-only, Add a Work…, Get Info…
 
 **Status:** ✅ **CLOSED** 2026-12-14 (user, 2026-12-14: *"Close now"*); all 10 live-pass steps ✅ on Linux (user, 2026-12-14: *"SP-284 Live Pass passes all Steps (1-10)."*). ⚠️ Closed while CI on `adf0566d` was still running. Was 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate and implement"*). Planned 2026-12-13 — created with EP-069's activation (user, 2026-12-13: *"Activate EP-069 and plan S1"*). ✅ **Q1–Q8 ruled as recommended** (user, 2026-12-13: *"As recommended"*).
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Epic-EP-069.md) — S1 of seven (Epic Q9). Closes **LA1–LA3**; feeds LA15.
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Closed/Epic-EP-069.md) — S1 of seven (Epic Q9). Closes **LA1–LA3**; feeds LA15.
 **Carries:** [T-0860] the Arcade binding · [T-0861] the Arcade surface: arches and Collections, read-only · [T-0862] Add a Work…,
 one file and many · [T-0863] Get Info….
 **Reference:** the finished Mac Arcade as EP-064 left it (`Inkwyn/App/ArcadeModel.swift`, `Inkwyn/App/ArcadeDocuments.swift`,
@@ -69,18 +69,18 @@ Add a Work… for many). Linux mirrors the FINISHED surface (Epic, *Authority*),
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0860] every Arcade endpoint (26) has a `ScriviBridge` method and a binding test through `scrivi_*`
+- [x] **AC1** — [T-0860] every Arcade endpoint (26) has a `ScriviBridge` method and a binding test through `scrivi_*`
       (`arcade_bridge_smoke`); a refused call returns its error, never a crash. The Arcade World is made on first use (LA1).
-- [ ] **AC2** — [T-0861] the Arcade destination replaces the placeholder in the Keep's window: arches in wrapping rows on one
+- [x] **AC2** — [T-0861] the Arcade destination replaces the placeholder in the Keep's window: arches in wrapping rows on one
       baseline, each work its own arch, a Collection's works under its plate (Q3), covers in their own proportions, decoded once
       off the UI thread; the Ground and Weave fixed while the arches scroll (Q4); read off the UI thread on each showing; the empty
       Arcade shows its glyph, name, invitation and the Add a Story button (LA3).
-- [ ] **AC3** — [T-0862] Add a Work… as Q6: an EPUB with its own cover and metadata; a PDF with its facts and first page (Q2); a
+- [x] **AC3** — [T-0862] Add a Work… as Q6: an EPUB with its own cover and metadata; a PDF with its facts and first page (Q2); a
       .docx, Markdown, text or image; *Protected* and *Already in the Arcade* said; many files and a folder, into their own arches,
       a new Collection or an existing one; Stop keeps those added; failures listed; no grouping by resemblance (LA2).
-- [ ] **AC4** — [T-0863] Get Info… as Q7: every field saved in one update with its History; the three cover choices; the History
+- [x] **AC4** — [T-0863] Get Info… as Q7: every field saved in one update with its History; the three cover choices; the History
       shown (LA2).
-- [ ] **AC5** — Q8's accessibility; a smoke per Task; ctest green on the Mac and on `scrivi-vm`; a live pass on `scrivi-vm`; CI green.
+- [x] **AC5** — Q8's accessibility; a smoke per Task; ctest green on the Mac and on `scrivi-vm`; a live pass on `scrivi-vm`; CI green. ✅ *Ticked at the EP-069 Audit Check (F-1) (user, 2026-12-16: *"Fix as recommended"*): CI on `adf0566d` failed after the close; that failure was [I-0412], fixed in [SP-285] and verified — CI green since.*
 
 ## Progress log
 

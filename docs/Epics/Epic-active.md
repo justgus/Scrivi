@@ -1,5 +1,8 @@
-*Last Updated: 2026-12-16 (**EP-069: [SP-291] ✅ Closed** (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*); every LA met — ready for the Audit Check and close.)*
 # Active Epics
+
+*Last Updated: 2026-12-16 (**EP-069 → ✅ CLOSED** (user, 2026-12-16: *"Close EP-069"*) → `Closed/Epic-EP-069.md`: LA1–LA15 met; Apple CI, Linux App CI (Qt 6.4 and ASan) and ScriviCore CI ✅ green on `f8c17e4f` (runs 49911392425, 49911392441, 49911392605); `bb934b47` changed only docs; Audit Check F-1 – F-4 fixed.)*
+
+*Last Updated: 2026-12-16 (**EP-069: [SP-291] ✅ Closed** (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*); every LA met — ready for the Audit Check and close.)*
 
 *Last Updated: 2026-12-16 (**EP-069: [SP-291] → 🟡 Active** (user, 2026-12-16: *"Activate and implement"*).)*
 *Last Updated: 2026-12-16 (**EP-069: [SP-291] Q1–Q10 ruled** (user, 2026-12-16: *"As recommended"*).)*
@@ -427,13 +430,6 @@
 *Last Updated: 2026-11-06 (**EP-054 planned**: Q1–Q9 ruled as recommended; S1 = [SP-205], S2 = [SP-206] created in 🔵 Planning (user: *"You may complete the planning for EP-054."*).)*
 
 *Last Updated: 2026-11-06 (**EP-048 → ✅ CLOSED** (user, 2026-11-06: *"F1–F5 as recommended, close EP-048."*) → `Closed/Epic-EP-048.md`.)*
-
-## EP-069: `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: Collections in arches, the Reader and its marks, under the real sky
-
-**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] ✅ Closed 2026-12-14; LA5 and LA6 met. S4 = [SP-287] ✅ Closed 2026-12-15; LA7 met. S5 = [SP-288] ✅ Closed 2026-12-15; LA8, LA9 met. S6a = [SP-289] ✅ Closed 2026-12-15. S6b = [SP-290] ✅ Closed 2026-12-16; LA10 met. S7 = [SP-291] ✅ Closed 2026-12-16; LA11–LA15 met — every LA met; the Audit Check and the close are yours. Was 🔵 DRAFT 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ Q1–Q10 ruled 2026-12-10, as recommended (user, 2026-12-10: *"As recommended"*).
-**Record:** [`Epic-EP-069.md`](Epic-EP-069.md) · **Reference:** [`Closed/Epic-EP-064.md`](Closed/Epic-EP-064.md) · **After:** [EP-068].
-
----
 
 ## EP-057: `[Linux]` **Linux Rig Verification** — every Linux live pass waiting for the rig, held here and nowhere else
 

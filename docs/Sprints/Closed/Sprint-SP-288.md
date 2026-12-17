@@ -9,7 +9,7 @@ created: 2026-12-15
 # SP-288 — `[Cross]` [EP-069] S5: the Reader and reading state
 
 **Status:** ✅ **CLOSED** 2026-12-15 (user, 2026-12-15: *"Verify and close SP-288 when CI passes"*); live pass steps 1–11 (user, 2026-12-15: *"Live Pass Steps 1-11 passed."*); Linux App CI green at `69428b90` (run 49672901153, the Reader smoke on Qt 6.4 included). Active 2026-12-15 (user, 2026-12-15: *"Installed; activate"*). Planned 2026-12-15 (user, 2026-12-15: *"Plan S5"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-15: *"As recommended"*).
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Epic-EP-069.md) — S5 of seven (Epic Q9). Closes **LA8** and **LA9**; feeds LA15.
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Closed/Epic-EP-069.md) — S5 of seven (Epic Q9). Closes **LA8** and **LA9**; feeds LA15.
 **Carries:** [T-0873] the Reader's script shared, the Mac adopting it · [T-0874] the Reader window, PDF and the readable formats,
 Reading and Reference · [T-0875] the EPUB Reader in Qt WebEngine · [T-0876] the Arcade's side: the ribbon and the commands. Found in its testing: [I-0415] (a stale AT-SPI smoke).
 **Reference:** the finished Mac Reader as [SP-271] left it (rulings Q1–Q14, D1–D2, [I-0399], [I-0400]):
