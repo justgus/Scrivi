@@ -1,15 +1,15 @@
 ---
 sprint: SP-291
 epic: EP-069
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-16
 ---
 
 # SP-291 — `[Cross]` [EP-069] S7: the sky — the celestial Ground drawn, Settings ▸ Arcade ▸ Sky, the acknowledgements, the LA15 sweep
 
-**Status:** 🟡 **ACTIVE** 2026-12-16 (user, 2026-12-16: *"Activate and implement"*). Planned 2026-12-16 (user, 2026-12-16: *"Plan S7"*). ✅ **Q1–Q10 ruled as recommended** (user, 2026-12-16: *"As recommended"*).
-**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../Epics/Epic-EP-069.md) — S7, the Epic's last (Q9 as amended): **LA11–LA14**, and
+**Status:** ✅ **CLOSED** 2026-12-16 (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*) — live pass steps 1–13 passed (user, 2026-12-16: *"Live Pass Steps 1-10 pass also"*; *"Live Pass Steps 11-13 pass"*); CI green at `f8c17e4f`: Apple (run 49911392425), Linux App (run 49911392441), ScriviCore (run 49911392605; its macOS sanitizer job was cancelled before it started and passed on rerun). T-0886–T-0890, I-0417–I-0419 and I-0421–I-0423 ✅ Verified; I-0420 closed (limit accepted). Active 2026-12-16 (user, 2026-12-16: *"Activate and implement"*). Planned 2026-12-16 (user, 2026-12-16: *"Plan S7"*). ✅ **Q1–Q10 ruled as recommended** (user, 2026-12-16: *"As recommended"*).
+**Epic:** [EP-069] → [`../Epics/Epic-EP-069.md`](../../Epics/Epic-EP-069.md) — S7, the Epic's last (Q9 as amended): **LA11–LA14**, and
 **LA15**'s sweep. The Mac's were [SP-274] (the sky in the core and its study) and [SP-275] (the sky drawn, its settings, the
 acknowledgements, the A15 sweep), with [SP-280]'s Awakening (its Q7 carried the Arcade's to this Epic).
 **Carries:** [T-0886] the sky's light, view and description in the core, the Mac adopting them · [T-0887] the sky painted on Linux
@@ -74,13 +74,13 @@ section and the Epic's sweep.
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0886] `scene` from the core, with its tests; the Mac's agreement test passed, then its Swift logic removed; the
+- [x] **AC1** — [T-0886] `scene` from the core, with its tests; the Mac's agreement test passed, then its Swift logic removed; the
       Mac's sky unchanged on the Mac, iPad and iPhone (live pass).
-- [ ] **AC2** — [T-0887] the render study, Linux beside the Mac, ⏸ **signed off by you**.
-- [ ] **AC3** — [T-0888] the sky as the Linux Arcade's Ground as Q4 and Q5, the same sky as the Mac's for the same instant and place
+- [x] **AC2** — [T-0887] the render study, Linux beside the Mac, ⏸ **signed off by you**.
+- [x] **AC3** — [T-0888] the sky as the Linux Arcade's Ground as Q4 and Q5, the same sky as the Mac's for the same instant and place
       (LA11, LA12, LA13).
-- [ ] **AC4** — [T-0889] Settings ▸ Arcade ▸ Sky as Q6; the acknowledgements on Linux, the Mac and iOS from one text (LA14).
-- [ ] **AC5** — [T-0890] the LA15 sweep's list in this record, its gaps fixed as Issues; CI green.
+- [x] **AC4** — [T-0889] Settings ▸ Arcade ▸ Sky as Q6; the acknowledgements on Linux, the Mac and iOS from one text (LA14).
+- [x] **AC5** — [T-0890] the LA15 sweep's list in this record, its gaps fixed as Issues; CI green.
 
 ## Not in this Sprint
 
@@ -158,7 +158,7 @@ Linux on `~/Dev/Scrivi` after your push; the Mac, iPad and iPhone from Xcode.
 - **2026-12-16** — ✅ Q1–Q10 ruled as recommended (user, 2026-12-16: *"As recommended"*). Still 🔵 Planning.
 - **2026-12-16** — 🟡 Activated (user, 2026-12-16: *"Activate and implement"*). T-0886–T-0890 → `Task-active.md`.
 - **2026-12-16** — 🟠 **T-0886** implemented: the core's `scene`; the Mac takes its light, view and description from it. The agreement test (6,784 skies) passed before the Swift was deleted; x/y are now unrounded (rounding moved 70 stars at the view's edge). Core `[sky]` 11/11, Mac 477/477, iOS builds.
-- **2026-12-16** — 🟠 **T-0887** implemented: the sky painted on Linux (`ArcadeSky.cpp`), `arcade_smoke` §19. The arch is filled non-zero as SwiftUI does (even-odd had cut the plinths and keystone out). ⏸ **The render study is ready for sign-off:** [`SP-291-render-study/`](SP-291-render-study/README.md).
+- **2026-12-16** — 🟠 **T-0887** implemented: the sky painted on Linux (`ArcadeSky.cpp`), `arcade_smoke` §19. The arch is filled non-zero as SwiftUI does (even-odd had cut the plinths and keystone out). ⏸ **The render study is ready for sign-off:** [`SP-291-render-study/`](../SP-291-render-study/README.md).
 - **2026-12-16** — 🟠 **T-0889** implemented: Settings ▸ Arcade ▸ Sky on Linux; the acknowledgements from one text (`Resources/About/acknowledgements.md`, added to all three Apple app targets). `arcade_smoke` §12, `ArcadeSkyDrawnTests.acknowledgements`. Guards clean.
 - **2026-12-16** — ✅ **The render study is signed off** (user, 2026-12-16: *"Signed off"*). T-0888 begins.
 - **2026-12-16** — 🟠 **T-0888** implemented: the sky as the Linux Arcade's Ground, the lit stone and its shadow, the covers and the Weave tinted, the Awakening's rise, the sky to AT-SPI. `arcade_smoke` §7 (the sky the last child) and §20 (settings, a refused place, the rise ended by a key, once per launch). Found while testing: a window shown for the first time could be looked at before it was on screen and then show no sky; the Ground now looks again on its first paint.
@@ -168,3 +168,6 @@ Linux on `~/Dev/Scrivi` after your push; the Mac, iPad and iPhone from Xcode.
 - **2026-12-16** — 🟠 [I-0422] and [I-0423] built as recommended (user, 2026-12-16: *"As recommended"*): the core's `scrivi_arcade_epub_note`; the shared script asks for a note by the link's own address with `?inkwyn-note=x,y` (Chromium drops a scheme of our own before Qt sees it); a popup on Linux, a popover on the Mac; Back in the Reader's bar; the whole book counted in a hidden view. Tests: core `[arcade]` 47/47; Linux `arcade_reader_smoke` §7; Mac `notesAndBack`. On the VM the real book counts in 16 s ("Page 766 of 998") and note 41 opens in the popup. Live pass steps 11–13 added.
 - **2026-12-16** — [I-0423] live pass on the Mac: a crash clicking a note's own number (user, 2026-12-16: *"If, when the footnote is displayed you click the linked superscript (the \"3\") the app crashes"*). Fixed: the popover's one layout; a note's number leading back to the text is followed (the core's `backLink`: text before the target in its paragraph). Still 🟠.
 - **2026-12-16** — Mac tests after the [I-0423] crash fix: Reader 6/6; the full suite 474/478, the failures T-0739 and T-0735 — both wait a fixed time, and the Keep's suite alone passes 55/55, then 54/55 (T-0739). Neither is touched here.
+- **2026-12-16** — ✅ live pass steps 11–13 pass on `f8c17e4f` (user, 2026-12-16: *"Live Pass Steps 11-13 pass"*): the Arcade's name over the sky ([I-0421]), Page n of m ([I-0422]), notes and Back ([I-0423]).
+- **2026-12-16** — ✅ live pass steps 1–10 pass (user, 2026-12-16: *"Live Pass Steps 1-10 pass also"*): the whole live pass, steps 1–13, has passed. AC1–AC5 are ticked once CI is green on `f8c17e4f`.
+- **2026-12-16** — ✅ **Closed** (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*). CI green at `f8c17e4f`: Apple (run 49911392425), Linux App (run 49911392441), ScriviCore (run 49911392605; its macOS sanitizer job was cancelled before it started and passed on rerun). AC1–AC5 ticked. T-0886–T-0890 → `Tasks/Verified/`; I-0417–I-0419 → batch 42, I-0421–I-0423 → batch 43 (opened); I-0420 → `Issues/Closed/Issue-closed-0420.md`. EP-069's LA11–LA15 met: every Sprint of the Epic is closed.

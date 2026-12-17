@@ -1,5 +1,7 @@
 # Verified Issues — I-0411 – I-0420
 
+*Last Updated: 2026-12-16 — I-0417, I-0418, I-0419 archived with [SP-291]'s close (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*). (I-0420 closed, not verified: `../Closed/Issue-closed-0420.md`.)*
+
 *Last Updated: 2026-12-15 — I-0416 archived (user, 2026-12-15: *"I-0416 fix is verified."*).*
 
 *Last Updated: 2026-12-15 — I-0415 archived with [SP-288]'s close (user, 2026-12-15: *"Verify and close SP-288 when CI passes"*).*
@@ -9,6 +11,47 @@
 *Last Updated: 2026-12-14 — I-0412, I-0413 archived (user, 2026-12-14: *"Verify and plan S3"*).*
 
 *Last Updated: 2026-12-12 — batch opened: I-0411 archived with [SP-280]'s close (user, 2026-12-12: *"Close it"*).*
+
+---
+
+## I-0419: `[Linux]` Three endpoints the Reader uses had no ScriviBridge test
+
+**Status:** ✅ **Verified** 2026-12-16, with [SP-291]'s close (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*); on the user's build `f8c17e4f`. Was 🟠 Resolved - Not Verified, in [SP-291].
+**Found:** 2026-12-16, in [SP-291]'s LA15 sweep ([T-0890], Q9: gaps filed here and fixed).
+**Cause:** `scrivi_list_scenes` (the Link to… picker), `scrivi_reader_text` (the text reader) and `scrivi_cluster_positions` (the
+side tabs) were reached only through the UI or the timeline's smoke.
+**Fix:** a direct check of each in `tests/arcade_bridge_smoke.cpp` (the scenes listed; the drawn words, a link and its anchor; two
+clusters by slice).
+**Test:** `arcade_bridge_smoke` on `scrivi-vm`.
+
+**Sprint:** [SP-291] → [`../../Sprints/Closed/Sprint-SP-291.md`](../../Sprints/Closed/Sprint-SP-291.md)
+
+---
+
+## I-0418: `[Linux]` The PDF and EPUB reading views have no name for AT-SPI
+
+**Status:** ✅ **Verified** 2026-12-16, with [SP-291]'s close (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*); on the user's build `f8c17e4f`. Was 🟠 Resolved - Not Verified, in [SP-291].
+**Found:** 2026-12-16, in [SP-291]'s LA15 sweep ([T-0890], Q9: gaps filed here and fixed).
+**Cause:** the text view is named "‹title›, the text" (`ArcadeReader.cpp`, `TextHost`); the PDF view and the EPUB view were not.
+**Fix:** every reading view is named the same way once made (`ArcadeReader.cpp`, after the host is chosen).
+**Test:** read in the live pass with Orca.
+
+**Sprint:** [SP-291] → [`../../Sprints/Closed/Sprint-SP-291.md`](../../Sprints/Closed/Sprint-SP-291.md)
+
+---
+
+## I-0417: `[Linux]` The Reader: a mark's popup and a link in the text reachable only by the pointer
+
+**Status:** ✅ **Verified** 2026-12-16, with [SP-291]'s close (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*); on the user's build `f8c17e4f`. Was 🟠 Resolved - Not Verified, in [SP-291].
+**Found:** 2026-12-16, in [SP-291]'s LA15 sweep ([T-0890], Q9: gaps filed here and fixed).
+**Cause:** a mark's popup (kind, note, label, History, links, Delete) opened only from a click on its passage; the Marks list's
+Return went to the mark and stopped (`ArcadeReader.cpp`, the list's `itemActivated`). A link in a Markdown, text or `.docx` work
+was followed only by a click (`ReaderLinks.cpp`, a mouse filter).
+**Fix:** Return (or a double-click) in the Marks list goes to the mark and opens its popup; Return in the text reader follows the
+link at the caret (`ArcadeReader.cpp`, `TextHost::eventFilter`).
+**Test:** `arcade_smoke` §17 (Return in the Marks list opens the popup), §18 (Return on a link follows it), on `scrivi-vm`.
+
+**Sprint:** [SP-291] → [`../../Sprints/Closed/Sprint-SP-291.md`](../../Sprints/Closed/Sprint-SP-291.md)
 
 ---
 

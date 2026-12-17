@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-16 — batch 42 now 7, batch 43 opened (3): I-0417–I-0419, I-0421–I-0423 verified; I-0420 closed (limit accepted) — with [SP-291]'s close (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*).*
+
 *Last Updated: 2026-12-16 — I-0421–I-0423 filed (user, 2026-12-16).*
 *Last Updated: 2026-12-16 — I-0420 ruled: the limit is accepted (user, 2026-12-16: *"Accept the limit"*).*
 *Last Updated: 2026-12-16 — I-0417–I-0420 filed from [SP-291]'s LA15 sweep (three fixed, one to rule).*
@@ -53,13 +55,13 @@ when SP-116 closed. ⚠️ **The index was still describing them as pending work
 
 | ID | Title | Severity | Sprint |
 | -- | ----- | -------- | ------ |
-| I-0420 | `[Cross]` ✅ Ruled, limit accepted — in a PDF or an EPUB, a passage selected (and a PDF's link followed) only by the pointer, as on the Mac | Medium | [SP-291] |
-| I-0421 | `[Cross]` 🟠 Resolved - Not Verified — over a night sky the Arcade's name in the destination menu could not be read | Medium | [SP-291] |
-| I-0422 | `[Cross]` 🟠 Resolved - Not Verified — the EPUB Reader shows chapter and page, not "Page n of m" | Medium | [SP-291] |
-| I-0423 | `[Cross]` 🟠 Resolved - Not Verified — an EPUB footnote link jumps to the note's own chapter | Medium | [SP-291] |
-| I-0419 | `[Linux]` 🟠 Resolved - Not Verified — three endpoints the Reader uses had no ScriviBridge test | Low | [SP-291] |
-| I-0418 | `[Linux]` 🟠 Resolved - Not Verified — the PDF and EPUB reading views had no AT-SPI name | Medium | [SP-291] |
-| I-0417 | `[Linux]` 🟠 Resolved - Not Verified — a mark's popup and a text link reachable only by the pointer | Medium | [SP-291] |
+| I-0420 | `[Cross]` ⚪ Closed, limit accepted — in a PDF or an EPUB, a passage selected (and a PDF's link followed) only by the pointer, as on the Mac | Medium | [SP-291]; archived → [`Closed/Issue-closed-0420.md`](Closed/Issue-closed-0420.md) |
+| I-0421 | `[Cross]` ✅ Verified — over a night sky the Arcade's name in the destination menu could not be read | Medium | [SP-291]; archived → [`Verified/Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md) |
+| I-0422 | `[Cross]` ✅ Verified — the EPUB Reader shows chapter and page, not "Page n of m" | Medium | [SP-291]; archived → [`Verified/Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md) |
+| I-0423 | `[Cross]` ✅ Verified — an EPUB footnote link jumps to the note's own chapter | Medium | [SP-291]; archived → [`Verified/Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md) |
+| I-0419 | `[Linux]` ✅ Verified — three endpoints the Reader uses had no ScriviBridge test | Low | [SP-291]; archived → [`Verified/Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) |
+| I-0418 | `[Linux]` ✅ Verified — the PDF and EPUB reading views had no AT-SPI name | Medium | [SP-291]; archived → [`Verified/Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) |
+| I-0417 | `[Linux]` ✅ Verified — a mark's popup and a text link reachable only by the pointer | Medium | [SP-291]; archived → [`Verified/Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) |
 | I-0416 | `[Linux]` ✅ Verified — clicking a link inside an EPUB crashed the app (a load inside the navigation check) | High | [SP-290]; archived → [`Verified/Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) |
 | I-0415 | `[Linux]` ✅ Verified — the AT-SPI smoke still expected the page before "End of chapter" ([SP-184] Q4) | Low | found testing SP-288; archived → [`Verified/Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) |
 | **I-0171** | `[Build]` ⚠️ **Both `.dockerignore` files exclude only `build/` while FIVE build dirs exist** — container builds still poisoned by host `CMakeCache.txt`. ⚠️ **Reproduced live**; ⚠️ **SP-121's fix matched the one directory it had seen, not the pattern** | Medium | SP-122 |
@@ -146,7 +148,8 @@ never used). **This is not a filing defect** — do not re-open it as one.
 | 38 | I-0371 – I-0380 | [`Issue-verified-0371-0380.md`](Verified/Issue-verified-0371-0380.md) | 7 |
 | 40 | I-0391 – I-0400 | [`Issue-verified-0391-0400.md`](Verified/Issue-verified-0391-0400.md) | 10 |
 | 41 | I-0401 – I-0410 | [`Issue-verified-0401-0410.md`](Verified/Issue-verified-0401-0410.md) | 10 |
-| 42 | I-0411 – I-0420 | [`Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) | 4 |
+| 42 | I-0411 – I-0420 | [`Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) | 7 |
+| 43 | I-0421 – I-0430 | [`Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md) | 3 |
 
 ⚠️ **Rows 15 onward added 2026-09-30 ([SP-148] Audit Check A6)** — the table had stopped at batch 14. ✅ Each count is re-derived from the file (distinct IDs in its table rows ∪ `## I-0` sections), ⛔ never copied.
 
@@ -202,6 +205,7 @@ stands as a marker.**
 | [`Issue-closed-0202.md`](Closed/Issue-closed-0202.md) | I-0202 — ⚪ **not reachable** (`NSApplicationDelegate` is `NS_SWIFT_UI_ACTOR`; the `assumeIsolated` wrappers removed; closed 2026-10-24) |
 | [`Issue-closed-0312.md`](Closed/Issue-closed-0312.md) | I-0312 — ⚪ **OBE** (`keyBetween` vs legacy undotted keys; no project uses that scheme; closed 2026-10-24) |
 | [`Issue-closed-0375.md`](Closed/Issue-closed-0375.md) | I-0375 — ⚪ **Unreproducible** (the empty file an older build read opening a newer project — [I-0323]'s cause; investigated in [SP-244]; closed 2026-11-24) |
+| [`Issue-closed-0420.md`](Closed/Issue-closed-0420.md) | I-0420 — ⚪ **limit accepted** (selecting a PDF or EPUB passage by keyboard; not built on either platform; closed 2026-12-16) |
 
 ---
 

@@ -1,5 +1,7 @@
 # Active Tasks
 
+*Last Updated: 2026-12-16 (**T-0886–T-0890 ✅ Verified**, archived with [SP-291]'s close (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*).)*
+
 *Last Updated: 2026-12-16 (**T-0886–T-0890 → 🟡 Active** ([SP-291]) (user, 2026-12-16: *"Activate and implement"*).)*
 *Last Updated: 2026-12-15 (**T-0882–T-0885 → 🟡 Active** ([SP-290]) (user, 2026-12-15: *"Activate and implement"*).)*
 *Last Updated: 2026-12-15 (**T-0877–T-0881 ✅ Verified**, archived to `Verified/` with [SP-289]'s close (user, 2026-12-15: *"Close SP-289"*).)*
@@ -347,33 +349,3 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
 
 ---
-
-## 🟠 T-0886 — `[Cross]` EP-069 S7: The sky's light, view and description in the core — `scrivi_arcade_sky` `scene`, the Mac adopting it
-
-**Epic:** [EP-069] · **Sprint:** [SP-291] (🟡 Active) → [`../Sprints/Sprint-SP-291.md`](../Sprints/Sprint-SP-291.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-16 — the core's `scene` (light, view, description, x/y), the Mac adopting it; before the Swift was deleted, core and Swift agreed on 6,784 skies (53 weeks × 8 hours × 4 places × 4 strengths): lighting within 1e-9, the description exactly, every point within 0.1 px — after x/y were left unrounded (rounding to 1e-4 moved 70 stars within 0.012° of the view's edge). Core `[sky]` 11/11, Mac 477/477, iOS builds. · **Date Requested:** 2026-12-16 (user, 2026-12-16: *"Plan S7"*)
-
-**Scope:** Q2: the optional `scene` input and result (the lighting, the view and each drawn thing's place in it, the description); Catch2 tests; the Mac's agreement test, then `ArcadeLighting`, `SkyFrame` and `SkyDescription` read from the core.
-
-## 🟠 T-0887 — `[Linux]` EP-069 S7: The sky painted on Linux and its render study
-
-**Epic:** [EP-069] · **Sprint:** [SP-291] (🟡 Active) → [`../Sprints/Sprint-SP-291.md`](../Sprints/Sprint-SP-291.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-16 — `platforms/linux/src/ArcadeSky.{hpp,cpp}` (the `SkyPainter` translated, the lit stone, the cached soft shadow); `arcade_smoke` §19; the study in [`SP-291-render-study/`](../Sprints/SP-291-render-study/README.md), Linux beside the Mac's shipped painter (`ArcadeSkyDrawnTests.linuxSkyStudy`). ✅ Signed off (user, 2026-12-16: *"Signed off"*). · **Date Requested:** 2026-12-16 (user, 2026-12-16: *"Plan S7"*)
-
-**Scope:** Q3: `SkyPainter` translated to `QPainter`; the study, Linux's half from `arcade_smoke` (`ARCADE_RENDER_DIR`), the Mac's from a new `SCRIVI_STUDY` test drawing the shipped painter and the lit arch. ⏸ Signed off by the writer.
-
-## 🟠 T-0888 — `[Linux]` EP-069 S7: The sky as the Linux Arcade's Ground — the stone lit, the shadows, the covers, the Weave, the clock, the Awakening
-
-**Epic:** [EP-069] · **Sprint:** [SP-291] (🟡 Active) → [`../Sprints/Sprint-SP-291.md`](../Sprints/Sprint-SP-291.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-16 — the sky in the Arcade's Ground (`HallGround` with the Arcade's keys: `refreshSky`, the minute timer while seen, the 1 s crossfade, the twinkle at 10 fps, Rest and Reduce Motion still both, the rise from midnight in 2 s ended by a key or a click, once per launch); the stone lit with its cached soft shadow and the covers tinted (`ArcadeSurface::paintArch`, `paintCover`); the Weave's palette from the sky and its tint (`KeepWeave::draw`); the sky the last AT-SPI child, named by its description. `arcade_smoke` §7, §20. A window first shown: the Ground looks again once painted. · **Date Requested:** 2026-12-16 (user, 2026-12-16: *"Plan S7"*)
-
-**Scope:** Q4, Q5, Q8: the sky fixed behind the arches, the lit stone and its cached soft shadows, the covers' cap, the Weave's palette by the sky; once a minute while seen, the crossfade and the twinkle; the Awakening; the sky's accessible name.
-
-## 🟠 T-0889 — `[Cross]` EP-069 S7: Settings ▸ Arcade ▸ Sky on Linux, and the acknowledgements from one text
-
-**Epic:** [EP-069] · **Sprint:** [SP-291] (🟡 Active) → [`../Sprints/Sprint-SP-291.md`](../Sprints/Sprint-SP-291.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-16 — Settings ▸ Arcade ▸ Sky in `KeepSettings.cpp` (`skyGroup`, the Mac's keys, Restore Defaults, the new Rest caption); the acknowledgements in `Resources/About/acknowledgements.md`, read by the Mac and iOS (`AboutView.swift`) and Linux About (`ScriviWindow.cpp`, a resource). `arcade_smoke` §12 and `ArcadeSkyDrawnTests.acknowledgements`. · **Date Requested:** 2026-12-16 (user, 2026-12-16: *"Plan S7"*)
-
-**Scope:** Q6, Q7: the Sky section as the Mac's, Restore Arcade Defaults covering it; `Acknowledgements` moved to a shared resource read by the Mac, iOS and Linux's About.
-
-## 🟠 T-0890 — `[Linux]` EP-069 S7: The LA15 sweep — the Linux Arcade and Reader, read then fix
-
-**Epic:** [EP-069] · **Sprint:** [SP-291] (🟡 Active) → [`../Sprints/Sprint-SP-291.md`](../Sprints/Sprint-SP-291.md) · **Status:** 🟠 Implemented - Not Verified 2026-12-16 — the list in [SP-291]'s record; [I-0417]–[I-0419] fixed, [I-0420] to rule. · **Date Requested:** 2026-12-16 (user, 2026-12-16: *"Plan S7"*)
-
-**Scope:** Q9: every gesture with its command, AT-SPI names, Reduce Motion's final states, nothing drawn while hidden, a bridge test per Arcade endpoint; gaps filed as Issues in SP-291 and fixed.

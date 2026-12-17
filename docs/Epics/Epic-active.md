@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-16 (**EP-069: [SP-291] ✅ Closed** (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*); every LA met — ready for the Audit Check and close.)*
 # Active Epics
 
 *Last Updated: 2026-12-16 (**EP-069: [SP-291] → 🟡 Active** (user, 2026-12-16: *"Activate and implement"*).)*
@@ -429,7 +430,7 @@
 
 ## EP-069: `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: Collections in arches, the Reader and its marks, under the real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] ✅ Closed 2026-12-14; LA5 and LA6 met. S4 = [SP-287] ✅ Closed 2026-12-15; LA7 met. S5 = [SP-288] ✅ Closed 2026-12-15; LA8, LA9 met. S6a = [SP-289] ✅ Closed 2026-12-15. S6b = [SP-290] ✅ Closed 2026-12-16; LA10 met. S7 = [SP-291] 🟡 Active. Was 🔵 DRAFT 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ Q1–Q10 ruled 2026-12-10, as recommended (user, 2026-12-10: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] ✅ Closed 2026-12-14; LA5 and LA6 met. S4 = [SP-287] ✅ Closed 2026-12-15; LA7 met. S5 = [SP-288] ✅ Closed 2026-12-15; LA8, LA9 met. S6a = [SP-289] ✅ Closed 2026-12-15. S6b = [SP-290] ✅ Closed 2026-12-16; LA10 met. S7 = [SP-291] ✅ Closed 2026-12-16; LA11–LA15 met — every LA met; the Audit Check and the close are yours. Was 🔵 DRAFT 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ Q1–Q10 ruled 2026-12-10, as recommended (user, 2026-12-10: *"As recommended"*).
 **Record:** [`Epic-EP-069.md`](Epic-EP-069.md) · **Reference:** [`Closed/Epic-EP-064.md`](Closed/Epic-EP-064.md) · **After:** [EP-068].
 
 ---

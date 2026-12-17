@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-16 — **I-0417–I-0419, I-0421–I-0423 ✅ Verified**, archived; **I-0420 closed** (limit accepted), with [SP-291]'s close (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*).*
+
 *Last Updated: 2026-12-15 — **I-0416 ✅ Verified**, archived → `Verified/Issue-verified-0411-0420.md` (user, 2026-12-15: *"I-0416 fix is verified."*).*
 
 *Last Updated: 2026-12-15 — **I-0416 filed → 🟠 Resolved - Not Verified**: clicking a link inside an EPUB crashed the Linux app; found in [SP-290]'s live pass.*
@@ -353,100 +355,6 @@ scoped **together with I-0131 and I-0132**, which are the same underlying questi
 
 ---
 
-
-## I-0417: `[Linux]` The Reader: a mark's popup and a link in the text reachable only by the pointer
-
-**Status:** 🟠 Resolved - Not Verified 2026-12-16, in [SP-291].
-**Found:** 2026-12-16, in [SP-291]'s LA15 sweep ([T-0890], Q9: gaps filed here and fixed).
-**Cause:** a mark's popup (kind, note, label, History, links, Delete) opened only from a click on its passage; the Marks list's
-Return went to the mark and stopped (`ArcadeReader.cpp`, the list's `itemActivated`). A link in a Markdown, text or `.docx` work
-was followed only by a click (`ReaderLinks.cpp`, a mouse filter).
-**Fix:** Return (or a double-click) in the Marks list goes to the mark and opens its popup; Return in the text reader follows the
-link at the caret (`ArcadeReader.cpp`, `TextHost::eventFilter`).
-**Test:** `arcade_smoke` §17 (Return in the Marks list opens the popup), §18 (Return on a link follows it), on `scrivi-vm`.
-
-## I-0418: `[Linux]` The PDF and EPUB reading views have no name for AT-SPI
-
-**Status:** 🟠 Resolved - Not Verified 2026-12-16, in [SP-291].
-**Found:** 2026-12-16, in [SP-291]'s LA15 sweep ([T-0890], Q9: gaps filed here and fixed).
-**Cause:** the text view is named "‹title›, the text" (`ArcadeReader.cpp`, `TextHost`); the PDF view and the EPUB view were not.
-**Fix:** every reading view is named the same way once made (`ArcadeReader.cpp`, after the host is chosen).
-**Test:** read in the live pass with Orca.
-
-## I-0419: `[Linux]` Three endpoints the Reader uses had no ScriviBridge test
-
-**Status:** 🟠 Resolved - Not Verified 2026-12-16, in [SP-291].
-**Found:** 2026-12-16, in [SP-291]'s LA15 sweep ([T-0890], Q9: gaps filed here and fixed).
-**Cause:** `scrivi_list_scenes` (the Link to… picker), `scrivi_reader_text` (the text reader) and `scrivi_cluster_positions` (the
-side tabs) were reached only through the UI or the timeline's smoke.
-**Fix:** a direct check of each in `tests/arcade_bridge_smoke.cpp` (the scenes listed; the drawn words, a link and its anchor; two
-clusters by slice).
-**Test:** `arcade_bridge_smoke` on `scrivi-vm`.
-
-## I-0420: `[Cross]` In a PDF or an EPUB, a passage can be selected (and a PDF's link followed) only by the pointer
-
-**Status:** ✅ **Ruled: the limit is accepted** (user, 2026-12-16: *"Accept the limit"*) — not fixed, on either platform. Was 🔴 Open, to rule: the Mac has the
-same limit and its own sweep ([SP-275] Q11) did not count it. Archived with [SP-291]'s close.
-**Found:** 2026-12-16, in [SP-291]'s LA15 sweep ([T-0890], Q9: gaps filed here and fixed).
-**Cause:** the PDF reader selects by dragging only (`ArcadeReader.cpp`, `PdfHost::mouse`); the EPUB reader turns Shift+arrows into
-page turns (`ArcadeEpub.cpp`, its key filter), and QtWebEngine has no caret browsing on. A selection is what Highlight, Note,
-Quotation, Citation and Link to… act on. A PDF's links are clicked only. On the Mac, PDFKit and WebKit select by the pointer too.
-**Ruling:** accepted (user, 2026-12-16: *"Accept the limit"*). Marks on a PDF or an EPUB passage are made with the pointer; every other Reader command has its keyboard way.
-
-## I-0421: `[Cross]` Over a night sky, the Arcade's name in the destination menu is drawn dark and cannot be read
-
-**Status:** 🟠 Resolved - Not Verified 2026-12-16, in [SP-291].
-**Found:** 2026-12-16, by the user on Linux in Light mode ("When the sky is displaying night, that text is very difficult to see";
-"This is probably true on the Mac as well"). In Dark mode the name is white, which reads over a day sky too.
-**Cause:** the destination menu (Mac: `DestinationMenu`, `KeepView.swift`; Linux: `destinationButton_`, `LandingWindow.cpp`) took
-the system's palette while the Arcade's Weave already took the sky's ([SP-275] Q5).
-**Fix:** over the Arcade's sky the name and its glyph take the sky's palette, as the Weave does: white on a dark sky, black on a
-light one. Mac: `.environment(\.colorScheme, …)` from `arcade.lighting.skyDark` on `DestinationMenu`. Linux: `HallGround` signals
-`skyChanged()`; `LandingWindow::tintDestination()` sets the button's text and glyph colour. Elsewhere, the system's palette.
-**Test:** `arcade_smoke` §20 (the name's colour at a place on each side of the Earth); the Mac app builds.
-
-## I-0422: `[Cross]` The EPUB Reader shows "Chapter c of n · page p of q", not "Page n of m" for the book
-
-**Status:** 🟠 Resolved - Not Verified 2026-12-16, in [SP-291] — ruled as recommended (user, 2026-12-16: *"As recommended"*).
-**Found:** 2026-12-16, by the user: "every other reader out there simply prints 'Page n of m'".
-**Cause:** not a ruling. [SP-271] lays out only the chapter on screen (CSS columns), so its pages are the only ones the Reader can
-count (`ArcadeEpubReader.swift:157`; `ArcadeEpub.cpp:278`). PDFs and readable works already show "Page n of m".
-**Fix:** every chapter is laid out at the Reader's size and text size in a hidden view, in the background, and counted; the bar
-says "Page n of m" for the whole book ("Counting pages…" until the chapters before this one are counted, "Page n" until all are).
-A new size or text size counts again. Mac: `ArcadeEpubController.count()`; Linux: `ArcadeEpubHost::count()`.
-**Test:** `arcade_reader_smoke` §7; Mac `ArcadeReaderInteropTests.notesAndBack`. The real book: 213 chapters in 16 s on `scrivi-vm`.
-
-## I-0423: `[Cross]` A footnote link in an EPUB jumps to the note's own one-paragraph chapter
-
-**Status:** 🟠 Resolved - Not Verified 2026-12-16, in [SP-291] — (a) and (b) as recommended (user, 2026-12-16: *"As recommended"*).
-**Found:** 2026-12-16, by the user in *The Lord of the Rings One Volume*: a footnote opens "some kind of subscript reader in which the
-page is referenced, but the text cannot be seen".
-**Cause:** the book (a Calibre conversion) puts each of its 100 notes in its own spine item (`part0088_split_NNN.html`), linked
-from a superscript (`<sup><a href="…#footnote_number_N">`), with no `epub:type`. The Reader follows it like any link. On
-`scrivi-vm` a probe that clicked note 41 showed the note's text on page 1 of 1; why the text was not seen is not yet reproduced.
-**User, 2026-12-16:** the note shows, but *"how do I get back to the regular text"* — it navigates away, and arrowing from a note
-goes to the previous or next note. *"We will need to also provide a 'Back' or 'Return to Text' button that takes you back to the
-main navigation."*
-**Proposed, to rule:** (a) a note (marked `noteref`/`footnote`, or a link in a superscript) opens in a popup over the page, with
-*Go to Note*; (b) any link followed inside the book (a link that is not a note, *Go to Note*, a contents entry) puts a *Back to
-Page n* button in the Reader's bar, which returns to the page left; each Back undoes one link; it goes when the window closes.
-**Fix:** the core's new `scrivi_arcade_epub_note` gives the note's text (its paragraph or aside, from the XHTML). The shared
-script (`inkwyn-reader.js`) decides a link is a note and asks the host by the link's own address with `?inkwyn-note=x,y`; the
-host shows the popup (Linux `ArcadeEpubHost::showNote`, Mac `showNote` → `ArcadeNotePopover`), or follows a note it cannot read.
-Back: `back()` on each host and the bar's button (`arcadeReaderBack`; ⌘[ on the Mac).
-**Live pass, Mac — a crash** (user, 2026-12-16: *"If, when the footnote is displayed you click the linked superscript (the \"3\") the app crashes"*). Two causes, both fixed: (1) the popover chose between two layouts by its own size, and each
-choice changed the size, until AppKit ended the app (`NSGenericException`, too many constraint passes in `_NSPopoverWindow`) —
-it now has one layout, its height measured once (`ArcadeNotePopover.height(of:)`, at most 320, then it scrolls); (2) a note's
-own number, a superscript leading back to the text, was taken for a note and showed the text's paragraph — the core now refuses
-`backLink` when text comes before the link's target in its paragraph (a note begins at its target; a link back lands mid-text),
-so the link is followed. (A first try, matching the clicked link's id, refused real notes too: a note and its reference often
-link to each other.) Tests: core (back link), `arcade_reader_smoke` §7, Mac `notesAndBack`.
-**Not done:** a note marked only on its target (an `aside` reached by a link that is neither marked nor superscript) is followed,
-with Back. The saved reading place still moves with a followed link.
-**Test:** core `Reader: a note's text…`; `arcade_reader_smoke` §7; Mac `notesAndBack`. On `scrivi-vm`, the real book's note 41
-opens in the popup.
-
----
 
 ## I-0359: `[Linux]` Heap corruption at exit in the indent smoke (CI, once)
 

@@ -1,6 +1,6 @@
 # EP-069: `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: Collections in arches, the Reader and its marks, under the real sky
 
-**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] ✅ Closed 2026-12-14; LA5 and LA6 met. S4 = [SP-287] ✅ Closed 2026-12-15; LA7 met. S5 = [SP-288] ✅ Closed 2026-12-15; LA8, LA9 met. S6a = [SP-289] ✅ Closed 2026-12-15. S6b = [SP-290] ✅ Closed 2026-12-16; LA10 met. S7 = [SP-291] 🟡 Active. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-13 (user, 2026-12-13: *"Activate EP-069 and plan S1"*) — S1 = [SP-284] ✅ Closed 2026-12-14; LA1–LA3 met. S2 = [SP-285] ✅ Closed 2026-12-14; LA4, LA6 met (LA6's carousel turn is S3's). S3 = [SP-286] ✅ Closed 2026-12-14; LA5 and LA6 met. S4 = [SP-287] ✅ Closed 2026-12-15; LA7 met. S5 = [SP-288] ✅ Closed 2026-12-15; LA8, LA9 met. S6a = [SP-289] ✅ Closed 2026-12-15. S6b = [SP-290] ✅ Closed 2026-12-16; LA10 met. S7 = [SP-291] ✅ Closed 2026-12-16; LA11–LA15 met — every LA met; the Audit Check and the close are yours. Was 🔵 **DRAFT** 2026-12-09 (user, 2026-12-09: *"plan the Linux Epics for The Hall and the Arcade"*). ✅ **Q1–Q10 ruled 2026-12-10, every one as recommended** (user, 2026-12-10: *"As recommended"*).
 **Goal:** On Linux, as on the Mac, the Arcade is where the writer keeps what she reads. Works sit in arches and Collections under the
 actual sky. She reads EPUB and PDF in the Reader, which remembers her place and keeps her marks, each linkable to her own work.
 Today the Arcade is a placeholder on Linux.
@@ -45,11 +45,11 @@ Each mirrors EP-064's criterion of the same number, on Linux (Ubuntu 26.04, Qt 6
 - [x] **LA9 — Reading state.** The ribbon, resume, restart, read/unread; Reference mode; Continue Reading from Here. ✅ [SP-288].
 - [x] **LA10 — Marks.** The five kinds at exact positions, with History; side tabs clustered; links into projects; *Copy as Quotation*.
       ⚠️ **A mark made on the Mac lands on the same words on Linux**, and the reverse.
-- [ ] **LA11, LA12 — The actual sky and stars** from the core, as the Mac; the same sky for the same instant and place.
-- [ ] **LA13 — The celestial Ground drawn.** A render study beside the Mac's first; the light on the stone, soft shadows, covers and text
+- [x] **LA11, LA12 — The actual sky and stars** from the core, as the Mac; the same sky for the same instant and place.
+- [x] **LA13 — The celestial Ground drawn.** A render study beside the Mac's first; the light on the stone, soft shadows, covers and text
       readable; independent of the desktop's light/dark; Rest stops the motion, not the astronomy.
-- [ ] **LA14 — Settings ▸ Arcade**, as the Mac's, with Restore Defaults scoped to the section; the acknowledgements in About.
-- [ ] **LA15 — Accessibility, motion, tests, CI.** Every gesture a command; keyboard reachable; works, Collections and marks named to
+- [x] **LA14 — Settings ▸ Arcade**, as the Mac's, with Restore Defaults scoped to the section; the acknowledgements in About.
+- [x] **LA15 — Accessibility, motion, tests, CI.** Every gesture a command; keyboard reachable; works, Collections and marks named to
       AT-SPI; reduced motion; nothing drawn while hidden; a `ScriviBridge` binding test for every Arcade endpoint; a headless smoke per
       Sprint; live passes on `scrivi-vm`; CI green.
 
@@ -84,7 +84,7 @@ DRM removal; [EP-056]'s packaging.
 | [SP-288] | S5: the Reader and reading state — the shared script, PDF, the readable formats, EPUB in WebEngine, the ribbon (LA8, LA9) ([T-0873]–[T-0876]) | ✅ Closed 2026-12-15 → [`../Sprints/Closed/Sprint-SP-288.md`](../Sprints/Closed/Sprint-SP-288.md) |
 | [SP-289] | S6a: marks in the Reader — the readable reader's text in the core, positions and highlights, commands, popup, tabs, list; the timeline on the core (LA10 without links) ([T-0877]–[T-0880]) | ✅ Closed 2026-12-15 → [`../Sprints/Closed/Sprint-SP-289.md`](../Sprints/Closed/Sprint-SP-289.md) |
 | [SP-290] | S6b: links — the reader's link targets in the core, marks linked from the Linux Reader, a mark seen from a project, links inside documents (LA10's rest) ([T-0882]–[T-0885]) | ✅ Closed 2026-12-16 → [`../Sprints/Closed/Sprint-SP-290.md`](../Sprints/Closed/Sprint-SP-290.md) |
-| [SP-291] | S7: the sky — its light, view and description in the core (the Mac adopting them), the sky painted on Linux and its study, the Arcade's Ground and Awakening, Settings ▸ Arcade ▸ Sky, the acknowledgements, the LA15 sweep (LA11–LA15) ([T-0886]–[T-0890]) | 🟡 Active → [`../Sprints/Sprint-SP-291.md`](../Sprints/Sprint-SP-291.md) |
+| [SP-291] | S7: the sky — its light, view and description in the core (the Mac adopting them), the sky painted on Linux and its study, the Arcade's Ground and Awakening, Settings ▸ Arcade ▸ Sky, the acknowledgements, the LA15 sweep (LA11–LA15) ([T-0886]–[T-0890]) | ✅ Closed 2026-12-16 → [`../Sprints/Closed/Sprint-SP-291.md`](../Sprints/Closed/Sprint-SP-291.md) |
 
 ## Scope Notes
 
@@ -138,3 +138,5 @@ DRM removal; [EP-056]'s packaging.
 - 2026-12-16 — S7 = [SP-291] created in 🔵 Planning (user, 2026-12-16: *"Plan S7"*); Q1–Q10 to rule. T-0886–T-0890. Findings: the astronomy is bound; `ArcadeLighting`, `SkyFrame` and `SkyDescription` are logic to move into the core (Q4); the Arcade's Awakening is carried here from [SP-280].
 - 2026-12-16 — [SP-291] Q1–Q10 ruled as recommended (user, 2026-12-16: *"As recommended"*).
 - 2026-12-16 — [SP-291] 🟡 Active (user, 2026-12-16: *"Activate and implement"*).
+- 2026-12-16 — [SP-291] live pass steps 1–13 pass; CI green at `f8c17e4f`: Apple (run 49911392425), Linux App (run 49911392441), ScriviCore (run 49911392605; its macOS sanitizer job was cancelled before it started and passed on rerun).
+- 2026-12-16 — [SP-291] ✅ Closed (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*); LA11–LA15 met. Every Sprint of EP-069 is closed and every LA is met: the Epic is ready for its Audit Check and close, on your word.
