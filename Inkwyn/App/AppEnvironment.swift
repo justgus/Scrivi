@@ -599,7 +599,7 @@ import UniformTypeIdentifiers
         let question = CopyQuestion(copyName: copyName, originalPath: original.path, answer: { _ in })
         #if os(macOS)
         let alert = NSAlert()
-        alert.messageText = "“\(copyName)” is a copy of a work in the Keep"
+        alert.messageText = "Project already in the Keep"   // short: a long title ran off Linux's dialog (user, 2026-12-17)
         alert.informativeText = question.message
         alert.addButton(withTitle: "Open the Copy")
         alert.addButton(withTitle: "Cancel")

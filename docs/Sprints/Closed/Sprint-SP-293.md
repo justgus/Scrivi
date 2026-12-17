@@ -161,8 +161,7 @@ original's tile now opens the copy.
 - ⚠️ No Apple unit test: the rule lives in the app's open path with real bookmarks. Checked by the live pass.
 
 **Changed after review** (user, 2026-12-17: *"I can't help but think that it would be better to announce the guard in a modal dialog before the project is opened, that way the writer can cancel the open if it is the wrong copy.  Also, your warning message is unreadable when the weave is displayed behind it.  Finally, I asked for an addition to the Manuscript View's properties panel.  I asked for that panel to show the project's file path."*)
-- **Asked BEFORE the copy opens**, so the wrong copy can be cancelled: *"“X” is a copy of a work in the Keep"* — the Keep's copy's
-  full path, and that this one will not be added while that one is in the Keep — **Open the Copy** / **Cancel** (the default on
+- **Asked BEFORE the copy opens**, so the wrong copy can be cancelled: titled *"Project already in the Keep"* (shortened after round 2), naming the Keep's copy's full path, and that this one will not be added while that one is in the Keep — **Open the Copy** / **Cancel** (the default on
   Linux). Mac: an app-modal `NSAlert`; iOS: an alert from `iOSRootView` (`AppEnvironment.copyQuestion`); Linux: a
   `QMessageBox` in `LandingWindow::openPath`, the rule in `KeepModel::keptCopyOf`. Asked on ANY open on Apple (the bookmark is
   at stake), on any open from the Landing window on Linux. The after-the-fact Keep message is gone on Apple; Linux keeps it
@@ -226,6 +225,25 @@ Inkwyn was open); Linux all 56 smokes pass, `keep_smoke` §4's copy question inc
     copy and see its own folder and path.
 11. **The Keep's message** (any — e.g. a work that cannot be added) is readable over the weave.
 
+### Live pass, round 2 — 2026-12-17
+
+(user, 2026-12-17: *"Stpes 7, 8, and 9 pass.  The modal dialog is verified (On Linux the title runs off the dialog reducing its utility.  Perhaps the title shoudl simply be \"Project already in the Keep\").  T-0663 is verified."*)
+- Steps **7, 8, 9** ✅ on their platforms; the question before a copy opens ✅.
+- ⚠️ On Linux the question's title ran off the dialog → the title is now **"Project already in the Keep"** on every platform.
+- **T-0663 ✅ Verified** (step 10).
+- **T-0894–T-0898 ✅ Verified** (user, 2026-12-17: *"My word on 894-898 is verified."*).
+- **CI on `1f424919`** ("SP-293 Live Pass 2"): Apple CI ✅ (run 50107062196), Linux App CI ✅ (50107062132); ScriviCore CI
+  (50107062127): both Ubuntu jobs ✅ (sanitizers included), both macOS jobs ❌ **never ran** — *"The job was not acquired by
+  Runner of type hosted even after multiple attempts"* (GitHub's macOS capacity). ⏳ The title change and these records are
+  not pushed yet; their push re-runs CI.
+- **Step 11 not observable** (user, 2026-12-17: *"I can't see the Keep's message as we moved it to a modal dialog"*): the copy
+  notice is now the question, and the Keep's remaining messages (a work that cannot be added, an unreachable one) do not
+  come up in ordinary use. The material/window-colour backing is in place but unseen.
+- **Mac tests, round 2:** the first run crashed — Inkwyn was still open when it launched (user, 2026-12-17: *"Sorry, I told you
+  Inkwyn was closed when it was not."*). Rerun: 478/480, the new `projectFileInfoCrossesTheBoundary` passing; the two issues
+  were T-0735's fixed sleep for the Ground's recomposition under a full parallel run — its suite alone passes 55/55. After
+  the title change: Mac and iOS build, Linux `keep_smoke` passes.
+
 ## Not in this Sprint
 
 - Any surface for the walk: the Trunk's ([EP-065]). Deleting archived history (EP-062 Q7). An Archive All (Q6).
@@ -236,6 +254,8 @@ Inkwyn was open); Linux all 56 smokes pass, `keep_smoke` §4's copy question inc
 2. [T-0895] and [T-0896], the confirmation's wording first (finding 1).
 3. The live pass.
 
+*Last Updated: 2026-12-17 (**Close authorized on green CI** (user, 2026-12-17: *"Yes, close on green"*); ⏳ the push.)*
+*Last Updated: 2026-12-17 (**T-0894–T-0898 ✅ Verified** (user, 2026-12-17: *"My word on 894-898 is verified."*); ⏳ CI on the push, then the close.)*
 *Last Updated: 2026-12-17 (**T-0663 attached and built** (user, 2026-12-17: *"Attach and build"*).)*
 *Last Updated: 2026-12-17 (**T-0897: asked before a copy opens; the Keep's message readable; Properties ▸ Location** (user, 2026-12-17: *"I can't help but think that it would be better to announce the guard in a modal dialog before the project is opened, that way the writer can cancel the open if it is the wrong copy.  Also, your warning message is unreadable when the weave is displayed behind it.  Finally, I asked for an addition to the Manuscript View's properties panel.  I asked for that panel to show the project's file path."*).)*
 *Last Updated: 2026-12-17 (**T-0897: the guard only while the work is in the Keep** (user, 2026-12-17: *"I absolutely do not want to delete the copy.  I should be able to add the original after removing the copy from the keep."*).)*

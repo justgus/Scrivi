@@ -566,7 +566,8 @@ void LandingWindow::openPath(const QString& path, bool admit)
     // [SP-293] T-0897: a Finder copy of a work in the Keep — ask BEFORE it opens; it may be the wrong copy.
     const QString kept = keep_->keptCopyOf(bridge_.getProjectSummary(path).value(QStringLiteral("projectID")).toString(), path);
     if (!kept.isEmpty()) {
-        QMessageBox box(QMessageBox::Question, tr("“%1” is a copy of a work in the Keep").arg(QFileInfo(path).fileName()),
+        // Short: a long title ran off the dialog (the user, 2026-12-17).
+        QMessageBox box(QMessageBox::Question, tr("Project already in the Keep"),
                         tr("The Keep's copy of this work is at %1. Inkwyn can open “%2”, but will not add it to the Keep while "
                            "that copy is in it. To keep this one instead, remove the other from the Keep first.")
                             .arg(kept, QFileInfo(path).fileName()),

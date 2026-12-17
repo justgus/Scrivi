@@ -1,5 +1,7 @@
 # Active Tasks
 
+*Last Updated: 2026-12-17 (**T-0894–T-0898 → ✅ Verified** (user, 2026-12-17: *"My word on 894-898 is verified."*).)*
+*Last Updated: 2026-12-17 (**T-0663 → ✅ Verified** — user-approved.)*
 *Last Updated: 2026-12-17 (**T-0663 → 🟠 Implemented - Not Verified** ([SP-293]).)*
 *Last Updated: 2026-12-17 (**T-0663 → 🟡 Active** with [SP-293] (user, 2026-12-17: *"Attach and build"*).)*
 *Last Updated: 2026-12-17 (**T-0897 → 🟠 Implemented - Not Verified** — the guard only (user, 2026-12-17: *"Keep the guard only"*).)*
@@ -363,7 +365,9 @@
 
 ---
 
-## 🟠 T-0894 — `[Cross]` EP-062 S2: Bind the walk, the text at an event, Delete Permanently and the archive's size on Apple and Linux
+## ✅ T-0894 — `[Cross]` EP-062 S2: Bind the walk, the text at an event, Delete Permanently and the archive's size on Apple and Linux
+
+**✅ VERIFIED 2026-12-17** (user, 2026-12-17: *"My word on 894-898 is verified."*).
 
 **Epic:** EP-062 · **Sprint:** [SP-293] (🟡 Active) · **Status:** 🟠 Implemented - Not Verified · **Created:** 2026-12-16
 
@@ -371,7 +375,9 @@
 
 **Implemented 2026-12-16 — 🟠 Not Verified.** `archiveBytes` in the core (`HistoryStore`, `scrivi_history_open`, `scrivi_history_get_settings`) with its Catch2 test; `ScriviEngine` + stub and `ScriviBridge` bindings for walk, text_at, delete_branch; Mac interop test and `branch_smoke` §6 through the bridge. Details in [SP-293].
 
-## 🟠 T-0895 — `[Apple]` EP-062 S2: Archive and Delete Permanently on the Mac, iPad and iPhone; Project Settings says where old edits go
+## ✅ T-0895 — `[Apple]` EP-062 S2: Archive and Delete Permanently on the Mac, iPad and iPhone; Project Settings says where old edits go
+
+**✅ VERIFIED 2026-12-17** (user, 2026-12-17: *"My word on 894-898 is verified."*).
 
 **Epic:** EP-062 · **Sprint:** [SP-293] (🟡 Active) · **Status:** 🟠 Implemented - Not Verified · **Created:** 2026-12-16
 
@@ -379,7 +385,9 @@
 
 **Implemented 2026-12-16 — 🟠 Not Verified.** `StaleBranchesSheet.swift` (Archive, Delete Permanently…, borderless), `ProjectSettingsSheet.swift` (Undo reaches back, Archived history), the menus in `ScriviApp.swift`, `ProjectToolbar.swift`, `HistoryCard.swift`. Mac and iOS build; iOS tests 41/41.
 
-## 🟠 T-0896 — `[Linux]` EP-062 S2: The same on Linux
+## ✅ T-0896 — `[Linux]` EP-062 S2: The same on Linux
+
+**✅ VERIFIED 2026-12-17** (user, 2026-12-17: *"My word on 894-898 is verified."*).
 
 **Epic:** EP-062 · **Sprint:** [SP-293] (🟡 Active) · **Status:** 🟠 Implemented - Not Verified · **Created:** 2026-12-16
 
@@ -387,7 +395,9 @@
 
 **Implemented 2026-12-16 — 🟠 Not Verified.** `EditorShell.cpp`, `ProjectSettingsDialog.cpp/.hpp`, `ScriviWindow.cpp`, `HistorySection.cpp`, `HistoryCapture.cpp/.hpp`; `toolbar_smoke`, `branch_smoke` §5–§6 (a deliberate break caught).
 
-## 🟠 T-0897 — `[Cross]` The Keep: a copy of a work already in the Keep
+## ✅ T-0897 — `[Cross]` The Keep: a copy of a work already in the Keep
+
+**✅ VERIFIED 2026-12-17** (user, 2026-12-17: *"My word on 894-898 is verified."*).
 
 **Epic:** EP-062 · **Sprint:** [SP-293] · **Status:** 🟡 Active (user, 2026-12-17: *"T-0897, T-0898:  Attach to this Sprint and execute."*) · **Date Requested:** 2026-12-17 (user, during [SP-293]'s live pass:
 *"If I have dumas-prose-timelines-history already in the keep, and then select "Add Work..." and select "dumas-prose-timlines-hsotory copy" it opens and I can work on it.  But it does not get added to the Keep. … I'm inclined to want to allow the addition of a copy of a work, but only if all other copies are on the shelf (This, of course, implies that copies of a work should be able to be represented separately on the shelf; but only one copy may be on the Keep surface at a time)."*)
@@ -406,7 +416,9 @@ a copy of the work is already in the Keep, open it, and do not add it.
 **Open questions:** how the Keep tells copies apart (path? a per-package instance id?); what the shelf shows to distinguish
 them; Linux parity.
 
-## 🟠 T-0898 — `[Cross]` Project Settings: side tabs
+## ✅ T-0898 — `[Cross]` Project Settings: side tabs
+
+**✅ VERIFIED 2026-12-17** (user, 2026-12-17: *"My word on 894-898 is verified."*).
 
 **Epic:** EP-062 · **Sprint:** [SP-293] · **Status:** 🟡 Active (user, 2026-12-17: *"T-0897, T-0898:  Attach to this Sprint and execute."*) · **Date Requested:** 2026-12-17 (user, during [SP-293]'s live pass,
 on Linux: *"The project settings dialog is now very tall (almost as tall as the screen), and very narrow.  Time for a redesign.  I suggest side tabs for "Authors", "Relationship Types", "Writing Surface", and "Undo History".  We might want to consider the same layout on the macOS and iOS as well."*)
@@ -419,13 +431,13 @@ on Linux: *"The project settings dialog is now very tall (almost as tall as the 
 **Open questions:** the same layout on the Mac and iOS, or the platform's own (a Mac settings window's top tabs; an iOS list
 that pushes each section)? On iPhone, side tabs do not fit the width.
 
-## 🟠 T-0663 — `[Cross]` Properties tab: the project's file facts (folder, path, dates, size)
+## ✅ T-0663 — `[Cross]` Properties tab: the project's file facts (folder, path, dates, size)
 
 **Epic:** EP-062 · **Sprint:** [SP-293] · **Status:** 🟡 Active (user, 2026-12-17: *"Attach and build"*) · **Date Requested:** 2026-11-05 (user, during [SP-204]:
 *"we need to add file information (project folder name, created/modified dates, approximate size, pathname etc.) to the
 properties panel since we may be working with multiple files that contain similar data."*)
 
-**🟠 Implemented - Not Verified** 2026-12-17: `scrivi_get_project_file_info`, read once per open on Apple and Linux; Properties ▸ Project shows Folder, Location, Created, Last modified before this session, Size; each World its Location. Record: [SP-293].
+**✅ VERIFIED 2026-12-17** (user, 2026-12-17: *"Stpes 7, 8, and 9 pass.  The modal dialog is verified (On Linux the title runs off the dialog reducing its utility.  Perhaps the title shoudl simply be \"Project already in the Keep\").  T-0663 is verified."*). **🟠 Implemented - Not Verified** 2026-12-17: `scrivi_get_project_file_info`, read once per open on Apple and Linux; Properties ▸ Project shows Folder, Location, Created, Last modified before this session, Size; each World its Location. Record: [SP-293].
 
 **Why:** two projects with similar contents (a copy, a backup, the rig's test copy) look identical in the Inspector today. The
 writer needs to see which package is open.
