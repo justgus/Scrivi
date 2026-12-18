@@ -161,6 +161,8 @@ struct ScriviApp: App {
     #endif
 
     @State private var env = AppEnvironment()
+    /// SP-296 Q6: the Trunk's camera, while the Trunk is the scene in front (the Landing window is a SwiftUI scene).
+    @FocusedValue(\.trunkCamera) private var trunkCamera
 
     init() {
         // ✅ EP-047 S2 (P5): the bundled manuscript typefaces, registered for this process before any view draws.
@@ -496,6 +498,12 @@ struct ScriviApp: App {
                 Button("Expand All Chapters") {}.disabled(true)
                 Button("Collapse All Chapters") {}.disabled(true)
             }
+            // SP-296 Q6: the Trunk's camera, while it is the window in front.
+            Divider()
+            Button("Fit All") { trunkCamera?.fitAll() }.disabled(trunkCamera == nil)
+            Button("Focus Selection") { trunkCamera?.focusSelection() }
+                .disabled(!(trunkCamera?.hasSelection ?? false))
+            Button("Actual Size") { trunkCamera?.actualSize() }.disabled(trunkCamera == nil)
         }
 
         // Edit menu — copy-buffer discoverability items (EP-019 SP-056, T-0214). The
@@ -535,6 +543,9 @@ struct ScriviApp: App {
                 }
             }
             .disabled(focusedSession?.bufferService == nil)
+            Divider()   // SP-296 Q8: a passage within one scene, to the Trunk
+            Button("Set Aside to the Trunk") { focusedSession?.sendToTrunk?(true) }.disabled(focusedSession?.sendToTrunk == nil)
+            Button("Send a Copy to the Trunk") { focusedSession?.sendToTrunk?(false) }.disabled(focusedSession?.sendToTrunk == nil)
         }
 
         // About menu. ✅ [SP-193]: the standard panel, which needs no window (the Welcome sheet did).
@@ -736,6 +747,9 @@ struct ScriviApp: App {
                 ForEach(BufferService.slotIDs, id: \.self) { id in Button("Buffer \(id)") { buffers?.cutIntoBufferHandler?(id) } }
             }
             .disabled(buffers == nil)
+            Divider()   // SP-296 Q8
+            Button("Set Aside to the Trunk") { env.activeSession?.sendToTrunk?(true) }.disabled(env.activeSession?.sendToTrunk == nil)
+            Button("Send a Copy to the Trunk") { env.activeSession?.sendToTrunk?(false) }.disabled(env.activeSession?.sendToTrunk == nil)
         }
     }
 }

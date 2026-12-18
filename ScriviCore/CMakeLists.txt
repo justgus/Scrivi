@@ -170,6 +170,7 @@ target_sources(ScriviCore
         src/trunk/Replay.cpp               # EP-065 S2 (SP-295): passages and matches through the whole history
         src/trunk/WordIndex.cpp            # EP-065 S2 (SP-295): a work's word index
         src/trunk/Search.cpp               # EP-065 S2 (SP-295): a query over a work's whole history
+        src/trunk/TrunkGround.cpp          # EP-065 S3 (SP-296): the Trunk's polygon Ground
         src/util/PositionClusters.cpp      # EP-064 S6 (SP-272): the shared clustering rule (timeline, side tabs)
         ${md4c_SOURCE_DIR}/src/md4c.c
         ${miniz_SOURCE_DIR}/miniz.c

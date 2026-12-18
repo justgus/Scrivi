@@ -1063,6 +1063,9 @@ const char* scrivi_trunk_history(const char* appSupportRoot, const char* entryID
        writtenAt}, match:{eventID, at, startUtf8, endUtf8, before, text, after} (shown where it first appeared),
        occurrences:{events, firstEventID, firstAt, lastEventID, lastAt, inCurrentText, branches?:[root eventID…]}}. AND and NOT
        hold within one scene at one event. The app searches each work it can open and lists the others as unavailable.
+       [SP-296] goneOnly? (false): only passages no longer in the work's current text — before total and paging.
+       A closed work searched before, unchanged since, whose words cannot satisfy the query answers at once with
+       skipped: true and no results — its history and index are not read.
    trunk_search_entries(appSupportRoot, queryJSON) → {total, results:[{entry, startUtf8, endUtf8}]} or {error}: the Trunk World's
        entries with text (a retained discovery is found in its work).
    trunk_index_status(projectRoot) → {state: built | behind | missing, bytes?, events?, words?, unicode?}. */
@@ -1127,6 +1130,12 @@ const char* scrivi_artwork_generate(const char* inputJson);
    same base (AC-K05); the empty Keep its own, richer one (Q6). x, y are fractions of the surface; r and lengths fractions of its
    SHORTER side (a circle stays a circle). Pure, no I/O. Kinds and their fields: see keep/KeepGround.hpp. */
 const char* scrivi_keep_ground(const char* inputJson);
+/* EP-065 S3 (SP-296, T-0906): the Trunk's Ground — flat inscribed chamfered rectangles, triangles and pentagons, some with a
+   side left open or a concentric inset (T07). trunk_ground {seed (the Trunk World's ID, or any fixed text before it exists),
+   complexity?: "simple" | "balanced" (default) | "rich"} → {primitives:[{kind, x, y, r, points:[x0, y0, …], angle, width, open?,
+   inset?, drift, rotation, breathe}], links?:[{from, to, width}]}, back to front. x, y fractions of the surface; points and r
+   fractions of its SHORTER side, around the centre at angle 0. Same seed, same Ground. Pure, no I/O. See trunk/TrunkGround.hpp. */
+const char* scrivi_trunk_ground(const char* inputJson);
 /* EP-061 S6b (SP-253, T-0737): the Keep's Weave — elevated threads in orthogonal and 45° runs, mostly loops (K20).
    keep_weave {membership:[projectID…] — as keep_ground (never the Shelf; order and repeats ignored), density?: "sparse" |
    "normal" (default) | "dense"} → {empty, paths:[{points:[x0, y0, …], closed, kind}], nodes:[{x, y, paths:[index…]}],

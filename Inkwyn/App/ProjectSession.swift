@@ -71,6 +71,8 @@ import os
     // app-global (AppEnvironment.buffersPaletteVisible) since one floating panel follows
     // the frontmost project — the session only owns the per-project buffer data.
     var bufferService: BufferService?
+    /// SP-296 Q8: Set Aside… (true) or Send a Copy… (false) of the selection to the Trunk — installed by the editor.
+    var sendToTrunk: ((_ setAside: Bool) -> Void)?
 
     // Structural editing bridges (EP-019 SP-056, T-0214) — installed by the editor
     // coordinator so the menu bar can invoke the same scene/chapter operations the

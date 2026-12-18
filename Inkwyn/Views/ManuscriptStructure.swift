@@ -80,6 +80,34 @@ final class ManuscriptStructure {
     /// that edit has landed (never cancels it); a failed edit drops the ones pressed for it.
     private var deferredSteps: [@MainActor () -> Void] = []
 
+    /// [SP-296] Q8: each passage set aside to the Trunk — the events before and after its cut, and whether its entry is in
+    /// the Trunk now. An undo landing before the cut takes the entry back out; a redo landing on the cut puts it back.
+    /// shortcut: this window's session only — after reopening, undoing the cut leaves the entry; persist it if that matters.
+    struct TrunkCut: Equatable { let before: String, cut: String, entryID: String; var live: Bool }
+    private var trunkCuts: [TrunkCut] = []
+
+    /// Which cuts' entries an undo or redo landing on `nodeID` removes (`live` false) or restores (`live` true).
+    static func trunkCutChanges(landingOn nodeID: String, _ cuts: [TrunkCut]) -> [(index: Int, live: Bool)] {
+        cuts.indices.compactMap { i in
+            if cuts[i].live, nodeID == cuts[i].before { return (i, false) }
+            if !cuts[i].live, nodeID == cuts[i].cut { return (i, true) }
+            return nil
+        }
+    }
+
+    private func followTrunkCuts(_ step: HistoryStepResult) {
+        guard step.moved else { return }
+        let engine = session.engine, root = AppEnvironment.appSupportPath
+        for (i, live) in Self.trunkCutChanges(landingOn: step.nodeID, trunkCuts) {
+            trunkCuts[i].live = live
+            let id = trunkCuts[i].entryID
+            Task.detached {
+                if live { _ = try? engine.trunkRestore(appSupportRoot: root, entryID: id) }
+                else { try? engine.trunkRemove(appSupportRoot: root, entryID: id) }
+            }
+        }
+    }
+
     func runDeferredSteps() {
         while !deferredSteps.isEmpty, !loader.structuralInFlight { deferredSteps.removeFirst()() }
     }
@@ -125,6 +153,7 @@ final class ManuscriptStructure {
     // the notice and do not mutate text.
     private func apply(step: HistoryStepResult?) {
         guard let step, let capture = session.historyCapture else { return }
+        followTrunkCuts(step)   // [SP-296] Q8 — a barrier stop does not move, so nothing follows it
 
         if let barrier = step.stoppedAtBarrier {
             host?.structureBarrierNotice(barrier.note.isEmpty ? "Can't undo past this point." : barrier.note)
@@ -897,6 +926,51 @@ final class ManuscriptStructure {
         session.historyCapture?.beginPasteOrCut(kind: "paste")
         host.structureInsertOwnSource(text)
         session.historyCapture?.flush(trigger: "paste", kind: "paste")
+    }
+
+    // MARK: — The Trunk (EP-065 S3, SP-296 Q8)
+
+    /// Set Aside… (`setAside`) or Send a Copy… of the selection, within ONE scene. The entry is saved FIRST, at the history's
+    /// current event (SP-294 Q5); Set Aside then deletes the passage as a `cut` history event — if it is still what was
+    /// selected, else the entry is taken back. A selection across scenes is refused.
+    func sendSelectionToTrunk(setAside: Bool) {
+        guard let host, let storage = host.structureStorage else { return }
+        let sel = host.structureSelection
+        guard sel.length > 0, !loader.structuralInFlight else { return }
+        guard let run = selectionRun(sel), run.count == 1, let (i, part) = run.first else {
+            host.structureBarrierNotice("Only a passage within one scene can go to the Trunk.")   // Q8: refused with a message
+            return
+        }
+        guard let capture = session.historyCapture, let opened = session.openProjectResult else { host.structureRefuse(); return }
+        let seg = loader.segments[i], start = sceneBoundaries[i].location
+        let a = Self.byteOffset(charOffset: part.location - start, in: seg.text)
+        let b = Self.byteOffset(charOffset: NSMaxRange(part) - start, in: seg.text)
+        let bytes = Array(seg.text.utf8)
+        let text = String(decoding: bytes[a..<b], as: UTF8.self)
+        let shown = (storage.string as NSString).substring(with: sel)
+        capture.flush(trigger: "trunk")   // the current event then holds what is on screen
+        let engine = session.engine, root = AppEnvironment.appSupportPath
+        Task { @MainActor [weak self] in
+            guard let tree = await capture.tree(maxNodes: 1), !tree.currentNodeID.isEmpty else { self?.host?.structureRefuse(); return }
+            let admission = TrunkAdmission(mode: setAside ? "setAside" : "copy", projectID: opened.projectID,
+                                           workTitle: opened.projectTitle, eventID: tree.currentNodeID, sceneID: seg.sceneID,
+                                           offsetUtf8: a, length: b - a, text: text)
+            let entry = try? await Task.detached { try engine.trunkAdmit(appSupportRoot: root, admission) }.value
+            guard let self, let host = self.host, let entry else { self?.host?.structureRefuse(); return }
+            guard setAside else { return }
+            let now = host.structureStorage.map { $0.string as NSString }
+            guard host.structureSelection == sel, let now, NSMaxRange(sel) <= now.length, now.substring(with: sel) == shown else {
+                Task.detached { try? engine.trunkRemove(appSupportRoot: root, entryID: entry.entryID) }   // the text moved: no cut
+                host.structureRefuse()
+                return
+            }
+            capture.beginPasteOrCut(kind: "cut")
+            host.structureDeleteSelection(sel)
+            capture.flush(trigger: "cut", kind: "cut")
+            if let cut = await capture.tree(maxNodes: 1)?.currentNodeID, cut != tree.currentNodeID {
+                self.trunkCuts.append(TrunkCut(before: tree.currentNodeID, cut: cut, entryID: entry.entryID, live: true))
+            }
+        }
     }
 
     // MARK: — Replace All (moved from the Mac host, EP-055 S3b [SP-223])

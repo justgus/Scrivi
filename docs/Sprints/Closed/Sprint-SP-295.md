@@ -1,17 +1,16 @@
 ---
 sprint: SP-295
 epic: EP-065
-status: Active
+status: Closed
 platform: ScriviCore
 created: 2026-12-17
 ---
 
-> ⏳ **Close authorized on green CI** (user, 2026-12-17: *"Verify and close"*). CI was green on `65338dd3` (the first implementation); the second pass is not pushed yet, so it has not run on it.
 
 
 # SP-295 — `[ScriviCore]` [EP-065] S2: the index and the grammar — every passage ever written, found by the ruled grammar
 
-**Status:** 🟡 **ACTIVE** 2026-12-17 — 🟠 T-0902–T-0905 Implemented - Not Verified, [I-0424] Resolved - Not Verified; (user, 2026-12-17: *"Activate and implement"*) — created 2026-12-17 (user, 2026-12-17: *"Plan S2"*). ✅ Q1–Q10 ruled as recommended (user, 2026-12-17: *"As recommended"*).
+**Status:** ✅ **CLOSED** 2026-12-17 (user, 2026-12-17: *"Verify and close"*) — CI green at `cedb0dc0` ("SP-295 second implementation"): Linux App (run 50215334703); ScriviCore (run 50215334983 — macOS and Ubuntu, with and without sanitizers); Apple CI not triggered (nothing under `Inkwyn/` changed). T-0902–T-0905 ✅ Verified → [`../../Tasks/Verified/Task-verified-0902.md`](../../Tasks/Verified/Task-verified-0902.md); [I-0424] ✅ Verified → [`../../Issues/Verified/Issue-verified-0421-0430.md`](../../Issues/Verified/Issue-verified-0421-0430.md). Created and activated 2026-12-17.
 
 **Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · TR3, TR4 · AC-T05–AC-T10 · Epic rulings Q4–Q7.
 **Tasks:** [T-0902] Unicode and the grammar · [T-0903] the index · [T-0904] search and results · [T-0905] fixtures and measurements.
@@ -65,17 +64,17 @@ existing endpoint changes. The ones taking `projectRoot` are guarded like the ot
 
 ## Acceptance criteria
 
-- [ ] **AC1 — Unicode and the grammar (T-0902, TR4).** NFC matching, case folding, words with inner `'` `’` `-`; AND / OR / NOT,
+- [x] **AC1 — Unicode and the grammar (T-0902, TR4).** NFC matching, case folding, words with inner `'` `’` `-`; AND / OR / NOT,
       precedence, adjacency, parentheses; quotes with punctuation, escapes; `?` and `*` within a word, results in a fixed order;
       every malformed query an error at its position. AC-T06 (without morphology), AC-T07, AC-T08.
-- [ ] **AC2 — The index (T-0903, TR3).** Built from the whole history, archive included, into `.scrivi-cache/`; caught up at search;
+- [x] **AC2 — The index (T-0903, TR3).** Built from the whole history, archive included, into `.scrivi-cache/`; caught up at search;
       a full rebuild equals the caught-up index after admitting, removing and changing text and after an interrupted build. AC-T05.
-- [ ] **AC3 — Results (T-0904, TR3).** A deleted passage on an inactive branch is found without naming its work or branch, cited
+- [x] **AC3 — Results (T-0904, TR3).** A deleted passage on an inactive branch is found without naming its work or branch, cited
       correctly; text inherited through hundreds of events is one result with all its occurrences; the same words written twice are
       two. AC-T09, AC-T10. Searching changes nothing in the work.
-- [ ] **AC4 — Measured (T-0905).** Q9's figures on both histories, recorded in this record.
-- [ ] **AC5 — [I-0424] fixed** (Q7: attached), with a test.
-- [ ] CI green.
+- [x] **AC4 — Measured (T-0905).** Q9's figures on both histories, recorded in this record.
+- [x] **AC5 — [I-0424] fixed** (Q7: attached), with a test.
+- [x] CI green (`cedb0dc0`).
 
 ## Not in this Sprint
 

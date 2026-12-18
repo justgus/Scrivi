@@ -95,6 +95,7 @@
 #include "keep/ProjectSummary.hpp"
 #include "keep/KeepTunables.hpp"
 #include "trunk/Search.hpp"
+#include "trunk/TrunkGround.hpp"
 
 #include <map>
 #include <set>
@@ -7428,6 +7429,18 @@ const char* scrivi_keep_ground(const char* inputJson) {
   });
 }
 
+const char* scrivi_trunk_ground(const char* inputJson) {
+  return guarded([&]() -> const char* {
+    auto in = scrivi::util::parseJson(S(inputJson));
+    if (!in.ok() || !in.value().isObject()) {
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "inputJson must be a JSON object"));
+    }
+    auto r = scrivi::trunk::ground(in.value());
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    return heap(okEnvelope(std::move(r.value())));
+  });
+}
+
 const char* scrivi_keep_weave(const char* inputJson) {
   return guarded([&]() -> const char* {
     auto in = scrivi::util::parseJson(S(inputJson));
@@ -7972,6 +7985,15 @@ struct ReadyIndex {
 // The last work searched, kept in memory: the next search there skips reading the file. One work at a time (Q4: the
 // index costs what the history's load costs). Under wholeHistoryMutex().
 static ReadyIndex& lastIndex() { static ReadyIndex r; return r; }
+// [SP-296] Q1(b): each closed work's words (its index's two tables, ~1 MB) since it was last searched, with its history files
+// then: while they are unchanged, a query that cannot match them answers at once — no history read, no index read.
+// Under wholeHistoryMutex().
+struct WordList {
+    std::string files;
+    std::vector<std::string> words, exacts;
+    std::unordered_map<std::string, std::uint32_t> wordAt, exactAt;
+};
+static std::map<std::string, WordList>& wordLists() { static std::map<std::string, WordList> m; return m; }
 // Derived: a failed write costs a longer catch-up (or a rebuild) next time, nothing more.
 static void saveIndex(ReadyIndex& r) {
     auto& fs = singleton().fileSystem;
@@ -7985,6 +8007,7 @@ static void saveIndex(ReadyIndex& r) {
 static void forgetWholeHistory(const std::string& root, bool save) {
     std::lock_guard<std::mutex> lock(wholeHistoryMutex());
     wholeHistories().erase(root);
+    wordLists().erase(root);
     if (lastIndex().root == root) {   // [SP-295]: kept in its file, and read from it at the next search
         if (save && lastIndex().unsaved) saveIndex(lastIndex());
         lastIndex() = {};
@@ -10252,6 +10275,7 @@ std::optional<scrivi::trunk::SearchRequest> searchRequestFrom(const char* queryJ
     scrivi::trunk::SearchRequest r;
     r.query = d.getString("query");
     r.matchCase = d.getBool("matchCase");
+    r.goneOnly = d.getBool("goneOnly");
     const int64_t offset = d.getInt64("offset", 0), limit = d.getInt64("limit", 50);
     if (offset < 0 || limit < 1 || limit > 500) {
         refused = heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "offset must be 0 or more; limit from 1 to 500"));
@@ -10313,6 +10337,7 @@ ReadyIndex& readyIndex(const std::string& root, HistoryRegistry& reg, std::uniqu
     r.index = scrivi::trunk::WordIndex::catchUp(std::move(loaded), events, *r.tree, r.rebuilt, changed);
     r.caughtUp = changed && !r.rebuilt;
     r.root = root;
+    wordLists()[root] = {files, r.index.words, r.index.exacts, r.index.wordAt, r.index.exactAt};
     r.files = std::move(files);
     r.unsaved = r.unsaved || r.caughtUp;
     if (r.rebuilt) saveIndex(r);   // a full build is worth keeping at once; a catch-up waits for the close
@@ -10355,6 +10380,24 @@ const char* scrivi_trunk_search_work(const char* projectRootPath, const char* qu
     auto& reg = historyRegistry();
     std::unique_lock<std::mutex> regLock(reg.mutex);
     std::lock_guard<std::mutex> lock(wholeHistoryMutex());
+    // [SP-296] Q1(b): a closed work whose words cannot satisfy the query, unchanged since they were read, is skipped.
+    if (auto w = wordLists().find(root); w != wordLists().end() && !reg.byRoot.contains(root)) {
+        const auto parsed = scrivi::trunk::parseQuery(req->query);
+        const bool mc = req->matchCase;
+        if (parsed.ok && !scrivi::trunk::couldMatch(parsed.root, mc ? w->second.exacts : w->second.words,
+                                                    mc ? w->second.exactAt : w->second.wordAt, mc) &&
+            historyFiles(root) == w->second.files) {
+            JsonDoc out;
+            JsonDoc idx;
+            idx.setBool("rebuilt", false);
+            idx.setBool("caughtUp", false);
+            out.setSubDoc("index", std::move(idx));
+            out.setBool("skipped", true);
+            out.setInt64("total", 0);
+            out.copyMember("results", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+            return heap(okEnvelope(std::move(out)));
+        }
+    }
     auto& ready = readyIndex(root, reg, regLock);   // a search sees every event recorded until now
     const auto found = scrivi::trunk::search(*ready.tree, ready.index, manuscript, *req);
     JsonDoc out;

@@ -36,7 +36,7 @@ struct DestinationShell: View {
                 case .keep: KeepSurface(actions: actions)
                 case .hall: HallSurface()   // EP-063 S2 (SP-261)
                 case .arcade: ArcadeSurface()   // EP-064 S2 (SP-268)
-                default: SkeletonSurface(destination: keep.destination)
+                case .trunk: TrunkSurface()     // EP-065 S3 (SP-296)
                 }
             }
             .transition(arrivalTransition)
@@ -66,11 +66,35 @@ struct DestinationShell: View {
             }
         }
         .sheet(isPresented: Bindable(env.hall).choosingWork) { KeepWorkChooser { env.hall.choosingWork = false } }
+        // SP-296 Q9: Set Aside… — an alert, so Cancel always shows (iOS hides a dialog's). A told work asks about its edition.
+        .alert("Set Aside \"\(setAsideTitle)\"?", isPresented: Binding(get: { keep.settingAside != nil }, set: { if !$0 { keep.settingAside = nil } }),
+               presenting: keep.settingAside) { w in
+            let told = env.hall.editions(ofProject: w.projectID).map(\.editionID)
+            if told.isEmpty {
+                Button("Set Aside") { keep.setAside(projectID: w.projectID) }
+            } else {
+                Button("Set Aside, Keep in the Hall") { keep.setAside(projectID: w.projectID) }
+                Button("Set Aside and Withdraw from the Hall") {
+                    keep.setAside(projectID: w.projectID)
+                    env.hall.withdraw(told)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { w in
+            Text(env.hall.editions(ofProject: w.projectID).isEmpty
+                 ? "It leaves the Keep and rests in the Trunk. Nothing in the work changes; Resume Production brings it back."
+                 : "It leaves the Keep and rests in the Trunk. Its edition in the Hall can stay shown or be withdrawn; the edition itself never changes.")
+        }
         .sheet(item: Bindable(env.hall).admitting) { s in AdmitSheet(source: s.url) { env.hall.admitting = nil } }   // SP-263 Q2
         // SP-280: the Arcade and its covers read at launch, in the background — its first showing has nothing left to read.
         .task { await env.arcade.preload() }
         .clipped()   // T-0810: a wipe never shows outside the window
         .animation(reduceMotion ? nil : .easeInOut(duration: keep.arrival == 0 ? 0.2 : 0.35), value: keep.destination)   // S03; none under Reduce Motion
+    }
+
+    private var setAsideTitle: String {
+        guard let w = env.keep.settingAside, case .ready(let s) = env.keep.cards[w.projectID], !s.title.isEmpty else { return "Untitled" }
+        return s.title
     }
 
     /// T-0810: a swipe forward (fingers left) brings the next destination in from the trailing edge and the one shown leaves by
@@ -164,6 +188,15 @@ struct DestinationShell: View {
                 Divider()
                 if o.work != nil { ArcadeActions.work(o, arcade) }
                 else if let c = arcade.collection(o.arch) { ArcadeActions.collection(c, arcade) }
+            }
+            Divider()
+        }
+        if keep.destination == .trunk {   // SP-296 Q6: the camera's commands
+            let trunk = env.trunk
+            Button("Clear Search") { trunk.clear() }.disabled(!trunk.isQuerying)
+            if let id = trunk.selectedID, let o = trunk.objects.first(where: { $0.id == id }) {
+                Divider()
+                TrunkActions.menu(o, env)
             }
             Divider()
         }
@@ -271,20 +304,6 @@ private struct DestinationMenu<Items: View>: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel("\(destination.name) menu")
-    }
-}
-
-/// Q3: a destination not built yet.
-private struct SkeletonSurface: View {
-    let destination: Destination
-    var body: some View {
-        VStack(spacing: 12) {
-            Image(destination.glyph).resizable().scaledToFit().frame(width: 64, height: 64).foregroundStyle(.secondary)
-            Text(destination.name).font(.largeTitle.weight(.semibold))
-            Text(destination.invitation).font(.title3).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.background)
     }
 }
 
@@ -647,6 +666,7 @@ private struct WorkCard: View {
             .disabled(work.scale == 1)
         // SP-276 live pass: any work, not only a dimmed one — the project stays on disk and can be added again.
         Button("Remove from the Keep") { keep.remove(projectID: work.projectID) }
+        Button("Set Aside…") { Task { await env.hall.load(); keep.settingAside = work } }   // SP-296 Q9: to the Trunk (asks about its Hall edition)
     }
 
     private var isUnavailable: Bool { if case .unavailable = card { true } else { false } }
@@ -668,7 +688,7 @@ private struct WorkCard: View {
 /// SP-247 Q3: the Folio before artwork (S5) — its cells as one quiet paper shape: notches cut from the top, the frontier
 /// ragged at the bottom; the envelope's empty cells faint, so a work with no words yet still has its 3:2 place. Past the
 /// bar, further volumes stand behind, each offset right and down, the hindmost growing (Q13).
-private struct FolioShape: View {
+struct FolioShape: View {   // SP-296: the Trunk draws a set-aside work as its Folio too
     let folio: FolioConstruction?
     let selected: Bool
     var art: KeepModel.Art? = nil   // SP-250: the committed glyph; nil — the paper Folio
@@ -1035,6 +1055,7 @@ private struct ShelfView: View {
         Button("Open Manuscript") { open(w.projectID) }
         Button("Return to the Keep") { keep.returnToKeep(projectID: w.projectID) }
         Button("Remove from the Keep") { keep.remove(projectID: w.projectID) }   // SP-276 live pass: any work
+        Button("Set Aside…") { Task { await env.hall.load(); keep.settingAside = w } }   // SP-296 Q9: to the Trunk (asks about its Hall edition)
         if let s {
             Divider()
             Menu("Literary Form") {

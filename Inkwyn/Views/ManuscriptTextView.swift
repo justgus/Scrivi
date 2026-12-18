@@ -104,6 +104,10 @@ struct ManuscriptTextView: NSViewRepresentable {
         session.bufferService?.cutIntoBufferHandler = { [weak coordinator] bufferID in
             coordinator?.cutIntoBuffer(bufferID)
         }
+        session.sendToTrunk = { [weak coordinator] setAside in   // SP-296 Q8
+            coordinator?.textView?.window?.makeFirstResponder(coordinator?.textView)
+            coordinator?.structure.sendSelectionToTrunk(setAside: setAside)
+        }
 
         // Structural editing bridges (T-0214) — let the Scene/Chapter menu items invoke
         // the same handlers as the ⌘↩ / ⌘⇧↩ / ⌘⌫ / ⌘⇧⌫ keys. Take focus first so the
@@ -1911,6 +1915,18 @@ final class ManuscriptNSTextView: NSTextView {
         super.paste(sender)
         coordinator?.parent.session.historyCapture?.flush(trigger: "paste", kind: "paste")
     }
+
+    /// SP-296 Q8: the passage commands in the context menu, after the system's own.
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let menu = super.menu(for: event)
+        guard let menu, selectedRange().length > 0, coordinator?.parent.session.sendToTrunk != nil else { return menu }
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Set Aside to the Trunk", action: #selector(setAsideToTrunk(_:)), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Send a Copy to the Trunk", action: #selector(copyToTrunk(_:)), keyEquivalent: "").target = self
+        return menu
+    }
+    @objc private func setAsideToTrunk(_ sender: Any?) { coordinator?.parent.session.sendToTrunk?(true) }
+    @objc private func copyToTrunk(_ sender: Any?) { coordinator?.parent.session.sendToTrunk?(false) }
 
     override func cut(_ sender: Any?) {
         // ✅ [SP-188] (design R4) A cross-boundary cut removes the structure: one `rangeCut`, the Range on Scrivi's clipboard

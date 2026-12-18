@@ -637,6 +637,15 @@ struct TellTarget: Identifiable, Equatable {
         undoVersion += 1
     }
 
+    /// SP-296 Q9: the work's editions in the Hall — Set Aside asks whether they stay shown.
+    func editions(ofProject projectID: String) -> [Edition] { editions.filter { $0.source.projectID == projectID } }
+
+    /// SP-294 Q2: out of every tab and Find, on this device; the edition itself never changes. On the Hall's own undo stack.
+    func withdraw(_ editionIDs: [String]) {
+        guard !editionIDs.isEmpty else { return }
+        change(.batch(editionIDs.map { .withdraw(edition: $0) }), undo: "Withdraw from the Hall")
+    }
+
     private func change(_ op: HallOp, undo name: String) {
         write({ op }, entry: record(name), failure: "The Hall could not be arranged")
     }

@@ -27,6 +27,8 @@ struct AppSettingsView: View {
                 .tabItem { Label("Hall", systemImage: "building.columns") }
             ArcadeSettingsView()   // SP-268 Q14
                 .tabItem { Label("Arcade", systemImage: "books.vertical.circle") }
+            TrunkSettingsView()   // SP-296 Q7
+                .tabItem { Label("Trunk", systemImage: "shippingbox") }
         }
         .frame(width: 520, height: 380)
         #else
@@ -39,6 +41,7 @@ struct AppSettingsView: View {
                 NavigationLink { KeepSettingsView() } label: { Label("Keep", systemImage: "books.vertical") }   // SP-250 R3
                 NavigationLink { HallSettingsView() } label: { Label("Hall", systemImage: "building.columns") }   // SP-265 Q10
                 NavigationLink { ArcadeSettingsView() } label: { Label("Arcade", systemImage: "books.vertical.circle") }   // SP-268 Q14
+                NavigationLink { TrunkSettingsView() } label: { Label("Trunk", systemImage: "shippingbox") }   // SP-296 Q7
             }
             .navigationTitle("Settings")
             .toolbar {

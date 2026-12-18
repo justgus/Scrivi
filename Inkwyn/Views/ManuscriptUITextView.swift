@@ -68,6 +68,7 @@ struct ManuscriptTextView: UIViewRepresentable {
         session.formatAction = { [weak textView] format in textView?.applyFormat(format) }
         session.bufferService?.loadSelectionHandler = { [weak c] id in c?.structure.copyIntoBuffer(id) }
         session.bufferService?.cutIntoBufferHandler = { [weak c] id in c?.structure.cutIntoBuffer(id) }
+        session.sendToTrunk = { [weak c] setAside in c?.structure.sendSelectionToTrunk(setAside: setAside) }   // SP-296 Q8
         session.bufferService?.pasteFromBufferHandler = { [weak c] id in c?.structure.pasteFromBuffer(id) }
         textView.searcher.replaceAllHandler = { [weak c] edits in c?.structure.replaceAll(edits) ?? false }
         return textView
@@ -289,6 +290,12 @@ struct ManuscriptTextView: UIViewRepresentable {
                 groups.append(formatMenu())
             }
             if let buffers = buffersMenu(hasSelection: range.length > 0) { groups.append(buffers) }
+            if range.length > 0 {   // SP-296 Q8: a passage to the Trunk
+                groups.append(UIMenu(options: .displayInline, children: [
+                    UIAction(title: "Set Aside…") { [weak self] _ in self?.structure.sendSelectionToTrunk(setAside: true) },
+                    UIAction(title: "Send a Copy to the Trunk") { [weak self] _ in self?.structure.sendSelectionToTrunk(setAside: false) },
+                ]))
+            }
             return UIMenu(children: suggested + groups)
         }
 

@@ -1,0 +1,371 @@
+import SwiftUI
+
+// EP-065 S3 (SP-296): the Trunk's Scriptorium. Rulings: docs/Sprints/Closed/Sprint-SP-296.md.
+//   Q3 — at rest, what the Trunk holds, newest admission first: a set-aside work's Folio, an entry as a Fragment or a Gathering.
+//   Q4, Q5 — a query gathers one object per work (its occurrences in the inspector) and the entries that match, packed by size.
+//   Q6 — zoom 10–400 %, pan both ways; three levels of detail by on-screen size; Fit All / Focus Selection / Actual Size.
+//   Q7 — the Ground: polygons fixed in the viewport, no Weave (Settings ▸ Trunk).
+
+// MARK: — Settings ▸ Trunk (Q7)
+
+enum TrunkSettings {
+    nonisolated static let prominenceKey = "scrivi.trunk.ground.prominence.v1"
+    nonisolated static let complexityKey = "scrivi.trunk.ground.complexity.v1"
+    nonisolated static let activityKey = "scrivi.trunk.ground.activity.v1"
+    nonisolated static let restKey = "scrivi.trunk.rest.v1"
+}
+
+struct TrunkSettingsView: View {
+    @Environment(AppEnvironment.self) private var env
+    @AppStorage(TrunkSettings.prominenceKey) private var prominence = GroundStyle.Prominence.normal.rawValue
+    @AppStorage(TrunkSettings.complexityKey) private var complexity = ""   // "" — the Keep's device default
+    @AppStorage(TrunkSettings.activityKey) private var activity = GroundActivity.calm.rawValue
+    @AppStorage(TrunkSettings.restKey) private var resting = false
+
+    var body: some View {
+        Form {
+            Section("Ground") {
+                Picker("Activity", selection: $activity) { ForEach(GroundActivity.allCases) { Text($0.name).tag($0.rawValue) } }
+                Picker("Prominence", selection: $prominence) {
+                    ForEach(GroundStyle.Prominence.allCases) { Text($0.name).tag($0.rawValue) }
+                }
+                Picker("Complexity", selection: Binding(get: { complexity.isEmpty ? env.keep.groundComplexity : complexity },
+                                                        set: { complexity = $0 })) {
+                    ForEach(["simple", "balanced", "rich"], id: \.self) { Text($0.capitalized).tag($0) }
+                }
+            }
+            Section {
+                Toggle("Rest", isOn: $resting)
+                Text("Rest stills the Ground's ambient motion.").font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
+                Button("Restore Trunk Defaults") {
+                    prominence = GroundStyle.Prominence.normal.rawValue
+                    complexity = ""
+                    activity = GroundActivity.calm.rawValue
+                    resting = false
+                }
+            } footer: { Text("Resets only these settings. What rests in the Trunk is untouched.") }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Trunk")
+    }
+}
+
+// MARK: — The Ground (Q7)
+
+private struct TrunkGroundLayer: View {
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(TrunkSettings.prominenceKey) private var prominence = GroundStyle.Prominence.normal.rawValue
+    @AppStorage(TrunkSettings.activityKey) private var activity = GroundActivity.calm.rawValue
+    @AppStorage(TrunkSettings.restKey) private var resting = false
+
+    var body: some View {
+        let still = reduceMotion || resting || activity == GroundActivity.still.rawValue
+        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: still || scenePhase != .active)) { timeline in
+            Canvas { ctx, size in
+                guard let ground = env.trunk.ground else { return }
+                var style = GroundStyle(prominence: GroundStyle.Prominence(rawValue: prominence) ?? .normal, dark: scheme == .dark)
+                style.activity = still ? 0 : (GroundActivity(rawValue: activity) ?? .calm).scale
+                Self.draw(ground, time: GroundClock.time(timeline.date), style: style, size: size, in: &ctx)
+            }
+        }
+        .allowsHitTesting(false)   // never answers a tap (VIS-04)
+        .accessibilityHidden(true)
+    }
+
+    static func draw(_ ground: TrunkGround, time t: Double, style: GroundStyle, size: CGSize, in ctx: inout GraphicsContext) {
+        let side = min(size.width, size.height), ink = style.ink(empty: false), unit = max(side / 700, 0.6), k = style.activity
+        func wave(_ m: KeepGround.Motion) -> Double { sin(2 * .pi * t / max(m.period, 1) + m.phase) }
+        let centres = ground.primitives.map { p -> CGPoint in
+            let w = wave(p.drift) * k
+            return CGPoint(x: (p.x + (p.drift.dx ?? 0) * w) * size.width, y: (p.y + (p.drift.dy ?? 0) * w) * size.height)
+        }
+        for (i, p) in ground.primitives.enumerated() {
+            let c = centres[i], scale = side * (1 + (p.breathe.amp ?? 0) * k * wave(p.breathe)), turn = p.angle + p.rotation * k * t
+            let line = StrokeStyle(lineWidth: p.width * unit, lineCap: .round, lineJoin: .round)
+            func outline(_ ratio: Double) -> [CGPoint] {
+                stride(from: 0, to: p.points.count - 1, by: 2).map { j in
+                    let x = p.points[j] * ratio, y = p.points[j + 1] * ratio
+                    return CGPoint(x: c.x + (x * cos(turn) - y * sin(turn)) * scale, y: c.y + (x * sin(turn) + y * cos(turn)) * scale)
+                }
+            }
+            let pts = outline(1), open = Set((p.open ?? []).map { Int($0) })
+            var path = Path()
+            for s in pts.indices where !open.contains(s) {   // side s: point s to point s + 1 — an open one left undrawn
+                path.move(to: pts[s])
+                path.addLine(to: pts[(s + 1) % pts.count])
+            }
+            ctx.stroke(path, with: .color(ink), style: line)
+            if let inset = p.inset {
+                let inner = outline(inset)
+                var ip = Path()
+                ip.addLines(inner)
+                ip.closeSubpath()
+                ctx.stroke(ip, with: .color(ink.opacity(0.7)), style: line)
+            }
+        }
+        for l in ground.links where l.from < centres.count && l.to < centres.count {
+            var p = Path()
+            p.move(to: centres[l.from])
+            p.addLine(to: centres[l.to])
+            ctx.stroke(p, with: .color(ink.opacity(0.7)), style: StrokeStyle(lineWidth: l.width * unit, lineCap: .round))
+        }
+    }
+}
+
+// MARK: — The surface
+
+struct TrunkSurface: View {
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(TrunkSettings.complexityKey) private var complexity = ""
+    @State private var viewSize = CGSize.zero
+    @State private var pinchFrom: Double?
+    @State private var panFrom: TrunkModel.Camera?
+
+    var body: some View {
+        let trunk = env.trunk
+        GeometryReader { geo in
+            let z = trunk.camera.zoom
+            // A logical point p is drawn at (p - camera) * zoom + the view's centre.
+            let origin = CGPoint(x: geo.size.width / 2 - trunk.camera.x * z, y: geo.size.height / 2 - trunk.camera.y * z)
+            ZStack(alignment: .topLeading) {
+                TrunkGroundLayer()
+                Color.clear.contentShape(Rectangle()).onTapGesture { trunk.selectedID = nil }
+                ForEach(trunk.placed) { p in
+                    TrunkObjectView(object: p.object, onScreen: p.frame.width * z, selected: trunk.selectedID == p.id)
+                        .frame(width: p.frame.width, height: p.frame.height)
+                        .scaleEffect(z, anchor: .topLeading)
+                        .frame(width: p.frame.width * z, height: p.frame.height * z, alignment: .topLeading)
+                        .position(x: origin.x + p.frame.midX * z, y: origin.y + p.frame.midY * z)
+                        .onTapGesture { trunk.selectedID = p.id }
+                        .contextMenu { TrunkActions.menu(p.object, env) }
+                        .transition(.opacity)
+                }
+                if trunk.placed.isEmpty {
+                    Text(trunk.isQuerying ? (trunk.searching == nil ? "Nothing matches." : "") : "Nothing rests in the Trunk yet.")
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .allowsHitTesting(false)
+                }
+            }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: trunk.placed.map(\.id))   // Q5: cross-fades
+            .gesture(MagnifyGesture()
+                .onChanged { v in
+                    let from = pinchFrom ?? trunk.camera.zoom
+                    pinchFrom = from
+                    trunk.camera.zoom = min(max(from * v.magnification, TrunkModel.zoomRange.lowerBound), TrunkModel.zoomRange.upperBound)
+                }
+                .onEnded { _ in pinchFrom = nil })
+            .simultaneousGesture(DragGesture(minimumDistance: 4)
+                .onChanged { v in
+                    let from = panFrom ?? trunk.camera
+                    panFrom = from
+                    trunk.camera.x = from.x - v.translation.width / trunk.camera.zoom
+                    trunk.camera.y = from.y - v.translation.height / trunk.camera.zoom
+                }
+                .onEnded { _ in panFrom = nil })
+            .onAppear { viewSize = geo.size }
+            .onChange(of: geo.size) { viewSize = geo.size }
+        }
+        .overlay(alignment: .top) { TrunkSearchField(viewSize: viewSize).padding(.top, 14).padding(.horizontal, 80) }
+        .overlay(alignment: .top) {
+            if let error = trunk.error {
+                Text(error).font(.callout).foregroundStyle(.red)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                    .padding(.top, 64).padding(.horizontal)
+                    .onTapGesture { trunk.error = nil }
+            }
+        }
+        #if !os(visionOS)   // visionOS has no inspector column; as the editor's, it waits for the visionOS layer
+        .inspector(isPresented: Binding(get: { trunk.selectedID.flatMap { trunk.finds(of: $0) }.map { $0.total > 0 } ?? false },
+                                        set: { if !$0 { trunk.selectedID = nil } })) {
+            if let id = trunk.selectedID, let f = trunk.finds(of: id) { TrunkOccurrences(finds: f) }
+        }
+        #endif
+        .focusedSceneValue(\.trunkCamera, TrunkCameraCommands(trunk: trunk, view: viewSize))
+        .task {
+            await env.keep.load()
+            await trunk.load(complexity: complexity.isEmpty ? env.keep.groundComplexity : complexity)
+        }
+        .onChange(of: complexity) { trunk.refreshGround(complexity: complexity.isEmpty ? env.keep.groundComplexity : complexity) }
+    }
+}
+
+/// Q6: the camera's commands, for the View menu.
+struct TrunkCameraCommands {
+    let trunk: TrunkModel
+    let view: CGSize
+    @MainActor func fitAll() { trunk.fitAll(in: view) }
+    @MainActor func focusSelection() { trunk.focusSelection(in: view) }
+    @MainActor func actualSize() { trunk.actualSize() }
+    @MainActor var hasSelection: Bool { trunk.selectedID != nil }
+}
+
+extension FocusedValues {
+    @Entry var trunkCamera: TrunkCameraCommands?
+}
+
+// MARK: — The query (Q1, Q10)
+
+private struct TrunkSearchField: View {
+    @Environment(AppEnvironment.self) private var env
+    let viewSize: CGSize
+
+    var body: some View {
+        @Bindable var trunk = env.trunk
+        VStack(spacing: 6) {
+            HStack {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Search everything ever written", text: $trunk.query)
+                    .textFieldStyle(.plain)
+                    .onSubmit { trunk.search() }
+                if !trunk.query.isEmpty || trunk.isQuerying {
+                    Button { trunk.clear() } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.plain).foregroundStyle(.secondary)
+                        .accessibilityLabel("Clear the search")
+                }
+                Toggle("Aa", isOn: $trunk.matchCase)
+                    .toggleStyle(.button)
+                    .help("Match Case")
+                    .onChange(of: trunk.matchCase) { if trunk.isQuerying { trunk.search() } }
+            }
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(.regularMaterial, in: Capsule())
+            .frame(maxWidth: 520)
+            Group {
+                if let e = trunk.queryError {
+                    Text("\(e.message) — at character \(e.column + 1)").foregroundStyle(.red)
+                } else if let w = trunk.searching {
+                    Text("Searching \(w)…").foregroundStyle(.secondary)
+                } else if !trunk.unavailable.isEmpty {
+                    Text("Could not search: " + trunk.unavailable.map(\.title).joined(separator: ", ")).foregroundStyle(.secondary)
+                }
+            }
+            .font(.caption)
+            .padding(.horizontal, 10).padding(.vertical, 4)
+            .background(.regularMaterial, in: Capsule())
+            .opacity(trunk.queryError == nil && trunk.searching == nil && trunk.unavailable.isEmpty ? 0 : 1)
+        }
+    }
+}
+
+// MARK: — One object (Q3, Q4, Q6)
+
+private struct TrunkObjectView: View {
+    @Environment(AppEnvironment.self) private var env
+    let object: TrunkObject
+    let onScreen: Double   // its width on screen, in points: the level of detail (Q6)
+    let selected: Bool
+
+    private enum Detail { case mark, title, full }
+    private var detail: Detail { onScreen < 90 ? .mark : onScreen < 220 ? .title : .full }
+
+    var body: some View {
+        let keep = env.keep
+        switch object.kind {
+        case .folio, .found:
+            ZStack(alignment: .bottomLeading) {
+                FolioShape(folio: keep.folios[object.id], selected: selected, art: keep.art[object.id])
+                if detail != .mark {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(object.title).font(.headline).lineLimit(2)
+                        if object.kind == .found {
+                            Text(object.occurrences == 1 ? "1 passage" : "\(object.occurrences) passages").font(.caption)
+                            if detail == .full { Text(env.trunk.place(of: object.id)).font(.caption).foregroundStyle(.secondary) }
+                        } else if detail == .full, let d = Self.day(object.date) {
+                            Text("Set aside \(d)").font(.caption)
+                        }
+                    }
+                    .padding(8)
+                    .foregroundStyle(.primary)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+                    .padding(6)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(object.kind == .found ? "\(object.title), \(object.occurrences) passages" : "\(object.title), set aside")
+        case .fragment, .gathering:
+            VStack(alignment: .leading, spacing: 6) {
+                if detail != .mark {
+                    Text(object.title.isEmpty ? "A passage" : object.title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    if detail == .full { Text(object.text).font(.callout).lineLimit(object.kind == .gathering ? 14 : 5) }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(.background, in: RoundedRectangle(cornerRadius: object.kind == .gathering ? 4 : 10))
+            .overlay {
+                RoundedRectangle(cornerRadius: object.kind == .gathering ? 4 : 10)
+                    .stroke(selected ? Color.accentColor : .secondary.opacity(0.45), lineWidth: selected ? 2.5 : 1)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(object.kind == .gathering ? "A gathering from \(object.title)" : "A fragment from \(object.title)")
+        }
+    }
+
+    static func day(_ iso: String) -> String? {
+        (try? Date(iso, strategy: .iso8601)).map { $0.formatted(date: .abbreviated, time: .omitted) }
+    }
+}
+
+// MARK: — A work's occurrences (Q4)
+
+private struct TrunkOccurrences: View {
+    @Environment(AppEnvironment.self) private var env
+    let finds: TrunkWorkFinds
+
+    var body: some View {
+        List {
+            Section(finds.title) {
+                ForEach(Array(finds.results.enumerated()), id: \.offset) { _, r in
+                    VStack(alignment: .leading, spacing: 4) {
+                        (Text("\(r.match.before)\(Text(r.match.text).bold().foregroundStyle(Color.accentColor))\(r.match.after)"))
+                            .font(.callout).lineLimit(6)
+                        Text(citation(r)).font(.caption).foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+                    .contextMenu { Button("Retain in the Trunk") { Task { await env.trunk.retain(r, of: finds) } } }   // AC5
+                    .swipeActions { Button("Retain") { Task { await env.trunk.retain(r, of: finds) } } }
+                }
+                if finds.total > finds.results.count {
+                    Text("And \(finds.total - finds.results.count) more").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+        #if !os(visionOS)
+        .inspectorColumnWidth(min: 260, ideal: 340)
+        #endif
+    }
+
+    private func citation(_ r: TrunkResult) -> String {
+        var parts: [String] = []
+        if let c = r.chapterTitle, !c.isEmpty { parts.append(c) }
+        parts.append(r.sceneTitle ?? (r.inManuscript ? "A scene" : "A scene no longer in the manuscript"))
+        if let d = TrunkObjectView.day(r.passage.writtenAt) { parts.append("written \(d)") }
+        if r.occurrences.events > 1 { parts.append("in \(r.occurrences.events) versions") }
+        if !r.occurrences.inCurrentText { parts.append("no longer in the work") }
+        return parts.joined(separator: " · ")
+    }
+}
+
+// MARK: — Commands (Q9)
+
+enum TrunkActions {
+    @MainActor @ViewBuilder static func menu(_ o: TrunkObject, _ env: AppEnvironment) -> some View {
+        switch o.kind {
+        case .folio:
+            Button("Resume Production") { env.trunk.resume(projectID: o.id) }
+        case .fragment, .gathering:
+            Button("Remove from the Trunk") { Task { await env.trunk.remove(entryID: o.id) } }
+        case .found:
+            Button("Show Passages") { env.trunk.selectedID = o.id }
+        }
+    }
+}

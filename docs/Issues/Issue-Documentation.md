@@ -1,4 +1,5 @@
 # Issues (I) — Index
+*Last Updated: 2026-12-17 — I-0424 ✅ Verified with [SP-295]'s close.*
 
 *Last Updated: 2026-12-17 — I-0424 filed (backlog): found by [SP-294]'s passage spike.*
 *Last Updated: 2026-12-16 — EP-069 Audit Check F-2, F-3 fixed (user, 2026-12-16: *"Fix as recommended"*): I-0415 – I-0423 removed from Active Issues (archived or closed); batch 42 is 9, not 7.*
@@ -49,7 +50,7 @@ The main index for all Scrivi Issues. Issues track bugs and unintended system be
 
 ## Active Issues
 
-- [I-0424] `[ScriviCore]` `text_at` wrong at an archived (evicted) event — 🟠 Resolved - Not Verified, [SP-295] → [`Issue-active.md`](Issue-active.md)
+- [I-0424] `[ScriviCore]` `text_at` wrong at an archived (evicted) event — ✅ Verified 2026-12-17 ([SP-295]) → [`Verified/Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md)
 
 Currently: **2 records** — ⚠️ **I-0171 OPEN**, plus **I-0147**, an accepted limitation rather than open
 work. ✅ **I-0172 Verified + archived 2026-08-25.**

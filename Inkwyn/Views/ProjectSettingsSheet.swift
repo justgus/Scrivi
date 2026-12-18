@@ -32,7 +32,7 @@ struct ProjectSettingsSheet: View {
         }
     }
     @State private var page: Page?
-    #if os(iOS)
+    #if !os(macOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
 
@@ -58,7 +58,7 @@ struct ProjectSettingsSheet: View {
                 // otherwise draws its title as a SECOND label beside the row's own.
                 .formStyle(.grouped)
                 .navigationTitle((page ?? .project).rawValue)
-                #if os(iOS)
+                #if !os(macOS)
                 .toolbar { if sizeClass != .compact { done } }
                 #else
                 .toolbar { done }
@@ -66,7 +66,7 @@ struct ProjectSettingsSheet: View {
         }
         .onAppear {
             loadHistorySettings()
-            #if os(iOS)
+            #if !os(macOS)
             if sizeClass != .compact { page = .project }   // iPhone opens on the list, as Settings does
             #else
             page = .project

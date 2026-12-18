@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-17 — **I-0424 ✅ Verified** → `Verified/Issue-verified-0421-0430.md` with [SP-295]'s close (user, 2026-12-17: *"Verify and close"*).*
 *Last Updated: 2026-12-17 — **I-0424 → 🟠 Resolved - Not Verified** ([SP-295]): a barrier that was a compacted root lost its text.*
 
 *Last Updated: 2026-12-17 — **I-0424 → active** with [SP-295] (user, 2026-12-17: *"Activate and implement"*).*
@@ -359,40 +360,6 @@ scoped **together with I-0131 and I-0132**, which are the same underlying questi
 
 ---
 
-
-## I-0424: `[ScriviCore]` `scrivi_history_text_at` can be wrong at an archived (evicted) event: its diff does not match its parent's text
-
-**Found:** 2026-12-17, by [SP-294]'s passage spike (T-0901) on the generated 100,000-event history (a copy, `fx/g100`); not on
-dumas-prose-timelines-history (0 of 20,032).
-**What:** 4 of the 87,728 archived events — all `archivedReason: evicted`, each one Replace All hunk — carry a diff whose
-`removed` bytes are not at its offset in the text the core's own replay gives for its parent (`HistoryService::textsAt(parent)`
-on `HistoryStore::loadWhole`). `applyForward` clamps such a diff silently, so **`scrivi_history_text_at` at those events, and at
-every event after them on their branches, returns text that was never on the page.** IDs: `evt_01a19a6d-2bf3-72f0-…`,
-`evt_01a19955-8333-7913-…`, `evt_01a281ed-36ee-7de8-…`, `evt_01a281ed-af7e-70ba-…`.
-**Likely cause (not yet confirmed):** the eviction folds the root's diff into the floor and promotes a child ([SP-292]'s
-`promoteRoot`); an evicted event whose parent's floor text was later rewritten (a barrier's `sceneTexts`, or a fold) is replayed
-in the whole history against the newer floor. Load-time pruning (`pruneInconsistentNodes`, [I-0110]) checks the live tree, not the
-archive.
-**Next:** reproduce in a core test (evict past a barrier that rewrote the scene, then `text_at` an archived event), find where
-the archive or `loadWhole` loses the parent's text, fix it there. `scrivi_passage_spike <copy>` prints the IDs and whether the
-core's replay matches.
-**Severity:** Medium — the Trunk's discovery and the Palimpsest ([EP-065] S2, S5) would show and index text that never existed;
-nothing a writer sees today uses `text_at`.
-**Sprint:** [SP-295] (🟡 Active) — attached by Q7 (user, 2026-12-17: *"As recommended"*).
-**Cause (found 2026-12-17):** a barrier is stored as a change against the text before it (T-0644). When it is a compacted
-segment's ROOT (promoted by eviction), `finalizeLoad`'s walk never expanded it — `walkWithTexts` starts below the root — so the
-node held no text. The next compaction and the archive wrote it without one, and the whole history replayed the scene as if the
-barrier had never set it. In the generated history it was an `externalChange` barrier (`evt_01a19385-7280-7f54-…`) that had put
-back a capital "The": the 4 events after it removed text the replay no longer had.
-**Fix:** `HistoryService::finalizeLoad` (`ScriviCore/src/history/HistoryService.cpp`, after the barrier walk): a root barrier's
-texts come back from the floor, which its promotion set to them; its changes stay as written, against its old parent, so the
-whole history (where it has that parent again) expands them correctly.
-**Test:** `[I-0424]` in `HistoryCApiTests.cpp` — a structural barrier made the root, compacted, reopened, evicted into the
-archive; `text_at` at it gives "Rewritten.". It failed before the fix (it gave the old text) and passes after; the history
-suites pass (105 test cases).
-⚠️ **An archive written before this fix keeps the gap**: the barrier's text is not in it, so nothing can bring it back. The
-generated 100,000-event copy keeps its 4 mismatches; a real project is affected only if an archived barrier was a compacted root.
-**Status:** 🟠 Resolved - Not Verified.
 
 ## I-0359: `[Linux]` Heap corruption at exit in the indent smoke (CI, once)
 

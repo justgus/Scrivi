@@ -212,6 +212,34 @@ void findPhrases(const std::string& text, std::size_t from, std::size_t to, cons
     }
 }
 
+bool couldMatch(const QueryNode& q, const std::vector<std::string>& table,
+                const std::unordered_map<std::string, std::uint32_t>& at, bool matchCase) {
+    switch (q.kind) {
+    case QueryNode::Kind::word: {
+        const std::u32string pk = patternKey(q.text, matchCase);
+        if (!hasWildcard(pk)) return at.contains(encodeUtf8(pk));
+        for (const auto& w : table) if (patternMatches(pk, decodeUtf8(w))) return true;
+        return false;
+    }
+    case QueryNode::Kind::phrase: {
+        const std::string phrase = encodeUtf8(q.text);
+        for (const auto& w : words(phrase)) {
+            if (!at.contains(wordKey(std::string_view(phrase).substr(w.begin, w.end - w.begin), matchCase))) return false;
+        }
+        return true;
+    }
+    case QueryNode::Kind::all:
+        for (const auto& k : q.kids) if (!couldMatch(k, table, at, matchCase)) return false;
+        return true;
+    case QueryNode::Kind::any:
+        for (const auto& k : q.kids) if (couldMatch(k, table, at, matchCase)) return true;
+        return false;
+    case QueryNode::Kind::none:
+        return true;
+    }
+    return true;
+}
+
 SearchOutcome search(const TreeView& tree, WordIndex& index,
                      const std::map<std::string, SceneInfo>& manuscript, const SearchRequest& request) {
     SearchOutcome outcome;
@@ -344,7 +372,9 @@ SearchOutcome search(const TreeView& tree, WordIndex& index,
         }
     }
     std::vector<const std::pair<const std::tuple<std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t>, Acc>*> order;
-    for (const auto& e : acc) order.push_back(&e);
+    for (const auto& e : acc) {
+        if (!request.goneOnly || !holds(e.second.occ, tree.tin[tree.current])) order.push_back(&e);
+    }
     std::ranges::sort(order, [&](auto* a, auto* b) {
         const auto& ta = time(std::get<1>(a->first));
         const auto& tb = time(std::get<1>(b->first));

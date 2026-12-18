@@ -19,6 +19,7 @@ struct SearchRequest {
     std::string query;
     bool matchCase = false;
     std::size_t offset = 0, limit = 50;
+    bool goneOnly = false;   // [SP-296] Q2: only passages no longer in the work's current text (before paging and total)
 };
 
 struct SearchResult {
@@ -41,6 +42,11 @@ struct SearchOutcome {
     std::size_t total = 0;
     std::vector<SearchResult> results;
 };
+
+// [SP-296] Q1(b): false only when the query cannot match a text whose words are `table` (folded, or exact for Match Case) —
+// a word or phrase it needs is not there. NOT proves nothing, so it never rules a work out.
+bool couldMatch(const QueryNode& q, const std::vector<std::string>& table,
+                const std::unordered_map<std::string, std::uint32_t>& at, bool matchCase);
 
 SearchOutcome search(const TreeView& tree, WordIndex& index,
                      const std::map<std::string, SceneInfo>& manuscript, const SearchRequest& request);

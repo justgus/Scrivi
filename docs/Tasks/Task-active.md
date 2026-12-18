@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-17 (**T-0906–T-0910 → active** with [SP-296] (user, 2026-12-17: *"Activate and implement"*).)*
+*Last Updated: 2026-12-17 (**T-0902–T-0905 ✅ Verified** → `Verified/Task-verified-0902.md` with [SP-295]'s close (user, 2026-12-17: *"Verify and close"*).)*
 # Active Tasks
 
 *Last Updated: 2026-12-17 (**T-0902–T-0905 → active** with [SP-295] (user, 2026-12-17: *"Activate and implement"*).)*
@@ -368,48 +370,43 @@
 
 
 ---
+---
 
-## 🟠 T-0902 — `[ScriviCore]` EP-065 S2: Unicode tables and the search grammar
+## 🟠 T-0906 — `[ScriviCore]` EP-065 S3: the polygon Ground
 
-**Epic:** [EP-065] · **Sprint:** [SP-295] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-295.md`](../Sprints/Closed/Sprint-SP-295.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-17 (user, 2026-12-17: *"Plan S2"*)
+**Epic:** [EP-065] · **Sprint:** [SP-296] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-296.md`](../Sprints/Closed/Sprint-SP-296.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-17; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-17
 
-**Scope:** Q2, Epic Q6: `tools/gen_unicode_tables.py` → `src/trunk/UnicodeTables.cpp` (Unicode 17.0: letters and digits, case folding, NFC); the tokenizer (inner `'` `’` `-`); the query parser — AND / OR / NOT, precedence NOT > AND > OR, adjacency, parentheses, quotes, escapes, `?` and `*` within a word — with errors at their position. AC1.
-
-**Implemented 2026-12-17 (🟠 Not Verified):** `tools/gen_unicode_tables.py`, `src/trunk/UnicodeTables.*`, `src/trunk/Unicode.*`, `src/trunk/Query.*`; `tests/unit/TrunkQueryTests.cpp`. See [SP-295] Implementation.
+**Scope:** `scrivi_trunk_ground {seed, complexity}` → chamfered rectangles, triangles, pentagons and articulated derivatives with the Keep's drift, rotation and breathing fields; pure, deterministic; seed from the Trunk World's ID (a fixed seed before it exists) — Sprint Q7. Tests: determinism, kinds, bounds.
 
 ---
 
-## 🟠 T-0903 — `[ScriviCore]` EP-065 S2: The passage index — build, store, catch up
+## 🟠 T-0907 — `[Apple]` EP-065 S3: the corpus in the app — bindings, the Keep, search across works
 
-> **2026-12-17, second pass** (user: *"Yes, in SP-295"*): the index no longer re-reads the history files after an edit (it takes new events from the open history), keeps its own compact copy of the history, and stores its lists flat. Search after an edit 394 → 58 ms (Dumas); footprint after the first search 502 → 273 MB. 🟠 Not Verified. Details: [SP-295] "Second pass — implemented".
+**Epic:** [EP-065] · **Sprint:** [SP-296] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-296.md`](../Sprints/Closed/Sprint-SP-296.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-17; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-17
 
-**Epic:** [EP-065] · **Sprint:** [SP-295] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-295.md`](../Sprints/Closed/Sprint-SP-295.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-17 (user, 2026-12-17: *"Plan S2"*)
-
-**Scope:** Q1, Q3, Q4: the tracker moved from `tools/` into `src/trunk/`; per work, passages, their folded words and where each piece stops surviving, in `.scrivi-cache/`; caught up at search from the saved state, replayed from the root otherwise; a full rebuild equals it. AC2.
-
-**Implemented 2026-12-17 (🟠 Not Verified):** `src/trunk/Replay.*`, `src/trunk/WordIndex.*` — a new replay, not the spike's tracker moved; words folded AND exact (Match Case). The index is exact at every event of a forked random history; catch-up equals a rebuild. See [SP-295] Implementation and findings 1–4.
+**Scope:** Swift bindings for every `scrivi_trunk_*` endpoint, `KeepOp.setAside` / `.resume`, the Hall's `withdraw` / `unwithdraw`, `scrivi_trunk_ground`; the Keep leaves set-aside works out; search across works one at a time, streaming, cancelled by a newer query (Q1a); the core's word-list prefilter inside `scrivi_trunk_search_work` (Q1b, `[ScriviCore]`), measured; unreachable works named; a work with no index built on first need, one at a time (Q10). Interop tests.
 
 ---
 
-## 🟠 T-0904 — `[ScriviCore]` EP-065 S2: Search endpoints and results
+## 🟠 T-0908 — `[Apple]` EP-065 S3: the Scriptorium surface and camera
 
-**Epic:** [EP-065] · **Sprint:** [SP-295] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-295.md`](../Sprints/Closed/Sprint-SP-295.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-17 (user, 2026-12-17: *"Plan S2"*)
+**Epic:** [EP-065] · **Sprint:** [SP-296] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-296.md`](../Sprints/Closed/Sprint-SP-296.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-17; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-17
 
-**Scope:** Q5, Q6, Q8: `scrivi_trunk_parse_query`, `_search_work`, `_search_entries`, `_index_status`; one result per passage with its occurrences, context and citation (work › chapter › scene › position at an event, titles as now). AC3.
-
-**Implemented 2026-12-17 (🟠 Not Verified):** `src/trunk/Search.*`; `scrivi_trunk_parse_query`, `_search_work`, `_search_entries`, `_index_status` (`scrivi.h`). Delete Permanently also removes the index file. See [SP-295] Implementation.
+**Scope:** The Trunk built as a destination (`isBuilt`, the menu order, Discover a Story, the stationary search field); Folios for set-aside works, Fragments and Gatherings for entries, laid out chronologically by admission (Q3); pan and zoom on both axes, three levels of detail, Fit All / Focus Selection / Actual Size (Q6); the polygon Ground fixed in the viewport, no Weave, Settings ▸ Trunk (Q7); query and camera kept per device.
 
 ---
 
-## 🟠 T-0905 — `[ScriviCore]` EP-065 S2: Search fixtures and measurements
+## 🟠 T-0909 — `[Apple]` EP-065 S3: gathering results and occurrences
 
-**Epic:** [EP-065] · **Sprint:** [SP-295] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-295.md`](../Sprints/Closed/Sprint-SP-295.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-17 (user, 2026-12-17: *"Plan S2"*)
+**Epic:** [EP-065] · **Sprint:** [SP-296] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-296.md`](../Sprints/Closed/Sprint-SP-296.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-17; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-17
 
-**Scope:** Q9: AC-T05–AC-T10 fixtures through the endpoints; on copies of Dumas and the generated 100,000: build time, memory, size, catch-up, search times, against the targets. AC4.
-
-**Implemented 2026-12-17 (🟠 Not Verified):** `tests/integration/TrunkSearchTests.cpp`, `tools/scrivi_trunk_probe.cpp`; the figures and findings are in [SP-295]. ✅ Dumas targets met in Release; ⚠️ memory 1.06 GB / 2.2 GB (finding 1).
+**Scope:** A query gathers one object per work with its occurrence count, packed by actual size, most occurrences first; non-matches recede and are not drawn while hidden; clearing restores the arrangement and camera; reduced motion cross-fades (Q4, Q5). Which matches show per work as Q2 rules. Occurrences expand to context and citation in the inspector; no Palimpsest link until S5.
 
 ---
 
----
+## 🟠 T-0910 — `[Apple]` EP-065 S3: admission — Set Aside…, Send a Copy…, Retain, Resume Production
+
+**Epic:** [EP-065] · **Sprint:** [SP-296] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-296.md`](../Sprints/Closed/Sprint-SP-296.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-17; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-17
+
+**Scope:** Set Aside… of a whole work from a Keep tile or Shelf item, with the Hall question for a told work; Resume Production from a set-aside Folio (Q9). Set Aside… and Send a Copy… of a passage within one scene from the Manuscript — entry first, then the shared cut, one undo (Q8). Retain on a discovered occurrence; Remove from the Trunk for an entry. Undo as Epic Q15.
 

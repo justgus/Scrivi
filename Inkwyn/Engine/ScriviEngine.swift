@@ -1118,6 +1118,74 @@ public final class ScriviEngine: @unchecked Sendable {
         return (r.keep, .inverse(inverse))
     }
 
+    // MARK: — The Trunk (EP-065; scrivi.h trunk_*)
+
+    /// SP-296 (T-0906): the Scriptorium's polygon Ground — pure and cheap, no I/O.
+    public func trunkGround(seed: String, complexity: String) throws -> TrunkGround {
+        struct Input: Encodable { let seed: String, complexity: String }
+        let json = String(decoding: try JSONEncoder().encode(Input(seed: seed, complexity: complexity)), as: UTF8.self)
+        return try decodeC(json.withCString { scrivi_trunk_ground($0) })
+    }
+
+    /// The Trunk World's entries, oldest first.
+    public func trunkList(appSupportRoot: String) throws -> [TrunkEntry] {
+        struct R: Decodable { let entries: [TrunkEntry]? }
+        let r: R = try decodeC(appSupportRoot.withCString { scrivi_trunk_list($0) })
+        return r.entries ?? []
+    }
+
+    public func trunkGet(appSupportRoot: String, entryID: String) throws -> TrunkEntry {
+        struct R: Decodable { let entry: TrunkEntry }
+        let r: R = try decodeC(appSupportRoot.withCString { a in entryID.withCString { scrivi_trunk_get(a, $0) } })
+        return r.entry
+    }
+
+    /// Sets aside, copies or retains a passage (SP-294 Q4). Set Aside of a passage: admit FIRST, then cut (Q5).
+    public func trunkAdmit(appSupportRoot: String, _ admission: TrunkAdmission) throws -> TrunkEntry {
+        struct R: Decodable { let entry: TrunkEntry }
+        let json = String(decoding: try JSONEncoder().encode(admission), as: UTF8.self)
+        let r: R = try decodeC(appSupportRoot.withCString { a in json.withCString { scrivi_trunk_admit(a, $0) } })
+        return r.entry
+    }
+
+    /// The entry waits in `removed/` until restored.
+    public func trunkRemove(appSupportRoot: String, entryID: String) throws {
+        let _: JSONValue = try decodeC(appSupportRoot.withCString { a in entryID.withCString { scrivi_trunk_remove(a, $0) } })
+    }
+
+    public func trunkRestore(appSupportRoot: String, entryID: String) throws -> TrunkEntry {
+        struct R: Decodable { let entry: TrunkEntry }
+        let r: R = try decodeC(appSupportRoot.withCString { a in entryID.withCString { scrivi_trunk_restore(a, $0) } })
+        return r.entry
+    }
+
+    /// The entry's own history (create, remove, restore), as the core gives it.
+    public func trunkHistory(appSupportRoot: String, entryID: String) throws -> JSONValue {
+        try decodeC(appSupportRoot.withCString { a in entryID.withCString { scrivi_trunk_history(a, $0) } })
+    }
+
+    /// The query's tree, or where it is malformed — for the field as the writer types.
+    public func trunkParseQuery(_ query: String, matchCase: Bool = false) throws -> TrunkParsedQuery {
+        let json = String(decoding: try JSONEncoder().encode(TrunkQuery(query: query, matchCase: matchCase)), as: UTF8.self)
+        return try decodeC(json.withCString { scrivi_trunk_parse_query($0) })
+    }
+
+    /// One work's whole history searched (SP-295), or skipped at once when its words cannot match (SP-296 Q1).
+    public func trunkSearchWork(projectRootPath: String, _ query: TrunkQuery) throws -> TrunkWorkSearch {
+        let json = String(decoding: try JSONEncoder().encode(query), as: UTF8.self)
+        return try decodeC(projectRootPath.withCString { p in json.withCString { scrivi_trunk_search_work(p, $0) } })
+    }
+
+    /// The Trunk World's entries whose text matches.
+    public func trunkSearchEntries(appSupportRoot: String, _ query: TrunkQuery) throws -> TrunkEntrySearch {
+        let json = String(decoding: try JSONEncoder().encode(query), as: UTF8.self)
+        return try decodeC(appSupportRoot.withCString { a in json.withCString { scrivi_trunk_search_entries(a, $0) } })
+    }
+
+    public func trunkIndexStatus(projectRootPath: String) throws -> TrunkIndexStatus {
+        try decodeC(projectRootPath.withCString { scrivi_trunk_index_status($0) })
+    }
+
     // MARK: — The Hall's arrangement (EP-063 S4, SP-264)
 
     /// The Hall's tabs, each with its arranged editions and Groups (`<appSupportRoot>/hall.json`, this device).
@@ -2764,6 +2832,17 @@ public final class ScriviEngine: @unchecked Sendable {
                                    destPath: String? = nil, defaultTypeface: String? = nil,
                                    language: String? = nil) throws -> ExportManuscriptResult { try unavailable() }
     public func hallGet(appSupportRoot: String) throws -> HallArrangement { try unavailable() }
+    public func trunkGround(seed: String, complexity: String) throws -> TrunkGround { try unavailable() }
+    public func trunkList(appSupportRoot: String) throws -> [TrunkEntry] { try unavailable() }
+    public func trunkGet(appSupportRoot: String, entryID: String) throws -> TrunkEntry { try unavailable() }
+    public func trunkAdmit(appSupportRoot: String, _ admission: TrunkAdmission) throws -> TrunkEntry { try unavailable() }
+    public func trunkRemove(appSupportRoot: String, entryID: String) throws { let _: JSONValue = try unavailable() }
+    public func trunkRestore(appSupportRoot: String, entryID: String) throws -> TrunkEntry { try unavailable() }
+    public func trunkHistory(appSupportRoot: String, entryID: String) throws -> JSONValue { try unavailable() }
+    public func trunkParseQuery(_ query: String, matchCase: Bool = false) throws -> TrunkParsedQuery { try unavailable() }
+    public func trunkSearchWork(projectRootPath: String, _ query: TrunkQuery) throws -> TrunkWorkSearch { try unavailable() }
+    public func trunkSearchEntries(appSupportRoot: String, _ query: TrunkQuery) throws -> TrunkEntrySearch { try unavailable() }
+    public func trunkIndexStatus(projectRootPath: String) throws -> TrunkIndexStatus { try unavailable() }
     public func hallApply(appSupportRoot: String, _ op: HallOp) throws -> (hall: HallArrangement, inverse: HallOp) { try unavailable() }
     public func hallFind(appSupportRoot: String, tabID: String, query: String) throws -> [String] { try unavailable() }
     public func hallTree(penNameID: String, detail: String) throws -> HallTree { try unavailable() }
@@ -3440,6 +3519,7 @@ public struct KeepWork: Decodable, Sendable, Equatable, Identifiable {
     public let scale: Double
     public let z: Int64
     public var shelvedAt: String? = nil   // SP-249 Q11: ISO 8601 UTC, only while shelved
+    public var setAsideAt: String? = nil  // SP-294 Q1: in the Trunk — neither on the surface nor the Shelf
     public var id: String { projectID }
 }
 
@@ -3561,6 +3641,8 @@ public indirect enum HallOp: Encodable, Sendable {
     case showTab(String)
     case setSpacing(String)
     case setFeatured(tab: String, group: String, edition: String)   // SP-269 Q7
+    case withdraw(edition: String)     // SP-294 Q2: out of every tab and Find; the edition never changes
+    case unwithdraw(edition: String)
     case batch([HallOp])
     /// An inverse the core returned, handed back as it came.
     case inverse(JSONValue)
@@ -3597,6 +3679,10 @@ public indirect enum HallOp: Encodable, Sendable {
         case let .setFeatured(tab, group, edition):
             try c.encode("setFeatured", forKey: .op); try c.encode(tab, forKey: .tab); try c.encode(group, forKey: .group)
             try c.encode(edition, forKey: .edition)
+        case let .withdraw(edition):
+            try c.encode("withdraw", forKey: .op); try c.encode(edition, forKey: .edition)
+        case let .unwithdraw(edition):
+            try c.encode("unwithdraw", forKey: .op); try c.encode(edition, forKey: .edition)
         case let .batch(ops):
             try c.encode("batch", forKey: .op); try c.encode(ops, forKey: .ops)
         case .inverse: break
@@ -3604,6 +3690,116 @@ public indirect enum HallOp: Encodable, Sendable {
     }
     private enum K: String, CodingKey { case op, tab, item, index, name, members, group, edition, key, ascending, spacing, ops, groupEditions }
 }
+
+// MARK: — The Trunk (EP-065; scrivi.h trunk_*)
+
+/// SP-296 (T-0906): `scrivi_trunk_ground` — polygons, their outlines around their centres at angle 0, each with the Keep's motion.
+public struct TrunkGround: Decodable, Sendable, Equatable {
+    public struct Primitive: Decodable, Sendable, Equatable {
+        public let kind: String   // chamfered | triangle | pentagon
+        public let x: Double, y: Double, r: Double, width: Double, angle: Double
+        public let points: [Double]
+        public let open: [Double]?, inset: Double?
+        public let drift: KeepGround.Motion, breathe: KeepGround.Motion
+        public let rotation: Double
+    }
+    public let primitives: [Primitive]
+    public let links: [KeepGround.Link]
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        primitives = try c.decodeIfPresent([Primitive].self, forKey: .primitives) ?? []
+        links = try c.decodeIfPresent([KeepGround.Link].self, forKey: .links) ?? []
+    }
+    private enum K: String, CodingKey { case primitives, links }
+}
+
+/// A passage set aside, copied, or a discovery retained (SP-294 Q4).
+public struct TrunkEntry: Decodable, Sendable, Equatable, Identifiable {
+    public struct Provenance: Codable, Sendable, Equatable {
+        public let projectID: String, workTitle: String?, eventID: String, sceneID: String
+        public let offsetUtf8: Int, length: Int
+    }
+    public let entryID: String
+    public let mode: String   // setAside | copy | retained
+    public let provenance: Provenance
+    public let text: String?, note: String?
+    public let createdAt: String
+    public let worldID: String?
+    public var id: String { entryID }
+}
+
+public struct TrunkAdmission: Encodable, Sendable {
+    public let mode: String, projectID: String, workTitle: String?, eventID: String, sceneID: String
+    public let offsetUtf8: Int, length: Int
+    public let text: String?, note: String?
+    public init(mode: String, projectID: String, workTitle: String?, eventID: String, sceneID: String, offsetUtf8: Int,
+                length: Int, text: String?, note: String? = nil) {
+        self.mode = mode; self.projectID = projectID; self.workTitle = workTitle; self.eventID = eventID; self.sceneID = sceneID
+        self.offsetUtf8 = offsetUtf8; self.length = length; self.text = text; self.note = note
+    }
+}
+
+public struct TrunkQuery: Encodable, Sendable, Equatable {
+    public var query: String
+    public var matchCase = false
+    public var goneOnly = false
+    public var offset = 0
+    public var limit = 50
+    public init(query: String, matchCase: Bool = false, goneOnly: Bool = false, offset: Int = 0, limit: Int = 50) {
+        self.query = query; self.matchCase = matchCase; self.goneOnly = goneOnly; self.offset = offset; self.limit = limit
+    }
+}
+
+public struct TrunkQueryError: Decodable, Sendable, Equatable { public let message: String, offsetUtf8: Int, column: Int }
+
+public struct TrunkParsedQuery: Decodable, Sendable { public let valid: Bool; public let error: TrunkQueryError? }
+
+/// One passage's matches in a work (SP-295).
+public struct TrunkResult: Decodable, Sendable, Equatable {
+    public struct Passage: Decodable, Sendable, Equatable { public let eventID: String, offsetUtf8: Int, writtenAt: String }
+    public struct Match: Decodable, Sendable, Equatable {
+        public let eventID: String, at: String, startUtf8: Int, endUtf8: Int
+        public let before: String, text: String, after: String
+    }
+    public struct Occurrences: Decodable, Sendable, Equatable {
+        public let events: Int, firstAt: String, lastAt: String, inCurrentText: Bool
+        public let branches: [String]?
+    }
+    public let sceneID: String, inManuscript: Bool
+    public let sceneTitle: String?, chapterTitle: String?
+    public let passage: Passage, match: Match, occurrences: Occurrences
+}
+
+public struct TrunkWorkSearch: Decodable, Sendable {
+    public let skipped: Bool
+    public let total: Int
+    public let results: [TrunkResult]
+    public let error: TrunkQueryError?
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        skipped = try c.decodeIfPresent(Bool.self, forKey: .skipped) ?? false
+        total = try c.decodeIfPresent(Int.self, forKey: .total) ?? 0
+        results = try c.decodeIfPresent([TrunkResult].self, forKey: .results) ?? []
+        error = try c.decodeIfPresent(TrunkQueryError.self, forKey: .error)
+    }
+    private enum K: String, CodingKey { case skipped, total, results, error }
+}
+
+public struct TrunkEntrySearch: Decodable, Sendable {
+    public struct Match: Decodable, Sendable { public let entry: TrunkEntry; public let startUtf8: Int, endUtf8: Int }
+    public let total: Int
+    public let results: [Match]
+    public let error: TrunkQueryError?
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        total = try c.decodeIfPresent(Int.self, forKey: .total) ?? 0
+        results = try c.decodeIfPresent([Match].self, forKey: .results) ?? []
+        error = try c.decodeIfPresent(TrunkQueryError.self, forKey: .error)
+    }
+    private enum K: String, CodingKey { case total, results, error }
+}
+
+public struct TrunkIndexStatus: Decodable, Sendable { public let state: String; public let bytes: Int?, events: Int? }
 
 // MARK: — The Arcade (EP-064 S1, SP-267; scrivi.h arcade_*)
 
@@ -4072,6 +4268,8 @@ public indirect enum KeepOp: Encodable, Sendable {
     case unshelve(projectID: String)
     case reorderShelf(projectID: String, index: Int)
     case setShelfSide(String)                    // "left" | "right"
+    case setAside(String)                        // SP-294 Q1: projectID — to the Trunk
+    case resume(String)                          // back to the surface
     case batch([KeepOp])
     /// SP-248: an inverse the core returned, kept as its own JSON — the app hands it back, never reads it.
     case inverse(JSONValue)
@@ -4102,6 +4300,10 @@ public indirect enum KeepOp: Encodable, Sendable {
             try c.encode("reorderShelf", forKey: .op); try c.encode(id, forKey: .projectID); try c.encode(index, forKey: .index)
         case let .setShelfSide(side):
             try c.encode("setShelfSide", forKey: .op); try c.encode(side, forKey: .side)
+        case let .setAside(id):
+            try c.encode("setAside", forKey: .op); try c.encode(id, forKey: .projectID)
+        case let .resume(id):
+            try c.encode("resume", forKey: .op); try c.encode(id, forKey: .projectID)
         case let .batch(ops):
             try c.encode("batch", forKey: .op); try c.encode(ops, forKey: .ops)
         case .inverse: break   // encoded above

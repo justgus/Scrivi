@@ -9705,13 +9705,14 @@ struct AuthorshipInteropTests {
 
     @Test("SP-262 Q5: the swipe moves between the built destinations in the menu's order, no wrap-around")
     func destinationOrder() {
-        #expect(Destination.allCases.filter(\.isBuilt) == [.keep, .hall, .arcade])   // the Arcade since SP-268
+        #expect(Destination.allCases.filter(\.isBuilt) == [.keep, .hall, .arcade, .trunk])   // the Trunk since SP-296
         #expect(Destination.keep.neighbour(1) == .hall)
         #expect(Destination.hall.neighbour(-1) == .keep)
         #expect(Destination.hall.neighbour(1) == .arcade)
-        #expect(Destination.arcade.neighbour(1) == nil, "past the last, nothing")
+        #expect(Destination.arcade.neighbour(1) == .trunk)
+        #expect(Destination.trunk.neighbour(1) == nil, "past the last, nothing")
         #expect(Destination.keep.neighbour(-1) == nil, "before the first, nothing")
-        #expect(Destination.trunk.neighbour(-1) == nil, "an unbuilt destination is not on the way")
+        #expect(Destination.trunk.neighbour(-1) == .arcade)
     }
 
     @Test("SP-262 Q2: the reader's place is a character position, kept on this device by edition ID")
@@ -9977,6 +9978,96 @@ struct KeepShellTests {
             out[r.projectID] = path
         }
         return out
+    }
+
+    // MARK: — The Trunk (EP-065 S3, SP-296)
+
+    @Test("SP-296 T-0906: the Trunk's Ground — the same seed, the same Ground; polygons with their outlines")
+    func trunkGround() throws {
+        let engine = ScriviEngine()
+        let a = try engine.trunkGround(seed: "world_1", complexity: "balanced")
+        #expect(a == (try engine.trunkGround(seed: "world_1", complexity: "balanced")))
+        #expect(a != (try engine.trunkGround(seed: "world_2", complexity: "balanced")))
+        #expect(a.primitives.count == 14)
+        #expect(a.primitives.allSatisfy { ["chamfered", "triangle", "pentagon"].contains($0.kind) && $0.points.count >= 6 })
+    }
+
+    @Test("SP-296 Q5, Q3: rows packed by size; an entry up to 150 words is a Fragment, longer a Gathering")
+    func trunkPacking() {
+        let at = TrunkModel.pack([CGSize(width: 1000, height: 100), CGSize(width: 500, height: 50), CGSize(width: 200, height: 80)],
+                                 width: 1600)
+        #expect(at == [CGPoint(x: 0, y: 0), CGPoint(x: 1032, y: 0), CGPoint(x: 0, y: 132)])
+        #expect(TrunkObject.entryKind(String(repeating: "word ", count: 150)) == .fragment)
+        #expect(TrunkObject.entryKind(String(repeating: "word ", count: 151)) == .gathering)
+    }
+
+    @Test("SP-296 Q8: one undo of a passage set aside takes its entry back out; the redo puts it back")
+    func trunkCutFollowsUndo() {
+        typealias C = ManuscriptStructure.TrunkCut
+        let cut = C(before: "P", cut: "C", entryID: "e", live: true)
+        #expect(ManuscriptStructure.trunkCutChanges(landingOn: "P", [cut]).map(\.live) == [false], "undo of the cut")
+        #expect(ManuscriptStructure.trunkCutChanges(landingOn: "C", [cut]).isEmpty, "undo from later writing, back to the cut")
+        var gone = cut; gone.live = false
+        #expect(ManuscriptStructure.trunkCutChanges(landingOn: "C", [gone]).map(\.live) == [true], "redo of the cut")
+        #expect(ManuscriptStructure.trunkCutChanges(landingOn: "P", [gone]).isEmpty, "already out")
+        #expect(ManuscriptStructure.trunkCutChanges(landingOn: "X", [cut, gone]).isEmpty, "another branch")
+    }
+
+    @Test("SP-296 Q9: a work set aside leaves the Keep's surface and rests in the Trunk; Resume Production brings it back")
+    func setAsideAndResume() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let (id, path) = try #require(try projects(1, in: dir, engine: engine).first)
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path)
+        await keep.admit(projectID: id, path: path)
+        keep.setAside(projectID: id)
+        await keep.load()
+        #expect(keep.surfaceWorks.isEmpty)
+        #expect(keep.setAsideWorks.map(\.projectID) == [id])
+        let trunk = TrunkModel(engine: engine, appSupportRoot: dir.path, keep: keep, defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
+        #expect(trunk.objects.map(\.kind) == [.folio])
+        trunk.resume(projectID: id)
+        await keep.load()
+        #expect(keep.surfaceWorks.map(\.projectID) == [id])
+        #expect(keep.setAsideWorks.isEmpty)
+    }
+
+    @Test("SP-296 Q1, Q2: the search across works — a work in the Keep shows only text it no longer holds; set aside, all of it")
+    func trunkSearchAcrossWorks() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let (id, path) = try #require(try projects(1, in: dir, engine: engine).first)
+        _ = try engine.historyOpen(projectRootPath: path)
+        _ = try engine.historySeedScene(projectRootPath: path, sceneID: "scene_a", sceneText: "")
+        _ = try engine.historyRecordEvent(projectRootPath: path, sceneID: "scene_a", newSceneText: "The garden at night.")
+        _ = try engine.historyRecordEvent(projectRootPath: path, sceneID: "scene_a", newSceneText: "The orchard at night.")
+        try engine.historyClose(projectRootPath: path)
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path)
+        await keep.admit(projectID: id, path: path)
+        let trunk = TrunkModel(engine: engine, appSupportRoot: dir.path, keep: keep, defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
+        func run(_ q: String) async -> [TrunkObject] {
+            trunk.query = q
+            trunk.search()
+            await trunk.searchTask?.value
+            return trunk.objects
+        }
+        #expect(await run("garden").map(\.occurrences) == [1], "gone from the work: found")
+        let found = try #require(trunk.finds(of: id))
+        await trunk.retain(try #require(found.results.first), of: found)   // AC5: Retain — no text stored, read from the history
+        #expect(trunk.entries.map(\.mode) == ["retained"] && trunk.entries.first?.text == nil && trunk.error == nil)
+        #expect(trunk.place(of: id) == "In the Keep")
+        #expect(await run("night").isEmpty, "still in the work: the Manuscript shows it")
+        #expect(trunk.queryError == nil)
+        _ = await run("garden AND (")
+        #expect(trunk.queryError != nil, "a malformed query says where")
+        _ = try engine.trunkAdmit(appSupportRoot: dir.path, TrunkAdmission(mode: "copy", projectID: id, workTitle: "Work 0",
+                                  eventID: "evt_x", sceneID: "scene_a", offsetUtf8: 0, length: 4, text: "A night apart."))
+        await trunk.load(complexity: "simple")
+        #expect(await run("apart").map(\.kind) == [.fragment], "an entry that matches")
+        #expect(trunk.entries.count == 2)
+        keep.setAside(projectID: id)
+        await keep.load()
+        #expect(await run("night").map(\.kind).sorted { "\($0)" < "\($1)" } == [.found, .fragment], "set aside: every match")
+        trunk.clear()
+        #expect(!trunk.isQuerying && trunk.query.isEmpty)
     }
 
     @Test("Bindings: get, apply, summary, organize, make room")

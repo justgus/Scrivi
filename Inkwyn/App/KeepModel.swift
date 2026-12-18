@@ -12,7 +12,7 @@ import AppKit
 // reads it, admits works (Q4: ONLY Begin a Story, Add a Work… and the menu bar's New / Import — opening never admits), and
 // reads each work's summary off the main thread (Q6, AC5).
 
-/// The four destinations (UX-03). The Trunk is a skeleton until its Epic (EP-065).
+/// The four destinations (UX-03).
 enum Destination: String, CaseIterable, Identifiable, Sendable {
     case keep, hall, arcade, trunk
     var id: String { rawValue }
@@ -27,8 +27,8 @@ enum Destination: String, CaseIterable, Identifiable, Sendable {
     }
     /// Provisional glyphs (D-06), from `studies/later_interface_studies.html`.
     var glyph: String { "inkwyn.destination.\(rawValue)" }
-    /// SP-262 Q5: built destinations only — the Arcade since EP-064 S2 (SP-268); the Trunk joins with EP-065.
-    var isBuilt: Bool { self != .trunk }
+    /// SP-262 Q5: built destinations only — the Arcade since EP-064 S2 (SP-268), the Trunk since EP-065 S3 (SP-296).
+    var isBuilt: Bool { true }
     /// SP-262 Q5: the built destination `by` steps along the menu's order; nil past either end (no wrap-around).
     func neighbour(_ by: Int) -> Destination? {
         let built = Self.allCases.filter(\.isBuilt)
@@ -164,7 +164,11 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     /// Unshelved works, back to front.
     var surfaceWorks: [KeepWork] {
         let shelved = Set(shelf)
-        return works.filter { !shelved.contains($0.projectID) }.sorted { $0.z < $1.z }
+        return works.filter { !shelved.contains($0.projectID) && $0.setAsideAt == nil }.sorted { $0.z < $1.z }
+    }
+    /// SP-296 Q3, Q9: works resting in the Trunk — neither on the surface nor the Shelf — newest set aside first.
+    var setAsideWorks: [KeepWork] {
+        works.filter { $0.setAsideAt != nil }.sorted { ($0.setAsideAt ?? "") > ($1.setAsideAt ?? "") }
     }
     /// SP-249: the Shelf's works, front (the most recently shelved, unless rearranged) first, and its side.
     private(set) var shelf: [String] = []
@@ -789,6 +793,20 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         folios[projectID] = nil
         ghosts[projectID] = nil
         if selectedID == projectID { selectedID = nil }
+    }
+
+    /// SP-296 Q9: the work Set Aside… is asking about (the shell's alert).
+    var settingAside: KeepWork?
+
+    /// SP-296 Q9: the work goes to the Trunk; nothing in the project changes. Undo puts it back exactly where it was.
+    func setAside(projectID: String) {
+        change(.setAside(projectID), undo: "Set Aside")
+        if selectedID == projectID { selectedID = nil }
+    }
+
+    /// SP-296 Q9: Resume Production — from the Trunk back to the Keep's surface.
+    func resume(projectID: String) {
+        change(.resume(projectID), undo: "Resume Production")
     }
 
     /// Q6: a click selects and brings forward — selection, not an undo entry (SP-248 Q1).

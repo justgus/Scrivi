@@ -1,5 +1,9 @@
 # Sprints - Index
 
+*Last Updated: 2026-12-17 (**SP-296 (EP-065 S3) → 🟡 Active** (user, 2026-12-17: *"Activate and implement"*).)*
+*Last Updated: 2026-12-17 (**SP-296: Q1–Q11 ruled as recommended** (user, 2026-12-17: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-17 (**SP-295 ✅ Closed** (user, 2026-12-17: *"Verify and close"*), CI green at `cedb0dc0`; T-0902–T-0905 and [I-0424] ✅ Verified.)*
+*Last Updated: 2026-12-17 (**SP-296 created in 🔵 Planning** → [`Sprint-SP-296.md`](Closed/Sprint-SP-296.md) — EP-065 S3: the Scriptorium (T-0906–T-0910) (user, 2026-12-17: *"Plan S3"*); Q1–Q11 to rule.)*
 *Last Updated: 2026-12-17 (**SP-295 (EP-065 S2) → 🟡 Active** (user, 2026-12-17: *"Activate and implement"*); [I-0424] first.)*
 *Last Updated: 2026-12-17 (**SP-294 ✅ Closed** → [`Closed/Sprint-SP-294.md`](Closed/Sprint-SP-294.md), T-0899–T-0901 ✅ Verified (user, 2026-12-17: *"Verify and close"*), after CI was green at `ab0227db`.)*
 *Last Updated: 2026-12-17 (**SP-295: Q1–Q10 ruled as recommended** (user, 2026-12-17: *"As recommended"*); still 🔵 Planning; [I-0424] attached (Q7).)*
@@ -562,7 +566,8 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-292** | `[ScriviCore]` **[EP-062]** S1 — the archived history: kept at eviction, purge and compaction; Delete Permanently in the core; the walk and the text at an event; the 100,000-event measurements (T-0891–T-0893) | EP-062 | 2026-12-16 | 2026-12-16 | ✅ Closed 2026-12-16 → [record](Closed/Sprint-SP-292.md) |
 | **SP-293** | `[Cross]` **[EP-062]** S2 — the archived history on the Mac, iPad, iPhone and Linux: bindings, Archive and Delete Permanently, the settings' wording and the archive's size, live passes (T-0894–T-0898, T-0663) | EP-062 | 2026-12-16 | — | ✅ Closed 2026-12-17 → [record](Closed/Sprint-SP-293.md) |
 | **SP-294** | `[ScriviCore]` **[EP-065]** S1 — the corpus: Set Aside and Resume, the Hall's withdrawal, the Trunk World and `trunkEntry`, the passage-identity spike (T-0899–T-0901) | EP-065 | 2026-12-17 | 2026-12-17 | ✅ Closed 2026-12-17 → [record](Closed/Sprint-SP-294.md) |
-| **SP-295** | `[ScriviCore]` **[EP-065]** S2 — the index and the grammar: Unicode tables, the query parser, the passage index, search endpoints and results (T-0902–T-0905) | EP-065 | 2026-12-17 | — | 🟡 Active → [record](Closed/Sprint-SP-295.md) |
+| **SP-295** | `[ScriviCore]` **[EP-065]** S2 — the index and the grammar: Unicode tables, the query parser, the passage index, search endpoints and results (T-0902–T-0905) | EP-065 | 2026-12-17 | 2026-12-17 | ✅ Closed → [record](Closed/Sprint-SP-295.md) |
+| **SP-296** | `[Apple]` **[EP-065]** S3 — the Scriptorium: the polygon Ground, the surface and camera, search that gathers across works, admission commands (T-0906–T-0910) | EP-065 | 2026-12-17 | — | 🟡 Active → [record](Closed/Sprint-SP-296.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |

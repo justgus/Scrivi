@@ -98,5 +98,9 @@ int main(int argc, char** argv) {
     timed(root, "catchup", "probe");
     timed(root, "rebuild_check", "probe");
     result(scrivi_history_close(root));
+    // [SP-296] Q1(b): closed, searched once — then a query its words cannot satisfy is skipped without reading the history.
+    timed(root, "closed_first", "horses");
+    timed(root, "closed_skip", "xylophonequartz");
+    timed(root, "closed_match", "horses");
     return 0;
 }

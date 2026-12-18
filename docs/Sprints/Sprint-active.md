@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-17 (**SP-296 (EP-065 S3) → 🟡 Active** (user, 2026-12-17: *"Activate and implement"*).)*
+*Last Updated: 2026-12-17 (**SP-296: Q1–Q11 ruled as recommended** (user, 2026-12-17: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-17 (**SP-295 ✅ Closed** → [`Closed/Sprint-SP-295.md`](Closed/Sprint-SP-295.md) (user, 2026-12-17: *"Verify and close"*), after CI was green at `cedb0dc0`; T-0902–T-0905 and [I-0424] ✅ Verified. No Sprint active; [SP-296] in 🔵 Planning.)*
+*Last Updated: 2026-12-17 (**SP-296 created in 🔵 Planning** → [`Sprint-SP-296.md`](Closed/Sprint-SP-296.md) — EP-065 S3: the Scriptorium (T-0906–T-0910) (user, 2026-12-17: *"Plan S3"*); Q1–Q11 to rule.)*
 *Last Updated: 2026-12-17 (**SP-295: T-0902–T-0905 🟠 Implemented - Not Verified** — ctest 1055/1055; Dumas search targets met in Release; ⚠️ memory 1.06 GB / 2.2 GB, a finding for S3. Close waits for the user and CI.)*
 *Last Updated: 2026-12-17 (**SP-295 (EP-065 S2) → 🟡 Active** (user, 2026-12-17: *"Activate and implement"*); [I-0424] first.)*
 *Last Updated: 2026-12-17 (**SP-294 ✅ Closed** → [`Closed/Sprint-SP-294.md`](Closed/Sprint-SP-294.md), T-0899–T-0901 ✅ Verified (user, 2026-12-17: *"Verify and close"*), after CI was green at `ab0227db`.)*

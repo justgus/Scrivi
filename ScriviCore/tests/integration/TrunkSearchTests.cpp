@@ -18,6 +18,7 @@
 #include <random>
 #include <string>
 #include <unistd.h>
+#include <cmath>
 
 using scrivi::util::JsonDoc;
 using scrivi::util::parseJson;
@@ -365,5 +366,85 @@ TEST_CASE("[SP-295] a search after edits in the open history equals a cold build
     a.copyMember("r", warm, "results");
     b.copyMember("r", cold, "results");
     REQUIRE(a.dump() == b.dump());
+    scrivi_free(scrivi_history_close(root.c()));
+}
+
+TEST_CASE("[SP-296] the Trunk's Ground: seeded polygons, the same for the same seed", "[trunk][SP-296]") {
+    auto ground = [](const std::string& in) { return okResult(scrivi_trunk_ground(in.c_str())); };
+    const auto a = ground(R"({"seed":"world_1"})");
+    REQUIRE(a.dump() == ground(R"({"seed":"world_1"})").dump());
+    REQUIRE(a.dump() != ground(R"({"seed":"world_2"})").dump());
+    for (auto [complexity, count] : {std::pair{"simple", 8}, {"balanced", 14}, {"rich", 22}}) {
+        const auto g = ground(std::string(R"({"seed":"s","complexity":")") + complexity + "\"}");
+        REQUIRE(g.arraySize("primitives") == static_cast<std::size_t>(count));
+    }
+    double lastR = 1e9;
+    const std::size_t n = a.arraySize("primitives");
+    for (std::size_t i = 0; i < n; ++i) {
+        const auto p = a.arrayItem("primitives", i);
+        const std::string kind = p.getString("kind");
+        const auto pts = p.getDoubleArray("points");
+        const std::size_t sides = kind == "triangle" ? 3 : kind == "pentagon" ? 5 : 8;
+        REQUIRE((kind == "chamfered" || kind == "triangle" || kind == "pentagon"));
+        REQUIRE(pts.size() == sides * 2);
+        const double r = p.getDouble("r");
+        for (std::size_t k = 0; k < pts.size(); k += 2) REQUIRE(std::hypot(pts[k], pts[k + 1]) <= r + 1e-3);
+        for (double side : p.getDoubleArray("open")) REQUIRE((side >= 0 && side < static_cast<double>(sides)));
+        REQUIRE(r <= lastR);   // back to front: large first
+        lastR = r;
+        REQUIRE(p.contains("drift"));
+        REQUIRE(p.contains("breathe"));
+    }
+    for (std::size_t i = 0; i < a.arraySize("links"); ++i) {
+        const auto l = a.arrayItem("links", i);
+        REQUIRE((l.getInt("from") >= 0 && static_cast<std::size_t>(l.getInt("from")) < n));
+        REQUIRE((l.getInt("to") >= 0 && static_cast<std::size_t>(l.getInt("to")) < n));
+    }
+    auto refused = [](const char* in) {
+        const char* raw = scrivi_trunk_ground(in);
+        auto parsed = parseJson(raw);
+        scrivi_free(raw);
+        return !parsed.value().getBool("ok");
+    };
+    REQUIRE(refused(R"({})"));
+    REQUIRE(refused(R"({"seed":"s","complexity":"baroque"})"));
+}
+
+TEST_CASE("[SP-296] a closed work that cannot match is skipped; a change to it is not", "[trunk][SP-296]") {
+    Root root;
+    scrivi_free(scrivi_history_open(root.c()));
+    record(root.c(), "scene_a", "The garden at night.");
+    scrivi_free(scrivi_history_close(root.c()));
+    REQUIRE_FALSE(search(root.c(), "garden").getBool("skipped"));   // read once: its words are known from here
+    REQUIRE(search(root.c(), "orchard").getBool("skipped"));
+    REQUIRE(search(root.c(), "garden AND orchard").getBool("skipped"));
+    REQUIRE(search(root.c(), "\"night orchard\"").getBool("skipped"));    // a phrase needs every one of its words
+    REQUIRE_FALSE(search(root.c(), "\"night garden\"").getBool("skipped"));   // both there: only the search can say
+    REQUIRE_FALSE(search(root.c(), "garden OR orchard").getBool("skipped"));
+    REQUIRE_FALSE(search(root.c(), "orch* OR gard*").getBool("skipped"));
+    REQUIRE(search(root.c(), "orch*").getBool("skipped"));
+    REQUIRE_FALSE(search(root.c(), "garden NOT orchard").getBool("skipped"));
+    REQUIRE(search(root.c(), "Garden", true).getBool("skipped"));          // Match Case: only "garden" was written
+
+    scrivi_free(scrivi_history_open(root.c()));   // open: never skipped (its words are changing)
+    record(root.c(), "scene_a", "The garden at night, and the orchard.");
+    REQUIRE(search(root.c(), "orchard").getInt64("total") == 1);
+    scrivi_free(scrivi_history_close(root.c()));
+    REQUIRE_FALSE(search(root.c(), "orchard").getBool("skipped"));   // changed since: read again, and found
+    REQUIRE(search(root.c(), "orchard").getInt64("total") == 1);
+}
+
+TEST_CASE("[SP-296] goneOnly keeps only text the work no longer holds", "[trunk][SP-296]") {
+    Root root;
+    scrivi_free(scrivi_history_open(root.c()));
+    record(root.c(), "scene_a", "The garden at night.");
+    record(root.c(), "scene_a", "The orchard at night.");   // "garden" is gone; "night" stays
+    auto gone = [&](const char* q) {
+        const std::string in = std::string(R"({"query":")") + q + R"(","goneOnly":true})";
+        return okResult(scrivi_trunk_search_work(root.c(), in.c_str()));
+    };
+    REQUIRE(gone("garden").getInt64("total") == 1);
+    REQUIRE(gone("night").getInt64("total") == 0);
+    REQUIRE(search(root.c(), "night").getInt64("total") == 1);
     scrivi_free(scrivi_history_close(root.c()));
 }

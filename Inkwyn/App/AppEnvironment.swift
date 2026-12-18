@@ -22,12 +22,15 @@ import UniformTypeIdentifiers
     let hall: HallModel
     /// EP-064 S2 (SP-268): the Arcade — the collected works, in arches.
     let arcade: ArcadeModel
+    /// EP-065 S3 (SP-296): the Trunk — what was set aside, and everything ever written, searched.
+    let trunk: TrunkModel
 
     /// `keepRoot`: tests only — a folder for keep.json other than the app's own.
     init(keepRoot: String? = nil) {
         keep = KeepModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath)
         hall = HallModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath)
         arcade = ArcadeModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath)
+        trunk = TrunkModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath, keep: keep)
         arcade.app = self
     }
 

@@ -1,5 +1,9 @@
 # Active Epics
 
+*Last Updated: 2026-12-17 (**EP-065: [SP-296] → 🟡 Active** (user, 2026-12-17: *"Activate and implement"*).)*
+*Last Updated: 2026-12-17 (**EP-065: [SP-296] Q1–Q11 ruled as recommended** (user, 2026-12-17: *"As recommended"*); ready to activate.)*
+*Last Updated: 2026-12-17 (**EP-065: [SP-295] ✅ Closed** (user, 2026-12-17: *"Verify and close"*), CI green at `cedb0dc0`.)*
+*Last Updated: 2026-12-17 (**EP-065: [SP-296] (S3) created in 🔵 Planning** (user, 2026-12-17: *"Plan S3"*).)*
 *Last Updated: 2026-12-17 (**EP-065: [SP-295] → 🟡 Active** (user, 2026-12-17: *"Activate and implement"*).)*
 *Last Updated: 2026-12-17 (**EP-065: [SP-294] ✅ Closed** (user, 2026-12-17: *"Verify and close"*), CI green at `ab0227db`.)*
 *Last Updated: 2026-12-17 (**EP-065: [SP-295] Q1–Q10 ruled as recommended** (user, 2026-12-17: *"As recommended"*).)*
