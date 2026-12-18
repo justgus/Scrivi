@@ -47,7 +47,8 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 
 | Sprint | Scope | Status |
 |---|---|---|
-| [SP-294] | S1 `[ScriviCore]`: the corpus — Set Aside / Resume for whole works and the Hall's withdrawal; the Trunk World and `trunkEntry`; the passage-identity spike (TR1–TR2 core, TR3's Q5) ([T-0899]–[T-0901]) | 🟡 Active → [`../Sprints/Closed/Sprint-SP-294.md`](../Sprints/Closed/Sprint-SP-294.md) |
+| [SP-294] | S1 `[ScriviCore]`: the corpus — Set Aside / Resume for whole works and the Hall's withdrawal; the Trunk World and `trunkEntry`; the passage-identity spike (TR1–TR2 core, TR3's Q5) ([T-0899]–[T-0901]) | ✅ Closed 2026-12-17 → [`../Sprints/Closed/Sprint-SP-294.md`](../Sprints/Closed/Sprint-SP-294.md) |
+| [SP-295] | S2 `[ScriviCore]`: the index and the grammar — Unicode tables, the parser, the passage index, search and results (TR3, TR4) ([T-0902]–[T-0905]) | 🟡 Active → [`../Sprints/Closed/Sprint-SP-295.md`](../Sprints/Closed/Sprint-SP-295.md) |
 
 ## Log
 
@@ -56,3 +57,8 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 - 2026-12-17 — 🟡 Active; S1 = [SP-294] planned ([T-0899]–[T-0901]) (user, 2026-12-17: *"Activate and plan S1"*).
 - 2026-12-17 — [SP-294] Q1–Q8 ruled as recommended (user, 2026-12-17: *"As recommended"*).
 - 2026-12-17 — [SP-294] built (T-0899–T-0901 🟠); the passage spike says GO for S2 (3.6 s on 100,000 events); [I-0424] filed — `text_at` wrong at 4 archived events.
+- 2026-12-17 — [SP-295] (S2) created in 🔵 Planning (user, 2026-12-17: *"Plan S2"*); Q1–Q10 to rule.
+- 2026-12-17 — [SP-295] Q1–Q10 ruled as recommended (user, 2026-12-17: *"As recommended"*); [I-0424] attached.
+- 2026-12-17 — [SP-294] ✅ Closed (user, 2026-12-17: *"Verify and close"*) on green CI (`ab0227db`); T-0899–T-0901 ✅ Verified.
+- 2026-12-17 — [SP-295] → 🟡 Active (user, 2026-12-17: *"Activate and implement"*).
+- 2026-12-17 — [SP-295] built: T-0902–T-0905 🟠 Implemented - Not Verified, [I-0424] 🟠; findings recorded (memory 1.06 GB on Dumas, 2.2 GB on the generated history).

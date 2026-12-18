@@ -1,3 +1,8 @@
+*Last Updated: 2026-12-17 (**SP-295: T-0902–T-0905 🟠 Implemented - Not Verified** — ctest 1055/1055; Dumas search targets met in Release; ⚠️ memory 1.06 GB / 2.2 GB, a finding for S3. Close waits for the user and CI.)*
+*Last Updated: 2026-12-17 (**SP-295 (EP-065 S2) → 🟡 Active** (user, 2026-12-17: *"Activate and implement"*); [I-0424] first.)*
+*Last Updated: 2026-12-17 (**SP-294 ✅ Closed** → [`Closed/Sprint-SP-294.md`](Closed/Sprint-SP-294.md), T-0899–T-0901 ✅ Verified (user, 2026-12-17: *"Verify and close"*), after CI was green at `ab0227db`.)*
+*Last Updated: 2026-12-17 (**SP-295: Q1–Q10 ruled as recommended** (user, 2026-12-17: *"As recommended"*); still 🔵 Planning; [I-0424] attached (Q7).)*
+*Last Updated: 2026-12-17 (**SP-295 created in 🔵 Planning** → [`Sprint-SP-295.md`](Closed/Sprint-SP-295.md) — EP-065 S2: the index and the grammar (T-0902–T-0905) (user, 2026-12-17: *"Plan S2"*); Q1–Q10 to rule.)*
 *Last Updated: 2026-12-17 (**SP-294 built** — T-0899–T-0901 🟠 Implemented - Not Verified; ctest 1045/1045; the spike says GO; [I-0424] filed.)*
 *Last Updated: 2026-12-17 (**SP-294 (EP-065 S1) → 🟡 Active** (user, 2026-12-17: *"Activate and implement"*).)*
 *Last Updated: 2026-12-17 (**SP-294: Q1–Q8 ruled as recommended** (user, 2026-12-17: *"As recommended"*); still 🔵 Planning.)*

@@ -1,5 +1,7 @@
 # Active Tasks
 
+*Last Updated: 2026-12-17 (**T-0902–T-0905 → active** with [SP-295] (user, 2026-12-17: *"Activate and implement"*).)*
+*Last Updated: 2026-12-17 (**T-0899–T-0901 ✅ Verified** (user, 2026-12-17: *"Verify and close"*) → `Verified/Task-verified-0899.md`, archived with [SP-294]'s close.)*
 *Last Updated: 2026-12-17 (**T-0899–T-0901 🟠 Implemented - Not Verified** — [SP-294] built; ctest 1045/1045.)*
 *Last Updated: 2026-12-17 (**T-0899–T-0901 → active** with [SP-294] (user, 2026-12-17: *"Activate and implement"*).)*
 *Last Updated: 2026-12-17 (**T-0663, T-0894–T-0898 → [`Verified/Task-verified-0894.md`](Verified/Task-verified-0894.md)** with [SP-293]'s close.)*
@@ -364,34 +366,48 @@
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
 
+
+---
+
+## 🟠 T-0902 — `[ScriviCore]` EP-065 S2: Unicode tables and the search grammar
+
+**Epic:** [EP-065] · **Sprint:** [SP-295] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-295.md`](../Sprints/Closed/Sprint-SP-295.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-17 (user, 2026-12-17: *"Plan S2"*)
+
+**Scope:** Q2, Epic Q6: `tools/gen_unicode_tables.py` → `src/trunk/UnicodeTables.cpp` (Unicode 17.0: letters and digits, case folding, NFC); the tokenizer (inner `'` `’` `-`); the query parser — AND / OR / NOT, precedence NOT > AND > OR, adjacency, parentheses, quotes, escapes, `?` and `*` within a word — with errors at their position. AC1.
+
+**Implemented 2026-12-17 (🟠 Not Verified):** `tools/gen_unicode_tables.py`, `src/trunk/UnicodeTables.*`, `src/trunk/Unicode.*`, `src/trunk/Query.*`; `tests/unit/TrunkQueryTests.cpp`. See [SP-295] Implementation.
+
+---
+
+## 🟠 T-0903 — `[ScriviCore]` EP-065 S2: The passage index — build, store, catch up
+
+**Epic:** [EP-065] · **Sprint:** [SP-295] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-295.md`](../Sprints/Closed/Sprint-SP-295.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-17 (user, 2026-12-17: *"Plan S2"*)
+
+**Scope:** Q1, Q3, Q4: the tracker moved from `tools/` into `src/trunk/`; per work, passages, their folded words and where each piece stops surviving, in `.scrivi-cache/`; caught up at search from the saved state, replayed from the root otherwise; a full rebuild equals it. AC2.
+
+**Implemented 2026-12-17 (🟠 Not Verified):** `src/trunk/Replay.*`, `src/trunk/WordIndex.*` — a new replay, not the spike's tracker moved; words folded AND exact (Match Case). The index is exact at every event of a forked random history; catch-up equals a rebuild. See [SP-295] Implementation and findings 1–4.
+
+---
+
+## 🟠 T-0904 — `[ScriviCore]` EP-065 S2: Search endpoints and results
+
+**Epic:** [EP-065] · **Sprint:** [SP-295] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-295.md`](../Sprints/Closed/Sprint-SP-295.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-17 (user, 2026-12-17: *"Plan S2"*)
+
+**Scope:** Q5, Q6, Q8: `scrivi_trunk_parse_query`, `_search_work`, `_search_entries`, `_index_status`; one result per passage with its occurrences, context and citation (work › chapter › scene › position at an event, titles as now). AC3.
+
+**Implemented 2026-12-17 (🟠 Not Verified):** `src/trunk/Search.*`; `scrivi_trunk_parse_query`, `_search_work`, `_search_entries`, `_index_status` (`scrivi.h`). Delete Permanently also removes the index file. See [SP-295] Implementation.
+
+---
+
+## 🟠 T-0905 — `[ScriviCore]` EP-065 S2: Search fixtures and measurements
+
+**Epic:** [EP-065] · **Sprint:** [SP-295] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-295.md`](../Sprints/Closed/Sprint-SP-295.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-17 (user, 2026-12-17: *"Plan S2"*)
+
+**Scope:** Q9: AC-T05–AC-T10 fixtures through the endpoints; on copies of Dumas and the generated 100,000: build time, memory, size, catch-up, search times, against the targets. AC4.
+
+**Implemented 2026-12-17 (🟠 Not Verified):** `tests/integration/TrunkSearchTests.cpp`, `tools/scrivi_trunk_probe.cpp`; the figures and findings are in [SP-295]. ✅ Dumas targets met in Release; ⚠️ memory 1.06 GB / 2.2 GB (finding 1).
+
 ---
 
 ---
 
-## 🟠 T-0899 — `[ScriviCore]` EP-065 S1: Set Aside and Resume a whole work; the Hall's withdrawal
-
-**Epic:** [EP-065] · **Sprint:** [SP-294] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-294.md`](../Sprints/Closed/Sprint-SP-294.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-17 (user, 2026-12-17: *"Activate and plan S1"*)
-
-**Scope:** Q1, Q2, Q7: `keep.json` `setAsideAt` and the ops `setAside` / `resume`; `hall.json` `withdrawn[]` and `withdraw` / `unwithdraw`; inverses; the reads show the new fields. Nothing in a project or edition changes. AC1.
-
-**Implemented 2026-12-17 — 🟠 Not Verified.** `keep.json` `setAsideAt`, ops `setAside` / `resume` with exact inverses (from the surface or a Shelf slot); `hall.json` `withdrawn`, ops `withdraw` / `unwithdraw`, the inverse restoring every tab. `KeepStore`, `HallStore`, `scrivi.h`; tests `[SP-294]` in `KeepCApiTests.cpp` and `BibliographyCApiTests.cpp`. Detail: [SP-294] § Implementation.
-
----
-
-## 🟠 T-0900 — `[ScriviCore]` EP-065 S1: The Trunk World and `trunkEntry` — Set Aside a passage, Send a Copy, Retain
-
-**Epic:** [EP-065] · **Sprint:** [SP-294] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-294.md`](../Sprints/Closed/Sprint-SP-294.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-17 (user, 2026-12-17: *"Activate and plan S1"*)
-
-**Scope:** Q3–Q5, Q7: `<appSupport>/Trunk.inkwynworld` on first use; `ObjectKindHome::trunk`; `trunkEntry` with mode, provenance, text (none when retained), note; `scrivi_trunk_admit` / `_list` / `_get` / `_remove` / `_restore` / `_history`. AC2.
-
-**Implemented 2026-12-17 — 🟠 Not Verified.** `trunkEntry` (home `trunk`), `<appSupport>/Trunk.inkwynworld`, `scrivi_trunk_admit` / `_list` / `_get` / `_remove` / `_restore` / `_history`; tests `TrunkCApiTests.cpp`. Detail: [SP-294] § Implementation.
-
----
-
-## 🟠 T-0901 — `[ScriviCore]` EP-065 S1: The spike — following a passage through later edits
-
-**Epic:** [EP-065] · **Sprint:** [SP-294] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-294.md`](../Sprints/Closed/Sprint-SP-294.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-17 (user, 2026-12-17: *"Activate and plan S1"*)
-
-**Scope:** Q6: a probe tool carries each insertion's span through its scene's later diffs on copies of the Dumas and 100,000-event histories; time, memory, how spans end; unit cases; the go / fallback decision for S2. AC3.
-
-**Implemented 2026-12-17 — 🟠 Not Verified.** `tools/PassageTracker.hpp`, `tools/scrivi_passage_spike.cpp`, unit cases `PassageTrackerTests.cpp`. Dumas 0.69 s, 100,000 events 3.6 s, no memory beyond the load: **GO** for S2. Found [I-0424]. Detail: [SP-294] § Implementation.

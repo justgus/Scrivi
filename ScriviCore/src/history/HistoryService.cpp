@@ -1369,6 +1369,15 @@ void HistoryService::finalizeLoad(const std::vector<std::string>& currentTrail) 
         }
         return true;
     });
+    // [I-0424]: the walk starts below the root, so a barrier that is the root (a compacted segment's, promoted by eviction)
+    // was never expanded and held no text — and a compaction or the archive then wrote it without one. Its promotion made
+    // its texts the floor, so the floor gives them back; its changes stay as they were, against its old parent.
+    if (auto r = nodes_.find(rootID_); r != nodes_.end()) {
+        EventNode& n = r->second;
+        for (const auto& [sceneID, _] : n.sceneTextDiffs) {
+            if (auto f = floorTexts_.find(sceneID); f != floorTexts_.end()) n.sceneTexts.try_emplace(sceneID, f->second);
+        }
+    }
     rebuildHeadCache();
 }
 

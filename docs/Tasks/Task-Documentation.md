@@ -1,5 +1,9 @@
 # Task — Index
 
+*Last Updated: 2026-12-17 (**T-0902–T-0905 → 🟠 Implemented - Not Verified**, [SP-295].)*
+*Last Updated: 2026-12-17 (**T-0902–T-0905 → 🟡 Active** with [SP-295].)*
+*Last Updated: 2026-12-17 (**T-0899–T-0901 ✅ Verified** (user, 2026-12-17: *"Verify and close"*) → `Verified/Task-verified-0899.md`.)*
+*Last Updated: 2026-12-17 (**T-0902–T-0905 filed** for [SP-295] (user, 2026-12-17: *"Plan S2"*).)*
 *Last Updated: 2026-12-17 (**T-0899–T-0901 → 🟠 Implemented - Not Verified** with [SP-294].)*
 *Last Updated: 2026-12-17 (**T-0899–T-0901 → 🟡 Active** (user, 2026-12-17: *"Activate and implement"*).)*
 *Last Updated: 2026-12-17 (**T-0899–T-0901 filed** with [SP-294] (user, 2026-12-17: *"Activate and plan S1"*).)*
@@ -1124,9 +1128,13 @@ archive files reconstructed after the fact from secondary sources.
 | T-0896 | `[Linux]` EP-062 S2: The same on Linux | ✅ **SP-293** | **EP-062** | ✅ Verified 2026-12-17 | [`Verified/Task-verified-0894.md`](Verified/Task-verified-0894.md) |
 | T-0897 | `[Cross]` The Keep: a copy of a work already in the Keep | ✅ **SP-293** | **EP-062** | ✅ Verified 2026-12-17 | [`Verified/Task-verified-0894.md`](Verified/Task-verified-0894.md) |
 | T-0898 | `[Cross]` Project Settings: side tabs | ✅ **SP-293** | **EP-062** | ✅ Verified 2026-12-17 | [`Verified/Task-verified-0894.md`](Verified/Task-verified-0894.md) |
-| T-0899 | `[ScriviCore]` Set Aside and Resume a whole work; the Hall's withdrawal | 🟡 SP-294 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0900 | `[ScriviCore]` The Trunk World and `trunkEntry` — Set Aside a passage, Send a Copy, Retain | 🟡 SP-294 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0901 | `[ScriviCore]` The spike — following a passage through later edits | 🟡 SP-294 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0899 | `[ScriviCore]` Set Aside and Resume a whole work; the Hall's withdrawal | SP-294 | **EP-065** | ✅ Verified | [`Task-verified-0899.md`](Verified/Task-verified-0899.md) |
+| T-0900 | `[ScriviCore]` The Trunk World and `trunkEntry` — Set Aside a passage, Send a Copy, Retain | SP-294 | **EP-065** | ✅ Verified | [`Task-verified-0899.md`](Verified/Task-verified-0899.md) |
+| T-0901 | `[ScriviCore]` The spike — following a passage through later edits | SP-294 | **EP-065** | ✅ Verified | [`Task-verified-0899.md`](Verified/Task-verified-0899.md) |
+| T-0902 | `[ScriviCore]` Unicode tables and the search grammar | 🟡 SP-295 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0903 | `[ScriviCore]` The passage index — build, store, catch up | 🟡 SP-295 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0904 | `[ScriviCore]` Search endpoints and results | 🟡 SP-295 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0905 | `[ScriviCore]` Search fixtures and measurements | 🟡 SP-295 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

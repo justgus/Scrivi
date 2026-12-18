@@ -1,0 +1,332 @@
+// [SP-295] (EP-065 S2): the word index follows the whole history exactly, catches up to equal a rebuild, survives a torn
+// file, and the search answers in passages.
+#include <catch2/catch_test_macros.hpp>
+
+#include "history/HistoryStore.hpp"
+#include "platform/LocalFileSystem.hpp"
+#include "scrivi/scrivi.h"
+#include "trunk/Search.hpp"
+#include "trunk/Unicode.hpp"
+#include "util/Json.hpp"
+
+#include <algorithm>
+#include <atomic>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <iterator>
+#include <random>
+#include <string>
+#include <unistd.h>
+
+using scrivi::util::JsonDoc;
+using scrivi::util::parseJson;
+
+namespace {
+
+JsonDoc okResult(const char* raw) {
+    REQUIRE(raw != nullptr);
+    auto parsed = parseJson(raw);
+    scrivi_free(raw);
+    REQUIRE(parsed.ok());
+    JsonDoc env = std::move(parsed.value());
+    REQUIRE(env.getBool("ok"));
+    return env.getSubDoc("result");
+}
+
+struct Root {
+    std::string path;
+    Root() {
+        static std::atomic<int> n{0};
+        path = (std::filesystem::temp_directory_path() /
+                ("scrivi-trunk-search-" + std::to_string(::getpid()) + "-" + std::to_string(n++) + ".inkwyn")).string();
+    }
+    ~Root() { std::error_code ec; std::filesystem::remove_all(path, ec); }
+    const char* c() const { return path.c_str(); }
+};
+
+void record(const char* root, const char* scene, const std::string& text) {
+    JsonDoc p;
+    p.setString("kind", "typing");
+    p.setInt64("cursorBefore", 0);
+    p.setInt64("cursorAfter", 0);
+    scrivi_free(scrivi_history_record_event(root, scene, text.c_str(), p.dump().c_str()));
+}
+
+JsonDoc search(const char* root, const std::string& query, bool matchCase = false) {
+    JsonDoc q;
+    q.setString("query", query);
+    q.setBool("matchCase", matchCase);
+    q.setInt64("limit", 500);
+    return okResult(scrivi_trunk_search_work(root, q.dump().c_str()));
+}
+
+}  // namespace
+
+TEST_CASE("[SP-295] the index holds exactly the words of the text at every event", "[trunk][SP-295]") {
+    Root root;
+    scrivi_free(scrivi_history_open(root.c()));
+    std::mt19937 rng(7);
+    const char* pieces[] = {"garden", " ", "the ", "Garden", "-", "'s", "quiet", ". ", "café", "o", "gar", "den"};
+    std::string a = "The garden was quiet.", b = "Night fell.";
+    for (int i = 0; i < 400; ++i) {
+        std::string& t = rng() % 3 ? a : b;
+        const char* scene = &t == &a ? "scene_a" : "scene_b";
+        if (rng() % 9 == 0) {   // undo, then the next record forks a branch: take the core's text back
+            auto r = okResult(scrivi_history_undo(root.c()));
+            for (std::size_t k = 0; k < r.arraySize("changes"); ++k) {
+                auto c = r.arrayItem("changes", k);
+                (c.getString("sceneID") == "scene_a" ? a : b) = c.getString("newText");
+            }
+            continue;
+        }
+        std::size_t pos = t.empty() ? 0 : rng() % (t.size() + 1);
+        while (pos < t.size() && (static_cast<unsigned char>(t[pos]) & 0xC0) == 0x80) ++pos;
+        if (rng() % 3 == 0 && !t.empty()) {
+            std::size_t end = std::min(t.size(), pos + 1 + rng() % 6);
+            while (end < t.size() && (static_cast<unsigned char>(t[end]) & 0xC0) == 0x80) ++end;
+            t.erase(pos, end - pos);
+        } else {
+            t.insert(pos, pieces[rng() % std::size(pieces)]);
+        }
+        record(root.c(), scene, t);
+    }
+    scrivi_free(scrivi_history_close(root.c()));
+
+    scrivi::platform::LocalFileSystem fs;
+    auto whole = scrivi::history::HistoryStore::loadWhole(root.path + "/history", &fs);
+    REQUIRE(whole.service);
+    const auto& h = *whole.service;
+    scrivi::trunk::TreeView tree(h);
+    REQUIRE(tree.children[tree.root].size() >= 1);
+    std::size_t forks = 0;
+    for (const auto& k : tree.children) forks += k.size() > 1;
+    REQUIRE(forks > 3);   // branches were made
+
+    auto index = scrivi::trunk::WordIndex::build(h, tree);
+    index.prepare();
+    REQUIRE(index.badDiffs == 0);
+    for (std::uint32_t e = 0; e < tree.ids.size(); ++e) {
+        std::map<std::pair<std::string, std::string>, int> want, have;
+        for (const auto& [scene, text] : h.textsAt(tree.ids[e])) {
+            for (const auto& w : scrivi::trunk::words(text)) {
+                ++want[{scene, scrivi::trunk::wordKey(std::string_view(text).substr(w.begin, w.end - w.begin), true)}];
+            }
+        }
+        for (std::uint32_t i = 0; i < index.hits.size(); ++i) {
+            const auto& hit = index.hits[i];
+            if (tree.tin[e] < tree.tin[hit.birth] || tree.tin[e] >= tree.tout[hit.birth]) continue;
+            bool dead = false;
+            for (auto d : index.deathsOf[i]) dead |= tree.tin[e] >= tree.tin[d] && tree.tin[e] < tree.tout[d];
+            if (!dead) ++have[{index.scenes[hit.scene], index.exacts[hit.exact]}];
+        }
+        INFO("event " << tree.ids[e]);
+        REQUIRE(have == want);
+    }
+}
+
+TEST_CASE("[SP-295] a caught-up index equals a rebuild; a torn one is rebuilt", "[trunk][SP-295]") {
+    Root root;
+    scrivi_free(scrivi_history_open(root.c()));
+    record(root.c(), "scene_a", "The garden was quiet.");
+    record(root.c(), "scene_a", "The garden was quiet at night.");
+    scrivi_free(scrivi_history_undo(root.c()));   // the head now has an undone step below it
+    {
+        auto r = search(root.c(), "garden");
+        REQUIRE(r.getSubDoc("index").getBool("rebuilt"));
+    }
+    record(root.c(), "scene_a", "The old garden was quiet.");   // a fork beside the undone step
+    record(root.c(), "scene_b", "A gardener came.");
+    {
+        auto r = search(root.c(), "garden*");
+        REQUIRE(r.getSubDoc("index").getBool("caughtUp"));
+        REQUIRE_FALSE(r.getSubDoc("index").getBool("rebuilt"));
+        REQUIRE(r.getInt64("total") == 2);
+    }
+    {
+        auto r = search(root.c(), "garden*");   // nothing new
+        REQUIRE_FALSE(r.getSubDoc("index").getBool("caughtUp"));
+        REQUIRE_FALSE(r.getSubDoc("index").getBool("rebuilt"));
+    }
+    scrivi_free(scrivi_history_close(root.c()));
+
+    const std::string file = root.path + "/.scrivi-cache/trunk-index.bin";
+    std::string bytes;
+    { std::ifstream in(file, std::ios::binary); bytes.assign(std::istreambuf_iterator<char>(in), {}); }
+    std::vector<std::string> events;
+    auto loaded = scrivi::trunk::WordIndex::deserialize(bytes, events);
+    REQUIRE(loaded);
+    scrivi::platform::LocalFileSystem fs;
+    auto whole = scrivi::history::HistoryStore::loadWhole(root.path + "/history", &fs);
+    scrivi::trunk::TreeView tree(*whole.service);
+    bool rebuilt = false, changed = false;
+    auto caught = scrivi::trunk::WordIndex::catchUp(std::move(loaded), events, *whole.service, tree, rebuilt, changed);
+    REQUIRE_FALSE(changed);
+    REQUIRE(caught.canonical(tree) == scrivi::trunk::WordIndex::build(*whole.service, tree).canonical(tree));
+
+    // Torn: the trailer is gone.
+    { std::ofstream out(file, std::ios::binary | std::ios::trunc); out << bytes.substr(0, bytes.size() / 2); }
+    REQUIRE(okResult(scrivi_trunk_index_status(root.c())).getString("state") == "missing");
+    scrivi_free(scrivi_history_open(root.c()));
+    REQUIRE(search(root.c(), "garden").getSubDoc("index").getBool("rebuilt"));
+    REQUIRE(okResult(scrivi_trunk_index_status(root.c())).getString("state") == "built");
+    scrivi_free(scrivi_history_close(root.c()));
+}
+
+TEST_CASE("[SP-295] a result is a passage, with its occurrences", "[trunk][SP-295]") {
+    Root root;
+    scrivi_free(scrivi_history_open(root.c()));
+    record(root.c(), "scene_a", "The garden was quiet.");              // 1
+    record(root.c(), "scene_a", "The garden was quiet. Rain came.");    // 2
+    record(root.c(), "scene_a", "The garden was loud. Rain came.");     // 3: "quiet" ends
+    {   // one passage for "garden": written once, carried through all three
+        auto r = search(root.c(), "garden");
+        REQUIRE(r.getInt64("total") == 1);
+        auto res = r.arrayItem("results", 0);
+        REQUIRE(res.getSubDoc("occurrences").getInt64("events") == 3);
+        REQUIRE(res.getSubDoc("occurrences").getBool("inCurrentText"));
+        REQUIRE(res.getSubDoc("match").getString("text") == "garden");
+        REQUIRE(res.getSubDoc("match").getString("before") == "The ");
+        REQUIRE_FALSE(res.getBool("inManuscript"));   // no manuscript in this bare history
+    }
+    {   // gone from today's text, still found
+        auto r = search(root.c(), "quiet");
+        REQUIRE(r.getInt64("total") == 1);
+        auto occ = r.arrayItem("results", 0).getSubDoc("occurrences");
+        REQUIRE(occ.getInt64("events") == 2);
+        REQUIRE_FALSE(occ.getBool("inCurrentText"));
+    }
+    // AND NOT holds within one scene at one event.
+    REQUIRE(search(root.c(), "garden AND NOT loud").arrayItem("results", 0).getSubDoc("occurrences").getInt64("events") == 2);
+    REQUIRE(search(root.c(), "garden NOT garden").getInt64("total") == 0);
+    REQUIRE(search(root.c(), "quiet OR loud").getInt64("total") == 2);
+    // Phrases: punctuation counts, white space is any run.
+    REQUIRE(search(root.c(), "\"garden was\"").getInt64("total") == 1);
+    REQUIRE(search(root.c(), "\"quiet. Rain\"").getInt64("total") == 1);
+    REQUIRE(search(root.c(), "\"quiet Rain\"").getInt64("total") == 0);
+    REQUIRE(search(root.c(), "\"arden\"").getInt64("total") == 0);   // a phrase begins at a word's edge
+    // Case.
+    REQUIRE(search(root.c(), "RAIN").getInt64("total") == 1);
+    REQUIRE(search(root.c(), "RAIN", true).getInt64("total") == 0);
+    // A malformed query is an answer with an error, not a failure.
+    {
+        auto r = search(root.c(), "garden AND");
+        REQUIRE(r.contains("error"));
+        REQUIRE_FALSE(r.contains("results"));
+    }
+    // A branch: undo, then write differently — "garden" now lives on two branches.
+    scrivi_free(scrivi_history_undo(root.c()));
+    record(root.c(), "scene_a", "The garden was still. Rain came.");
+    {
+        auto res = search(root.c(), "garden").arrayItem("results", 0);
+        REQUIRE(res.getSubDoc("occurrences").getInt64("events") == 4);
+        REQUIRE(res.getSubDoc("occurrences").arraySize("branches") == 2);
+    }
+    scrivi_free(scrivi_history_close(root.c()));
+}
+
+TEST_CASE("[SP-295] the parser endpoint and the Trunk World's entries", "[trunk][SP-295]") {
+    auto p = okResult(scrivi_trunk_parse_query(R"j({"query":"garden AND (\"old wall\" OR ivy*)"})j"));
+    REQUIRE(p.getBool("valid"));
+    REQUIRE(p.getSubDoc("tree").getString("kind") == "and");
+    auto bad = okResult(scrivi_trunk_parse_query(R"({"query":"(garden"})"));
+    REQUIRE_FALSE(bad.getBool("valid"));
+    REQUIRE(bad.getSubDoc("error").getInt64("column") >= 0);
+
+    Root support;
+    std::filesystem::create_directories(support.path);
+    auto admit = [&](const char* mode, const char* text) {
+        JsonDoc e;
+        e.setString("mode", mode);
+        e.setString("projectID", "proj_x");
+        e.setString("eventID", "evt_x");
+        e.setString("sceneID", "scene_a");
+        e.setInt64("offsetUtf8", 0);
+        e.setInt64("length", 4);
+        if (text) e.setString("text", text);
+        okResult(scrivi_trunk_admit(support.c(), e.dump().c_str()));
+    };
+    admit("setAside", "The garden wall fell.");
+    admit("copy", "Ivy on the wall.");
+    admit("retained", nullptr);
+    auto r = okResult(scrivi_trunk_search_entries(support.c(), R"({"query":"wall NOT ivy"})"));
+    REQUIRE(r.getInt64("total") == 1);
+    REQUIRE(r.arrayItem("results", 0).getInt64("startUtf8") == 11);
+    REQUIRE(okResult(scrivi_trunk_search_entries(support.c(), R"({"query":"wall"})")).getInt64("total") == 2);
+}
+
+TEST_CASE("[SP-295] a deleted passage on another branch is found and cited; one passage, or two", "[trunk][SP-295]") {
+    namespace fs = std::filesystem;
+    Root base;
+    fs::create_directories(base.path + "/as");
+    const std::string root = base.path + "/p.inkwyn", as = base.path + "/as";
+    const auto created = okResult(scrivi_create_project(root.c_str(), as.c_str(), "Cited", "cited", "identity-001", "persona-001", "T"));
+    const auto first = created.getSubDoc("firstScene");
+    const std::string scene = first.getString("sceneID");
+    okResult(scrivi_rename_scene(root.c_str(), first.getString("metadataPath").c_str(), "The Orchard"));
+    const auto opened = okResult(scrivi_open_project(root.c_str(), as.c_str(), "identity-001")).arrayItem("scenes", 0);
+    const std::string chapterTitle = opened.getString("chapterTitle");
+
+    const char* r = root.c_str();
+    scrivi_free(scrivi_history_open(r));
+    std::string text = "The garden lay under snow.";
+    record(r, scene.c_str(), text);
+    for (int i = 0; i < 300; ++i) { text += " x"; record(r, scene.c_str(), text); }   // inherited through 300 events
+    // A branch that writes "lantern", then is left: undo it and write on.
+    std::string lanternID;
+    {
+        JsonDoc p;
+        p.setString("kind", "typing");
+        p.setInt64("cursorBefore", 0);
+        p.setInt64("cursorAfter", 0);
+        lanternID = okResult(scrivi_history_record_event(r, scene.c_str(), (text + " A lantern burned.").c_str(), p.dump().c_str()))
+                        .getString("eventID");
+    }
+    scrivi_free(scrivi_history_undo(r));
+    record(r, scene.c_str(), text + " Dawn came.");
+
+    {
+        auto res = search(r, "garden");
+        REQUIRE(res.getInt64("total") == 1);   // one passage, written once
+        REQUIRE(res.arrayItem("results", 0).getSubDoc("occurrences").getInt64("events") == 303);
+    }
+    {
+        auto res = search(r, "lantern");       // gone from every branch's head but the one it was left on
+        REQUIRE(res.getInt64("total") == 1);
+        auto hit = res.arrayItem("results", 0);
+        REQUIRE(hit.getBool("inManuscript"));
+        REQUIRE(hit.getString("sceneTitle") == "The Orchard");
+        REQUIRE(hit.getString("chapterTitle") == chapterTitle);
+        REQUIRE_FALSE(hit.getSubDoc("occurrences").getBool("inCurrentText"));
+        REQUIRE(hit.getSubDoc("match").getString("before").ends_with(" A "));   // back to the sentence's start (240 bytes at most)
+        REQUIRE(hit.getSubDoc("match").getString("after") == " burned.");
+    }
+    // The same words written a second time: a second passage.
+    record(r, scene.c_str(), text + " Dawn came. The garden woke.");
+    REQUIRE(search(r, "garden").getInt64("total") == 2);
+
+    // Searching changes nothing in the work: its history files are the same before and after.
+    auto snapshot = [&] {
+        std::string all;
+        for (const auto& e : fs::recursive_directory_iterator(root + "/history")) {
+            if (!e.is_regular_file()) continue;
+            std::ifstream in(e.path(), std::ios::binary);
+            all += e.path().string() + std::string(std::istreambuf_iterator<char>(in), {});
+        }
+        return all;
+    };
+    const std::string before = snapshot();
+    search(r, "garden OR lantern");
+    search(r, "\"lay under\"");
+    REQUIRE(snapshot() == before);
+
+    // Delete Permanently: the deleted branch is gone, and the index is built again without it.
+    REQUIRE(okResult(scrivi_history_delete_branch(r, lanternID.c_str())).getBool("ok"));
+    REQUIRE(okResult(scrivi_trunk_index_status(r)).getString("state") == "missing");   // its words left the disk too
+    {
+        auto res = search(r, "lantern");
+        REQUIRE(res.getInt64("total") == 0);
+        REQUIRE(res.getSubDoc("index").getBool("rebuilt"));
+    }
+    scrivi_free(scrivi_history_close(r));
+}

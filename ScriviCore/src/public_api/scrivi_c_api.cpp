@@ -94,6 +94,7 @@
 #include "keep/KeepStore.hpp"
 #include "keep/ProjectSummary.hpp"
 #include "keep/KeepTunables.hpp"
+#include "trunk/Search.hpp"
 
 #include <map>
 #include <set>
@@ -7953,22 +7954,60 @@ static scrivi::AbsolutePath historyDirFor(const std::string& projectRoot) {
 // [SP-292] The whole history (`HistoryStore::loadWhole`) per project, kept between a walk's pages and for text_at; read
 // again when a walk starts over, or for an event it does not hold. `order` is its events, parents first.
 struct WholeHistoryCache {
+    std::string files;   // [SP-295]: each history file's name, size and time when read — unchanged, no need to read again
     scrivi::history::HistoryStore::WholeHistory history;
     std::vector<std::string> order;
     std::map<std::string, std::size_t> index;
 };
 static std::mutex& wholeHistoryMutex() { static std::mutex m; return m; }
 static std::map<std::string, WholeHistoryCache>& wholeHistories() { static std::map<std::string, WholeHistoryCache> c; return c; }
-static void forgetWholeHistory(const std::string& root) {
+struct ReadyIndex {
+    std::string root;
+    bool unsaved = false;   // caught up since its file was written: written when the history closes
+    std::unique_ptr<scrivi::trunk::TreeView> tree;
+    scrivi::trunk::WordIndex index;
+    bool rebuilt = false, caughtUp = false;
+};
+// The last work searched, kept in memory: the next search there skips reading the file. One work at a time (Q4: the
+// index costs what the history's load costs). Under wholeHistoryMutex().
+static ReadyIndex& lastIndex() { static ReadyIndex r; return r; }
+// Derived: a failed write costs a longer catch-up (or a rebuild) next time, nothing more.
+static void saveIndex(ReadyIndex& r) {
+    auto& fs = singleton().fileSystem;
+    const std::string path = scrivi::util::join(scrivi::util::join(r.root, ".scrivi-cache"), "trunk-index.bin");
+    (void)fs.createDirectories(scrivi::util::join(r.root, ".scrivi-cache"));
+    (void)fs.atomicWriteTextFile(path, r.index.serialize(*r.tree));
+    r.unsaved = false;
+}
+// `save`: the Trunk index caught up since its file was written goes to the file (at close); without it, it is dropped
+// (a deleted branch: the next search builds it again).
+static void forgetWholeHistory(const std::string& root, bool save) {
     std::lock_guard<std::mutex> lock(wholeHistoryMutex());
     wholeHistories().erase(root);
+    if (lastIndex().root == root) {   // [SP-295]: kept in its file, and read from it at the next search
+        if (save && lastIndex().unsaved) saveIndex(lastIndex());
+        lastIndex() = {};
+    }
 }
 // Under wholeHistoryMutex(). Waits for the project's queued history writes, so the walk reads what was recorded.
+static std::string historyFiles(const std::string& root) {
+    std::string out;
+    std::error_code ec;
+    for (auto it = std::filesystem::recursive_directory_iterator(historyDirFor(root), ec); !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
+        if (!it->is_regular_file(ec)) continue;
+        out += it->path().string() + "|" + std::to_string(it->file_size(ec)) + "|" +
+               std::to_string(static_cast<long long>(it->last_write_time(ec).time_since_epoch().count())) + "\n";
+    }
+    return out;
+}
 static WholeHistoryCache& wholeHistoryFor(const std::string& root, bool reread) {
     auto& caches = wholeHistories();
     if (!reread && caches.contains(root)) return caches.at(root);
     scrivi::abi::projectLockEntry(root.c_str()).queue.waitFor(0, std::chrono::milliseconds(-1));
+    std::string files = historyFiles(root);
+    if (auto it = caches.find(root); it != caches.end() && it->second.files == files) return it->second;
     WholeHistoryCache c;
+    c.files = std::move(files);
     c.history = scrivi::history::HistoryStore::loadWhole(historyDirFor(root), &singleton().fileSystem);
     const auto& svc = *c.history.service;
     std::vector<std::string> stack{svc.rootID()};
@@ -8501,7 +8540,16 @@ const char* scrivi_history_delete_branch(const char* projectRootPath,
     auto& svc = it->second->service();
     const auto r = svc.purgeBranch(S(branchRootEventID), /*permanent=*/true);
     if (r.ok) { it->second->persistPurge(r.branchRootEventID, ""); }
-    forgetWholeHistory(root);   // a walk must not show it again
+    forgetWholeHistory(root, false);   // a walk must not show it again
+    if (r.ok) {   // [SP-295]: nor the Trunk's index — its file goes too, through the queue (this call writes no file itself)
+        scrivi::abi::projectLockEntry(projectRootPath).queue.enqueueStructural([root] {
+            std::error_code ec;
+            std::filesystem::remove(std::filesystem::path(root) / ".scrivi-cache" / "trunk-index.bin", ec);
+            scrivi::util::JsonDoc done;
+            done.setBool("ok", true);
+            return done;
+        });
+    }
 
     scrivi::util::JsonDoc doc;
     doc.setBool("ok",                r.ok);
@@ -8680,6 +8728,7 @@ const char* scrivi_history_close(const char* projectRootPath) {
 
     auto it = reg.byRoot.find(root);
     const bool wasOpen = it != reg.byRoot.end();
+    forgetWholeHistory(root, true);   // [SP-295]: the walk's and the Trunk's in-memory copies end with the history
     if (wasOpen) {
         // SP-177: commit the pending typing first, so the final sentence is not lost (Apple's `HistoryCapture.close`).
         if (auto c = reg.capture.find(root); c != reg.capture.end()) {
@@ -10162,5 +10211,230 @@ const char* scrivi_trunk_history(const char* appSupportRoot, const char* entryID
   });
 }
 
+
+
+// ── EP-065 S2 (SP-295): the Trunk's search — the grammar, a work's whole history, the Trunk World's entries ──────────────
+extern "C++" {
+namespace {
+
+JsonDoc queryErrorDoc(const scrivi::trunk::QueryError& e) {
+    JsonDoc d;
+    d.setString("message", e.message);
+    d.setInt64("offsetUtf8", static_cast<int64_t>(e.offsetUtf8));
+    d.setInt64("column", static_cast<int64_t>(e.column));
+    return d;
+}
+
+JsonDoc queryTreeDoc(const scrivi::trunk::QueryNode& n) {
+    using K = scrivi::trunk::QueryNode::Kind;
+    JsonDoc d;
+    d.setString("kind", n.kind == K::word ? "word" : n.kind == K::phrase ? "phrase" : n.kind == K::all ? "and" : n.kind == K::any ? "or" : "not");
+    if (n.kind == K::word || n.kind == K::phrase) {
+        std::u32string t;
+        for (char32_t c : n.text) t += c == scrivi::trunk::kAnyOne ? U'?' : c == scrivi::trunk::kAnyRun ? U'*' : c;
+        d.setString("text", scrivi::trunk::encodeUtf8(t));
+        if (n.kind == K::word) d.setBool("wildcard", scrivi::trunk::hasWildcard(n.text));
+    }
+    d.setInt64("offsetUtf8", static_cast<int64_t>(n.offsetUtf8));
+    for (const auto& k : n.kids) d.appendToArray("terms", queryTreeDoc(k));
+    return d;
+}
+
+// {query, matchCase?, offset?, limit? (1–500, default 50)}; nullopt and an error envelope when it is not that.
+std::optional<scrivi::trunk::SearchRequest> searchRequestFrom(const char* queryJSON, const char*& refused) {
+    auto in = scrivi::util::parseJson(S(queryJSON));
+    if (!in.ok() || !in.value().isObject() || !in.value().contains("query")) {
+        refused = heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "queryJSON must be an object with a \"query\" string"));
+        return std::nullopt;
+    }
+    const auto& d = in.value();
+    scrivi::trunk::SearchRequest r;
+    r.query = d.getString("query");
+    r.matchCase = d.getBool("matchCase");
+    const int64_t offset = d.getInt64("offset", 0), limit = d.getInt64("limit", 50);
+    if (offset < 0 || limit < 1 || limit > 500) {
+        refused = heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "offset must be 0 or more; limit from 1 to 500"));
+        return std::nullopt;
+    }
+    r.offset = static_cast<std::size_t>(offset);
+    r.limit = static_cast<std::size_t>(limit);
+    return r;
+}
+
+std::string trunkIndexPath(const std::string& root) { return join(join(root, ".scrivi-cache"), "trunk-index.bin"); }
+
+// The work's index brought up to its whole history (Sprint Q3) and written back when it changed. Under wholeHistoryMutex().
+
+ReadyIndex& readyIndex(const std::string& root, WholeHistoryCache& whole) {
+    ReadyIndex& r = lastIndex();
+    const auto& h = *whole.history.service;
+    std::vector<std::string> events;
+    std::optional<scrivi::trunk::WordIndex> loaded;
+    auto& fs = singleton().fileSystem;
+    if (r.root != root && r.unsaved) saveIndex(r);   // another work's catch-up, before it is let go
+    if (r.root == root && r.tree) {
+        events = std::move(r.tree->ids);
+        loaded = std::move(r.index);
+    } else if (auto bytes = fs.readTextFile(trunkIndexPath(root)); bytes.ok()) {
+        loaded = scrivi::trunk::WordIndex::deserialize(bytes.value(), events);
+    }
+    r.root.clear();   // until this works out
+    r.tree = std::make_unique<scrivi::trunk::TreeView>(h);
+    bool changed = false;
+    r.index = scrivi::trunk::WordIndex::catchUp(std::move(loaded), events, h, *r.tree, r.rebuilt, changed);
+    r.caughtUp = changed && !r.rebuilt;
+    r.root = root;
+    r.unsaved = r.unsaved || r.caughtUp;
+    if (r.rebuilt) saveIndex(r);   // a full build is worth keeping at once; a catch-up waits for the close
+    return r;
+}
+
+}  // namespace
+}  // extern "C++"
+
+const char* scrivi_trunk_parse_query(const char* queryJSON) {
+  return guarded([&]() -> const char* {
+    const char* refused = nullptr;
+    auto req = searchRequestFrom(queryJSON, refused);
+    if (!req) return refused;
+    const auto p = scrivi::trunk::parseQuery(req->query);
+    JsonDoc out;
+    out.setBool("valid", p.ok);
+    if (p.ok) out.setSubDoc("tree", queryTreeDoc(p.root));
+    else out.setSubDoc("error", queryErrorDoc(p.error));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_trunk_search_work(const char* projectRootPath, const char* queryJSON) {
+    SCRIVI_PROJECT_READ(projectRootPath);
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
+    const char* refused = nullptr;
+    auto req = searchRequestFrom(queryJSON, refused);
+    if (!req) return refused;
+    const std::string root = S(projectRootPath);
+    std::map<std::string, scrivi::trunk::SceneInfo> manuscript;
+    {
+        auto services = abiServices();
+        services.sceneLocator = nullptr;
+        if (auto scenes = scrivi::manuscript::ManuscriptOrderResolver{services}.resolve(root); scenes.ok()) {
+            for (const auto& sc : scenes.value()) manuscript[sc.sceneID.value] = {sc.title, sc.chapterTitle};
+        }
+    }
+    std::lock_guard<std::mutex> lock(wholeHistoryMutex());
+    auto& whole = wholeHistoryFor(root, true);   // reread: a search sees every event recorded until now
+    auto& ready = readyIndex(root, whole);
+    const auto found = scrivi::trunk::search(*whole.history.service, *ready.tree, ready.index, manuscript, *req);
+    JsonDoc out;
+    JsonDoc idx;
+    idx.setBool("rebuilt", ready.rebuilt);
+    idx.setBool("caughtUp", ready.caughtUp);
+    out.setSubDoc("index", std::move(idx));
+    if (!found.ok) {
+        out.setSubDoc("error", queryErrorDoc(found.error));
+        return heap(okEnvelope(std::move(out)));
+    }
+    out.setInt64("total", static_cast<int64_t>(found.total));
+    out.copyMember("results", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    for (const auto& r : found.results) {
+        JsonDoc d;
+        d.setString("sceneID", r.sceneID);
+        d.setBool("inManuscript", r.inManuscript);
+        if (r.inManuscript) { d.setString("sceneTitle", r.sceneTitle); d.setString("chapterTitle", r.chapterTitle); }
+        JsonDoc passage;
+        passage.setString("eventID", r.passageEventID);
+        passage.setInt64("change", r.passageHunk);
+        passage.setInt64("offsetUtf8", r.passageOffset);
+        passage.setString("writtenAt", r.writtenAt);
+        d.setSubDoc("passage", std::move(passage));
+        JsonDoc match;
+        match.setString("eventID", r.shownAtEventID);
+        match.setString("at", r.shownAt);
+        match.setInt64("startUtf8", static_cast<int64_t>(r.startUtf8));
+        match.setInt64("endUtf8", static_cast<int64_t>(r.endUtf8));
+        match.setString("before", r.before);
+        match.setString("text", r.text);
+        match.setString("after", r.after);
+        d.setSubDoc("match", std::move(match));
+        JsonDoc occ;
+        occ.setInt64("events", static_cast<int64_t>(r.occurrences));
+        occ.setString("firstEventID", r.firstEventID);
+        occ.setString("firstAt", r.firstAt);
+        occ.setString("lastEventID", r.lastEventID);
+        occ.setString("lastAt", r.lastAt);
+        occ.setBool("inCurrentText", r.inCurrentText);
+        for (const auto& b : r.branches) occ.appendStringToArray("branches", b);
+        d.setSubDoc("occurrences", std::move(occ));
+        out.appendToArray("results", std::move(d));
+    }
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_trunk_search_entries(const char* appSupportRoot, const char* queryJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const char* refused = nullptr;
+    auto req = searchRequestFrom(queryJSON, refused);
+    if (!req) return refused;
+    std::lock_guard lock(trunkMutex());
+    SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+    auto stored = readArcadeObjects(pkg, scrivi::ObjectKind::trunkEntry, "createdAt");
+    std::vector<const JsonDoc*> entries;
+    std::vector<std::string> texts;
+    for (const auto& e : stored) {
+        if (!e.contains("text")) continue;   // a retained discovery is found in its work's history
+        texts.push_back(e.getString("text"));
+        entries.push_back(&e);
+    }
+    std::vector<scrivi::trunk::TextMatch> matches;
+    const auto found = scrivi::trunk::searchTexts(texts, *req, matches);
+    JsonDoc out;
+    if (!found.ok) {
+        out.setSubDoc("error", queryErrorDoc(found.error));
+        return heap(okEnvelope(std::move(out)));
+    }
+    out.setInt64("total", static_cast<int64_t>(matches.size()));
+    out.copyMember("results", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    for (std::size_t i = req->offset; i < matches.size() && i < req->offset + req->limit; ++i) {
+        const auto& m = matches[i];
+        JsonDoc d;
+        d.setSubDoc("entry", trunkEntryView(*entries[m.index]));
+        d.setInt64("startUtf8", static_cast<int64_t>(m.startUtf8));
+        d.setInt64("endUtf8", static_cast<int64_t>(m.endUtf8));
+        out.appendToArray("results", std::move(d));
+    }
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_trunk_index_status(const char* projectRootPath) {
+    SCRIVI_PROJECT_READ(projectRootPath);
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
+    const std::string root = S(projectRootPath);
+    JsonDoc out;
+    auto bytes = singleton().fileSystem.readTextFile(trunkIndexPath(root));
+    std::vector<std::string> events;
+    std::optional<scrivi::trunk::WordIndex> loaded;
+    if (bytes.ok()) loaded = scrivi::trunk::WordIndex::deserialize(bytes.value(), events);
+    if (!loaded) {
+        out.setString("state", "missing");   // absent, torn, or from another version: the next search builds it
+        return heap(okEnvelope(std::move(out)));
+    }
+    std::lock_guard<std::mutex> lock(wholeHistoryMutex());
+    const auto& whole = wholeHistoryFor(root, true);
+    const auto& nodes = whole.history.service->nodes();
+    bool behind = events.size() != nodes.size();
+    for (const auto& id : events) if (!behind && !nodes.contains(id)) behind = true;
+    out.setString("state", behind ? "behind" : "built");
+    out.setInt64("bytes", static_cast<int64_t>(bytes.value().size()));
+    out.setInt64("events", static_cast<int64_t>(events.size()));
+    out.setInt64("words", static_cast<int64_t>(loaded->hits.size()));
+    out.setString("unicode", scrivi::trunk::unicodeVersion());
+    return heap(okEnvelope(std::move(out)));
+  });
+}
 
 } // extern "C"

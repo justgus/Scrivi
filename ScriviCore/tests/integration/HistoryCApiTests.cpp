@@ -1962,3 +1962,56 @@ TEST_CASE("[SP-293] get_settings reports the archive's size: 0 without one, grow
     CHECK(okResult(scrivi_history_get_settings(ROOT)).getInt64("archiveBytes") == onDisk);
     scrivi_free(scrivi_history_close(ROOT));
 }
+
+// ── [I-0424] (SP-295): a barrier that is a compacted segment's ROOT keeps the text it set ────────────────────────────────
+// A barrier is stored as a change against the text before it (T-0644). Reopened as a compacted segment's root, the load's
+// walk never expanded it (it starts below the root), so the node held no text: the next compaction and the archive wrote
+// it without one, and the whole history replayed the scene as if the barrier had never set it.
+TEST_CASE("[I-0424] a barrier that was a compacted root is archived with the text it set", "[HistoryCApi][I-0424][SP-295]") {
+    HistoryRoot ROOT_; const char* ROOT = ROOT_.c();
+    buildLongHistory(ROOT);   // capacity 50; a barrier near the end set scene_b to "Rewritten."
+    scrivi_free(scrivi_history_close(ROOT));
+    scrivi_free(scrivi_history_open(ROOT));
+
+    auto rootNode = [&] {
+        const auto t = okResult(scrivi_history_get_tree(ROOT, R"({"maxNodes":100000})"));
+        const std::string id = t.getString("rootID");
+        for (std::size_t i = 0; i < t.arraySize("nodes"); ++i) {
+            auto n = t.arrayItem("nodes", i);
+            if (n.getString("eventID") == id) return std::pair{id, n.getString("barrierKind")};
+        }
+        return std::pair{id, std::string{}};
+    };
+    int n = 0;
+    auto type = [&] {
+        const std::string t = "Z" + std::to_string(n++);
+        okResult(scrivi_history_record_event(ROOT, "scene_a", t.c_str(), recordParams("typing", 0, 1).c_str()));
+    };
+    // Typing evicts the old end until the barrier is the root.
+    while (rootNode().second != "structural") { type(); REQUIRE(n < 200); }
+    const std::string barrierID = rootNode().first;
+
+    // Undo / redo pairs write records that add no event: past 2,000 of them the close compacts, with the barrier as the
+    // segment's root.
+    for (int i = 0; i < 1100; ++i) {
+        scrivi_free(scrivi_history_undo(ROOT));
+        scrivi_free(scrivi_history_redo(ROOT));
+    }
+    REQUIRE(rootNode().first == barrierID);
+    scrivi_free(scrivi_history_close(ROOT));
+    REQUIRE(segmentsOf(ROOT_.path).size() == 2);
+
+    // Reopened as the root, then evicted: the archive gets it.
+    scrivi_free(scrivi_history_open(ROOT));
+    REQUIRE(rootNode().first == barrierID);
+    for (int i = 0; i < 60; ++i) type();
+    REQUIRE(rootNode().first != barrierID);
+    for (int i = 0; i < 1100; ++i) {   // and the close compacts again, which writes the archive
+        scrivi_free(scrivi_history_undo(ROOT));
+        scrivi_free(scrivi_history_redo(ROOT));
+    }
+    scrivi_free(scrivi_history_close(ROOT));
+
+    const auto at = okResult(scrivi_history_text_at(ROOT, barrierID.c_str(), "scene_b"));
+    CHECK(at.getSubDoc("texts").getString("scene_b") == "Rewritten.");
+}

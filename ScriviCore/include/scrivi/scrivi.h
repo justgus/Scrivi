@@ -1049,6 +1049,27 @@ const char* scrivi_trunk_get(const char* appSupportRoot, const char* entryID);
 const char* scrivi_trunk_remove(const char* appSupportRoot, const char* entryID);
 const char* scrivi_trunk_restore(const char* appSupportRoot, const char* entryID);
 const char* scrivi_trunk_history(const char* appSupportRoot, const char* entryID);
+/* EP-065 S2 (SP-295, T-0904): the Trunk's search. queryJSON = {query, matchCase? (false), offset? (0), limit? (50, 1–500)}.
+   The grammar (Epic Q6): words, "quoted phrases" (punctuation counts; “curly” quotes delimit too), AND / OR / NOT in capitals
+   (NOT > AND > OR; two terms side by side mean AND), parentheses; in a word ? is one character and * any run (\? \* \\
+   literal). Case ignored unless matchCase; NFC; any run of white space in a phrase matches any. No morphology, no regex.
+   A malformed query is NOT an error envelope: the result carries error {message, offsetUtf8, column (characters)}.
+   trunk_parse_query(queryJSON) → {valid, tree?:{kind: word | phrase | and | or | not, text?, wildcard?, offsetUtf8, terms?:[…]},
+       error?} — for the field as the writer types.
+   trunk_search_work(projectRoot, queryJSON) → {index:{rebuilt, caughtUp}, total, results:[…]} or {index, error}: the work's
+       WHOLE history (archive included, every branch), through its index in `.scrivi-cache/trunk-index.bin` (built or caught up
+       first; derived, rebuilt when missing). One result per passage — where the matched text was written — newest first:
+       {sceneID, inManuscript, sceneTitle?, chapterTitle? (as the manuscript is now), passage:{eventID, change, offsetUtf8,
+       writtenAt}, match:{eventID, at, startUtf8, endUtf8, before, text, after} (shown where it first appeared),
+       occurrences:{events, firstEventID, firstAt, lastEventID, lastAt, inCurrentText, branches?:[root eventID…]}}. AND and NOT
+       hold within one scene at one event. The app searches each work it can open and lists the others as unavailable.
+   trunk_search_entries(appSupportRoot, queryJSON) → {total, results:[{entry, startUtf8, endUtf8}]} or {error}: the Trunk World's
+       entries with text (a retained discovery is found in its work).
+   trunk_index_status(projectRoot) → {state: built | behind | missing, bytes?, events?, words?, unicode?}. */
+const char* scrivi_trunk_parse_query(const char* queryJSON);
+const char* scrivi_trunk_search_work(const char* projectRootPath, const char* queryJSON);
+const char* scrivi_trunk_search_entries(const char* appSupportRoot, const char* queryJSON);
+const char* scrivi_trunk_index_status(const char* projectRootPath);
 /* SP-277 (T-0841): the Hall's folder — where the editions (the Bibliography World), the pen names and the arrangement are kept,
    so devices pointed at one shared folder share one Hall. Every Bibliography, pen-name and Hall call goes through it.
    hall_folder_get → {folder ("" = this device's app-support folder), asked (the one-time choice was made), available}.

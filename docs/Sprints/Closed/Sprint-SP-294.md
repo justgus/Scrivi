@@ -1,16 +1,14 @@
 ---
 sprint: SP-294
 epic: EP-065
-status: Active
+status: Closed
 platform: ScriviCore
 created: 2026-12-17
 ---
 
 # SP-294 — `[ScriviCore]` [EP-065] S1: the corpus — Set Aside and Resume, the Trunk World, what one passage is
 
-**Status:** 🟡 **ACTIVE** 2026-12-17 (user, 2026-12-17: *"Activate and implement"*) — **built**: T-0899–T-0901 🟠 Implemented - Not Verified; ⏳ CI on your push — created 2026-12-17 (user, 2026-12-17: *"Activate and plan S1"*). ✅ Q1–Q8 ruled as recommended (user, 2026-12-17: *"As recommended"*).
-
-**Close authorized on green CI** (user, 2026-12-17: *"Verify and close"*); ⏳ the push — CI has not run on SP-294.
+**Status:** ✅ **CLOSED** 2026-12-17 (user, 2026-12-17: *"Verify and close"*) — CI green at `ab0227db` ("SP-294 complete"): Linux App (run 50176567499); ScriviCore (run 50176567424, attempt 2 — its macOS jobs had not been given a runner); Apple CI not triggered (nothing under `Inkwyn/` changed). T-0899–T-0901 ✅ Verified → [`../../Tasks/Verified/Task-verified-0899.md`](../../Tasks/Verified/Task-verified-0899.md). Earlier: 🟡 Active 2026-12-17 (user, 2026-12-17: *"Activate and implement"*); created 2026-12-17 (user, 2026-12-17: *"Activate and plan S1"*); Q1–Q8 as recommended.
 **Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) — S1 (Epic Q1): TR1 and TR2 in the core, and
 the spike that decides TR3's passage identity (Epic Q5). The surfaces, the Manuscript's commands and the bindings are S3.
 **Carries:** [T-0899] whole works: Set Aside and Resume in `keep.json`, the Hall's withdrawal · [T-0900] the Trunk World and
@@ -56,16 +54,16 @@ the spike that decides TR3's passage identity (Epic Q5). The surfaces, the Manus
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0899] `setAside` / `resume` and `withdraw` / `unwithdraw`, with inverses, as Q1–Q2; nothing in a project or
+- [x] **AC1** — [T-0899] `setAside` / `resume` and `withdraw` / `unwithdraw`, with inverses, as Q1–Q2; nothing in a project or
       edition changes (EP-065 TR1, core).
-- [ ] **AC2** — [T-0900] the Trunk World on first use, `trunkEntry` homed `trunk`, the six endpoints, the three modes as Q3–Q5
+- [x] **AC2** — [T-0900] the Trunk World on first use, `trunkEntry` homed `trunk`, the six endpoints, the three modes as Q3–Q5
       (EP-065 TR2, core).
-- [ ] **AC3** — [T-0901] the spike's measurements and unit cases recorded here, and a go / fallback decision for S2 (Q6).
-- [ ] **AC4** — the tests as Q8; ctest green; ScriviCore CI green.
+- [x] **AC3** — [T-0901] the spike's measurements and unit cases recorded here, and a go / fallback decision for S2 (Q6).
+- [x] **AC4** — the tests as Q8; ctest green; ScriviCore CI green.
 
 ## Implementation (2026-12-17)
 
-### 🟠 T-0899 — whole works and the Hall (AC1)
+### ✅ T-0899 — whole works and the Hall (AC1)
 - **Keep** (`ScriviCore/src/keep/KeepStore.hpp/.cpp`): `KeepWork::setAsideAt`; ops `setAside {projectID, setAsideAt?}` and
   `resume {projectID, x?, y?, shelfIndex?, shelvedAt?}`. From the Shelf a work leaves `shelf[]` and its `shelvedAt`, and
   `setAside`'s inverse (`resume` with `shelfIndex`) returns it to its slot with its stamp; from the surface the inverse keeps its
@@ -77,7 +75,7 @@ the spike that decides TR3's passage identity (Epic Q5). The surfaces, the Manus
   is exact, Groups included. Test `[SP-294]` in `BibliographyCApiTests.cpp`.
 - ⚠️ **The apps are unchanged** (finding 2): nothing can set a work aside until S3's command, which changes both apps' surface.
 
-### 🟠 T-0900 — the Trunk World (AC2)
+### ✅ T-0900 — the Trunk World (AC2)
 - **Kind** (`ObjectTypes.hpp`): `trunkEntry` in `kAllStorableKinds`, world-scoped, `ObjectKindHome::trunk` ("trunk" in
   `scrivi_list_object_kinds`), subdir `trunk-entries`; `TrunkEntryObject`; `ObjectStore` refuses it through the generic endpoints.
   Both apps offer only `home == "any"` kinds, so they need no change.
@@ -86,7 +84,7 @@ the spike that decides TR3's passage identity (Epic Q5). The surfaces, the Manus
 - **Tests** `TrunkCApiTests.cpp` (new): the World, each endpoint and inverse, the three modes, seven refusals that write nothing,
   the display name cut at a character, the kind refused in an ordinary world. `ArcadeCApiTests`' kind check learns `trunk`.
 
-### 🟠 T-0901 — the spike (AC3)
+### ✅ T-0901 — the spike (AC3)
 - **Code (not product):** `ScriviCore/tools/PassageTracker.hpp` follows every passage — the bytes one event inserted — through
   each later diff of its scene on every branch, archived events included, and checks each diff against the scene's text;
   `tools/scrivi_passage_spike.cpp` runs it on a project's whole history (`HistoryStore::loadWhole`, read-only). Unit cases
