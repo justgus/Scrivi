@@ -11,11 +11,22 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
 namespace scrivi::trunk {
+
+// What the Trunk reads of one event: ~5 KB less than a whole `EventNode` (its fifteen strings and six maps), so the
+// Trunk keeps this copy and lets the loaded history go (SP-295's second pass).
+struct TrunkEvent {
+    history::EventKind kind = history::EventKind::Typing;
+    std::string sceneID;
+    history::Diff diff;
+    std::vector<std::pair<std::string, std::string>> sceneTexts;   // a barrier's or structural op's rewritten scenes
+    std::string timestamp;
+};
 
 // The whole history as a tree of indices, and each event's place in a depth-first order (its subtree is [tin, tout)).
 struct TreeView {
@@ -25,7 +36,16 @@ struct TreeView {
     std::vector<std::vector<std::uint32_t>> children;
     std::vector<std::uint32_t> tin, tout, byTin;   // byTin[t]: the event at depth-first position t
     std::uint32_t root = 0, current = 0;
+    std::vector<TrunkEvent> events;
+    std::map<std::string, std::string> floors;     // each scene's first text
     explicit TreeView(const history::HistoryService& h);
+    // Adds the events of the OPEN history it lacks, numbered after its own, and takes its current event: the files are not
+    // read again for an edit. False if a new event's parent is unknown here (a replaced history): load the files instead.
+    bool addFrom(const history::HistoryService& live);
+
+private:
+    void add(const std::string& id, const history::EventNode& n);
+    void order();
 };
 
 // A diff applied to a text, clamped as the core's own replay clamps it.
@@ -61,7 +81,7 @@ struct ReplaySink {
 
 class Replay {
 public:
-    Replay(const history::HistoryService& h, const TreeView& tree, Finder finder, ReplaySink sink);
+    Replay(const TreeView& tree, Finder finder, ReplaySink sink);
     // Scenes are numbered as they are met; only scenes `wanted` returns true for are followed (all, if empty).
     std::function<bool(const std::string& sceneID)> wanted;
     std::vector<std::string> scenes;   // scene number → ID
@@ -78,7 +98,6 @@ private:
     const std::vector<bool>* only_ = nullptr;
     void walk(ReplayState state, bool includeStart, std::uint32_t keepAt, ReplayState* kept);
     void visit(std::uint32_t event, ReplayState& state);
-    const history::HistoryService& h_;
     const TreeView& tree_;
     Finder find_;
     ReplaySink sink_;

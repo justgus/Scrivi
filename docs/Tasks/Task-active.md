@@ -381,6 +381,8 @@
 
 ## 🟠 T-0903 — `[ScriviCore]` EP-065 S2: The passage index — build, store, catch up
 
+> **2026-12-17, second pass** (user: *"Yes, in SP-295"*): the index no longer re-reads the history files after an edit (it takes new events from the open history), keeps its own compact copy of the history, and stores its lists flat. Search after an edit 394 → 58 ms (Dumas); footprint after the first search 502 → 273 MB. 🟠 Not Verified. Details: [SP-295] "Second pass — implemented".
+
 **Epic:** [EP-065] · **Sprint:** [SP-295] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-295.md`](../Sprints/Closed/Sprint-SP-295.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-17 (user, 2026-12-17: *"Plan S2"*)
 
 **Scope:** Q1, Q3, Q4: the tracker moved from `tools/` into `src/trunk/`; per work, passages, their folded words and where each piece stops surviving, in `.scrivi-cache/`; caught up at search from the saved state, replayed from the root otherwise; a full rebuild equals it. AC2.

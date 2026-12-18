@@ -135,18 +135,18 @@ void collectLeaves(const QueryNode& n, bool negated, std::vector<std::pair<const
     for (const auto& k : n.kids) collectLeaves(k, negated != (n.kind == QueryNode::Kind::none), out);
 }
 
-std::string sceneTextAt(const history::HistoryService& h, const TreeView& t, std::uint32_t event, const std::string& sceneID) {
+std::string sceneTextAt(const TreeView& t, std::uint32_t event, const std::string& sceneID) {
     std::vector<std::uint32_t> path;
     for (std::int32_t e = static_cast<std::int32_t>(event); e >= 0; e = t.parent[static_cast<std::size_t>(e)]) {
         path.push_back(static_cast<std::uint32_t>(e));
     }
     std::string text;
-    if (auto f = h.floorTexts().find(sceneID); f != h.floorTexts().end()) text = f->second;
+    if (auto f = t.floors.find(sceneID); f != t.floors.end()) text = f->second;
     for (auto it = path.rbegin(); it != path.rend(); ++it) {
         if (*it == t.root) continue;
-        const auto& n = h.nodes().at(t.ids[*it]);
+        const auto& n = t.events[*it];
         if (n.kind == history::EventKind::Barrier || n.kind == history::EventKind::Structural) {
-            if (auto s = n.sceneTexts.find(sceneID); s != n.sceneTexts.end()) text = s->second;
+            for (const auto& [id, s] : n.sceneTexts) if (id == sceneID) text = s;
         } else if (n.sceneID == sceneID) {
             text = applyDiffText(text, n.diff);
         }
@@ -212,7 +212,7 @@ void findPhrases(const std::string& text, std::size_t from, std::size_t to, cons
     }
 }
 
-SearchOutcome search(const history::HistoryService& h, const TreeView& tree, WordIndex& index,
+SearchOutcome search(const TreeView& tree, WordIndex& index,
                      const std::map<std::string, SceneInfo>& manuscript, const SearchRequest& request) {
     SearchOutcome outcome;
     const auto parsed = parseQuery(request.query);
@@ -226,7 +226,8 @@ SearchOutcome search(const history::HistoryService& h, const TreeView& tree, Wor
     std::vector<std::vector<Hit>> hitsOf(leaves.size());
     auto indexHit = [&](std::uint32_t i) {
         const auto& w = index.hits[i];
-        return Hit{w.scene, w.birth, w.start, w.end, w.passage, index.deathsOf[i]};
+        const auto d = index.deathsOf(i);
+        return Hit{w.scene, w.birth, w.start, w.end, w.passage, {d.begin(), d.end()}};
     };
     for (std::size_t l = 0; l < leaves.size(); ++l) {
         const QueryNode& q = *leaves[l].first;
@@ -277,7 +278,7 @@ SearchOutcome search(const history::HistoryService& h, const TreeView& tree, Wor
             return static_cast<std::uint32_t>(hits.size() - 1);
         };
         sink.onDeath = [&](std::uint32_t hit, std::uint32_t event) { hits[hit].deaths.push_back(event); };
-        Replay replay(h, tree, [&](const std::string& t, std::size_t a, std::size_t b, std::vector<Found>& out) {
+        Replay replay(tree, [&](const std::string& t, std::size_t a, std::size_t b, std::vector<Found>& out) {
             findPhrases(t, a, b, keys, mc, out);
         }, sink);
         rp = &replay;
@@ -327,7 +328,7 @@ SearchOutcome search(const history::HistoryService& h, const TreeView& tree, Wor
     // One result per (scene, passage key): the occurrences of every hit there, under the query.
     struct Acc { const Hit* shown = nullptr; Runs occ; };
     std::map<std::tuple<std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t>, Acc> acc;
-    auto time = [&](std::uint32_t e) -> const std::string& { return h.nodes().at(tree.ids[e]).timestamp; };
+    auto time = [&](std::uint32_t e) -> const std::string& { return tree.events[e].timestamp; };
     for (std::size_t l = 0; l < leaves.size(); ++l) {
         if (!leaves[l].second) continue;
         for (std::size_t k = 0; k < hitsOf[l].size(); ++k) {
@@ -336,7 +337,8 @@ SearchOutcome search(const history::HistoryService& h, const TreeView& tree, Wor
             if (occ.empty()) continue;
             Acc& a = acc[{hit.scene, hit.passage.event, hit.passage.hunk, hit.passage.offset}];
             a.occ = unite(a.occ, occ);
-            if (!a.shown || std::pair(time(hit.birth), tree.tin[hit.birth]) < std::pair(time(a.shown->birth), tree.tin[a.shown->birth])) {
+            // Ties broken by ID, not by number: a tree grown from the open history numbers its events differently.
+            if (!a.shown || std::pair(time(hit.birth), tree.ids[hit.birth]) < std::pair(time(a.shown->birth), tree.ids[a.shown->birth])) {
                 a.shown = &hit;
             }
         }
@@ -347,7 +349,9 @@ SearchOutcome search(const history::HistoryService& h, const TreeView& tree, Wor
         const auto& ta = time(std::get<1>(a->first));
         const auto& tb = time(std::get<1>(b->first));
         if (ta != tb) return ta > tb;   // newest passage first
-        return a->first < b->first;
+        const auto& [sa, ea, ha, oa] = a->first;
+        const auto& [sb, eb, hb, ob] = b->first;
+        return std::tie(index.scenes[sa], tree.ids[ea], ha, oa) < std::tie(index.scenes[sb], tree.ids[eb], hb, ob);
     });
     outcome.ok = true;
     outcome.total = order.size();
@@ -382,7 +386,7 @@ SearchOutcome search(const history::HistoryService& h, const TreeView& tree, Wor
         res.passageOffset = shown.passage.offset;
         res.shownAtEventID = tree.ids[shown.birth];
         res.shownAt = time(shown.birth);
-        const std::string text = sceneTextAt(h, tree, shown.birth, res.sceneID);
+        const std::string text = sceneTextAt(tree, shown.birth, res.sceneID);
         if (shown.end <= text.size()) {
             res.startUtf8 = shown.start;
             res.endUtf8 = shown.end;

@@ -7963,6 +7963,7 @@ static std::mutex& wholeHistoryMutex() { static std::mutex m; return m; }
 static std::map<std::string, WholeHistoryCache>& wholeHistories() { static std::map<std::string, WholeHistoryCache> c; return c; }
 struct ReadyIndex {
     std::string root;
+    std::string files;      // the history files when last read: unchanged, a closed work's search reads nothing again
     bool unsaved = false;   // caught up since its file was written: written when the history closes
     std::unique_ptr<scrivi::trunk::TreeView> tree;
     scrivi::trunk::WordIndex index;
@@ -10263,27 +10264,56 @@ std::optional<scrivi::trunk::SearchRequest> searchRequestFrom(const char* queryJ
 
 std::string trunkIndexPath(const std::string& root) { return join(join(root, ".scrivi-cache"), "trunk-index.bin"); }
 
-// The work's index brought up to its whole history (Sprint Q3) and written back when it changed. Under wholeHistoryMutex().
-
-ReadyIndex& readyIndex(const std::string& root, WholeHistoryCache& whole) {
+// The work's index brought up to its whole history (Sprint Q3) and written back when it was built. Called holding the
+// history registry's lock, then wholeHistoryMutex() (the order close and delete take them); `regLock` is let go as soon
+// as the open history has been read, so a search never holds up typing.
+ReadyIndex& readyIndex(const std::string& root, HistoryRegistry& reg, std::unique_lock<std::mutex>& regLock) {
     ReadyIndex& r = lastIndex();
-    const auto& h = *whole.history.service;
+    if (r.root != root && r.unsaved) saveIndex(r);   // another work's catch-up, before it is let go
     std::vector<std::string> events;
     std::optional<scrivi::trunk::WordIndex> loaded;
-    auto& fs = singleton().fileSystem;
-    if (r.root != root && r.unsaved) saveIndex(r);   // another work's catch-up, before it is let go
     if (r.root == root && r.tree) {
+        // SP-295 second pass: an edit since the last search comes from the open history in memory, never from the files.
+        const auto firstNew = static_cast<std::uint32_t>(r.tree->ids.size());
+        if (auto it = reg.byRoot.find(root); it != reg.byRoot.end()) {
+            if (r.tree->addFrom(it->second->service())) {
+                regLock.unlock();
+                bool changed = false;
+                r.index = scrivi::trunk::WordIndex::extend(std::move(r.index), *r.tree, firstNew, r.rebuilt, changed);
+                r.caughtUp = changed && !r.rebuilt;
+                r.unsaved = r.unsaved || r.caughtUp;
+                if (r.rebuilt) saveIndex(r);
+                return r;
+            }
+            r.tree->ids.resize(firstNew);   // what the index is numbered by; the files decide the rest
+        }
         events = std::move(r.tree->ids);
         loaded = std::move(r.index);
-    } else if (auto bytes = fs.readTextFile(trunkIndexPath(root)); bytes.ok()) {
-        loaded = scrivi::trunk::WordIndex::deserialize(bytes.value(), events);
+    }
+    regLock.unlock();
+    scrivi::abi::projectLockEntry(root.c_str()).queue.waitFor(0, std::chrono::milliseconds(-1));
+    std::string files = historyFiles(root);
+    if (r.root == root && r.tree && files == r.files) {   // a closed work, unchanged since its last search
+        r.tree->ids = std::move(events);
+        r.index = std::move(*loaded);
+        r.rebuilt = r.caughtUp = false;
+        return r;
+    }
+    if (!loaded) {
+        if (auto bytes = singleton().fileSystem.readTextFile(trunkIndexPath(root)); bytes.ok()) {
+            loaded = scrivi::trunk::WordIndex::deserialize(bytes.value(), events);
+        }
     }
     r.root.clear();   // until this works out
-    r.tree = std::make_unique<scrivi::trunk::TreeView>(h);
+    {   // the full history is read, copied as the Trunk needs it, and let go
+        const auto whole = scrivi::history::HistoryStore::loadWhole(historyDirFor(root), &singleton().fileSystem);
+        r.tree = std::make_unique<scrivi::trunk::TreeView>(*whole.service);
+    }
     bool changed = false;
-    r.index = scrivi::trunk::WordIndex::catchUp(std::move(loaded), events, h, *r.tree, r.rebuilt, changed);
+    r.index = scrivi::trunk::WordIndex::catchUp(std::move(loaded), events, *r.tree, r.rebuilt, changed);
     r.caughtUp = changed && !r.rebuilt;
     r.root = root;
+    r.files = std::move(files);
     r.unsaved = r.unsaved || r.caughtUp;
     if (r.rebuilt) saveIndex(r);   // a full build is worth keeping at once; a catch-up waits for the close
     return r;
@@ -10322,10 +10352,11 @@ const char* scrivi_trunk_search_work(const char* projectRootPath, const char* qu
             for (const auto& sc : scenes.value()) manuscript[sc.sceneID.value] = {sc.title, sc.chapterTitle};
         }
     }
+    auto& reg = historyRegistry();
+    std::unique_lock<std::mutex> regLock(reg.mutex);
     std::lock_guard<std::mutex> lock(wholeHistoryMutex());
-    auto& whole = wholeHistoryFor(root, true);   // reread: a search sees every event recorded until now
-    auto& ready = readyIndex(root, whole);
-    const auto found = scrivi::trunk::search(*whole.history.service, *ready.tree, ready.index, manuscript, *req);
+    auto& ready = readyIndex(root, reg, regLock);   // a search sees every event recorded until now
+    const auto found = scrivi::trunk::search(*ready.tree, ready.index, manuscript, *req);
     JsonDoc out;
     JsonDoc idx;
     idx.setBool("rebuilt", ready.rebuilt);
@@ -10423,9 +10454,10 @@ const char* scrivi_trunk_index_status(const char* projectRootPath) {
         out.setString("state", "missing");   // absent, torn, or from another version: the next search builds it
         return heap(okEnvelope(std::move(out)));
     }
-    std::lock_guard<std::mutex> lock(wholeHistoryMutex());
-    const auto& whole = wholeHistoryFor(root, true);
-    const auto& nodes = whole.history.service->nodes();
+    // Read and let go (not the walk's cache, which would keep the whole history in memory for a status line).
+    scrivi::abi::projectLockEntry(projectRootPath).queue.waitFor(0, std::chrono::milliseconds(-1));
+    const auto whole = scrivi::history::HistoryStore::loadWhole(historyDirFor(root), &singleton().fileSystem);
+    const auto& nodes = whole.service->nodes();
     bool behind = events.size() != nodes.size();
     for (const auto& id : events) if (!behind && !nodes.contains(id)) behind = true;
     out.setString("state", behind ? "behind" : "built");

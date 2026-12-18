@@ -42,7 +42,7 @@ struct SearchOutcome {
     std::vector<SearchResult> results;
 };
 
-SearchOutcome search(const history::HistoryService& h, const TreeView& tree, WordIndex& index,
+SearchOutcome search(const TreeView& tree, WordIndex& index,
                      const std::map<std::string, SceneInfo>& manuscript, const SearchRequest& request);
 
 // The same grammar on loose texts (the Trunk World's entries): which of them match, and where the first match is.

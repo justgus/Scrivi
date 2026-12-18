@@ -36,8 +36,20 @@ std::string applyText(const std::string& old, const std::vector<Change>& cs) {
 
 std::string applyDiffText(const std::string& old, const history::Diff& d) { return applyText(old, changesOf(d)); }
 
+void TreeView::add(const std::string& id, const history::EventNode& n) {
+    at.emplace(id, static_cast<std::uint32_t>(ids.size()));
+    ids.push_back(id);
+    TrunkEvent e{n.kind, n.sceneID, n.diff, {}, n.timestamp};
+    if (n.kind == history::EventKind::Barrier || n.kind == history::EventKind::Structural) {
+        e.sceneTexts.assign(n.sceneTexts.begin(), n.sceneTexts.end());
+    }
+    events.push_back(std::move(e));
+}
+
 TreeView::TreeView(const history::HistoryService& h) {
-    for (const auto& [id, _] : h.nodes()) { at.emplace(id, static_cast<std::uint32_t>(ids.size())); ids.push_back(id); }
+    events.reserve(h.nodes().size());
+    for (const auto& [id, n] : h.nodes()) add(id, n);
+    floors = h.floorTexts();
     parent.assign(ids.size(), -1);
     children.resize(ids.size());
     for (const auto& [id, n] : h.nodes()) {
@@ -47,8 +59,38 @@ TreeView::TreeView(const history::HistoryService& h) {
     }
     root = at.at(h.rootID());
     current = at.contains(h.currentNodeID()) ? at.at(h.currentNodeID()) : root;
+    order();
+}
+
+bool TreeView::addFrom(const history::HistoryService& live) {
+    const std::size_t before = ids.size();
+    std::vector<std::string> stack{live.rootID()};   // parents first, so each new event's parent is already numbered
+    while (!stack.empty()) {
+        const std::string id = stack.back();
+        stack.pop_back();
+        const auto it = live.nodes().find(id);
+        if (it == live.nodes().end()) continue;
+        const history::EventNode& n = it->second;
+        if (!at.contains(id)) {
+            const auto p = n.parentID ? at.find(*n.parentID) : at.end();
+            if (p == at.end()) return false;
+            add(id, n);
+            parent.push_back(static_cast<std::int32_t>(p->second));
+            children.emplace_back();
+            children[p->second].push_back(static_cast<std::uint32_t>(ids.size() - 1));
+        }
+        stack.insert(stack.end(), n.childIDs.rbegin(), n.childIDs.rend());
+    }
+    for (const auto& [sceneID, text] : live.floorTexts()) floors.try_emplace(sceneID, text);   // a scene new this session
+    if (auto c = at.find(live.currentNodeID()); c != at.end()) current = c->second;
+    if (ids.size() != before) order();
+    return true;
+}
+
+void TreeView::order() {
     tin.assign(ids.size(), 0);
     tout.assign(ids.size(), 0);
+    byTin.clear();
     std::uint32_t t = 0;
     std::vector<std::pair<std::uint32_t, bool>> stack{{root, false}};
     while (!stack.empty()) {
@@ -62,8 +104,8 @@ TreeView::TreeView(const history::HistoryService& h) {
     }
 }
 
-Replay::Replay(const history::HistoryService& h, const TreeView& tree, Finder finder, ReplaySink sink)
-    : h_(h), tree_(tree), find_(std::move(finder)), sink_(std::move(sink)) {}
+Replay::Replay(const TreeView& tree, Finder finder, ReplaySink sink)
+    : tree_(tree), find_(std::move(finder)), sink_(std::move(sink)) {}
 
 std::uint32_t Replay::sceneNumber(const std::string& sceneID) {
     auto [it, added] = sceneAt_.emplace(sceneID, static_cast<std::uint32_t>(scenes.size()));
@@ -85,7 +127,7 @@ PassageKey keyAt(const ReplayScene& s, std::size_t pos) {
 void Replay::runAll(std::uint32_t keepAt, ReplayState* kept) {
     ReplayState state;
     state.at = tree_.root;
-    for (const auto& [sceneID, text] : h_.floorTexts()) {
+    for (const auto& [sceneID, text] : tree_.floors) {
         if (wanted && !wanted(sceneID)) continue;
         const std::uint32_t num = sceneNumber(sceneID);
         ReplayScene& s = state.scenes[num];
@@ -141,7 +183,7 @@ void Replay::walk(ReplayState state, bool includeStart, std::uint32_t keepAt, Re
 }
 
 void Replay::visit(std::uint32_t event, ReplayState& state) {
-    const history::EventNode& n = h_.nodes().at(tree_.ids[event]);
+    const TrunkEvent& n = tree_.events[event];
     auto rewrite = [&](std::uint32_t num, ReplayScene& s, std::string text) {
         for (const auto& l : s.live) sink_.onDeath(l.match, event);
         s.live.clear();

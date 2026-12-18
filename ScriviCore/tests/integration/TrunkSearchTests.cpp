@@ -103,7 +103,7 @@ TEST_CASE("[SP-295] the index holds exactly the words of the text at every event
     for (const auto& k : tree.children) forks += k.size() > 1;
     REQUIRE(forks > 3);   // branches were made
 
-    auto index = scrivi::trunk::WordIndex::build(h, tree);
+    auto index = scrivi::trunk::WordIndex::build(tree);
     index.prepare();
     REQUIRE(index.badDiffs == 0);
     for (std::uint32_t e = 0; e < tree.ids.size(); ++e) {
@@ -117,7 +117,7 @@ TEST_CASE("[SP-295] the index holds exactly the words of the text at every event
             const auto& hit = index.hits[i];
             if (tree.tin[e] < tree.tin[hit.birth] || tree.tin[e] >= tree.tout[hit.birth]) continue;
             bool dead = false;
-            for (auto d : index.deathsOf[i]) dead |= tree.tin[e] >= tree.tin[d] && tree.tin[e] < tree.tout[d];
+            for (auto d : index.deathsOf(i)) dead |= tree.tin[e] >= tree.tin[d] && tree.tin[e] < tree.tout[d];
             if (!dead) ++have[{index.scenes[hit.scene], index.exacts[hit.exact]}];
         }
         INFO("event " << tree.ids[e]);
@@ -160,9 +160,9 @@ TEST_CASE("[SP-295] a caught-up index equals a rebuild; a torn one is rebuilt", 
     auto whole = scrivi::history::HistoryStore::loadWhole(root.path + "/history", &fs);
     scrivi::trunk::TreeView tree(*whole.service);
     bool rebuilt = false, changed = false;
-    auto caught = scrivi::trunk::WordIndex::catchUp(std::move(loaded), events, *whole.service, tree, rebuilt, changed);
+    auto caught = scrivi::trunk::WordIndex::catchUp(std::move(loaded), events, tree, rebuilt, changed);
     REQUIRE_FALSE(changed);
-    REQUIRE(caught.canonical(tree) == scrivi::trunk::WordIndex::build(*whole.service, tree).canonical(tree));
+    REQUIRE(caught.canonical(tree) == scrivi::trunk::WordIndex::build(tree).canonical(tree));
 
     // Torn: the trailer is gone.
     { std::ofstream out(file, std::ios::binary | std::ios::trunc); out << bytes.substr(0, bytes.size() / 2); }
@@ -329,4 +329,41 @@ TEST_CASE("[SP-295] a deleted passage on another branch is found and cited; one 
         REQUIRE(res.getSubDoc("index").getBool("rebuilt"));
     }
     scrivi_free(scrivi_history_close(r));
+}
+
+// SP-295 second pass: an edit while the history is open is taken from it in memory (not the files). What that finds must be
+// what a cold build from the files finds — new events on a fork, a new scene, and a branch archived during the session.
+TEST_CASE("[SP-295] a search after edits in the open history equals a cold build", "[trunk][SP-295]") {
+    Root root;
+    scrivi_free(scrivi_history_open(root.c()));
+    record(root.c(), "scene_a", "Alpha one.");
+    JsonDoc p;
+    p.setString("kind", "typing");
+    p.setInt64("cursorBefore", 0);
+    p.setInt64("cursorAfter", 0);
+    const std::string undone = okResult(scrivi_history_record_event(root.c(), "scene_a", "Alpha one two.", p.dump().c_str())).getString("eventID");
+    scrivi_free(scrivi_history_undo(root.c()));
+    record(root.c(), "scene_a", "Alpha one three.");
+    REQUIRE(search(root.c(), "alpha").getSubDoc("index").getBool("rebuilt"));
+
+    okResult(scrivi_history_purge_branch(root.c(), undone.c_str()));   // archived: gone from the open tree, kept here
+    record(root.c(), "scene_c", "Gamma rays.");
+    record(root.c(), "scene_a", "Alpha one three, and four.");
+    const std::string query = "two OR gamma OR four OR alpha";
+    auto warm = search(root.c(), query);
+    REQUIRE(warm.getSubDoc("index").getBool("caughtUp"));
+    REQUIRE_FALSE(warm.getSubDoc("index").getBool("rebuilt"));
+    scrivi_free(scrivi_history_close(root.c()));
+
+    std::filesystem::remove(root.path + "/.scrivi-cache/trunk-index.bin");
+    scrivi_free(scrivi_history_open(root.c()));
+    auto cold = search(root.c(), query);
+    REQUIRE(cold.getSubDoc("index").getBool("rebuilt"));
+    REQUIRE(warm.getInt64("total") == cold.getInt64("total"));
+    REQUIRE(warm.getInt64("total") >= 4);
+    JsonDoc a, b;
+    a.copyMember("r", warm, "results");
+    b.copyMember("r", cold, "results");
+    REQUIRE(a.dump() == b.dump());
+    scrivi_free(scrivi_history_close(root.c()));
 }

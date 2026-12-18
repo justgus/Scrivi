@@ -6,6 +6,9 @@ platform: ScriviCore
 created: 2026-12-17
 ---
 
+> ⏳ **Close authorized on green CI** (user, 2026-12-17: *"Verify and close"*). CI was green on `65338dd3` (the first implementation); the second pass is not pushed yet, so it has not run on it.
+
+
 # SP-295 — `[ScriviCore]` [EP-065] S2: the index and the grammar — every passage ever written, found by the ruled grammar
 
 **Status:** 🟡 **ACTIVE** 2026-12-17 — 🟠 T-0902–T-0905 Implemented - Not Verified, [I-0424] Resolved - Not Verified; (user, 2026-12-17: *"Activate and implement"*) — created 2026-12-17 (user, 2026-12-17: *"Plan S2"*). ✅ Q1–Q10 ruled as recommended (user, 2026-12-17: *"As recommended"*).
@@ -158,3 +161,91 @@ Debug, the phrase and boolean searches on Dumas miss (3.4 s).
 6. Two defects of this Sprint's own, caught by the measurement and fixed: the catch-up rebuilt whenever the head had an undone
    step below it (21 s instead of 9 ms); and the index file was rewritten (104 MB) on every catch-up.
 
+
+## Second pass — memory and the reload (2026-12-17, analysis only, nothing changed)
+
+Asked by the user after Findings 1–2 (*"That goes against everything we've built so far in the core … find out if there are
+any caching methods we can take advantage of"*). Measured with a scratch tool on the same copies, Release, **resident memory
+after each stage** (not peaks), so each cost is separable:
+
+| What is in memory | Dumas (20,032 events) | Generated (107,730) |
+|---|---|---|
+| The whole history (`loadWhole`, SP-292's cache) | **105 MB** — for 9.7 MB of changed text | **557 MB** — for 22.6 MB |
+| The tree's numbering (`TreeView`) | 1.5 MB | 12 MB |
+| The index as built (hits, deaths, head state, plus the build's leftovers) | 348 MB | 502 MB |
+| — of which word instances (`hits`, 36 bytes each, with growth slack) | 144 MB (80 MB used) | 144 MB (122 MB used) |
+| — of which the catch-up's head state | 15 MB | 34 MB |
+| The lookups (`prepare`: one small vector per word instance) | 37 MB | 134 MB |
+| **Settled total, this process** | **497 MB** | **1,211 MB** |
+| Peak during the first build | 898 MB | 1,736 MB |
+
+The app also holds a **second** copy of the live history (its own open `HistoryStore`) beside the whole-history cache.
+
+**Why each cost is there, and what already exists to remove it:**
+
+1. **The reload (Finding 2) is avoidable without reading any file.** The project's history is open in the same process
+   (`byRoot`, `scrivi_c_api.cpp:413`) and every new event passes through it. Archive files never change once written; the active
+   log only grows until a compaction, and a compaction writes nothing the cache does not already hold. So a search can **copy
+   into the cache only the live events it lacks** (and the current event), and treat events that left the live tree since as
+   archived — the rule `loadWhole` already applies to a live purge or eviction. Cost: one pass over the live tree's IDs (≈ms),
+   then the catch-up already measured (9–14 ms). Files are read again only when the history is not open here, or after Delete
+   Permanently (which already forgets the cache).
+2. **The whole history costs ~5 KB per event in memory for ~0.2–0.5 KB of text.** Each `EventNode` carries ~15 strings and six
+   maps whether used or not, in a `std::map` keyed by string. The Trunk uses only: parent, scene, kind, the diff and its hunks,
+   barrier texts, the timestamp, and the floors. A **compact copy for the Trunk** (numbered events, interned scene IDs, the
+   texts), built once from `loadWhole` after which the full copy is let go, is estimated at **20–35 MB / 40–60 MB**. The walk and
+   `text_at` (SP-292) would load the full form only while they are used.
+3. **Index slack and lookups.** `hits` keeps its growth slack (shrink once built: −64 MB / −22 MB); `prepare`'s per-instance
+   vectors become flat arrays with offsets (≈ −30 MB / −100 MB).
+4. **The build's peak** comes from the replay's per-branch copies of scene texts and from vector doubling. It is paid once per
+   work (then the file is used), so it matters only on a phone. Bounding it is a separate, larger change.
+
+**Estimated settled total after 1–3:** about **150 MB / 330 MB**, against 497 / 1,211 today, and a search after a new edit costs
+the catch-up alone. ⚠️ Estimates, not measurements; each change would be measured as it lands.
+
+**Not proposed:** compressing the file (Finding 3: it is read once per work, then held); dropping the index from memory between
+searches (every search would pay the file read, tens to hundreds of ms).
+
+### Second pass — implemented (2026-12-17, user: *"Yes, in SP-295"*) — 🟠 Not Verified
+
+**What changed:**
+1. **No reload after an edit.** While the work's history is open, a search takes the events it lacks from it in memory
+   (`TreeView::addFrom`, `Replay.cpp`) and continues the index from there (`WordIndex::extend`). It holds the history registry's
+   lock only for that copy (the order close and delete already take the two locks), so a search never holds up typing. Files
+   are read again only when the history is not open and they changed, or after Delete Permanently.
+2. **The Trunk keeps its own compact copy of the history** (`TrunkEvent`: kind, scene, diff, rewritten scenes, timestamp, plus
+   the floors). The full history is read, copied and let go; `Replay`, `WordIndex` and `search` no longer take a
+   `HistoryService`. `scrivi_trunk_index_status` no longer fills the walk's cache either (it read and kept the whole history).
+3. **A tighter index:** word instances and deaths in deques (no doubling slack, at a catch-up either); the three lookups as flat
+   arrays with offsets.
+4. **A defect the new numbering exposed, fixed:** two edits in the same second were ordered by their position in the tree, and a
+   tree grown from the open history numbers events differently from one read from files, so a warm and a cold search could
+   show a different occurrence of one passage. Ties now break by event ID (`Search.cpp`). The new test failed 4 times in 30 with
+   the old tie-break, 0 in 30 with the new.
+
+**Tests:** a new case — edits on a fork, a new scene and a branch archived during the session, then a search — gives exactly the
+results of a cold build from the files. Full ctest **1056/1056** (Debug); the Trunk and history tests clean under ASan+UBSan
+(27 cases); guard check: 151/151.
+
+**Measured** (Release, same copies; the code as pushed, `65338dd3`, built and run with the same probe for the "before"; the probe
+now prints **footprint**, what iOS judges an app by, beside the peak):
+
+| | Dumas before → after | Generated before → after |
+|---|---|---|
+| Search after one new edit | **394 → 58 ms** | **898 → 120 ms** |
+| Word / wildcard search | 96 / 91 → 54 / 53 ms | 447 / 446 → 92 / 85 ms |
+| Phrase / boolean | 383 / 365 → 348 / 357 ms | 2.83 / 2.55 → 2.43 / 2.43 s |
+| First search, index read from its file | 468 → 422 ms | 1,232 → 872 ms |
+| Footprint after that search (incl. the open history, 144 / 128 MB) | **502 → 273 MB** | **864 → 541 MB** |
+| Footprint after a full build, then searching | 912 → 433 MB | 1,537 → 865 MB |
+| Memory allocated by the Trunk once built (malloc's count) | — → 177 MB | — → 295 MB |
+
+**What remains (findings, not fixed):**
+- **The first build's leftovers.** After a full build the footprint stays ~250 MB (Dumas) / ~570 MB (generated) above what is
+  in use: the build's temporary per-branch copies leave the heap fragmented, and asking the allocator to return free pages
+  (`malloc_zone_pressure_relief`) gave nothing back. A build happens once per work, then the file is read; bounding it is
+  change 4 of the analysis, not done.
+- **`scrivi_trunk_index_status` reads the history and the whole index file on every call** (to say "behind" and count words). It
+  no longer keeps them, but each call costs the read and leaves the heap larger. If S3 shows the index's state often, it
+  should be answered from the index in memory.
+- **Phrases on the generated history** stay at 2.4 s (Finding 5).

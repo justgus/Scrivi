@@ -53,7 +53,7 @@ std::uint32_t WordIndex::intern(std::vector<std::string>& table, std::unordered_
     return it->second;
 }
 
-void WordIndex::run(const history::HistoryService& h, const TreeView& tree, std::optional<ReplayState> from, const std::vector<bool>* only) {
+void WordIndex::run(const TreeView& tree, std::optional<ReplayState> from, const std::vector<bool>* only) {
     Finder finder = [this](const std::string& text, std::size_t a, std::size_t b, std::vector<Found>& out) {
         const std::string_view part(text.data() + a, b - a);
         for (const auto& w : trunk::words(part)) {
@@ -71,7 +71,7 @@ void WordIndex::run(const history::HistoryService& h, const TreeView& tree, std:
         return static_cast<std::uint32_t>(hits.size() - 1);
     };
     sink.onDeath = [&](std::uint32_t hit, std::uint32_t event) { deaths.emplace_back(hit, event); };
-    Replay replay(h, tree, finder, sink);
+    Replay replay(tree, finder, sink);
     replayPtr = &replay;
     // The replay numbers scenes as it meets them; this index's numbers are its own, so the state is renumbered both ways.
     ReplayState kept;
@@ -92,16 +92,16 @@ void WordIndex::run(const history::HistoryService& h, const TreeView& tree, std:
     for (auto& [num, scene] : kept.scenes) head.scenes.emplace(intern(scenes, sceneAt, replay.scenes[num]), std::move(scene));
 }
 
-WordIndex WordIndex::build(const history::HistoryService& h, const TreeView& tree) {
+WordIndex WordIndex::build(const TreeView& tree) {
     WordIndex index;
-    index.run(h, tree, std::nullopt, nullptr);
+    index.run(tree, std::nullopt, nullptr);
     return index;
 }
 
 WordIndex WordIndex::catchUp(std::optional<WordIndex> loaded, const std::vector<std::string>& loadedEvents,
-                             const history::HistoryService& h, const TreeView& tree, bool& rebuilt, bool& changed) {
+                             const TreeView& tree, bool& rebuilt, bool& changed) {
     rebuilt = changed = false;
-    auto full = [&] { rebuilt = changed = true; return build(h, tree); };
+    auto full = [&] { rebuilt = changed = true; return build(tree); };
     if (!loaded) return full();
     if (loadedEvents == tree.ids) return std::move(*loaded);   // the same tree, numbered the same: nothing to do
     // Renumber the loaded index's events to this tree's; an event it holds that the tree does not (Delete Permanently, a
@@ -125,17 +125,29 @@ WordIndex WordIndex::catchUp(std::optional<WordIndex> loaded, const std::vector<
 
     std::vector<std::uint32_t> fresh;
     for (std::uint32_t i = 0; i < tree.ids.size(); ++i) if (!known[i]) fresh.push_back(i);
+    return continueBelowHead(std::move(index), tree, fresh, rebuilt, changed);
+}
+
+WordIndex WordIndex::extend(WordIndex index, const TreeView& tree, std::uint32_t firstNew, bool& rebuilt, bool& changed) {
+    rebuilt = changed = false;
+    std::vector<std::uint32_t> fresh;
+    for (std::uint32_t i = firstNew; i < tree.ids.size(); ++i) fresh.push_back(i);
+    return continueBelowHead(std::move(index), tree, fresh, rebuilt, changed);
+}
+
+WordIndex WordIndex::continueBelowHead(WordIndex index, const TreeView& tree, const std::vector<std::uint32_t>& fresh,
+                                       bool& rebuilt, bool& changed) {
     if (fresh.empty()) return index;
     // Continue only if every new event is below the head (Sprint Q3); the replay walks the new events alone.
     const std::uint32_t head = index.head.at;
     std::vector<bool> only(tree.ids.size(), false);
     for (std::uint32_t e : fresh) {
-        if (tree.tin[e] < tree.tin[head] || tree.tin[e] >= tree.tout[head]) return full();
+        if (tree.tin[e] < tree.tin[head] || tree.tin[e] >= tree.tout[head]) { rebuilt = changed = true; return build(tree); }
         only[e] = true;
     }
     changed = true;
     ReplayState state = std::move(index.head);
-    index.run(h, tree, std::move(state), &only);
+    index.run(tree, std::move(state), &only);
     return index;
 }
 
@@ -269,14 +281,30 @@ std::string WordIndex::canonical(const TreeView& tree) const {
     return out;
 }
 
+namespace {
+
+// Counts, then places: `each(add)` calls add(key, item) for every pair, twice.
+template <class Each>
+FlatLists flatLists(std::size_t keys, Each each) {
+    FlatLists out;
+    out.first.assign(keys + 1, 0);
+    each([&](std::uint32_t k, std::uint32_t) { ++out.first[k + 1]; });
+    for (std::size_t k = 0; k < keys; ++k) out.first[k + 1] += out.first[k];
+    out.items.resize(out.first[keys]);
+    std::vector<std::uint32_t> at(out.first.begin(), out.first.end() - 1);
+    each([&](std::uint32_t k, std::uint32_t v) { out.items[at[k]++] = v; });
+    return out;
+}
+
+}  // namespace
+
 void WordIndex::prepare() {
     if (prepared) return;
     prepared = true;
-    byWord.assign(words.size(), {});
-    byExact.assign(exacts.size(), {});
-    deathsOf.assign(hits.size(), {});
-    for (std::uint32_t i = 0; i < hits.size(); ++i) { byWord[hits[i].word].push_back(i); byExact[hits[i].exact].push_back(i); }
-    for (const auto& [hit, event] : deaths) deathsOf[hit].push_back(event);
+    const auto n = static_cast<std::uint32_t>(hits.size());
+    byWord = flatLists(words.size(), [&](auto add) { for (std::uint32_t i = 0; i < n; ++i) add(hits[i].word, i); });
+    byExact = flatLists(exacts.size(), [&](auto add) { for (std::uint32_t i = 0; i < n; ++i) add(hits[i].exact, i); });
+    deathLists = flatLists(n, [&](auto add) { for (const auto& [hit, event] : deaths) add(hit, event); });
 }
 
 }  // namespace scrivi::trunk

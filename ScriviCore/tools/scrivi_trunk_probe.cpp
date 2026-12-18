@@ -10,6 +10,9 @@
 #include "util/Json.hpp"
 
 #include <sys/resource.h>
+#if defined(__APPLE__)
+#include <mach/mach.h>
+#endif
 
 #include <chrono>
 #include <cstdio>
@@ -43,14 +46,25 @@ double peakMB() {
 #endif
 }
 
+// What the system judges an app by (iOS ends one over its limit): memory in use now, not the peak.
+double footprintMB() {
+#if defined(__APPLE__)
+    task_vm_info_data_t v{};
+    mach_msg_type_number_t n = TASK_VM_INFO_COUNT;
+    if (task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&v), &n) == KERN_SUCCESS) return v.phys_footprint / (1024.0 * 1024.0);
+#endif
+    return 0;
+}
+
 void timed(const char* root, const char* label, const char* query) {
     scrivi::util::JsonDoc q;
     q.setString("query", query);
     const auto t0 = std::chrono::steady_clock::now();
     const auto r = result(scrivi_trunk_search_work(root, q.dump(-1).c_str()));
     const auto idx = r.getSubDoc("index");
-    std::printf("%s_ms %.0f results %lld rebuilt %d caughtUp %d peak_mb %.1f  [%s]\n", label, since(t0),
-                static_cast<long long>(r.getInt64("total")), idx.getBool("rebuilt"), idx.getBool("caughtUp"), peakMB(), query);
+    std::printf("%s_ms %.0f results %lld rebuilt %d caughtUp %d peak_mb %.1f footprint_mb %.1f  [%s]\n", label, since(t0),
+                static_cast<long long>(r.getInt64("total")), idx.getBool("rebuilt"), idx.getBool("caughtUp"), peakMB(),
+                footprintMB(), query);
 }
 
 }  // namespace
@@ -62,7 +76,7 @@ int main(int argc, char** argv) {
     std::filesystem::remove(std::filesystem::path(root) / ".scrivi-cache" / "trunk-index.bin", ec);
 
     const std::string current = result(scrivi_history_open(root)).getString("currentNodeID");
-    std::printf("peak_mb_after_open %.1f\n", peakMB());
+    std::printf("peak_mb_after_open %.1f footprint_mb %.1f\n", peakMB(), footprintMB());
     timed(root, "build", "rain");
     const auto st = result(scrivi_trunk_index_status(root));
     std::printf("index_bytes %lld events %lld words %lld\n", static_cast<long long>(st.getInt64("bytes")),
