@@ -182,6 +182,10 @@ time) unless skipped. The skip's 45 ms is mostly the check that the history file
      bus over SSH), `dumas_world_fixture` and `keep_atspi` (need other arguments than the loop gives). Mac core 1059/1059
      (the parallel-only Bibliography test passes alone, 3/3). The VM's disk was full: 7 GB of my own unusable build
      folders in `~/Dev/Scrivi-wip` deleted; `~/Dev/Scrivi` untouched.
+   - CI on `6b1722eb`: Linux App CI green with no compiler warnings. ScriviCore CI: Ubuntu's GCC (older than the VM's 15)
+     flagged one more buffer, `HallTreeCApiTests.cpp:191`, enlarged after the push (⏳ next push). The macOS sanitizer job
+     failed once at `ArcadeCApiTests.cpp:913` ("Associate a File…", untouched here) and passed on re-run: a flake, not
+     diagnosed — its log was replaced by the re-run.
 
 **The live pass** — on a **copy** of dumas-prose-timelines-history (I-0150), the Mac, iPad and iPhone:
 1. The destination menu lists the Trunk; the swipe reaches it from the Arcade. Empty: "Nothing rests in the Trunk yet." and the

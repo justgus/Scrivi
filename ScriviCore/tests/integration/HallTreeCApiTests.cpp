@@ -188,7 +188,7 @@ TEST_CASE("Hall season: continuous through the year, its turn and a leap day —
         for (int m = 1; m <= (y == 2027 ? 12 : 3); ++m)
             for (int d = 1; d <= days[m - 1] + (y == 2028 && m == 2 ? 1 : 0); ++d)
                 for (int h : {0, 6, 12, 18}) {
-                    char date[32];
+                    char date[64];   // GCC sizes each int field at its widest
                     std::snprintf(date, sizeof date, "%04d-%02d-%02dT%02d:00", y, m, d, h);
                     const Visible v = visible(sites, seasonOf(date));
                     if (!last.empty()) {
