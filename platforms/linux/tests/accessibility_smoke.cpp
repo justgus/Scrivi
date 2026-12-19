@@ -67,7 +67,7 @@ struct Harness {
         window.resize(900, 600);
         window.show();
         window.activateWindow();   // key input (accessibility_atspi types into its own X server) and Orca's focus
-        QTest::qWaitForWindowExposed(&window);
+        check(QTest::qWaitForWindowExposed(&window), QStringLiteral("waited in vain (line 70)"));
         editor->setFocus();
         QApplication::processEvents();
     }

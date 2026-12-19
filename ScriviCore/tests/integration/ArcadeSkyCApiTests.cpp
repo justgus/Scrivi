@@ -71,7 +71,7 @@ std::string iso(int64_t unixSeconds) {
     const int64_t z = days + 719468, era = z / 146097, doe = z - era * 146097;
     const int64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365, doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
     const int64_t mp = (5 * doy + 2) / 153, d = doy - (153 * mp + 2) / 5 + 1, m = mp < 10 ? mp + 3 : mp - 9, y = yoe + era * 400 + (m <= 2);
-    char buf[32];
+    char buf[96];   // GCC sizes every field at its widest
     std::snprintf(buf, sizeof buf, "%04lld-%02lld-%02lldT%02lld:%02lld:%02lldZ", (long long)y, (long long)m, (long long)d,
                   (long long)(secs / 3600), (long long)(secs / 60 % 60), (long long)(secs % 60));
     return buf;

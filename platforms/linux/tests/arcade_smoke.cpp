@@ -138,7 +138,7 @@ void write(const QString& path, const QByteArray& text)
 {
     QDir().mkpath(QFileInfo(path).path());
     QFile f(path);
-    f.open(QIODevice::WriteOnly);
+    check(f.open(QIODevice::WriteOnly), QStringLiteral("could not open a file (line 141)"));
     f.write(text);
 }
 
@@ -443,7 +443,7 @@ int main(int argc, char** argv)
     undo->redo();
     check(QTest::qWaitFor([&] { return archIDs() != before; }, 10000), QStringLiteral("§9 Redo moves it again"));
     undo->undo();
-    QTest::qWaitFor([&] { return archIDs() == before; }, 10000);
+    check(QTest::qWaitFor([&] { return archIDs() == before; }, 10000), QStringLiteral("waited in vain (line 446)"));
 
     arcade->sendTo({heronID, heronID}, marshID, false);
     check(QTest::qWaitFor([&] { return collection()->members.contains(heronID) && !archIDs().contains(heronID); }, 10000),
@@ -544,32 +544,32 @@ int main(int argc, char** argv)
               && undo->undoText() == QStringLiteral("Move to Its Own Arch"),
           QStringLiteral("§10 Move: out of the Collection, an arch of its own before the target"));
     undo->undo();
-    QTest::qWaitFor([&] { return collection()->members.contains(member) && !archIDs().contains(member); }, 10000);
+    check(QTest::qWaitFor([&] { return collection()->members.contains(member) && !archIDs().contains(member); }, 10000), QStringLiteral("waited in vain (line 547)"));
     arcade->askMoveCopy = [](const QString&) { return 2; };
     arcade->drop(dragged, arcade->targetAt(dragged, QPointF(pdfArch.right() - 4, pdfArch.center().y())));
     check(QTest::qWaitFor([&] { return collection()->members.contains(member) && archIDs().indexOf(member) == archIDs().indexOf(pdfID) + 1; }, 10000),
           QStringLiteral("§10 Copy: it stays in the Collection and stands alone after the target"));
     undo->undo();
-    QTest::qWaitFor([&] { return !archIDs().contains(member); }, 10000);
+    check(QTest::qWaitFor([&] { return !archIDs().contains(member); }, 10000), QStringLiteral("waited in vain (line 553)"));
 
     const QString firstMember = collection()->members.value(0);
     arcade->drop({marshID, firstMember}, {Zone::Into, marshID, 3});
     check(QTest::qWaitFor([&] { return collection()->members.value(2) == firstMember; }, 10000) && undo->undoText() == QStringLiteral("Reorder"),
           QStringLiteral("§10 a reorder within its own Collection, asking nothing"));
     undo->undo();
-    QTest::qWaitFor([&] { return collection()->members.value(0) == firstMember; }, 10000);
+    check(QTest::qWaitFor([&] { return collection()->members.value(0) == firstMember; }, 10000), QStringLiteral("waited in vain (line 560)"));
 
     arcade->askNewCollection = [](const QString& suggested) { return QPair<QString, QString>{suggested + QStringLiteral(" and More"), QString()}; };
     arcade->drop({pdfID, pdfID}, arcade->targetAt({pdfID, pdfID}, arcade->rectOf({heronID, heronID}).center()));
     check(QTest::qWaitFor([&] { return named(QStringLiteral("The Grey Heron and More")) != nullptr; }, 10000),
           QStringLiteral("§10 converging asks a name, suggested from the target's title"));
     undo->undo();
-    QTest::qWaitFor([&] { return archIDs().contains(pdfID) && archIDs().contains(heronID); }, 10000);
+    check(QTest::qWaitFor([&] { return archIDs().contains(pdfID) && archIDs().contains(heronID); }, 10000), QStringLiteral("waited in vain (line 567)"));
 
     arcade->drop({marshID, QString()}, {Zone::End, QString(), int(arcade->arches().size())});
     check(QTest::qWaitFor([&] { return archIDs().last() == marshID; }, 10000), QStringLiteral("§10 a Collection's arch moves to the end"));
     undo->undo();
-    QTest::qWaitFor([&] { return archIDs().last() != marshID; }, 10000);
+    check(QTest::qWaitFor([&] { return archIDs().last() != marshID; }, 10000), QStringLiteral("waited in vain (line 572)"));
 
     // I-0414: a chosen cover DRAGGED into a Collection takes every chosen work with it, in the selection's order, one Undo.
     {
@@ -598,7 +598,7 @@ int main(int argc, char** argv)
                   !archIDs().contains(pdfID) && !archIDs().contains(heronID) && undo->undoText() == QStringLiteral("New Collection"),
               QStringLiteral("§10 I-0414: a selection dropped onto a work: one Collection of all of them"));
         undo->undo();
-        QTest::qWaitFor([&] { return named(QStringLiteral("Gathered")) == nullptr && archIDs().contains(pdfID); }, 10000);
+        check(QTest::qWaitFor([&] { return named(QStringLiteral("Gathered")) == nullptr && archIDs().contains(pdfID); }, 10000), QStringLiteral("waited in vain (line 601)"));
 
         // Between arches: each an arch of its own there, side by side, in the selection's order; one Undo.
         const int n2 = undo->index();
@@ -1006,7 +1006,7 @@ int main(int argc, char** argv)
         const auto admit = [&](const QString& path) {
             const QString id = bridge.arcadeAdmit(appSupport, path, {}).value(QStringLiteral("work")).toMap().value(QStringLiteral("collectedID")).toString();
             arcade->load();
-            QTest::qWaitFor([&] { return !arcade->work(id).isEmpty(); }, 10000);
+            check(QTest::qWaitFor([&] { return !arcade->work(id).isEmpty(); }, 10000), QStringLiteral("waited in vain (line 1009)"));
             return id;
         };
         const auto commands = [&](const ArcadeSurface::Occurrence& o) {
@@ -1109,7 +1109,7 @@ int main(int argc, char** argv)
             const double f = readingOf(mdID).value(QStringLiteral("fraction")).toDouble();
             check(offset > 1000 && f > 0.25 && f < 0.75, QStringLiteral("§16 closing writes the offset and the fraction: %1, %2").arg(offset).arg(f));
             arcade->read(mdID);
-            QTest::qWaitFor([&] { return ArcadeReader::readingWindow(mdID) != nullptr; }, 10000);
+            check(QTest::qWaitFor([&] { return ArcadeReader::readingWindow(mdID) != nullptr; }, 10000), QStringLiteral("waited in vain (line 1112)"));
             r = ArcadeReader::readingWindow(mdID);
             text = r->findChild<QPlainTextEdit*>(QStringLiteral("arcadeReaderText"));
             QTest::qWait(300);
@@ -1126,7 +1126,7 @@ int main(int argc, char** argv)
             r->close();
             settle();
             arcade->read(mdID, false, true);   // Restart
-            QTest::qWaitFor([&] { return ArcadeReader::readingWindow(mdID) != nullptr; }, 10000);
+            check(QTest::qWaitFor([&] { return ArcadeReader::readingWindow(mdID) != nullptr; }, 10000), QStringLiteral("waited in vain (line 1129)"));
             r = ArcadeReader::readingWindow(mdID);
             text = r->findChild<QPlainTextEdit*>(QStringLiteral("arcadeReaderText"));
             QTest::qWait(300);
@@ -1226,7 +1226,7 @@ int main(int argc, char** argv)
         const auto admitted = [&](const QString& path) {
             const QString id = bridge.arcadeAdmit(appSupport, path, {}).value(QStringLiteral("work")).toMap().value(QStringLiteral("collectedID")).toString();
             arcade->load();
-            QTest::qWaitFor([&] { return !arcade->work(id).isEmpty(); }, 10000);
+            check(QTest::qWaitFor([&] { return !arcade->work(id).isEmpty(); }, 10000), QStringLiteral("waited in vain (line 1229)"));
             return id;
         };
         const auto opened = [&](const QString& id, bool reference) -> ArcadeReader* {
@@ -1242,7 +1242,7 @@ int main(int argc, char** argv)
             QVariantMap out;
             bool done = false;
             r->host()->target([&](const QVariantMap& t) { out = t; done = true; });
-            QTest::qWaitFor([&] { return done; }, 5000);
+            check(QTest::qWaitFor([&] { return done; }, 5000), QStringLiteral("waited in vain (line 1245)"));
             return out;
         };
         const auto titles = [](ArcadeReader* r, const QVariantMap& t) {
@@ -1392,7 +1392,7 @@ int main(int argc, char** argv)
             check(QTest::qWaitFor([&] { return r->popup() != nullptr; }, 5000) && r->popup()->accessibleName().contains(QStringLiteral("Marsh")),
                   QStringLiteral("§17 Return in the Marks list opens the mark's popup: ") + (r->popup() ? r->popup()->accessibleName() : QString()));
             if (r->popup() != nullptr) { r->popup()->close(); }
-            QTest::qWaitFor([&] { return r->popup() == nullptr || !r->popup()->isVisible(); }, 2000);
+            check(QTest::qWaitFor([&] { return r->popup() == nullptr || !r->popup()->isVisible(); }, 2000), QStringLiteral("waited in vain (line 1395)"));
             filter->setCurrentIndex(filter->findData(QStringLiteral("annotation")));
             check(!list->isVisibleTo(r->marksList()) && r->marksList()->findChild<QLabel*>(QStringLiteral("arcadeMarksEmpty"))->isVisibleTo(r->marksList()),
                   QStringLiteral("§17 none of a kind: the list says so"));
@@ -1464,10 +1464,10 @@ int main(int argc, char** argv)
         r = opened(admitted(pagesPath), true);
         if (r != nullptr) {
             r->host()->turn(2);
-            QTest::qWaitFor([&] { return r->pageLabel() == QStringLiteral("Page 3 of 3"); }, 5000);
+            check(QTest::qWaitFor([&] { return r->pageLabel() == QStringLiteral("Page 3 of 3"); }, 5000), QStringLiteral("waited in vain (line 1467)"));
             r->addBookmark();
             r->host()->turn(-2);
-            QTest::qWaitFor([&] { return r->pageLabel() == QStringLiteral("Page 1 of 3"); }, 5000);
+            check(QTest::qWaitFor([&] { return r->pageLabel() == QStringLiteral("Page 1 of 3"); }, 5000), QStringLiteral("waited in vain (line 1470)"));
             r->stepMark(1);
             check(QTest::qWaitFor([&] { return r->pageLabel() == QStringLiteral("Page 3 of 3"); }, 5000) && r->marks().size() == 1,
                   QStringLiteral("§17 Next Mark goes to the bookmark on page 3: ") + r->pageLabel());

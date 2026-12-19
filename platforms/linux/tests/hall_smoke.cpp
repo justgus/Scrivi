@@ -262,7 +262,7 @@ int main(int argc, char** argv)
     const QString md = scratch + QStringLiteral("/long.md");
     {
         QFile f(md);
-        f.open(QIODevice::WriteOnly);
+        check(f.open(QIODevice::WriteOnly), QStringLiteral("could not open a file (line 265)"));
         f.write("# A Long Work\n\n");
         for (int i = 0; i < 400; ++i) { f.write(QStringLiteral("Paragraph %1 of a long admitted work, *with* emphasis.\n\n").arg(i).toUtf8()); }
     }
@@ -317,13 +317,13 @@ int main(int argc, char** argv)
     const QString world = bridge.bibliographyListEditions(appSupport).value(QStringLiteral("worldPath")).toString();
     const QString original = told.value(0), copy = original + QStringLiteral("dup");
     QFile json(world + QStringLiteral("/editions/") + original + QStringLiteral(".json"));
-    json.open(QIODevice::ReadOnly);
+    check(json.open(QIODevice::ReadOnly), QStringLiteral("could not open a file (line 320)"));
     QJsonObject e = QJsonDocument::fromJson(QString::fromUtf8(json.readAll()).replace(original, copy).toUtf8()).object();
     json.close();
     e.insert(QStringLiteral("toldAt"), QDateTime::fromString(e.value(QStringLiteral("toldAt")).toString(), Qt::ISODateWithMs)
                                            .addSecs(60).toString(Qt::ISODateWithMs));
     QFile out(world + QStringLiteral("/editions/") + copy + QStringLiteral(".json"));
-    out.open(QIODevice::WriteOnly);
+    check(out.open(QIODevice::WriteOnly), QStringLiteral("could not open a file (line 326)"));
     out.write(QJsonDocument(e).toJson());
     out.close();
     QDir().mkpath(world + QStringLiteral("/editions/") + copy);
@@ -395,7 +395,7 @@ int main(int argc, char** argv)
     const auto titled = [&](const QString& title) {
         return edition([&](const QVariantMap& e) { return e.value(QStringLiteral("displayName")).toString() == title; });
     };
-    QTest::qWaitFor([&] { return hall->edition(original).value(QStringLiteral("editionID")).toString() == original; }, 10000);
+    check(QTest::qWaitFor([&] { return hall->edition(original).value(QStringLiteral("editionID")).toString() == original; }, 10000), QStringLiteral("waited in vain (line 398)"));
 
     // The commands (Q4): the cover's, and the destination menu's.
     QMenu coverMenu;
@@ -423,7 +423,7 @@ int main(int argc, char** argv)
     const QString finished = scratch + QStringLiteral("/finished.md");
     {
         QFile f(finished);
-        f.open(QIODevice::WriteOnly);
+        check(f.open(QIODevice::WriteOnly), QStringLiteral("could not open a file (line 426)"));
         f.write("# Finished\n\nOnce upon a time there was a story, and it was finished, and it was kept.\n");
     }
     const int before9 = static_cast<int>(editionIDs(bridge, appSupport).size());
@@ -474,7 +474,7 @@ int main(int argc, char** argv)
     const QString keptPdf = scratch + QStringLiteral("/kept.pdf");
     {
         QFile f(keptPdf);
-        f.open(QIODevice::WriteOnly);
+        check(f.open(QIODevice::WriteOnly), QStringLiteral("could not open a file (line 477)"));
         f.write("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
     }
     hall->confirmAdmission = [&](const QString&, const QVariantMap& p, const QString&, QVariantMap& a) {
@@ -488,7 +488,7 @@ int main(int argc, char** argv)
           QStringLiteral("§9 a PDF admitted, its words not counted (%1)").arg(told9.join(QStringLiteral(" | "))));
     const QVariantMap pdf = titled(QStringLiteral("The Kept Work"));
     const QString pdfID = pdf.value(QStringLiteral("editionID")).toString();
-    QTest::qWaitFor([&] { return !hall->edition(pdfID).isEmpty(); }, 10000);
+    check(QTest::qWaitFor([&] { return !hall->edition(pdfID).isEmpty(); }, 10000), QStringLiteral("waited in vain (line 491)"));
     QString opened;
     hall->openExternally = [&](const QString& path) { opened = path; return true; };
     hall->readEdition(pdfID);
@@ -586,7 +586,7 @@ int main(int argc, char** argv)
           QStringLiteral("§9 Export Work ▸ The Original… (%1)").arg(originalError));
     const QString allError = exportsTo([&] { hall->exportBibliography(QString(), QString(), QStringLiteral("markdown")); });
     QFile all(exports + QStringLiteral("/Bibliography.md"));
-    all.open(QIODevice::ReadOnly);
+    check(all.open(QIODevice::ReadOnly), QStringLiteral("could not open a file (line 589)"));
     const QString allText = QString::fromUtf8(all.readAll());
     check(allError.isEmpty() && allText.contains(QStringLiteral("The First Work")) && allText.contains(QStringLiteral("The Finished Work")),
           QStringLiteral("§9 Export Bibliography ▸ All Pen Names (%1)").arg(allError));
@@ -603,7 +603,7 @@ int main(int argc, char** argv)
     const QString secondID = bridge.createProject(secondRoot, appSupport, QStringLiteral("The Second Work"), QStringLiteral("second"))
                                  .value(QStringLiteral("projectID")).toString();
     keep->admit(secondID, secondRoot);
-    QTest::qWaitFor([&] { return keep->card(secondID).state == KeepModel::CardState::Ready; }, 15000);
+    check(QTest::qWaitFor([&] { return keep->card(secondID).state == KeepModel::CardState::Ready; }, 15000), QStringLiteral("waited in vain (line 606)"));
     w.setDestination(LandingWindow::Destination::Keep);
     tellThrough(w, secondRoot, true, [&] { emit surface->tellRequested(secondID); });
     check(w.destination() == LandingWindow::Destination::Keep, QStringLiteral("§10 Cancel stays in the Keep"));
@@ -635,15 +635,15 @@ int main(int argc, char** argv)
         return ids;
     };
     QStringList second2;
-    QTest::qWaitFor([&] { second2 = secondEditions(); return second2.size() == 2; }, 10000);
+    check(QTest::qWaitFor([&] { second2 = secondEditions(); return second2.size() == 2; }, 10000), QStringLiteral("waited in vain (line 638)"));
     check(second2.size() == 2, QStringLiteral("§11 the second work has two editions (%1)").arg(second2.size()));
-    QTest::qWaitFor([&] {
+    check(QTest::qWaitFor([&] {
         for (int i = 0; i < hall->tabBar()->count(); ++i) {
             hall->tabBar()->setCurrentIndex(i);
             if (hall->indexOf(second2.value(0)) >= 0 && hall->indexOf(second2.value(1)) >= 0) { return true; }
         }
         return false;
-    }, 10000);
+    }, 10000), QStringLiteral("waited in vain (line 640)"));
     const auto order = [&] {
         QStringList ids;
         for (const QVariant& v : hall->shownItems()) {
@@ -985,12 +985,12 @@ int main(int argc, char** argv)
         w.setDestination(LandingWindow::Destination::Hall);
         HallGround* ground = hall->ground();
         const auto settle = [&] { return QTest::qWaitFor([&] { return hall->settled() && ground->settled(); }, 10000); };
-        QTest::qWaitFor([&] {
+        check(QTest::qWaitFor([&] {
             for (int i = 0; i < hall->tabBar()->count(); ++i) {
                 if (hall->tabBar()->tabData(i).toString() != QLatin1String("uncredited")) { hall->tabBar()->setCurrentIndex(i); return true; }
             }
             return false;
-        }, 10000);
+        }, 10000), QStringLiteral("waited in vain (line 988)"));
         const QString pen = hall->shownTab();
         check(settle() && QTest::qWaitFor([&] { return ground->hasTree() && ground->treePenName() == pen; }, 10000),
               QStringLiteral("§12 the shown pen name's tree (%1)").arg(pen));
@@ -1019,13 +1019,13 @@ int main(int argc, char** argv)
 
         ground->show(QStringLiteral("uncredited"), {});
         check(settle() && !ground->hasTree() && ground->fading(), QStringLiteral("§12 Uncredited: no tree, the old one fading (Q4, Q5)"));
-        QTest::qWaitFor([&] { return !ground->fading(); }, 2000);
+        check(QTest::qWaitFor([&] { return !ground->fading(); }, 2000), QStringLiteral("waited in vain (line 1022)"));
         check(inked() < withTree, QStringLiteral("§12 … less drawn without it, once faded"));
         ground->show(pen, {});
         check(settle() && ground->hasTree(), QStringLiteral("§12 the tree again, from the cache"));
         if (const QString dir = qEnvironmentVariable("HALL_RENDER_DIR"); !dir.isEmpty()) {   // the grid as drawn: covers over the Ground
             w.resize(1280, 860);
-            QTest::qWaitFor([&] { return !ground->fading(); }, 2000);
+            check(QTest::qWaitFor([&] { return !ground->fading(); }, 2000), QStringLiteral("waited in vain (line 1028)"));
             QTest::qWait(100);
             w.grab().save(dir + QStringLiteral("/linux-hall-ground.png"));
         }
@@ -1183,13 +1183,13 @@ int main(int argc, char** argv)
               QStringLiteral("§13 Q5: a new edition waits to awaken its tree (%1)").arg(said13.join(QStringLiteral(" / "))));
         w.setDestination(LandingWindow::Destination::Hall);
         const auto holds = [&](const QString& id) { return hall->indexOf(id) >= 0 || !hall->groupOf(id).isEmpty(); };
-        QTest::qWaitFor([&] {
+        check(QTest::qWaitFor([&] {
             for (int i = 0; i < hall->tabBar()->count(); ++i) {
                 hall->tabBar()->setCurrentIndex(i);
                 if (holds(made)) { return true; }
             }
             return false;
-        }, 10000);
+        }, 10000), QStringLiteral("waited in vain (line 1186)"));
         check(holds(made) && settle() && QTest::qWaitFor([&] { return ground->awaiting().isEmpty(); }, 5000) &&
                   (!ground->hasTree() || (ground->motion() != nullptr && ground->motion()->awakenedAt.has_value())),
               QStringLiteral("§13 Q5: its tab (%1) seen, it awakens, once").arg(hall->shownTab()));
@@ -1265,7 +1265,7 @@ int main(int argc, char** argv)
               QStringLiteral("§14 Q7: more than a row: one band (%1 across)").arg(hall->columns()));
         GroupPresenter* ring = hall->band(g);
         QListWidgetItem* bandCell = hall->bandItem(g);
-        QTest::qWaitFor([&] { return !ring->isTurning(); }, 3000);
+        check(QTest::qWaitFor([&] { return !ring->isTurning(); }, 3000), QStringLiteral("waited in vain (line 1268)"));
         // Overlapping, short of the carousel's onset: the band stands for the cover chosen on it; → chooses the next.
         check(!ring->isCarousel() && bandCell->sizeHint().width() >= hall->grid()->viewport()->width() - 8 &&
                   bandCell->data(Qt::UserRole).toString() == ring->ids().value(0),

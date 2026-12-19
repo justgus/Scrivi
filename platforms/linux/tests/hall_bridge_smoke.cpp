@@ -101,7 +101,7 @@ int main(int argc, char* argv[])
     const QString md = QDir(QFileInfo(projectPath).absolutePath()).filePath(QStringLiteral("finished.md"));
     {
         QFile f(md);
-        f.open(QIODevice::WriteOnly);
+        check(f.open(QIODevice::WriteOnly), "could not open a file (line 104)");
         f.write("# Finished Elsewhere\n\nOne paragraph.\n");
     }
     const QVariantMap preview = bridge.bibliographyAdmit(appSupport, md, {{"preview", true}});

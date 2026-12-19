@@ -51,7 +51,7 @@ void write(const QString& path, const QByteArray& text)
 {
     QDir().mkpath(QFileInfo(path).path());
     QFile f(path);
-    f.open(QIODevice::WriteOnly);
+    check(f.open(QIODevice::WriteOnly), QStringLiteral("could not open a file (line 54)"));
     f.write(text);
 }
 
@@ -127,7 +127,7 @@ QVariant evaluate(ArcadeEpubHost* h, const QString& code)
     QVariant out;
     bool done = false;
     h->evaluate(code, [&](const QVariant& v) { out = v; done = true; });
-    QTest::qWaitFor([&] { return done; }, 10000);
+    check(QTest::qWaitFor([&] { return done; }, 10000), QStringLiteral("waited in vain (line 130)"));
     return out;
 }
 
@@ -204,7 +204,7 @@ int main(int argc, char** argv)
     check(QTest::qWaitFor([&] { return h->chapter() == 1 && !h->busy(); }, 10000) && h->page() > 0,
           QStringLiteral("§1 a clicked link goes to its chapter and target: chapter %1, page %2").arg(h->chapter()).arg(h->page()));
     h->follow(r->place().value(QStringLiteral("href")).toString().replace(QStringLiteral("ch2"), QStringLiteral("ch1")), {});
-    QTest::qWaitFor([&] { return h->chapter() == 0 && h->page() == 0 && !h->busy(); }, 10000);
+    check(QTest::qWaitFor([&] { return h->chapter() == 0 && h->page() == 0 && !h->busy(); }, 10000), QStringLiteral("waited in vain (line 207)"));
 
     // ── §2 pages ────────────────────────────────────────────────────────────────────────────────────────────────────────
     const int first = h->pages();
@@ -214,14 +214,19 @@ int main(int argc, char** argv)
     check(r->place().value(QStringLiteral("href")).toString().endsWith(QStringLiteral("ch1.xhtml")) &&
               std::abs(r->place().value(QStringLiteral("progression")).toDouble() - 1.0 / first) < 1e-6,
           QStringLiteral("§2 the place is {href, progression}: %1 %2 of %3").arg(r->place().value(QStringLiteral("href")).toString()).arg(r->place().value(QStringLiteral("progression")).toDouble()).arg(first));
-    for (int i = 1; i < first; ++i) { h->turn(1); QTest::qWaitFor([&] { return !h->busy() && h->page() == i + 1; }, 3000); }
+    // The last turn crosses into the next chapter (its page 0), which the check below covers.
+    for (int i = 1; i < first; ++i) {
+        h->turn(1);
+        check(QTest::qWaitFor([&] { return !h->busy() && (i + 1 < first ? h->page() == i + 1 : h->chapter() == 1); }, 3000),
+              QStringLiteral("§2 page %1 of %2").arg(i + 1).arg(first));
+    }
     check(QTest::qWaitFor([&] { return h->chapter() == 1 && !h->busy(); }, 10000) && h->page() == 0 && h->pages() > 1,
           QStringLiteral("§2 past the chapter's last page: the next chapter's first, paginated (%1 pages)").arg(h->pages()));
     h->turn(-1);
     check(QTest::qWaitFor([&] { return h->chapter() == 0 && !h->busy(); }, 10000) && h->page() == h->pages() - 1,
           QStringLiteral("§2 back: the chapter before, at its last page"));
     h->turn(1);
-    QTest::qWaitFor([&] { return h->chapter() == 1 && !h->busy(); }, 10000);
+    check(QTest::qWaitFor([&] { return h->chapter() == 1 && !h->busy(); }, 10000), QStringLiteral("waited in vain (line 224)"));
     check(r->fraction() > 0.5 && r->fraction() < 1, QStringLiteral("§2 the fraction weighs each chapter by its size: %1").arg(r->fraction()));
 
     // ── §3 the place written ────────────────────────────────────────────────────────────────────────────────────────────
@@ -242,7 +247,7 @@ int main(int argc, char** argv)
     h = qobject_cast<ArcadeEpubHost*>(r->host());
     settled(h);
     h->turn(-1);
-    QTest::qWaitFor([&] { return h->chapter() == 0 && !h->busy(); }, 10000);
+    check(QTest::qWaitFor([&] { return h->chapter() == 0 && !h->busy(); }, 10000), QStringLiteral("waited in vain (line 245)"));
     QTest::qWait(900);
     r->close();
     ArcadeReader::waitForWrites();
@@ -256,13 +261,13 @@ int main(int argc, char** argv)
     h = qobject_cast<ArcadeEpubHost*>(r->host());
     settled(h);
     h->follow(r->place().value(QStringLiteral("href")).toString().replace(QStringLiteral("ch2"), QStringLiteral("ch1")), {});   // back to the start
-    QTest::qWaitFor([&] { return h->chapter() == 0 && h->page() == 0 && !h->busy(); }, 10000);
+    check(QTest::qWaitFor([&] { return h->chapter() == 0 && h->page() == 0 && !h->busy(); }, 10000), QStringLiteral("waited in vain (line 259)"));
     bool sawEnd = false;
     QObject::connect(h, &ArcadeReaderHost::moved, h, [&](const QVariantMap&, double, bool atEnd, const QString&) { sawEnd = sawEnd || atEnd; });
-    for (int i = 0; i < h->pages() - 2; ++i) { h->turn(1); QTest::qWaitFor([&] { return h->page() == i + 1; }, 3000); QTest::qWait(200); }
+    for (int i = 0; i < h->pages() - 2; ++i) { h->turn(1); check(QTest::qWaitFor([&] { return h->page() == i + 1; }, 3000), QStringLiteral("waited in vain (line 262)")); QTest::qWait(200); }
     h->turn(1);
     h->turn(1);   // no events between: the first turn's answer is still on its way
-    QTest::qWaitFor([&] { return h->chapter() == 1 && !h->busy(); }, 10000);
+    check(QTest::qWaitFor([&] { return h->chapter() == 1 && !h->busy(); }, 10000), QStringLiteral("waited in vain (line 265)"));
     QTest::qWait(500);
     check(h->chapter() == 1 && h->page() == 0 && !sawEnd, QStringLiteral("§3 quick turns never report the book's end (chapter %1, page %2, end %3)")
                                                              .arg(h->chapter()).arg(h->page()).arg(sawEnd));
@@ -288,7 +293,7 @@ int main(int argc, char** argv)
     check(QTest::qWaitFor([&] { return !h->busy() && h->pages() > before; }, 10000) && h->chapter() == 1,
           QStringLiteral("§4 larger text: more pages (%1 → %2), the same chapter").arg(before).arg(h->pages()));
     r->stepSize(-2);
-    QTest::qWaitFor([&] { return !h->busy() && h->pages() == before; }, 10000);
+    check(QTest::qWaitFor([&] { return !h->busy() && h->pages() == before; }, 10000), QStringLiteral("waited in vain (line 291)"));
     r->resize(1600, 800);
     check(QTest::qWaitFor([&] { return !h->busy() && h->pages() < before; }, 10000),
           QStringLiteral("§4 wider than tall: two columns, fewer pages (%1 → %2)").arg(before).arg(h->pages()));
@@ -323,7 +328,7 @@ int main(int argc, char** argv)
             QVariantMap out;
             bool done = false;
             h->target([&](const QVariantMap& t) { out = t; done = true; });
-            QTest::qWaitFor([&] { return done; }, 5000);
+            check(QTest::qWaitFor([&] { return done; }, 5000), QStringLiteral("waited in vain (line 326)"));
             return out;
         };
         QVariantMap heron;
@@ -331,7 +336,7 @@ int main(int argc, char** argv)
             const QJsonObject w = v.toObject();
             const QString href = w.value(QStringLiteral("href")).toString();
             h->goTo({{QStringLiteral("locator"), QVariantMap{{QStringLiteral("href"), href}}}});
-            QTest::qWaitFor([&] { return !h->busy() && r->place().value(QStringLiteral("href")).toString() == href; }, 10000);
+            check(QTest::qWaitFor([&] { return !h->busy() && r->place().value(QStringLiteral("href")).toString() == href; }, 10000), QStringLiteral("waited in vain (line 334)"));
             settled(h);
             evaluate(h, QStringLiteral("(() => { const r = inkwyn.matches('%1')[0]; getSelection().removeAllRanges(); getSelection().addRange(r); return 1; })()")
                             .arg(w.value(QStringLiteral("word")).toString()));
@@ -346,7 +351,7 @@ int main(int argc, char** argv)
 
         // A highlight on “heron”, drawn and hit.
         h->goTo({{QStringLiteral("locator"), QVariantMap{{QStringLiteral("href"), QStringLiteral("OEBPS/ch1.xhtml")}}}});
-        QTest::qWaitFor([&] { return !h->busy() && h->chapter() == 0; }, 10000);
+        check(QTest::qWaitFor([&] { return !h->busy() && h->chapter() == 0; }, 10000), QStringLiteral("waited in vain (line 349)"));
         const QVariantMap made = r->make(QStringLiteral("highlight"), heron);
         check(!made.isEmpty() && r->marks().size() == 1, QStringLiteral("§6 a highlight is made"));
         check(QTest::qWaitFor([&] { return evaluate(h, QStringLiteral("inkwyn.marks.length")).toInt() == 1; }, 5000),
@@ -375,7 +380,7 @@ int main(int argc, char** argv)
 
         // A bookmark; a mark in another chapter gone to; Undo.
         h->goTo({{QStringLiteral("locator"), QVariantMap{{QStringLiteral("href"), QStringLiteral("OEBPS/ch2.xhtml")}}}});
-        QTest::qWaitFor([&] { return !h->busy() && h->chapter() == 1; }, 10000);
+        check(QTest::qWaitFor([&] { return !h->busy() && h->chapter() == 1; }, 10000), QStringLiteral("waited in vain (line 378)"));
         r->addBookmark();
         check(QTest::qWaitFor([&] { return r->marks().size() == 2; }, 5000), QStringLiteral("§6 Add Bookmark"));
         QVariantMap bookmark;
@@ -420,7 +425,7 @@ int main(int argc, char** argv)
         check(QTest::qWaitFor([&] { return r->pageLabel() == QStringLiteral("Page 2 of %1").arg(total); }, 5000),
               QStringLiteral("§7 a turn is a page on: ") + r->pageLabel());
         h->turn(-1);
-        QTest::qWaitFor([&] { return h->page() == 0 && !h->busy(); }, 5000);
+        check(QTest::qWaitFor([&] { return h->page() == 0 && !h->busy(); }, 5000), QStringLiteral("waited in vain (line 423)"));
 
         const auto popupText = [&] {
             QLabel* words = h->notePopup() != nullptr ? h->notePopup()->findChild<QLabel*>(QStringLiteral("arcadeReaderNoteText")) : nullptr;
@@ -451,8 +456,8 @@ int main(int argc, char** argv)
         back->click();
         check(QTest::qWaitFor([&] { return h->chapter() == 0 && h->page() == 0 && !h->busy(); }, 10000), QStringLiteral("§7 Back from a followed link"));
         // A note's own number leads back to the text: followed, never a popup of the text's paragraph (I-0423, live pass).
-        h->follow(QStringLiteral("text/n1.xhtml"), {});
-        QTest::qWaitFor([&] { return h->chapter() == 2 && !h->busy(); }, 10000);
+        h->follow(r->place().value(QStringLiteral("href")).toString().replace(QStringLiteral("a.xhtml"), QStringLiteral("n1.xhtml")), {});
+        check(QTest::qWaitFor([&] { return h->chapter() == 2 && !h->busy(); }, 10000), QStringLiteral("§7 to the note's own chapter"));
         evaluate(h, QStringLiteral("document.getElementById('n1').click()"));
         check(QTest::qWaitFor([&] { return h->chapter() == 0 && !h->busy(); }, 10000) && h->notePopup() == nullptr,
               QStringLiteral("§7 a note's number back to the text is followed, not shown (chapter %1)").arg(h->chapter()));

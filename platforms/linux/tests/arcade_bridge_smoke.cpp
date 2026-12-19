@@ -27,7 +27,7 @@ void check(bool cond, const char* what)
 QString write(const QString& path, const QByteArray& bytes)
 {
     QFile f(path);
-    f.open(QIODevice::WriteOnly);
+    check(f.open(QIODevice::WriteOnly), "could not open a file (line 30)");
     f.write(bytes);
     return path;
 }

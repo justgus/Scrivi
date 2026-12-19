@@ -166,6 +166,22 @@ time) unless skipped. The skip's 45 ms is mostly the check that the history file
    **Warnings** (user, 2026-12-18: *"Warnings are errors in my house."*): visionOS warned twice — the stub's `trunkRemove`
    returned an entry where the real one returns nothing (the parity script checks names, not result types). Stub fixed. Clean
    builds of the Mac, iOS and visionOS apps and of the core (CMake, with tests): **no warnings**.
+   **Linux** (user, 2026-12-18: *"The linux build is chock full of warnings."* … *"fix the 44 linux warnings."*) — none from
+   this Sprint. CI (Qt 6.4) showed 44; the VM (Qt 6.10, GCC 15) 15 more. All fixed, clean VM build **0 warnings**:
+   - 43 ignored `QTest::qWaitFor…` results and 13 ignored `QFile::open` results in the smokes: each now goes through the
+     file's own `check`, so a wait that times out or a file that will not open FAILS the smoke (keep_smoke's existing
+     `(void)` waits left as they were).
+   - Two waits that had timed out silently, found that way, both in `arcade_reader_smoke.cpp`: §2's page loop expected a page
+     number on its last turn, which crosses into the next chapter (test mistake, fixed); §7 followed `text/n1.xhtml`, which
+     this book does not have (it is under `OEBPS/`) — so **the I-0423 check after it had never run**, passing because the
+     reader was already in chapter 0. The href now comes from the reader's place; the check runs and passes (3/3).
+   - `ManuscriptExport.cpp` and `ArcadeSkyCApiTests.cpp`: `snprintf` buffers GCC could not prove large enough, enlarged.
+     `platforms/linux/src/KeepGround.cpp`: the deprecated `Qt::UTC` date form → `QTimeZone::utc()` (in Qt 6.4).
+   - VM: core + Linux ctest 1064/1064; smokes 54/59 + the reader 3/3 after its fix. Not passing in that loop, none from
+     these changes: `accessibility_smoke` (I-0346 timing check, intermittent: 2 of 3), `accessibility_atspi` (no AT-SPI
+     bus over SSH), `dumas_world_fixture` and `keep_atspi` (need other arguments than the loop gives). Mac core 1059/1059
+     (the parallel-only Bibliography test passes alone, 3/3). The VM's disk was full: 7 GB of my own unusable build
+     folders in `~/Dev/Scrivi-wip` deleted; `~/Dev/Scrivi` untouched.
 
 **The live pass** — on a **copy** of dumas-prose-timelines-history (I-0150), the Mac, iPad and iPhone:
 1. The destination menu lists the Trunk; the swipe reaches it from the Arcade. Empty: "Nothing rests in the Trunk yet." and the

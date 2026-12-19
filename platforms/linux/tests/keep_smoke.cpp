@@ -119,7 +119,7 @@ int main(int argc, char** argv)
                                 .value(QStringLiteral("projectID")).toString();
     const QString away = scratch + QStringLiteral("/away.inkwyn");   // on a drive that is not here
     QFile recents(QDir(appSupport).filePath(QStringLiteral("recents.json")));
-    recents.open(QIODevice::WriteOnly);
+    check(recents.open(QIODevice::WriteOnly), QStringLiteral("could not open a file (line 122)"));
     recents.write(QJsonDocument(QJsonArray{QJsonObject{{"path", first}, {"title", "The First Work"}},
                                            QJsonObject{{"path", away}, {"title", "Away"}}}).toJson());
     recents.close();
@@ -441,7 +441,7 @@ int main(int argc, char** argv)
             if (back) { QTest::mouseMove(surface, from + QPoint(30, 10)); }
             QPoint drop = global;
             if (!back) {   // CI (Qt 6.4) flake: released the instant the Shelf began to open. Pause as a hand does, then drop on it as laid out now.
-                QTest::qWaitFor([&] { return keep->shelfExpanded(); }, 2000);
+                check(QTest::qWaitFor([&] { return keep->shelfExpanded(); }, 2000), QStringLiteral("waited in vain (line 444)"));
                 QTest::qWait(300);
                 drop = shelf->mapToGlobal(shelf->rect().center());
                 QTest::mouseMove(surface, surface->mapFromGlobal(drop));
@@ -614,7 +614,7 @@ int main(int argc, char** argv)
             QJsonObject all = QJsonDocument::fromJson(readAll(prefs)).object();
             all.insert("artworkStyle", "rune");
             QFile f(prefs);
-            f.open(QIODevice::WriteOnly);
+            check(f.open(QIODevice::WriteOnly), QStringLiteral("could not open a file (line 617)"));
             f.write(QJsonDocument(all).toJson());
             f.close();
             keep->newArtwork(firstID, false);

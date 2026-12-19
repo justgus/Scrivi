@@ -73,7 +73,7 @@ int main(int argc, char** argv)
     // ── 2. The writer's typing is never written; a command chord is ──────────────────────────────────────────────────
     QLineEdit field;
     field.show();
-    QTest::qWaitForWindowExposed(&field);
+    check(QTest::qWaitForWindowExposed(&field), QStringLiteral("waited in vain (line 76)"));
     QTest::keyClicks(&field, QStringLiteral("Villefort"));
     {
         const DiagnosticLog::Span typingStall("stall after typing");

@@ -840,7 +840,7 @@ int main(int argc, char** argv)
     {
         const QString mdPath = QDir(argv[1]).filePath(QStringLiteral("annals.md"));
         QFile md(mdPath);
-        md.open(QIODevice::WriteOnly);
+        check(md.open(QIODevice::WriteOnly), QStringLiteral("could not open a file (line 843)"));
         md.write("# Annals\n\nThe marsh rose in the night.\n");
         md.close();
         const QString mdID = bridge.arcadeAdmit(appSupport, mdPath, {}).value(QStringLiteral("work")).toMap()

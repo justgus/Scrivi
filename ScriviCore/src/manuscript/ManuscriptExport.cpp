@@ -651,7 +651,7 @@ std::string exportEpub(const ExportInput& in, const DocxTypography& type, const 
     std::string manifest, spine;
     std::vector<std::pair<std::string, std::string>> files;
     for (std::size_t i = 0; i < chapters.size(); ++i) {
-        char id[16];
+        char id[24];   // "c" + up to 20 digits of a size_t + NUL: GCC proves it fits
         std::snprintf(id, sizeof id, "c%03zu", i + 1);
         const std::string href = "chapter-" + std::string(id + 1) + ".xhtml";
         toc += "<li><a href=\"" + href + "\">" + escaped(chapters[i].heading) + "</a></li>\n";
