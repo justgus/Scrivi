@@ -9533,6 +9533,44 @@ struct AuthorshipInteropTests {
         return (p, a, b)
     }
 
+    @Test("SP-296 Q9: Set Aside and Withdraw — the editions leave the Hall; the Keep's undo, redo and Resume carry them")
+    func setAsideWithdrawsEditions() async throws {
+        let (p, a, b) = try twoEditions()
+        let root = p.support.path, engine = p.engine
+        let id = try engine.projectSummary(projectRootPath: p.root.path).projectID
+        let keep = KeepModel(engine: engine, appSupportRoot: root), hall = HallModel(engine: engine, appSupportRoot: root)
+        keep.hall = hall
+        let um = UndoManager()
+        um.groupsByEvent = false
+        keep.undoManager = um
+        await keep.admit(projectID: id, path: p.root.path)
+        let read = { Set((try? engine.hallGet(appSupportRoot: root).withdrawn) ?? []) }
+        let withdrawn = { (want: Set<String>) async -> Set<String> in   // followSetAside's own tasks: up to 5 s
+            for _ in 0..<100 where read() != want { await hall.settle(); try? await Task.sleep(for: .milliseconds(50)) }
+            return read()
+        }
+        keep.setAside(projectID: id, withdraw: true)
+        await keep.load()
+        #expect(await withdrawn([a, b]) == [a, b], "withdrawn with it")
+        #expect(!hall.undoManager.canUndo, "never on the Hall's stack")
+        um.undo(); await keep.load()
+        #expect(await withdrawn([]).isEmpty, "the Keep's undo brings them back")
+        um.redo(); await keep.load()
+        #expect(await withdrawn([a, b]) == [a, b], "redo withdraws again")
+        keep.resume(projectID: id); await keep.load()
+        #expect(await withdrawn([]).isEmpty, "Resume Production brings them back")
+        keep.setAside(projectID: id); await keep.load()
+        try? await Task.sleep(for: .milliseconds(500))   // nothing to wait for: give a wrong withdrawal the time to land
+        await hall.settle()
+        #expect(read().isEmpty, "Keep in the Hall: nothing withdrawn")
+
+        let one = try #require(hall.editions.first { $0.editionID == a })   // SP-296 live pass: Set Aside… in the Hall
+        hall.setAside(one); await hall.settle()
+        #expect(read() == [a], "one edition, from the Hall")
+        hall.undoManager.undo(); await hall.settle()
+        #expect(read().isEmpty, "the Hall's undo brings it back")
+    }
+
     @Test("SP-264 AC1/AC2: the arrangement decodes; a reorder and its inverse round-trip; a Group; Find… matches")
     func hallArrangement() throws {
         let (p, a, b) = try twoEditions()
@@ -10855,7 +10893,10 @@ struct KeepShellTests {
         #expect(keep.weaveTouches.first { $0.held }?.at.x == held.at.x + 200)
         keep.releaseWeave()
         #expect(keep.weaveTouches.allSatisfy { !$0.held }, "released: relaxing")
-        try await Task.sleep(for: .seconds(KeepModel.WeaveTouch.span + 0.3))
+        // The settle runs on the main actor, which the full suite keeps busy: wait for it, not a fixed 0.3 s past the span (it
+        // failed most full runs that way). A late settle draws nothing — an ended touch's envelope is already 0.
+        let deadline = Date().addingTimeInterval(KeepModel.WeaveTouch.span + 5)
+        while !keep.weaveTouches.isEmpty && Date() < deadline { try await Task.sleep(for: .milliseconds(50)) }
         #expect(keep.weaveTouches.isEmpty, "settled: nothing left to draw, the layer may pause")
         #expect(keep.works.map { [$0.x, $0.y] } == placed, "the Weave never moves a Folio")
 

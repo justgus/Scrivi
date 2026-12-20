@@ -202,3 +202,40 @@ time) unless skipped. The skip's 45 ms is mostly the check that the history file
    from a work in the Keep, but everything once it is set aside. A malformed query (`garden AND (`) says where.
 6. Pinch and drag; View ▸ Fit All, Focus Selection, Actual Size (Mac); the query and the camera come back after leaving and
    returning. Reduce Motion: cross-fades only, the Ground still.
+
+## Live pass findings — 2026-12-19 (user; on `67e789fa`)
+
+1. **The Trunk's search bar is half under the window's top on the Mac, out of full screen.** It sat 14 pt from the top; the
+   Hall's picker and the Arcade's Find bar sit at 72. ✅ Moved to 72, its error notice below it (`TrunkView.swift:175`).
+   🟠 Not Verified.
+2. **Entering the Arcade takes about two seconds** — swiping from the Hall or the Trunk, or choosing it in the destination menu.
+   ⚠️ **Not found by reading:** SP-296 changed nothing in the Arcade (`ArcadeView.swift` / `ArcadeModel.swift` untouched since
+   `cedb0dc0`), and the Arcade is built afresh on each arrival (`DestinationShell`'s `switch`). ✅ **Found by the user's sample** (10 s, main thread ~3.3 s busy): every cover and its context
+   menu, on every redraw, called `ArcadeModel.work(_:)` — a scan of the whole `works` list (~1.7 s) — and
+   `ArcadeModel.externalName` — a Launch Services query per cover (~0.7 s). Now `work(_:)` reads an index rebuilt when `works`
+   changes (it still reads `works`, so views keep observing it), and the "Open in …" name is asked once per file type
+   (code `shortcut:`: a changed default app shows its new name on the next launch). 🟠 Not Verified — a second sample would show
+   what remains.
+3. **Set Aside and Withdraw: Undo and Resume Production brought the work back but not its editions;** only the Hall's own undo
+   did (the deviation recorded as item 2 above). ✅ Now as Q9 ruled: the withdrawal rides the **Keep's** undo, not the Hall's.
+   `KeepModel.followSetAside` watches each Keep write: a work newly set aside with Withdraw chosen has its editions withdrawn
+   (so redo too); a work leaving the Trunk — by Resume or the Keep's undo — has them shown again
+   (`HallModel.setWithdrawn(ofProject:_:)`, which reuses the core's exact inverse within a launch). `HallArrangement` now
+   decodes `withdrawn`. Test `setAsideWithdrawsEditions`. ⚠️ After a relaunch a returned edition rejoins its tabs where the
+   Hall's normalization puts it, not its old place (code `shortcut:`). 🟠 Not Verified.
+4. **Set Aside from the Keep is the only way to take an edition out of the Hall.** As designed so far: the specification ties
+   withdrawal to Set Aside (T01, Interaction Specifications §Hall "Withdraw visibility reversible"), and the Hall inventory's
+   Q8 put no Withdraw in the Hall. ✅ The user (2026-12-19: *"there is no "Set Aside..." option for an edition in the Hall"*):
+   **Set Aside…** at the end of an edition's menu, asking in an alert; it withdraws that one edition, on the **Hall's** own undo
+   (`HallModel.setAside`, `HallView.swift`). In the test above. 🟠 Not Verified. ⚠️ **No way back after a relaunch** except
+   Set Aside and Resume of its work (which shows all the work's editions again): the Trunk does not list withdrawn editions.
+5. **T-0739's Weave test failed most full Mac runs** (user: fix it, intermittent or not). Its cleanup of ended touches runs on
+   the main actor, which the full parallel suite keeps busy; the test waited a fixed 0.3 s past the touch's span, then its
+   "Off" half found the same leftover touches. Now it waits for the cleanup (up to 5 s); a late cleanup draws nothing, since
+   an ended touch's envelope is already 0. 🟠 Not Verified until a full Mac run.
+
+Checked 2026-12-19, before items 2, 4 and 5: Mac 485/486 (the one failure the pre-existing T-0739 Weave timing test), iOS 41/41; the Mac, iOS and
+visionOS builds show no warnings. CI on `67e789fa`: ScriviCore green; Linux App CI failed `hall_smoke` §12 "less drawn without
+it, once faded" (a pixel count after the Ground's fade; this push changed no logic there); ✅ green on re-run.
+After items 2, 4 and 5: Mac **486/486, three full runs in a row** (T-0739's test passing each time; it had failed the runs
+before); iOS 41/41; the Mac, iOS and visionOS builds show no warnings.

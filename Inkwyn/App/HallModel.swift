@@ -95,6 +95,8 @@ struct TellTarget: Identifiable, Equatable {
     var informing: Edition?
     /// SP-262 Q9: Edition History… is showing this edition's work.
     var historyOf: Edition?
+    /// SP-296 live pass: the edition Set Aside… is asking about (the Hall's alert).
+    var settingAside: Edition?
     /// SP-263 Q2: Add a Completed Work… — the file chosen, its sheet showing.
     var admitting: AdmissionSource?
     /// SP-263 Q4: iPad and iPhone — a copy of an admitted PDF in Quick Look.
@@ -640,10 +642,28 @@ struct TellTarget: Identifiable, Equatable {
     /// SP-296 Q9: the work's editions in the Hall — Set Aside asks whether they stay shown.
     func editions(ofProject projectID: String) -> [Edition] { editions.filter { $0.source.projectID == projectID } }
 
-    /// SP-294 Q2: out of every tab and Find, on this device; the edition itself never changes. On the Hall's own undo stack.
-    func withdraw(_ editionIDs: [String]) {
-        guard !editionIDs.isEmpty else { return }
-        change(.batch(editionIDs.map { .withdraw(edition: $0) }), undo: "Withdraw from the Hall")
+    /// SP-296 Q9: a set-aside work's editions out of every tab and Find (SP-294 Q2), or back. The Keep's Set Aside, Resume and
+    /// undo carry it (`KeepModel.followSetAside`), never the Hall's own stack. The edition itself never changes.
+    /// shortcut: the exact tab places come back only within the launch; after a relaunch a returned edition rejoins its tabs where
+    /// the Hall's normalization puts it. Persist the inverse if that matters.
+    func setWithdrawn(ofProject projectID: String, _ on: Bool) async {
+        await settle()
+        await load()
+        let ids = editions(ofProject: projectID).map(\.editionID).filter { arrangement.withdrawn.contains($0) != on }
+        guard !ids.isEmpty else { return }
+        let holder = UndoEntry()   // never registered: only holds the core's inverse
+        let op: HallOp = on ? .batch(ids.map { .withdraw(edition: $0) })
+                            : unwithdrawals.removeValue(forKey: projectID) ?? .batch(ids.map { .unwithdraw(edition: $0) })
+        write({ op }, entry: holder, failure: "The Hall could not be changed")
+        await settle()
+        if on, let inverse = holder.op { unwithdrawals[projectID] = inverse }
+    }
+    @ObservationIgnored private var unwithdrawals: [String: HallOp] = [:]   // projectID → the core's exact inverse, this launch
+
+    /// SP-296 live pass: Set Aside… on one edition — out of every tab and Find (SP-294 Q2), on the Hall's own undo stack.
+    func setAside(_ e: Edition) {
+        change(.withdraw(edition: e.editionID), undo: "Set Aside")
+        if selectedID == e.editionID { selectedID = nil }
     }
 
     private func change(_ op: HallOp, undo name: String) {

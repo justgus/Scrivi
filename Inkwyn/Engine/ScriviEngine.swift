@@ -3558,17 +3558,19 @@ public struct HallArrangement: Decodable, Sendable, Equatable {
     public let shownTab: String
     public let spacing: String   // compact | balanced | spacious
     public let tabs: [HallArrangedTab]
+    public let withdrawn: [String]   // SP-294 Q2: edition IDs out of every tab
 
-    public init(shownTab: String = "", spacing: String = "balanced", tabs: [HallArrangedTab] = []) {
-        self.shownTab = shownTab; self.spacing = spacing; self.tabs = tabs
+    public init(shownTab: String = "", spacing: String = "balanced", tabs: [HallArrangedTab] = [], withdrawn: [String] = []) {
+        self.shownTab = shownTab; self.spacing = spacing; self.tabs = tabs; self.withdrawn = withdrawn
     }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         shownTab = try c.decodeIfPresent(String.self, forKey: .shownTab) ?? ""
         spacing = try c.decodeIfPresent(String.self, forKey: .spacing) ?? "balanced"
         tabs = try c.decodeIfPresent([HallArrangedTab].self, forKey: .tabs) ?? []
+        withdrawn = try c.decodeIfPresent([String].self, forKey: .withdrawn) ?? []
     }
-    private enum K: String, CodingKey { case shownTab, spacing, tabs }
+    private enum K: String, CodingKey { case shownTab, spacing, tabs, withdrawn }
 }
 
 public struct HallArrangedTab: Decodable, Sendable, Equatable {

@@ -29,6 +29,7 @@ import UniformTypeIdentifiers
     init(keepRoot: String? = nil) {
         keep = KeepModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath)
         hall = HallModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath)
+        keep.hall = hall   // SP-296 Q9: Set Aside's withdrawal rides the Keep's undo
         arcade = ArcadeModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath)
         trunk = TrunkModel(engine: engine, appSupportRoot: keepRoot ?? Self.appSupportPath, keep: keep)
         arcade.app = self

@@ -74,10 +74,7 @@ struct DestinationShell: View {
                 Button("Set Aside") { keep.setAside(projectID: w.projectID) }
             } else {
                 Button("Set Aside, Keep in the Hall") { keep.setAside(projectID: w.projectID) }
-                Button("Set Aside and Withdraw from the Hall") {
-                    keep.setAside(projectID: w.projectID)
-                    env.hall.withdraw(told)
-                }
+                Button("Set Aside and Withdraw from the Hall") { keep.setAside(projectID: w.projectID, withdraw: true) }
             }
             Button("Cancel", role: .cancel) {}
         } message: { w in

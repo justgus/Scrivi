@@ -95,6 +95,15 @@ struct HallSurface: View {
         } message: {
             Text(HallModel.collapseMessage(hall.duplicates, editions: hall.editions))
         }
+        // SP-296 live pass: an alert, so iOS shows Cancel (SP-293's ruling).
+        .alert("Set Aside \"\(hall.settingAside?.displayName ?? "")\"?",
+               isPresented: Binding(get: { hall.settingAside != nil }, set: { if !$0 { hall.settingAside = nil } }),
+               presenting: hall.settingAside) { e in
+            Button("Set Aside") { hall.setAside(e) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("It leaves every tab and Find on this device. The edition itself never changes; Undo brings it back.")
+        }
         .sheet(item: Bindable(hall).informing) { LiteraryInformationSheet(edition: $0) }   // SP-262 Q8
         .sheet(item: Bindable(hall).historyOf) { EditionHistorySheet(edition: $0) }        // SP-262 Q9
         #if os(iOS)
@@ -472,6 +481,8 @@ private struct GroupCover: View {
         Divider()
         Button("Edition History…") { env.hall.historyOf = e }          // SP-262 Q9
         Button("Literary Information…") { env.hall.informing = e }     // SP-262 Q8
+        Divider()
+        Button("Set Aside…") { env.hall.settingAside = e }             // SP-296 live pass: withdraw one edition
     }
 
     /// SP-264 Q8: the arranging commands for a cell (an edition, a Group's member, or a Group) — its context menu, the

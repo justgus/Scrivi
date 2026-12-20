@@ -172,13 +172,13 @@ struct TrunkSurface: View {
             .onAppear { viewSize = geo.size }
             .onChange(of: geo.size) { viewSize = geo.size }
         }
-        .overlay(alignment: .top) { TrunkSearchField(viewSize: viewSize).padding(.top, 14).padding(.horizontal, 80) }
+        .overlay(alignment: .top) { TrunkSearchField(viewSize: viewSize).padding(.top, 72).padding(.horizontal, 80) }   // .top 72: clear of the title bar and the destination menu, as the Hall's picker
         .overlay(alignment: .top) {
             if let error = trunk.error {
                 Text(error).font(.callout).foregroundStyle(.red)
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-                    .padding(.top, 64).padding(.horizontal)
+                    .padding(.top, 128).padding(.horizontal)
                     .onTapGesture { trunk.error = nil }
             }
         }

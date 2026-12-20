@@ -105,7 +105,10 @@ struct ArcadeAssociateMismatch: Identifiable {
 
 @Observable @MainActor final class ArcadeModel: WeaveSource {
 
-    private(set) var works: [CollectedWork] = []
+    private(set) var works: [CollectedWork] = [] {
+        didSet { byID = Dictionary(works.map { ($0.collectedID, $0) }, uniquingKeysWith: { first, _ in first }) }
+    }
+    @ObservationIgnored private var byID: [String: CollectedWork] = [:]
     private(set) var arrangement = ArcadeArrangement()
     var error: String?
     /// Q12: "Removed. Undo" — shown briefly after a removal or a deletion.
@@ -161,7 +164,9 @@ struct ArcadeAssociateMismatch: Identifiable {
         }
     }
 
-    func work(_ id: String?) -> CollectedWork? { works.first { $0.collectedID == id } }
+    /// By index: every cover and its menu asks, on every redraw — a scan of `works` each time stalled the Arcade's arrival for
+    /// seconds (SP-296 live pass). Reads `works` so a view asking still observes it.
+    func work(_ id: String?) -> CollectedWork? { _ = works; return id.flatMap { byID[$0] } }
 
     // MARK: — Covers (I-0411, SP-280)
 
@@ -597,6 +602,10 @@ struct ArcadeAssociateMismatch: Identifiable {
         for id in ids { saveReading(id, position: nil, fraction: read ? 1 : nil, status: read ? "read" : "unread") }
     }
 
+    #if os(macOS)
+    private static var externalNames: [String: String] = [:]
+    #endif
+
     /// Q8, Q13: what Inkwyn does not open itself goes to the system — the default app on the Mac, Quick Look elsewhere.
     func openExternally(_ url: URL) {
         #if os(macOS)
@@ -606,13 +615,20 @@ struct ArcadeAssociateMismatch: Identifiable {
         #endif
     }
 
-    /// The menu's name for it: "Open in Preview" on the Mac (its default app), "Quick Look" elsewhere.
-    nonisolated static func externalName(_ w: CollectedWork) -> String {
+    /// The menu's name for it: "Open in Preview" on the Mac (its default app), "Quick Look" elsewhere. Asked once per file type:
+    /// Launch Services per cover per redraw stalled the Arcade's arrival (SP-296 live pass).
+    /// shortcut: a changed default app, or one set for a single file, shows its name on the next launch; the file still opens
+    /// in the system's current choice.
+    static func externalName(_ w: CollectedWork) -> String {
         #if os(macOS)
-        if let path = w.originalPath, let app = NSWorkspace.shared.urlForApplication(toOpen: URL(fileURLWithPath: path)) {
-            return "Open in \(FileManager.default.displayName(atPath: app.path).replacingOccurrences(of: ".app", with: ""))"
-        }
-        return "Open in Another App"
+        guard let path = w.originalPath else { return "Open in Another App" }
+        let type = (path as NSString).pathExtension.lowercased()
+        if let name = externalNames[type] { return name }
+        let name = NSWorkspace.shared.urlForApplication(toOpen: URL(fileURLWithPath: path)).map {
+            "Open in \(FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: ""))"
+        } ?? "Open in Another App"
+        externalNames[type] = name
+        return name
         #else
         return "Quick Look"
         #endif

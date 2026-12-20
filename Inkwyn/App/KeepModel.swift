@@ -799,9 +799,21 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     var settingAside: KeepWork?
 
     /// SP-296 Q9: the work goes to the Trunk; nothing in the project changes. Undo puts it back exactly where it was.
-    func setAside(projectID: String) {
+    /// `withdraw`: its Hall editions go with it (`followSetAside`).
+    func setAside(projectID: String, withdraw: Bool = false) {
+        withdrawsOnSetAside[projectID] = withdraw
         change(.setAside(projectID), undo: "Set Aside")
         if selectedID == projectID { selectedID = nil }
+    }
+
+    /// SP-296 Q9: a told work's Hall editions follow its Set Aside — withdrawn with it when the writer chose so (redo too), shown
+    /// again whenever it returns (Resume, or the Keep's undo). So the Keep's undo carries the withdrawal, not the Hall's.
+    @ObservationIgnored weak var hall: HallModel?
+    @ObservationIgnored private var withdrawsOnSetAside: [String: Bool] = [:]   // the writer's choice, this launch
+    private func followSetAside(from before: Set<String>, to after: Set<String>) {
+        guard let hall else { return }
+        for id in after.subtracting(before) where withdrawsOnSetAside[id] == true { Task { await hall.setWithdrawn(ofProject: id, true) } }
+        for id in before.subtracting(after) { Task { await hall.setWithdrawn(ofProject: id, false) } }
     }
 
     /// SP-296 Q9: Resume Production — from the Trunk back to the Keep's surface.
@@ -1155,7 +1167,9 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
                 entry?.op = inverse
                 let returned = state.works.contains { self.cards[$0.projectID] == nil }   // an undone Remove
                 if glides { self.glide += 1 }   // the core's state arrives after any finger has let go: glide to it
+                let asideBefore = Set(self.works.filter { $0.setAsideAt != nil }.map(\.projectID))
                 self.apply(state)
+                self.followSetAside(from: asideBefore, to: Set(state.works.filter { $0.setAsideAt != nil }.map(\.projectID)))
                 if returned { await self.refreshSummaries() }
             case .failure(let e):
                 self.drop(entry)
