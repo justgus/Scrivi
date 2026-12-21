@@ -49,7 +49,7 @@ struct TrunkWorkFinds: Identifiable, Equatable {
     /// The Keep: its works are what the Trunk searches, and its Folios are what a set-aside work shows.
     unowned let keep: KeepModel
 
-    private(set) var entries: [TrunkEntry] = []
+    private(set) var entries: [TrunkEntry] = [] { didSet { arrange() } }
     private(set) var ground: TrunkGround?
     var error: String?
 
@@ -70,6 +70,50 @@ struct TrunkWorkFinds: Identifiable, Equatable {
 
     var selectedID: String?
 
+    // MARK: — Discovery (SP-297; rulings docs/Sprints/Closed/Sprint-SP-297.md). Presentation only: nothing here is written or
+    // undoable (Q10); each persists on this device and comes back on return.
+
+    enum Organization: String, CaseIterable, Identifiable {
+        case discovery, chronological, origin
+        var id: String { rawValue }
+        var name: String { switch self { case .discovery: "Discovery"; case .chronological: "Chronological"; case .origin: "Literary Origin" } }
+    }
+    nonisolated static let organizationKey = "scrivi.trunk.organization.v1"
+    nonisolated static let seedKey = "scrivi.trunk.seed.v1"
+    nonisolated static let criteriaKey = "scrivi.trunk.criteria.v1"
+    nonisolated static let relatedKey = "scrivi.trunk.related.v1"
+    nonisolated static let relationalKey = "scrivi.trunk.weight.relational.v1"
+    nonisolated static let lexicalKey = "scrivi.trunk.weight.lexical.v1"
+    nonisolated static let chanceKey = "scrivi.trunk.weight.chance.v1"
+
+    /// Q5: the resting surface's order; a query supersedes it while active.
+    var organization: Organization { didSet { defaults.set(organization.rawValue, forKey: Self.organizationKey) } }
+    /// Q3: chance's seed; Recompose… draws a new one.
+    private(set) var seed: String { didSet { defaults.set(seed, forKey: Self.seedKey); arrange() } }
+    /// Q6: World objects chosen as criteria — alone they narrow the surface, with a query they narrow the search to their scenes.
+    var criteria: [TrunkWorldObject] {
+        didSet {
+            defaults.set(try? JSONEncoder().encode(criteria), forKey: Self.criteriaKey)
+            arrange()
+            if isQuerying { search() }
+        }
+    }
+    /// Q7: Discover Related Material… — the object whose associations the surface shows.
+    var relatedTo: String? { didSet { defaults.set(relatedTo, forKey: Self.relatedKey); arrange() } }
+    /// Q9: Settings ▸ Trunk's three weights (0–100).
+    var weights: TrunkDiscoverInput.Weights {
+        TrunkDiscoverInput.Weights(relational: defaults.object(forKey: Self.relationalKey) as? Double ?? 50,
+                                   lexical: defaults.object(forKey: Self.lexicalKey) as? Double ?? 30,
+                                   chance: defaults.object(forKey: Self.chanceKey) as? Double ?? 20)
+    }
+    /// Q8: each work's profile this launch (projectID →); the core keeps them while a work is unchanged.
+    private(set) var profiles: [String: TrunkWorkProfile] = [:]
+    /// Works whose profile could not be read: placed by words and chance only, and named.
+    private(set) var unprofiled: [String] = []
+    /// trunk_discover's answer for the resting surface; nil until it comes (the surface shows the chronological order).
+    private(set) var arranged: [String]?
+    private(set) var arrangeTask: Task<Void, Never>?
+
     // MARK: — The camera (Q6)
 
     struct Camera: Codable, Equatable { var zoom = 1.0, x = 0.0, y = 0.0 }   // x, y: the logical point at the view's centre
@@ -84,6 +128,10 @@ struct TrunkWorkFinds: Identifiable, Equatable {
         self.keep = keep
         self.defaults = defaults
         query = defaults.string(forKey: Self.queryKey) ?? ""
+        organization = defaults.string(forKey: Self.organizationKey).flatMap(Organization.init) ?? .discovery
+        seed = defaults.string(forKey: Self.seedKey) ?? UUID().uuidString
+        criteria = defaults.data(forKey: Self.criteriaKey).flatMap { try? JSONDecoder().decode([TrunkWorldObject].self, from: $0) } ?? []
+        relatedTo = defaults.string(forKey: Self.relatedKey)
         camera = defaults.data(forKey: Self.cameraKey).flatMap { try? JSONDecoder().decode(Camera.self, from: $0) } ?? Camera()
     }
 
@@ -98,6 +146,64 @@ struct TrunkWorkFinds: Identifiable, Equatable {
         }
         refreshGround(complexity: complexity)
         if !query.trimmingCharacters(in: .whitespaces).isEmpty && shownQuery != query { search() }
+        await loadProfiles()
+    }
+
+    // MARK: — Discovery (SP-297)
+
+    /// Q8: the profiles of the works the surface needs — set-aside works and the works entries came from — one at a time off
+    /// the main thread. Asked every time: the core answers an unchanged work from memory.
+    func loadProfiles() async {
+        let needed = Set(keep.setAsideWorks.map(\.projectID) + entries.map(\.provenance.projectID))
+        var missing: [String] = []
+        for w in keep.works where needed.contains(w.projectID) {
+            if let p = await profile(of: w) { profiles[w.projectID] = p } else { missing.append(title(of: w.projectID)) }
+        }
+        unprofiled = missing
+        arrange()
+    }
+
+    private func profile(of w: KeepWork) async -> TrunkWorkProfile? {
+        let engine = engine
+        return await Task.detached { try? KeepModel.withProjectPath(of: w) { try engine.trunkWorkProfile(projectRootPath: $0) } }.value
+    }
+
+    /// Q7: the object Discover Related Material… was asked for, while it still rests in the Trunk.
+    var related: TrunkObject? { relatedTo.flatMap { r in chronological.first { $0.id == r } } }
+
+    /// Q3: Recompose… — a new seed, so chance deals the surface again. Discovery only.
+    func recompose() { seed = UUID().uuidString }
+
+    /// An entry's World objects: its source scene's, from its work's profile (Q1).
+    func worldObjects(of id: String) -> [TrunkWorldObject] {
+        if let p = profiles[id] { return p.objects }
+        guard let e = entry(id), let p = profiles[e.provenance.projectID] else { return [] }
+        return p.objects.filter { $0.scenes.contains(e.provenance.sceneID) }
+    }
+
+    /// Q6: the World objects the surface's objects reference, for the criteria's list — by kind, then name.
+    var criteriaChoices: [TrunkWorldObject] {
+        var seen = Set<String>(), out: [TrunkWorldObject] = []
+        for o in chronological.flatMap({ worldObjects(of: $0.id) }) where seen.insert(o.objectID).inserted { out.append(o) }
+        return out.sorted { ($0.kind, $0.displayName.localizedLowercase, $0.objectID) < ($1.kind, $1.displayName.localizedLowercase, $1.objectID) }
+    }
+
+    /// Asks the core for the resting surface's order (Q1–Q4, Q6, Q7), from the chronological order (all weights 0 keeps it, Q9).
+    func arrange() {
+        arrangeTask?.cancel()
+        let input = TrunkDiscoverInput(
+            objects: chronological.map { o in
+                TrunkDiscoverInput.Object(id: o.id, objects: worldObjects(of: o.id).map(\.objectID),
+                                          words: profiles[o.id]?.words, text: o.kind == .folio ? nil : o.text)
+            },
+            weights: weights, seed: seed, criteria: criteria.isEmpty ? nil : criteria.map(\.objectID),
+            related: related?.id)
+        let engine = engine
+        arrangeTask = Task { [weak self] in
+            let order = await Task.detached { try? engine.trunkDiscover(input) }.value
+            guard let self, !Task.isCancelled else { return }
+            self.arranged = order
+        }
     }
 
     /// Q7: the Trunk World's ID once it exists (every entry carries it), else a fixed seed.
@@ -120,7 +226,29 @@ struct TrunkWorkFinds: Identifiable, Equatable {
 
     var isQuerying: Bool { !shownQuery.isEmpty }
 
+    /// The resting surface (Q5): the related view (Q7) in its own order; else narrowed by criteria (Q6) and ordered by the
+    /// organization — Discovery's order from the core, Chronological by admission, Literary Origin by the work it came from.
     private var resting: [TrunkObject] {
+        let all = chronological
+        if related != nil || organization == .discovery {
+            guard let arranged else { return criteria.isEmpty && related == nil ? all : [] }   // until the core answers
+            let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
+            return arranged.compactMap { byID[$0] }
+        }
+        let kept = criteria.isEmpty ? all : arranged.map { a in let ids = Set(a); return all.filter { ids.contains($0.id) } } ?? []
+        guard organization == .origin else { return kept }
+        // Literary Origin: one group per work — its Folio first, then its entries oldest first; groups by title.
+        func origin(_ o: TrunkObject) -> String { o.kind == .folio ? o.id : entry(o.id)?.provenance.projectID ?? "" }
+        let groups = Dictionary(grouping: kept, by: origin)
+        return groups.keys.sorted { (title(of: $0).localizedLowercase, $0) < (title(of: $1).localizedLowercase, $1) }.flatMap { k in
+            groups[k, default: []].sorted { a, b in
+                a.kind == .folio ? b.kind != .folio : b.kind == .folio ? false : (a.date, a.id) < (b.date, b.id)
+            }
+        }
+    }
+
+    /// Everything resting in the Trunk, newest admission first (S3's order, and Chronological).
+    private var chronological: [TrunkObject] {
         let works = keep.setAsideWorks.map { w in
             TrunkObject(id: w.projectID, kind: .folio, title: title(of: w.projectID), date: w.setAsideAt ?? "")
         }
@@ -171,7 +299,7 @@ struct TrunkWorkFinds: Identifiable, Equatable {
     func search() {
         searchTask?.cancel()
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty else { clear(); return }
+        guard !q.isEmpty else { clearQuery(); return }
         if !isQuerying { restingCamera = camera }
         shownQuery = q
         finds = []
@@ -180,16 +308,39 @@ struct TrunkWorkFinds: Identifiable, Equatable {
         let engine = engine, root = appSupportRoot, mc = matchCase
         let aside = Set(keep.setAsideWorks.map(\.projectID))
         let works = keep.works
+        let chosen = criteria.map(\.objectID)
         searchTask = Task { [weak self] in
-            let entryHits = await Task.detached { try? engine.trunkSearchEntries(appSupportRoot: root, TrunkQuery(query: q, matchCase: mc, limit: 500)) }.value
-            guard let self, !Task.isCancelled else { return }
+            guard let self else { return }
+            // Q6: with criteria, each work searches only its scenes tied to every chosen object; a work with none is passed by.
+            var scenesOf: [String: [String]] = [:]
+            if !chosen.isEmpty {
+                for w in works {
+                    guard !Task.isCancelled else { return }
+                    self.searching = self.title(of: w.projectID)
+                    guard let objects = await self.profile(of: w)?.objects else {   // never searched unnarrowed: named instead
+                        self.finds.append(TrunkWorkFinds(projectID: w.projectID, title: self.title(of: w.projectID),
+                                                         unavailable: "its World objects could not be read"))
+                        scenesOf[w.projectID] = []
+                        continue
+                    }
+                    let sets = chosen.map { c in Set(objects.first { $0.objectID == c }?.scenes ?? []) }
+                    scenesOf[w.projectID] = Array(sets.dropFirst().reduce(sets.first ?? []) { $0.intersection($1) }).sorted()
+                }
+            }
+            let entryScenes = chosen.isEmpty ? nil : scenesOf.values.flatMap { $0 }
+            let entryHits = await Task.detached {
+                try? engine.trunkSearchEntries(appSupportRoot: root, TrunkQuery(query: q, matchCase: mc, scenes: entryScenes, limit: 500))
+            }.value
+            guard !Task.isCancelled else { return }
             if let e = entryHits?.error { self.queryError = e; self.searching = nil; return }
             for m in entryHits?.results ?? [] { self.entryFinds[m.entry.entryID] = 1 }
             for w in works {
                 guard !Task.isCancelled else { return }
                 let title = self.title(of: w.projectID)
+                if let scenes = scenesOf[w.projectID], scenes.isEmpty { continue }   // Q6: no scene tied to the criteria
                 self.searching = title
-                let request = TrunkQuery(query: q, matchCase: mc, goneOnly: !aside.contains(w.projectID), limit: 500)
+                let request = TrunkQuery(query: q, matchCase: mc, goneOnly: !aside.contains(w.projectID), scenes: scenesOf[w.projectID],
+                                         limit: 500)
                 let r = await Task.detached { () -> Result<TrunkWorkSearch, Error> in
                     Result { try KeepModel.withProjectPath(of: w) { try engine.trunkSearchWork(projectRootPath: $0, request) } }
                 }.value
@@ -209,6 +360,12 @@ struct TrunkWorkFinds: Identifiable, Equatable {
 
     /// Q5: clearing restores the arrangement and the camera.
     func clear() {
+        clearQuery()
+        if !criteria.isEmpty { criteria = [] }   // SP-297 Q6: Clear removes them with the query
+        if relatedTo != nil { relatedTo = nil }
+    }
+
+    private func clearQuery() {
         searchTask?.cancel()
         searching = nil
         query = ""

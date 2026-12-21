@@ -373,6 +373,7 @@ SearchOutcome search(const TreeView& tree, WordIndex& index,
     }
     std::vector<const std::pair<const std::tuple<std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t>, Acc>*> order;
     for (const auto& e : acc) {
+        if (request.scenes && !request.scenes->contains(index.scenes[std::get<0>(e.first)])) continue;
         if (!request.goneOnly || !holds(e.second.occ, tree.tin[tree.current])) order.push_back(&e);
     }
     std::ranges::sort(order, [&](auto* a, auto* b) {

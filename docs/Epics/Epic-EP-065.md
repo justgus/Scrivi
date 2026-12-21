@@ -40,7 +40,7 @@ Mosaics that keep their own branching History. From a Mosaic's sequence she can 
 - [ ] **TR10 — Safety and passes (Q16).** Tests for each core piece; each Sprint's live pass on the Mac, iPad and iPhone on a copy
       of the Dumas history; CI green. The Linux Trunk is its own Epic.
 
-**Sprint plan (Q1, inventory §4):** S1 the corpus · S2 the index and grammar · S3 the Scriptorium · S4 Discovery · S5 the Palimpsest ·
+**Sprint plan (Q1, inventory §4):** S1 the corpus · S2 the index and grammar · S3 the Scriptorium · S4 Discovery · **S4b chapters and scenes to the Trunk ([T-0915], added 2026-12-20)** · S5 the Palimpsest ·
 S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 
 ## Sprints
@@ -49,7 +49,8 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 |---|---|---|
 | [SP-294] | S1 `[ScriviCore]`: the corpus — Set Aside / Resume for whole works and the Hall's withdrawal; the Trunk World and `trunkEntry`; the passage-identity spike (TR1–TR2 core, TR3's Q5) ([T-0899]–[T-0901]) | ✅ Closed 2026-12-17 → [`../Sprints/Closed/Sprint-SP-294.md`](../Sprints/Closed/Sprint-SP-294.md) |
 | [SP-295] | S2 `[ScriviCore]`: the index and the grammar — Unicode tables, the parser, the passage index, search and results (TR3, TR4) ([T-0902]–[T-0905]) | ✅ Closed 2026-12-17 → [`../Sprints/Closed/Sprint-SP-295.md`](../Sprints/Closed/Sprint-SP-295.md) |
-| [SP-296] | S3 `[Apple]`: the Scriptorium — the polygon Ground, the surface and camera, search that gathers across works, Set Aside… / Send a Copy… / Retain / Resume Production (TR5, TR1–TR2 commands) ([T-0906]–[T-0910]) | 🟡 Active → [`../Sprints/Closed/Sprint-SP-296.md`](../Sprints/Closed/Sprint-SP-296.md) |
+| [SP-296] | S3 `[Apple]`: the Scriptorium — the polygon Ground, the surface and camera, search that gathers across works, Set Aside… / Send a Copy… / Retain / Resume Production (TR5, TR1–TR2 commands) ([T-0906]–[T-0910]) | ✅ Closed 2026-12-19 → [`../Sprints/Closed/Sprint-SP-296.md`](../Sprints/Closed/Sprint-SP-296.md) |
+| [SP-297] | S4 `[Apple]`: Discovery — the three influences, World criteria, Organization, Recompose…, Discover Related Material… (TR6) ([T-0911]–[T-0914]) | 🟡 Active → [`../Sprints/Closed/Sprint-SP-297.md`](../Sprints/Closed/Sprint-SP-297.md) |
 
 ## Log
 
@@ -67,3 +68,10 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 - 2026-12-17 — [SP-295] ✅ Closed (user, 2026-12-17: *"Verify and close"*); CI green at `cedb0dc0`; T-0902–T-0905 and [I-0424] ✅ Verified.
 - 2026-12-17 — [SP-296] Q1–Q11 ruled as recommended (user, 2026-12-17: *"As recommended"*).
 - 2026-12-17 — [SP-296] → 🟡 Active (user, 2026-12-17: *"Activate and implement"*).
+- 2026-12-19 — [SP-296] ✅ Closed (user, 2026-12-19: *"Step 6 passes, close"*); live pass 1–6 pass, findings 1–5 verified; CI green at `d69a926b`; T-0906–T-0910 ✅ Verified.
+- 2026-12-19 — [SP-297] (S4) created in 🔵 Planning (user, 2026-12-19: *"Plan S4"*); Q1–Q11 to rule.
+- 2026-12-20 — [SP-297] Q1–Q11 ruled as recommended (user, 2026-12-20: *"As recommended"*).
+- 2026-12-20 — [SP-297] → 🟡 Active (user, 2026-12-20: *"Activate and implement"*).
+- 2026-12-20 — [SP-297] built: T-0911–T-0914 🟠 Implemented - Not Verified; profile 425–520 ms first, 2 ms again (Dumas); discover 19 ms on 200 objects.
+- 2026-12-20 — [T-0915] filed: Set Aside… / Send a Copy… of whole scenes, several scenes and chapters, its own Sprint **S4b** after [SP-297] (user, 2026-12-20: *"File it as a Task, its own Sprint"*); the spec's §6.1 admits them, [SP-296] Q8 did not.
+- 2026-12-20 — [SP-297] live pass steps 1–7 ✅ (user, 2026-12-20: *"Live Pass Steps 1-7 all pass"*).

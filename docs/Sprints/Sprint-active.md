@@ -1,3 +1,10 @@
+*Last Updated: 2026-12-20 (**SP-297 live pass ✅ steps 1–7** (user, 2026-12-20: *"Live Pass Steps 1-7 all pass"*); awaiting commit, CI and close.)*
+*Last Updated: 2026-12-20 (**SP-297 built** — T-0911–T-0914 🟠 Implemented - Not Verified; core 1061/1061, Mac 488/488, iOS 41/41, no warnings; the live pass is in the record.)*
+*Last Updated: 2026-12-20 (**SP-297 (EP-065 S4) → 🟡 Active** (user, 2026-12-20: *"Activate and implement"*).)*
+*Last Updated: 2026-12-20 (**SP-297: Q1–Q11 ruled as recommended** (user, 2026-12-20: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-19 (**SP-297 created in 🔵 Planning** → [`Sprint-SP-297.md`](Closed/Sprint-SP-297.md) — EP-065 S4: Discovery (T-0911–T-0914) (user, 2026-12-19: *"Plan S4"*); Q1–Q11 to rule.)*
+*Last Updated: 2026-12-19 (**SP-296 ✅ Closed** → [`Closed/Sprint-SP-296.md`](Closed/Sprint-SP-296.md) (user, 2026-12-19: *"Step 6 passes, close"*), live pass 1–6 pass, CI green at `d69a926b`; T-0906–T-0910 ✅ Verified. No Sprint active.)*
+*Last Updated: 2026-12-19 (**SP-296: live pass steps 1–5 pass; findings 1–5 ✅ Verified** (user, 2026-12-19: *"Live Pass Steps 1-5 all pass and all findings are verified fixed."*); Apple CI green at `d69a926b`; step 6 not yet reported; close waits for the user.)*
 *Last Updated: 2026-12-17 (**SP-296 (EP-065 S3) → 🟡 Active** (user, 2026-12-17: *"Activate and implement"*).)*
 *Last Updated: 2026-12-17 (**SP-296: Q1–Q11 ruled as recommended** (user, 2026-12-17: *"As recommended"*); still 🔵 Planning.)*
 *Last Updated: 2026-12-17 (**SP-295 ✅ Closed** → [`Closed/Sprint-SP-295.md`](Closed/Sprint-SP-295.md) (user, 2026-12-17: *"Verify and close"*), after CI was green at `cedb0dc0`; T-0902–T-0905 and [I-0424] ✅ Verified. No Sprint active; [SP-296] in 🔵 Planning.)*

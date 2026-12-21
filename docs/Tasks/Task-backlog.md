@@ -1,5 +1,6 @@
 # Task Backlog
 
+*Last Updated: 2026-12-20 (**T-0915 filed** — Set Aside… / Send a Copy… of whole scenes, several scenes and chapters; EP-065 S4b (user, 2026-12-20: *"File it as a Task, its own Sprint"*).)*
 *Last Updated: 2026-12-17 (**T-0906–T-0910 → `Task-active.md`** with [SP-296] (user, 2026-12-17: *"Activate and implement"*).)*
 *Last Updated: 2026-12-17 (**T-0906–T-0910 filed** for [SP-296] in 🔵 Planning (user, 2026-12-17: *"Plan S3"*).)*
 *Last Updated: 2026-12-17 (**T-0902–T-0905 → `Task-active.md`** with [SP-295] (user, 2026-12-17: *"Activate and implement"*).)*
@@ -1019,3 +1020,27 @@ reachable again (at its next open, or when the drive returns while the app runs)
 - ⚠️ The local store holds manuscript text outside the project package.
 
 ---
+
+---
+
+## 🔵 T-0915 — `[Apple]` EP-065: Set Aside… and Send a Copy… of whole scenes, several scenes, and chapters
+
+**Epic:** [EP-065] · **Status:** 🔵 Backlog — its own Sprint, **S4b**, after [SP-297], to be planned · **Date Requested:**
+2026-12-20 (user, 2026-12-20: *"File it as a Task, its own Sprint"*); raised by the user, 2026-12-20: *"How Do I select and set aside a Chapter?  Or more than one Scene?"*
+
+**Why:** the spec counts *"chapters, scenes, substantial aggregates"* among what the Trunk holds (§6.1, T01–T02), but
+[SP-296] Q8 admitted only a selection **within one scene** ("in S3"); a selection across a scene break is refused with a
+notice. No later Sprint picked it up.
+
+**What stands in the way (from the code, 2026-12-20):**
+- A Trunk entry's provenance is **one span in one scene at one event** (`scrivi_trunk_admit`: `sceneID`, `offsetUtf8`,
+  `length`; `scrivi.h:1036`ff). A chapter needs either one entry with several spans or one entry per scene, grouped — additive.
+- Setting aside whole scenes or a chapter is a **structural** removal (the Manuscript's structural delete,
+  `ManuscriptStructure.swift`), not the in-scene cut S3 uses; [SP-296] Q8's undo ties one cut to one entry
+  (`ManuscriptStructure.followTrunkCuts`).
+- Discovery ([SP-297]) reads an entry's World objects from its one source scene; a multi-scene entry needs every scene's.
+
+**Questions for its planning:** one entry or one per scene (and how the Scriptorium shows it — a Gathering?); a selection
+that starts or ends mid-scene; the chapter heading kept or not; set aside from the outline (a scene or chapter row) as well as
+from a text selection; one undo for the whole removal; how such an entry can come back (Q15's undo only, or a later
+"restore to the manuscript"); Send a Copy of a chapter leaves it whole.

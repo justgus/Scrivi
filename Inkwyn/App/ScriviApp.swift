@@ -504,6 +504,11 @@ struct ScriviApp: App {
             Button("Focus Selection") { trunkCamera?.focusSelection() }
                 .disabled(!(trunkCamera?.hasSelection ?? false))
             Button("Actual Size") { trunkCamera?.actualSize() }.disabled(trunkCamera == nil)
+            // SP-297 Q5: the Trunk's organization and Recompose….
+            if let trunk = trunkCamera?.trunk {
+                Divider()
+                TrunkOrganizationCommands(trunk: trunk)
+            }
         }
 
         // Edit menu — copy-buffer discoverability items (EP-019 SP-056, T-0214). The

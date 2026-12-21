@@ -10108,6 +10108,106 @@ struct KeepShellTests {
         #expect(!trunk.isQuerying && trunk.query.isEmpty)
     }
 
+    // MARK: — Discovery (EP-065 S4, SP-297)
+
+    @Test("SP-297 T-0912: trunk_discover — identity not names, criteria, related, all weights 0 keeps the order")
+    func trunkDiscoverBinding() throws {
+        let engine = ScriviEngine()
+        typealias O = TrunkDiscoverInput.Object
+        let objects = [O(id: "x", objects: ["character_john"]), O(id: "w", objects: []),
+                       O(id: "z", objects: ["character_john2"]), O(id: "y", objects: ["character_john"])]
+        let only = TrunkDiscoverInput.Weights(relational: 100, lexical: 0, chance: 0)
+        let order = try engine.trunkDiscover(TrunkDiscoverInput(objects: objects, weights: only, seed: "s"))
+        #expect(Set(order) == ["x", "y", "z", "w"])
+        let xi = try #require(order.firstIndex(of: "x")), yi = try #require(order.firstIndex(of: "y"))
+        #expect(abs(xi - yi) == 1, "one character, two objects: together; a namesake is not: \(order)")
+        #expect(Set(try engine.trunkDiscover(TrunkDiscoverInput(objects: objects, weights: only, seed: "s", criteria: ["character_john"]))) == ["x", "y"])
+        #expect(try engine.trunkDiscover(TrunkDiscoverInput(objects: objects, weights: only, seed: "s", related: "x")) == ["x", "y"])
+        let none = TrunkDiscoverInput.Weights(relational: 0, lexical: 0, chance: 0)
+        #expect(try engine.trunkDiscover(TrunkDiscoverInput(objects: objects, weights: none, seed: "s")) == ["x", "w", "z", "y"])
+    }
+
+    @Test("SP-297: the Scriptorium's Discovery — profiles, Organization, criteria with and without a query, related; nothing written")
+    func trunkDiscovery() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let ps = try projects(2, in: dir, engine: engine).sorted { $0.key < $1.key }
+        let identity = try engine.ensureLocalIdentity(displayName: "Keep Test", appSupportRoot: dir.path)
+        let ref = AuthorshipRef(identityID: identity.identityID, personaID: identity.defaultPersonaID, displayName: identity.displayName)
+        let scene = try #require(try engine.openProject(projectRootPath: ps[0].value, appSupportRoot: dir.path).activeScene?.sceneID)
+        let world = try engine.createWorld(projectRootPath: ps[0].value,
+                                           packagePath: (dir.path as NSString).appendingPathComponent("Shared.inkwynworld"),
+                                           displayName: "Shared")
+        let john = try engine.createObject(projectRootPath: ps[0].value, objectKind: "character", displayName: "John",
+                                           authorshipRef: ref, worldID: world.worldID).objectID
+        _ = try engine.createEdge(projectRootPath: ps[0].value, fromID: john, toID: scene, relationTypeCode: "appears-in")
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path)
+        for (id, path) in ps { await keep.admit(projectID: id, path: path) }
+        keep.setAside(projectID: ps[0].key)
+        await keep.load()
+        let e1 = try engine.trunkAdmit(appSupportRoot: dir.path, TrunkAdmission(mode: "copy", projectID: ps[0].key, workTitle: "Work 0",
+                                       eventID: "evt_x", sceneID: scene, offsetUtf8: 0, length: 4, text: "A garden at night.")).entryID
+        let e2 = try engine.trunkAdmit(appSupportRoot: dir.path, TrunkAdmission(mode: "copy", projectID: ps[1].key, workTitle: "Work 1",
+                                       eventID: "evt_y", sceneID: "scene_other", offsetUtf8: 0, length: 4, text: "The iron mask.")).entryID
+        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        let trunk = TrunkModel(engine: engine, appSupportRoot: dir.path, keep: keep, defaults: defaults)
+        func settle() async { await trunk.arrangeTask?.value }
+        await trunk.load(complexity: "simple")
+        await settle()
+        #expect(trunk.profiles[ps[0].key]?.objects.map(\.objectID) == [john], "a work's World objects, by ID (Q1)")
+        #expect(trunk.worldObjects(of: e1).map(\.objectID) == [john], "an entry's: its source scene's")
+        #expect(trunk.criteriaChoices.map(\.objectID) == [john])
+        #expect(trunk.organization == .discovery)
+        #expect(Set(trunk.objects.map(\.id)) == [ps[0].key, e1, e2])
+
+        // Nothing below writes: the Keep and the Trunk World are as they are now (Q10).
+        func files() -> [String: Int] {
+            var out: [String: Int] = [:]
+            for sub in ["keep.json", "Trunk.inkwynworld"] {
+                let root = (dir.path as NSString).appendingPathComponent(sub)
+                let paths = (FileManager.default.subpaths(atPath: root) ?? []).map { (root as NSString).appendingPathComponent($0) } + [root]
+                for p in paths { out[p] = (try? FileManager.default.attributesOfItem(atPath: p)[.size] as? Int) ?? -1 }
+            }
+            return out
+        }
+        let before = files()
+
+        trunk.organization = .origin   // Q5: the work's Folio, then its entries; groups by title
+        #expect(trunk.objects.map(\.id) == [ps[0].key, e1, e2])
+        trunk.organization = .discovery
+        trunk.criteria = try #require(trunk.criteriaChoices.first.map { [$0] })   // Q6: alone, they narrow
+        await settle()
+        #expect(Set(trunk.objects.map(\.id)) == [ps[0].key, e1])
+        trunk.query = "garden"   // with a query: only scenes tied to John
+        trunk.search()
+        await trunk.searchTask?.value
+        #expect(trunk.objects.map(\.id) == [e1])
+        trunk.query = "mask"
+        trunk.search()
+        await trunk.searchTask?.value
+        #expect(trunk.objects.isEmpty, "the iron mask is not in a scene tied to John")
+        trunk.clear()   // Clear removes the criteria with the query
+        await settle()
+        #expect(trunk.criteria.isEmpty && Set(trunk.objects.map(\.id)) == [ps[0].key, e1, e2])
+        trunk.relatedTo = ps[0].key   // Q7
+        await settle()
+        #expect(trunk.objects.map(\.id) == [ps[0].key, e1])
+        trunk.relatedTo = nil
+        let seed = trunk.seed
+        trunk.recompose()   // Q3
+        #expect(trunk.seed != seed)
+        for k in [TrunkModel.relationalKey, TrunkModel.lexicalKey, TrunkModel.chanceKey] { defaults.set(0.0, forKey: k) }
+        trunk.arrange()   // Q9: all weights 0 — by date
+        await settle()
+        let discovered = trunk.objects.map(\.id)
+        trunk.organization = .chronological
+        #expect(discovered == trunk.objects.map(\.id))
+        #expect(files() == before, "presentation only")
+
+        // Q10: what she chose comes back on this device.
+        let again = TrunkModel(engine: engine, appSupportRoot: dir.path, keep: keep, defaults: defaults)
+        #expect(again.organization == .chronological && again.seed == trunk.seed)
+    }
+
     @Test("Bindings: get, apply, summary, organize, make room")
     func bindings() throws {
         let dir = try Dir(), engine = ScriviEngine()

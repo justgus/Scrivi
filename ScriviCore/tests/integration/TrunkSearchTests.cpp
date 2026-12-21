@@ -31,6 +31,7 @@ JsonDoc okResult(const char* raw) {
     scrivi_free(raw);
     REQUIRE(parsed.ok());
     JsonDoc env = std::move(parsed.value());
+    INFO("envelope: " << env.dump());
     REQUIRE(env.getBool("ok"));
     return env.getSubDoc("result");
 }
@@ -447,4 +448,131 @@ TEST_CASE("[SP-296] goneOnly keeps only text the work no longer holds", "[trunk]
     REQUIRE(gone("night").getInt64("total") == 0);
     REQUIRE(search(root.c(), "night").getInt64("total") == 1);
     scrivi_free(scrivi_history_close(root.c()));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// [SP-297] (EP-065 S4): Discovery — a work's profile, the scenes filter, the arrangement.
+
+namespace {
+
+JsonDoc discover(const std::string& input) { return okResult(scrivi_trunk_discover(input.c_str())); }
+
+std::vector<std::string> orderOf(const JsonDoc& d) { return d.getStringArray("order"); }
+
+bool adjacent(const std::vector<std::string>& v, const std::string& a, const std::string& b) {
+    for (std::size_t i = 0; i + 1 < v.size(); ++i)
+        if ((v[i] == a && v[i + 1] == b) || (v[i] == b && v[i + 1] == a)) return true;
+    return false;
+}
+
+}  // namespace
+
+TEST_CASE("[SP-297] a work's profile: World objects tied to its scenes, by ID; its words", "[trunk][SP-297]") {
+    Root root;
+    const std::string support = root.path + "-support", world = root.path + "-World.inkwynworld";
+    struct Gone { std::string a, b; ~Gone() { std::error_code ec; std::filesystem::remove_all(a, ec); std::filesystem::remove_all(b, ec); } } gone{support, world};
+    std::filesystem::create_directories(root.path);
+    std::filesystem::create_directories(support);
+    okResult(scrivi_create_project(root.c(), support.c_str(), "Profile", "profile", "identity-001", "persona-001", "Author"));
+    const std::string scene = okResult(scrivi_open_project(root.c(), support.c_str(), "identity-001")).getSubDoc("activeScene").getString("sceneID");
+    const std::string worldID = okResult(scrivi_create_world(root.c(), world.c_str(), "World", "Year One")).getString("worldID");
+    auto make = [&](const char* name, const char* slug = "") {   // a namesake needs its own slug
+        return okResult(scrivi_create_object(root.c(), "character", name, slug, "identity-001", "persona-001", "Author", worldID.c_str()))
+            .getString("objectID");
+    };
+    const std::string john = make("John"), johnToo = make("John", "john-2"), sister = make("Anne");
+    okResult(scrivi_create_edge(root.c(), john.c_str(), scene.c_str(), "appears-in", ""));
+    okResult(scrivi_create_edge(root.c(), john.c_str(), sister.c_str(), "sibling-of", ""));   // object to object: not followed
+    scrivi_free(scrivi_history_open(root.c()));
+    record(root.c(), scene.c_str(), "The garden. The garden at night, and the garden again.");
+
+    const auto p = okResult(scrivi_trunk_work_profile(root.c()));
+    REQUIRE(p.arraySize("objects") == 1);   // John (by ID); not his namesake, not his sister
+    const auto o = p.arrayItem("objects", 0);
+    CHECK(o.getString("objectID") == john);
+    CHECK(o.getString("kind") == "character");
+    CHECK(o.getString("displayName") == "John");
+    CHECK(o.getString("worldID") == worldID);
+    CHECK(o.getStringArray("scenes") == std::vector<std::string>{scene});
+    CHECK(johnToo != john);
+    const auto w = p.getSubDoc("words");
+    CHECK(w.getInt64("garden") == 3);
+    CHECK(w.getInt64("the") == 3);
+    CHECK(w.getInt64("night") == 1);
+    // Asked again: the same answer; a new edge is seen (the edge log is part of what it is kept by).
+    scrivi_free(scrivi_history_close(root.c()));
+    CHECK(okResult(scrivi_trunk_work_profile(root.c())).arraySize("objects") == 1);
+    okResult(scrivi_create_edge(root.c(), johnToo.c_str(), scene.c_str(), "appears-in", ""));
+    CHECK(okResult(scrivi_trunk_work_profile(root.c())).arraySize("objects") == 2);
+}
+
+TEST_CASE("[SP-297] the scenes filter: only passages in those scenes, before the total", "[trunk][SP-297]") {
+    Root root;
+    scrivi_free(scrivi_history_open(root.c()));
+    record(root.c(), "scene_a", "A garden here.");
+    record(root.c(), "scene_b", "A garden there.");
+    REQUIRE(search(root.c(), "garden").getInt64("total") == 2);
+    JsonDoc q;
+    q.setString("query", "garden");
+    q.appendStringToArray("scenes", "scene_b");
+    const auto r = okResult(scrivi_trunk_search_work(root.c(), q.dump().c_str()));
+    REQUIRE(r.getInt64("total") == 1);
+    CHECK(r.arrayItem("results", 0).getString("sceneID") == "scene_b");
+    q.erase("scenes");
+    q.copyMember("scenes", parseJson(R"({"a":[]})").value(), "a");   // no scenes: nothing
+    CHECK(okResult(scrivi_trunk_search_work(root.c(), q.dump().c_str())).getInt64("total") == 0);
+}
+
+TEST_CASE("[SP-297] Discovery: identity not names, words by rarity, a seed, criteria, related", "[trunk][SP-297]") {
+    // x and y share John (one character); z has another John — a different object with the same name, so not related.
+    const std::string objects = R"([
+        {"id":"x","objects":["character_john"]},
+        {"id":"w","objects":[]},
+        {"id":"z","objects":["character_john2"]},
+        {"id":"y","objects":["character_john","location_paris"]}])";
+    for (const char* seed : {"one", "two", "three", "four"}) {
+        const auto o = orderOf(discover(std::string(R"({"seed":")") + seed + R"(","weights":{"relational":100,"lexical":0,"chance":0},"objects":)" + objects + "}"));
+        REQUIRE(o.size() == 4);   // something sharing nothing is still placed
+        CHECK(adjacent(o, "x", "y"));
+    }
+    // Words: two entries about a garden sit together; a word everything has moves nothing.
+    const std::string texts = R"([
+        {"id":"a","text":"the garden of roses in bloom"},
+        {"id":"b","text":"the iron mask in the prison"},
+        {"id":"c","text":"roses in the garden, in bloom"},
+        {"id":"d","text":"the prison and the iron key"}])";
+    for (const char* seed : {"one", "two", "three"}) {
+        const auto o = orderOf(discover(std::string(R"({"seed":")") + seed + R"(","weights":{"relational":0,"lexical":100,"chance":0},"objects":)" + texts + "}"));
+        CHECK(adjacent(o, "a", "c"));
+        CHECK(adjacent(o, "b", "d"));
+    }
+    // The same seed, the same order; some other seed, another (chance alone).
+    const std::string many = R"([{"id":"1"},{"id":"2"},{"id":"3"},{"id":"4"},{"id":"5"},{"id":"6"},{"id":"7"}])";
+    auto chanceOrder = [&](const std::string& seed) {
+        return orderOf(discover(R"({"seed":")" + seed + R"(","weights":{"relational":0,"lexical":0,"chance":1},"objects":)" + many + "}"));
+    };
+    CHECK(chanceOrder("s") == chanceOrder("s"));
+    bool differs = false;
+    for (const char* s : {"t", "u", "v", "w"}) differs = differs || chanceOrder(s) != chanceOrder("s");
+    CHECK(differs);
+    // All weights 0: the order given.
+    CHECK(orderOf(discover(R"({"seed":"s","weights":{"relational":0,"lexical":0,"chance":0},"objects":)" + many + "}")) ==
+          std::vector<std::string>{"1", "2", "3", "4", "5", "6", "7"});
+    // Criteria: only what is tied to every one.
+    auto o = orderOf(discover(R"({"seed":"s","criteria":["character_john"],"objects":)" + objects + "}"));
+    std::ranges::sort(o);
+    CHECK(o == std::vector<std::string>{"x", "y"});
+    CHECK(orderOf(discover(R"({"seed":"s","criteria":["character_john","location_paris"],"objects":)" + objects + "}")) ==
+          std::vector<std::string>{"y"});
+    // Related: it first, then only what shares a World object with it.
+    CHECK(orderOf(discover(R"({"seed":"s","related":"x","objects":)" + objects + "}")) == std::vector<std::string>{"x", "y"});
+    // Refused: no seed; a related object that is not there.
+    auto refused = [](const std::string& in) {
+        const char* raw = scrivi_trunk_discover(in.c_str());
+        auto env = parseJson(raw);
+        scrivi_free(raw);
+        return env.ok() && !env.value().getBool("ok");
+    };
+    CHECK(refused(R"({"objects":[]})"));
+    CHECK(refused(R"({"seed":"s","related":"nobody","objects":[]})"));
 }

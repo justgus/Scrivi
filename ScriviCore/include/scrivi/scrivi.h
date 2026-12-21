@@ -1073,6 +1073,21 @@ const char* scrivi_trunk_parse_query(const char* queryJSON);
 const char* scrivi_trunk_search_work(const char* projectRootPath, const char* queryJSON);
 const char* scrivi_trunk_search_entries(const char* appSupportRoot, const char* queryJSON);
 const char* scrivi_trunk_index_status(const char* projectRootPath);
+/* EP-065 S4 (SP-297): Discovery.
+   trunk_search_work and trunk_search_entries take scenes?:[sceneID…] — only passages in those scenes (an entry: its source
+       scene), before total and paging (Sprint Q6: World criteria with a query).
+   trunk_work_profile(projectRoot) → {objects:[{objectID, kind, displayName, worldID, pending?, scenes:[sceneID…]}], words:
+       {word (folded): count}, index:{rebuilt, caughtUp}} — the World objects (world-scoped kinds) tied to the work's scenes by
+       an edge, in either direction (object-to-object edges are not followed), and its 1,000 most used words through its whole
+       history (from its index, built or caught up first, as a search does).
+   trunk_discover(inputJSON) — pure: {objects:[{id, objects?:[World object ID…], words?:{word: count}, text?}], weights?:
+       {relational, lexical, chance} (default 50 / 30 / 20), seed, criteria?:[objectID…], related?: id} → {order:[id…]}.
+       criteria: only objects tied to every one. related: it first, then those sharing a World object with it, most related
+       first. Otherwise a chain from a seeded start, each step to the most related object left: World objects shared by ID
+       and words shared, each weighted by rarity and scaled to [0, 1] across the pairs, and a seeded chance. All weights 0:
+       the order given. Nothing is read or written. */
+const char* scrivi_trunk_work_profile(const char* projectRootPath);
+const char* scrivi_trunk_discover(const char* inputJson);
 /* SP-277 (T-0841): the Hall's folder — where the editions (the Bibliography World), the pen names and the arrangement are kept,
    so devices pointed at one shared folder share one Hall. Every Bibliography, pen-name and Hall call goes through it.
    hall_folder_get → {folder ("" = this device's app-support folder), asked (the one-time choice was made), available}.

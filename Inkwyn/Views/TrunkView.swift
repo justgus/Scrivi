@@ -5,6 +5,10 @@ import SwiftUI
 //   Q4, Q5 — a query gathers one object per work (its occurrences in the inspector) and the entries that match, packed by size.
 //   Q6 — zoom 10–400 %, pan both ways; three levels of detail by on-screen size; Fit All / Focus Selection / Actual Size.
 //   Q7 — the Ground: polygons fixed in the viewport, no Weave (Settings ▸ Trunk).
+// EP-065 S4 (SP-297): Discovery. Rulings: docs/Sprints/Closed/Sprint-SP-297.md.
+//   Q5 — Organization (Discovery, Chronological, Literary Origin) and Recompose… in the View menu, and by the field on iOS.
+//   Q6 — World criteria beside the field, as tokens; Q7 — Discover Related Material… on an object's menu, with a banner.
+//   Q9 — Settings ▸ Trunk's three weights.
 
 // MARK: — Settings ▸ Trunk (Q7)
 
@@ -21,9 +25,20 @@ struct TrunkSettingsView: View {
     @AppStorage(TrunkSettings.complexityKey) private var complexity = ""   // "" — the Keep's device default
     @AppStorage(TrunkSettings.activityKey) private var activity = GroundActivity.calm.rawValue
     @AppStorage(TrunkSettings.restKey) private var resting = false
+    @AppStorage(TrunkModel.relationalKey) private var relational = 50.0
+    @AppStorage(TrunkModel.lexicalKey) private var lexical = 30.0
+    @AppStorage(TrunkModel.chanceKey) private var chance = 20.0
 
     var body: some View {
         Form {
+            Section {   // SP-297 Q9
+                Slider(value: $relational, in: 0...100) { Text("Relationships") }
+                Slider(value: $lexical, in: 0...100) { Text("Words") }
+                Slider(value: $chance, in: 0...100) { Text("Chance") }
+            } header: { Text("Discovery") } footer: {
+                Text("How much shared World objects, shared words and chance decide what sits together. All at zero arranges by date.")
+            }
+            .onChange(of: [relational, lexical, chance]) { env.trunk.arrange() }
             Section("Ground") {
                 Picker("Activity", selection: $activity) { ForEach(GroundActivity.allCases) { Text($0.name).tag($0.rawValue) } }
                 Picker("Prominence", selection: $prominence) {
@@ -44,6 +59,9 @@ struct TrunkSettingsView: View {
                     complexity = ""
                     activity = GroundActivity.calm.rawValue
                     resting = false
+                    relational = 50
+                    lexical = 30
+                    chance = 20
                 }
             } footer: { Text("Resets only these settings. What rests in the Trunk is untouched.") }
         }
@@ -194,6 +212,7 @@ struct TrunkSurface: View {
             await trunk.load(complexity: complexity.isEmpty ? env.keep.groundComplexity : complexity)
         }
         .onChange(of: complexity) { trunk.refreshGround(complexity: complexity.isEmpty ? env.keep.groundComplexity : complexity) }
+        .onChange(of: env.keep.setAsideWorks.map(\.projectID)) { Task { await trunk.loadProfiles() } }   // SP-297 Q8
     }
 }
 
@@ -216,6 +235,7 @@ extension FocusedValues {
 private struct TrunkSearchField: View {
     @Environment(AppEnvironment.self) private var env
     let viewSize: CGSize
+    @State private var pickingCriteria = false
 
     var body: some View {
         @Bindable var trunk = env.trunk
@@ -225,7 +245,7 @@ private struct TrunkSearchField: View {
                 TextField("Search everything ever written", text: $trunk.query)
                     .textFieldStyle(.plain)
                     .onSubmit { trunk.search() }
-                if !trunk.query.isEmpty || trunk.isQuerying {
+                if !trunk.query.isEmpty || trunk.isQuerying || !trunk.criteria.isEmpty || trunk.relatedTo != nil {
                     Button { trunk.clear() } label: { Image(systemName: "xmark.circle.fill") }
                         .buttonStyle(.plain).foregroundStyle(.secondary)
                         .accessibilityLabel("Clear the search")
@@ -234,6 +254,17 @@ private struct TrunkSearchField: View {
                     .toggleStyle(.button)
                     .help("Match Case")
                     .onChange(of: trunk.matchCase) { if trunk.isQuerying { trunk.search() } }
+                Button { pickingCriteria = true } label: { Image(systemName: "person.2.circle") }   // SP-297 Q6
+                    .buttonStyle(.plain)
+                    .help("World Criteria")
+                    .accessibilityLabel("World criteria")
+                    .popover(isPresented: $pickingCriteria) { TrunkCriteriaPicker() }
+                #if os(iOS)
+                Menu {   // SP-297 Q5: the View menu's commands, by the field
+                    TrunkOrganizationCommands(trunk: trunk)
+                } label: { Image(systemName: "square.grid.3x3") }
+                .accessibilityLabel("Organization")
+                #endif
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(.regularMaterial, in: Capsule())
@@ -251,7 +282,90 @@ private struct TrunkSearchField: View {
             .padding(.horizontal, 10).padding(.vertical, 4)
             .background(.regularMaterial, in: Capsule())
             .opacity(trunk.queryError == nil && trunk.searching == nil && trunk.unavailable.isEmpty ? 0 : 1)
+            if !trunk.criteria.isEmpty {   // SP-297 Q6: the criteria as tokens
+                HStack(spacing: 6) {
+                    ForEach(trunk.criteria) { c in
+                        Button { trunk.criteria.removeAll { $0.objectID == c.objectID } } label: {
+                            Label(c.displayName, systemImage: "xmark").labelStyle(.titleAndIcon).font(.caption)
+                        }
+                        .buttonStyle(.bordered).controlSize(.small)
+                        .accessibilityLabel("Remove the criterion \(c.displayName)")
+                    }
+                }
+            }
+            if let r = trunk.related {   // SP-297 Q7
+                HStack {
+                    Text("Related to \(r.kind == .folio ? r.title : "a passage from \(r.title)")").font(.caption)
+                    Button("Show All") { trunk.relatedTo = nil }.controlSize(.small)
+                }
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(.regularMaterial, in: Capsule())
+            } else if !trunk.isQuerying && !trunk.unprofiled.isEmpty {
+                Text("Placed without their World objects: " + trunk.unprofiled.joined(separator: ", "))
+                    .font(.caption).foregroundStyle(.secondary)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(.regularMaterial, in: Capsule())
+            }
         }
+    }
+}
+
+// MARK: — Discovery's commands and criteria (SP-297)
+
+/// Q5: Organization and Recompose… — the View menu's and, on iOS, the menu by the field.
+struct TrunkOrganizationCommands: View {
+    let trunk: TrunkModel
+    var body: some View {
+        ForEach(TrunkModel.Organization.allCases) { o in
+            Toggle(o.name, isOn: Binding(get: { trunk.organization == o }, set: { if $0 { trunk.organization = o } }))
+        }
+        Button("Recompose…") { trunk.recompose() }
+            .disabled(trunk.organization != .discovery || trunk.isQuerying || trunk.related != nil)
+    }
+}
+
+/// Q6: the World objects the surface references, by kind, searchable; each toggles a criterion.
+private struct TrunkCriteriaPicker: View {
+    @Environment(AppEnvironment.self) private var env
+    @State private var filter = ""
+
+    var body: some View {
+        let trunk = env.trunk
+        let choices = trunk.criteriaChoices.filter { filter.isEmpty || $0.displayName.localizedCaseInsensitiveContains(filter) }
+        let chosen = Set(trunk.criteria.map(\.objectID))
+        VStack(alignment: .leading, spacing: 8) {
+            TextField("Find a character, place…", text: $filter).textFieldStyle(.roundedBorder)
+            if choices.isEmpty {
+                Text(trunk.criteriaChoices.isEmpty ? "Nothing in the Trunk is tied to a World object." : "None by that name.")
+                    .font(.callout).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    ForEach(Dictionary(grouping: choices, by: \.kind).sorted { $0.key < $1.key }, id: \.key) { kind, objects in
+                        Section(kind.capitalized) {
+                            ForEach(objects) { o in
+                                Button {
+                                    if chosen.contains(o.objectID) { trunk.criteria.removeAll { $0.objectID == o.objectID } }
+                                    else { trunk.criteria.append(o) }
+                                } label: {
+                                    HStack {
+                                        Text(o.displayName)
+                                        Spacer()
+                                        if chosen.contains(o.objectID) { Image(systemName: "checkmark").foregroundStyle(Color.accentColor) }
+                                    }
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(chosen.contains(o.objectID) ? .isSelected : [])
+                            }
+                        }
+                    }
+                }
+                .listStyle(.plain)
+            }
+        }
+        .padding()
+        .frame(minWidth: 280, idealWidth: 320, minHeight: 320, idealHeight: 420)
     }
 }
 
@@ -362,7 +476,9 @@ enum TrunkActions {
         switch o.kind {
         case .folio:
             Button("Resume Production") { env.trunk.resume(projectID: o.id) }
+            Button("Discover Related Material…") { env.trunk.relatedTo = o.id }   // SP-297 Q7
         case .fragment, .gathering:
+            Button("Discover Related Material…") { env.trunk.relatedTo = o.id }
             Button("Remove from the Trunk") { Task { await env.trunk.remove(entryID: o.id) } }
         case .found:
             Button("Show Passages") { env.trunk.selectedID = o.id }

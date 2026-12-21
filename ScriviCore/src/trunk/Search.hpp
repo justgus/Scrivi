@@ -8,6 +8,8 @@
 #include "trunk/WordIndex.hpp"
 
 #include <map>
+#include <optional>
+#include <unordered_set>
 #include <string>
 #include <vector>
 
@@ -20,6 +22,7 @@ struct SearchRequest {
     bool matchCase = false;
     std::size_t offset = 0, limit = 50;
     bool goneOnly = false;   // [SP-296] Q2: only passages no longer in the work's current text (before paging and total)
+    std::optional<std::unordered_set<std::string>> scenes;   // [SP-297] Q6: only passages in these scenes (before paging and total)
 };
 
 struct SearchResult {

@@ -96,6 +96,7 @@
 #include "keep/KeepTunables.hpp"
 #include "trunk/Search.hpp"
 #include "trunk/TrunkGround.hpp"
+#include "trunk/Discover.hpp"
 
 #include <map>
 #include <set>
@@ -10276,6 +10277,10 @@ std::optional<scrivi::trunk::SearchRequest> searchRequestFrom(const char* queryJ
     r.query = d.getString("query");
     r.matchCase = d.getBool("matchCase");
     r.goneOnly = d.getBool("goneOnly");
+    if (d.contains("scenes")) {   // [SP-297] Q6
+        const auto ids = d.getStringArray("scenes");
+        r.scenes.emplace(ids.begin(), ids.end());
+    }
     const int64_t offset = d.getInt64("offset", 0), limit = d.getInt64("limit", 50);
     if (offset < 0 || limit < 1 || limit > 500) {
         refused = heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "offset must be 0 or more; limit from 1 to 500"));
@@ -10459,6 +10464,7 @@ const char* scrivi_trunk_search_entries(const char* appSupportRoot, const char* 
     std::vector<std::string> texts;
     for (const auto& e : stored) {
         if (!e.contains("text")) continue;   // a retained discovery is found in its work's history
+        if (req->scenes && !req->scenes->contains(e.getSubDoc("provenance").getString("sceneID"))) continue;   // [SP-297] Q6
         texts.push_back(e.getString("text"));
         entries.push_back(&e);
     }
@@ -10480,6 +10486,99 @@ const char* scrivi_trunk_search_entries(const char* appSupportRoot, const char* 
         out.appendToArray("results", std::move(d));
     }
     return heap(okEnvelope(std::move(out)));
+  });
+}
+
+// [SP-297] T-0911 (Sprint Q1, Q2, Q8): what Discovery weighs a work by. See scrivi.h.
+const char* scrivi_trunk_work_profile(const char* projectRootPath) {
+    SCRIVI_PROJECT_READ(projectRootPath);
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
+    const std::string root = S(projectRootPath);
+    auto& reg = historyRegistry();
+    std::unique_lock<std::mutex> regLock(reg.mutex);
+    std::lock_guard<std::mutex> lock(wholeHistoryMutex());
+    // Q8: asked again whenever the Trunk is shown, so an unchanged closed work answers from memory. The stamp is its history
+    // files and its edge log. shortcut: a World object renamed in its World keeps its old name here until the work changes.
+    static std::map<std::string, std::pair<std::string, std::string>> cache;   // root → (stamp, result)
+    std::string stamp;
+    if (!reg.byRoot.contains(root)) {
+        std::error_code ec;
+        const std::filesystem::path log = scrivi::objects::RelationshipStore::logPath(root);
+        stamp = historyFiles(root) + "|" + std::to_string(std::filesystem::exists(log, ec) ? std::filesystem::file_size(log, ec) : 0) + "|" +
+                std::to_string(static_cast<long long>(std::filesystem::last_write_time(log, ec).time_since_epoch().count()));
+        if (auto it = cache.find(root); it != cache.end() && it->second.first == stamp) {
+            return heap(okEnvelope(std::move(scrivi::util::parseJson(it->second.second).value())));
+        }
+    }
+    JsonDoc out;
+    out.copyMember("objects", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    {   // Q1: World objects tied to the work's scenes by an edge — by ID; an object-to-object edge is not followed.
+        auto svc = abiServices();
+        auto edges = scrivi::objects::RelationshipStore{svc}.load(root);
+        if (!edges.ok()) return heap(errorEnvelope(edges.error()));
+        scrivi::objects::EndpointResolver resolver{svc};
+        scrivi::worlds::WorldStore::BindingCache cache;
+        std::unordered_map<std::string, scrivi::objects::ResolvedEndpoint> seen;
+        auto resolve = [&](const std::string& id) -> const scrivi::objects::ResolvedEndpoint& {
+            auto it = seen.find(id);
+            if (it == seen.end()) it = seen.emplace(id, resolver.resolve(root, id, &cache)).first;
+            return it->second;
+        };
+        std::map<std::string, std::set<std::string>> scenesOf;
+        for (const auto& e : edges.value()) {
+            const auto& a = resolve(e.fromID);
+            const auto& b = resolve(e.toID);
+            const auto& [object, objectID, sceneID] = a.isScene ? std::tie(b, e.toID, e.fromID) : std::tie(a, e.fromID, e.toID);
+            if (!(a.isScene ^ b.isScene) || !(object.found || object.pending()) || !scrivi::objectKindIsWorldScoped(object.kind)) continue;
+            scenesOf[objectID].insert(sceneID);
+        }
+        for (const auto& [id, scenes] : scenesOf) {
+            const auto& r = seen.at(id);
+            JsonDoc o;
+            o.setString("objectID", id);
+            o.setString("kind", scrivi::objectKindName(r.kind));
+            o.setString("displayName", r.displayName);
+            o.setString("worldID", r.worldID);
+            if (r.pending()) o.setBool("pending", true);
+            for (const auto& sc : scenes) o.appendStringToArray("scenes", sc);
+            out.appendToArray("objects", std::move(o));
+        }
+    }
+    // Q2: the work's words through its whole history, from its index — the most used 1,000 (rarity is weighed across the
+    // surface by trunk_discover, which alone sees every object).
+    auto& ready = readyIndex(root, reg, regLock);
+    std::vector<std::uint32_t> counts(ready.index.words.size(), 0);
+    for (const auto& h : ready.index.hits) ++counts[h.word];
+    std::vector<std::uint32_t> top(counts.size());
+    for (std::uint32_t i = 0; i < top.size(); ++i) top[i] = i;
+    const std::size_t keep = std::min<std::size_t>(top.size(), 1000);
+    std::partial_sort(top.begin(), top.begin() + static_cast<std::ptrdiff_t>(keep), top.end(), [&](std::uint32_t a, std::uint32_t b) {
+        return counts[a] != counts[b] ? counts[a] > counts[b] : ready.index.words[a] < ready.index.words[b];
+    });
+    JsonDoc words;
+    for (std::size_t i = 0; i < keep && counts[top[i]] > 0; ++i) words.setInt64(ready.index.words[top[i]], counts[top[i]]);
+    if (!words.isObject()) words = std::move(scrivi::util::parseJson("{}").value());
+    out.setSubDoc("words", std::move(words));
+    JsonDoc idx;
+    idx.setBool("rebuilt", ready.rebuilt);
+    idx.setBool("caughtUp", ready.caughtUp);
+    out.setSubDoc("index", std::move(idx));
+    if (!stamp.empty()) cache[root] = {stamp, out.dump(-1)};
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+// [SP-297] T-0912: pure. See scrivi.h.
+const char* scrivi_trunk_discover(const char* inputJson) {
+  return guarded([&]() -> const char* {
+    auto in = scrivi::util::parseJson(S(inputJson));
+    if (!in.ok() || !in.value().isObject()) {
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "inputJson must be a JSON object"));
+    }
+    auto r = scrivi::trunk::discover(in.value());
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    return heap(okEnvelope(std::move(r.value())));
   });
 }
 

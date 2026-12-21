@@ -1186,6 +1186,20 @@ public final class ScriviEngine: @unchecked Sendable {
         try decodeC(projectRootPath.withCString { scrivi_trunk_index_status($0) })
     }
 
+    /// SP-297 (T-0911): what Discovery weighs a work by — its World objects (with their scenes) and its words. Kept by the core
+    /// while the work is unchanged, so asking again is cheap.
+    public func trunkWorkProfile(projectRootPath: String) throws -> TrunkWorkProfile {
+        try decodeC(projectRootPath.withCString { scrivi_trunk_work_profile($0) })
+    }
+
+    /// SP-297 (T-0912): the Discovery arrangement — pure, no I/O. The ids in order.
+    public func trunkDiscover(_ input: TrunkDiscoverInput) throws -> [String] {
+        struct R: Decodable { let order: [String]? }
+        let json = String(decoding: try JSONEncoder().encode(input), as: UTF8.self)
+        let r: R = try decodeC(json.withCString { scrivi_trunk_discover($0) })
+        return r.order ?? []
+    }
+
     // MARK: — The Hall's arrangement (EP-063 S4, SP-264)
 
     /// The Hall's tabs, each with its arranged editions and Groups (`<appSupportRoot>/hall.json`, this device).
@@ -2843,6 +2857,8 @@ public final class ScriviEngine: @unchecked Sendable {
     public func trunkSearchWork(projectRootPath: String, _ query: TrunkQuery) throws -> TrunkWorkSearch { try unavailable() }
     public func trunkSearchEntries(appSupportRoot: String, _ query: TrunkQuery) throws -> TrunkEntrySearch { try unavailable() }
     public func trunkIndexStatus(projectRootPath: String) throws -> TrunkIndexStatus { try unavailable() }
+    public func trunkWorkProfile(projectRootPath: String) throws -> TrunkWorkProfile { try unavailable() }
+    public func trunkDiscover(_ input: TrunkDiscoverInput) throws -> [String] { try unavailable() }
     public func hallApply(appSupportRoot: String, _ op: HallOp) throws -> (hall: HallArrangement, inverse: HallOp) { try unavailable() }
     public func hallFind(appSupportRoot: String, tabID: String, query: String) throws -> [String] { try unavailable() }
     public func hallTree(penNameID: String, detail: String) throws -> HallTree { try unavailable() }
@@ -3745,10 +3761,56 @@ public struct TrunkQuery: Encodable, Sendable, Equatable {
     public var query: String
     public var matchCase = false
     public var goneOnly = false
+    public var scenes: [String]?   // SP-297 Q6: only passages in these scenes (nil: every scene)
     public var offset = 0
     public var limit = 50
-    public init(query: String, matchCase: Bool = false, goneOnly: Bool = false, offset: Int = 0, limit: Int = 50) {
-        self.query = query; self.matchCase = matchCase; self.goneOnly = goneOnly; self.offset = offset; self.limit = limit
+    public init(query: String, matchCase: Bool = false, goneOnly: Bool = false, scenes: [String]? = nil, offset: Int = 0,
+                limit: Int = 50) {
+        self.query = query; self.matchCase = matchCase; self.goneOnly = goneOnly; self.scenes = scenes; self.offset = offset
+        self.limit = limit
+    }
+}
+
+/// A World object a work's scenes are tied to (SP-297 Q1) — by identity: `objectID`, never the name.
+public struct TrunkWorldObject: Codable, Sendable, Hashable, Identifiable {
+    public let objectID: String, kind: String, displayName: String, worldID: String
+    public let pending: Bool?
+    public let scenes: [String]
+    public var id: String { objectID }
+    public init(objectID: String, kind: String, displayName: String, worldID: String, pending: Bool? = nil, scenes: [String] = []) {
+        self.objectID = objectID; self.kind = kind; self.displayName = displayName; self.worldID = worldID; self.pending = pending
+        self.scenes = scenes
+    }
+}
+
+public struct TrunkWorkProfile: Decodable, Sendable, Equatable {
+    public let objects: [TrunkWorldObject]
+    public let words: [String: Int]
+    public init(objects: [TrunkWorldObject] = [], words: [String: Int] = [:]) { self.objects = objects; self.words = words }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        objects = try c.decodeIfPresent([TrunkWorldObject].self, forKey: .objects) ?? []
+        words = try c.decodeIfPresent([String: Int].self, forKey: .words) ?? [:]
+    }
+    private enum K: String, CodingKey { case objects, words }
+}
+
+/// trunk_discover's input (scrivi.h).
+public struct TrunkDiscoverInput: Encodable, Sendable {
+    public struct Object: Encodable, Sendable {
+        public let id: String, objects: [String]
+        public let words: [String: Int]?, text: String?
+        public init(id: String, objects: [String], words: [String: Int]? = nil, text: String? = nil) {
+            self.id = id; self.objects = objects; self.words = words; self.text = text
+        }
+    }
+    public struct Weights: Encodable, Sendable, Equatable { public var relational = 50.0, lexical = 30.0, chance = 20.0 }
+    public let objects: [Object]
+    public let weights: Weights
+    public let seed: String
+    public let criteria: [String]?, related: String?
+    public init(objects: [Object], weights: Weights, seed: String, criteria: [String]? = nil, related: String? = nil) {
+        self.objects = objects; self.weights = weights; self.seed = seed; self.criteria = criteria; self.related = related
     }
 }
 

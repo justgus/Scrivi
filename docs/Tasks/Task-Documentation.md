@@ -1,3 +1,8 @@
+*Last Updated: 2026-12-20 (**T-0915 filed** for EP-065 S4b (user, 2026-12-20: *"File it as a Task, its own Sprint"*).)*
+*Last Updated: 2026-12-20 (**T-0911–T-0914 → 🟠 Implemented - Not Verified**, [SP-297].)*
+*Last Updated: 2026-12-20 (**T-0911–T-0914 → 🟡 Active** with [SP-297] (user, 2026-12-20: *"Activate and implement"*).)*
+*Last Updated: 2026-12-19 (**T-0911–T-0914 filed** for [SP-297] (user, 2026-12-19: *"Plan S4"*).)*
+*Last Updated: 2026-12-19 (**T-0906–T-0910 ✅ Verified** with [SP-296]'s close (user, 2026-12-19: *"Step 6 passes, close"*).)*
 # Task — Index
 
 *Last Updated: 2026-12-17 (**T-0906–T-0910 → 🟡 Active** with [SP-296] (user, 2026-12-17: *"Activate and implement"*).)*
@@ -1138,11 +1143,16 @@ archive files reconstructed after the fact from secondary sources.
 | T-0903 | `[ScriviCore]` The passage index — build, store, catch up | ✅ SP-295 | **EP-065** | ✅ Verified | [`Verified/Task-verified-0902.md`](Verified/Task-verified-0902.md) |
 | T-0904 | `[ScriviCore]` Search endpoints and results | ✅ SP-295 | **EP-065** | ✅ Verified | [`Verified/Task-verified-0902.md`](Verified/Task-verified-0902.md) |
 | T-0905 | `[ScriviCore]` Search fixtures and measurements | ✅ SP-295 | **EP-065** | ✅ Verified | [`Verified/Task-verified-0902.md`](Verified/Task-verified-0902.md) |
-| T-0906 | `[ScriviCore]` The polygon Ground | 🟡 SP-296 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0907 | `[Apple]` The corpus in the app — bindings, the Keep, search across works | 🟡 SP-296 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0908 | `[Apple]` The Scriptorium surface and camera | 🟡 SP-296 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0909 | `[Apple]` Gathering results and occurrences | 🟡 SP-296 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0910 | `[Apple]` Admission — Set Aside…, Send a Copy…, Retain, Resume Production | 🟡 SP-296 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0906 | `[ScriviCore]` The polygon Ground | ✅ SP-296 | **EP-065** | ✅ Verified | [`Verified/Task-verified-0906.md`](Verified/Task-verified-0906.md) |
+| T-0907 | `[Apple]` The corpus in the app — bindings, the Keep, search across works | ✅ SP-296 | **EP-065** | ✅ Verified | [`Verified/Task-verified-0906.md`](Verified/Task-verified-0906.md) |
+| T-0908 | `[Apple]` The Scriptorium surface and camera | ✅ SP-296 | **EP-065** | ✅ Verified | [`Verified/Task-verified-0906.md`](Verified/Task-verified-0906.md) |
+| T-0909 | `[Apple]` Gathering results and occurrences | ✅ SP-296 | **EP-065** | ✅ Verified | [`Verified/Task-verified-0906.md`](Verified/Task-verified-0906.md) |
+| T-0910 | `[Apple]` Admission — Set Aside…, Send a Copy…, Retain, Resume Production | ✅ SP-296 | **EP-065** | ✅ Verified | [`Verified/Task-verified-0906.md`](Verified/Task-verified-0906.md) |
+| T-0911 | `[ScriviCore]` Each work's discovery profile and the scene filter | 🟡 SP-297 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0912 | `[ScriviCore]` The Discovery arrangement | 🟡 SP-297 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0913 | `[Apple]` Organization, Recompose… and the weights | 🟡 SP-297 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0914 | `[Apple]` World criteria and Discover Related Material… | 🟡 SP-297 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0915 | `[Apple]` Set Aside… and Send a Copy… of whole scenes, several scenes, and chapters | — (S4b) | **EP-065** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

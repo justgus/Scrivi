@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-20 (**T-0911–T-0914 → 🟠 Implemented - Not Verified**, [SP-297].)*
+*Last Updated: 2026-12-20 (**T-0911–T-0914 → active** with [SP-297] (user, 2026-12-20: *"Activate and implement"*).)*
+*Last Updated: 2026-12-19 (**T-0911–T-0914 filed** for [SP-297] (user, 2026-12-19: *"Plan S4"*).)*
+*Last Updated: 2026-12-19 (**T-0906–T-0910 ✅ Verified** → `Verified/Task-verified-0906.md` with [SP-296]'s close (user, 2026-12-19: *"Step 6 passes, close"*).)*
 *Last Updated: 2026-12-17 (**T-0906–T-0910 → active** with [SP-296] (user, 2026-12-17: *"Activate and implement"*).)*
 *Last Updated: 2026-12-17 (**T-0902–T-0905 ✅ Verified** → `Verified/Task-verified-0902.md` with [SP-295]'s close (user, 2026-12-17: *"Verify and close"*).)*
 # Active Tasks
@@ -370,43 +374,35 @@
 
 
 ---
----
-
-## 🟠 T-0906 — `[ScriviCore]` EP-065 S3: the polygon Ground
-
-**Epic:** [EP-065] · **Sprint:** [SP-296] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-296.md`](../Sprints/Closed/Sprint-SP-296.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-17; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-17
-
-**Scope:** `scrivi_trunk_ground {seed, complexity}` → chamfered rectangles, triangles, pentagons and articulated derivatives with the Keep's drift, rotation and breathing fields; pure, deterministic; seed from the Trunk World's ID (a fixed seed before it exists) — Sprint Q7. Tests: determinism, kinds, bounds.
 
 ---
 
-## 🟠 T-0907 — `[Apple]` EP-065 S3: the corpus in the app — bindings, the Keep, search across works
+## 🟠 T-0911 — `[ScriviCore]` EP-065 S4: each work's discovery profile and the scene filter
 
-**Epic:** [EP-065] · **Sprint:** [SP-296] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-296.md`](../Sprints/Closed/Sprint-SP-296.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-17; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-17
+**Epic:** [EP-065] · **Sprint:** [SP-297] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-297.md`](../Sprints/Closed/Sprint-SP-297.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-20; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-19 (user, 2026-12-19: *"Plan S4"*)
 
-**Scope:** Swift bindings for every `scrivi_trunk_*` endpoint, `KeepOp.setAside` / `.resume`, the Hall's `withdraw` / `unwithdraw`, `scrivi_trunk_ground`; the Keep leaves set-aside works out; search across works one at a time, streaming, cancelled by a newer query (Q1a); the core's word-list prefilter inside `scrivi_trunk_search_work` (Q1b, `[ScriviCore]`), measured; unreachable works named; a work with no index built on first need, one at a time (Q10). Interop tests.
-
----
-
-## 🟠 T-0908 — `[Apple]` EP-065 S3: the Scriptorium surface and camera
-
-**Epic:** [EP-065] · **Sprint:** [SP-296] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-296.md`](../Sprints/Closed/Sprint-SP-296.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-17; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-17
-
-**Scope:** The Trunk built as a destination (`isBuilt`, the menu order, Discover a Story, the stationary search field); Folios for set-aside works, Fragments and Gatherings for entries, laid out chronologically by admission (Q3); pan and zoom on both axes, three levels of detail, Fit All / Focus Selection / Actual Size (Q6); the polygon Ground fixed in the viewport, no Weave, Settings ▸ Trunk (Q7); query and camera kept per device.
+**Scope:** `scrivi_trunk_work_profile(projectRoot)` → the work's World objects (ID, kind, name, World; kinds derived, never listed) with the scenes tied to each by edges, object-to-object edges not followed, and its ~300 most distinctive index words with counts, in one pass (Sprint Q1, Q2, Q8); `scrivi_trunk_search_work` request option `scenes?:[sceneID…]`, filtered before `total` and paging (Q6). Tests; measured on Dumas.
 
 ---
 
-## 🟠 T-0909 — `[Apple]` EP-065 S3: gathering results and occurrences
+## 🟠 T-0912 — `[ScriviCore]` EP-065 S4: the Discovery arrangement
 
-**Epic:** [EP-065] · **Sprint:** [SP-296] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-296.md`](../Sprints/Closed/Sprint-SP-296.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-17; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-17
+**Epic:** [EP-065] · **Sprint:** [SP-297] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-297.md`](../Sprints/Closed/Sprint-SP-297.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-20; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-19 (user, 2026-12-19: *"Plan S4"*)
 
-**Scope:** A query gathers one object per work with its occurrence count, packed by actual size, most occurrences first; non-matches recede and are not drawn while hidden; clearing restores the arrangement and camera; reduced motion cross-fades (Q4, Q5). Which matches show per work as Q2 rules. Occurrences expand to context and citation in the inspector; no Palimpsest link until S5.
+**Scope:** `scrivi_trunk_discover` — pure: relational affinity by shared object ID weighted by rarity, lexical by tf-idf cosine (entries tokenized by the Trunk's tokenizer), chance from a seed; returns the order (Q4a) or positions (Q4b) as ruled (Q1–Q4). Tests: deterministic per seed, new seed changes it, shared identity outranks shared name, an object sharing nothing still placed, weights at 0.
 
 ---
 
-## 🟠 T-0910 — `[Apple]` EP-065 S3: admission — Set Aside…, Send a Copy…, Retain, Resume Production
+## 🟠 T-0913 — `[Apple]` EP-065 S4: Organization, Recompose… and the weights
 
-**Epic:** [EP-065] · **Sprint:** [SP-296] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-296.md`](../Sprints/Closed/Sprint-SP-296.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-17; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-17
+**Epic:** [EP-065] · **Sprint:** [SP-297] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-297.md`](../Sprints/Closed/Sprint-SP-297.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-20; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-19 (user, 2026-12-19: *"Plan S4"*)
 
-**Scope:** Set Aside… of a whole work from a Keep tile or Shelf item, with the Hall question for a told work; Resume Production from a set-aside Folio (Q9). Set Aside… and Send a Copy… of a passage within one scene from the Manuscript — entry first, then the shared cut, one undo (Q8). Retain on a discovered occurrence; Remove from the Trunk for an entry. Undo as Epic Q15.
+**Scope:** Bindings for the profile, discover and the `scenes` option; profiles read one work at a time off the main thread, kept for the launch, refreshed when a work changes, an unreachable work said (Q8); Discovery (default), Chronological, Literary Origin in the View menu and on iOS; Recompose… (Q3, Q5); Settings ▸ Trunk's three weights, 50 / 30 / 20, in Restore Trunk Defaults (Q9); mode and seed per device, nothing undoable (Q10). Interop tests.
 
+---
+
+## 🟠 T-0914 — `[Apple]` EP-065 S4: World criteria and Discover Related Material…
+
+**Epic:** [EP-065] · **Sprint:** [SP-297] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-297.md`](../Sprints/Closed/Sprint-SP-297.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-20; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-19 (user, 2026-12-19: *"Plan S4"*)
+
+**Scope:** The Criteria control beside the search field: World objects the surface references, by kind and World, as removable tokens; alone they narrow the surface (AND), with a query they restrict the search to their scenes (Q6). Discover Related Material… on a Folio's or entry's menu: only what shares World objects with it, most related first, a banner, Clear returns (Q7). Criteria and the related-to object persist per device (Q10). Interop tests.
