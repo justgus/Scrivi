@@ -121,3 +121,27 @@ pass's steps 3 and 4.
    begins with its title. **Undo** → the chapter is back, titled, in place.
 5. A **scene** row → **Send a Copy to the Trunk**; then another → **Set Aside to the Trunk**. The first stays; the second goes.
 6. In the Trunk, **Discover Related Material…** on the step-4 entry shows passages sharing its scenes' World objects.
+
+**Live pass — ✅ steps 1–6 pass on the Mac, iPad and iPhone** (user, 2026-12-21: *"Live Pass Steps 1-6 all pass"*).
+
+**Finding 1 (live pass, user 2026-12-21):** *"I now have a whole bunch of passages and groupings entitled 'The France of
+Alexandre Dumas'. I can't tell them apart."* A Fragment's or Gathering's card is titled by its work alone
+(`TrunkObject.title = provenance.workTitle`, `TrunkModel.swift`); its text shows only at full detail (`TrunkView.swift`).
+🟠 **Fixed - Not Verified** 2026-12-21 (user, 2026-12-21: *"Fix as proposed"*):
+- **Core:** `scrivi_trunk_admit` keeps `chapterTitle` / `sceneTitle` in `provenance` when given (additive; `scrivi.h`); test in
+  `TrunkCApiTests.cpp` (kept when given, absent when not).
+- **Saved at admission:** `ManuscriptStructure.trunkPlace(of:)` — the first scene's chapter title, and its name as the
+  navigator shows it (title, else first line, else "Scene N"); both Trunk paths pass them. A retained discovery has none.
+- **The card** (`TrunkView.swift`): its title line is the place — *"Chapter · Scene"*, *"… and N more scenes"* across scenes
+  (`TrunkObject.place`) — with the work's title in a smaller line under it; at the middle zoom its **opening line**
+  (`TrunkObject.opening`, a heading skipped); at full detail *"Set aside / Copied / Retained <day>"* and the text. VoiceOver
+  reads the place and the opening too.
+- ⚠️ **Entries made before this** have no place: their card shows the work's title and the opening line.
+- Interop: the cross-scene test checks the titles and *"… and 2 more scenes"*, and `opening` skipping a heading.
+- **Also:** `groundFollowsMembership` (Keep) failed 3 full runs in a row — a fixed 0.3 s after a 1.2 s timer that the
+  loaded main actor fires late; it passes alone. It now waits for the Ground to settle (up to 3 s). Test-only.
+- **Checks:** core 1,062/1,062 (`[trunk]` also on the Linux VM, GCC, no warnings); Mac 490/490 twice; iOS 41/41; visionOS
+  builds; no warnings; lint clean.
+- **Live pass step 7:** set aside or copy two passages from one chapter (one across scenes) → each card's title says its
+  chapter and scene (*"… and 1 more scene"* on the second); the work's title under it; at the middle zoom each shows its own
+  first line; zoomed in, *"Set aside"* or *"Copied"* and the day. An entry from before shows the work and its first line.

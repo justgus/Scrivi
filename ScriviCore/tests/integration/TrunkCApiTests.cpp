@@ -140,18 +140,23 @@ TEST_CASE("Trunk: trunkEntry is the Trunk's — no ordinary world makes its fold
 TEST_CASE("[SP-298] an entry across scenes keeps every span; the scenes filter finds it by any", "[trunk][capi][SP-298]") {
     Support s;
     const std::string across = R"({"mode":"setAside","projectID":"p1","eventID":"e1","sceneID":"s1","offsetUtf8":4,"length":6,)"
-                               R"("text":"# One\n\ngarden\n\nmore","scenes":[{"sceneID":"s1","offsetUtf8":4,"length":6},)"
+                               R"("text":"# One\n\ngarden\n\nmore","chapterTitle":"One","sceneTitle":"The Garden","scenes":[{"sceneID":"s1","offsetUtf8":4,"length":6},)"
                                R"({"sceneID":"s2","offsetUtf8":0,"length":4}]})";
     const JsonDoc e = ok(scrivi_trunk_admit(s.as(), across.c_str())).getSubDoc("entry");
     const JsonDoc from = e.getSubDoc("provenance");
     CHECK(from.getString("sceneID") == "s1");
+    CHECK(from.getString("chapterTitle") == "One");
+    CHECK(from.getString("sceneTitle") == "The Garden");
     REQUIRE(from.arraySize("scenes") == 2);
     CHECK(from.arrayItem("scenes", 1).getString("sceneID") == "s2");
     CHECK(from.arrayItem("scenes", 1).getInt64("length") == 4);
     const std::string id = e.getString("entryID");
     CHECK(ok(scrivi_trunk_get(s.as(), id.c_str())).getSubDoc("entry").getSubDoc("provenance").arraySize("scenes") == 2);
-    // one scene: no scenes member
-    CHECK(ok(scrivi_trunk_admit(s.as(), kSetAside)).getSubDoc("entry").getSubDoc("provenance").arraySize("scenes") == 0);
+    // one scene: no scenes member; no titles given, none kept
+    const JsonDoc plain = ok(scrivi_trunk_admit(s.as(), kSetAside)).getSubDoc("entry").getSubDoc("provenance");
+    CHECK(plain.arraySize("scenes") == 0);
+    CHECK(!plain.contains("chapterTitle"));
+    CHECK(!plain.contains("sceneTitle"));
 
     const auto find = [&](const char* scene) {
         JsonDoc q;

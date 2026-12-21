@@ -8823,6 +8823,13 @@ struct StructuralCutTests {
         #expect(copy.text == "Bravo\n\nCharlie\n\nDelta ", "mid-scene start: no heading")
         #expect(copy.provenance.sceneIDs == ids)
         #expect(copy.provenance.scenes?.map { $0.length } == [5, 7, 6])
+        // finding 1: where it came from, as the navigator names the first scene
+        #expect(copy.provenance.sceneTitle?.isEmpty == false)
+        let chapter = h.loader.allScenes[0].chapterTitle.trimmingCharacters(in: .whitespaces)
+        #expect(copy.provenance.chapterTitle == (chapter.isEmpty ? nil : chapter))
+        let card = TrunkObject.place(copy.provenance)
+        #expect(card.hasSuffix(" and 2 more scenes"), "\(card)")
+        #expect(TrunkObject(id: "x", kind: .gathering, title: "W", date: "", text: "# One\n\n  Bravo here\nmore").opening == "Bravo here")
         #expect(state(h) == before, "Send a Copy changes nothing")
 
         select(h, 0, 6, 2, 6)
@@ -11009,7 +11016,9 @@ struct KeepShellTests {
         keep.refreshGround()
         #expect(keep.ground == three, "the same works give the same Ground (AC-K05)")
         #expect(keep.weave == threeWeave, "and the same Weave")
-        try await Task.sleep(for: .seconds(KeepModel.groundRecomposeDuration + 0.3))
+        // ⚠️ Waits for the timer rather than a fixed 0.3 s past it: under the full parallel run the main actor runs it late.
+        try await Task.sleep(for: .seconds(KeepModel.groundRecomposeDuration))
+        for _ in 0..<60 where keep.groundRecomposing { try await Task.sleep(for: .milliseconds(50)) }
         #expect(!keep.groundRecomposing && keep.previousGround == nil, "then it rests as the new Ground")
         #expect(keep.previousWeave == nil)
     }

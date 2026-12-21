@@ -81,3 +81,5 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 - 2026-12-21 — [SP-298] Q1–Q10 ruled as recommended (user, 2026-12-21: *"As recommended"*).
 - 2026-12-21 — [SP-298] → 🟡 Active (user, 2026-12-21: *"Activate and implement"*).
 - 2026-12-21 — [SP-298] built: T-0915, T-0916 🟠 Implemented - Not Verified; Set Aside across scenes is the existing ⌘X cut, one undo.
+- 2026-12-21 — [SP-298] live pass steps 1–6 ✅ (user, 2026-12-21: *"Live Pass Steps 1-6 all pass"*); finding 1: entries titled only by their work.
+- 2026-12-21 — [SP-298] finding 1 🟠 fixed: chapter and scene titles kept with an entry; cards show place, work, opening line (user, 2026-12-21: *"Fix as proposed"*).

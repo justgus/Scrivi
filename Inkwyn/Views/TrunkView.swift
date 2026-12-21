@@ -407,8 +407,18 @@ private struct TrunkObjectView: View {
         case .fragment, .gathering:
             VStack(alignment: .leading, spacing: 6) {
                 if detail != .mark {
-                    Text(object.title.isEmpty ? "A passage" : object.title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    if detail == .full { Text(object.text).font(.callout).lineLimit(object.kind == .gathering ? 14 : 5) }
+                    // SP-298 finding 1: where in its work first, then the work; its opening tells passages from one place apart
+                    let work = object.title.isEmpty ? "A passage" : object.title
+                    Text(object.place.isEmpty ? work : object.place).font(.caption.weight(.semibold)).lineLimit(2)
+                    if !object.place.isEmpty { Text(work).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
+                    if detail == .full {
+                        if let d = Self.day(object.date) {
+                            Text("\(object.mode == "copy" ? "Copied" : object.mode == "retained" ? "Retained" : "Set aside") \(d)").font(.caption2).foregroundStyle(.secondary)
+                        }
+                        Text(object.text).font(.callout).lineLimit(object.kind == .gathering ? 14 : 5)
+                    } else {
+                        Text(object.opening).font(.caption).lineLimit(2)
+                    }
                 }
                 Spacer(minLength: 0)
             }
@@ -420,7 +430,8 @@ private struct TrunkObjectView: View {
                     .stroke(selected ? Color.accentColor : .secondary.opacity(0.45), lineWidth: selected ? 2.5 : 1)
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(object.kind == .gathering ? "A gathering from \(object.title)" : "A fragment from \(object.title)")
+            .accessibilityLabel("\(object.kind == .gathering ? "A gathering" : "A fragment") from \(object.title)"
+                                + (object.place.isEmpty ? "" : ", \(object.place)") + ": \(object.opening)")
         }
     }
 

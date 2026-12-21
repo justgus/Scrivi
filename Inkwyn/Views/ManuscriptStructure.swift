@@ -948,14 +948,16 @@ final class ManuscriptStructure {
         let b = Self.byteOffset(charOffset: NSMaxRange(part) - start, in: seg.text)
         let bytes = Array(seg.text.utf8)
         let text = String(decoding: bytes[a..<b], as: UTF8.self)
+        let place = trunkPlace(of: seg.sceneID)
         let shown = (storage.string as NSString).substring(with: sel)
         capture.flush(trigger: "trunk")   // the current event then holds what is on screen
         let engine = session.engine, root = trunkRoot
         Task { @MainActor [weak self] in
             guard let tree = await capture.tree(maxNodes: 1), !tree.currentNodeID.isEmpty else { self?.host?.structureRefuse(); return }
-            let admission = TrunkAdmission(mode: setAside ? "setAside" : "copy", projectID: opened.projectID,
+            var admission = TrunkAdmission(mode: setAside ? "setAside" : "copy", projectID: opened.projectID,
                                            workTitle: opened.projectTitle, eventID: tree.currentNodeID, sceneID: seg.sceneID,
                                            offsetUtf8: a, length: b - a, text: text)
+            (admission.chapterTitle, admission.sceneTitle) = place
             let entry = try? await Task.detached { try engine.trunkAdmit(appSupportRoot: root, admission) }.value
             guard let self, let host = self.host, let entry else { self?.host?.structureRefuse(); return }
             guard setAside else { return }
@@ -1000,13 +1002,15 @@ final class ManuscriptStructure {
         }
         let text = pieces.joined(separator: "\n\n")
         guard !text.isEmpty else { host.structureRefuse(); return }
+        let place = trunkPlace(of: spans.first { $0.length > 0 }?.sceneID ?? spans[0].sceneID)
         let shown = (storage.string as NSString).substring(with: sel)
         capture.flush(trigger: "trunk")
         let engine = session.engine, root = trunkRoot
         Task { @MainActor [weak self] in
             guard let tree = await capture.tree(maxNodes: 1), !tree.currentNodeID.isEmpty else { self?.host?.structureRefuse(); return }
-            let admission = TrunkAdmission(mode: setAside ? "setAside" : "copy", projectID: opened.projectID,
+            var admission = TrunkAdmission(mode: setAside ? "setAside" : "copy", projectID: opened.projectID,
                                            workTitle: opened.projectTitle, eventID: tree.currentNodeID, spans: spans, text: text)
+            (admission.chapterTitle, admission.sceneTitle) = place
             let entry = try? await Task.detached { try engine.trunkAdmit(appSupportRoot: root, admission) }.value
             guard let self, let host = self.host, let entry else { self?.host?.structureRefuse(); return }
             guard setAside else { return }
@@ -1026,6 +1030,17 @@ final class ManuscriptStructure {
             }
             if !started { _ = takeBack(); host.structureRefuse() }
         }
+    }
+
+    /// [SP-298] finding 1: a scene's chapter and its name as the navigator shows it (its title, else its first line, else
+    /// "Scene N") — kept with a Trunk entry so its card says where it came from.
+    private func trunkPlace(of sceneID: String) -> (chapter: String?, scene: String?) {
+        guard let i = loader.allScenes.firstIndex(where: { $0.sceneID == sceneID }) else { return (nil, nil) }
+        let info = loader.allScenes[i]
+        let title = info.title.trimmingCharacters(in: .whitespaces)
+        let live = (loader.liveTitles[sceneID] ?? "").trimmingCharacters(in: .whitespaces)
+        let chapter = info.chapterTitle.trimmingCharacters(in: .whitespaces)
+        return (chapter.isEmpty ? nil : chapter, !title.isEmpty ? title : !live.isEmpty ? live : "Scene \(i + 1)")
     }
 
     /// ✅ [SP-298] Q7: the navigator's Set Aside… / Send a Copy… of consecutive WHOLE scenes (a scene row, a chapter row): the

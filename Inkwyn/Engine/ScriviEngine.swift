@@ -3737,6 +3737,7 @@ public struct TrunkEntry: Decodable, Sendable, Equatable, Identifiable {
         public let projectID: String, workTitle: String?, eventID: String, sceneID: String
         public let offsetUtf8: Int, length: Int
         public var scenes: [TrunkSpan]? = nil   // SP-298 Q2: every scene's span when the passage crosses scenes
+        public var chapterTitle: String? = nil, sceneTitle: String? = nil   // SP-298 finding 1: as titled when admitted
         /// Every scene the passage came from, in reading order.
         public var sceneIDs: [String] { scenes?.map(\.sceneID) ?? [sceneID] }
     }
@@ -3761,6 +3762,7 @@ public struct TrunkAdmission: Encodable, Sendable {
     public let offsetUtf8: Int, length: Int
     public let text: String?, note: String?
     public let scenes: [TrunkSpan]?   // SP-298 Q2: two or more, the first this admission's own span
+    public var chapterTitle: String? = nil, sceneTitle: String? = nil   // SP-298 finding 1: where in the work
     public init(mode: String, projectID: String, workTitle: String?, eventID: String, sceneID: String, offsetUtf8: Int,
                 length: Int, text: String?, note: String? = nil) {
         self.mode = mode; self.projectID = projectID; self.workTitle = workTitle; self.eventID = eventID; self.sceneID = sceneID

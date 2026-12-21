@@ -10090,6 +10090,10 @@ scrivi::Result<JsonDoc> trunkEntryFrom(const JsonDoc& in) {
     e.setString("mode", mode);
     JsonDoc from;
     for (const char* f : {"projectID", "workTitle", "eventID", "sceneID"}) from.setString(f, in.getString(f));
+    // [SP-298] finding 1: where in the work, as titled when it was admitted (kept only when given).
+    for (const char* f : {"chapterTitle", "sceneTitle"}) {
+        if (const auto t = in.getString(f); !t.empty()) from.setString(f, t);
+    }
     from.setInt64("offsetUtf8", in.getInt64("offsetUtf8"));
     from.setInt64("length", in.getInt64("length"));
     if (in.contains("scenes")) {

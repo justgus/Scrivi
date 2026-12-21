@@ -14,6 +14,23 @@ struct TrunkObject: Identifiable, Equatable {
     let date: String        // its admission (set aside, created), ISO 8601
     var occurrences = 0     // found: the work's matching passages; an entry that matches: 1
     var text = ""           // fragment, gathering: the entry's text
+    var place = ""          // fragment, gathering: where in its work (SP-298 finding 1); empty for an older entry
+    var mode = ""           // fragment, gathering: setAside | copy | retained
+
+    /// SP-298 finding 1: "Chapter · Scene", and how many more scenes it crosses.
+    static func place(_ p: TrunkEntry.Provenance) -> String {
+        var s = [p.chapterTitle, p.sceneTitle].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        let more = (p.scenes?.count ?? 1) - 1
+        if !s.isEmpty, more > 0 { s += more == 1 ? " and 1 more scene" : " and \(more) more scenes" }
+        return s
+    }
+
+    /// Its text's first line, without a heading's marks — what tells two passages from one place apart.
+    var opening: String {
+        let line = text.split(whereSeparator: \.isNewline).lazy.map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty && !$0.hasPrefix("#") } ?? ""
+        return line
+    }
 
     /// Logical size: a Folio at its Keep size, a Fragment small, a Gathering taller; found grows a little with its matches.
     func size(folio: CGSize) -> CGSize {
@@ -255,7 +272,7 @@ struct TrunkWorkFinds: Identifiable, Equatable {
         }
         let held = entries.map { e in
             TrunkObject(id: e.entryID, kind: TrunkObject.entryKind(e.text ?? ""), title: e.provenance.workTitle ?? "",
-                        date: e.createdAt, text: e.text ?? "")
+                        date: e.createdAt, text: e.text ?? "", place: TrunkObject.place(e.provenance), mode: e.mode)
         }
         return (works + held).sorted { $0.date != $1.date ? $0.date > $1.date : $0.id < $1.id }
     }

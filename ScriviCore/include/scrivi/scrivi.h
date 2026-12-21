@@ -1040,6 +1040,7 @@ const char* scrivi_hall_find(const char* appSupportRoot, const char* tabID, cons
        the edit fails (Q5).
        [SP-298] Q2: a passage across scenes adds scenes:[{sceneID, offsetUtf8, length}…] (two or more, reading order, each scene
        once, the first equal to the entry's own sceneID/offsetUtf8/length) — kept as provenance.scenes; absent for one scene.
+       [SP-298] finding 1: chapterTitle?, sceneTitle? (its first scene's, as titled then) — kept in provenance when not empty.
    trunk_list → {entries:[entry…]} oldest first · trunk_get(entryID) → {entry}
    entry = {entryID, mode, provenance:{projectID, workTitle, eventID, sceneID, offsetUtf8, length}, text?, note?, displayName,
        createdAt, modifiedAt, worldID, …} (`text` and `note` OMITTED when absent).
