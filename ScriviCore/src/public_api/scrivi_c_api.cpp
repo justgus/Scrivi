@@ -10067,6 +10067,22 @@ scrivi::Result<JsonDoc> trunkEntryFrom(const JsonDoc& in) {
         if (in.getString(f).empty()) return bad(std::string("an entry needs its ") + f);
     }
     if (in.getInt64("offsetUtf8", -1) < 0 || in.getInt64("length", -1) < 0) return bad("an entry needs offsetUtf8 and length, not negative");
+    // [SP-298] Q2: a passage across scenes names every scene's span, in reading order; the first is the entry's own.
+    if (in.contains("scenes")) {
+        const auto n = in.arraySize("scenes");
+        if (n < 2) return bad("scenes lists two or more spans");
+        std::unordered_set<std::string> seen;
+        for (std::size_t i = 0; i < n; ++i) {
+            const auto s = in.arrayItem("scenes", i);
+            if (s.getString("sceneID").empty() || s.getInt64("offsetUtf8", -1) < 0 || s.getInt64("length", -1) < 0)
+                return bad("each of scenes needs sceneID, offsetUtf8 and length, not negative");
+            if (!seen.insert(s.getString("sceneID")).second) return bad("scenes names a scene twice");
+        }
+        const auto first = in.arrayItem("scenes", 0);
+        if (first.getString("sceneID") != in.getString("sceneID") || first.getInt64("offsetUtf8") != in.getInt64("offsetUtf8")
+            || first.getInt64("length") != in.getInt64("length"))
+            return bad("scenes begins with the entry's own sceneID, offsetUtf8 and length");
+    }
     const bool hasText = in.contains("text");
     if (mode == "retained" && hasText) return bad("a retained discovery keeps its provenance, not a copy of its text");
     if (mode != "retained" && in.getString("text").empty()) return bad("a passage set aside or copied needs its text");
@@ -10076,6 +10092,16 @@ scrivi::Result<JsonDoc> trunkEntryFrom(const JsonDoc& in) {
     for (const char* f : {"projectID", "workTitle", "eventID", "sceneID"}) from.setString(f, in.getString(f));
     from.setInt64("offsetUtf8", in.getInt64("offsetUtf8"));
     from.setInt64("length", in.getInt64("length"));
+    if (in.contains("scenes")) {
+        for (std::size_t i = 0, n = in.arraySize("scenes"); i < n; ++i) {
+            const auto s = in.arrayItem("scenes", i);
+            JsonDoc span;
+            span.setString("sceneID", s.getString("sceneID"));
+            span.setInt64("offsetUtf8", s.getInt64("offsetUtf8"));
+            span.setInt64("length", s.getInt64("length"));
+            from.appendToArray("scenes", std::move(span));
+        }
+    }
     e.setSubDoc("provenance", std::move(from));
     if (hasText) e.setString("text", in.getString("text"));
     if (const auto note = in.getString("note"); !note.empty()) e.setString("note", note);
@@ -10464,7 +10490,13 @@ const char* scrivi_trunk_search_entries(const char* appSupportRoot, const char* 
     std::vector<std::string> texts;
     for (const auto& e : stored) {
         if (!e.contains("text")) continue;   // a retained discovery is found in its work's history
-        if (req->scenes && !req->scenes->contains(e.getSubDoc("provenance").getString("sceneID"))) continue;   // [SP-297] Q6
+        if (req->scenes) {   // [SP-297] Q6; [SP-298] Q9: any of its scenes
+            const auto from = e.getSubDoc("provenance");
+            bool in = req->scenes->contains(from.getString("sceneID"));
+            for (std::size_t i = 0, n = from.arraySize("scenes"); !in && i < n; ++i)
+                in = req->scenes->contains(from.arrayItem("scenes", i).getString("sceneID"));
+            if (!in) continue;
+        }
         texts.push_back(e.getString("text"));
         entries.push_back(&e);
     }

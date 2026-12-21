@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-21 (**EP-065: [SP-298] → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*).)*
+*Last Updated: 2026-12-21 (**EP-065: [SP-298] Q1–Q10 ruled as recommended** (user, 2026-12-21: *"As recommended"*).)*
+*Last Updated: 2026-12-21 (**EP-065: [SP-297] ✅ Closed** (user, 2026-12-20: *"Accept, close on green"*).)*
+*Last Updated: 2026-12-21 (**EP-065: [SP-298] (S4b) created in 🔵 Planning** (user, 2026-12-21: *"Plan S4b"*).)*
 *Last Updated: 2026-12-20 (**EP-065: [T-0915] filed** — chapters and scenes to the Trunk, its own Sprint S4b after [SP-297] (user, 2026-12-20: *"File it as a Task, its own Sprint"*).)*
 *Last Updated: 2026-12-20 (**EP-065: [SP-297] → 🟡 Active** (user, 2026-12-20: *"Activate and implement"*).)*
 *Last Updated: 2026-12-20 (**EP-065: [SP-297] Q1–Q11 ruled as recommended** (user, 2026-12-20: *"As recommended"*); ready to activate.)*
@@ -458,7 +462,7 @@
 
 ## EP-065: `[Apple]` **The Trunk** — discovery and dormancy: full-text search across history, the Scriptorium, the Palimpsest, Mosaics
 
-**Status:** 🟡 **ACTIVE** 2026-12-17 (user, 2026-12-17: *"Activate and plan S1"*) — S1 = [SP-294], S2 = [SP-295], S3 = [SP-296] ✅ Closed; S4 = [SP-297] 🟡 Active.
+**Status:** 🟡 **ACTIVE** 2026-12-17 (user, 2026-12-17: *"Activate and plan S1"*) — S1 = [SP-294], S2 = [SP-295], S3 = [SP-296], S4 = [SP-297] ✅ Closed; S4b = [SP-298] 🟡 Active.
 **Record:** [`Epic-EP-065.md`](Epic-EP-065.md) · **Before:** [SP-228] (TestFlight).
 
 ---

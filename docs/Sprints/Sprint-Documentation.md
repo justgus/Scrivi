@@ -1,3 +1,8 @@
+*Last Updated: 2026-12-21 (**SP-298 built** — T-0915, T-0916 🟠 Implemented - Not Verified; core 1062/1062, Mac 490/490, iOS 41/41, no warnings; the live pass is in the record.)*
+*Last Updated: 2026-12-21 (**SP-298 (EP-065 S4b) → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*).)*
+*Last Updated: 2026-12-21 (**SP-298: Q1–Q10 ruled as recommended** (user, 2026-12-21: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-21 (**SP-297 ✅ CLOSED** (user, 2026-12-20: *"Accept, close on green"*); CI green at `06c32e9e`; T-0911–T-0914 ✅ Verified.)*
+*Last Updated: 2026-12-21 (**SP-298 created in 🔵 Planning** → [`Sprint-SP-298.md`](Closed/Sprint-SP-298.md) — EP-065 S4b: chapters and scenes to the Trunk (T-0915, T-0916) (user, 2026-12-21: *"Plan S4b"*); Q1–Q10 to rule.)*
 *Last Updated: 2026-12-20 (**SP-297 live pass ✅ steps 1–7** (user, 2026-12-20: *"Live Pass Steps 1-7 all pass"*); awaiting commit, CI and close.)*
 *Last Updated: 2026-12-20 (**SP-297 built** — T-0911–T-0914 🟠 Implemented - Not Verified; core 1061/1061, Mac 488/488, iOS 41/41, no warnings; the live pass is in the record.)*
 *Last Updated: 2026-12-20 (**SP-297 (EP-065 S4) → 🟡 Active** (user, 2026-12-20: *"Activate and implement"*).)*
@@ -574,7 +579,8 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-294** | `[ScriviCore]` **[EP-065]** S1 — the corpus: Set Aside and Resume, the Hall's withdrawal, the Trunk World and `trunkEntry`, the passage-identity spike (T-0899–T-0901) | EP-065 | 2026-12-17 | 2026-12-17 | ✅ Closed 2026-12-17 → [record](Closed/Sprint-SP-294.md) |
 | **SP-295** | `[ScriviCore]` **[EP-065]** S2 — the index and the grammar: Unicode tables, the query parser, the passage index, search endpoints and results (T-0902–T-0905) | EP-065 | 2026-12-17 | 2026-12-17 | ✅ Closed → [record](Closed/Sprint-SP-295.md) |
 | **SP-296** | `[Apple]` **[EP-065]** S3 — the Scriptorium: the polygon Ground, the surface and camera, search that gathers across works, admission commands (T-0906–T-0910) | EP-065 | 2026-12-17 | 2026-12-19 | ✅ Closed → [record](Closed/Sprint-SP-296.md) |
-| **SP-297** | `[Apple]` **[EP-065]** S4 — Discovery: the three influences, World criteria, Organization, Recompose…, Discover Related Material… (T-0911–T-0914) | EP-065 | 2026-12-19 | — | 🟡 Active → [record](Closed/Sprint-SP-297.md) |
+| **SP-297** | `[Apple]` **[EP-065]** S4 — Discovery: the three influences, World criteria, Organization, Recompose…, Discover Related Material… (T-0911–T-0914) | EP-065 | 2026-12-19 | 2026-12-21 | ✅ Closed → [record](Closed/Sprint-SP-297.md) |
+| **SP-298** | `[Apple]` **[EP-065]** S4b — whole scenes, several scenes and chapters to the Trunk (T-0915, T-0916) | EP-065 | 2026-12-21 | — | 🟡 Active → [record](Closed/Sprint-SP-298.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |

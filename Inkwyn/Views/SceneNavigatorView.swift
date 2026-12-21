@@ -125,7 +125,10 @@ struct SceneNavigatorView: View {
                                  onCollapseAll: { loader.collapseAllChapters() },
                                  onRename: { renameTarget = $0 },
                                  onDeleteScene: { deleteSceneTarget = $0 },
-                                 onDeleteChapter: { deleteChapterTarget = $0 })
+                                 onDeleteChapter: { deleteChapterTarget = $0 },
+                                 // SP-298 Q7: a chapter is ALL its scenes, never only those a filter shows
+                                 onToTrunk: { ids, setAside in session.sendScenesToTrunk?(ids, setAside) },
+                                 chapterScenes: { id in loader.allScenes.filter { $0.chapterID == id }.map(\.sceneID) })
                 }
                 // ⚠️ T-0569 — reorder is OFF while filtering. `performMove` reads the
                 // drop's predecessor from `flatRows`, and with rows hidden that predecessor
@@ -822,6 +825,8 @@ private struct NavigatorRow: View {
     let onRename: (SceneNavigatorView.RenameTarget) -> Void
     let onDeleteScene: (SceneNavigatorView.SceneEntry) -> Void
     let onDeleteChapter: (SceneNavigatorView.ChapterGroup) -> Void
+    let onToTrunk: (_ sceneIDs: [String], _ setAside: Bool) -> Void
+    let chapterScenes: (_ chapterID: String) -> [String]
 
     var body: some View {
         switch row {
@@ -844,6 +849,9 @@ private struct NavigatorRow: View {
                     Button("Expand All Chapters") { onExpandAll() }
                     Button("Collapse All Chapters") { onCollapseAll() }
                     Divider()
+                    Button("Set Aside to the Trunk") { onToTrunk(chapterScenes(group.chapterID), true) }
+                    Button("Send a Copy to the Trunk") { onToTrunk(chapterScenes(group.chapterID), false) }
+                    Divider()
                     Button("Delete", role: .destructive) { onDeleteChapter(group) }
                 }
         case .scene(let entry, _):
@@ -855,6 +863,9 @@ private struct NavigatorRow: View {
                 // `selection` binding; three earlier attempts to race the table with a tap each lost.
                 .contextMenu {
                     Button("Rename") { onRename(.scene(entry)) }
+                    Divider()
+                    Button("Set Aside to the Trunk") { onToTrunk([entry.sceneID], true) }
+                    Button("Send a Copy to the Trunk") { onToTrunk([entry.sceneID], false) }
                     Divider()
                     Button("Delete", role: .destructive) { onDeleteScene(entry) }
                 }

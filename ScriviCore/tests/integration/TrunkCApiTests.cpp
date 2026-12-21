@@ -136,3 +136,42 @@ TEST_CASE("Trunk: trunkEntry is the Trunk's — no ordinary world makes its fold
     CHECK_FALSE(fs::exists(s.base / "E.inkwynworld" / "trunk-entries"));
     scrivi_free(scrivi_close_project(root.c_str()));
 }
+
+TEST_CASE("[SP-298] an entry across scenes keeps every span; the scenes filter finds it by any", "[trunk][capi][SP-298]") {
+    Support s;
+    const std::string across = R"({"mode":"setAside","projectID":"p1","eventID":"e1","sceneID":"s1","offsetUtf8":4,"length":6,)"
+                               R"("text":"# One\n\ngarden\n\nmore","scenes":[{"sceneID":"s1","offsetUtf8":4,"length":6},)"
+                               R"({"sceneID":"s2","offsetUtf8":0,"length":4}]})";
+    const JsonDoc e = ok(scrivi_trunk_admit(s.as(), across.c_str())).getSubDoc("entry");
+    const JsonDoc from = e.getSubDoc("provenance");
+    CHECK(from.getString("sceneID") == "s1");
+    REQUIRE(from.arraySize("scenes") == 2);
+    CHECK(from.arrayItem("scenes", 1).getString("sceneID") == "s2");
+    CHECK(from.arrayItem("scenes", 1).getInt64("length") == 4);
+    const std::string id = e.getString("entryID");
+    CHECK(ok(scrivi_trunk_get(s.as(), id.c_str())).getSubDoc("entry").getSubDoc("provenance").arraySize("scenes") == 2);
+    // one scene: no scenes member
+    CHECK(ok(scrivi_trunk_admit(s.as(), kSetAside)).getSubDoc("entry").getSubDoc("provenance").arraySize("scenes") == 0);
+
+    const auto find = [&](const char* scene) {
+        JsonDoc q;
+        q.setString("query", "garden");
+        q.appendStringToArray("scenes", scene);
+        return ok(scrivi_trunk_search_entries(s.as(), q.dump().c_str())).getInt64("total");
+    };
+    CHECK(find("s1") == 1);
+    CHECK(find("s2") == 1);   // the second span
+    CHECK(find("s9") == 0);
+
+    // refused: one span, a scene twice, a first span not the entry's own, a negative length
+    for (const char* spans : {R"([{"sceneID":"s1","offsetUtf8":4,"length":6}])",
+                              R"([{"sceneID":"s1","offsetUtf8":4,"length":6},{"sceneID":"s1","offsetUtf8":0,"length":1}])",
+                              R"([{"sceneID":"s2","offsetUtf8":0,"length":4},{"sceneID":"s1","offsetUtf8":4,"length":6}])",
+                              R"([{"sceneID":"s1","offsetUtf8":4,"length":6},{"sceneID":"s2","offsetUtf8":0,"length":-1}])"}) {
+        const std::string bad = R"({"mode":"copy","projectID":"p1","eventID":"e1","sceneID":"s1","offsetUtf8":4,"length":6,)"
+                                R"("text":"x","scenes":)" + std::string(spans) + "}";
+        INFO(spans);
+        CHECK(failed(scrivi_trunk_admit(s.as(), bad.c_str())));
+    }
+    CHECK(ok(scrivi_trunk_list(s.as())).arraySize("entries") == 2);   // nothing refused was written
+}

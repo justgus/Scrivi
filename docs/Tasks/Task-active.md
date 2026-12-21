@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-21 (**T-0915, T-0916 → 🟠 Implemented - Not Verified**, [SP-298].)*
+*Last Updated: 2026-12-21 (**T-0911–T-0914 → ✅ Verified**, moved to [`Verified/Task-verified-0911.md`](Verified/Task-verified-0911.md) with [SP-297]'s close (user, 2026-12-20: *"Accept, close on green"*).)*
 *Last Updated: 2026-12-20 (**T-0911–T-0914 → 🟠 Implemented - Not Verified**, [SP-297].)*
 *Last Updated: 2026-12-20 (**T-0911–T-0914 → active** with [SP-297] (user, 2026-12-20: *"Activate and implement"*).)*
 *Last Updated: 2026-12-19 (**T-0911–T-0914 filed** for [SP-297] (user, 2026-12-19: *"Plan S4"*).)*
@@ -377,32 +379,18 @@
 
 ---
 
-## 🟠 T-0911 — `[ScriviCore]` EP-065 S4: each work's discovery profile and the scene filter
+## 🟠 T-0916 — `[ScriviCore]` EP-065 S4b: a Trunk entry that spans several scenes
 
-**Epic:** [EP-065] · **Sprint:** [SP-297] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-297.md`](../Sprints/Closed/Sprint-SP-297.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-20; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-19 (user, 2026-12-19: *"Plan S4"*)
+**Epic:** [EP-065] · **Sprint:** [SP-298] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-298.md`](../Sprints/Closed/Sprint-SP-298.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-21; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S4b"*)
 
-**Scope:** `scrivi_trunk_work_profile(projectRoot)` → the work's World objects (ID, kind, name, World; kinds derived, never listed) with the scenes tied to each by edges, object-to-object edges not followed, and its ~300 most distinctive index words with counts, in one pass (Sprint Q1, Q2, Q8); `scrivi_trunk_search_work` request option `scenes?:[sceneID…]`, filtered before `total` and paging (Q6). Tests; measured on Dumas.
-
----
-
-## 🟠 T-0912 — `[ScriviCore]` EP-065 S4: the Discovery arrangement
-
-**Epic:** [EP-065] · **Sprint:** [SP-297] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-297.md`](../Sprints/Closed/Sprint-SP-297.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-20; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-19 (user, 2026-12-19: *"Plan S4"*)
-
-**Scope:** `scrivi_trunk_discover` — pure: relational affinity by shared object ID weighted by rarity, lexical by tf-idf cosine (entries tokenized by the Trunk's tokenizer), chance from a seed; returns the order (Q4a) or positions (Q4b) as ruled (Q1–Q4). Tests: deterministic per seed, new seed changes it, shared identity outranks shared name, an object sharing nothing still placed, weights at 0.
+**Scope:** `scrivi_trunk_admit` entry option `provenance.scenes:[{sceneID, offsetUtf8, length}]` (validated; the first span stays in `sceneID / offsetUtf8 / length`); `trunk_list` / `trunk_get` return it; `scrivi_trunk_search_entries`' `scenes` filter matches any span. Core tests (Sprint Q2, Q9, Q10).
 
 ---
 
-## 🟠 T-0913 — `[Apple]` EP-065 S4: Organization, Recompose… and the weights
+## 🟠 T-0915 — `[Apple]` EP-065 S4b: Set Aside… and Send a Copy… of whole scenes, several scenes, and chapters
 
-**Epic:** [EP-065] · **Sprint:** [SP-297] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-297.md`](../Sprints/Closed/Sprint-SP-297.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-20; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-19 (user, 2026-12-19: *"Plan S4"*)
+**Epic:** [EP-065] · **Sprint:** [SP-298] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-298.md`](../Sprints/Closed/Sprint-SP-298.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-21; see the Sprint record\'s "Implemented") · **Date Requested:** 2026-12-20 (user, 2026-12-20: *"File it as a Task, its own Sprint"*); raised by the user, 2026-12-20: *"How Do I select and set aside a Chapter?  Or more than one Scene?"*
 
-**Scope:** Bindings for the profile, discover and the `scenes` option; profiles read one work at a time off the main thread, kept for the launch, refreshed when a work changes, an unreachable work said (Q8); Discovery (default), Chronological, Literary Origin in the View menu and on iOS; Recompose… (Q3, Q5); Settings ▸ Trunk's three weights, 50 / 30 / 20, in Restore Trunk Defaults (Q9); mode and seed per device, nothing undoable (Q10). Interop tests.
+**Scope:** `cutAcrossScenes` gains `keeping: .trunk` and a failure path; `sendSelectionToTrunk` admits a cross-scene selection as ONE entry (text = `copiedRange(sel).source`, spans in `scenes`) and Set Aside cuts it as one structural step, followed by `followTrunkCuts` for undo / redo; the iOS `crossesScene` guards lifted; Set Aside… / Send a Copy… on the navigator's scene and chapter rows; `TrunkModel.worldObjects` over every span. Interop tests (Sprint Q1, Q3–Q7, Q9, Q10).
 
 ---
-
-## 🟠 T-0914 — `[Apple]` EP-065 S4: World criteria and Discover Related Material…
-
-**Epic:** [EP-065] · **Sprint:** [SP-297] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-297.md`](../Sprints/Closed/Sprint-SP-297.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-20; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-19 (user, 2026-12-19: *"Plan S4"*)
-
-**Scope:** The Criteria control beside the search field: World objects the surface references, by kind and World, as removable tokens; alone they narrow the surface (AND), with a query they restrict the search to their scenes (Q6). Discover Related Material… on a Folio's or entry's menu: only what shares World objects with it, most related first, a banner, Clear returns (Q7). Criteria and the related-to object persist per device (Q10). Interop tests.

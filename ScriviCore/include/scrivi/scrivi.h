@@ -1038,6 +1038,8 @@ const char* scrivi_hall_find(const char* appSupportRoot, const char* tabID, cons
        at that event, UTF-8 bytes), text (setAside and copy: required; retained: refused — read it from the history), note?})
        → {entry, inverse:{op:"remove", entryID}}. Set Aside of a passage: admit FIRST, then make the edit; remove the entry if
        the edit fails (Q5).
+       [SP-298] Q2: a passage across scenes adds scenes:[{sceneID, offsetUtf8, length}…] (two or more, reading order, each scene
+       once, the first equal to the entry's own sceneID/offsetUtf8/length) — kept as provenance.scenes; absent for one scene.
    trunk_list → {entries:[entry…]} oldest first · trunk_get(entryID) → {entry}
    entry = {entryID, mode, provenance:{projectID, workTitle, eventID, sceneID, offsetUtf8, length}, text?, note?, displayName,
        createdAt, modifiedAt, worldID, …} (`text` and `note` OMITTED when absent).
@@ -1074,8 +1076,8 @@ const char* scrivi_trunk_search_work(const char* projectRootPath, const char* qu
 const char* scrivi_trunk_search_entries(const char* appSupportRoot, const char* queryJSON);
 const char* scrivi_trunk_index_status(const char* projectRootPath);
 /* EP-065 S4 (SP-297): Discovery.
-   trunk_search_work and trunk_search_entries take scenes?:[sceneID…] — only passages in those scenes (an entry: its source
-       scene), before total and paging (Sprint Q6: World criteria with a query).
+   trunk_search_work and trunk_search_entries take scenes?:[sceneID…] — only passages in those scenes (an entry: any of its source
+       scenes, [SP-298]), before total and paging (Sprint Q6: World criteria with a query).
    trunk_work_profile(projectRoot) → {objects:[{objectID, kind, displayName, worldID, pending?, scenes:[sceneID…]}], words:
        {word (folded): count}, index:{rebuilt, caughtUp}} — the World objects (world-scoped kinds) tied to the work's scenes by
        an edge, in either direction (object-to-object edges are not followed), and its 1,000 most used words through its whole

@@ -8797,6 +8797,77 @@ struct StructuralCutTests {
         }
     }
 
+    /// [SP-298] The Trunk's entries in a test's own Trunk World, once `count` are there.
+    private func trunkEntries(_ h: UndoAfterStructuralOpTests.Harness, _ root: String, _ count: Int) async throws -> [TrunkEntry] {
+        for _ in 0..<300 {
+            let all = try h.env.engine.trunkList(appSupportRoot: root)
+            if all.count == count { return all }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        return try h.env.engine.trunkList(appSupportRoot: root)
+    }
+
+    @Test("SP-298: across scenes to the Trunk — ONE entry with every span; Set Aside is ONE cut that Undo and Redo carry")
+    func trunkAcrossScenes() async throws {
+        let h = try await harness(["Alpha Bravo", "Charlie", "Delta Echo"])
+        let trunk = FileManager.default.temporaryDirectory.appendingPathComponent("scrivi-trunk-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: trunk) }
+        h.c.structure.trunkRoot = trunk.path
+        let ids = h.loader.segments.map(\.sceneID)
+        let before = state(h)
+
+        select(h, 0, 6, 2, 6)
+        h.c.structure.sendSelectionToTrunk(setAside: false)
+        let copy = try #require(try await trunkEntries(h, trunk.path, 1).first)
+        #expect(copy.mode == "copy")
+        #expect(copy.text == "Bravo\n\nCharlie\n\nDelta ", "mid-scene start: no heading")
+        #expect(copy.provenance.sceneIDs == ids)
+        #expect(copy.provenance.scenes?.map { $0.length } == [5, 7, 6])
+        #expect(state(h) == before, "Send a Copy changes nothing")
+
+        select(h, 0, 6, 2, 6)
+        h.c.structure.sendSelectionToTrunk(setAside: true)
+        let set = try await trunkEntries(h, trunk.path, 2)
+        try await h.landed()
+        for _ in 0..<300 where h.loader.segments.count != 1 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(h.loader.segments.map(\.text) == ["Alpha Echo"])
+        #expect(set.last?.mode == "setAside")
+        try h.listMatchesDisk("set aside")
+        for _ in 0..<300 where h.c.structure.trunkCuts.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+
+        h.c.performUndo()
+        try await h.landed()
+        #expect(state(h) == before, "ONE undo brings the scenes back")
+        #expect(try await trunkEntries(h, trunk.path, 1).map(\.mode) == ["copy"], "and takes the entry out")
+        h.c.performRedo()
+        try await h.landed()
+        #expect(h.loader.segments.map(\.text) == ["Alpha Echo"])
+        #expect(try await trunkEntries(h, trunk.path, 2).count == 2, "redo sets it aside again")
+    }
+
+    @Test("SP-298 Q7: the navigator's Set Aside of a whole scene — the scene goes, with its chapter's heading when it opens it")
+    func trunkWholeScene() async throws {
+        let h = try await harness(["Alpha Bravo", "Charlie", "Delta Echo"])
+        let trunk = FileManager.default.temporaryDirectory.appendingPathComponent("scrivi-trunk-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: trunk) }
+        h.c.structure.trunkRoot = trunk.path
+        h.c.ensureBoundaries(h.tv)
+        let ids = h.loader.segments.map(\.sceneID)
+        let title = h.loader.allScenes[0].chapterTitle
+        h.c.structure.sendScenesToTrunk([ids[0]], setAside: true)
+        let e = try #require(try await trunkEntries(h, trunk.path, 1).first)
+        try await h.landed()
+        for _ in 0..<300 where h.loader.segments.count != 2 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(h.loader.segments.map(\.sceneID) == [ids[1], ids[2]], "the scene after survives")
+        #expect(e.text == (title.isEmpty ? "Alpha Bravo" : "# \(title)\n\nAlpha Bravo"))
+        try h.listMatchesDisk("whole scene")
+
+        h.c.ensureBoundaries(h.tv)
+        h.c.structure.sendScenesToTrunk([ids[2]], setAside: false)   // the last scene: from the end of the one before
+        #expect(try await trunkEntries(h, trunk.path, 2).last?.text == "Delta Echo")
+        #expect(h.loader.segments.count == 2, "a copy leaves it")
+    }
+
     @Test("⌫ and ⌦ across scenes: the same cut, the clipboard untouched")
     func deleteAcrossScenes() async throws {
         for forward in [false, true] {

@@ -1,14 +1,14 @@
 ---
 sprint: SP-297
 epic: EP-065
-status: Active
+status: Closed
 platform: Apple + ScriviCore
 created: 2026-12-19
 ---
 
 # SP-297 — `[Apple]` [EP-065] S4: Discovery — the three influences, World criteria, Organization, Recompose…
 
-**Status:** 🟡 **ACTIVE** 2026-12-20 (user, 2026-12-20: *"Activate and implement"*) — Q1–Q11 ✅ ruled as recommended (user, 2026-12-20: *"As recommended"*) (Q4 = (a), the order); created 2026-12-19 (user, 2026-12-19: *"Plan S4"*).
+**Status:** ✅ **CLOSED** 2026-12-21 (user, 2026-12-20: *"Accept, close on green"*); CI green at `06c32e9e`: Scrivi Apple CI (run 50806912055), Scrivi Linux App CI (run 50806911890), ScriviCore CI (run 50806911827 — its macos-latest job was cancelled with no steps run, a runner fault, and passed on rerun). Activated 2026-12-20 (user, 2026-12-20: *"Activate and implement"*) — Q1–Q11 ✅ ruled as recommended (user, 2026-12-20: *"As recommended"*) (Q4 = (a), the order); created 2026-12-19 (user, 2026-12-19: *"Plan S4"*).
 
 **Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · TR6 · AC-T11, AC-T12 · Epic rulings Q8, Q15, Q16.
 **Tasks:** [T-0911] each work's discovery profile and the scene filter · [T-0912] the Discovery arrangement · [T-0913]
@@ -69,16 +69,16 @@ material related to what she has selected. None of it writes anything: it is pre
 
 ## Acceptance criteria
 
-- [ ] **AC1 — Discovery by default (Q1–Q4, AC-T11).** With no query, the surface is arranged by relational, lexical and chance
+- [x] **AC1 — Discovery by default (Q1–Q4, AC-T11).** With no query, the surface is arranged by relational, lexical and chance
       affinity; objects sharing a World object sit nearer than objects sharing only a name; the same seed gives the same surface.
-- [ ] **AC2 — Organization and Recompose… (Q5).** Discovery, Chronological and Literary Origin, from the View menu and on iOS;
+- [x] **AC2 — Organization and Recompose… (Q5).** Discovery, Chronological and Literary Origin, from the View menu and on iOS;
       Recompose… changes the arrangement and nothing else; a query supersedes the mode and clearing returns to it.
-- [ ] **AC3 — World criteria (Q6, AC-T12).** Criteria alone narrow the surface; with a quoted query they give the intersection —
+- [x] **AC3 — World criteria (Q6, AC-T12).** Criteria alone narrow the surface; with a quoted query they give the intersection —
       only passages in scenes tied to the chosen objects; criteria and query restored on return.
-- [ ] **AC4 — Discover Related Material… (Q7).** Shows what shares World objects with the chosen object, most related first.
-- [ ] **AC5 — Weights (Q9).** Settings ▸ Trunk's three weights rearrange the surface at once; Restore Trunk Defaults resets them.
-- [ ] **AC6 — Presentation only (Q10).** No work, entry or World changes; no History event; nothing undoable is added.
-- [ ] **AC7 — Tests and passes (Q11).** Core and interop tests pass; the live pass on the Mac, iPad and iPhone; CI green.
+- [x] **AC4 — Discover Related Material… (Q7).** Shows what shares World objects with the chosen object, most related first.
+- [x] **AC5 — Weights (Q9).** Settings ▸ Trunk's three weights rearrange the surface at once; Restore Trunk Defaults resets them.
+- [x] **AC6 — Presentation only (Q10).** No work, entry or World changes; no History event; nothing undoable is added.
+- [x] **AC7 — Tests and passes (Q11).** Core and interop tests pass; the live pass on the Mac, iPad and iPhone; CI green.
 
 ## Build order
 
@@ -132,7 +132,7 @@ cache): the profile **425–520 ms** the first time (its index already built), *
 
 **Live pass — ✅ steps 1–7 pass on the Mac, iPad and iPhone** (user, 2026-12-20: *"Live Pass Steps 1-7 all pass"*). ⚠️ Not yet committed, so CI has not run on it; close waits for CI green and your word.
 
-**Done otherwise — for the live pass and your ruling:**
+**Done otherwise — ✅ accepted as built (user, 2026-12-20: *"Accept, close on green"*):**
 1. **Q2 said ~300 "most distinctive" words per work; the profile gives the 1,000 most used.** Distinctiveness needs every object
    on the surface, which only `trunk_discover` sees — it weighs rarity there and scales away what everything shares.
 2. **Q8's "asks again when the work's files change"** is done in the core: the app asks every time; an unchanged work answers

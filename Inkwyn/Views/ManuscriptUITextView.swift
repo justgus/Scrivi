@@ -69,6 +69,7 @@ struct ManuscriptTextView: UIViewRepresentable {
         session.bufferService?.loadSelectionHandler = { [weak c] id in c?.structure.copyIntoBuffer(id) }
         session.bufferService?.cutIntoBufferHandler = { [weak c] id in c?.structure.cutIntoBuffer(id) }
         session.sendToTrunk = { [weak c] setAside in c?.structure.sendSelectionToTrunk(setAside: setAside) }   // SP-296 Q8
+        session.sendScenesToTrunk = { [weak c] ids, setAside in c?.structure.sendScenesToTrunk(ids, setAside: setAside) }   // SP-298 Q7
         session.bufferService?.pasteFromBufferHandler = { [weak c] id in c?.structure.pasteFromBuffer(id) }
         textView.searcher.replaceAllHandler = { [weak c] edits in c?.structure.replaceAll(edits) ?? false }
         return textView

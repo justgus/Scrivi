@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-21 (**T-0915, T-0916 → 🟠 Implemented - Not Verified**, [SP-298].)*
+*Last Updated: 2026-12-21 (**T-0915, T-0916 → 🟡 Active** with [SP-298] (user, 2026-12-21: *"Activate and implement"*).)*
+*Last Updated: 2026-12-21 (**T-0911–T-0914 → ✅ Verified**, archived with [SP-297]'s close (user, 2026-12-20: *"Accept, close on green"*).)*
+*Last Updated: 2026-12-21 (**T-0915 → SP-298, T-0916 filed** (user, 2026-12-21: *"Plan S4b"*).)*
 *Last Updated: 2026-12-20 (**T-0915 filed** for EP-065 S4b (user, 2026-12-20: *"File it as a Task, its own Sprint"*).)*
 *Last Updated: 2026-12-20 (**T-0911–T-0914 → 🟠 Implemented - Not Verified**, [SP-297].)*
 *Last Updated: 2026-12-20 (**T-0911–T-0914 → 🟡 Active** with [SP-297] (user, 2026-12-20: *"Activate and implement"*).)*
@@ -1148,11 +1152,12 @@ archive files reconstructed after the fact from secondary sources.
 | T-0908 | `[Apple]` The Scriptorium surface and camera | ✅ SP-296 | **EP-065** | ✅ Verified | [`Verified/Task-verified-0906.md`](Verified/Task-verified-0906.md) |
 | T-0909 | `[Apple]` Gathering results and occurrences | ✅ SP-296 | **EP-065** | ✅ Verified | [`Verified/Task-verified-0906.md`](Verified/Task-verified-0906.md) |
 | T-0910 | `[Apple]` Admission — Set Aside…, Send a Copy…, Retain, Resume Production | ✅ SP-296 | **EP-065** | ✅ Verified | [`Verified/Task-verified-0906.md`](Verified/Task-verified-0906.md) |
-| T-0911 | `[ScriviCore]` Each work's discovery profile and the scene filter | 🟡 SP-297 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0912 | `[ScriviCore]` The Discovery arrangement | 🟡 SP-297 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0913 | `[Apple]` Organization, Recompose… and the weights | 🟡 SP-297 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0914 | `[Apple]` World criteria and Discover Related Material… | 🟡 SP-297 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0915 | `[Apple]` Set Aside… and Send a Copy… of whole scenes, several scenes, and chapters | — (S4b) | **EP-065** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
+| T-0911 | `[ScriviCore]` Each work's discovery profile and the scene filter | ✅ SP-297 | **EP-065** | ✅ Verified | [`Task-verified-0911.md`](Verified/Task-verified-0911.md) |
+| T-0912 | `[ScriviCore]` The Discovery arrangement | ✅ SP-297 | **EP-065** | ✅ Verified | [`Task-verified-0911.md`](Verified/Task-verified-0911.md) |
+| T-0913 | `[Apple]` Organization, Recompose… and the weights | ✅ SP-297 | **EP-065** | ✅ Verified | [`Task-verified-0911.md`](Verified/Task-verified-0911.md) |
+| T-0914 | `[Apple]` World criteria and Discover Related Material… | ✅ SP-297 | **EP-065** | ✅ Verified | [`Task-verified-0911.md`](Verified/Task-verified-0911.md) |
+| T-0915 | `[Apple]` Set Aside… and Send a Copy… of whole scenes, several scenes, and chapters | 🟡 SP-298 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0916 | `[ScriviCore]` A Trunk entry that spans several scenes | 🟡 SP-298 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

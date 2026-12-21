@@ -178,7 +178,8 @@ struct TrunkWorkFinds: Identifiable, Equatable {
     func worldObjects(of id: String) -> [TrunkWorldObject] {
         if let p = profiles[id] { return p.objects }
         guard let e = entry(id), let p = profiles[e.provenance.projectID] else { return [] }
-        return p.objects.filter { $0.scenes.contains(e.provenance.sceneID) }
+        let scenes = Set(e.provenance.sceneIDs)   // SP-298 Q9: every scene it came from
+        return p.objects.filter { !scenes.isDisjoint(with: $0.scenes) }
     }
 
     /// Q6: the World objects the surface's objects reference, for the criteria's list — by kind, then name.

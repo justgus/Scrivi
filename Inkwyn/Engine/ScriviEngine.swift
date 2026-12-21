@@ -3736,6 +3736,9 @@ public struct TrunkEntry: Decodable, Sendable, Equatable, Identifiable {
     public struct Provenance: Codable, Sendable, Equatable {
         public let projectID: String, workTitle: String?, eventID: String, sceneID: String
         public let offsetUtf8: Int, length: Int
+        public var scenes: [TrunkSpan]? = nil   // SP-298 Q2: every scene's span when the passage crosses scenes
+        /// Every scene the passage came from, in reading order.
+        public var sceneIDs: [String] { scenes?.map(\.sceneID) ?? [sceneID] }
     }
     public let entryID: String
     public let mode: String   // setAside | copy | retained
@@ -3746,14 +3749,28 @@ public struct TrunkEntry: Decodable, Sendable, Equatable, Identifiable {
     public var id: String { entryID }
 }
 
+public struct TrunkSpan: Codable, Sendable, Equatable {
+    public let sceneID: String, offsetUtf8: Int, length: Int
+    public init(sceneID: String, offsetUtf8: Int, length: Int) {
+        self.sceneID = sceneID; self.offsetUtf8 = offsetUtf8; self.length = length
+    }
+}
+
 public struct TrunkAdmission: Encodable, Sendable {
     public let mode: String, projectID: String, workTitle: String?, eventID: String, sceneID: String
     public let offsetUtf8: Int, length: Int
     public let text: String?, note: String?
+    public let scenes: [TrunkSpan]?   // SP-298 Q2: two or more, the first this admission's own span
     public init(mode: String, projectID: String, workTitle: String?, eventID: String, sceneID: String, offsetUtf8: Int,
                 length: Int, text: String?, note: String? = nil) {
         self.mode = mode; self.projectID = projectID; self.workTitle = workTitle; self.eventID = eventID; self.sceneID = sceneID
-        self.offsetUtf8 = offsetUtf8; self.length = length; self.text = text; self.note = note
+        self.offsetUtf8 = offsetUtf8; self.length = length; self.text = text; self.note = note; self.scenes = nil
+    }
+    /// A passage across scenes: its spans in reading order (two or more).
+    public init(mode: String, projectID: String, workTitle: String?, eventID: String, spans: [TrunkSpan], text: String) {
+        self.mode = mode; self.projectID = projectID; self.workTitle = workTitle; self.eventID = eventID
+        self.sceneID = spans[0].sceneID; self.offsetUtf8 = spans[0].offsetUtf8; self.length = spans[0].length
+        self.text = text; self.note = nil; self.scenes = spans
     }
 }
 

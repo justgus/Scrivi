@@ -108,6 +108,9 @@ struct ManuscriptTextView: NSViewRepresentable {
             coordinator?.textView?.window?.makeFirstResponder(coordinator?.textView)
             coordinator?.structure.sendSelectionToTrunk(setAside: setAside)
         }
+        session.sendScenesToTrunk = { [weak coordinator] ids, setAside in   // SP-298 Q7
+            coordinator?.structure.sendScenesToTrunk(ids, setAside: setAside)
+        }
 
         // Structural editing bridges (T-0214) — let the Scene/Chapter menu items invoke
         // the same handlers as the ⌘↩ / ⌘⇧↩ / ⌘⌫ / ⌘⇧⌫ keys. Take focus first so the

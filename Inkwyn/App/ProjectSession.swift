@@ -73,6 +73,8 @@ import os
     var bufferService: BufferService?
     /// SP-296 Q8: Set Aside… (true) or Send a Copy… (false) of the selection to the Trunk — installed by the editor.
     var sendToTrunk: ((_ setAside: Bool) -> Void)?
+    /// SP-298 Q7: the same for whole scenes in reading order (the navigator's scene and chapter rows) — installed by the editor.
+    var sendScenesToTrunk: ((_ sceneIDs: [String], _ setAside: Bool) -> Void)?
 
     // Structural editing bridges (EP-019 SP-056, T-0214) — installed by the editor
     // coordinator so the menu bar can invoke the same scene/chapter operations the

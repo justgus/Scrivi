@@ -1,3 +1,8 @@
+*Last Updated: 2026-12-21 (**SP-298 built** — T-0915, T-0916 🟠 Implemented - Not Verified; core 1062/1062, Mac 490/490, iOS 41/41, no warnings; the live pass is in the record.)*
+*Last Updated: 2026-12-21 (**SP-298 (EP-065 S4b) → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*).)*
+*Last Updated: 2026-12-21 (**SP-298: Q1–Q10 ruled as recommended** (user, 2026-12-21: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-21 (**SP-297 ✅ CLOSED** (user, 2026-12-20: *"Accept, close on green"*); CI green at `06c32e9e`; T-0911–T-0914 ✅ Verified.)*
+*Last Updated: 2026-12-21 (**SP-298 created in 🔵 Planning** → [`Sprint-SP-298.md`](Closed/Sprint-SP-298.md) — EP-065 S4b: chapters and scenes to the Trunk (T-0915, T-0916) (user, 2026-12-21: *"Plan S4b"*); Q1–Q10 to rule.)*
 *Last Updated: 2026-12-20 (**SP-297 live pass ✅ steps 1–7** (user, 2026-12-20: *"Live Pass Steps 1-7 all pass"*); awaiting commit, CI and close.)*
 *Last Updated: 2026-12-20 (**SP-297 built** — T-0911–T-0914 🟠 Implemented - Not Verified; core 1061/1061, Mac 488/488, iOS 41/41, no warnings; the live pass is in the record.)*
 *Last Updated: 2026-12-20 (**SP-297 (EP-065 S4) → 🟡 Active** (user, 2026-12-20: *"Activate and implement"*).)*

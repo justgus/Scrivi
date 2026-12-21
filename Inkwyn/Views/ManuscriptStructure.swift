@@ -53,6 +53,9 @@ final class ManuscriptStructure {
     let sync: ManuscriptSceneSync
     weak var host: (any ManuscriptStructureHost)?
 
+    /// Where the Trunk World lives — the app's support folder; a test's own.
+    var trunkRoot = AppEnvironment.appSupportPath
+
     init(sync: ManuscriptSceneSync) { self.sync = sync }
 
     private var loader: ViewportSceneLoader { sync.loader }
@@ -84,7 +87,7 @@ final class ManuscriptStructure {
     /// the Trunk now. An undo landing before the cut takes the entry back out; a redo landing on the cut puts it back.
     /// shortcut: this window's session only — after reopening, undoing the cut leaves the entry; persist it if that matters.
     struct TrunkCut: Equatable { let before: String, cut: String, entryID: String; var live: Bool }
-    private var trunkCuts: [TrunkCut] = []
+    private(set) var trunkCuts: [TrunkCut] = []
 
     /// Which cuts' entries an undo or redo landing on `nodeID` removes (`live` false) or restores (`live` true).
     static func trunkCutChanges(landingOn nodeID: String, _ cuts: [TrunkCut]) -> [(index: Int, live: Bool)] {
@@ -97,7 +100,7 @@ final class ManuscriptStructure {
 
     private func followTrunkCuts(_ step: HistoryStepResult) {
         guard step.moved else { return }
-        let engine = session.engine, root = AppEnvironment.appSupportPath
+        let engine = session.engine, root = trunkRoot
         for (i, live) in Self.trunkCutChanges(landingOn: step.nodeID, trunkCuts) {
             trunkCuts[i].live = live
             let id = trunkCuts[i].entryID
@@ -613,14 +616,14 @@ final class ManuscriptStructure {
     }
 
     @discardableResult
-    private func cut(_ range: ScriviRange, label: String,
+    private func cut(_ range: ScriviRange, label: String, failed: (@MainActor () -> Void)? = nil,
                      then: (@MainActor (RangeOperationResult) -> Void)? = nil) -> Bool {
         runStructuralEdit(label, { engine, root, ref in
             try engine.enqueueRangeCut(projectRootPath: root, range: range, authorshipRef: ref)
         }, node: { r in
             HistoryStructuralPayload(op: "rangeCut", caretSceneID: r.undoCaretSceneID ?? "",
                                      caretByte: r.undoCaretByte ?? 0, rangeJSON: (try? r.range.toJSON()) ?? "")
-        }, caret: { r in r.undoCaretSceneID.map { ($0, r.undoCaretByte ?? 0) } }, then: then)
+        }, caret: { r in r.undoCaretSceneID.map { ($0, r.undoCaretByte ?? 0) } }, failed: failed, then: then)
     }
 
     private func relabel(_ run: ScriviRange, into target: String, keepingCaretIn sceneID: String, label: String) {
@@ -765,7 +768,7 @@ final class ManuscriptStructure {
     }
 
     /// Where a cut across scenes puts what it removed.
-    enum CutKeeping { case nothing, clipboard, buffer(String) }
+    enum CutKeeping { case nothing, clipboard, buffer(String), trunk }   // trunk: kept by the Trunk entry admitted first
 
     // ✅ [SP-188] (design R4, §4.3) — A CUT ACROSS SCENES REMOVES THE STRUCTURE: cut, buffer cut, ⌫ and ⌦ over a selection
     // that crosses a break are ONE `rangeCut` of the scenes `selectionRun` takes, off the main actor, the delta applied —
@@ -778,7 +781,8 @@ final class ManuscriptStructure {
     // Returns false for a selection that takes one scene — the host's ordinary path handles it; true when handled (cut,
     // or ignored while another structural edit is in flight).
     @discardableResult
-    func cutAcrossScenes(_ sel: NSRange, keeping: CutKeeping, then: (@MainActor () -> Void)? = nil) -> Bool {
+    func cutAcrossScenes(_ sel: NSRange, keeping: CutKeeping, failed: (@MainActor () -> Void)? = nil,
+                         then: (@MainActor () -> Void)? = nil) -> Bool {
         guard let host, let run = selectionRun(sel), run.count > 1 else { return false }
         if loader.structuralInFlight { return true }   // ✅ Q5: ignored, not queued
         let segments = loader.segments
@@ -796,15 +800,15 @@ final class ManuscriptStructure {
         var copy: (range: ScriviRange, presented: String, source: String)?
         var changeCount = 0
         switch keeping {
-        case .nothing: break
+        case .nothing, .trunk: break
         case .clipboard:
             copy = copiedRange(sel)
             changeCount = host.structureWritePasteboard(copy?.presented ?? "")   // EP-045 AC4: what the writer SEES
         case .buffer:
             copy = copiedRange(sel)
         }
-        let label = if case .nothing = keeping { "Deleting…" } else { "Cutting…" }
-        return cut(ScriviRange(scenes: entries), label: label) { [weak self] r in
+        let label = switch keeping { case .nothing: "Deleting…"; case .trunk: "Setting Aside…"; default: "Cutting…" }
+        return cut(ScriviRange(scenes: entries), label: label, failed: failed) { [weak self] r in
             guard let self else { return }
             // Q4: the returned Range, the copy's balanced pieces in place of the stored ones (same scenes, same order).
             var held = r.range.withoutJoin
@@ -813,7 +817,7 @@ final class ManuscriptStructure {
             }
             held = held.normalized()
             switch keeping {
-            case .nothing: break
+            case .nothing, .trunk: break
             case .clipboard:
                 // ⚠️ [I-0279]: only if nothing else was copied while the cut ran.
                 if self.host?.structurePasteboardChangeCount == changeCount { self.holdClipboardRange(held, changeCount: changeCount) }
@@ -930,17 +934,14 @@ final class ManuscriptStructure {
 
     // MARK: — The Trunk (EP-065 S3, SP-296 Q8)
 
-    /// Set Aside… (`setAside`) or Send a Copy… of the selection, within ONE scene. The entry is saved FIRST, at the history's
-    /// current event (SP-294 Q5); Set Aside then deletes the passage as a `cut` history event — if it is still what was
-    /// selected, else the entry is taken back. A selection across scenes is refused.
+    /// Set Aside… (`setAside`) or Send a Copy… of the selection. The entry is saved FIRST, at the history's current event
+    /// (SP-294 Q5); Set Aside then deletes the passage as a `cut` history event — if it is still what was selected, else the
+    /// entry is taken back. ✅ [SP-298]: a selection across scenes or chapters is ONE entry and ONE structural cut.
     func sendSelectionToTrunk(setAside: Bool) {
         guard let host, let storage = host.structureStorage else { return }
         let sel = host.structureSelection
-        guard sel.length > 0, !loader.structuralInFlight else { return }
-        guard let run = selectionRun(sel), run.count == 1, let (i, part) = run.first else {
-            host.structureBarrierNotice("Only a passage within one scene can go to the Trunk.")   // Q8: refused with a message
-            return
-        }
+        guard sel.length > 0, !loader.structuralInFlight, let run = selectionRun(sel), let (i, part) = run.first else { return }
+        if run.count > 1 { return sendRunToTrunk(sel, run, setAside: setAside, selected: true) }
         guard let capture = session.historyCapture, let opened = session.openProjectResult else { host.structureRefuse(); return }
         let seg = loader.segments[i], start = sceneBoundaries[i].location
         let a = Self.byteOffset(charOffset: part.location - start, in: seg.text)
@@ -949,7 +950,7 @@ final class ManuscriptStructure {
         let text = String(decoding: bytes[a..<b], as: UTF8.self)
         let shown = (storage.string as NSString).substring(with: sel)
         capture.flush(trigger: "trunk")   // the current event then holds what is on screen
-        let engine = session.engine, root = AppEnvironment.appSupportPath
+        let engine = session.engine, root = trunkRoot
         Task { @MainActor [weak self] in
             guard let tree = await capture.tree(maxNodes: 1), !tree.currentNodeID.isEmpty else { self?.host?.structureRefuse(); return }
             let admission = TrunkAdmission(mode: setAside ? "setAside" : "copy", projectID: opened.projectID,
@@ -971,6 +972,82 @@ final class ManuscriptStructure {
                 self.trunkCuts.append(TrunkCut(before: tree.currentNodeID, cut: cut, entryID: entry.entryID, live: true))
             }
         }
+    }
+
+    /// ✅ [SP-298] Q1–Q6: a selection across scenes or chapters to the Trunk — ONE entry (every scene's span, the text with the
+    /// headings of the chapters it opens), then for Set Aside ONE structural cut, which Undo reverses and the entry follows.
+    private func sendRunToTrunk(_ sel: NSRange, _ run: [(segIdx: Int, part: NSRange)], setAside: Bool, selected: Bool) {
+        guard let host, let storage = host.structureStorage, let capture = session.historyCapture,
+              let opened = session.openProjectResult else { host?.structureRefuse(); return }
+        let segments = loader.segments, bounds = sceneBoundaries
+        let infos = Dictionary(loader.allScenes.map { ($0.sceneID, $0) }, uniquingKeysWith: { a, _ in a })
+        let opensChapter = Set(loader.allScenes.indices.filter {
+            $0 == 0 || loader.allScenes[$0 - 1].chapterID != loader.allScenes[$0].chapterID
+        }.map { loader.allScenes[$0].sceneID })
+        var spans: [TrunkSpan] = [], pieces: [String] = []
+        for (i, part) in run {
+            let seg = segments[i]
+            let a = Self.byteOffset(charOffset: part.location - bounds[i].location, in: seg.text)
+            let b = Self.byteOffset(charOffset: NSMaxRange(part) - bounds[i].location, in: seg.text)
+            spans.append(TrunkSpan(sceneID: seg.sceneID, offsetUtf8: a, length: b - a))
+            let piece = presenter.balancedCopy(in: storage, part).source
+            guard !piece.isEmpty else { continue }   // a break's zero-length side
+            if a == 0, opensChapter.contains(seg.sceneID), let title = infos[seg.sceneID]?.chapterTitle, !title.isEmpty {
+                pieces.append("# \(title)\n\n\(piece)")   // Q3: the chapter's start is in it, so its heading is
+            } else {
+                pieces.append(piece)
+            }
+        }
+        let text = pieces.joined(separator: "\n\n")
+        guard !text.isEmpty else { host.structureRefuse(); return }
+        let shown = (storage.string as NSString).substring(with: sel)
+        capture.flush(trigger: "trunk")
+        let engine = session.engine, root = trunkRoot
+        Task { @MainActor [weak self] in
+            guard let tree = await capture.tree(maxNodes: 1), !tree.currentNodeID.isEmpty else { self?.host?.structureRefuse(); return }
+            let admission = TrunkAdmission(mode: setAside ? "setAside" : "copy", projectID: opened.projectID,
+                                           workTitle: opened.projectTitle, eventID: tree.currentNodeID, spans: spans, text: text)
+            let entry = try? await Task.detached { try engine.trunkAdmit(appSupportRoot: root, admission) }.value
+            guard let self, let host = self.host, let entry else { self?.host?.structureRefuse(); return }
+            guard setAside else { return }
+            let takeBack = { Task.detached { try? engine.trunkRemove(appSupportRoot: root, entryID: entry.entryID) } }
+            let now = host.structureStorage.map { $0.string as NSString }
+            guard !selected || host.structureSelection == sel, let now, NSMaxRange(sel) <= now.length,
+                  now.substring(with: sel) == shown else {
+                _ = takeBack()   // the text moved: no cut
+                host.structureRefuse()
+                return
+            }
+            let started = self.cutAcrossScenes(sel, keeping: .trunk, failed: { _ = takeBack() }) { [weak self] in
+                Task { @MainActor [weak self] in
+                    guard let self, let cut = await capture.tree(maxNodes: 1)?.currentNodeID, cut != tree.currentNodeID else { return }
+                    self.trunkCuts.append(TrunkCut(before: tree.currentNodeID, cut: cut, entryID: entry.entryID, live: true))
+                }
+            }
+            if !started { _ = takeBack(); host.structureRefuse() }
+        }
+    }
+
+    /// ✅ [SP-298] Q7: the navigator's Set Aside… / Send a Copy… of consecutive WHOLE scenes (a scene row, a chapter row): the
+    /// range a selection of them would be — from their first character to the start of the scene after (that one survives),
+    /// else from the end of the scene before — so the cut removes them, and a whole chapter with its heading.
+    func sendScenesToTrunk(_ sceneIDs: [String], setAside: Bool) {
+        guard let host, !loader.structuralInFlight else { return }
+        let b = sceneBoundaries, segments = loader.segments
+        let idx = sceneIDs.compactMap { id in segments.firstIndex { $0.sceneID == id } }.sorted()
+        guard let i = idx.first, let j = idx.last, idx == Array(i...j), b.count == segments.count else { return host.structureRefuse() }
+        var candidates: [NSRange] = []
+        if j + 1 < b.count { candidates.append(NSRange(location: b[i].location, length: b[j + 1].location - b[i].location)) }
+        if i > 0 { candidates.append(NSRange(location: NSMaxRange(b[i - 1]), length: NSMaxRange(b[j]) - NSMaxRange(b[i - 1]))) }
+        for sel in candidates {
+            guard let run = selectionRun(sel) else { continue }
+            let whole = run.filter { i...j ~= $0.segIdx }
+            let others = run.filter { !(i...j ~= $0.segIdx) }
+            guard whole.count == j - i + 1, whole.allSatisfy({ $0.part == b[$0.segIdx] }),
+                  others.count == 1, others[0].part.length == 0 else { continue }
+            return sendRunToTrunk(sel, run, setAside: setAside, selected: false)
+        }
+        host.structureRefuse()   // the manuscript's only scene: nothing would be left
     }
 
     // MARK: — Replace All (moved from the Mac host, EP-055 S3b [SP-223])
