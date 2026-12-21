@@ -51,7 +51,8 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 | [SP-295] | S2 `[ScriviCore]`: the index and the grammar — Unicode tables, the parser, the passage index, search and results (TR3, TR4) ([T-0902]–[T-0905]) | ✅ Closed 2026-12-17 → [`../Sprints/Closed/Sprint-SP-295.md`](../Sprints/Closed/Sprint-SP-295.md) |
 | [SP-296] | S3 `[Apple]`: the Scriptorium — the polygon Ground, the surface and camera, search that gathers across works, Set Aside… / Send a Copy… / Retain / Resume Production (TR5, TR1–TR2 commands) ([T-0906]–[T-0910]) | ✅ Closed 2026-12-19 → [`../Sprints/Closed/Sprint-SP-296.md`](../Sprints/Closed/Sprint-SP-296.md) |
 | [SP-297] | S4 `[Apple]`: Discovery — the three influences, World criteria, Organization, Recompose…, Discover Related Material… (TR6) ([T-0911]–[T-0914]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-297.md`](../Sprints/Closed/Sprint-SP-297.md) |
-| [SP-298] | S4b `[Apple]`: whole scenes, several scenes and chapters to the Trunk ([T-0915], [T-0916]) | 🟡 Active → [`../Sprints/Closed/Sprint-SP-298.md`](../Sprints/Closed/Sprint-SP-298.md) |
+| [SP-298] | S4b `[Apple]`: whole scenes, several scenes and chapters to the Trunk ([T-0915], [T-0916]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-298.md`](../Sprints/Closed/Sprint-SP-298.md) |
+| [SP-299] | S5 `[Apple]`: the Palimpsest — a whole work at any revision and branch, read-only (TR7) ([T-0917]–[T-0920]) | 🔵 Planning → [`../Sprints/Closed/Sprint-SP-299.md`](../Sprints/Closed/Sprint-SP-299.md) |
 
 ## Log
 
@@ -83,3 +84,5 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 - 2026-12-21 — [SP-298] built: T-0915, T-0916 🟠 Implemented - Not Verified; Set Aside across scenes is the existing ⌘X cut, one undo.
 - 2026-12-21 — [SP-298] live pass steps 1–6 ✅ (user, 2026-12-21: *"Live Pass Steps 1-6 all pass"*); finding 1: entries titled only by their work.
 - 2026-12-21 — [SP-298] finding 1 🟠 fixed: chapter and scene titles kept with an entry; cards show place, work, opening line (user, 2026-12-21: *"Fix as proposed"*).
+- 2026-12-21 — [SP-299] (S5) created in 🔵 Planning (user, 2026-12-21: *"Plan S5"*); Q1–Q12 to rule.
+- 2026-12-21 — [SP-298] ✅ Closed (user, 2026-12-21: *"Pushed, close on green"*); CI green at `3adb5b52`; T-0915, T-0916 ✅ Verified.

@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-21 (**T-0915, T-0916 → ✅ Verified**, moved to [`Verified/Task-verified-0915.md`](Verified/Task-verified-0915.md) with [SP-298]'s close (user, 2026-12-21: *"Pushed, close on green"*).)*
+*Last Updated: 2026-12-21 (**T-0917–T-0920 filed** for [SP-299] (user, 2026-12-21: *"Plan S5"*).)*
 *Last Updated: 2026-12-21 (**T-0915, T-0916 → 🟠 Implemented - Not Verified**, [SP-298].)*
 *Last Updated: 2026-12-21 (**T-0911–T-0914 → ✅ Verified**, moved to [`Verified/Task-verified-0911.md`](Verified/Task-verified-0911.md) with [SP-297]'s close (user, 2026-12-20: *"Accept, close on green"*).)*
 *Last Updated: 2026-12-20 (**T-0911–T-0914 → 🟠 Implemented - Not Verified**, [SP-297].)*
@@ -379,18 +381,35 @@
 
 ---
 
-## 🟠 T-0916 — `[ScriviCore]` EP-065 S4b: a Trunk entry that spans several scenes
+## 🔵 T-0917 — `[ScriviCore]` EP-065 S5: the work at an event, and its revisions
 
-**Epic:** [EP-065] · **Sprint:** [SP-298] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-298.md`](../Sprints/Closed/Sprint-SP-298.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-21; see the Sprint record's "Implemented") · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S4b"*)
+**Epic:** [EP-065] · **Sprint:** [SP-299] (🔵 Planning) → [`../Sprints/Closed/Sprint-SP-299.md`](../Sprints/Closed/Sprint-SP-299.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S5"*)
 
-**Scope:** `scrivi_trunk_admit` entry option `provenance.scenes:[{sceneID, offsetUtf8, length}]` (validated; the first span stays in `sceneID / offsetUtf8 / length`); `trunk_list` / `trunk_get` return it; `scrivi_trunk_search_entries`' `scenes` filter matches any span. Core tests (Sprint Q2, Q9, Q10).
+**Scope:** `scrivi_trunk_work_at(projectRoot, eventID)` — one Markdown text and its scene map: scenes still in the manuscript in today's order under today's chapter titles, then those no longer in it under one heading (Sprint Q1); `scrivi_trunk_revisions(projectRoot)` — sessions and branch tips from the walk, the current marked (Q4, Q5); an unreachable work an error (Q2). Core tests; measured on Dumas (Q11).
+
+---
+
+## 🔵 T-0918 — `[Apple]` EP-065 S5: the Palimpsest reader
+
+**Epic:** [EP-065] · **Sprint:** [SP-299] (🔵 Planning) → [`../Sprints/Closed/Sprint-SP-299.md`](../Sprints/Closed/Sprint-SP-299.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S5"*)
+
+**Scope:** Bindings; `PalimpsestView` on the Hall's `PagedReader` with the work's manuscript typography — a window per work on the Mac, full screen on iOS; Find…; the header (work, revision date, branch); read-only (Sprint Q3, Q9).
 
 ---
 
-## 🟠 T-0915 — `[Apple]` EP-065 S4b: Set Aside… and Send a Copy… of whole scenes, several scenes, and chapters
+## 🔵 T-0919 — `[Apple]` EP-065 S5: revisions, branches and Compare With…
 
-**Epic:** [EP-065] · **Sprint:** [SP-298] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-298.md`](../Sprints/Closed/Sprint-SP-298.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-21; see the Sprint record\'s "Implemented") · **Date Requested:** 2026-12-20 (user, 2026-12-20: *"File it as a Task, its own Sprint"*); raised by the user, 2026-12-20: *"How Do I select and set aside a Chapter?  Or more than one Scene?"*
+**Epic:** [EP-065] · **Sprint:** [SP-299] (🔵 Planning) → [`../Sprints/Closed/Sprint-SP-299.md`](../Sprints/Closed/Sprint-SP-299.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S5"*)
 
-**Scope:** `cutAcrossScenes` gains `keeping: .trunk` and a failure path; `sendSelectionToTrunk` admits a cross-scene selection as ONE entry (text = `copiedRange(sel).source`, spans in `scenes`) and Set Aside cuts it as one structural step, followed by `followTrunkCuts` for undo / redo; the iOS `crossesScene` guards lifted; Set Aside… / Send a Copy… on the navigator's scene and chapter rows; `TrunkModel.worldObjects` over every span. Interop tests (Sprint Q1, Q3–Q7, Q9, Q10).
+**Scope:** Earlier / Later by writing session, the Revisions menu, the Branches menu (no checkout), Compare With… — two revisions side by side on the Mac and iPad, switched on iPhone (Sprint Q4–Q6).
 
 ---
+
+## 🔵 T-0920 — `[Apple]` EP-065 S5: opening from the Trunk, and sessions
+
+**Epic:** [EP-065] · **Sprint:** [SP-299] (🔵 Planning) → [`../Sprints/Closed/Sprint-SP-299.md`](../Sprints/Closed/Sprint-SP-299.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S5"*)
+
+**Scope:** Double-click / tap and Open in Palimpsest on Folios, Fragments, Gatherings and search occurrences, at the passage, marked; Return to the Start; device-local sessions per work resumed after quitting; the Trunk unchanged on return (Sprint Q7, Q8). Interop tests.
+
+---
+

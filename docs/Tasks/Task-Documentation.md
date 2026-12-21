@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-21 (**T-0915, T-0916 → ✅ Verified**, archived with [SP-298]'s close (user, 2026-12-21: *"Pushed, close on green"*).)*
+*Last Updated: 2026-12-21 (**T-0917–T-0920 filed** for [SP-299] (user, 2026-12-21: *"Plan S5"*).)*
 *Last Updated: 2026-12-21 (**T-0915, T-0916 → 🟠 Implemented - Not Verified**, [SP-298].)*
 *Last Updated: 2026-12-21 (**T-0915, T-0916 → 🟡 Active** with [SP-298] (user, 2026-12-21: *"Activate and implement"*).)*
 *Last Updated: 2026-12-21 (**T-0911–T-0914 → ✅ Verified**, archived with [SP-297]'s close (user, 2026-12-20: *"Accept, close on green"*).)*
@@ -1156,8 +1158,12 @@ archive files reconstructed after the fact from secondary sources.
 | T-0912 | `[ScriviCore]` The Discovery arrangement | ✅ SP-297 | **EP-065** | ✅ Verified | [`Task-verified-0911.md`](Verified/Task-verified-0911.md) |
 | T-0913 | `[Apple]` Organization, Recompose… and the weights | ✅ SP-297 | **EP-065** | ✅ Verified | [`Task-verified-0911.md`](Verified/Task-verified-0911.md) |
 | T-0914 | `[Apple]` World criteria and Discover Related Material… | ✅ SP-297 | **EP-065** | ✅ Verified | [`Task-verified-0911.md`](Verified/Task-verified-0911.md) |
-| T-0915 | `[Apple]` Set Aside… and Send a Copy… of whole scenes, several scenes, and chapters | 🟡 SP-298 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0916 | `[ScriviCore]` A Trunk entry that spans several scenes | 🟡 SP-298 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0915 | `[Apple]` Set Aside… and Send a Copy… of whole scenes, several scenes, and chapters | ✅ SP-298 | **EP-065** | ✅ Verified | [`Task-verified-0915.md`](Verified/Task-verified-0915.md) |
+| T-0916 | `[ScriviCore]` A Trunk entry that spans several scenes | ✅ SP-298 | **EP-065** | ✅ Verified | [`Task-verified-0915.md`](Verified/Task-verified-0915.md) |
+| T-0917 | `[ScriviCore]` The work at an event, and its revisions | 🔵 SP-299 | **EP-065** | 🔵 Planned | [`Task-active.md`](Task-active.md) |
+| T-0918 | `[Apple]` The Palimpsest reader | 🔵 SP-299 | **EP-065** | 🔵 Planned | [`Task-active.md`](Task-active.md) |
+| T-0919 | `[Apple]` Revisions, branches and Compare With… | 🔵 SP-299 | **EP-065** | 🔵 Planned | [`Task-active.md`](Task-active.md) |
+| T-0920 | `[Apple]` Opening from the Trunk, and sessions | 🔵 SP-299 | **EP-065** | 🔵 Planned | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

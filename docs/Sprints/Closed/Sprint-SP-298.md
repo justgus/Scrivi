@@ -1,14 +1,14 @@
 ---
 sprint: SP-298
 epic: EP-065
-status: Active
+status: Closed
 platform: Apple + ScriviCore
 created: 2026-12-21
 ---
 
 # SP-298 — `[Apple]` [EP-065] S4b: whole scenes, several scenes and chapters to the Trunk
 
-**Status:** 🟡 **ACTIVE** 2026-12-21 (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S4b"*); Q1–Q10 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*).
+**Status:** ✅ **CLOSED** 2026-12-21 (user, 2026-12-21: *"Pushed, close on green"*); live pass steps 1–7 ✅ (user, 2026-12-21: *"Live Pass Step 7 passes, close"*); finding 1 ✅ Verified; CI green at `3adb5b52`: Scrivi Apple CI (run 50844675492), Scrivi Linux App CI (run 50844675380), ScriviCore CI (run 50844675535). Activated 2026-12-21 (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S4b"*); Q1–Q10 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*).
 
 **Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · spec §6.1 (T01–T02: *"chapters, scenes,
 substantial aggregates"*) · Epic rulings Q5, Q15 · [SP-296] Q8 (the one-scene limit this lifts).
@@ -61,14 +61,14 @@ navigator. Set Aside of several scenes is ONE undo step that brings the scenes a
 
 ## Acceptance criteria
 
-- [ ] **AC1 — Across scenes (Q1–Q4).** A selection across scene or chapter breaks goes to the Trunk as ONE entry holding its
+- [x] **AC1 — Across scenes (Q1–Q4).** A selection across scene or chapter breaks goes to the Trunk as ONE entry holding its
       text with its chapter headings; the refusal notice is gone on the Mac and iOS.
-- [ ] **AC2 — Set Aside (Q5, Q6).** The scenes and emptied chapters leave the manuscript; ONE Undo brings them back exactly
+- [x] **AC2 — Set Aside (Q5, Q6).** The scenes and emptied chapters leave the manuscript; ONE Undo brings them back exactly
       (IDs, titles, sidecars) and removes the entry; Redo sets them aside again.
-- [ ] **AC3 — Send a Copy.** The manuscript is unchanged; the entry is made.
-- [ ] **AC4 — Navigator (Q7).** Set Aside… and Send a Copy… on scene and chapter rows.
-- [ ] **AC5 — Discovery and search (Q9).** The entry's World objects come from all its scenes; criteria find it by any of them.
-- [ ] **AC6 — Tests and passes (Q10).** Core and interop tests pass; the live pass on the Mac, iPad and iPhone; CI green.
+- [x] **AC3 — Send a Copy.** The manuscript is unchanged; the entry is made.
+- [x] **AC4 — Navigator (Q7).** Set Aside… and Send a Copy… on scene and chapter rows.
+- [x] **AC5 — Discovery and search (Q9).** The entry's World objects come from all its scenes; criteria find it by any of them.
+- [x] **AC6 — Tests and passes (Q10).** Core and interop tests pass; the live pass on the Mac, iPad and iPhone; CI green.
 
 ## Build order
 
@@ -127,7 +127,7 @@ pass's steps 3 and 4.
 **Finding 1 (live pass, user 2026-12-21):** *"I now have a whole bunch of passages and groupings entitled 'The France of
 Alexandre Dumas'. I can't tell them apart."* A Fragment's or Gathering's card is titled by its work alone
 (`TrunkObject.title = provenance.workTitle`, `TrunkModel.swift`); its text shows only at full detail (`TrunkView.swift`).
-🟠 **Fixed - Not Verified** 2026-12-21 (user, 2026-12-21: *"Fix as proposed"*):
+✅ **Verified** 2026-12-21 (user, 2026-12-21: *"Live Pass Step 7 passes, close"*) — fixed 2026-12-21 (user, 2026-12-21: *"Fix as proposed"*):
 - **Core:** `scrivi_trunk_admit` keeps `chapterTitle` / `sceneTitle` in `provenance` when given (additive; `scrivi.h`); test in
   `TrunkCApiTests.cpp` (kept when given, absent when not).
 - **Saved at admission:** `ManuscriptStructure.trunkPlace(of:)` — the first scene's chapter title, and its name as the

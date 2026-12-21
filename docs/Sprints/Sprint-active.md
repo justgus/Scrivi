@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-21 (**SP-298 ✅ CLOSED** (user, 2026-12-21: *"Pushed, close on green"*); CI green at `3adb5b52`; T-0915, T-0916 ✅ Verified.)*
+*Last Updated: 2026-12-21 (**SP-299 created in 🔵 Planning** → [`Sprint-SP-299.md`](Closed/Sprint-SP-299.md) — EP-065 S5: the Palimpsest (T-0917–T-0920) (user, 2026-12-21: *"Plan S5"*); Q1–Q12 to rule.)*
 *Last Updated: 2026-12-21 (**SP-298 finding 1 fixed** — Trunk cards say where in the work, with the opening line (user, 2026-12-21: *"Fix as proposed"*); live pass step 7.)*
 *Last Updated: 2026-12-21 (**SP-298 live pass ✅ steps 1–6** (user, 2026-12-21: *"Live Pass Steps 1-6 all pass"*); finding 1 open: entries cannot be told apart.)*
 *Last Updated: 2026-12-21 (**SP-298 built** — T-0915, T-0916 🟠 Implemented - Not Verified; core 1062/1062, Mac 490/490, iOS 41/41, no warnings; the live pass is in the record.)*
