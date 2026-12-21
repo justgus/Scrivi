@@ -1,14 +1,14 @@
 ---
 sprint: SP-299
 epic: EP-065
-status: Active
+status: Closed
 platform: Apple + ScriviCore
 created: 2026-12-21
 ---
 
 # SP-299 — `[Apple]` [EP-065] S5: the Palimpsest — a whole work at any revision, read-only
 
-**Status:** 🟡 **ACTIVE** 2026-12-21 — 🟠 **T-0917–T-0920 Implemented - Not Verified** 2026-12-21; ✅ **live pass steps 1–8 passed** (user, 2026-12-21: *"Pushed.  Live Pass Steps 1-8 all pass, close"*); ⚠️ closes on green CI · (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S5"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*) (Q1 = today's order; Q6 = side by side, no change marks).
+**Status:** ✅ **CLOSED** 2026-12-21 (user, 2026-12-21: *"Pushed, close on green"*); live pass steps 1–8 ✅ (user, 2026-12-21: *"Pushed.  Live Pass Steps 1-8 all pass, close"*); findings 1 and 2 ✅ Verified; CI green at `d41d67dc`: Scrivi Apple CI (run 50914724785), Scrivi Linux App CI (run 50914724853), ScriviCore CI (run 50914724715). Activated 2026-12-21 (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S5"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*) (Q1 = today's order; Q6 = side by side, no change marks).
 
 **Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · TR7 · AC-T13, AC-T14, AC-T20 · spec §6.5 ·
 Interaction Specifications (Palimpsest) · Epic ruling Q9.
@@ -64,19 +64,19 @@ and come back to the same place later. Nothing in it can be edited, and nothing 
 
 ## Acceptance criteria
 
-- [ ] **AC1 — The whole work at a revision (Q1, Q2, AC-T13).** Every scene's text as of that event, in today's order; scenes
+- [x] **AC1 — The whole work at a revision (Q1, Q2, AC-T13).** Every scene's text as of that event, in today's order; scenes
       since removed under *"No longer in the manuscript"*; an unreachable work says so.
-- [ ] **AC2 — Reading (Q3).** Paged, the work's typography, Find…, the revision and branch shown.
-- [ ] **AC3 — Revisions and branches (Q4, Q5).** Earlier / Later by session, the Revisions menu, the Branches menu; the work's
+- [x] **AC2 — Reading (Q3).** Paged, the work's typography, Find…, the revision and branch shown.
+- [x] **AC3 — Revisions and branches (Q4, Q5).** Earlier / Later by session, the Revisions menu, the Branches menu; the work's
       current branch unchanged.
-- [ ] **AC4 — Compare With… (Q6).** Two revisions side by side (Mac, iPad), switchable (iPhone).
-- [ ] **AC5 — Opening and returning (Q7, Q8, AC-T14).** From an entry, an occurrence, a Folio; Return to the Start; the
+- [x] **AC4 — Compare With… (Q6).** Two revisions side by side (Mac, iPad), switchable (iPhone).
+- [x] **AC5 — Opening and returning (Q7, Q8, AC-T14).** From an entry, an occurrence, a Folio; Return to the Start; the
       session resumed after quitting; the Trunk as it was on closing.
-- [ ] **AC6 — No editing (Q9, AC-T20).**
-- [ ] **AC7 — Tests and passes (Q11, Q12).** Core and interop tests pass; measured on Dumas; the live pass on the Mac, iPad and
+- [x] **AC6 — No editing (Q9, AC-T20).**
+- [x] **AC7 — Tests and passes (Q11, Q12).** Core and interop tests pass; measured on Dumas; the live pass on the Mac, iPad and
       iPhone; CI green.
 
-## Implementation — 2026-12-21 (🟠 T-0917–T-0920 Implemented - Not Verified)
+## Implementation — 2026-12-21 (✅ T-0917–T-0920 Verified)
 
 **Core (T-0917)** — `scrivi_c_api.cpp`, after `scrivi_trunk_discover`; documented in `scrivi.h`:
 - `scrivi_trunk_work_at(projectRootPath, eventID)` → `{text, scenes:[{sceneID, chapterID?, startUtf8, lengthUtf8, current}], at}`.
@@ -142,22 +142,24 @@ Setup: the Dumas copy in the Keep, with a few passages sent to the Trunk from di
 
 ### Live pass findings
 
-1. 🟠 **The commands were hard to notice** (user, 2026-12-21: *"can we make the toolbar a little more obvious (it took me forever
+1. ✅ **The commands were hard to notice** (user, 2026-12-21: *"can we make the toolbar a little more obvious (it took me forever
    just to notice that it was there)? Especially when we have the screen real estate to do so?"*). All of them were inside one
    unlabelled toolbar icon. **Fix:** `PalimpsestView.commandBar` — a bar above the page, every command a labelled button; where
    they do not all fit, Earlier and Later stay out and the rest fold into one named Revisions menu. Step 8. Mac 491/491, iOS 41/41,
    visionOS builds, lint clean, no warnings.
-2. 🟠 **"Palimpsest" is not a name for writers** (user, 2026-12-21: *"the writer may not know what that is and the connotation would
+2. ✅ **"Palimpsest" is not a name for writers** (user, 2026-12-21: *"the writer may not know what that is and the connotation would
    be that I am all 'hoidy toidy'"*). ✅ **Ruled: "The Spyglass"** (user, 2026-12-21). Outside: *Look Back Through the Spyglass*
    (a Folio), *See It in the Spyglass* (a passage, Gathering or search occurrence), the Mac window's subtitle *Spyglass*.
    ⚠️ Inside — code, docs, the spec — it stays the Palimpsest. ⛔ Never show "Palimpsest" to the writer.
 
-### CI on `ec2af79c` — ⚠️ one job red, so not closed yet
+### CI on `ec2af79c` — ⚠️ one job red; fixed, green at `d41d67dc`
 
 Apple CI (50908363888) and Linux App CI (50908363718) ✅. ScriviCore CI (50908363731) ❌: *ubuntu-latest (sanitizers)*, 1 of 1,069.
 **The test leaked, not the code:** `[SP-299] the work at an event` passed all 85 assertions but never freed the two refusals'
-envelopes (598 bytes; LeakSanitizer, which the Mac does not have). Fixed in `TrunkSearchTests.cpp`; the close waits for a push
-that is green.
+envelopes (598 bytes; LeakSanitizer, which the Mac does not have). Fixed in `TrunkSearchTests.cpp`; the close waited for a green push.
+
+**On `d41d67dc` all is green.** ScriviCore CI took three attempts: GitHub had no macOS arm64 runner for *macos-latest (sanitizers)*
+twice (cancelled after 15 minutes, no step run); it ran and passed on the third.
 
 ## Build order
 

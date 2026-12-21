@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-21 (**T-0917–T-0920 ✅ Verified** with [SP-299]'s close.)*
 *Last Updated: 2026-12-21 (**T-0921–T-0925 → 🟠 Implemented - Not Verified** with [SP-300].)*
 *Last Updated: 2026-12-21 (**T-0921–T-0925 → 🟡 Active** with [SP-300] (user, 2026-12-21: *"Activate and implement"*).)*
 *Last Updated: 2026-12-21 (**T-0921–T-0925 filed** for [SP-300] (user, 2026-12-21: *"Plan S6"*).)*
@@ -1165,10 +1166,10 @@ archive files reconstructed after the fact from secondary sources.
 | T-0914 | `[Apple]` World criteria and Discover Related Material… | ✅ SP-297 | **EP-065** | ✅ Verified | [`Task-verified-0911.md`](Verified/Task-verified-0911.md) |
 | T-0915 | `[Apple]` Set Aside… and Send a Copy… of whole scenes, several scenes, and chapters | ✅ SP-298 | **EP-065** | ✅ Verified | [`Task-verified-0915.md`](Verified/Task-verified-0915.md) |
 | T-0916 | `[ScriviCore]` A Trunk entry that spans several scenes | ✅ SP-298 | **EP-065** | ✅ Verified | [`Task-verified-0915.md`](Verified/Task-verified-0915.md) |
-| T-0917 | `[ScriviCore]` The work at an event, and its revisions | 🟡 SP-299 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0918 | `[Apple]` The Palimpsest reader | 🟡 SP-299 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0919 | `[Apple]` Revisions, branches and Compare With… | 🟡 SP-299 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0920 | `[Apple]` Opening from the Trunk, and sessions | 🟡 SP-299 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0917 | `[ScriviCore]` The work at an event, and its revisions | ✅ SP-299 | **EP-065** | ✅ Verified | [`Task-verified-0917.md`](Verified/Task-verified-0917.md) |
+| T-0918 | `[Apple]` The Palimpsest reader | ✅ SP-299 | **EP-065** | ✅ Verified | [`Task-verified-0917.md`](Verified/Task-verified-0917.md) |
+| T-0919 | `[Apple]` Revisions, branches and Compare With… | ✅ SP-299 | **EP-065** | ✅ Verified | [`Task-verified-0917.md`](Verified/Task-verified-0917.md) |
+| T-0920 | `[Apple]` Opening from the Trunk, and sessions | ✅ SP-299 | **EP-065** | ✅ Verified | [`Task-verified-0917.md`](Verified/Task-verified-0917.md) |
 | T-0921 | `[ScriviCore]` The Mosaic object and its History | 🟡 SP-300 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0922 | `[Apple]` The Mosaic surface | 🟡 SP-300 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0923 | `[Apple]` Adding material to Mosaics | 🟡 SP-300 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |

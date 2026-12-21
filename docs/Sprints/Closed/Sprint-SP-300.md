@@ -124,6 +124,17 @@ bar while typing, the first state's date. **Not seen:** the Mac, the iPad, Add t
 7. **Rename, Delete, Undo (AC1).** More ▸ Rename…; More ▸ Delete…; then ⌘Z on the Mac, or Mosaics ▸ Undo Delete. It comes back whole.
 8. **Sources and access (AC1, AC7).** The works, the passages and the Folios are as they were. With VoiceOver, a tile says what it is
    and its number in the order, and its menu moves, orders and connects it without dragging.
+9. **The Trunk's top edge (finding 1), on the Mac.** In a window, not full screen: the Mosaics button is whole and level with
+   *The Trunk*; the search field is a little lower than before. Resize, go full screen and back, and choose a search result with
+   occurrences (the side panel opens): both stay clear of the title bar.
+
+### Live pass findings
+
+1. 🟠 **The Mosaics button was cut off under the title bar on the Mac** (user, 2026-12-21: *"the mosaics pulldown is cut off by the top of the window on macos when the window is not maxiized."*). The Scriptorium's `.inspector` (the occurrences),
+   even closed, lays its content out over the window's full height, so all of it sat 32 pt too high; the search field too, since
+   [SP-297]. In full screen there is no title bar, so nothing showed. **Fix:** `Scriptorium` moves its content down by the overlap it
+   measures. Measured in the running app: the button is 16 pt and the search 72 pt below the title bar at 1200 × 800, 700 × 480
+   and 1500 × 850, with the panel open and closed. A Mosaic has no inspector. Mac 495/495, iOS 41/41, visionOS builds, lint clean. Step 9.
 
 ## Build order
 

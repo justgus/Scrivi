@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-21 (**SP-300 finding 1 fixed** — the Mosaics button cut off under the title bar on the Mac; live pass step 9.)*
+*Last Updated: 2026-12-21 (**SP-299 (EP-065 S5) ✅ Closed** (user, 2026-12-21: *"Pushed, close on green"*); CI green at `d41d67dc`; SP-300 (S6) awaits its live pass.)*
 *Last Updated: 2026-12-21 (**SP-300 (EP-065 S6) built: T-0921–T-0925 🟠** awaiting the live pass; SP-299 passed its live pass and closes on green CI — one job was red on `ec2af79c`, a leak in its test, fixed.)*
 *Last Updated: 2026-12-21 (**SP-300 (EP-065 S6) → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*).)*
 *Last Updated: 2026-12-21 (**SP-300: Q1–Q12 ruled as recommended** (user, 2026-12-21: *"As recommended"*); still 🔵 Planning.)*
@@ -712,3 +714,4 @@
 
 ---
 - 2026-12-21 — [SP-299] T-0917–T-0920 🟠 Implemented - Not Verified; core 1,064, Mac 491, iOS 41, visionOS builds; live pass ready.
+- 2026-12-21 — [SP-299] ✅ Closed (user, 2026-12-21: *"Pushed, close on green"*); T-0917–T-0920 ✅ Verified.

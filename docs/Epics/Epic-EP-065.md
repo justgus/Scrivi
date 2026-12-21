@@ -52,7 +52,7 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 | [SP-296] | S3 `[Apple]`: the Scriptorium — the polygon Ground, the surface and camera, search that gathers across works, Set Aside… / Send a Copy… / Retain / Resume Production (TR5, TR1–TR2 commands) ([T-0906]–[T-0910]) | ✅ Closed 2026-12-19 → [`../Sprints/Closed/Sprint-SP-296.md`](../Sprints/Closed/Sprint-SP-296.md) |
 | [SP-297] | S4 `[Apple]`: Discovery — the three influences, World criteria, Organization, Recompose…, Discover Related Material… (TR6) ([T-0911]–[T-0914]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-297.md`](../Sprints/Closed/Sprint-SP-297.md) |
 | [SP-298] | S4b `[Apple]`: whole scenes, several scenes and chapters to the Trunk ([T-0915], [T-0916]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-298.md`](../Sprints/Closed/Sprint-SP-298.md) |
-| [SP-299] | S5 `[Apple]`: the Palimpsest — a whole work at any revision and branch, read-only (TR7) ([T-0917]–[T-0920]) | 🟡 Active → [`../Sprints/Closed/Sprint-SP-299.md`](../Sprints/Closed/Sprint-SP-299.md) |
+| [SP-299] | S5 `[Apple]`: the Palimpsest — a whole work at any revision and branch, read-only (TR7) ([T-0917]–[T-0920]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-299.md`](../Sprints/Closed/Sprint-SP-299.md) |
 | [SP-300] | S6 `[Apple]`: Mosaics — free layout, notes, connections, order, branching History (TR8) ([T-0921]–[T-0925]) | 🟡 Active → [`../Sprints/Closed/Sprint-SP-300.md`](../Sprints/Closed/Sprint-SP-300.md) |
 
 ## Log
@@ -96,3 +96,5 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 - 2026-12-21 — [SP-300] → 🟡 Active (user, 2026-12-21: *"Activate and implement"*).
 - 2026-12-21 — [SP-299] live pass 1–8 ✅ (user, 2026-12-21: *"Pushed.  Live Pass Steps 1-8 all pass, close"*); CI on `ec2af79c` red in one job (a leak in its own test, fixed): it closes on the next green push.
 - 2026-12-21 — [SP-300] built: [T-0921]–[T-0925] 🟠 Implemented - Not Verified; live pass of 8 steps ready.
+- 2026-12-21 — [SP-299] ✅ Closed (user, 2026-12-21: *"Pushed, close on green"*); CI green at `d41d67dc`; T-0917–T-0920 ✅ Verified.
+- 2026-12-21 — [SP-300] finding 1 🟠 fixed: on the Mac the Scriptorium lay under the title bar (its inspector); the Mosaics button is whole. Step 9.

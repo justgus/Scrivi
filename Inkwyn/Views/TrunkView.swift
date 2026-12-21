@@ -174,6 +174,8 @@ private struct Scriptorium: View {
     @State private var viewSize = CGSize.zero
     @State private var pinchFrom: Double?
     @State private var panFrom: TrunkModel.Camera?
+    @State private var top = 0.0
+    @State private var contentTop = 0.0
 
     var body: some View {
         let trunk = env.trunk
@@ -231,12 +233,16 @@ private struct Scriptorium: View {
             }
         }
         #endif
+        // SP-300 finding 1: on the Mac an inspector, even closed, lays its content out under the title bar.
+        .padding(.top, max(top - contentTop, 0))
+        .onGeometryChange(for: Double.self) { $0.frame(in: .global).minY } action: { contentTop = $0 }
         #if !os(visionOS)   // visionOS has no inspector column; as the editor's, it waits for the visionOS layer
         .inspector(isPresented: Binding(get: { trunk.selectedID.flatMap { trunk.finds(of: $0) }.map { $0.total > 0 } ?? false },
                                         set: { if !$0 { trunk.selectedID = nil } })) {
             if let id = trunk.selectedID, let f = trunk.finds(of: id) { TrunkOccurrences(finds: f) }
         }
         #endif
+        .onGeometryChange(for: Double.self) { $0.frame(in: .global).minY } action: { top = $0 }
         .focusedSceneValue(\.trunkCamera, TrunkCameraCommands(
             trunk: trunk, hasSelection: trunk.selectedID != nil, fitAll: { trunk.fitAll(in: viewSize) },
             focusSelection: { trunk.focusSelection(in: viewSize) }, actualSize: { trunk.actualSize() }))
