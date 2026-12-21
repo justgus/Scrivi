@@ -72,7 +72,7 @@ struct TrunkSettingsView: View {
 
 // MARK: — The Ground (Q7)
 
-private struct TrunkGroundLayer: View {
+struct TrunkGroundLayer: View {
     @Environment(AppEnvironment.self) private var env
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -137,10 +137,40 @@ private struct TrunkGroundLayer: View {
 
 // MARK: — The surface
 
+/// The Trunk: the Scriptorium, or the Mosaic open in its place (SP-300 Q5).
 struct TrunkSurface: View {
     @Environment(AppEnvironment.self) private var env
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(TrunkSettings.complexityKey) private var complexity = ""
+
+    var body: some View {
+        let trunk = env.trunk
+        Group {
+            if trunk.mosaics.mosaic != nil { MosaicSurface(mosaics: trunk.mosaics) } else { Scriptorium() }
+        }
+        .overlay(alignment: .top) {
+            if let error = trunk.error ?? trunk.mosaics.error {
+                Text(error).font(.callout).foregroundStyle(.red)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                    .padding(.top, 128).padding(.horizontal)
+                    .onTapGesture { trunk.error = nil; trunk.mosaics.error = nil }
+            }
+        }
+        #if os(iOS)
+        .fullScreenCover(item: Binding(get: { trunk.palimpsest }, set: { trunk.palimpsest = $0 })) { PalimpsestView(session: $0) }   // SP-299 Q3
+        #endif
+        .task {
+            await env.keep.load()
+            await trunk.load(complexity: complexity.isEmpty ? env.keep.groundComplexity : complexity)
+        }
+        .onChange(of: complexity) { trunk.refreshGround(complexity: complexity.isEmpty ? env.keep.groundComplexity : complexity) }
+        .onChange(of: env.keep.setAsideWorks.map(\.projectID)) { Task { await trunk.loadProfiles() } }   // SP-297 Q8
+    }
+}
+
+private struct Scriptorium: View {
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var viewSize = CGSize.zero
     @State private var pinchFrom: Double?
     @State private var panFrom: TrunkModel.Camera?
@@ -192,42 +222,34 @@ struct TrunkSurface: View {
             .onChange(of: geo.size) { viewSize = geo.size }
         }
         .overlay(alignment: .top) { TrunkSearchField(viewSize: viewSize).padding(.top, 72).padding(.horizontal, 80) }   // .top 72: clear of the title bar and the destination menu, as the Hall's picker
-        .overlay(alignment: .top) {
-            if let error = trunk.error {
-                Text(error).font(.callout).foregroundStyle(.red)
-                    .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-                    .padding(.top, 128).padding(.horizontal)
-                    .onTapGesture { trunk.error = nil }
+        .overlay(alignment: .topTrailing) { MosaicsMenu(mosaics: trunk.mosaics).padding(16) }   // SP-300 Q6
+        .overlay(alignment: .bottom) { MosaicNotice(mosaics: trunk.mosaics).padding(24) }
+        #if os(macOS)
+        .background {   // SP-300 Q6: Undo brings a deleted Mosaic back (iPad and iPhone: the Mosaics menu)
+            if trunk.mosaics.deleted != nil {
+                DestinationUndoResponder(undoManager: trunk.mosaics.undoManager, claim: true, token: trunk.selectedID)
             }
         }
+        #endif
         #if !os(visionOS)   // visionOS has no inspector column; as the editor's, it waits for the visionOS layer
         .inspector(isPresented: Binding(get: { trunk.selectedID.flatMap { trunk.finds(of: $0) }.map { $0.total > 0 } ?? false },
                                         set: { if !$0 { trunk.selectedID = nil } })) {
             if let id = trunk.selectedID, let f = trunk.finds(of: id) { TrunkOccurrences(finds: f) }
         }
         #endif
-        #if os(iOS)
-        .fullScreenCover(item: Binding(get: { trunk.palimpsest }, set: { trunk.palimpsest = $0 })) { PalimpsestView(session: $0) }   // SP-299 Q3
-        #endif
-        .focusedSceneValue(\.trunkCamera, TrunkCameraCommands(trunk: trunk, view: viewSize))
-        .task {
-            await env.keep.load()
-            await trunk.load(complexity: complexity.isEmpty ? env.keep.groundComplexity : complexity)
-        }
-        .onChange(of: complexity) { trunk.refreshGround(complexity: complexity.isEmpty ? env.keep.groundComplexity : complexity) }
-        .onChange(of: env.keep.setAsideWorks.map(\.projectID)) { Task { await trunk.loadProfiles() } }   // SP-297 Q8
+        .focusedSceneValue(\.trunkCamera, TrunkCameraCommands(
+            trunk: trunk, hasSelection: trunk.selectedID != nil, fitAll: { trunk.fitAll(in: viewSize) },
+            focusSelection: { trunk.focusSelection(in: viewSize) }, actualSize: { trunk.actualSize() }))
     }
 }
 
-/// Q6: the camera's commands, for the View menu.
+/// Q6: the camera's commands, for the View menu — the Scriptorium's, or the open Mosaic's (`trunk` nil: nothing to organize).
 struct TrunkCameraCommands {
-    let trunk: TrunkModel
-    let view: CGSize
-    @MainActor func fitAll() { trunk.fitAll(in: view) }
-    @MainActor func focusSelection() { trunk.focusSelection(in: view) }
-    @MainActor func actualSize() { trunk.actualSize() }
-    @MainActor var hasSelection: Bool { trunk.selectedID != nil }
+    let trunk: TrunkModel?
+    let hasSelection: Bool
+    let fitAll: @MainActor () -> Void
+    let focusSelection: @MainActor () -> Void
+    let actualSize: @MainActor () -> Void
 }
 
 extension FocusedValues {
@@ -375,7 +397,7 @@ private struct TrunkCriteriaPicker: View {
 
 // MARK: — One object (Q3, Q4, Q6)
 
-private struct TrunkObjectView: View {
+struct TrunkObjectView: View {
     @Environment(AppEnvironment.self) private var env
     let object: TrunkObject
     let onScreen: Double   // its width on screen, in points: the level of detail (Q6)
@@ -463,6 +485,7 @@ private struct TrunkOccurrences: View {
                     .contextMenu {
                         Button("Retain in the Trunk") { Task { await env.trunk.retain(r, of: finds) } }   // AC5
                         Button("See It in the Spyglass") { open(r) }   // SP-299 Q7
+                        AddToMosaicMenu(mosaics: env.trunk.mosaics) { await tile(r) }   // SP-300 Q7
                     }
                     .swipeActions { Button("Retain") { Task { await env.trunk.retain(r, of: finds) } } }
                 }
@@ -481,6 +504,12 @@ private struct TrunkOccurrences: View {
         guard let w = env.keep.works.first(where: { $0.projectID == finds.projectID }) else { return }
         Palimpsest.open(w, at: PalimpsestTarget(eventID: r.match.eventID, sceneID: r.sceneID, offsetUtf8: r.match.startUtf8,
                                                 lengthUtf8: r.match.endUtf8 - r.match.startUtf8), env: env)
+    }
+
+    private func tile(_ r: TrunkResult) async -> MosaicTile? {
+        await env.trunk.mosaics.passage(from: .init(projectID: finds.projectID, workTitle: finds.title, eventID: r.match.eventID,
+                                                    sceneID: r.sceneID, offsetUtf8: r.match.startUtf8, length: r.match.endUtf8 - r.match.startUtf8,
+                                                    chapterTitle: r.chapterTitle, sceneTitle: r.sceneTitle))
     }
 
     private func citation(_ r: TrunkResult) -> String {
@@ -503,12 +532,20 @@ enum TrunkActions {
             Button("Resume Production") { env.trunk.resume(projectID: o.id) }
             Button("Look Back Through the Spyglass") { Palimpsest.open(o, env: env) }   // SP-299 Q7
             Button("Discover Related Material…") { env.trunk.relatedTo = o.id }   // SP-297 Q7
+            addToMosaic(o, env)
         case .fragment, .gathering:
             Button("See It in the Spyglass") { Palimpsest.open(o, env: env) }   // SP-299 Q7
             Button("Discover Related Material…") { env.trunk.relatedTo = o.id }
+            addToMosaic(o, env)
             Button("Remove from the Trunk") { Task { await env.trunk.remove(entryID: o.id) } }
         case .found:
             Button("Show Passages") { env.trunk.selectedID = o.id }
+            addToMosaic(o, env)
         }
+    }
+
+    /// SP-300 Q7.
+    @MainActor private static func addToMosaic(_ o: TrunkObject, _ env: AppEnvironment) -> some View {
+        AddToMosaicMenu(mosaics: env.trunk.mosaics) { await env.trunk.mosaics.tile(for: o, entry: env.trunk.entry(o.id)) }
     }
 }

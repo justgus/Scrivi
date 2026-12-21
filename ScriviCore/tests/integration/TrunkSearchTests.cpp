@@ -658,8 +658,11 @@ TEST_CASE("[SP-299] the work at an event: today's order, the text then, a scene 
     CHECK(okResult(scrivi_trunk_revisions(root.c(), R"({"through":"evt_root"})")).arraySize("sessions") >= 1);
 
     // Refused: an event not in the history; a work that is not there.
-    auto bad = parseJson(scrivi_trunk_work_at(root.c(), "evt_nope"));
-    CHECK(!bad.value().getBool("ok"));
-    auto none = parseJson(scrivi_trunk_work_at((root.path + "-missing").c_str(), e1.c_str()));
-    CHECK(!none.value().getBool("ok"));
+    const auto refused = [](const char* raw) {
+        const auto parsed = parseJson(raw);
+        scrivi_free(raw);
+        return !parsed.value().getBool("ok");
+    };
+    CHECK(refused(scrivi_trunk_work_at(root.c(), "evt_nope")));
+    CHECK(refused(scrivi_trunk_work_at((root.path + "-missing").c_str(), e1.c_str())));
 }

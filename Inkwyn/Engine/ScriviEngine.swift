@@ -1212,6 +1212,64 @@ public final class ScriviEngine: @unchecked Sendable {
         return try decodeC(projectRootPath.withCString { r in options.withCString { scrivi_trunk_revisions(r, $0) } })
     }
 
+    // MARK: — Mosaics (EP-065 S6, SP-300)
+
+    public func mosaicList(appSupportRoot: String) throws -> [MosaicHead] {
+        struct R: Decodable { let mosaics: [MosaicHead]? }
+        let r: R = try decodeC(appSupportRoot.withCString { scrivi_mosaic_list($0) })
+        return r.mosaics ?? []
+    }
+
+    public func mosaicCreate(appSupportRoot: String, name: String = "") throws -> Mosaic {
+        try mosaicResult(appSupportRoot.withCString { a in name.withCString { scrivi_mosaic_create(a, $0) } })
+    }
+
+    public func mosaicGet(appSupportRoot: String, mosaicID: String) throws -> Mosaic {
+        try mosaicResult(appSupportRoot.withCString { a in mosaicID.withCString { scrivi_mosaic_get(a, $0) } })
+    }
+
+    /// All the ops or none, recorded as one act. `made`: the IDs of the tiles and connections it made, in order.
+    public func mosaicApply(appSupportRoot: String, mosaicID: String, _ ops: [MosaicOp]) throws -> (mosaic: Mosaic, made: [String]) {
+        struct R: Decodable { let mosaic: Mosaic, made: [String]? }
+        let json = String(decoding: try JSONEncoder().encode(["ops": ops]), as: UTF8.self)
+        let r: R = try decodeC(appSupportRoot.withCString { a in mosaicID.withCString { m in json.withCString { scrivi_mosaic_apply(a, m, $0) } } })
+        return (r.mosaic, r.made ?? [])
+    }
+
+    public func mosaicUndo(appSupportRoot: String, mosaicID: String) throws -> Mosaic {
+        try mosaicResult(appSupportRoot.withCString { a in mosaicID.withCString { scrivi_mosaic_undo(a, $0) } })
+    }
+
+    public func mosaicRedo(appSupportRoot: String, mosaicID: String) throws -> Mosaic {
+        try mosaicResult(appSupportRoot.withCString { a in mosaicID.withCString { scrivi_mosaic_redo(a, $0) } })
+    }
+
+    /// Every state on every branch, newest first.
+    public func mosaicStates(appSupportRoot: String, mosaicID: String) throws -> [MosaicState] {
+        struct R: Decodable { let states: [MosaicState] }
+        let r: R = try decodeC(appSupportRoot.withCString { a in mosaicID.withCString { scrivi_mosaic_states(a, $0) } })
+        return r.states
+    }
+
+    public func mosaicGoTo(appSupportRoot: String, mosaicID: String, eventID: String) throws -> Mosaic {
+        try mosaicResult(appSupportRoot.withCString { a in mosaicID.withCString { m in eventID.withCString { scrivi_mosaic_go_to(a, m, $0) } } })
+    }
+
+    /// It waits in `removed/` until restored, its History kept.
+    public func mosaicDelete(appSupportRoot: String, mosaicID: String) throws {
+        let _: JSONValue = try decodeC(appSupportRoot.withCString { a in mosaicID.withCString { scrivi_mosaic_delete(a, $0) } })
+    }
+
+    public func mosaicRestore(appSupportRoot: String, mosaicID: String) throws {
+        let _: JSONValue = try decodeC(appSupportRoot.withCString { a in mosaicID.withCString { scrivi_mosaic_restore(a, $0) } })
+    }
+
+    private func mosaicResult(_ raw: UnsafePointer<CChar>?) throws -> Mosaic {
+        struct R: Decodable { let mosaic: Mosaic }
+        let r: R = try decodeC(raw)
+        return r.mosaic
+    }
+
     // MARK: — The Hall's arrangement (EP-063 S4, SP-264)
 
     /// The Hall's tabs, each with its arranged editions and Groups (`<appSupportRoot>/hall.json`, this device).
@@ -2873,6 +2931,16 @@ public final class ScriviEngine: @unchecked Sendable {
     public func trunkDiscover(_ input: TrunkDiscoverInput) throws -> [String] { try unavailable() }
     public func trunkWorkAt(projectRootPath: String, eventID: String) throws -> TrunkWorkAt { try unavailable() }
     public func trunkRevisions(projectRootPath: String, through: String? = nil) throws -> TrunkRevisions { try unavailable() }
+    public func mosaicList(appSupportRoot: String) throws -> [MosaicHead] { try unavailable() }
+    public func mosaicCreate(appSupportRoot: String, name: String = "") throws -> Mosaic { try unavailable() }
+    public func mosaicGet(appSupportRoot: String, mosaicID: String) throws -> Mosaic { try unavailable() }
+    public func mosaicApply(appSupportRoot: String, mosaicID: String, _ ops: [MosaicOp]) throws -> (mosaic: Mosaic, made: [String]) { try unavailable() }
+    public func mosaicUndo(appSupportRoot: String, mosaicID: String) throws -> Mosaic { try unavailable() }
+    public func mosaicRedo(appSupportRoot: String, mosaicID: String) throws -> Mosaic { try unavailable() }
+    public func mosaicStates(appSupportRoot: String, mosaicID: String) throws -> [MosaicState] { try unavailable() }
+    public func mosaicGoTo(appSupportRoot: String, mosaicID: String, eventID: String) throws -> Mosaic { try unavailable() }
+    public func mosaicDelete(appSupportRoot: String, mosaicID: String) throws { let _: JSONValue = try unavailable() }
+    public func mosaicRestore(appSupportRoot: String, mosaicID: String) throws { let _: JSONValue = try unavailable() }
     public func hallApply(appSupportRoot: String, _ op: HallOp) throws -> (hall: HallArrangement, inverse: HallOp) { try unavailable() }
     public func hallFind(appSupportRoot: String, tabID: String, query: String) throws -> [String] { try unavailable() }
     public func hallTree(penNameID: String, detail: String) throws -> HallTree { try unavailable() }
@@ -3788,6 +3856,92 @@ public struct TrunkRevisions: Decodable, Sendable, Equatable {
     public let sessions: [Session]
     public let tip: String, current: String
     public let branches: [Branch]
+}
+
+/// SP-300 (T-0921): a Mosaic's tile — a passage with its own text and where it came from, a work by its ID, or the writer's note.
+public struct MosaicTile: Codable, Sendable, Equatable, Identifiable {
+    public enum Kind: String, Codable, Sendable { case passage, work, note }
+    public var id = ""   // the core names it when added
+    public let kind: Kind
+    public var x = 0, y = 0
+    public var text: String? = nil
+    public var provenance: TrunkEntry.Provenance? = nil
+    public var projectID: String? = nil, title: String? = nil   // work
+
+    public static func passage(_ text: String, _ from: TrunkEntry.Provenance) -> MosaicTile { MosaicTile(kind: .passage, text: text, provenance: from) }
+    public static func work(_ projectID: String, title: String) -> MosaicTile { MosaicTile(kind: .work, projectID: projectID, title: title) }
+    public static func note(_ text: String = "") -> MosaicTile { MosaicTile(kind: .note, text: text) }
+}
+
+public struct MosaicLink: Codable, Sendable, Equatable, Identifiable {
+    public enum Direction: String, Codable, Sendable, CaseIterable { case none, forward, both }
+    public let id: String
+    public var from: String, to: String, direction: Direction
+    public var name: String? = nil, note: String? = nil
+}
+
+/// A Mosaic at one state of its History. `undo`, `redo`: the act each would undo or redo; nil when there is none.
+public struct Mosaic: Decodable, Sendable, Equatable, Identifiable {
+    public let mosaicID: String
+    public var name: String
+    public var tiles: [MosaicTile], links: [MosaicLink], order: [String]
+    public let eventID: String, at: String
+    public let undo: String?, redo: String?
+    public var id: String { mosaicID }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        mosaicID = try c.decode(String.self, forKey: .mosaicID)
+        name = try c.decode(String.self, forKey: .name)
+        tiles = try c.decodeIfPresent([MosaicTile].self, forKey: .tiles) ?? []
+        links = try c.decodeIfPresent([MosaicLink].self, forKey: .links) ?? []
+        order = try c.decodeIfPresent([String].self, forKey: .order) ?? []
+        eventID = try c.decode(String.self, forKey: .eventID)
+        at = try c.decode(String.self, forKey: .at)
+        undo = try c.decodeIfPresent(String.self, forKey: .undo)
+        redo = try c.decodeIfPresent(String.self, forKey: .redo)
+    }
+    private enum K: String, CodingKey { case mosaicID, name, tiles, links, order, eventID, at, undo, redo }
+}
+
+public struct MosaicHead: Decodable, Sendable, Equatable, Identifiable {
+    public let mosaicID: String, name: String, createdAt: String, modifiedAt: String, tiles: Int
+    public var id: String { mosaicID }
+}
+
+public struct MosaicState: Decodable, Sendable, Equatable, Identifiable {
+    public let eventID: String, at: String, act: String
+    public let current: Bool?, otherBranch: Bool?
+    public var id: String { eventID }
+}
+
+/// One op of `scrivi_mosaic_apply` (scrivi.h names each op's fields).
+public struct MosaicOp: Encodable, Sendable {
+    public struct Place: Encodable, Sendable { public let id: String, x: Int, y: Int }
+    enum Tiles: Encodable, Sendable {
+        case new([MosaicTile]), places([Place])
+        func encode(to encoder: Encoder) throws {
+            switch self {
+            case .new(let t): try t.encode(to: encoder)
+            case .places(let p): try p.encode(to: encoder)
+            }
+        }
+    }
+    let op: String
+    var tiles: Tiles? = nil
+    var ids: [String]? = nil
+    var id: String? = nil, text: String? = nil, name: String? = nil, note: String? = nil
+    var from: String? = nil, to: String? = nil, direction: MosaicLink.Direction? = nil, reverse: Bool? = nil
+
+    public static func add(_ tiles: [MosaicTile]) -> MosaicOp { MosaicOp(op: "add", tiles: .new(tiles)) }
+    public static func remove(_ ids: [String]) -> MosaicOp { MosaicOp(op: "remove", ids: ids) }
+    public static func move(_ to: [Place]) -> MosaicOp { MosaicOp(op: "move", tiles: .places(to)) }
+    public static func note(_ id: String, _ text: String) -> MosaicOp { MosaicOp(op: "note", id: id, text: text) }
+    public static func link(_ from: String, _ to: String) -> MosaicOp { MosaicOp(op: "link", from: from, to: to) }
+    public static func editLink(_ id: String, direction: MosaicLink.Direction, name: String, note: String, reverse: Bool) -> MosaicOp {
+        MosaicOp(op: "editLink", id: id, name: name, note: note, direction: direction, reverse: reverse)
+    }
+    public static func order(_ ids: [String]) -> MosaicOp { MosaicOp(op: "order", ids: ids) }
+    public static func rename(_ name: String) -> MosaicOp { MosaicOp(op: "rename", name: name) }
 }
 
 public struct TrunkSpan: Codable, Sendable, Equatable {

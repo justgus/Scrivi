@@ -8840,6 +8840,36 @@ struct StructuralCutTests {
         #expect(try h.env.engine.trunkRevisions(projectRootPath: h.root.path).current == current, "Q5: the branch never moves")
     }
 
+    @Test("SP-300 Q7: a selection in the Spyglass, within a scene and across two — the text and spans it came from")
+    func spyglassSelection() async throws {
+        let h = try await harness(["Alpha “Bravo”", "Charlie Delta"])
+        let ids = h.loader.segments.map(\.sceneID)
+        let trunk = FileManager.default.temporaryDirectory.appendingPathComponent("scrivi-trunk-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: trunk) }
+        h.c.structure.trunkRoot = trunk.path
+        select(h, 1, 8, 1, 13)
+        h.c.structure.sendSelectionToTrunk(setAside: true)   // the work now has a history; its event is the text before this
+        let entry = try #require(try await trunkEntries(h, trunk.path, 1).first)
+        try await h.landed()
+        for _ in 0..<300 where h.loader.segments.last?.text != "Charlie " { try await Task.sleep(for: .milliseconds(10)) }
+        let work = try JSONDecoder().decode(KeepWork.self, from: Data("""
+            {"projectID":"\(h.projectID)","lastPath":"\(h.root.path)","x":0,"y":0,"scale":1,"z":0}
+            """.utf8))
+        let s = PalimpsestSession(work: work, title: "W", start: PalimpsestTarget(eventID: entry.provenance.eventID), engine: h.env.engine,
+                                  defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
+        await s.openStart()
+        let text = try #require(s.pager, "\(s.failure ?? "")").text.string as NSString
+        let one = try #require(s.passage(text.range(of: "“Bravo”")))
+        #expect(one.text == "“Bravo”" && one.provenance?.scenes == nil)
+        #expect(one.provenance?.sceneID == ids[0] && one.provenance?.offsetUtf8 == 6 && one.provenance?.length == "“Bravo”".utf8.count)
+        #expect(one.provenance?.chapterTitle?.isEmpty == false)
+        let from = text.range(of: "Bravo").location, to = NSMaxRange(text.range(of: "Charlie"))
+        let both = try #require(s.passage(NSRange(location: from, length: to - from)))
+        #expect(both.provenance?.sceneIDs == ids)
+        #expect(both.provenance?.scenes?.last == TrunkSpan(sceneID: ids[1], offsetUtf8: 0, length: 7))
+        #expect(both.text?.hasPrefix("Bravo”") == true && both.text?.hasSuffix("Charlie") == true, "\(both.text ?? "")")
+    }
+
     private func trunkEntries(_ h: UndoAfterStructuralOpTests.Harness, _ root: String, _ count: Int) async throws -> [TrunkEntry] {
         for _ in 0..<300 {
             let all = try h.env.engine.trunkList(appSupportRoot: root)
@@ -10226,6 +10256,153 @@ struct KeepShellTests {
         #expect(await run("night").map(\.kind).sorted { "\($0)" < "\($1)" } == [.found, .fragment], "set aside: every match")
         trunk.clear()
         #expect(!trunk.isQuerying && trunk.query.isEmpty)
+    }
+
+    // MARK: — Mosaics (EP-065 S6, SP-300)
+
+    private func mosaics(_ dir: Dir, _ engine: ScriviEngine, _ defaults: UserDefaults) -> (KeepModel, MosaicModel) {
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path)
+        return (keep, MosaicModel(engine: engine, appSupportRoot: dir.path, keep: keep, defaults: defaults))
+    }
+
+    private func passage(_ text: String, _ i: Int = 0) -> MosaicTile {
+        .passage(text, .init(projectID: "p", workTitle: "Work", eventID: "evt_\(i)", sceneID: "scene_\(i)", offsetUtf8: 0, length: text.utf8.count))
+    }
+
+    @Test("SP-300: a Mosaic — layout, connections and order apart; notes; undo after a relaunch; earlier states; delete undone")
+    func mosaic() async throws {
+        let dir = try Dir(), engine = ScriviEngine(), defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        let (keep, m) = mosaics(dir, engine, defaults)
+        let made = try #require(await m.create())
+        #expect(MosaicModel.name(made).hasPrefix("Untitled, "))
+        _ = await m.add(passage("One"), to: made.mosaicID)
+        _ = await m.add(passage("Two", 1), to: made.mosaicID)
+        #expect(m.notice?.tiles == 2)
+        await m.open(made.mosaicID)
+        let two = m.placed
+        #expect(two.count == 2 && !two[0].frame.intersects(two[1].frame), "a new tile finds clear space")
+        let (a, b) = (two[0].id, two[1].id)
+
+        // AC4: the two arrangements are apart
+        await m.addToOrder([a])
+        await m.addToOrder([b])
+        #expect(m.mosaic?.order == [a, b])
+        let was = try #require(m.tile(a))
+        await m.move([a, b], by: CGSize(width: 500, height: -40))
+        #expect(m.mosaic?.order == [a, b] && m.tile(a)?.x == was.x + 500 && m.tile(a)?.y == was.y - 40)
+        m.arrangement = .ordered
+        let row = m.placed
+        #expect(row.map(\.number) == [1, 2])
+        await m.drop(b, at: CGPoint(x: row[0].frame.minX + 5, y: row[0].frame.midY))   // before the first
+        #expect(m.mosaic?.order == [b, a] && m.tile(a)?.x == was.x + 500, "reordering moves nothing in Free")
+        await m.drop(b, at: CGPoint(x: 5000, y: row[0].frame.midY))                    // past the last
+        #expect(m.mosaic?.order == [a, b])
+        m.arrangement = .free
+
+        await m.connect(a, b)
+        var link = try #require(m.mosaic?.links.first)
+        link.direction = .forward
+        link.name = "echoes"
+        await m.edit(link, reverse: true)
+        #expect(m.mosaic?.links.first?.from == b && m.mosaic?.links.first?.name == "echoes")
+
+        // AC-T20: only a note's words change; typed words survive a quit in mid-note
+        let note = try #require(await m.add(.note(), at: .zero))
+        await m.beginNote(a)
+        #expect(m.editingNote == nil, "a passage is never edited")
+        await m.beginNote(note)
+        m.draft = "Why — here?"
+        let (keepAgain, again) = mosaics(dir, engine, defaults)
+        await again.load()
+        #expect(again.tile(note)?.text == "Why — here?", "it comes back open, the words kept")
+        #expect(again.undoTitle == "Edit Note")
+        await again.undo()
+        #expect(again.tile(note)?.text == "")
+        await again.redo()
+
+        // Earlier states: exact, and an act there keeps what came later
+        let full = again.mosaic
+        let states = await again.states()
+        #expect(states.last?.act == "create" && states.first?.current == true)
+        let first = try #require(states.last { $0.act == "add" })
+        await again.go(to: first.eventID)
+        #expect(again.mosaic?.tiles.count == 1 && again.mosaic?.links.isEmpty == true)
+        await again.rename("The Duel")
+        #expect(again.openName == "The Duel")
+        let forked = await again.states()
+        #expect(forked.count == states.count + 1 && forked.contains { $0.otherBranch == true })
+        await again.go(to: try #require(full?.eventID))
+        #expect(again.mosaic?.tiles == full?.tiles && again.mosaic?.links == full?.links && again.mosaic?.order == full?.order)
+
+        // Q6: deleted, and one Undo brings it back with its History
+        await again.delete()
+        #expect(again.all.isEmpty && again.mosaic == nil && again.undoManager.canUndo)
+        #expect(again.undoManager.undoMenuItemTitle == "Undo Delete Mosaic")
+        await again.undo()
+        #expect(again.all.count == 1 && again.deleted == nil)
+        await again.open(made.mosaicID)
+        #expect(again.undoTitle != nil && again.error == nil)
+        withExtendedLifetime((keep, keepAgain)) {}
+    }
+
+    @Test("SP-300 Q7: a discovery's text is read from its work's history; the same passage in two Mosaics; the work untouched")
+    func mosaicSources() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let (id, path) = try #require(try projects(1, in: dir, engine: engine).first)
+        let scene = try #require(try engine.openProject(projectRootPath: path, appSupportRoot: dir.path).activeScene?.sceneID)
+        _ = try engine.historyOpen(projectRootPath: path)
+        _ = try engine.historySeedScene(projectRootPath: path, sceneID: scene, sceneText: "")
+        _ = try engine.historyRecordEvent(projectRootPath: path, sceneID: scene, newSceneText: "The “garden” at night.")
+        _ = try engine.historyRecordEvent(projectRootPath: path, sceneID: scene, newSceneText: "The orchard.")
+        try engine.historyClose(projectRootPath: path)
+        let (keep, m) = mosaics(dir, engine, try #require(UserDefaults(suiteName: UUID().uuidString)))
+        await keep.admit(projectID: id, path: path)
+        let found = try #require(try engine.trunkSearchWork(projectRootPath: path, TrunkQuery(query: "garden")).results.first)
+        let before = try engine.trunkRevisions(projectRootPath: path)
+        let t = try #require(await m.passage(from: .init(projectID: id, workTitle: "Work 0", eventID: found.match.eventID, sceneID: found.sceneID,
+                                                         offsetUtf8: found.match.startUtf8, length: found.match.endUtf8 - found.match.startUtf8)))
+        #expect(t.text == "garden", "exact, past the curly quotes")
+        let one = try #require(await m.add(t, to: nil)), two = try #require(await m.add(t, to: nil))
+        #expect(one.mosaicID != two.mosaicID && one.tiles == 1 && two.tiles == 1)
+        _ = await m.add(.work(id, title: "Work 0"), to: one.mosaicID)
+        await m.open(one.mosaicID)
+        #expect(m.mosaic?.tiles.map(\.kind) == [.passage, .work] && m.error == nil)
+        #expect(try engine.trunkRevisions(projectRootPath: path) == before)
+    }
+
+    @Test("SP-300 Q12: 200 tiles, some of them whole chapters — opened, drawn and dragged without a wait")
+    func mosaicOfTwoHundred() async throws {
+        let dir = try Dir(), engine = ScriviEngine(), defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        let (keep, m) = mosaics(dir, engine, defaults)
+        let head = try #require(await m.create())
+        let chapter = String(repeating: "All for one, and one for all. ", count: 600)   // 18,000 characters
+        let tiles = (0..<200).map { i in
+            var t = i % 10 == 0 ? passage(chapter, i) : i % 3 == 0 ? .note("A note \(i)") : passage("Passage \(i), short.", i)
+            (t.x, t.y) = (i % 20 * 260, i / 20 * 300)
+            return t
+        }
+        let ids = try engine.mosaicApply(appSupportRoot: dir.path, mosaicID: head.mosaicID, [.add(tiles)]).made
+        #expect(ids.count == 200)
+        let clock = ContinuousClock()
+        // The calls themselves: an awaited one would also time the suite's other tests waiting for the main thread.
+        let opening = try clock.measure { _ = try engine.mosaicGet(appSupportRoot: dir.path, mosaicID: head.mosaicID) }
+        let moving = try clock.measure {
+            _ = try engine.mosaicApply(appSupportRoot: dir.path, mosaicID: head.mosaicID, [.move([.init(id: ids[9], x: 1, y: 1)])])
+        }
+        await m.open(head.mosaicID)
+        await m.move(Set(ids.prefix(5)), by: CGSize(width: 40, height: 40))
+        let host = NSHostingView(rootView: MosaicSurface(mosaics: m).environment(AppEnvironment(keepRoot: dir.path)))
+        host.frame = CGRect(x: 0, y: 0, width: 1400, height: 900)
+        let drawing = clock.measure { host.layoutSubtreeIfNeeded() }
+        var frames: [Duration] = []
+        for i in 1...30 {   // each frame of a pan
+            m.camera.x += Double(i)
+            frames.append(clock.measure { host.layoutSubtreeIfNeeded() })
+        }
+        print("SP-300 200 tiles: open \(opening), move \(moving), first layout \(drawing), pan frame median \(frames.sorted()[15])")
+        #expect(m.tile(ids[0])?.x == 40 && m.error == nil)
+        #expect(opening < .seconds(1) && moving < .seconds(1))
+        withExtendedLifetime(keep) {}
     }
 
     // MARK: — Discovery (EP-065 S4, SP-297)

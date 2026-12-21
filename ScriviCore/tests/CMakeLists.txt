@@ -15,6 +15,7 @@ add_executable(ScriviCoreTests
     unit/PathUtilsTests.cpp
     unit/PassageTrackerTests.cpp       # SP-294 T-0901: the passage-identity spike (tools/PassageTracker.hpp)
     unit/TrunkQueryTests.cpp           # SP-295 T-0902: Unicode and the search grammar
+    integration/MosaicCApiTests.cpp    # SP-300 T-0921: Mosaics and their History
     integration/TrunkSearchTests.cpp   # SP-295 T-0903/T-0904: the index and the search
     unit/SlugTests.cpp
     unit/TextStatsTests.cpp

@@ -1,3 +1,6 @@
+*Last Updated: 2026-12-21 (**T-0921–T-0925 → 🟠 Implemented - Not Verified** with [SP-300].)*
+*Last Updated: 2026-12-21 (**T-0921–T-0925 → 🟡 Active** with [SP-300] (user, 2026-12-21: *"Activate and implement"*).)*
+*Last Updated: 2026-12-21 (**T-0921–T-0925 filed** for [SP-300] (user, 2026-12-21: *"Plan S6"*).)*
 *Last Updated: 2026-12-21 (**T-0917–T-0920 → 🟠 Implemented - Not Verified** with [SP-299].)*
 *Last Updated: 2026-12-21 (**T-0915, T-0916 → ✅ Verified**, archived with [SP-298]'s close (user, 2026-12-21: *"Pushed, close on green"*).)*
 *Last Updated: 2026-12-21 (**T-0917–T-0920 → 🟡 Active** with [SP-299] (user, 2026-12-21: *"Activate and implement"*).)*
@@ -1166,6 +1169,11 @@ archive files reconstructed after the fact from secondary sources.
 | T-0918 | `[Apple]` The Palimpsest reader | 🟡 SP-299 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0919 | `[Apple]` Revisions, branches and Compare With… | 🟡 SP-299 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0920 | `[Apple]` Opening from the Trunk, and sessions | 🟡 SP-299 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0921 | `[ScriviCore]` The Mosaic object and its History | 🟡 SP-300 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0922 | `[Apple]` The Mosaic surface | 🟡 SP-300 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0923 | `[Apple]` Adding material to Mosaics | 🟡 SP-300 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0924 | `[Apple]` Notes and connections | 🟡 SP-300 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0925 | `[Apple]` Narrative order and earlier states | 🟡 SP-300 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

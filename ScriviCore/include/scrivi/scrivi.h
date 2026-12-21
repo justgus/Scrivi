@@ -1104,6 +1104,33 @@ const char* scrivi_trunk_discover(const char* inputJson);
        (else the newest) (Q4); every branch's tip, newest first, the one the current event is on marked (Q5). */
 const char* scrivi_trunk_work_at(const char* projectRootPath, const char* eventID);
 const char* scrivi_trunk_revisions(const char* projectRootPath, const char* optionsJSON);
+/* EP-065 S6 (SP-300, T-0921): Mosaics — the writer's compositions in the Trunk World, each with its own branching History.
+   A Mosaic (`mosaic`) = {mosaicID, name ("" = unnamed), tiles?, links?, order?, eventID (the state it is at), at, undo?, redo? (the
+   act each would undo or redo; OMITTED when there is none)}. The arrays are OMITTED when empty.
+     tile = {id, kind, x, y (its top-left, whole points)} and, by kind:
+       passage — text and provenance (a Trunk entry's; the tile's OWN copy, so nothing outside can empty it) · work — projectID,
+       title (the work itself is not copied) · note — text, the writer's own words, the only text that can be edited here.
+     link = {id, from, to (tile ids), direction: none | forward | both, name?, note?} · order = [tile id…], apart from x and y.
+   mosaic_list → {mosaics?:[{mosaicID, name, createdAt, modifiedAt, tiles (how many)}…]} oldest first.
+   mosaic_create(name) · mosaic_get(id) → {mosaic}.
+   mosaic_apply(id, opsJSON {ops:[…]}) → {mosaic, made?:[new ids, in order]}: all the ops or none, recorded as ONE act:
+     add {tiles:[tile without id…]} · remove {ids:[tiles or links…]} (a tile takes its links and its place in the order with it) ·
+     move {tiles:[{id, x, y}…]} · note {id, text} · link {from, to, direction?, name?, note?} · editLink {id, direction?, name?,
+     note?, reverse?} · order {ids:[…]} (the whole order; each tile once) · rename {name}.
+   mosaic_undo / mosaic_redo(id) → {moved, mosaic}: they still work after a relaunch.
+   mosaic_states(id) → {states:[{eventID, at, act (an op's name, or "create"), current?, otherBranch?}…]} newest first, every branch.
+   mosaic_go_to(id, eventID) → {mosaic} at that state. Nothing is lost: an act made there starts a branch.
+   mosaic_delete(id) → {} (it waits in `removed/`) · mosaic_restore(id) → {mosaic: as mosaic_list}. */
+const char* scrivi_mosaic_list(const char* appSupportRoot);
+const char* scrivi_mosaic_create(const char* appSupportRoot, const char* name);
+const char* scrivi_mosaic_get(const char* appSupportRoot, const char* mosaicID);
+const char* scrivi_mosaic_apply(const char* appSupportRoot, const char* mosaicID, const char* opsJSON);
+const char* scrivi_mosaic_undo(const char* appSupportRoot, const char* mosaicID);
+const char* scrivi_mosaic_redo(const char* appSupportRoot, const char* mosaicID);
+const char* scrivi_mosaic_states(const char* appSupportRoot, const char* mosaicID);
+const char* scrivi_mosaic_go_to(const char* appSupportRoot, const char* mosaicID, const char* eventID);
+const char* scrivi_mosaic_delete(const char* appSupportRoot, const char* mosaicID);
+const char* scrivi_mosaic_restore(const char* appSupportRoot, const char* mosaicID);
 /* SP-277 (T-0841): the Hall's folder — where the editions (the Bibliography World), the pen names and the arrangement are kept,
    so devices pointed at one shared folder share one Hall. Every Bibliography, pen-name and Hall call goes through it.
    hall_folder_get → {folder ("" = this device's app-support folder), asked (the one-time choice was made), available}.

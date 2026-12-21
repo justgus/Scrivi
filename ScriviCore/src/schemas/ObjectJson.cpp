@@ -151,6 +151,7 @@ WorldObject makeWorldObject(ObjectKind kind, WorldObjectFields fields) {
         case ObjectKind::collection: return as.template operator()<CollectionObject>(std::move(fields));
         case ObjectKind::mark:      return as.template operator()<MarkObject>(std::move(fields));
         case ObjectKind::trunkEntry: return as.template operator()<TrunkEntryObject>(std::move(fields));
+        case ObjectKind::mosaic: return as.template operator()<MosaicObject>(std::move(fields));
         case ObjectKind::world:     return as.template operator()<WorldContainerObject>(std::move(fields));
     }
     return as.template operator()<CharacterObject>(std::move(fields));

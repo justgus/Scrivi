@@ -38,6 +38,11 @@ struct PalimpsestTarget: Equatable, Sendable {
     private(set) var notFound = false
     /// Q6: the second revision read beside this one.
     var comparing: PalimpsestSession?
+    /// SP-300 Q7: the passage selected, waiting for a Mosaic to be chosen; and what was said when it was added.
+    var adding: MosaicTile?
+    var added: String?
+    /// The writer's Mosaics; nil where there are none to add to (tests).
+    @ObservationIgnored weak var mosaics: MosaicModel?
     @ObservationIgnored private var shown: TrunkWorkAt?
     @ObservationIgnored private var segments: [ReaderTextResult.Segment] = []
 
@@ -116,6 +121,12 @@ struct PalimpsestTarget: Equatable, Sendable {
                 made.highlights = [ReaderHighlight(id: "start", range: range, color: PlatformColor.systemYellow.withAlphaComponent(0.35),
                                                    underlined: false, spoken: "the passage it opened at")]
             }
+            if mosaics != nil {
+                made.selectionCommands = { [weak self, weak made] in
+                    guard let self, let made, let r = made.selection, let t = self.passage(r) else { return [] }
+                    return [("Add to Mosaic…", { self.adding = t })]
+                }
+            }
             pager = made
             keep(made.place)
         } catch {
@@ -166,6 +177,35 @@ struct PalimpsestTarget: Equatable, Sendable {
         return (scene.sceneID, min(byte - scene.startUtf8, scene.lengthUtf8))
     }
 
+    /// A drawn character → its UTF-8 offset in the work's Markdown (`after`: the offset just past it).
+    private func source(drawn d: Int, after: Bool) -> Int? {
+        guard let md = shown?.text else { return nil }
+        var lo = 0, hi = segments.count
+        while lo < hi { let m = (lo + hi) / 2; if segments[m].drawn <= d { lo = m + 1 } else { hi = m } }
+        guard lo > 0 else { return nil }
+        let s = segments[lo - 1]
+        let u16 = s.source + min(d - s.drawn + (after ? 1 : 0), s.length)
+        let i = md.utf16.index(md.utf16.startIndex, offsetBy: min(u16, md.utf16.count))
+        return md.utf8.distance(from: md.utf8.startIndex, to: i.samePosition(in: md.utf8) ?? md.utf8.endIndex)
+    }
+
+    /// SP-300 Q7: the characters selected on the page as a Mosaic's tile — the work's own text there, and each scene it touches.
+    func passage(_ drawn: NSRange) -> MosaicTile? {
+        guard let w = shown, let eventID, drawn.length > 0, let from = source(drawn: drawn.location, after: false),
+              let to = source(drawn: NSMaxRange(drawn) - 1, after: true), from < to else { return nil }
+        let spans = w.scenes.compactMap { s -> TrunkSpan? in
+            let a = max(from, s.startUtf8), b = min(to, s.startUtf8 + s.lengthUtf8)
+            return a < b ? TrunkSpan(sceneID: s.sceneID, offsetUtf8: a - s.startUtf8, length: b - a) : nil
+        }
+        guard let first = spans.first, let scene = w.scenes.first(where: { $0.sceneID == first.sceneID }) else { return nil }   // a heading alone
+        let bytes = Array(w.text.utf8)
+        let chapter = String(decoding: bytes[..<scene.startUtf8], as: UTF8.self).split(separator: "\n").last { $0.hasPrefix("# ") }
+        return .passage(String(decoding: bytes[from..<to], as: UTF8.self),
+                        .init(projectID: work.projectID, workTitle: title, eventID: eventID, sceneID: first.sceneID,
+                              offsetUtf8: first.offsetUtf8, length: first.length, scenes: spans.count > 1 ? spans : nil,
+                              chapterTitle: chapter.map { String($0.dropFirst(2)) }))
+    }
+
     // MARK: — Revisions and branches (Q4, Q5)
 
     /// The session this revision falls in: the one it ends, else the last that began by its time.
@@ -206,6 +246,7 @@ struct PalimpsestTarget: Equatable, Sendable {
         let other = PalimpsestSession(work: work, title: title,
                                       start: PalimpsestTarget(eventID: eventID, sceneID: here?.sceneID, offsetUtf8: here?.offset ?? 0),
                                       engine: engine, defaults: defaults, keepsSession: false)
+        other.mosaics = mosaics
         comparing = other
         await other.load(other.start)
     }
@@ -305,6 +346,17 @@ struct PalimpsestView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .bottom) {
+            if let added = s.added { MosaicBanner(text: added).padding(16).task(id: added) { try? await Task.sleep(for: .seconds(4)); s.added = nil } }
+        }
+        .sheet(isPresented: Binding(get: { s.adding != nil }, set: { if !$0 { s.adding = nil } })) {   // SP-300 Q7
+            if let mosaics = s.mosaics, let tile = s.adding {
+                MosaicChooser(mosaics: mosaics, tile: tile) { head in
+                    s.adding = nil
+                    if let head { s.added = "Added to \(MosaicModel.name(head))" }
+                }
+            }
+        }
     }
 
     /// Q4–Q7: the revision commands — no editing command anywhere (Q9). Finding 1: in plain sight above the page, each by name;
@@ -382,6 +434,7 @@ struct PalimpsestView: View {
     /// Opens `work` at `target`: on the Mac its window (one per work, reused); on iPad and iPhone full screen.
     static func open(_ work: KeepWork, at target: PalimpsestTarget, env: AppEnvironment) {
         let session = PalimpsestSession(work: work, title: env.trunk.title(of: work.projectID), start: target, engine: env.engine)
+        session.mosaics = env.trunk.mosaics
         #if os(macOS)
         PalimpsestWindows.show(session)
         #else

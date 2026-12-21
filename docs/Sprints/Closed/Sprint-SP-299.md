@@ -8,7 +8,7 @@ created: 2026-12-21
 
 # SP-299 — `[Apple]` [EP-065] S5: the Palimpsest — a whole work at any revision, read-only
 
-**Status:** 🟡 **ACTIVE** 2026-12-21 — 🟠 **T-0917–T-0920 Implemented - Not Verified** 2026-12-21; awaiting the live pass · (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S5"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*) (Q1 = today's order; Q6 = side by side, no change marks).
+**Status:** 🟡 **ACTIVE** 2026-12-21 — 🟠 **T-0917–T-0920 Implemented - Not Verified** 2026-12-21; ✅ **live pass steps 1–8 passed** (user, 2026-12-21: *"Pushed.  Live Pass Steps 1-8 all pass, close"*); ⚠️ closes on green CI · (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S5"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*) (Q1 = today's order; Q6 = side by side, no change marks).
 
 **Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · TR7 · AC-T13, AC-T14, AC-T20 · spec §6.5 ·
 Interaction Specifications (Palimpsest) · Epic ruling Q9.
@@ -151,6 +151,13 @@ Setup: the Dumas copy in the Keep, with a few passages sent to the Trunk from di
    be that I am all 'hoidy toidy'"*). ✅ **Ruled: "The Spyglass"** (user, 2026-12-21). Outside: *Look Back Through the Spyglass*
    (a Folio), *See It in the Spyglass* (a passage, Gathering or search occurrence), the Mac window's subtitle *Spyglass*.
    ⚠️ Inside — code, docs, the spec — it stays the Palimpsest. ⛔ Never show "Palimpsest" to the writer.
+
+### CI on `ec2af79c` — ⚠️ one job red, so not closed yet
+
+Apple CI (50908363888) and Linux App CI (50908363718) ✅. ScriviCore CI (50908363731) ❌: *ubuntu-latest (sanitizers)*, 1 of 1,069.
+**The test leaked, not the code:** `[SP-299] the work at an event` passed all 85 assertions but never freed the two refusals'
+envelopes (598 bytes; LeakSanitizer, which the Mac does not have). Fixed in `TrunkSearchTests.cpp`; the close waits for a push
+that is green.
 
 ## Build order
 

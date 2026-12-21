@@ -71,6 +71,8 @@ struct TrunkWorkFinds: Identifiable, Equatable {
     var error: String?
     /// SP-299 Q3: the Palimpsest open full screen on iPad and iPhone (the Mac opens a window).
     var palimpsest: PalimpsestSession?
+    /// SP-300: the writer's Mosaics, and the one open in the Scriptorium's place.
+    let mosaics: MosaicModel
 
     // MARK: — The query (Q1, Q6: it comes back when you return)
 
@@ -146,6 +148,7 @@ struct TrunkWorkFinds: Identifiable, Equatable {
         self.appSupportRoot = appSupportRoot
         self.keep = keep
         self.defaults = defaults
+        mosaics = MosaicModel(engine: engine, appSupportRoot: appSupportRoot, keep: keep, defaults: defaults)
         query = defaults.string(forKey: Self.queryKey) ?? ""
         organization = defaults.string(forKey: Self.organizationKey).flatMap(Organization.init) ?? .discovery
         seed = defaults.string(forKey: Self.seedKey) ?? UUID().uuidString
@@ -158,6 +161,7 @@ struct TrunkWorkFinds: Identifiable, Equatable {
     /// query the writer left.
     func load(complexity: String) async {
         let engine = engine, root = appSupportRoot
+        await mosaics.load()   // first: a Mosaic left open comes back at once
         do {
             entries = try await Task.detached { try engine.trunkList(appSupportRoot: root) }.value
         } catch {

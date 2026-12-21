@@ -97,6 +97,7 @@
 #include "trunk/Search.hpp"
 #include "trunk/TrunkGround.hpp"
 #include "trunk/Discover.hpp"
+#include "trunk/Mosaic.hpp"
 
 #include <map>
 #include <set>
@@ -10755,6 +10756,325 @@ const char* scrivi_trunk_revisions(const char* projectRootPath, const char* opti
     }
     return heap(okEnvelope(std::move(out)));
   });
+}
+
+// ===== EP-065 S6 (SP-300, T-0921): Mosaics ====================================================================================
+// A Mosaic is `mosaics/<id>.json` in the Trunk World, and its History a `HistoryStore` at `history/<id>/` whose one "scene" is
+// the whole state as JSON (Q3): each act is one event, so undo, forks, earlier states and the archive are the engine's. The
+// object file repeats the current state: it lists Mosaics, and it is the floor if the History cannot be read.
+
+extern "C++" {
+namespace {
+
+// The one Mosaic whose History is open: replayed when another is asked for (Q5: one is shown at a time). Under trunkMutex.
+struct OpenMosaic {
+    std::string pkg, id;
+    std::unique_ptr<scrivi::history::HistoryStore> store;
+
+    void close() {
+        if (store) {
+            store->recordClose();
+            store->checkpoint();
+        }
+        store.reset();
+    }
+};
+OpenMosaic& openMosaicSlot() { static OpenMosaic o; return o; }
+
+std::string mosaicPath(const std::string& pkg, const std::string& id) {
+    return join(join(pkg, std::string(scrivi::objectKindSubdir(scrivi::ObjectKind::mosaic))), id + ".json");
+}
+
+const char* notMosaicID() { return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "not a Mosaic's ID")); }
+
+// The Mosaic's History, open, its head the current state.
+scrivi::Result<scrivi::history::HistoryStore*> mosaicHistory(const std::string& pkg, const std::string& id) {
+    using R = scrivi::Result<scrivi::history::HistoryStore*>;
+    auto& slot = openMosaicSlot();
+    auto stored = readJsonFile(mosaicPath(pkg, id));
+    if (!stored.ok()) return R::failure(stored.error());
+    if (slot.store && slot.pkg == pkg && slot.id == id) return R::success(slot.store.get());
+    slot.close();
+    auto& s = singleton();
+    auto store = std::make_unique<scrivi::history::HistoryStore>(join(join(pkg, "history"), id), &s.fileSystem, &s.clock);
+    bool loaded = false;
+    if (!store->openOrCreate(mintHistoryID("session"), nowTimestamp(), loaded))
+        return R::failure({.code = scrivi::ErrorCode::ioError, .message = "this Mosaic's History could not be opened"});
+    if (store->service().headTextForScene(id).empty()) seedSceneOn(*store, id, stored.value().getSubDoc("state").dump(1));
+    (void)store->compactIfWorthIt(store->service().sessionID());
+    slot.pkg = pkg;
+    slot.id = id;
+    slot.store = std::move(store);
+    return R::success(slot.store.get());
+}
+
+// A Mosaic as the endpoints return it: its state, where its History stands, and what Undo and Redo would do.
+// `createdAt` dates the first state: the engine gives its root the time it was last opened.
+JsonDoc mosaicView(const scrivi::history::HistoryService& svc, const std::string& id, JsonDoc state, const std::string& createdAt) {
+    state.setString("mosaicID", id);
+    state.setString("eventID", svc.currentNodeID());
+    const auto& node = svc.nodes().at(svc.currentNodeID());
+    state.setString("at", node.parentID ? node.timestamp : createdAt);
+    if (svc.canUndo()) state.setString("undo", node.bufferID);
+    if (svc.canRedo() && node.primaryChildID) state.setString("redo", svc.nodes().at(*node.primaryChildID).bufferID);
+    return state;
+}
+
+// The object file and the index follow the History's current state. Returns the view.
+scrivi::Result<JsonDoc> keepMosaic(const std::string& pkg, const std::string& id, scrivi::history::HistoryStore& store) {
+    using R = scrivi::Result<JsonDoc>;
+    auto state = scrivi::util::parseJson(store.service().headTextForScene(id));
+    if (!state.ok()) return R::failure(state.error());
+    auto stored = readJsonFile(mosaicPath(pkg, id));
+    if (!stored.ok()) return R::failure(stored.error());
+    auto svc = abiServices();
+    JsonDoc& d = stored.value();
+    const bool renamed = d.getString("displayName") != state.value().getString("name");
+    stampObject(d, scrivi::ObjectKind::mosaic, id, state.value().getString("name"), d.getString("worldID"),
+                d.getString("createdAt"), svc.clock->nowUTC());
+    d.setSubDoc("state", copyOf(state.value()));
+    if (auto r = svc.fileSystem->atomicWriteTextFile(mosaicPath(pkg, id), d.dump(2)); !r.ok()) return R::failure(r.error());
+    if (renamed) (void)indexObject(pkg, scrivi::ObjectKind::mosaic, d);
+    return R::success(mosaicView(store.service(), id, std::move(state.value()), d.getString("createdAt")));
+}
+
+JsonDoc mosaicHead(const JsonDoc& stored) {
+    JsonDoc m;
+    m.setString("mosaicID", stored.getString("objectID"));
+    m.setString("name", stored.getString("displayName"));
+    m.setString("createdAt", stored.getString("createdAt"));
+    m.setString("modifiedAt", stored.getString("modifiedAt"));
+    m.setInt64("tiles", static_cast<int64_t>(stored.getSubDoc("state").arraySize("tiles")));
+    return m;
+}
+
+// Undo or Redo one act: the state it leaves; `moved` false when there is nothing to do.
+const char* mosaicStep(const char* appSupportRoot, const char* mosaicID, JsonDoc (*step)(scrivi::history::HistoryStore&)) {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const std::string id = S(mosaicID);
+    if (!safeArcadeID(id, "mosaic_")) return notMosaicID();
+    std::lock_guard lock(trunkMutex());
+    SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+    auto store = mosaicHistory(pkg, id);
+    if (!store.ok()) return heap(errorEnvelope(store.error()));
+    const bool moved = step(*store.value()).getBool("moved");
+    auto view = keepMosaic(pkg, id, *store.value());
+    if (!view.ok()) return heap(errorEnvelope(view.error()));
+    JsonDoc out;
+    out.setBool("moved", moved);
+    out.setSubDoc("mosaic", std::move(view.value()));
+    return heap(okEnvelope(std::move(out)));
+}
+
+// root → node, both ends included.
+std::vector<std::string> mosaicLine(const scrivi::history::HistoryService& svc, const std::string& node) {
+    std::vector<std::string> line;
+    for (std::string at = node;;) {
+        line.push_back(at);
+        const auto& parent = svc.nodes().at(at).parentID;
+        if (!parent) break;
+        at = *parent;
+    }
+    std::ranges::reverse(line);
+    return line;
+}
+
+}  // namespace
+}  // extern "C++"
+
+const char* scrivi_mosaic_list(const char* appSupportRoot) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(trunkMutex());
+    SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+    JsonDoc out;
+    for (const auto& m : readArcadeObjects(pkg, scrivi::ObjectKind::mosaic, "createdAt")) out.appendToArray("mosaics", mosaicHead(m));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_mosaic_create(const char* appSupportRoot, const char* name) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    std::lock_guard lock(trunkMutex());
+    SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+    auto svc = abiServices();
+    const std::string id = "mosaic_" + newSuffix(), now = svc.clock->nowUTC(), called = S(name);
+    JsonDoc d;
+    stampObject(d, scrivi::ObjectKind::mosaic, id, called, world.value().worldID, now, now);
+    d.setSubDoc("state", scrivi::trunk::emptyMosaic(called));
+    const auto path = mosaicPath(pkg, id);
+    if (auto r = svc.fileSystem->createDirectories(scrivi::util::parent(path)); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = svc.fileSystem->atomicWriteTextFile(path, d.dump(2)); !r.ok()) return heap(errorEnvelope(r.error()));
+    (void)indexObject(pkg, scrivi::ObjectKind::mosaic, d);
+    auto store = mosaicHistory(pkg, id);
+    if (!store.ok()) return heap(errorEnvelope(store.error()));
+    JsonDoc out;
+    out.setSubDoc("mosaic", mosaicView(store.value()->service(), id, d.getSubDoc("state"), now));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_mosaic_get(const char* appSupportRoot, const char* mosaicID) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const std::string id = S(mosaicID);
+    if (!safeArcadeID(id, "mosaic_")) return notMosaicID();
+    std::lock_guard lock(trunkMutex());
+    SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+    auto store = mosaicHistory(pkg, id);
+    if (!store.ok()) return heap(errorEnvelope(store.error()));
+    auto state = scrivi::util::parseJson(store.value()->service().headTextForScene(id));
+    if (!state.ok()) return heap(errorEnvelope(state.error()));
+    auto stored = readJsonFile(mosaicPath(pkg, id));
+    if (!stored.ok()) return heap(errorEnvelope(stored.error()));
+    JsonDoc out;
+    out.setSubDoc("mosaic", mosaicView(store.value()->service(), id, std::move(state.value()), stored.value().getString("createdAt")));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_mosaic_apply(const char* appSupportRoot, const char* mosaicID, const char* opsJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const std::string id = S(mosaicID);
+    if (!safeArcadeID(id, "mosaic_")) return notMosaicID();
+    auto ops = scrivi::util::parseJson(S(opsJSON));
+    if (!ops.ok() || !ops.value().isObject()) return parsedObjectError("opsJSON");
+    std::lock_guard lock(trunkMutex());
+    SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+    auto store = mosaicHistory(pkg, id);
+    if (!store.ok()) return heap(errorEnvelope(store.error()));
+    auto state = scrivi::util::parseJson(store.value()->service().headTextForScene(id));
+    if (!state.ok()) return heap(errorEnvelope(state.error()));
+    auto edit = scrivi::trunk::applyMosaicOps(state.value(), ops.value(), [](const char* prefix) { return prefix + newSuffix(); });
+    if (!edit.ok()) return heap(errorEnvelope(edit.error()));
+    scrivi::history::RecordParams p;
+    p.sceneID = id;
+    p.newSceneText = edit.value().state.dump(1);
+    p.timestamp = nowTimestamp();
+    p.bufferID = edit.value().act;   // what the change was, for Undo's name and Earlier States: the engine only carries it
+    (void)recordEventOn(*store.value(), p);
+    auto view = keepMosaic(pkg, id, *store.value());
+    if (!view.ok()) return heap(errorEnvelope(view.error()));
+    JsonDoc out;
+    for (const auto& m : edit.value().made) out.appendStringToArray("made", m);
+    out.setSubDoc("mosaic", std::move(view.value()));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_mosaic_undo(const char* appSupportRoot, const char* mosaicID) {
+  return guarded([&]() -> const char* { return mosaicStep(appSupportRoot, mosaicID, undoOn); });
+}
+
+const char* scrivi_mosaic_redo(const char* appSupportRoot, const char* mosaicID) {
+  return guarded([&]() -> const char* { return mosaicStep(appSupportRoot, mosaicID, redoOn); });
+}
+
+const char* scrivi_mosaic_states(const char* appSupportRoot, const char* mosaicID) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const std::string id = S(mosaicID);
+    if (!safeArcadeID(id, "mosaic_")) return notMosaicID();
+    std::lock_guard lock(trunkMutex());
+    SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+    auto store = mosaicHistory(pkg, id);
+    if (!store.ok()) return heap(errorEnvelope(store.error()));
+    auto stored = readJsonFile(mosaicPath(pkg, id));
+    if (!stored.ok()) return heap(errorEnvelope(stored.error()));
+    const auto& svc = store.value()->service();
+    // The line the Mosaic is on: the root to the current state, then what Redo would follow.
+    const auto back = mosaicLine(svc, svc.currentNodeID());
+    std::set<std::string> line(back.begin(), back.end());
+    for (auto next = svc.nodes().at(svc.currentNodeID()).primaryChildID; next; next = svc.nodes().at(*next).primaryChildID) line.insert(*next);
+    std::vector<const scrivi::history::EventNode*> nodes;
+    for (const auto& [eventID, node] : svc.nodes()) nodes.push_back(&node);
+    // Event IDs are made in order (UUIDv7), so they settle two changes in one second; the first state is the oldest.
+    std::ranges::sort(nodes, [&](const auto* a, const auto* b) {
+        if (a->parentID.has_value() != b->parentID.has_value()) return a->parentID.has_value();
+        return std::pair(a->timestamp, a->eventID) > std::pair(b->timestamp, b->eventID);
+    });
+    JsonDoc out;
+    for (const auto* n : nodes) {
+        JsonDoc s;
+        s.setString("eventID", n->eventID);
+        s.setString("at", n->parentID ? n->timestamp : stored.value().getString("createdAt"));
+        s.setString("act", n->parentID ? n->bufferID : "create");
+        if (n->eventID == svc.currentNodeID()) s.setBool("current", true);
+        if (!line.contains(n->eventID)) s.setBool("otherBranch", true);
+        out.appendToArray("states", std::move(s));
+    }
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_mosaic_go_to(const char* appSupportRoot, const char* mosaicID, const char* eventID) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const std::string id = S(mosaicID), to = S(eventID);
+    if (!safeArcadeID(id, "mosaic_")) return notMosaicID();
+    std::lock_guard lock(trunkMutex());
+    SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+    auto store = mosaicHistory(pkg, id);
+    if (!store.ok()) return heap(errorEnvelope(store.error()));
+    auto& svc = store.value()->service();
+    if (!svc.nodes().contains(to)) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "no such state of this Mosaic: " + to));
+    // Back to where the two lines part, then forward along the one that leads there. Only the pointer moves: nothing is lost.
+    const auto line = mosaicLine(svc, to);
+    while (std::ranges::find(line, svc.currentNodeID()) == line.end()) {
+        if (!undoOn(*store.value()).getBool("moved")) break;
+    }
+    for (auto at = std::ranges::find(line, svc.currentNodeID()); at != line.end() && at + 1 != line.end(); ++at) {
+        if (svc.selectBranch(*at, *(at + 1)).ok) store.value()->persistSetPrimary(*at, *(at + 1));
+        (void)redoOn(*store.value());
+    }
+    auto view = keepMosaic(pkg, id, *store.value());
+    if (!view.ok()) return heap(errorEnvelope(view.error()));
+    if (svc.currentNodeID() != to) return heap(errorEnvelope(scrivi::ErrorCode::ioError, "that state could not be reached"));
+    JsonDoc out;
+    out.setSubDoc("mosaic", std::move(view.value()));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+// Both ways: the object file waits in `removed/`; its History stays where it is.
+extern "C++" {
+namespace {
+const char* moveMosaic(const char* appSupportRoot, const char* mosaicID, bool restore) {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const std::string id = S(mosaicID);
+    if (!safeArcadeID(id, "mosaic_")) return notMosaicID();
+    std::lock_guard lock(trunkMutex());
+    SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+    auto svc = abiServices();
+    const std::string live = mosaicPath(pkg, id), parked = join(join(pkg, "removed"), id + ".json");
+    const std::string from = restore ? parked : live, to = restore ? live : parked;
+    if (auto there = svc.fileSystem->exists(from); !there.ok() || !there.value())
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, (restore ? "no deleted Mosaic with that ID: " : "no Mosaic with that ID: ") + id));
+    if (openMosaicSlot().pkg == pkg && openMosaicSlot().id == id) openMosaicSlot().close();
+    if (auto r = svc.fileSystem->createDirectories(scrivi::util::parent(to)); !r.ok()) return heap(errorEnvelope(r.error()));
+    if (auto r = svc.fileSystem->renamePath(from, to); !r.ok()) return heap(errorEnvelope(r.error()));
+    JsonDoc out;
+    if (restore) {
+        auto d = readJsonFile(live);
+        if (!d.ok()) return heap(errorEnvelope(d.error()));
+        (void)indexObject(pkg, scrivi::ObjectKind::mosaic, d.value());
+        out.setSubDoc("mosaic", mosaicHead(d.value()));
+    } else {
+        (void)scrivi::objects::ObjectIndex{svc}.eraseWorld(pkg, scrivi::ObjectID{id});
+    }
+    return heap(okEnvelope(std::move(out)));
+}
+}  // namespace
+}  // extern "C++"
+
+const char* scrivi_mosaic_delete(const char* appSupportRoot, const char* mosaicID) {
+  return guarded([&]() -> const char* { return moveMosaic(appSupportRoot, mosaicID, false); });
+}
+
+const char* scrivi_mosaic_restore(const char* appSupportRoot, const char* mosaicID) {
+  return guarded([&]() -> const char* { return moveMosaic(appSupportRoot, mosaicID, true); });
 }
 
 const char* scrivi_trunk_index_status(const char* projectRootPath) {

@@ -64,6 +64,7 @@ enum class ObjectKind : std::uint8_t {
 
     // World-scoped and TRUNK-ONLY (EP-065, SP-294 Q3): in the Trunk World. Written only by the scrivi_trunk_* endpoints.
     trunkEntry,   // a passage set aside, sent as a copy, or a discovery retained — with where it came from
+    mosaic,       // tiles, links and an order, with its own branching History (SP-300)
 
     // Container kind — created by scrivi_create_world (SP-098), never by
     // scrivi_create_object.
@@ -100,6 +101,7 @@ inline constexpr ObjectKind kAllStorableKinds[] = {
     ObjectKind::collection,
     ObjectKind::mark,
     ObjectKind::trunkEntry,
+    ObjectKind::mosaic,
 };
 
 inline std::string objectKindSubdir(ObjectKind kind) {
@@ -120,6 +122,7 @@ inline std::string objectKindSubdir(ObjectKind kind) {
         case ObjectKind::collection: return "collections";
         case ObjectKind::mark:      return "marks";
         case ObjectKind::trunkEntry: return "trunk-entries";
+        case ObjectKind::mosaic: return "mosaics";
         case ObjectKind::world:     return "worlds";
     }
     return "characters";
@@ -145,6 +148,7 @@ inline std::string objectKindName(ObjectKind kind) {
         case ObjectKind::collection: return "collection";
         case ObjectKind::mark:      return "mark";
         case ObjectKind::trunkEntry: return "trunkEntry";
+        case ObjectKind::mosaic: return "mosaic";
         case ObjectKind::world:     return "world";
     }
     return "character";
@@ -207,6 +211,7 @@ inline bool objectKindIsWorldScoped(ObjectKind kind) {
         case ObjectKind::collection:
         case ObjectKind::mark:
         case ObjectKind::trunkEntry: // the Trunk World's (SP-294)
+        case ObjectKind::mosaic:
             return true;
         case ObjectKind::source:   // the sole project-scoped object kind
         case ObjectKind::world:    // container; created by scrivi_create_world
@@ -231,6 +236,7 @@ inline ObjectKindHome objectKindHome(ObjectKind kind) {
         case ObjectKind::mark:
             return ObjectKindHome::arcade;
         case ObjectKind::trunkEntry:
+        case ObjectKind::mosaic:
             return ObjectKindHome::trunk;
         case ObjectKind::character:
         case ObjectKind::location:
@@ -326,6 +332,7 @@ struct EditionObject   : WorldObjectFields {};   // the generic fields; the edit
 struct CollectedObject : WorldObjectFields {};   // the generic fields; the Arcade's own are read by the scrivi_arcade_* endpoints
 struct CollectionObject : WorldObjectFields {};
 struct MarkObject      : WorldObjectFields {};
+struct MosaicObject : WorldObjectFields {};       // the same: read by the scrivi_mosaic_* endpoints
 struct TrunkEntryObject : WorldObjectFields {};   // the generic fields; the Trunk's own are read by the scrivi_trunk_* endpoints
 struct WorldContainerObject : WorldObjectFields {};
 
@@ -350,6 +357,7 @@ using WorldObject = std::variant<
     CollectionObject,
     MarkObject,
     TrunkEntryObject,
+    MosaicObject,
     WorldContainerObject
 >;
 
@@ -385,6 +393,7 @@ inline ObjectKind worldObjectKind(const WorldObject& obj) {
         else if constexpr (std::is_same_v<U, CollectionObject>) { return ObjectKind::collection; }
         else if constexpr (std::is_same_v<U, MarkObject>)      { return ObjectKind::mark; }
         else if constexpr (std::is_same_v<U, TrunkEntryObject>) { return ObjectKind::trunkEntry; }
+        else if constexpr (std::is_same_v<U, MosaicObject>) { return ObjectKind::mosaic; }
         else {
             static_assert(std::is_same_v<U, WorldContainerObject>,
                           "worldObjectKind: unhandled WorldObject alternative");

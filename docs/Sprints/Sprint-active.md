@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-21 (**SP-300 (EP-065 S6) built: T-0921–T-0925 🟠** awaiting the live pass; SP-299 passed its live pass and closes on green CI — one job was red on `ec2af79c`, a leak in its test, fixed.)*
+*Last Updated: 2026-12-21 (**SP-300 (EP-065 S6) → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*).)*
+*Last Updated: 2026-12-21 (**SP-300: Q1–Q12 ruled as recommended** (user, 2026-12-21: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-21 (**SP-300 created in 🔵 Planning** → [`Sprint-SP-300.md`](Closed/Sprint-SP-300.md) — EP-065 S6: Mosaics (T-0921–T-0925) (user, 2026-12-21: *"Plan S6"*); Q1–Q12 to rule.)*
 *Last Updated: 2026-12-21 (**SP-299 (EP-065 S5) → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*).)*
 *Last Updated: 2026-12-21 (**SP-299: Q1–Q12 ruled as recommended** (user, 2026-12-21: *"As recommended"*); still 🔵 Planning.)*
 *Last Updated: 2026-12-21 (**SP-298 ✅ CLOSED** (user, 2026-12-21: *"Pushed, close on green"*); CI green at `3adb5b52`; T-0915, T-0916 ✅ Verified.)*
