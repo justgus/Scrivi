@@ -1200,6 +1200,18 @@ public final class ScriviEngine: @unchecked Sendable {
         return r.order ?? []
     }
 
+    /// SP-299 (T-0917): the whole work as it stood at `eventID` — today's order, the text then (Q1). Read-only.
+    public func trunkWorkAt(projectRootPath: String, eventID: String) throws -> TrunkWorkAt {
+        try decodeC(projectRootPath.withCString { r in eventID.withCString { scrivi_trunk_work_at(r, $0) } })
+    }
+
+    /// SP-299 (T-0917): the writing sessions along the branch through `through` (else the current event), and every
+    /// branch's tip (Q4, Q5). Read-only: the work's branch is never changed.
+    public func trunkRevisions(projectRootPath: String, through: String? = nil) throws -> TrunkRevisions {
+        let options = through.map { "{\"through\":\"\($0)\"}" } ?? "{}"
+        return try decodeC(projectRootPath.withCString { r in options.withCString { scrivi_trunk_revisions(r, $0) } })
+    }
+
     // MARK: — The Hall's arrangement (EP-063 S4, SP-264)
 
     /// The Hall's tabs, each with its arranged editions and Groups (`<appSupportRoot>/hall.json`, this device).
@@ -2859,6 +2871,8 @@ public final class ScriviEngine: @unchecked Sendable {
     public func trunkIndexStatus(projectRootPath: String) throws -> TrunkIndexStatus { try unavailable() }
     public func trunkWorkProfile(projectRootPath: String) throws -> TrunkWorkProfile { try unavailable() }
     public func trunkDiscover(_ input: TrunkDiscoverInput) throws -> [String] { try unavailable() }
+    public func trunkWorkAt(projectRootPath: String, eventID: String) throws -> TrunkWorkAt { try unavailable() }
+    public func trunkRevisions(projectRootPath: String, through: String? = nil) throws -> TrunkRevisions { try unavailable() }
     public func hallApply(appSupportRoot: String, _ op: HallOp) throws -> (hall: HallArrangement, inverse: HallOp) { try unavailable() }
     public func hallFind(appSupportRoot: String, tabID: String, query: String) throws -> [String] { try unavailable() }
     public func hallTree(penNameID: String, detail: String) throws -> HallTree { try unavailable() }
@@ -3748,6 +3762,32 @@ public struct TrunkEntry: Decodable, Sendable, Equatable, Identifiable {
     public let createdAt: String
     public let worldID: String?
     public var id: String { entryID }
+}
+
+/// SP-299 (T-0917): a work at an event — its whole text and where each scene is in it (UTF-8 offsets).
+public struct TrunkWorkAt: Decodable, Sendable, Equatable {
+    public struct Scene: Decodable, Sendable, Equatable {
+        public let sceneID: String, chapterID: String?, startUtf8: Int, lengthUtf8: Int, current: Bool
+    }
+    public let text: String
+    public let scenes: [Scene]
+    public let at: String
+}
+
+/// SP-299 (T-0917): the sessions along one branch, root to tip, and every branch's tip, newest first.
+public struct TrunkRevisions: Decodable, Sendable, Equatable {
+    public struct Session: Decodable, Sendable, Equatable, Identifiable {
+        public let sessionID: String, firstEventID: String, lastEventID: String, firstAt: String, lastAt: String
+        public var id: String { lastEventID }
+    }
+    public struct Branch: Decodable, Sendable, Equatable, Identifiable {
+        public let tipEventID: String, lastAt: String
+        public var current: Bool? = nil
+        public var id: String { tipEventID }
+    }
+    public let sessions: [Session]
+    public let tip: String, current: String
+    public let branches: [Branch]
 }
 
 public struct TrunkSpan: Codable, Sendable, Equatable {

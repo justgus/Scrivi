@@ -576,3 +576,90 @@ TEST_CASE("[SP-297] Discovery: identity not names, words by rarity, a seed, crit
     CHECK(refused(R"({"objects":[]})"));
     CHECK(refused(R"({"seed":"s","related":"nobody","objects":[]})"));
 }
+
+TEST_CASE("[SP-299] the work at an event: today's order, the text then, a scene gone; its revisions and branches", "[trunk][SP-299]") {
+    Root root;
+    const std::string support = root.path + "-support";
+    struct Gone { std::string a; ~Gone() { std::error_code ec; std::filesystem::remove_all(a, ec); } } gone{support};
+    std::filesystem::create_directories(root.path);
+    std::filesystem::create_directories(support);
+    const auto created = okResult(scrivi_create_project(root.c(), support.c_str(), "Palimpsest", "palimpsest", "identity-001", "persona-001", "Author"));
+    const auto opened = okResult(scrivi_open_project(root.c(), support.c_str(), "identity-001"));
+    const std::string projectID = created.getString("projectID");
+    const std::string s1 = opened.getSubDoc("activeScene").getString("sceneID");
+    const std::string chapter = opened.arrayItem("scenes", 0).getString("chapterID");
+    const auto make = [&](const std::string& after) {
+        return okResult(scrivi_create_scene(root.c(), support.c_str(), projectID.c_str(), chapter.c_str(), after.c_str(), "",
+                                            "identity-001", "persona-001", "Author")).getString("sceneID");
+    };
+    const std::string s2 = make(s1), s3 = make(s2);
+    const auto last = [&] {
+        return okResult(scrivi_trunk_revisions(root.c(), "{}")).getString("current");
+    };
+    scrivi_free(scrivi_history_open(root.c()));
+    record(root.c(), s1.c_str(), "One.");
+    const std::string e1 = last();
+    record(root.c(), s2.c_str(), "Two.");
+    record(root.c(), s3.c_str(), "Three.");
+    const std::string e3 = last();
+    record(root.c(), s1.c_str(), "One again.");
+    const std::string e4 = last();
+    scrivi_free(scrivi_history_close(root.c()));
+    okResult(scrivi_delete_scene(root.c(), s3.c_str()));
+
+    const auto early = okResult(scrivi_trunk_work_at(root.c(), e1.c_str()));
+    CHECK(early.arraySize("scenes") == 1);   // s2, s3 not written yet
+    CHECK(early.getString("text").ends_with("One."));
+    CHECK(early.getString("text").starts_with("# "));   // its chapter's heading
+
+    const auto at3 = okResult(scrivi_trunk_work_at(root.c(), e3.c_str()));
+    const std::string text = at3.getString("text");
+    REQUIRE(at3.arraySize("scenes") == 3);
+    CHECK(at3.arrayItem("scenes", 0).getString("sceneID") == s1);
+    CHECK(at3.arrayItem("scenes", 1).getString("sceneID") == s2);
+    const auto g = at3.arrayItem("scenes", 2);
+    CHECK(g.getString("sceneID") == s3);
+    CHECK(!g.getBool("current"));   // deleted since: after, under its own heading
+    CHECK(text.substr(static_cast<std::size_t>(g.getInt64("startUtf8")), static_cast<std::size_t>(g.getInt64("lengthUtf8"))) == "Three.");
+    CHECK(text.find("# No longer in the manuscript") != std::string::npos);
+    CHECK(text.find("One.\n\n* * *\n\nTwo.") != std::string::npos);   // the old text, a scene break
+    CHECK(okResult(scrivi_trunk_work_at(root.c(), e4.c_str())).getString("text").find("One again.") != std::string::npos);
+    CHECK(!okResult(scrivi_trunk_work_at(root.c(), e4.c_str())).getString("at").empty());
+
+    // A second session, and a branch: undo to e3's state, then write.
+    scrivi_free(scrivi_history_open(root.c()));
+    scrivi_free(scrivi_history_undo(root.c()));
+    record(root.c(), s2.c_str(), "Two, otherwise.");
+    const std::string fork = last();
+    scrivi_free(scrivi_history_close(root.c()));
+    const auto rev = okResult(scrivi_trunk_revisions(root.c(), "{}"));
+    CHECK(rev.getString("tip") == fork);
+    REQUIRE(rev.arraySize("sessions") == 2);   // the first session's events up to e3, then this one's
+    CHECK(rev.arrayItem("sessions", 0).getString("lastEventID") == e3);
+    CHECK(rev.arrayItem("sessions", 1).getString("lastEventID") == fork);
+    REQUIRE(rev.arraySize("branches") == 2);
+    CHECK(rev.arrayItem("branches", 0).getString("tipEventID") == fork);   // newest first
+    CHECK(rev.arrayItem("branches", 0).getBool("current"));
+    CHECK(rev.arrayItem("branches", 1).getString("tipEventID") == e4);
+    CHECK(!rev.arrayItem("branches", 1).getBool("current"));
+    // Through the other branch: its sessions, to its tip — and nothing about the work changed.
+    JsonDoc through;
+    through.setString("through", e4);
+    const auto other = okResult(scrivi_trunk_revisions(root.c(), through.dump().c_str()));
+    CHECK(other.getString("tip") == e4);
+    CHECK(other.getString("current") == fork);
+    CHECK(other.arraySize("sessions") == 1);
+    const auto otherText = okResult(scrivi_trunk_work_at(root.c(), fork.c_str())).getString("text");
+    CHECK(otherText.find("Two, otherwise.") != std::string::npos);
+    CHECK(otherText.find("One again.") == std::string::npos);   // that edit is on the other branch
+
+    // The root: the work before its first recorded edit — a passage taken then names it.
+    CHECK(okResult(scrivi_trunk_work_at(root.c(), "evt_root")).getString("text").find("One again.") == std::string::npos);
+    CHECK(okResult(scrivi_trunk_revisions(root.c(), R"({"through":"evt_root"})")).arraySize("sessions") >= 1);
+
+    // Refused: an event not in the history; a work that is not there.
+    auto bad = parseJson(scrivi_trunk_work_at(root.c(), "evt_nope"));
+    CHECK(!bad.value().getBool("ok"));
+    auto none = parseJson(scrivi_trunk_work_at((root.path + "-missing").c_str(), e1.c_str()));
+    CHECK(!none.value().getBool("ok"));
+}

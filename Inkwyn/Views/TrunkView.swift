@@ -160,6 +160,7 @@ struct TrunkSurface: View {
                         .scaleEffect(z, anchor: .topLeading)
                         .frame(width: p.frame.width * z, height: p.frame.height * z, alignment: .topLeading)
                         .position(x: origin.x + p.frame.midX * z, y: origin.y + p.frame.midY * z)
+                        .onTapGesture(count: 2) { if p.object.kind != .found { Palimpsest.open(p.object, env: env) } }   // SP-299 Q7
                         .onTapGesture { trunk.selectedID = p.id }
                         .contextMenu { TrunkActions.menu(p.object, env) }
                         .transition(.opacity)
@@ -205,6 +206,9 @@ struct TrunkSurface: View {
                                         set: { if !$0 { trunk.selectedID = nil } })) {
             if let id = trunk.selectedID, let f = trunk.finds(of: id) { TrunkOccurrences(finds: f) }
         }
+        #endif
+        #if os(iOS)
+        .fullScreenCover(item: Binding(get: { trunk.palimpsest }, set: { trunk.palimpsest = $0 })) { PalimpsestView(session: $0) }   // SP-299 Q3
         #endif
         .focusedSceneValue(\.trunkCamera, TrunkCameraCommands(trunk: trunk, view: viewSize))
         .task {
@@ -456,7 +460,10 @@ private struct TrunkOccurrences: View {
                         Text(citation(r)).font(.caption).foregroundStyle(.secondary)
                     }
                     .padding(.vertical, 4)
-                    .contextMenu { Button("Retain in the Trunk") { Task { await env.trunk.retain(r, of: finds) } } }   // AC5
+                    .contextMenu {
+                        Button("Retain in the Trunk") { Task { await env.trunk.retain(r, of: finds) } }   // AC5
+                        Button("See It in the Spyglass") { open(r) }   // SP-299 Q7
+                    }
                     .swipeActions { Button("Retain") { Task { await env.trunk.retain(r, of: finds) } } }
                 }
                 if finds.total > finds.results.count {
@@ -467,6 +474,13 @@ private struct TrunkOccurrences: View {
         #if !os(visionOS)
         .inspectorColumnWidth(min: 260, ideal: 340)
         #endif
+    }
+
+    /// SP-299 Q7: the work as it stood at the occurrence, the words found marked.
+    private func open(_ r: TrunkResult) {
+        guard let w = env.keep.works.first(where: { $0.projectID == finds.projectID }) else { return }
+        Palimpsest.open(w, at: PalimpsestTarget(eventID: r.match.eventID, sceneID: r.sceneID, offsetUtf8: r.match.startUtf8,
+                                                lengthUtf8: r.match.endUtf8 - r.match.startUtf8), env: env)
     }
 
     private func citation(_ r: TrunkResult) -> String {
@@ -487,8 +501,10 @@ enum TrunkActions {
         switch o.kind {
         case .folio:
             Button("Resume Production") { env.trunk.resume(projectID: o.id) }
+            Button("Look Back Through the Spyglass") { Palimpsest.open(o, env: env) }   // SP-299 Q7
             Button("Discover Related Material…") { env.trunk.relatedTo = o.id }   // SP-297 Q7
         case .fragment, .gathering:
+            Button("See It in the Spyglass") { Palimpsest.open(o, env: env) }   // SP-299 Q7
             Button("Discover Related Material…") { env.trunk.relatedTo = o.id }
             Button("Remove from the Trunk") { Task { await env.trunk.remove(entryID: o.id) } }
         case .found:

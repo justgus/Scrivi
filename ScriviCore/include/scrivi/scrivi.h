@@ -1091,6 +1091,19 @@ const char* scrivi_trunk_index_status(const char* projectRootPath);
        the order given. Nothing is read or written. */
 const char* scrivi_trunk_work_profile(const char* projectRootPath);
 const char* scrivi_trunk_discover(const char* inputJson);
+/* EP-065 S5 (SP-299, T-0917): the Palimpsest's reads. Neither opens, changes or selects anything in the work's history.
+   trunk_work_at(projectRoot, eventID) → {text, scenes:[{sceneID, chapterID?, startUtf8, lengthUtf8, current}], at}: the whole
+       work as it stood at eventID (Q1) — the scenes still in the manuscript in today's order under today's chapter headings
+       ("# Title", untitled "# Chapter N"; "* * *" between scenes), each with its text at the event (a scene not yet written
+       then is left out); then the scenes the event had that the manuscript no longer has, under "# No longer in the
+       manuscript", in the order the history first wrote them (current false, no chapterID). Offsets are UTF-8 bytes of text.
+       A work that cannot be read, or an eventID not in its history, is an error (Q2).
+   trunk_revisions(projectRoot, optionsJSON {through?: eventID}) → {sessions:[{sessionID, firstEventID, lastEventID, firstAt,
+       lastAt}], tip, current, branches:[{tipEventID, lastAt, current?}]}: the writing sessions in order along ONE branch, from
+       the first event to its tip — the branch through `through` (else the work's current event), down its primary children
+       (else the newest) (Q4); every branch's tip, newest first, the one the current event is on marked (Q5). */
+const char* scrivi_trunk_work_at(const char* projectRootPath, const char* eventID);
+const char* scrivi_trunk_revisions(const char* projectRootPath, const char* optionsJSON);
 /* SP-277 (T-0841): the Hall's folder — where the editions (the Bibliography World), the pen names and the arrangement are kept,
    so devices pointed at one shared folder share one Hall. Every Bibliography, pen-name and Hall call goes through it.
    hall_folder_get → {folder ("" = this device's app-support folder), asked (the one-time choice was made), available}.

@@ -983,10 +983,16 @@ extension NSAttributedString.Key {
 /// turns it into attributes.
 enum EditionReaderText {
     static func attributed(_ markdown: String, _ t: ManuscriptTypography) -> NSAttributedString {
-        let color = PlatformColor.manuscriptText
         guard let r = try? ScriviEngine().readerText(markdown: markdown) else {   // the core unreachable: the text as written
-            return NSAttributedString(string: markdown, attributes: [.font: t.bodyFont, .foregroundColor: color, .paragraphStyle: t.paragraphStyle()])
+            return NSAttributedString(string: markdown, attributes: [.font: t.bodyFont, .foregroundColor: PlatformColor.manuscriptText,
+                                                                     .paragraphStyle: t.paragraphStyle()])
         }
+        return attributed(r, t)
+    }
+
+    /// SP-299: from the core's reading already in hand — the Palimpsest keeps its segments to find a passage on the page.
+    static func attributed(_ r: ReaderTextResult, _ t: ManuscriptTypography) -> NSAttributedString {
+        let color = PlatformColor.manuscriptText
         let out = NSMutableAttributedString(string: r.text)
         let n = out.length
         var style = [UInt8](repeating: 0, count: n)

@@ -69,6 +69,8 @@ struct TrunkWorkFinds: Identifiable, Equatable {
     private(set) var entries: [TrunkEntry] = [] { didSet { arrange() } }
     private(set) var ground: TrunkGround?
     var error: String?
+    /// SP-299 Q3: the Palimpsest open full screen on iPad and iPhone (the Mac opens a window).
+    var palimpsest: PalimpsestSession?
 
     // MARK: — The query (Q1, Q6: it comes back when you return)
 

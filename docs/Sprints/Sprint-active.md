@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-21 (**SP-299 (EP-065 S5) → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*).)*
+*Last Updated: 2026-12-21 (**SP-299: Q1–Q12 ruled as recommended** (user, 2026-12-21: *"As recommended"*); still 🔵 Planning.)*
 *Last Updated: 2026-12-21 (**SP-298 ✅ CLOSED** (user, 2026-12-21: *"Pushed, close on green"*); CI green at `3adb5b52`; T-0915, T-0916 ✅ Verified.)*
 *Last Updated: 2026-12-21 (**SP-299 created in 🔵 Planning** → [`Sprint-SP-299.md`](Closed/Sprint-SP-299.md) — EP-065 S5: the Palimpsest (T-0917–T-0920) (user, 2026-12-21: *"Plan S5"*); Q1–Q12 to rule.)*
 *Last Updated: 2026-12-21 (**SP-298 finding 1 fixed** — Trunk cards say where in the work, with the opening line (user, 2026-12-21: *"Fix as proposed"*); live pass step 7.)*
@@ -705,4 +707,4 @@
 
 
 ---
-
+- 2026-12-21 — [SP-299] T-0917–T-0920 🟠 Implemented - Not Verified; core 1,064, Mac 491, iOS 41, visionOS builds; live pass ready.

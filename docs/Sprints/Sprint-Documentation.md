@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-21 (**SP-299 (EP-065 S5) → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*).)*
+*Last Updated: 2026-12-21 (**SP-299: Q1–Q12 ruled as recommended** (user, 2026-12-21: *"As recommended"*); still 🔵 Planning.)*
 *Last Updated: 2026-12-21 (**SP-298 ✅ CLOSED** (user, 2026-12-21: *"Pushed, close on green"*); CI green at `3adb5b52`; T-0915, T-0916 ✅ Verified.)*
 *Last Updated: 2026-12-21 (**SP-299 created in 🔵 Planning** → [`Sprint-SP-299.md`](Closed/Sprint-SP-299.md) — EP-065 S5: the Palimpsest (T-0917–T-0920) (user, 2026-12-21: *"Plan S5"*); Q1–Q12 to rule.)*
 *Last Updated: 2026-12-21 (**SP-298 finding 1 fixed** — Trunk cards say where in the work, with the opening line (user, 2026-12-21: *"Fix as proposed"*); live pass step 7.)*
@@ -585,7 +587,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-296** | `[Apple]` **[EP-065]** S3 — the Scriptorium: the polygon Ground, the surface and camera, search that gathers across works, admission commands (T-0906–T-0910) | EP-065 | 2026-12-17 | 2026-12-19 | ✅ Closed → [record](Closed/Sprint-SP-296.md) |
 | **SP-297** | `[Apple]` **[EP-065]** S4 — Discovery: the three influences, World criteria, Organization, Recompose…, Discover Related Material… (T-0911–T-0914) | EP-065 | 2026-12-19 | 2026-12-21 | ✅ Closed → [record](Closed/Sprint-SP-297.md) |
 | **SP-298** | `[Apple]` **[EP-065]** S4b — whole scenes, several scenes and chapters to the Trunk (T-0915, T-0916) | EP-065 | 2026-12-21 | 2026-12-21 | ✅ Closed → [record](Closed/Sprint-SP-298.md) |
-| **SP-299** | `[Apple]` **[EP-065]** S5 — the Palimpsest: a whole work at any revision and branch, read-only (T-0917–T-0920) | EP-065 | 2026-12-21 | — | 🔵 Planning → [record](Closed/Sprint-SP-299.md) |
+| **SP-299** | `[Apple]` **[EP-065]** S5 — the Palimpsest: a whole work at any revision and branch, read-only (T-0917–T-0920) | EP-065 | 2026-12-21 | — | 🟡 Active → [record](Closed/Sprint-SP-299.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |

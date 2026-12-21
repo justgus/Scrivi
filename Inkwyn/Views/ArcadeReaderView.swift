@@ -301,7 +301,7 @@ struct ArcadeReaderView: View {
 
 // MARK: — The readable formats: the Hall's paged reader over text.md, its place kept in the World
 
-private struct ArcadeTextHost: View {
+struct ArcadeTextHost: View {   // internal: the Palimpsest shares its Find (SP-299)
     let session: ArcadeReaderSession
     @State private var text: String?
     @State private var pager: ReaderPager?

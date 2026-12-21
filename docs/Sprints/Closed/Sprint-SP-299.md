@@ -1,14 +1,14 @@
 ---
 sprint: SP-299
 epic: EP-065
-status: Planning
+status: Active
 platform: Apple + ScriviCore
 created: 2026-12-21
 ---
 
 # SP-299 — `[Apple]` [EP-065] S5: the Palimpsest — a whole work at any revision, read-only
 
-**Status:** 🔵 **PLANNING** — created 2026-12-21 (user, 2026-12-21: *"Plan S5"*); Q1–Q12 to rule.
+**Status:** 🟡 **ACTIVE** 2026-12-21 — 🟠 **T-0917–T-0920 Implemented - Not Verified** 2026-12-21; awaiting the live pass · (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S5"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*) (Q1 = today's order; Q6 = side by side, no change marks).
 
 **Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · TR7 · AC-T13, AC-T14, AC-T20 · spec §6.5 ·
 Interaction Specifications (Palimpsest) · Epic ruling Q9.
@@ -40,7 +40,7 @@ and come back to the same place later. Nothing in it can be edited, and nothing 
 6. **Opening a Trunk object does nothing today** — no double-click; the Fragment / Gathering menu has no Open.
 7. **Mosaics do not exist yet** (S6), so the spec's "add to a Mosaic" from the Palimpsest has nowhere to go.
 
-## Questions — recommendations
+## Questions — ✅ Q1–Q12 as recommended (user, 2026-12-21: *"As recommended"*)
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -75,6 +75,82 @@ and come back to the same place later. Nothing in it can be edited, and nothing 
 - [ ] **AC6 — No editing (Q9, AC-T20).**
 - [ ] **AC7 — Tests and passes (Q11, Q12).** Core and interop tests pass; measured on Dumas; the live pass on the Mac, iPad and
       iPhone; CI green.
+
+## Implementation — 2026-12-21 (🟠 T-0917–T-0920 Implemented - Not Verified)
+
+**Core (T-0917)** — `scrivi_c_api.cpp`, after `scrivi_trunk_discover`; documented in `scrivi.h`:
+- `scrivi_trunk_work_at(projectRootPath, eventID)` → `{text, scenes:[{sceneID, chapterID?, startUtf8, lengthUtf8, current}], at}`.
+  Today's order and chapter titles (an untitled chapter is *"Chapter N"*), each scene's text at the event, `* * *` between scenes;
+  scenes the manuscript no longer has under *"No longer in the manuscript"*, in the order the history first wrote them (Q1).
+- `scrivi_trunk_revisions(projectRootPath, {through?})` → `{sessions:[{sessionID, firstEventID, lastEventID, firstAt, lastAt}],
+  tip, current, branches:[{tipEventID, lastAt, current?}]}` — the sessions along the branch through `through` (else the work's
+  current event) to its tip; every branch's tip, newest first (Q4, Q5). Never opens, selects or writes anything.
+- ⚠️ **Two things the interop test found, fixed in the core:**
+  1. **The root event.** A passage taken before the work's first recorded edit names `evt_root`; both reads now accept it.
+  2. **Scenes the history never wrote.** A scene not edited since the history began has no text in the history, so it was left
+     out of every revision. It is now read from disk: unchanged since the history began, it is the same text.
+     ⚠️ **Known limit** (marked `shortcut:` in the code): the history records no scene **creation**, so a scene created after a
+     revision and never edited also shows in that revision. Fixing it needs a creation record in the history.
+- `trunk_revisions` reads the history again when its files have changed (as search does), so a new session shows.
+
+**Measured on a Dumas copy (Release, Q11):** `trunk_revisions` 341 ms the first time, 5 ms after (82 sessions, 458 branches);
+`trunk_work_at` 53–55 ms (3.2 MB of text). No cache added.
+
+**Apple (T-0918–T-0920)** — a new `Inkwyn/Views/PalimpsestView.swift` (added to all three app targets):
+- `PalimpsestSession` reads off the main thread and lays the text out on the Hall's paged reader (`ReaderPager` / `PagerView`)
+  with the work's own typography from its settings (read, never written). A passage is found on the page through the core's
+  reading segments (`EditionReaderText.attributed(_ ReaderTextResult, _)`, split out of the existing function).
+- Header: the revision's date and time, *"another branch"* when it is not the work's own; Find (the Arcade Reader's `find`).
+- **Revisions** menu (⚠️ now a labelled bar — finding 1): Earlier, Later (by writing session), Return to the Start, Revisions (every session), Branches (every tip,
+  the work's own marked), Compare With… (side by side on the Mac and iPad, a switch on iPhone, at the same scene).
+- Opening (Q7): double-click / tap, and **Open in Palimpsest** on a Folio, Fragment or Gathering and on a search occurrence. An
+  entry opens at its passage, marked; an occurrence at the words found; a Folio at its kept session, else the current revision.
+  The Mac opens one window per work; iPad and iPhone full screen.
+- Sessions (Q8): per work, on this device (`scrivi.trunk.palimpsest.v1`); a comparison's side is not kept.
+- Read-only (Q9): no editing command exists in it.
+
+**Tests:** core `[SP-299]` (today's order, a later scene, a deleted scene, an older text, a branch's text, sessions, two branches,
+the root, the refusals); interop `palimpsest()` (open at an entry's passage, marked; the place mapped back to its scene; the
+current revision; nothing written; the branch unmoved; the session kept). ⚠️ Earlier / Later, Branches and Compare With… are
+covered by the core's session and branch tests, not by an interop test — the live pass covers them.
+
+**Results:** core 1,064/1,064 (`[trunk]` 21/21, 1,386 assertions; the same on the Linux VM with GCC); Mac 491/491; iOS 41/41;
+visionOS builds; the lint scripts clean; no warnings.
+
+### The live pass — on the Mac, iPad and iPhone, on a **copy** of dumas-prose-timelines-history (I-0150)
+
+Setup: the Dumas copy in the Keep, with a few passages sent to the Trunk from different chapters (Send a Copy is enough).
+
+1. **Open an entry.** Double-click (tap) a passage's card in the Trunk. The Spyglass opens (a window on the Mac, full screen on
+   iPad and iPhone) at that passage, marked in yellow, the whole work around it. The header gives the revision's date and time.
+2. **Open from the menu, a Folio and a search.** *See It in the Spyglass* on a Gathering's menu opens at it. Search a word, choose
+   the work, and *See It in the Spyglass* on an occurrence opens at the words found. Set the work aside and open its Folio (*Look Back Through the Spyglass*): the
+   Spyglass opens where you last were in that work.
+3. **Earlier and Later.** Earlier, in the bar above the page, steps back one writing session (the date in the header changes, the text with it);
+   Later steps forward; each is disabled at the end. Revisions lists every session; choosing one reads it.
+4. **Branches.** Branches lists every branch's last revision, the work's own marked. Choose another: the header says
+   *"another branch"*. Then open the work in the Keep: it is still on its own branch, and its text unchanged.
+5. **Compare With….** Compare With… and an older session: the two revisions side by side on the Mac and iPad, at the
+   same scene; a *This revision / Compared* switch on iPhone. Close the comparison.
+6. **Find and Return to the Start.** Find a word: the page goes to it, selected. Return to the Start goes back to the
+   passage it opened at, marked.
+7. **Read-only, and coming back.** Nothing can be typed or changed in it. Close it: the Trunk is as it was. Quit Inkwyn, reopen,
+   and open the Folio again: it resumes at the same revision and page.
+
+8. **The bar (finding 1).** Above the page, on the Mac and iPad: Earlier, Later, Revisions, Branches, Compare With… and Return to
+   the Start, each with its name. Narrow the Mac window, and on iPhone: Earlier, Later and one Revisions menu holding the rest.
+
+### Live pass findings
+
+1. 🟠 **The commands were hard to notice** (user, 2026-12-21: *"can we make the toolbar a little more obvious (it took me forever
+   just to notice that it was there)? Especially when we have the screen real estate to do so?"*). All of them were inside one
+   unlabelled toolbar icon. **Fix:** `PalimpsestView.commandBar` — a bar above the page, every command a labelled button; where
+   they do not all fit, Earlier and Later stay out and the rest fold into one named Revisions menu. Step 8. Mac 491/491, iOS 41/41,
+   visionOS builds, lint clean, no warnings.
+2. 🟠 **"Palimpsest" is not a name for writers** (user, 2026-12-21: *"the writer may not know what that is and the connotation would
+   be that I am all 'hoidy toidy'"*). ✅ **Ruled: "The Spyglass"** (user, 2026-12-21). Outside: *Look Back Through the Spyglass*
+   (a Folio), *See It in the Spyglass* (a passage, Gathering or search occurrence), the Mac window's subtitle *Spyglass*.
+   ⚠️ Inside — code, docs, the spec — it stays the Palimpsest. ⛔ Never show "Palimpsest" to the writer.
 
 ## Build order
 

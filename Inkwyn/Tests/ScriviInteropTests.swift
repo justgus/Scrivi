@@ -8798,6 +8798,48 @@ struct StructuralCutTests {
     }
 
     /// [SP-298] The Trunk's entries in a test's own Trunk World, once `count` are there.
+    @Test("SP-299: the Palimpsest reads the work as it stood — at the passage, marked; another revision; read-only; kept per work")
+    func palimpsest() async throws {
+        let h = try await harness(["Alpha Bravo", "Charlie Delta"])
+        let trunk = FileManager.default.temporaryDirectory.appendingPathComponent("scrivi-trunk-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: trunk) }
+        h.c.structure.trunkRoot = trunk.path
+        let ids = h.loader.segments.map(\.sceneID)
+        select(h, 0, 6, 0, 11)
+        h.c.structure.sendSelectionToTrunk(setAside: true)
+        let entry = try #require(try await trunkEntries(h, trunk.path, 1).first)
+        try await h.landed()
+        for _ in 0..<300 where h.loader.segments.first?.text != "Alpha " { try await Task.sleep(for: .milliseconds(10)) }
+        let before = state(h)
+        let current = try h.env.engine.trunkRevisions(projectRootPath: h.root.path).current
+
+        let suite = "scrivi.test.palimpsest.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let work = try JSONDecoder().decode(KeepWork.self, from: Data("""
+            {"projectID":"\(h.projectID)","lastPath":"\(h.root.path)","x":0,"y":0,"scale":1,"z":0}
+            """.utf8))
+        let p = entry.provenance
+        let s = PalimpsestSession(work: work, title: "W", start: PalimpsestTarget(eventID: p.eventID, sceneID: p.sceneID,
+                                  offsetUtf8: p.offsetUtf8, lengthUtf8: p.length), engine: h.env.engine, defaults: defaults)
+        await s.openStart()
+        #expect(s.failure == nil, "\(s.failure ?? "")")
+        let pager = try #require(s.pager)
+        let text = pager.text.string as NSString
+        #expect(text.contains("Alpha Bravo") && text.contains("Charlie Delta"), "the whole work as it stood: \(text)")
+        let mark = try #require(pager.highlights.first)
+        #expect(text.substring(with: mark.range) == "Bravo", "the passage it opened at, marked")
+        #expect(s.sceneAtPlace?.sceneID == ids[0] && s.sceneAtPlace?.offset == 6, "the place maps back to the scene")
+        #expect(PalimpsestSession.kept(h.projectID, defaults: defaults)?.eventID == p.eventID, "Q8: kept for the work")
+
+        await s.go(to: current)
+        let now = try #require(s.pager).text.string
+        #expect(now.contains("Charlie Delta") && !now.contains("Bravo"), "the current revision: \(now)")
+        #expect(s.sceneAtPlace?.sceneID == ids[0], "the same scene")
+        #expect(state(h) == before, "Q9: nothing written")
+        #expect(try h.env.engine.trunkRevisions(projectRootPath: h.root.path).current == current, "Q5: the branch never moves")
+    }
+
     private func trunkEntries(_ h: UndoAfterStructuralOpTests.Harness, _ root: String, _ count: Int) async throws -> [TrunkEntry] {
         for _ in 0..<300 {
             let all = try h.env.engine.trunkList(appSupportRoot: root)

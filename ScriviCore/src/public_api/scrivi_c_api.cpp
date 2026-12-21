@@ -10618,6 +10618,145 @@ const char* scrivi_trunk_discover(const char* inputJson) {
   });
 }
 
+// [SP-299] T-0917 (Sprint Q1, Q2): the whole work as it stood at an event — today's order and chapter titles, each scene's
+// text then; the scenes the event had that the manuscript no longer has after them, under one heading. See scrivi.h.
+const char* scrivi_trunk_work_at(const char* projectRootPath, const char* eventID) {
+    SCRIVI_PROJECT_UNLOCKED(projectRootPath);
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
+    const std::string root = S(projectRootPath), id = S(eventID);
+    if (id.empty()) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "eventID is required"));
+    auto services = abiServices();
+    services.sceneLocator = nullptr;
+    auto scenes = scrivi::manuscript::ManuscriptOrderResolver{services}.resolve(root);
+    if (!scenes.ok()) return heap(errorEnvelope(scenes.error()));   // Q2: a work that cannot be read says so
+    std::lock_guard<std::mutex> lock(wholeHistoryMutex());
+    WholeHistoryCache* whole = &wholeHistoryFor(root, false);
+    // The root too: the work before its first recorded edit (a passage taken then names it).
+    const auto known = [&] { return whole->index.contains(id) || (whole->history.service && id == whole->history.service->rootID()); };
+    if (!known()) whole = &wholeHistoryFor(root, true);
+    if (!known()) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "eventID is not in the history"));
+    auto texts = whole->history.service->textsAt(id);
+    // A scene the history has never written on the work's branch is as it is on disk: unchanged since the history began.
+    // shortcut: a scene created after `id` and never edited shows too (the history records no creation); a creation record would fix it.
+    const auto ever = whole->history.service->textsAt(whole->history.service->currentNodeID());
+    for (const auto& sc : scenes.value()) {
+        if (texts.contains(sc.sceneID.value) || ever.contains(sc.sceneID.value)) continue;
+        auto body = singleton().fileSystem.readTextFile(scrivi::util::join(root, sc.contentPath));
+        if (body.ok()) texts[sc.sceneID.value] = std::move(body.value());
+    }
+    JsonDoc out;
+    std::string md;
+    const auto add = [&](const std::string& sceneID, const std::string& chapterID, const std::string& heading, bool current,
+                         std::string& lastChapter) {
+        const auto t = texts.find(sceneID);
+        if (t == texts.end()) return;   // not written yet at the event
+        if (chapterID != lastChapter) { md += "# " + heading + "\n\n"; lastChapter = chapterID; }
+        else if (!md.empty()) md += "* * *\n\n";
+        JsonDoc s;
+        s.setString("sceneID", sceneID);
+        if (current) s.setString("chapterID", chapterID);
+        s.setInt64("startUtf8", static_cast<int64_t>(md.size()));
+        s.setInt64("lengthUtf8", static_cast<int64_t>(t->second.size()));
+        s.setBool("current", current);
+        out.appendToArray("scenes", std::move(s));
+        md += t->second + "\n\n";
+        texts.erase(t);
+    };
+    std::string last;
+    int chapterNo = 0;
+    std::string seenChapter;
+    for (const auto& sc : scenes.value()) {
+        if (sc.chapterID.value != seenChapter) { seenChapter = sc.chapterID.value; ++chapterNo; }
+        add(sc.sceneID.value, sc.chapterID.value, sc.chapterTitle.empty() ? "Chapter " + std::to_string(chapterNo) : sc.chapterTitle,
+            true, last);
+    }
+    // Scenes the manuscript no longer has: in the order the history first wrote them (Q1).
+    std::vector<std::string> gone;
+    for (const auto& e : whole->order) {
+        const auto& sid = whole->history.service->nodes().at(e).sceneID;
+        if (texts.contains(sid) && std::ranges::find(gone, sid) == gone.end()) gone.push_back(sid);
+    }
+    for (const auto& sid : gone) add(sid, "\x01gone", "No longer in the manuscript", false, last);
+    while (md.ends_with('\n')) md.pop_back();
+    if (!out.contains("scenes")) out.copyMember("scenes", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    out.setString("text", md);
+    out.setString("at", whole->history.service->nodes().at(id).timestamp);
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+// [SP-299] T-0917 (Sprint Q4, Q5): the revisions to move through — the writing sessions along one branch, root to tip, and
+// every branch's tip. See scrivi.h.
+const char* scrivi_trunk_revisions(const char* projectRootPath, const char* optionsJSON) {
+    SCRIVI_PROJECT_UNLOCKED(projectRootPath);
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
+    const std::string root = S(projectRootPath);
+    const auto opts = scrivi::util::parseJson(S(optionsJSON));
+    const std::string through = opts.ok() ? opts.value().getString("through") : std::string{};
+    std::lock_guard<std::mutex> lock(wholeHistoryMutex());
+    WholeHistoryCache* whole = &wholeHistoryFor(root, true);   // read again only when its files changed
+    if (whole->order.empty()) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "this work has no history"));
+    const auto& svc = *whole->history.service;
+    const auto& nodes = svc.nodes();
+    const auto real = [&](const std::string& e) { return !e.empty() && e != "evt_root" && whole->index.contains(e); };
+    std::string current = svc.currentNodeID();
+    if (!real(current)) current = whole->order.back();
+    std::string start = through.empty() ? current : through;
+    if (!real(start) && start != svc.rootID())   // the root: before the first edit, on the work's branch
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "through is not in the history"));
+    // Down to a tip: the primary child where there is one, else the newest.
+    const auto tipOf = [&](std::string e) {
+        for (;;) {
+            const auto& n = nodes.at(e);
+            if (n.childIDs.empty()) return e;
+            std::string next = n.primaryChildID.value_or("");
+            if (std::ranges::find(n.childIDs, next) == n.childIDs.end()) {
+                next = *std::ranges::max_element(n.childIDs, {}, [&](const std::string& c) { return nodes.at(c).timestamp; });
+            }
+            e = next;
+        }
+    };
+    const std::string tip = tipOf(start);
+    std::vector<std::string> path;
+    for (std::string e = tip; real(e); e = nodes.at(e).parentID.value_or("")) path.push_back(e);
+    std::ranges::reverse(path);
+    JsonDoc out;
+    out.copyMember("sessions", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    for (std::size_t i = 0; i < path.size();) {
+        std::size_t j = i;
+        while (j + 1 < path.size() && nodes.at(path[j + 1]).sessionID == nodes.at(path[i]).sessionID) ++j;
+        JsonDoc s;
+        s.setString("sessionID", nodes.at(path[i]).sessionID);
+        s.setString("firstEventID", path[i]);
+        s.setString("lastEventID", path[j]);
+        s.setString("firstAt", nodes.at(path[i]).timestamp);
+        s.setString("lastAt", nodes.at(path[j]).timestamp);
+        out.appendToArray("sessions", std::move(s));
+        i = j + 1;
+    }
+    out.setString("tip", tip);
+    out.setString("current", current);
+    // Every branch's tip, newest first; the one the work is on marked (Q5).
+    const std::string currentTip = tipOf(current);
+    std::vector<std::string> tips;
+    for (const auto& e : whole->order) if (nodes.at(e).childIDs.empty()) tips.push_back(e);
+    std::ranges::sort(tips, [&](const std::string& a, const std::string& b) {
+        return std::pair(nodes.at(a).timestamp, a) > std::pair(nodes.at(b).timestamp, b);
+    });
+    out.copyMember("branches", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    for (const auto& t : tips) {
+        JsonDoc b;
+        b.setString("tipEventID", t);
+        b.setString("lastAt", nodes.at(t).timestamp);
+        if (t == currentTip) b.setBool("current", true);
+        out.appendToArray("branches", std::move(b));
+    }
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
 const char* scrivi_trunk_index_status(const char* projectRootPath) {
     SCRIVI_PROJECT_READ(projectRootPath);
   return guarded([&]() -> const char* {
