@@ -1,14 +1,14 @@
 ---
 sprint: SP-300
 epic: EP-065
-status: Active
+status: Closed
 platform: Apple + ScriviCore
 created: 2026-12-21
 ---
 
 # SP-300 — `[Apple]` [EP-065] S6: Mosaics
 
-**Status:** 🟡 **ACTIVE** 2026-12-21 — 🟠 **T-0921–T-0925 Implemented - Not Verified** 2026-12-21; awaiting the live pass (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S6"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*) (Q1 = a tile keeps its own text; Q5 = in the Trunk, one at a time; Q11 = one Sprint).
+**Status:** ✅ **CLOSED** 2026-12-21 (user, 2026-12-21: *"Live Pass Steps 1-9 all pass, close on green"*); live pass steps 1–9 ✅ on the Mac, iPad and iPhone; finding 1 ✅ Verified; CI green: Scrivi Apple CI at `21998c57` (run 50928238944); Scrivi Linux App CI (run 50914724853) and ScriviCore CI (run 50914724715) at `d41d67dc`, the last push that touched the core or Linux. Activated 2026-12-21 (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S6"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*) (Q1 = a tile keeps its own text; Q5 = in the Trunk, one at a time; Q11 = one Sprint).
 
 **Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · TR8 · AC-T15, AC-T17, AC-T18, AC-T20, AC-T21 ·
 spec §6.6–6.7 · Epic rulings Q10, Q15.
@@ -70,18 +70,18 @@ here is Historical: pinned to the text as it was when added.
 
 ## Acceptance criteria
 
-- [ ] **AC1 — Many, and lasting (Q1, Q6, Q7, AC-T15).** Several Mosaics, named or not; the same source in more than one; all there
+- [x] **AC1 — Many, and lasting (Q1, Q6, Q7, AC-T15).** Several Mosaics, named or not; the same source in more than one; all there
       after quitting; every source unchanged.
-- [ ] **AC2 — Free layout (Q2, Q5).** Tiles stay where put; its own zoom and position; zooming out and in as the Scriptorium does.
-- [ ] **AC3 — Notes and connections (Q8, Q9, AC-T17).**
-- [ ] **AC4 — Order apart from layout (Q10, AC-T21).** Rows with threads, wrapping; neither arrangement disturbs the other.
-- [ ] **AC5 — History (Q3, Q4, AC-T18).** Undo after quitting; an earlier state restored; an edit there keeps both branches;
+- [x] **AC2 — Free layout (Q2, Q5).** Tiles stay where put; its own zoom and position; zooming out and in as the Scriptorium does.
+- [x] **AC3 — Notes and connections (Q8, Q9, AC-T17).**
+- [x] **AC4 — Order apart from layout (Q10, AC-T21).** Rows with threads, wrapping; neither arrangement disturbs the other.
+- [x] **AC5 — History (Q3, Q4, AC-T18).** Undo after quitting; an earlier state restored; an edit there keeps both branches;
       zoom, pan and selection never recorded.
-- [ ] **AC6 — No prose editing (Q8, AC-T20).** No command changes a passage's words.
-- [ ] **AC7 — Accessible.** Tiles, notes, connections and order spoken; connecting, moving and ordering possible without dragging.
-- [ ] **AC8 — Tests and passes (Q12).** Core and interop tests pass; measured; the live pass on all three; CI green.
+- [x] **AC6 — No prose editing (Q8, AC-T20).** No command changes a passage's words.
+- [x] **AC7 — Accessible.** Tiles, notes, connections and order spoken; connecting, moving and ordering possible without dragging.
+- [x] **AC8 — Tests and passes (Q12).** Core and interop tests pass; measured; the live pass on all three; CI green.
 
-## What was built (2026-12-21) — 🟠 Implemented - Not Verified
+## What was built (2026-12-21) — ✅ Verified
 
 - **Core.** Kind `mosaic` (home `trunk`); `src/trunk/Mosaic.{hpp,cpp}` — the state and its acts, pure; ten `scrivi_mosaic_*`
   endpoints (`scrivi.h`). The History is a `HistoryStore` at `history/<mosaicID>/` whose one "scene" is the state as JSON, one Mosaic
@@ -89,7 +89,7 @@ here is Historical: pinned to the text as it was when added.
 - **App.** `Inkwyn/App/MosaicModel.swift`, `Inkwyn/Views/MosaicView.swift` (all three targets). `TrunkSurface` shows the Scriptorium or
   the open Mosaic. Add to Mosaic ▸ on every Trunk card, search occurrence and Spyglass selection.
 
-**Where it differs from the plan, for you to accept or change:**
+**Where it differs from the plan, for you to accept or change (closed 2026-12-21 with no change asked):**
 1. There is no `_rename` endpoint (a rename is an act, so Undo reaches it) and no `_state_at` (choosing an earlier state goes there).
 2. A Gathering is not a kind of its own: a passage longer than 150 words is drawn as one, as in the Scriptorium.
 3. **In Order also shows what has no place in the order**, in rows below it, so nothing seems lost and a tile can be dragged into it.
@@ -130,7 +130,7 @@ bar while typing, the first state's date. **Not seen:** the Mac, the iPad, Add t
 
 ### Live pass findings
 
-1. 🟠 **The Mosaics button was cut off under the title bar on the Mac** (user, 2026-12-21: *"the mosaics pulldown is cut off by the top of the window on macos when the window is not maxiized."*). The Scriptorium's `.inspector` (the occurrences),
+1. ✅ **The Mosaics button was cut off under the title bar on the Mac** (user, 2026-12-21: *"the mosaics pulldown is cut off by the top of the window on macos when the window is not maxiized."*). The Scriptorium's `.inspector` (the occurrences),
    even closed, lays its content out over the window's full height, so all of it sat 32 pt too high; the search field too, since
    [SP-297]. In full screen there is no title bar, so nothing showed. **Fix:** `Scriptorium` moves its content down by the overlap it
    measures. Measured in the running app: the button is 16 pt and the search 72 pt below the title bar at 1200 × 800, 700 × 480

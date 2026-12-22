@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-21 (**SP-300 (EP-065 S6) ✅ Closed** (user, 2026-12-21: *"Live Pass Steps 1-9 all pass, close on green"*); CI green.)*
 *Last Updated: 2026-12-21 (**SP-300 finding 1 fixed** — the Mosaics button cut off under the title bar on the Mac; live pass step 9.)*
 *Last Updated: 2026-12-21 (**SP-299 (EP-065 S5) ✅ Closed** (user, 2026-12-21: *"Pushed, close on green"*); CI green at `d41d67dc`; SP-300 (S6) awaits its live pass.)*
 *Last Updated: 2026-12-21 (**SP-300 (EP-065 S6) built: T-0921–T-0925 🟠** awaiting the live pass; SP-299 passed its live pass and closes on green CI — one job was red on `ec2af79c`, a leak in its test, fixed.)*
@@ -594,7 +595,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-297** | `[Apple]` **[EP-065]** S4 — Discovery: the three influences, World criteria, Organization, Recompose…, Discover Related Material… (T-0911–T-0914) | EP-065 | 2026-12-19 | 2026-12-21 | ✅ Closed → [record](Closed/Sprint-SP-297.md) |
 | **SP-298** | `[Apple]` **[EP-065]** S4b — whole scenes, several scenes and chapters to the Trunk (T-0915, T-0916) | EP-065 | 2026-12-21 | 2026-12-21 | ✅ Closed → [record](Closed/Sprint-SP-298.md) |
 | **SP-299** | `[Apple]` **[EP-065]** S5 — the Palimpsest: a whole work at any revision and branch, read-only (T-0917–T-0920) | EP-065 | 2026-12-21 | 2026-12-21 | ✅ Closed → [record](Closed/Sprint-SP-299.md) |
-| **SP-300** | `[Apple]` **[EP-065]** S6 — Mosaics: free layout, notes, connections, order, branching History (T-0921–T-0925) | EP-065 | 2026-12-21 | — | 🟡 Active → [record](Closed/Sprint-SP-300.md) |
+| **SP-300** | `[Apple]` **[EP-065]** S6 — Mosaics: free layout, notes, connections, order, branching History (T-0921–T-0925) | EP-065 | 2026-12-21 | 2026-12-21 | ✅ Closed → [record](Closed/Sprint-SP-300.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |
