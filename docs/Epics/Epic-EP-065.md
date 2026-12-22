@@ -111,3 +111,4 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 - 2026-12-21 — [SP-302] amended: notes become outlines, tags and To Dos carry over (Q13–Q15); [T-0934] filed (user, 2026-12-21: *"Keep all three.  We might as well also figure something out for To Do's as well."*); Q15 (To Dos) to confirm.
 - 2026-12-21 — [SP-302] → 🟡 Active (user, 2026-12-21: *"Activate and implement"*); Q15 confirmed.
 - 2026-12-21 — [SP-302] implemented; [T-0930]–[T-0934] 🟠 Implemented - Not Verified; live pass steps 1–11 written.
+- 2026-12-22 — [SP-302] live pass steps 1–11 ✅ on all three platforms; finding 1 (a Mosaic left open did not show a passage added from the Spyglass) 🟠 fixed, step 12 to check.

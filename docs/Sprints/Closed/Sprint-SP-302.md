@@ -8,7 +8,7 @@ created: 2026-12-21
 
 # SP-302 — `[Apple]` [EP-065] S8: Begin a Story from a Mosaic, and its ceremony
 
-**Status:** 🟡 **ACTIVE — 🟠 implemented 2026-12-21, awaiting the live pass** 2026-12-21 (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S8"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*) (Q3 = a tile of several scenes keeps its scenes and chapters, amending the Epic's Q14); amended: notes, outlines and tags carry into the new work (Q2, Q13, Q14) (user, 2026-12-21: *"Keep all three.  We might as well also figure something out for To Do's as well."*); To Dos (Q15) confirmed with the activation.
+**Status:** 🟡 **ACTIVE — live pass steps 1–11 ✅ on the Mac, iPad and iPhone (user, 2026-12-22: *"Live Pass Steps 1-11 all pass.  1 Finding"*); finding 1 🟠 fixed, step 12 to check** 2026-12-21 (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S8"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*) (Q3 = a tile of several scenes keeps its scenes and chapters, amending the Epic's Q14); amended: notes, outlines and tags carry into the new work (Q2, Q13, Q14) (user, 2026-12-21: *"Keep all three.  We might as well also figure something out for To Do's as well."*); To Dos (Q15) confirmed with the activation.
 
 **Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · TR9 · AC-T22, AC-T23, AC-T24 ·
 spec §6.7 (T09.5, T15) · Epic ruling Q14 (O-11).
@@ -117,23 +117,32 @@ objects (they are the World's own already); adding passages to a work that exist
 
 ## Live pass — on a COPY of the Dumas history (I-0150), Mac, iPad, iPhone
 
-1. 🟠 Open a Mosaic made before this Sprint: nothing in it has changed. With nothing in the order, **Begin a Story…** is dimmed.
-2. 🟠 Select a passage, **Tags and To Dos…**: add two tags and three To Dos, tick one, reorder them. The tile shows the tags and *2 to do*,
+1. ✅ Open a Mosaic made before this Sprint: nothing in it has changed. With nothing in the order, **Begin a Story…** is dimmed.
+2. ✅ Select a passage, **Tags and To Dos…**: add two tags and three To Dos, tick one, reorder them. The tile shows the tags and *2 to do*,
    its words uncovered. Undo and Redo step through each change.
-3. 🟠 Add a note and connect it to a passage; add another note and put it in the order. Put in the order as well: two passages, and a tile set
+3. ✅ Add a note and connect it to a passage; add another note and put it in the order. Put in the order as well: two passages, and a tile set
    aside or copied from several scenes across a chapter.
-4. 🟠 **Begin a Story…** (iPhone: with In Order showing, and in More). The title is the Mosaic's name; the counts are right; what is left out
+4. ✅ **Begin a Story…** (iPhone: with In Order showing, and in More). The title is the Mosaic's name; the counts are right; what is left out
    is said. **Cancel**: nothing has changed.
-5. 🟠 Begin it. The tiles come apart, the Keep comes into view, they gather in order and become the new Folio, in view and selected. The
+5. ✅ Begin it. The tiles come apart, the Keep comes into view, they gather in order and become the new Folio, in view and selected. The
    manuscript does not open.
-6. 🟠 Open the new work: the scenes in order, the large tile's scenes and chapters kept, the ordered note an empty scene with its outline, the
+6. ✅ Open the new work: the scenes in order, the large tile's scenes and chapters kept, the ordered note an empty scene with its outline, the
    connected note in its passage's outline, tags and To Dos on the right scenes, the same characters and places tied.
-7. 🟠 In the Inspector's Properties: *Begun from*, the work, chapter and date. **See It in the Spyglass** opens the source there. Edit and
+7. ✅ In the Inspector's Properties: *Begun from*, the work, chapter and date. **See It in the Spyglass** opens the source there. Edit and
    split the scene: the line stays.
-8. 🟠 Back in the Mosaic, nothing has changed. Begin a second story from it, and click or tap during the ceremony: the finished Keep at once.
-9. 🟠 With Reduce Motion on, begin another: straight to the Keep, the Folio selected.
-10. 🟠 In the Spyglass, select across two scenes, add it to the Mosaic, put it in the order and begin: two scenes, no `* * *` in the words.
-11. 🟠 Begin with a file name already in use in that folder: it is refused, the reason shown, the Mosaic still open, nothing left behind.
+8. ✅ Back in the Mosaic, nothing has changed. Begin a second story from it, and click or tap during the ceremony: the finished Keep at once.
+9. ✅ With Reduce Motion on, begin another: straight to the Keep, the Folio selected.
+10. ✅ In the Spyglass, select across two scenes, add it to the Mosaic, put it in the order and begin: two scenes, no `* * *` in the words.
+11. ✅ Begin with a file name already in use in that folder: it is refused, the reason shown, the Mosaic still open, nothing left behind.
+12. 🟠 **Finding 1.** With a Mosaic left open in the Trunk, open a manuscript, then its Spyglass; add a passage to that Mosaic, close the Spyglass and
+    the manuscript, and go to the Trunk: the passage is there at once.
+
+### Finding 1 — a passage added from the Spyglass did not show in the Mosaic left open (user, 2026-12-22, step 10)
+
+🟠 **Fixed - Not Verified.** `MosaicModel.add` saved the passage but dropped the Mosaic the core answered with, so the one already open kept its old
+picture until it was opened again; nothing was lost. It now shows that answer when the Mosaic added to is the open one
+(`Inkwyn/App/MosaicModel.swift`, `add`). Present since SP-300. Test: *SP-302 finding 1*. Mac 501, iOS 41 pass; visionOS builds;
+no warnings.
 
 ## Build order
 

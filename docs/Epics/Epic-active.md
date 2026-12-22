@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-22 (**EP-065: [SP-302] live pass steps 1–11 ✅**; finding 1 🟠 fixed, step 12 to check.)*
 *Last Updated: 2026-12-21 (**EP-065: [SP-302] implemented**, awaiting its live pass.)*
 *Last Updated: 2026-12-21 (**EP-065: [SP-302] → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*).)*
 *Last Updated: 2026-12-21 (**EP-065: [SP-302] amended** — notes, outlines, tags, To Dos (user, 2026-12-21: *"Keep all three.  We might as well also figure something out for To Do's as well."*).)*

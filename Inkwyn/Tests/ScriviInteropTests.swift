@@ -10269,6 +10269,19 @@ struct KeepShellTests {
         .passage(text, .init(projectID: "p", workTitle: "Work", eventID: "evt_\(i)", sceneID: "scene_\(i)", offsetUtf8: 0, length: text.utf8.count))
     }
 
+    @Test("SP-302 finding 1: a passage added from elsewhere shows at once in the Mosaic left open")
+    func addedToTheOpenMosaic() async throws {
+        let dir = try Dir(), engine = ScriviEngine(), defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        let (keep, m) = mosaics(dir, engine, defaults)
+        let made = try #require(await m.create()), other = try #require(await m.create())
+        await m.open(made.mosaicID)
+        _ = await m.add(passage("One"), to: made.mosaicID)
+        #expect(m.placed.count == 1 && m.cards.count == 1)
+        _ = await m.add(passage("Two", 1), to: other.mosaicID)
+        #expect(m.mosaic?.mosaicID == made.mosaicID && m.placed.count == 1, "another Mosaic's passage changes nothing here")
+        withExtendedLifetime(keep) {}
+    }
+
     @Test("SP-300: a Mosaic — layout, connections and order apart; notes; undo after a relaunch; earlier states; delete undone")
     func mosaic() async throws {
         let dir = try Dir(), engine = ScriviEngine(), defaults = try #require(UserDefaults(suiteName: UUID().uuidString))

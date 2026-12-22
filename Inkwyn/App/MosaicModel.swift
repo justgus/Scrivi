@@ -232,7 +232,8 @@ import SwiftUI
             let at = Self.clearSpot(size(Self.card(tile), tile.kind), among: frames, from: box.isNull ? .zero : box.origin)
             (t.x, t.y) = (Int(at.x), Int(at.y))
             let placed = t
-            _ = try await inTurn { try engine.mosaicApply(appSupportRoot: root, mosaicID: target, [.add([placed])]) }
+            let now = try await inTurn { try engine.mosaicApply(appSupportRoot: root, mosaicID: target, [.add([placed])]) }.mosaic
+            if waiting == 0, mosaic?.mosaicID == target { show(now) }   // SP-302 finding 1: left open behind the Spyglass
             try await readList()
             notice = all.first { $0.mosaicID == target }
             return notice

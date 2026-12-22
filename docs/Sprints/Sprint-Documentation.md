@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-22 (**SP-302: live pass steps 1–11 ✅**; finding 1, a Mosaic left open not showing a passage added from the Spyglass, 🟠 fixed; step 12 to check.)*
 *Last Updated: 2026-12-21 (**SP-302 implemented** — T-0930–T-0934 🟠; live pass steps 1–11 written.)*
 *Last Updated: 2026-12-21 (**SP-302 (EP-065 S8) → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*); Q15 confirmed.)*
 *Last Updated: 2026-12-21 (**SP-302 amended** — notes, outlines, tags and To Dos carry into the new work (Q13–Q15, T-0934) (user, 2026-12-21: *"Keep all three.  We might as well also figure something out for To Do's as well."*); Q15 to confirm; still 🔵 Planning.)*
