@@ -56,6 +56,7 @@ struct DestinationShell: View {
                 .popover(isPresented: $organizing, arrowEdge: .bottom) {
                     OrganizeSheet { options in Task { await keep.organize(options) } }
                 }
+            BeginCeremonyLayer()   // SP-302 Q9
         }
         // SP-261 Q4, Q8: Tell this Story… from a Folio or a spine, and the Hall's list of the Keep's works.
         // SP-279 (T-0848): a new edition told from the Keep shows the Hall — the forward swipe's wipe (Q5); its tree then awakens.
@@ -320,9 +321,7 @@ private struct KeepSurface: View {
     var body: some View {
         let keep = env.keep
         GeometryReader { geo in
-            let k = min(geo.size.width / KeepModel.surfaceWidth, geo.size.height / KeepModel.surfaceHeight)
-            let ox = (geo.size.width - KeepModel.surfaceWidth * k) / 2
-            let oy = (geo.size.height - KeepModel.surfaceHeight * k) / 2
+            let (k, ox, oy) = KeepModel.fit(geo.size)
             let left = keep.shelfSide == "left"
             ZStack(alignment: left ? .topLeading : .topTrailing) {
                 // SP-252 (T-0735): beneath everything, the whole window, never answering a tap. SP-253: where the surface lies in

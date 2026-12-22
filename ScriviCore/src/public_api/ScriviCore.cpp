@@ -631,6 +631,7 @@ Result<GetSceneNotesResult> ScriviCore::getSceneNotes(const GetSceneNotesRequest
     result.sceneID = request.sceneID;
     result.tags    = data.tags;
     result.outline = data.outline;
+    result.origin  = data.origin;
     result.title                 = data.title;
     result.createdAt             = data.createdAt;
     result.createdByDisplayName  = data.createdByDisplayName;

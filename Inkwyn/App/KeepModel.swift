@@ -568,6 +568,29 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         #endif
     }
 
+    /// SP-302 Q9: a new work waits, unseen, for its ceremony — which stands in for the Awakening if the Keep has not shown yet.
+    func awaitArrival(of id: String) {
+        endAwakening()
+        awakened = true
+        arriving.insert(id)
+    }
+    func arrive(_ id: String, over seconds: Double) {
+        _ = withAnimation(.easeOut(duration: seconds)) { arriving.remove(id) }
+    }
+
+    /// The logical surface fitted to a view: its scale, and where its corner lies.
+    nonisolated static func fit(_ size: CGSize) -> (k: Double, x: Double, y: Double) {
+        let k = min(size.width / surfaceWidth, size.height / surfaceHeight)
+        return (k, (size.width - surfaceWidth * k) / 2, (size.height - surfaceHeight * k) / 2)
+    }
+    /// A work's first page, as the Keep draws it in a view of `size`.
+    func page(of id: String, in size: CGSize) -> CGRect? {
+        guard let w = works.first(where: { $0.projectID == id }) else { return nil }
+        let f = Self.fit(size), cell = cardWidth * w.scale / Double(Self.gridWidth) * f.k
+        return CGRect(x: f.x + w.x * f.k, y: f.y + w.y * f.k, width: cell * Double(Self.gridWidth),
+                      height: cell * Double(folios[id]?.primary.envelopeHeight ?? Self.nascentHeight))
+    }
+
     /// Ends the Awakening where it is: everything shown at once.
     func endAwakening() {
         guard awakeningStart != nil else { return }

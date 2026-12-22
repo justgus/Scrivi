@@ -559,6 +559,61 @@ import SwiftUI
         await setOrder(o)
     }
 
+    // MARK: — Tags and To Dos (SP-302 Q14, Q15): each change one act
+
+    func setTags(_ id: String, _ tags: [String]) async {
+        guard let i = mosaic?.tiles.firstIndex(where: { $0.id == id }), mosaic?.tiles[i].tags ?? [] != tags else { return }
+        mosaic?.tiles[i].tags = tags
+        await change("The tags could not be changed") { e, r, m in try e.mosaicApply(appSupportRoot: r, mosaicID: m, [.annotate(id, tags: tags)]) }
+    }
+
+    func setTodo(_ id: String, _ todo: [SceneTodoItem]) async {
+        guard let i = mosaic?.tiles.firstIndex(where: { $0.id == id }), mosaic?.tiles[i].todo ?? [] != todo else { return }
+        mosaic?.tiles[i].todo = todo
+        await change("The To Dos could not be changed") { e, r, m in try e.mosaicApply(appSupportRoot: r, mosaicID: m, [.annotate(id, todo: todo)]) }
+    }
+
+    /// Q14: the tags of the scenes a passage came from — offered, never added by themselves.
+    func sourceTags(of t: MosaicTile) async -> [String] {
+        guard let p = t.provenance, let w = keep.works.first(where: { $0.projectID == p.projectID }) else { return [] }
+        let engine = engine
+        return await Task.detached {
+            (try? KeepModel.withProjectPath(of: w) { path in
+                p.sceneIDs.flatMap { (try? engine.getSceneNotes(projectRootPath: path, sceneID: $0).tags) ?? [] }
+            }) ?? []
+        }.value.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+    }
+
+    // MARK: — Begin a Story (SP-302 Q1–Q8): the Mosaic is only read
+
+    /// Q1: a passage or a note in the order.
+    var canBegin: Bool { (mosaic?.order ?? []).contains { [.passage, .note].contains(tile($0)?.kind) } }
+    /// Q4: ordered passages whose work has newer words than the tile shows.
+    var newerInOrder: Int { (mosaic?.order ?? []).compactMap(tile).filter { newer($0) != nil }.count }
+
+    func previewBegin() async throws -> MosaicBegun {
+        await endNote()
+        guard let id = mosaic?.mosaicID else { throw ScriviError(code: -1, message: "No Mosaic is open.") }
+        let engine = engine, root = appSupportRoot
+        return try await inTurn { try engine.mosaicBegin(appSupportRoot: root, mosaicID: id) }
+    }
+
+    func begin(_ new: MosaicBegin) async throws -> MosaicBegun {
+        guard let m = mosaic else { throw ScriviError(code: -1, message: "No Mosaic is open.") }
+        if !keep.loaded { await keep.load() }
+        let used = Set(m.tiles.compactMap { $0.kind == .work ? nil : $0.provenance?.projectID ?? $0.projectID })
+        let works = keep.works.filter { used.contains($0.projectID) }
+        let engine = engine, root = appSupportRoot, id = m.mosaicID
+        return try await inTurn {
+            WorldBookmarkStore.activateEverything()
+            // Every source's grant is held until the work is made; one that cannot be found is reported by the core.
+            let held = works.map { ($0, ProjectBookmarkStore.resolve(projectID: $0.projectID)) }
+            defer { for (_, r) in held { if let r, r.didStartAccess { r.url.stopAccessingSecurityScopedResource() } } }
+            let sources = Dictionary(held.map { ($0.projectID, $1?.url.path(percentEncoded: false) ?? $0.lastPath) }, uniquingKeysWith: { a, _ in a })
+            return try engine.mosaicBegin(appSupportRoot: root, mosaicID: id, sources: sources, newProject: new)
+        }
+    }
+
     // MARK: — Undo and earlier states (Q4)
 
     func undo() async {
@@ -600,6 +655,7 @@ import SwiftUI
         case "rename": "Rename"
         case "follow": "Change Following"
         case "adopt": "Adopt Newer Words"
+        case "annotate": "Change Tags and To Dos"
         default: "Change"
         }
     }

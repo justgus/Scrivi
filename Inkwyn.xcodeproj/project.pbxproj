@@ -99,6 +99,7 @@
 		C3P9_BF /* PalimpsestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3P9 /* PalimpsestView.swift */; };
 		C3Q0_BF /* MosaicModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3Q0 /* MosaicModel.swift */; };
 		C3Q1_BF /* MosaicView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3Q1 /* MosaicView.swift */; };
+		C3R1_BF /* BeginCeremony.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3R1 /* BeginCeremony.swift */; };
 		C3U7_BF /* ArcadeMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U7 /* ArcadeMarks.swift */; };
 		C3S1_BF /* ArcadeSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3S1 /* ArcadeSky.swift */; };
 		C3T1_BF /* HallTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3T1 /* HallTree.swift */; };
@@ -195,6 +196,7 @@
 		D3P9_BF /* PalimpsestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3P9 /* PalimpsestView.swift */; };
 		D3Q0_BF /* MosaicModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3Q0 /* MosaicModel.swift */; };
 		D3Q1_BF /* MosaicView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3Q1 /* MosaicView.swift */; };
+		D3R1_BF /* BeginCeremony.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3R1 /* BeginCeremony.swift */; };
 		D3U7_BF /* ArcadeMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U7 /* ArcadeMarks.swift */; };
 		D3S1_BF /* ArcadeSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3S1 /* ArcadeSky.swift */; };
 		D3T1_BF /* HallTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3T1 /* HallTree.swift */; };
@@ -289,6 +291,7 @@
 		E3P9_BF /* PalimpsestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3P9 /* PalimpsestView.swift */; };
 		E3Q0_BF /* MosaicModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3Q0 /* MosaicModel.swift */; };
 		E3Q1_BF /* MosaicView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3Q1 /* MosaicView.swift */; };
+		E3R1_BF /* BeginCeremony.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3R1 /* BeginCeremony.swift */; };
 		E3U7_BF /* ArcadeMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U7 /* ArcadeMarks.swift */; };
 		E3S1_BF /* ArcadeSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3S1 /* ArcadeSky.swift */; };
 		E3T1_BF /* HallTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3T1 /* HallTree.swift */; };
@@ -421,6 +424,7 @@
 		C3P9 /* PalimpsestView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = PalimpsestView.swift; path = Inkwyn/Views/PalimpsestView.swift; sourceTree = SOURCE_ROOT; };
 		C3Q0 /* MosaicModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = MosaicModel.swift; path = Inkwyn/App/MosaicModel.swift; sourceTree = SOURCE_ROOT; };
 		C3Q1 /* MosaicView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = MosaicView.swift; path = Inkwyn/Views/MosaicView.swift; sourceTree = SOURCE_ROOT; };
+		C3R1 /* BeginCeremony.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = BeginCeremony.swift; path = Inkwyn/Views/BeginCeremony.swift; sourceTree = SOURCE_ROOT; };
 		C3U7 /* ArcadeMarks.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ArcadeMarks.swift; path = Inkwyn/Views/ArcadeMarks.swift; sourceTree = SOURCE_ROOT; };
 		C3S1 /* ArcadeSky.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ArcadeSky.swift; path = Inkwyn/Views/ArcadeSky.swift; sourceTree = SOURCE_ROOT; };
 		C3T1 /* HallTree.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = HallTree.swift; path = Inkwyn/Views/HallTree.swift; sourceTree = SOURCE_ROOT; };
@@ -546,6 +550,7 @@
 				C3P9 /* PalimpsestView.swift */,
 				C3Q0 /* MosaicModel.swift */,
 				C3Q1 /* MosaicView.swift */,
+				C3R1 /* BeginCeremony.swift */,
 				C3U7 /* ArcadeMarks.swift */,
 				C3S1 /* ArcadeSky.swift */,
 				C3T1 /* HallTree.swift */,
@@ -906,6 +911,7 @@
 				C3P9_BF /* PalimpsestView.swift in Sources */,
 				C3Q0_BF /* MosaicModel.swift in Sources */,
 				C3Q1_BF /* MosaicView.swift in Sources */,
+				C3R1_BF /* BeginCeremony.swift in Sources */,
 				C3U7_BF /* ArcadeMarks.swift in Sources */,
 				C3S1_BF /* ArcadeSky.swift in Sources */,
 				C3T1_BF /* HallTree.swift in Sources */,
@@ -1007,6 +1013,7 @@
 				D3P9_BF /* PalimpsestView.swift in Sources */,
 				D3Q0_BF /* MosaicModel.swift in Sources */,
 				D3Q1_BF /* MosaicView.swift in Sources */,
+				D3R1_BF /* BeginCeremony.swift in Sources */,
 				D3U7_BF /* ArcadeMarks.swift in Sources */,
 				D3S1_BF /* ArcadeSky.swift in Sources */,
 				D3T1_BF /* HallTree.swift in Sources */,
@@ -1108,6 +1115,7 @@
 				E3P9_BF /* PalimpsestView.swift in Sources */,
 				E3Q0_BF /* MosaicModel.swift in Sources */,
 				E3Q1_BF /* MosaicView.swift in Sources */,
+				E3R1_BF /* BeginCeremony.swift in Sources */,
 				E3U7_BF /* ArcadeMarks.swift in Sources */,
 				E3S1_BF /* ArcadeSky.swift in Sources */,
 				E3T1_BF /* HallTree.swift in Sources */,

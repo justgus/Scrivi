@@ -16,6 +16,7 @@ add_executable(ScriviCoreTests
     unit/PassageTrackerTests.cpp       # SP-294 T-0901: the passage-identity spike (tools/PassageTracker.hpp)
     unit/TrunkQueryTests.cpp           # SP-295 T-0902: Unicode and the search grammar
     integration/MosaicCApiTests.cpp    # SP-300 T-0921: Mosaics and their History
+    integration/MosaicBeginTests.cpp   # SP-302 T-0930: a new work from a Mosaic's order
     integration/TrunkFollowTests.cpp   # SP-301 T-0926: a passage followed through its work's edits
     integration/TrunkSearchTests.cpp   # SP-295 T-0903/T-0904: the index and the search
     unit/SlugTests.cpp

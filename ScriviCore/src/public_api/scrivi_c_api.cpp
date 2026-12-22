@@ -97,6 +97,8 @@
 #include "trunk/Search.hpp"
 #include "trunk/TrunkGround.hpp"
 #include "trunk/Discover.hpp"
+#include "domain/TextStats.hpp"
+#include "trunk/Begin.hpp"
 #include "trunk/Follow.hpp"
 #include "trunk/Mosaic.hpp"
 
@@ -3677,6 +3679,7 @@ static EndpointPart sceneNotesPart(const char* projectRootPath, const std::strin
         t.setBool("done",   item.done);
         doc.appendToArray("todo", std::move(t));
     }
+    if (auto o = scrivi::util::parseJson(v.origin); !v.origin.empty() && o.ok()) doc.setSubDoc("origin", std::move(o.value()));   // [SP-302]
     return EndpointPart::success(std::move(doc));
 }
 
@@ -11160,6 +11163,278 @@ const char* scrivi_mosaic_delete(const char* appSupportRoot, const char* mosaicI
 
 const char* scrivi_mosaic_restore(const char* appSupportRoot, const char* mosaicID) {
   return guarded([&]() -> const char* { return moveMosaic(appSupportRoot, mosaicID, true); });
+}
+
+// EP-065 S8 (SP-302, T-0930): a new work from a Mosaic's order.
+extern "C++" {
+namespace {
+
+// What a source work ties to its scenes, and where its Worlds are. Only read.
+struct BeginSource {
+    struct Tie { std::string objectID, name, worldID, note; scrivi::objects::RelationType type; bool pending = false; };
+    std::map<std::string, std::vector<Tie>> ties;                      // sceneID → its World objects
+    std::map<std::string, std::pair<std::string, std::string>> worlds;   // worldID → {name, package; "" when it cannot be reached}
+};
+
+std::optional<BeginSource> beginSource(const std::string& root, const std::set<std::string>& scenes) {
+    std::error_code ec;
+    if (root.empty() || !std::filesystem::exists(join(root, "project.json"), ec)) return std::nullopt;
+    scrivi::abi::ProjectCallGuard guard(root.c_str(), scrivi::abi::ProjectCallGuard::Kind::read, "scrivi_mosaic_begin");
+    if (guard.refusedBehindHeldQueue()) return std::nullopt;
+    auto svc = abiServices();
+    BeginSource out;
+    auto worlds = scrivi::worlds::WorldStore{svc}.listWorlds(root);
+    auto edges = scrivi::objects::RelationshipStore{svc}.load(root);
+    auto types = scrivi::objects::RelationTypeStore{svc}.load(root);
+    if (!worlds.ok() || !edges.ok() || !types.ok()) return std::nullopt;
+    for (const auto& w : worlds.value()) out.worlds[w.worldID] = {w.displayName, w.packagePath};
+    scrivi::objects::EndpointResolver resolver{svc};
+    scrivi::worlds::WorldStore::BindingCache cache;
+    for (const auto& e : edges.value()) {
+        const bool from = scenes.contains(e.fromID);
+        if (from == scenes.contains(e.toID)) continue;
+        const auto& objectID = from ? e.toID : e.fromID;
+        const auto r = resolver.resolve(root, objectID, &cache);
+        if (r.isScene || !(r.found || r.pending()) || !scrivi::objectKindIsWorldScoped(r.kind)) continue;
+        const auto type = std::ranges::find(types.value(), e.relationType, &scrivi::objects::RelationType::code);
+        if (type == types.value().end()) continue;
+        out.ties[from ? e.fromID : e.toID].push_back({objectID, r.displayName, r.worldID, e.note, *type, r.pending()});
+    }
+    return out;
+}
+
+}  // namespace
+}  // extern "C++"
+
+const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID, const char* optionsJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const std::string id = S(mosaicID);
+    if (!safeArcadeID(id, "mosaic_")) return notMosaicID();
+    const auto options = scrivi::util::parseJson(S(optionsJSON));
+    if (!options.ok() || !options.value().isObject()) return parsedObjectError("optionsJSON");
+    const auto& o = options.value();
+    JsonDoc state;
+    std::string stateID;
+    {
+        std::lock_guard lock(trunkMutex());
+        SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+        auto store = mosaicHistory(pkg, id);
+        if (!store.ok()) return heap(errorEnvelope(store.error()));
+        auto now = scrivi::util::parseJson(store.value()->service().headTextForScene(id));
+        if (!now.ok()) return heap(errorEnvelope(now.error()));
+        state = std::move(now.value());
+        stateID = store.value()->service().currentNodeID();
+    }
+    auto plan = scrivi::trunk::planBegin(state);
+    auto& scenes = plan.scenes;
+    JsonDoc out;
+    std::size_t words = 0, chapters = scenes.empty() ? 0 : 1;
+    for (std::size_t i = 0; i < scenes.size(); ++i) {
+        words += scrivi::util::countText(scenes[i].text).wordCount;
+        if (i > 0 && scenes[i].opensChapter) ++chapters;
+    }
+    out.setInt64("chapterCount", static_cast<int64_t>(chapters));
+    out.setInt64("sceneCount", static_cast<int64_t>(scenes.size()));
+    out.setInt64("planned", static_cast<int64_t>(plan.planned));
+    out.setInt64("words", static_cast<int64_t>(words));
+    JsonDoc left;
+    left.setInt64("works", static_cast<int64_t>(plan.worksLeft));
+    left.setInt64("notes", static_cast<int64_t>(plan.notesLeft));
+    out.setSubDoc("leftOut", std::move(left));
+    if (o.getBool("preview")) return heap(okEnvelope(std::move(out)));
+    if (scenes.empty())
+        return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "nothing in the order to begin a story from", {}, "nothingOrdered"}));
+
+    // The sources, before the new work is touched: their ties, their Worlds, and when each passage was written.
+    const auto paths = o.getSubDoc("sources");
+    std::map<std::string, std::set<std::string>> scenesOf;   // projectID → its scenes used
+    std::map<std::string, std::string> titleOf;
+    for (const auto& s : scenes)
+        if (!s.projectID.empty()) { scenesOf[s.projectID].insert(s.sceneID); titleOf[s.projectID] = s.workTitle; }
+    std::map<std::string, std::string> wanted;   // worldID → a name for it, from the Mosaic's object tiles (Q5)
+    for (std::size_t i = 0; i < state.arraySize("tiles"); ++i) {
+        const auto t = state.arrayItem("tiles", i);
+        if (t.getString("kind") != "object") continue;
+        wanted.emplace(t.getString("worldID"), t.getString("displayName"));
+        scenesOf[t.getString("projectID")];
+    }
+    std::map<std::string, std::string> skipped;   // name → why
+    std::map<std::string, BeginSource> sources;
+    std::map<std::string, std::pair<std::string, std::string>> worlds;
+    std::vector<std::string> takenAt(scenes.size());
+    for (const auto& [projectID, used] : scenesOf) {
+        const std::string root = paths.getString(projectID);
+        auto source = beginSource(root, used);
+        if (!source) {
+            if (!used.empty()) skipped[titleOf[projectID]] = "work";
+            continue;
+        }
+        for (const auto& [w, at] : source->worlds)
+            if (auto& known = worlds[w]; known.second.empty()) known = at;
+        sources.emplace(projectID, std::move(*source));
+        JsonDoc ask;
+        std::vector<std::size_t> which;
+        for (std::size_t i = 0; i < scenes.size(); ++i) {
+            if (scenes[i].projectID != projectID) continue;
+            JsonDoc p;
+            p.setString("eventID", scenes[i].eventID);
+            p.setString("sceneID", scenes[i].sceneID);
+            p.setInt64("offsetUtf8", static_cast<int64_t>(scenes[i].offset));
+            p.setInt64("length", static_cast<int64_t>(scenes[i].length));
+            ask.appendToArray("passages", std::move(p));
+            which.push_back(i);
+        }
+        if (which.empty()) continue;
+        const char* raw = scrivi_trunk_follow(root.c_str(), ask.dump(-1).c_str());   // for `takenAt`; a work it cannot read has none
+        const auto found = scrivi::util::parseJson(raw);
+        scrivi_free(raw);
+        if (!found.ok() || !found.value().getBool("ok")) continue;
+        const auto r = found.value().getSubDoc("result");
+        for (std::size_t k = 0; k < which.size(); ++k) takenAt[which[k]] = r.arrayItem("passages", k).getString("takenAt");
+    }
+
+    const auto np = o.getSubDoc("newProject");
+    const std::string root = np.getString("projectRootPath"), title = np.getString("title");
+    if (root.empty() || title.empty())
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "newProject needs its projectRootPath and title"));
+    SCRIVI_PROJECT_WRITE(root.c_str());
+    std::error_code ec;
+    if (std::filesystem::exists(root, ec))   // never over anything already there — so a failure below removes only what this made
+        return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "something with that name is already there; choose another name or place", root, "exists"}));
+    struct Undo {   // Q8: all or nothing, whatever ends it
+        const std::string& root;
+        bool done = false;
+        ~Undo() { std::error_code e; if (!done) std::filesystem::remove_all(root, e); }
+    } undo{root};
+
+    auto svc = abiServices();
+    const scrivi::AuthorshipRef author{scrivi::IdentityID{np.getString("identityID")}, scrivi::PersonaID{np.getString("personaID")},
+                                       np.getString("displayName")};
+    scrivi::CreateProjectRequest req;
+    req.projectRootPath = root;
+    req.appSupportRoot  = S(appSupportRoot);
+    req.title           = title;
+    req.slug            = np.getString("slug").empty() ? scrivi::util::makeSlug(title) : np.getString("slug");
+    req.author          = author;
+    auto created = core().createProject(req);
+    if (!created.ok()) return heap(errorEnvelope(created.error()));
+    const auto& c = created.value();
+    if (const auto form = np.getString("form"); !form.empty() && form != "novel") {   // SP-247 Q5: no form reads as a Novel
+        JsonDoc patch;
+        patch.setString("form", form);
+        if (auto r = scrivi::keep::setLiterary(*svc.fileSystem, root, patch); !r.ok()) return heap(errorEnvelope(r.error()));
+    }
+    if (!scenes[0].chapterTitle.empty()) {
+        scrivi::manuscript::ChapterRenamer renamer{svc};
+        auto path = renamer.findChapterMetadataPath(root, c.firstChapterID);
+        if (!path.ok()) return heap(errorEnvelope(path.error()));
+        if (auto r = renamer.rename({root, path.value(), scenes[0].chapterTitle}); !r.ok()) return heap(errorEnvelope(r.error()));
+    }
+    scrivi::manuscript::PasteFragmentRequest paste;
+    paste.projectRootPath = root;
+    paste.appSupportRoot  = req.appSupportRoot;
+    paste.projectID       = c.project.projectID;
+    paste.author          = author;
+    paste.caretSceneID    = c.firstSceneID;
+    paste.firstPieceNamesTarget = true;
+    for (std::size_t i = 0; i < scenes.size(); ++i) {
+        const auto& s = scenes[i];
+        scrivi::manuscript::FragmentPiece piece;
+        piece.opensWith = i == 0 ? scrivi::manuscript::OpensWith::None
+                        : s.opensChapter ? scrivi::manuscript::OpensWith::Chapter : scrivi::manuscript::OpensWith::Scene;
+        piece.chapterTitle = s.chapterTitle;
+        piece.text = s.text;
+        scrivi::schemas::SceneMetaData seed;
+        seed.sceneID.value = "seed";
+        seed.status  = "draft";
+        seed.outline = s.outline;
+        seed.tags    = s.tags;
+        seed.todo    = s.todo;
+        if (!s.projectID.empty()) {
+            JsonDoc from;
+            from.setString("projectID", s.projectID);
+            from.setString("workTitle", s.workTitle);
+            from.setString("eventID", s.eventID);
+            from.setString("sceneID", s.sceneID);
+            from.setInt64("offsetUtf8", static_cast<int64_t>(s.offset));
+            from.setInt64("length", static_cast<int64_t>(s.length));
+            if (!s.chapterFrom.empty()) from.setString("chapterTitle", s.chapterFrom);
+            if (!s.sceneFrom.empty()) from.setString("sceneTitle", s.sceneFrom);
+            if (!takenAt[i].empty()) from.setString("takenAt", takenAt[i]);
+            from.setString("mosaicID", id);
+            from.setString("mosaicEventID", stateID);
+            seed.origin = from.dump(-1);
+        }
+        piece.sceneMeta = scrivi::schemas::serializeSceneMeta(seed);
+        paste.fragment.pieces.push_back(std::move(piece));
+    }
+    auto pasted = scrivi::manuscript::FragmentPaster{svc}.paste(paste);
+    if (!pasted.ok()) return heap(errorEnvelope(pasted.error()));
+    std::vector<std::string> made{c.firstSceneID.value};
+    for (const auto& s : pasted.value().createdSceneIDs) made.push_back(s.value);
+    if (made.size() != scenes.size()) return heap(errorEnvelope(scrivi::ErrorCode::internalError, "the new work has not every scene"));
+    scrivi::OpenSceneRequest first;   // it opens at its beginning: the paste left the writing place at its last scene
+    first.projectRootPath = root;
+    first.appSupportRoot  = req.appSupportRoot;
+    first.projectID       = c.project.projectID;
+    first.sceneID         = c.firstSceneID;
+    if (auto r = core().openScene(first); !r.ok()) return heap(errorEnvelope(r.error()));
+
+    // Q5: the World objects its source scenes are tied to, by reference. Nothing here is fatal: what cannot be tied is said.
+    scrivi::worlds::WorldStore worldStore{svc};
+    std::map<std::string, bool> added;
+    const auto addWorld = [&](const std::string& worldID) {
+        if (const auto it = added.find(worldID); it != added.end()) return it->second;
+        const auto w = worlds.find(worldID);
+        return added[worldID] = w != worlds.end() && !w->second.second.empty() && worldStore.addWorld(root, w->second.second).ok();
+    };
+    for (const auto& [worldID, name] : wanted)
+        if (!addWorld(worldID)) skipped[name] = "world";
+    scrivi::objects::RelationshipStore graph{svc};
+    scrivi::objects::RelationTypeStore types{svc};
+    std::size_t links = 0;
+    for (std::size_t i = 0; i < scenes.size(); ++i) {
+        const auto source = sources.find(scenes[i].projectID);
+        if (source == sources.end()) continue;
+        const auto ties = source->second.ties.find(scenes[i].sceneID);
+        if (ties == source->second.ties.end()) continue;
+        for (const auto& t : ties->second) {
+            if (t.pending || !addWorld(t.worldID)) { skipped[t.name] = "world"; continue; }
+            if (!types.find(root, t.type.code).ok()) (void)types.upsert(root, t.type);   // the writer's own relation type
+            // `create` puts the ends the way the type wants them.
+            if (graph.create(root, t.objectID, made[i], t.type.code, t.note).ok()) ++links;
+            else skipped[t.name] = "link";
+        }
+    }
+
+    {   // Q6: its History begins here.
+        auto& s = singleton();
+        scrivi::history::HistoryStore history(historyDirFor(root), &s.fileSystem, &s.clock);
+        bool loaded = false;
+        if (!history.openOrCreate(mintHistoryID("ses"), nowTimestamp(), loaded))
+            return heap(errorEnvelope(scrivi::ErrorCode::ioError, "the new work's History could not be begun"));
+        scrivi::history::BarrierParams p;
+        p.timestamp = nowTimestamp();
+        p.barrierKind = "begin";
+        p.barrierNote = "Begun from a Mosaic";
+        for (std::size_t i = 0; i < scenes.size(); ++i) p.sceneTexts[made[i]] = scenes[i].text;
+        (void)recordBarrierOn(history, p);
+        history.recordClose();
+        history.checkpoint();
+    }
+    undo.done = true;
+    out.setString("projectRoot", root);
+    out.setString("projectID", c.project.projectID.value);
+    out.setInt64("links", static_cast<int64_t>(links));
+    for (const auto& [name, why] : skipped) {
+        JsonDoc e;
+        e.setString("name", name);
+        e.setString("why", why);
+        out.appendToArray("skipped", std::move(e));
+    }
+    return heap(okEnvelope(std::move(out)));
+  });
 }
 
 const char* scrivi_trunk_index_status(const char* projectRootPath) {

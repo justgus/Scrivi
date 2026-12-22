@@ -327,6 +327,7 @@ struct GetSceneNotesResult {
     std::vector<std::string>   tags;
     std::string                outline;
     std::vector<SceneTodoEntry> todo;
+    std::string                origin;   // [SP-302] where its words came from, as JSON; "" if written here
 
     // Scene metadata for the inspector's Properties tab (EP-030 SP-092, T-0367).
     // Carried here rather than on a new endpoint because getSceneNotes already parses

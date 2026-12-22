@@ -1244,6 +1244,14 @@ public final class ScriviEngine: @unchecked Sendable {
         return (r.mosaic, r.made ?? [])
     }
 
+    /// SP-302 (T-0930): the Mosaic's order as a new work — or, with no `newProject`, only what it would hold. `sources`:
+    /// projectID → where each work is now.
+    public func mosaicBegin(appSupportRoot: String, mosaicID: String, sources: [String: String] = [:], newProject: MosaicBegin? = nil) throws -> MosaicBegun {
+        struct O: Encodable { let preview: Bool, sources: [String: String], newProject: MosaicBegin? }
+        let json = String(decoding: try JSONEncoder().encode(O(preview: newProject == nil, sources: sources, newProject: newProject)), as: UTF8.self)
+        return try decodeC(appSupportRoot.withCString { a in mosaicID.withCString { m in json.withCString { scrivi_mosaic_begin(a, m, $0) } } })
+    }
+
     public func mosaicUndo(appSupportRoot: String, mosaicID: String) throws -> Mosaic {
         try mosaicResult(appSupportRoot.withCString { a in mosaicID.withCString { scrivi_mosaic_undo(a, $0) } })
     }
@@ -2944,6 +2952,7 @@ public final class ScriviEngine: @unchecked Sendable {
     public func mosaicCreate(appSupportRoot: String, name: String = "") throws -> Mosaic { try unavailable() }
     public func mosaicGet(appSupportRoot: String, mosaicID: String) throws -> Mosaic { try unavailable() }
     public func mosaicApply(appSupportRoot: String, mosaicID: String, _ ops: [MosaicOp]) throws -> (mosaic: Mosaic, made: [String]) { try unavailable() }
+    public func mosaicBegin(appSupportRoot: String, mosaicID: String, sources: [String: String] = [:], newProject: MosaicBegin? = nil) throws -> MosaicBegun { try unavailable() }
     public func mosaicUndo(appSupportRoot: String, mosaicID: String) throws -> Mosaic { try unavailable() }
     public func mosaicRedo(appSupportRoot: String, mosaicID: String) throws -> Mosaic { try unavailable() }
     public func mosaicStates(appSupportRoot: String, mosaicID: String) throws -> [MosaicState] { try unavailable() }
@@ -3887,6 +3896,7 @@ public struct MosaicTile: Codable, Sendable, Equatable, Identifiable {
     public var projectID: String? = nil, title: String? = nil   // work; an object's: the work it is read through
     public var follow: Bool? = nil, seen: String? = nil          // passage (SP-301): follows its work; the newer revision kept away
     public var objectID: String? = nil, objectKind: String? = nil, displayName: String? = nil, worldID: String? = nil   // object
+    public var tags: [String]? = nil, todo: [SceneTodoItem]? = nil   // passage, note (SP-302 Q14, Q15)
 
     public static func passage(_ text: String, _ from: TrunkEntry.Provenance) -> MosaicTile { MosaicTile(kind: .passage, text: text, provenance: from) }
     public static func work(_ projectID: String, title: String) -> MosaicTile { MosaicTile(kind: .work, projectID: projectID, title: title) }
@@ -3937,6 +3947,28 @@ public struct MosaicState: Decodable, Sendable, Equatable, Identifiable {
     public var id: String { eventID }
 }
 
+/// SP-302 (T-0930): the work a Mosaic's order becomes, and what came of it.
+public struct MosaicBegin: Encodable, Sendable {
+    public let projectRootPath: String, title: String, slug: String, form: String
+    public let identityID: String, personaID: String, displayName: String
+}
+public struct MosaicBegun: Decodable, Sendable, Equatable {
+    public struct LeftOut: Decodable, Sendable, Equatable { public let works: Int, notes: Int }
+    public struct Skipped: Decodable, Sendable, Equatable, Hashable {
+        public enum Why: String, Decodable, Sendable { case work, world, link }
+        public let name: String, why: Why
+    }
+    public let chapterCount: Int, sceneCount: Int, planned: Int, words: Int
+    public let leftOut: LeftOut
+    public let projectID: String?, links: Int?, skipped: [Skipped]?
+}
+
+/// SP-302 Q6: where a scene's first words came from.
+public struct SceneOrigin: Decodable, Sendable, Equatable {
+    public let projectID: String, workTitle: String, eventID: String, sceneID: String, offsetUtf8: Int, length: Int
+    public let chapterTitle: String?, sceneTitle: String?, takenAt: String?
+}
+
 /// One op of `scrivi_mosaic_apply` (scrivi.h names each op's fields).
 public struct MosaicOp: Encodable, Sendable {
     public struct Place: Encodable, Sendable { public let id: String, x: Int, y: Int }
@@ -3955,6 +3987,11 @@ public struct MosaicOp: Encodable, Sendable {
     var id: String? = nil, text: String? = nil, name: String? = nil, note: String? = nil
     var from: String? = nil, to: String? = nil, direction: MosaicLink.Direction? = nil, reverse: Bool? = nil
     var on: Bool? = nil, seen: String? = nil, provenance: TrunkEntry.Provenance? = nil
+    var tags: [String]? = nil, todo: [SceneTodoItem]? = nil
+
+    public static func annotate(_ id: String, tags: [String]? = nil, todo: [SceneTodoItem]? = nil) -> MosaicOp {
+        MosaicOp(op: "annotate", id: id, tags: tags, todo: todo)
+    }
 
     public static func follow(_ id: String, _ on: Bool, seen: String? = nil) -> MosaicOp { MosaicOp(op: "follow", id: id, on: on, seen: seen) }
     public static func adopt(_ id: String, _ text: String, _ from: TrunkEntry.Provenance) -> MosaicOp {
@@ -5692,6 +5729,7 @@ public struct SceneNotesResult: Decodable, Sendable {
     public let tags:    [String]
     public let outline: String
     public let todo:    [SceneTodoItem]
+    public let origin:  SceneOrigin?   // SP-302 Q6: nil — written here
 
     // Scene metadata for the Properties tab (SP-092 T-0367). Carried on this result
     // because getSceneNotes already parses the whole sidecar — no extra disk read.
@@ -5711,6 +5749,7 @@ public struct SceneNotesResult: Decodable, Sendable {
         tags    = (try? c.decode([String].self, forKey: .tags)) ?? []
         outline = (try? c.decode(String.self, forKey: .outline)) ?? ""
         todo    = (try? c.decode([SceneTodoItem].self, forKey: .todo)) ?? []
+        origin  = try? c.decode(SceneOrigin.self, forKey: .origin)
         title                 = (try? c.decode(String.self, forKey: .title)) ?? ""
         createdAt             = (try? c.decode(String.self, forKey: .createdAt)) ?? ""
         createdByDisplayName  = (try? c.decode(String.self, forKey: .createdByDisplayName)) ?? ""
@@ -5721,7 +5760,7 @@ public struct SceneNotesResult: Decodable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case sceneID, tags, outline, todo
+        case sceneID, tags, outline, todo, origin
         case title, createdAt, createdByDisplayName, modifiedAt, modifiedByDisplayName
         case wordCount, characterCount
     }

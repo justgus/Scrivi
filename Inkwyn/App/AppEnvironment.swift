@@ -24,6 +24,7 @@ import UniformTypeIdentifiers
     let arcade: ArcadeModel
     /// EP-065 S3 (SP-296): the Trunk — what was set aside, and everything ever written, searched.
     let trunk: TrunkModel
+    let beginning = BeginCeremony()   // SP-302 Q9
 
     /// `keepRoot`: tests only — a folder for keep.json other than the app's own.
     init(keepRoot: String? = nil) {
@@ -809,6 +810,33 @@ import UniformTypeIdentifiers
         next.penNames.append(name)
         if next.default.isEmpty { next.default = name }
         try? savePenNames(next)   // the menu is a convenience: a failed save never blocks crediting the work
+    }
+
+    /// SP-302 (T-0931): a new work from the open Mosaic's order — in the Keep, never opened. nil: it failed, `projectError` says why,
+    /// and nothing of it is left. `scope`: the picked folder it is made in (iOS).
+    func beginStory(from mosaics: MosaicModel, at path: String, title: String, slug: String, author: String, form: LiteraryForm,
+                    scope: URL? = nil) async -> MosaicBegun? {
+        projectError = nil
+        guard let ref = authorshipRef else {
+            projectError = ScriviError(code: -1, message: "Identity not bootstrapped")
+            return nil
+        }
+        let held = scope?.startAccessingSecurityScopedResource() ?? false
+        defer { if held { scope?.stopAccessingSecurityScopedResource() } }
+        let author = author.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            let made = try await mosaics.begin(MosaicBegin(projectRootPath: path, title: title, slug: slug, form: form.rawValue,
+                                                           identityID: ref.identityID, personaID: ref.personaID, displayName: author))
+            guard let id = made.projectID else { return nil }
+            rememberPenName(author)
+            ProjectBookmarkStore.record(projectID: id, url: URL(fileURLWithPath: path))
+            if !keep.loaded { await keep.load() }
+            await keep.admit(projectID: id, path: path)
+            return made
+        } catch {
+            projectError = error as? ScriviError ?? ScriviError(code: -1, message: error.localizedDescription)
+            return nil
+        }
     }
 
     /// SP-210 Q3: the project's first author is `author` (New Project's Author field), never the host name.

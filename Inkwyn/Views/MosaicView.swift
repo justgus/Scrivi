@@ -115,6 +115,9 @@ struct MosaicSurface: View {
     @State private var reviewing: MosaicTile?     // SP-301 Q6
     @State private var looking: MosaicTile?       // SP-301 Q8
     @State private var choosingObject = false     // SP-301 Q7
+    @State private var annotating: MosaicTile?    // SP-302 Q14, Q15
+    @State private var beginning = false          // SP-302 Q7
+    @State private var begun: (id: String, title: String)?
     @State private var afterReview: PalimpsestTarget?
     @State private var afterReviewWork: String?
 
@@ -144,14 +147,14 @@ struct MosaicSurface: View {
                             mosaics.camera.y = from.y - v.translation.height / mosaics.camera.zoom
                         }
                         .onEnded { _ in panFrom = nil })
-                lines(frames)
+                lines(frames).opacity(parting ? 0 : 1)
                 ForEach(placed) { p in
                     if let f = frames[p.id] { tile(p, on: f, zoom: z, origin: origin) }
                 }
                 ForEach(mosaics.mosaic?.links ?? []) { l in
-                    if let a = frames[l.from], let b = frames[l.to] { chip(l).position(x: (a.midX + b.midX) / 2, y: (a.midY + b.midY) / 2) }
+                    if let a = frames[l.from], let b = frames[l.to] { chip(l).opacity(parting ? 0 : 1).position(x: (a.midX + b.midX) / 2, y: (a.midY + b.midY) / 2) }
                 }
-                if mosaics.selection.count == 1, let id = mosaics.selection.first, let f = frames[id], drag == nil { handle(id, at: f, frames) }
+                if mosaics.selection.count == 1, let id = mosaics.selection.first, let f = frames[id], drag == nil, !parting { handle(id, at: f, frames) }
                 if let id = mosaics.editingNote, let f = frames[id] {
                     let size = CGSize(width: max(f.width, 240), height: max(f.height, 170))
                     NoteEditor(mosaics: mosaics)
@@ -181,11 +184,12 @@ struct MosaicSurface: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: mosaics.arrangement)
         .overlay(alignment: .top) {
             bar.onGeometryChange(for: Double.self) { $0.size.height } action: { barBottom = 72 + $0 }
+                .opacity(parting ? 0 : 1)
                 .padding(.top, 72).padding(.horizontal, 16)   // clear of the title bar and the destination menu, as the search
         }
-        .overlay(alignment: .bottom) { if !mosaics.selection.isEmpty && mosaics.editingNote == nil { selectionBar.padding(16) } }
+        .overlay(alignment: .bottom) { if !mosaics.selection.isEmpty && mosaics.editingNote == nil && !parting { selectionBar.padding(16) } }
         .background(DestinationUndoResponder(undoManager: mosaics.undoManager,
-                                             claim: mosaics.editingNote == nil && editingLink == nil && !renaming && !showingStates,
+                                             claim: mosaics.editingNote == nil && editingLink == nil && !renaming && !showingStates && annotating == nil && !beginning,
                                              token: mosaics.selection.first))
         .focusedSceneValue(\.trunkCamera, TrunkCameraCommands(
             trunk: nil, hasSelection: !mosaics.selection.isEmpty, fitAll: { fitAll() },
@@ -208,6 +212,11 @@ struct MosaicSurface: View {
                 reviewing = nil
             }
         }
+        .sheet(item: $annotating) { t in TileNotes(mosaics: mosaics, tile: t) { annotating = nil } }
+        .sheet(isPresented: $beginning, onDismiss: {   // the ceremony once the sheet has gone
+            if let b = begun { env.beginning.play(b.id, title: b.title, pieces: pieces, keep: env.keep, reduceMotion: reduceMotion) }
+            begun = nil
+        }) { NewProjectSheet(begin: mosaics) { begun = ($0, $1) } }
         .sheet(item: $looking) { t in WorldObjectLook(mosaics: mosaics, tile: t) { looking = nil } }
         .sheet(isPresented: $choosingObject) {
             WorldObjectChooser(mosaics: mosaics, works: Set(env.keep.setAsideWorks.map(\.projectID) + env.trunk.entries.map(\.provenance.projectID))) { c in
@@ -230,6 +239,26 @@ struct MosaicSurface: View {
         PalimpsestTarget(eventID: p.eventID, sceneID: p.sceneID, offsetUtf8: p.offsetUtf8, lengthUtf8: p.length)
     }
 
+    // MARK: Begin a Story (SP-302 Q9)
+
+    private var parting: Bool { env.beginning.parting }
+
+    /// Where a tile drifts as the Mosaic comes apart: outward.
+    private func drift(_ f: CGRect) -> CGSize {
+        CGSize(width: (f.midX - viewSize.width / 2) * 0.35, height: (f.midY - viewSize.height / 2) * 0.35)
+    }
+
+    /// The ordered passages where they come apart, kept inside the view. A note's scene is empty: it builds nothing.
+    private var pieces: [BeginCeremony.Piece] {
+        let at = Dictionary(uniqueKeysWithValues: mosaics.placed.map { ($0.id, $0.frame) }), c = mosaics.camera
+        guard viewSize.width > 0, viewSize.height > 0 else { return [] }
+        return (mosaics.mosaic?.order ?? []).compactMap { id in
+            guard let t = mosaics.tile(id), t.kind == .passage, let f = at[id] else { return nil }
+            func unit(_ p: Double, _ camera: Double, _ side: Double) -> Double { min(max(0.5 + (p - camera) * c.zoom * 1.35 / side, 0.06), 0.94) }
+            return .init(from: CGPoint(x: unit(f.midX, c.x, viewSize.width), y: unit(f.midY, c.y, viewSize.height)), weight: Double(t.text?.utf8.count ?? 0))
+        }
+    }
+
     // MARK: Tiles
 
     @ViewBuilder private func tile(_ p: MosaicModel.Placed, on f: CGRect, zoom z: Double, origin: CGPoint) -> some View {
@@ -241,6 +270,7 @@ struct MosaicSurface: View {
             .scaleEffect(z, anchor: .topLeading)
             .frame(width: f.width, height: f.height, alignment: .topLeading)
             .contentShape(Rectangle())
+            .offset(parting ? drift(f) : .zero).opacity(parting ? 0 : 1)
             .position(x: f.midX, y: f.midY)
             .onTapGesture(count: 2) { open(p.tile) }
             .onTapGesture { select(p.id) }
@@ -303,10 +333,13 @@ struct MosaicSurface: View {
     @ViewBuilder private func menu(_ t: MosaicTile) -> some View {
         let order = mosaics.mosaic?.order ?? []
         switch t.kind {
-        case .note: Button("Edit Note") { edit(note: t.id) }
+        case .note:
+            Button("Edit Note") { edit(note: t.id) }
+            annotateButton(t)
         case .passage:
             Button("See It in the Spyglass") { open(t) }
             followCommands(t)
+            annotateButton(t)
         case .object: Button("Look") { open(t) }
         case .work: Button("Look Back Through the Spyglass") { open(t) }
         }
@@ -343,6 +376,10 @@ struct MosaicSurface: View {
         } else {
             Button("Follow Its Work", systemImage: "link") { Task { await mosaics.follow(t.id, true) } }
         }
+    }
+
+    private func annotateButton(_ t: MosaicTile) -> some View {
+        Button("Tags and To Dos…", systemImage: "tag") { annotating = t }
     }
 
     // MARK: Connections and threads (Q9, Q10)
@@ -450,12 +487,19 @@ struct MosaicSurface: View {
                 statesButton
                 arrangementPicker.frame(width: 160)
                 severalToggle
+                beginButton
                 more { EmptyView() }
             }
             .fixedSize()
             VStack(alignment: .leading, spacing: 6) {   // a middling window: two rows, everything still by name
-                HStack(spacing: 8) { back; title; undoButtons; more { EmptyView() } }
+                HStack(spacing: 8) { back; title; undoButtons; beginButton; more { EmptyView() } }
                 HStack(spacing: 8) { noteButton; objectButton; statesButton; severalToggle; arrangementPicker.frame(width: 160) }
+            }
+            .fixedSize()
+            VStack(alignment: .leading, spacing: 6) {   // the smallest Mac window, an iPad beside another app: three
+                HStack(spacing: 8) { back; title; undoButtons.fixedSize(); more { EmptyView() } }
+                HStack(spacing: 8) { noteButton; objectButton; statesButton }
+                HStack(spacing: 8) { severalToggle; beginButton; arrangementPicker.frame(width: 160) }
             }
             .fixedSize()
             VStack(spacing: 6) {
@@ -463,13 +507,14 @@ struct MosaicSurface: View {
                     back.fixedSize()
                     title.layoutPriority(-1)
                     Spacer(minLength: 0)
-                    more { objectButton; severalToggle; statesButton }.fixedSize()
+                    more { beginButton; objectButton; severalToggle; statesButton }.fixedSize()
                 }
                 HStack(spacing: 8) {
                     noteButton.labelStyle(.titleOnly).fixedSize()
                     undoButtons.labelStyle(.iconOnly).fixedSize()
                     arrangementPicker
                 }
+                if mosaics.arrangement == .ordered { beginButton }
             }
         }
         .labelStyle(.titleAndIcon)
@@ -492,6 +537,10 @@ struct MosaicSurface: View {
                 if let id = await mosaics.add(.note(), at: CGPoint(x: c.x - 100, y: c.y - 70)) { edit(note: id) }
             }
         }
+    }
+    private var beginButton: some View {
+        Button("Begin a Story…", systemImage: "book") { beginning = true }.disabled(!mosaics.canBegin)
+            .help(mosaics.canBegin ? "A new work from the passages and notes in the order" : "Put passages or notes in the order first")
     }
     private var objectButton: some View { Button("Add World Object…", systemImage: "person.crop.square") { choosingObject = true } }
     private var undoButtons: some View {
@@ -527,10 +576,11 @@ struct MosaicSurface: View {
     private var selectionBar: some View {
         let one = mosaics.selection.count == 1 ? mosaics.selection.first.flatMap(mosaics.tile) : nil
         let following = HStack(spacing: 8) { if let one, one.kind == .passage { followCommands(one) } }
+        let notes = HStack(spacing: 8) { if let one, one.kind == .passage || one.kind == .note { annotateButton(one) } }
         return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { selectionCount; following.labelStyle(.titleAndIcon); selectionCommands.labelStyle(.titleAndIcon) }
-            VStack(spacing: 6) { selectionCount; following; selectionCommands }.labelStyle(.titleOnly)   // iPhone: by name still
-            VStack(spacing: 6) { selectionCount; following; selectionCommands }.labelStyle(.titleOnly).controlSize(.small)
+            HStack(spacing: 8) { selectionCount; following.labelStyle(.titleAndIcon); notes.labelStyle(.titleAndIcon); selectionCommands.labelStyle(.titleAndIcon) }
+            VStack(spacing: 6) { selectionCount; HStack(spacing: 8) { following; notes }; selectionCommands }.labelStyle(.titleOnly)   // iPhone: by name still
+            VStack(spacing: 6) { selectionCount; following; notes; selectionCommands }.labelStyle(.titleOnly).controlSize(.small)
         }
         .buttonStyle(.bordered).lineLimit(1)
         .padding(10)
@@ -640,28 +690,52 @@ struct MosaicTileView: View {
                     .background(.regularMaterial, in: Capsule()).overlay { Capsule().stroke(.secondary) }.padding(6)
             }
         }
-        .overlay(alignment: .bottomTrailing) {   // SP-301 Q4, Q5
-            if let mark = mosaics.mark(tile) {
-                let newer = mosaics.newer(tile) != nil
-                Button(action: review) {
-                    Label(mark, systemImage: newer ? "sparkles" : "link").font(.caption.weight(newer ? .bold : .regular)).lineLimit(1)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .foregroundStyle(newer ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-                        .background(newer ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.regularMaterial), in: Capsule())
+        .overlay(alignment: .bottom) {   // one row at the foot: SP-302's tags and To Dos, SP-301's mark (Q4, Q5)
+            HStack(spacing: 6) {
+                if let notes = Self.notes(tile) {
+                    HStack(spacing: 6) {
+                        if let tags = notes.tags { Label(tags, systemImage: "tag") }
+                        if let todo = notes.todo { Label(todo, systemImage: "checklist").layoutPriority(1) }
+                    }
+                    .font(.caption).lineLimit(1).foregroundStyle(.secondary)
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(.regularMaterial, in: Capsule())
+                    .allowsHitTesting(false)
                 }
-                .buttonStyle(.plain).allowsHitTesting(newer).padding(6)
+                Spacer(minLength: 0)
+                if let mark = mosaics.mark(tile) {
+                    let newer = mosaics.newer(tile) != nil, short = Self.notes(tile) != nil && mark == "Following"
+                    Button(action: review) {   // beside notes, plain following is its link alone: the row is a tile's width
+                        Label(short ? "" : mark, systemImage: newer ? "sparkles" : "link").font(.caption.weight(newer ? .bold : .regular)).lineLimit(1)
+                            .padding(.horizontal, 8).padding(.vertical, 4)
+                            .foregroundStyle(newer ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+                            .background(newer ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.regularMaterial), in: Capsule())
+                    }
+                    .buttonStyle(.plain).allowsHitTesting(newer).layoutPriority(1)
+                }
             }
+            .labelStyle(TightLabel())
+            .padding(6)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.says(tile, card, object: mosaics.objectName(tile)))
         .accessibilityValue([number.map { "Number \($0) in the order" }, mosaics.mark(tile),
-                             tile.kind == .object && mosaics.objectAway(tile) ? "Not available" : nil].compactMap { $0 }.joined(separator: ", "))
+                             tile.kind == .object && mosaics.objectAway(tile) ? "Not available" : nil,
+                             Self.notes(tile)?.tags.map { "Tags: \($0)" }, Self.notes(tile)?.todo].compactMap { $0 }.joined(separator: ", "))
     }
 
     private var available: Bool {
         guard env.keep.works.contains(where: { $0.projectID == tile.projectID }) else { return false }
         if case .unavailable = env.keep.cards[tile.projectID ?? ""] { return false }
         return true
+    }
+
+    /// What a tile shows of its tags and To Dos; nil when it has neither.
+    static func notes(_ t: MosaicTile) -> (tags: String?, todo: String?)? {
+        let left = (t.todo ?? []).filter { !$0.done }.count
+        let tags = (t.tags ?? []).isEmpty ? nil : t.tags?.joined(separator: ", ")
+        let todo = (t.todo ?? []).isEmpty ? nil : left == 0 ? "All done" : "\(left) to do"
+        return tags == nil && todo == nil ? nil : (tags, todo)
     }
 
     static func says(_ t: MosaicTile, _ card: TrunkObject?, object: String) -> String {
@@ -671,6 +745,98 @@ struct MosaicTileView: View {
         case .object: "The \(t.objectKind ?? "object") \(object)"
         case .passage: "A passage from \(card?.title ?? "a work")" + (card.map { $0.place.isEmpty ? "" : ", \($0.place)" } ?? "") + ": \(card?.opening ?? "")"
         }
+    }
+}
+
+private struct TightLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View { HStack(spacing: 3) { configuration.icon; configuration.title } }
+}
+
+/// SP-302 Q14, Q15: a passage's or a note's tags and To Dos. Each change is kept as it is made.
+struct TileNotes: View {
+    let mosaics: MosaicModel
+    let tile: MosaicTile
+    let close: () -> Void
+    private struct Item: Identifiable { let id = UUID(); var text: String; var done: Bool }
+    @State private var tags: [String]
+    @State private var items: [Item]
+    @State private var offered: [String] = []
+    @State private var newTag = ""
+    @State private var newItem = ""
+    @FocusState private var editing: UUID?
+
+    init(mosaics: MosaicModel, tile: MosaicTile, close: @escaping () -> Void) {
+        self.mosaics = mosaics; self.tile = tile; self.close = close
+        _tags = State(initialValue: tile.tags ?? [])
+        _items = State(initialValue: (tile.todo ?? []).map { Item(text: $0.text, done: $0.done) })
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Tags and To Dos").font(.headline)
+                Spacer()
+                Button("Done") { add(tag: newTag); addItem(); keepItems(); close() }.keyboardShortcut(.cancelAction)
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Tags").font(.subheadline.weight(.semibold))
+                    if !tags.isEmpty { FlowLayout(spacing: 6) { ForEach(tags, id: \.self) { t in TagChip(tag: t) { tags.removeAll { $0 == t }; keepTags() } } } }
+                    TextField("Add a tag…", text: $newTag).textFieldStyle(.roundedBorder).onSubmit { add(tag: newTag) }
+                    let more = offered.filter { !tags.contains($0) }
+                    if !more.isEmpty {
+                        Text("From its scene").font(.caption).foregroundStyle(.secondary)
+                        FlowLayout(spacing: 6) { ForEach(more, id: \.self) { t in Button(t, systemImage: "plus") { add(tag: t) }.controlSize(.small) } }
+                    }
+                    Divider()
+                    Text("To Dos").font(.subheadline.weight(.semibold))
+                    ForEach($items) { $item in row($item) }
+                    TextField("Add an item…", text: $newItem).textFieldStyle(.roundedBorder).onSubmit { addItem() }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Text("They go with it when you Begin a Story.").font(.caption).foregroundStyle(.secondary)
+        }
+        .padding()
+        .frame(minWidth: 320, idealWidth: 400, minHeight: 360, idealHeight: 460)
+        .onChange(of: editing) { keepItems() }   // an item's new words, once the writer leaves it
+        .task { offered = await mosaics.sourceTags(of: tile) }
+    }
+
+    private func row(_ item: Binding<Item>) -> some View {
+        let i = items.firstIndex { $0.id == item.wrappedValue.id } ?? 0
+        return HStack(spacing: 8) {
+            Button { item.wrappedValue.done.toggle(); keepItems() } label: {
+                Image(systemName: item.wrappedValue.done ? "checkmark.square.fill" : "square")
+            }
+            .accessibilityLabel(item.wrappedValue.text).accessibilityValue(item.wrappedValue.done ? "Done" : "Not done")
+            TextField("Item", text: item.text).textFieldStyle(.plain).strikethrough(item.wrappedValue.done)
+                .focused($editing, equals: item.wrappedValue.id).onSubmit { keepItems() }
+            Button("Move Up", systemImage: "chevron.up") { items.swapAt(i, i - 1); keepItems() }.disabled(i == 0)
+            Button("Move Down", systemImage: "chevron.down") { items.swapAt(i, i + 1); keepItems() }.disabled(i >= items.count - 1)
+            Button("Remove", systemImage: "xmark") { items.removeAll { $0.id == item.wrappedValue.id }; keepItems() }
+        }
+        .labelStyle(.iconOnly).buttonStyle(.borderless)
+    }
+
+    private func add(tag raw: String) {
+        let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        newTag = ""
+        guard !t.isEmpty, !tags.contains(t) else { return }
+        tags.append(t)
+        keepTags()
+    }
+    private func addItem() {
+        let t = newItem.trimmingCharacters(in: .whitespacesAndNewlines)
+        newItem = ""
+        guard !t.isEmpty else { return }
+        items.append(Item(text: t, done: false))
+        keepItems()
+    }
+    private func keepTags() { let t = tags; Task { await mosaics.setTags(tile.id, t) } }
+    private func keepItems() {
+        let kept = items.map { SceneTodoItem(text: $0.text.trimmingCharacters(in: .whitespacesAndNewlines), done: $0.done) }.filter { !$0.text.isEmpty }
+        Task { await mosaics.setTodo(tile.id, kept) }
     }
 }
 

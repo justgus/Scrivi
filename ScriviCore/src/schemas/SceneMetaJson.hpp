@@ -57,6 +57,9 @@ struct SceneMetaData {
     std::vector<std::string>   tags;      // ordered, de-duplicated
     std::string                outline;   // freeform synopsis prose
     std::vector<SceneTodoItem> todo;      // ordered
+
+    // [SP-302] Q6: where the scene's first words came from (scrivi_mosaic_begin), as JSON; "" = written here. Additive.
+    std::string                origin;
 };
 
 std::string serializeSceneMeta(const SceneMetaData& data);

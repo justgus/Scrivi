@@ -10510,6 +10510,84 @@ struct KeepShellTests {
         withExtendedLifetime(keep) {}
     }
 
+    @Test("SP-302: tags and To Dos are one act each; Begin a Story makes the work, in the Keep, never opened; the Mosaic is unchanged; each scene says where it came from")
+    func beginAStory() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let w = try written(["Night fell. The cat sat."], in: dir, engine)
+        _ = try engine.setSceneTags(projectRootPath: w.path, sceneID: w.scene, tags: ["night"])
+        let at = try engine.trunkRevisions(projectRootPath: w.path).current
+        try engine.historyClose(projectRootPath: w.path)
+        let (keep, m) = mosaics(dir, engine, try #require(UserDefaults(suiteName: UUID().uuidString)))
+        await keep.admit(projectID: w.id, path: w.path)
+        let made = try #require(await m.create())
+        await m.open(made.mosaicID)
+        let cat = try #require(await m.add(.passage("The cat sat.", .init(projectID: w.id, workTitle: "The Road", eventID: at, sceneID: w.scene,
+                                                                              offsetUtf8: 12, length: 12, chapterTitle: "Chapter 3")), at: .zero))
+        let plan = try #require(await m.add(.note("They meet."), at: .zero))
+        #expect(!m.canBegin, "Q1: nothing is in the order")
+        #expect(try await m.sourceTags(of: #require(m.tile(cat))) == ["night"], "Q14: offered")
+        await m.setTags(cat, ["cat"])
+        await m.setTodo(cat, [SceneTodoItem(text: "Name it"), SceneTodoItem(text: "Colour", done: true)])
+        #expect(try MosaicTileView.notes(#require(m.tile(cat)))! == ("cat", "1 to do"))
+        #expect(m.undoTitle == "Change Tags and To Dos")
+        await m.setTags(cat, ["cat"])
+        await m.undo()
+        #expect(m.tile(cat)?.todo == nil && m.tile(cat)?.tags == ["cat"], "one act each; no act for no change")
+        await m.redo()
+        await m.addToOrder([cat, plan])
+        #expect(m.canBegin)
+        let before = m.mosaic
+        let p = try await m.previewBegin()
+        #expect(p.sceneCount == 2 && p.planned == 1 && p.words == 3 && p.projectID == nil)
+        let path = dir.path + "/Cats.inkwyn"
+        let new = MosaicBegin(projectRootPath: path, title: "Cats", slug: "cats", form: "novella", identityID: "identity-001", personaID: "persona-001", displayName: "Ann")
+        let b = try await m.begin(new)
+        #expect(b.skipped == nil && b.projectID != nil)
+        await #expect(throws: ScriviError.self) { _ = try await m.begin(new) }
+        #expect(try engine.mosaicGet(appSupportRoot: dir.path, mosaicID: made.mosaicID).eventID == before?.eventID && m.mosaic == before, "Q11")
+        await keep.admit(projectID: try #require(b.projectID), path: path)
+        guard case .ready(let s) = keep.cards[b.projectID ?? ""] else { Issue.record("not in the Keep"); return }
+        #expect(s.title == "Cats" && s.wordCount == 3 && s.sceneCount == 2 && s.form == "novella" && s.penName == "Ann")
+        let first = try #require(try engine.openProject(projectRootPath: path, appSupportRoot: dir.path).activeScene?.sceneID)
+        let notes = try engine.getSceneNotes(projectRootPath: path, sceneID: first)
+        #expect(notes.tags == ["cat"] && notes.todo.map(\.done) == [false, true])
+        let origin = try #require(notes.origin)
+        #expect(origin.sceneID == w.scene && SceneOriginRow.says(origin).hasPrefix("From The Road · Chapter 3, "))
+    }
+
+    @Test("SP-302 Q9, Q10: the ceremony ends in the Keep with the Folio shown and selected — played, ended early, or none under Reduce Motion")
+    func beginCeremony() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let made = try projects(2, in: dir, engine: engine)
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path)
+        for (id, path) in made { await keep.admit(projectID: id, path: path) }
+        let shown = keep.destination
+        defer { keep.destination = shown }
+        let id = try #require(made.keys.first), c = BeginCeremony(), pieces = [BeginCeremony.Piece(from: .zero, weight: 5)]
+        func inKeep() async throws { try await Task.sleep(for: .milliseconds(50)); #expect(keep.destination == .keep && keep.selectedID == id && !keep.arriving.contains(id)) }
+        keep.destination = .trunk
+        c.play(id, title: "A", pieces: pieces, keep: keep, reduceMotion: true)
+        #expect(c.projectID == nil && !c.parting)
+        try await inKeep()
+        keep.destination = .trunk
+        c.play(id, title: "A", pieces: pieces, keep: keep, reduceMotion: false)
+        #expect(c.parting && keep.arriving.contains(id) && keep.destination == .trunk)
+        c.end()
+        #expect(c.projectID == nil && !c.parting)
+        try await inKeep()
+        keep.destination = .trunk
+        c.play(id, title: "A", pieces: pieces, keep: keep, reduceMotion: false)
+        await c.playing?.value
+        #expect(c.projectID == nil && c.gathering == nil)
+        try await inKeep()
+        // In order, by size, within the page; each home by the end.
+        let page = CGRect(x: 10, y: 20, width: 48, height: 100), s = BeginCeremony.strips([1, 3, 0], in: page)
+        #expect(s[0].minY == 20 && s[1].minY > s[0].maxY && s[1].height > s[0].height && s[2].maxY <= page.maxY)
+        #expect(BeginCeremony.progress(0, of: 3, at: 0) == 0 && BeginCeremony.progress(2, of: 3, at: 0.6) == 0 && BeginCeremony.progress(2, of: 3, at: BeginCeremony.gather) == 1)
+        let size = CGSize(width: 800, height: 700), at = try #require(keep.page(of: id, in: size))
+        #expect(CGRect(origin: .zero, size: size).contains(at) && KeepModel.fit(size).y == 100)
+    }
+
     @Test("SP-301 Q11: 200 tiles, 100 of them World objects and 50 passages following — opened, drawn, panned and checked without a wait")
     func mosaicOfWorldObjects() async throws {
         let dir = try Dir(), engine = ScriviEngine()

@@ -431,10 +431,15 @@ struct PalimpsestView: View {
 // MARK: — Opening (Q7)
 
 @MainActor enum Palimpsest {
-    /// Opens `work` at `target`: on the Mac its window (one per work, reused); on iPad and iPhone full screen.
-    static func open(_ work: KeepWork, at target: PalimpsestTarget, env: AppEnvironment) {
+    static func session(_ work: KeepWork, at target: PalimpsestTarget, env: AppEnvironment) -> PalimpsestSession {
         let session = PalimpsestSession(work: work, title: env.trunk.title(of: work.projectID), start: target, engine: env.engine)
         session.mosaics = env.trunk.mosaics
+        return session
+    }
+
+    /// Opens `work` at `target`: on the Mac its window (one per work, reused); on iPad and iPhone full screen.
+    static func open(_ work: KeepWork, at target: PalimpsestTarget, env: AppEnvironment) {
+        let session = session(work, at: target, env: env)
         #if os(macOS)
         PalimpsestWindows.show(session)
         #else

@@ -1,14 +1,14 @@
 ---
 sprint: SP-301
 epic: EP-065
-status: Implemented - Not Verified
+status: Closed
 platform: Apple + ScriviCore
 created: 2026-12-21
 ---
 
 # SP-301 — `[Apple]` [EP-065] S7: passages that follow their work, and World objects in Mosaics
 
-**Status:** 🟠 **IMPLEMENTED - NOT VERIFIED** 2026-12-21, awaiting the live pass (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S7"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended."*) (Q2 = the passage's own branch; Q7 = objects tied to a scene; Q9 = never in the order).
+**Status:** ✅ **CLOSED** 2026-12-21 (user, 2026-12-21: *"Live Pass Steps 1-9 all pass, close on green"*); live pass steps 1–9 ✅ on the Mac, iPad and iPhone; CI green at `4d4977da`: Scrivi Apple CI (run 50954059616), Scrivi Linux App CI (run 50954059831), ScriviCore CI (run 50954059568, attempt 2: the first had both Mac jobs cancelled before a step ran). Activated 2026-12-21 (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S7"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended."*) (Q2 = the passage's own branch; Q7 = objects tied to a scene; Q9 = never in the order).
 
 **Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · TR8 · AC-T16, AC-T19 (AC-T18, AC-T20 kept) ·
 spec §6.6 · Epic rulings Q11 (O-10), Q13 (C-02).
@@ -69,18 +69,18 @@ other World objects a story is about: a tile that points to the object, never a 
 
 ## Acceptance criteria
 
-- [ ] **AC1 — Pinned by default (Q1, AC-T19).** An existing Mosaic opens unchanged; no tile's words change unless adopted.
-- [ ] **AC2 — Following (Q2–Q4, AC-T19).** A change inside a followed passage is signalled; one outside it is not; never a silent
+- [x] **AC1 — Pinned by default (Q1, AC-T19).** An existing Mosaic opens unchanged; no tile's words change unless adopted.
+- [x] **AC2 — Following (Q2–Q4, AC-T19).** A change inside a followed passage is signalled; one outside it is not; never a silent
       change of branch.
-- [ ] **AC3 — Unresolved (Q5, AC-T19).** Removed, untraceable and unavailable are each said, with the pinned words kept.
-- [ ] **AC4 — Review and Adopt (Q6, AC-T18, AC-T19).** Both wordings shown; adopting is one act; every earlier state still shows the
+- [x] **AC3 — Unresolved (Q5, AC-T19).** Removed, untraceable and unavailable are each said, with the pinned words kept.
+- [x] **AC4 — Review and Adopt (Q6, AC-T18, AC-T19).** Both wordings shown; adopting is one act; every earlier state still shows the
       words it had.
-- [ ] **AC5 — World objects (Q7–Q9, AC-T16).** Added by reference, details read on demand, connected freely; no World changed;
+- [x] **AC5 — World objects (Q7–Q9, AC-T16).** Added by reference, details read on demand, connected freely; no World changed;
       never in the order.
-- [ ] **AC6 — No prose editing (AC-T20), and accessible.** No command edits a passage; following, newer, unresolved and World
+- [x] **AC6 — No prose editing (AC-T20), and accessible.** No command edits a passage; following, newer, unresolved and World
       tiles are spoken, and every command is on a menu.
-- [ ] **AC7 — Measured (Q11, C-02).** The figures recorded; anything deferred is said.
-- [ ] **AC8 — Tests and passes (Q12).** Core and interop tests pass; the live pass on all three; CI green.
+- [x] **AC7 — Measured (Q11, C-02).** The figures recorded; anything deferred is said.
+- [x] **AC8 — Tests and passes (Q12).** Core and interop tests pass; the live pass on all three; CI green.
 
 ## Build order
 
@@ -89,7 +89,7 @@ other World objects a story is about: a tile that points to the object, never a 
 3. T-0928 — Add World Object…, the tile, the read-only look.
 4. T-0929 — measure; then the live pass.
 
-## What was built (2026-12-21)
+## What was built (2026-12-21) — ✅ Verified
 
 - **T-0926:** `trunk/Follow` walks the history once for each end (the work's current event, or another branch's tip) and carries every
   asked passage through each edit of its scenes; `scrivi_trunk_follow`; the `object` tile kind and the acts `follow` and `adopt`
@@ -115,14 +115,14 @@ other World objects a story is about: a tile that points to the object, never a 
 
 ## Live pass — on a COPY of the Dumas history (I-0150), Mac, iPad, iPhone
 
-1. 🟠 Open a Mosaic made before this Sprint. Nothing in it has changed and no tile has a mark.
-2. 🟠 Copy a passage from the manuscript to the Trunk, add it to a Mosaic, select it, choose **Follow Its Work**. It says *Following*.
-3. 🟠 In the manuscript, change a word inside that passage, and add a sentence just after it. Back in the Mosaic it says *Newer revision*,
+1. ✅ Open a Mosaic made before this Sprint. Nothing in it has changed and no tile has a mark.
+2. ✅ Copy a passage from the manuscript to the Trunk, add it to a Mosaic, select it, choose **Follow Its Work**. It says *Following*.
+3. ✅ In the manuscript, change a word inside that passage, and add a sentence just after it. Back in the Mosaic it says *Newer revision*,
    its own words unchanged. **Review…** shows both, dated; the added sentence is not in the newer one.
-4. 🟠 **Keep Mine**: the mark goes. Change the passage again: it returns. **Adopt**: the tile has the new words. **Undo**: the old ones.
-5. 🟠 In Review, **See It in the Spyglass** under each side opens the work at that wording.
-6. 🟠 Delete the passage in the manuscript: *No longer in the work*, its words kept. Undo the deletion: it recovers.
-7. 🟠 **Add World Object…** (iPhone: in More): find a character and a place by name. Each tile shows its symbol, name and kind. Double-click
+4. ✅ **Keep Mine**: the mark goes. Change the passage again: it returns. **Adopt**: the tile has the new words. **Undo**: the old ones.
+5. ✅ In Review, **See It in the Spyglass** under each side opens the work at that wording.
+6. ✅ Delete the passage in the manuscript: *No longer in the work*, its words kept. Undo the deletion: it recovers.
+7. ✅ **Add World Object…** (iPhone: in More): find a character and a place by name. Each tile shows its symbol, name and kind. Double-click
    one: its picture and details, nothing to edit.
-8. 🟠 Connect a character to a passage and name the connection. **Add to the Order** is not offered for the character.
-9. 🟠 Rename the character in its work; back in the Mosaic it has the new name. Move its World away: *Not available*, the name kept.
+8. ✅ Connect a character to a passage and name the connection. **Add to the Order** is not offered for the character.
+9. ✅ Rename the character in its work; back in the Mosaic it has the new name. Move its World away: *Not available*, the name kept.

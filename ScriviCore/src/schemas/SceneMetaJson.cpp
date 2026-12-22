@@ -74,6 +74,9 @@ std::string serializeSceneMeta(const SceneMetaData& d) {
         todoDoc.setBool("done",   item.done);
         doc.appendToArray("todo", std::move(todoDoc));
     }
+    if (!d.origin.empty()) {
+        if (auto o = util::parseJson(d.origin); o.ok()) { doc.setSubDoc("origin", std::move(o.value())); }
+    }
 
     return doc.dump();
 }
@@ -153,6 +156,7 @@ Result<SceneMetaData> parseSceneMeta(std::string_view json) {
             data.todo.push_back(std::move(entry));
         }
     }
+    if (doc.contains("origin")) { data.origin = doc.getSubDoc("origin").dump(-1); }
 
     return Result<SceneMetaData>::success(std::move(data));
 }

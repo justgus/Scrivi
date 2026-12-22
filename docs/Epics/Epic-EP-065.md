@@ -54,7 +54,8 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 | [SP-298] | S4b `[Apple]`: whole scenes, several scenes and chapters to the Trunk ([T-0915], [T-0916]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-298.md`](../Sprints/Closed/Sprint-SP-298.md) |
 | [SP-299] | S5 `[Apple]`: the Palimpsest — a whole work at any revision and branch, read-only (TR7) ([T-0917]–[T-0920]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-299.md`](../Sprints/Closed/Sprint-SP-299.md) |
 | [SP-300] | S6 `[Apple]`: Mosaics — free layout, notes, connections, order, branching History (TR8) ([T-0921]–[T-0925]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-300.md`](../Sprints/Closed/Sprint-SP-300.md) |
-| [SP-301] | S7 `[Apple]`: passages that follow their work, and World objects in Mosaics (TR8) ([T-0926]–[T-0929]) | 🟠 Implemented - Not Verified → [`../Sprints/Closed/Sprint-SP-301.md`](../Sprints/Closed/Sprint-SP-301.md) |
+| [SP-301] | S7 `[Apple]`: passages that follow their work, and World objects in Mosaics (TR8) ([T-0926]–[T-0929]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-301.md`](../Sprints/Closed/Sprint-SP-301.md) |
+| [SP-302] | S8 `[Apple]`: Begin a Story from a Mosaic, and its ceremony (TR9) ([T-0930]–[T-0934]) | 🟡 Active, 🟠 live pass → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) |
 
 ## Log
 
@@ -104,3 +105,9 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 - 2026-12-21 — [SP-301] Q1–Q12 ruled as recommended (user, 2026-12-21: *"As recommended."*).
 - 2026-12-21 — [SP-301] → 🟡 Active (user, 2026-12-21: *"Activate and implement"*).
 - 2026-12-21 — [SP-301] → 🟠 Implemented - Not Verified; the live pass is next.
+- 2026-12-21 — [SP-302] (S8) created in 🔵 Planning (user, 2026-12-21: *"Plan S8"*); Q1–Q12 to rule; [T-0930]–[T-0933] filed.
+- 2026-12-21 — [SP-302] Q1–Q12 ruled as recommended (user, 2026-12-21: *"As recommended"*); its Q3 amends the Epic's Q14: a tile taken from several scenes keeps its scenes and chapters.
+- 2026-12-21 — [SP-301] ✅ Closed (user, 2026-12-21: *"Live Pass Steps 1-9 all pass, close on green"*); T-0926–T-0929 ✅ Verified; CI green.
+- 2026-12-21 — [SP-302] amended: notes become outlines, tags and To Dos carry over (Q13–Q15); [T-0934] filed (user, 2026-12-21: *"Keep all three.  We might as well also figure something out for To Do's as well."*); Q15 (To Dos) to confirm.
+- 2026-12-21 — [SP-302] → 🟡 Active (user, 2026-12-21: *"Activate and implement"*); Q15 confirmed.
+- 2026-12-21 — [SP-302] implemented; [T-0930]–[T-0934] 🟠 Implemented - Not Verified; live pass steps 1–11 written.

@@ -119,6 +119,8 @@ Result<PasteFragmentResult> FragmentPaster::paste(const PasteFragmentRequest& re
         meta.value().outline = parsedSeed.value().outline;
         meta.value().tags    = parsedSeed.value().tags;
         meta.value().status  = parsedSeed.value().status;
+        meta.value().todo    = parsedSeed.value().todo;     // [SP-302] Q15, Q6
+        meta.value().origin  = parsedSeed.value().origin;
         return services_.fileSystem->atomicWriteTextFile(abs, schemas::serializeSceneMeta(meta.value()));
     };
     // Apply a captured chapter title to a freshly-created chapter (T-0357).

@@ -172,6 +172,7 @@ target_sources(ScriviCore
         src/trunk/Search.cpp               # EP-065 S2 (SP-295): a query over a work's whole history
         src/trunk/TrunkGround.cpp          # EP-065 S3 (SP-296): the Trunk's polygon Ground
         src/trunk/Mosaic.cpp               # EP-065 S6 (SP-300): a Mosaic's state and its acts
+        src/trunk/Begin.cpp                # EP-065 S8 (SP-302): a new work from a Mosaic's order
         src/trunk/Follow.cpp               # EP-065 S7 (SP-301): a passage through its work's later edits
         src/trunk/Discover.cpp             # EP-065 S4 (SP-297): the Scriptorium's Discovery arrangement
         src/util/PositionClusters.cpp      # EP-064 S6 (SP-272): the shared clustering rule (timeline, side tabs)

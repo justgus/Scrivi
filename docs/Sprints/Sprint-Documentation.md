@@ -1,3 +1,9 @@
+*Last Updated: 2026-12-21 (**SP-302 implemented** — T-0930–T-0934 🟠; live pass steps 1–11 written.)*
+*Last Updated: 2026-12-21 (**SP-302 (EP-065 S8) → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*); Q15 confirmed.)*
+*Last Updated: 2026-12-21 (**SP-302 amended** — notes, outlines, tags and To Dos carry into the new work (Q13–Q15, T-0934) (user, 2026-12-21: *"Keep all three.  We might as well also figure something out for To Do's as well."*); Q15 to confirm; still 🔵 Planning.)*
+*Last Updated: 2026-12-21 (**SP-301 (EP-065 S7) ✅ Closed** (user, 2026-12-21: *"Live Pass Steps 1-9 all pass, close on green"*); CI green.)*
+*Last Updated: 2026-12-21 (**SP-302: Q1–Q12 ruled as recommended** (user, 2026-12-21: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-21 (**SP-302 created in 🔵 Planning** → [`Sprint-SP-302.md`](Closed/Sprint-SP-302.md) — EP-065 S8: Begin a Story from a Mosaic (T-0930–T-0933) (user, 2026-12-21: *"Plan S8"*); Q1–Q12 to rule.)*
 *Last Updated: 2026-12-21 (**SP-301 (EP-065 S7) → 🟠 Implemented - Not Verified**; live pass steps 1–9 in its record.)*
 *Last Updated: 2026-12-21 (**SP-301 (EP-065 S7) → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*).)*
 *Last Updated: 2026-12-21 (**SP-301: Q1–Q12 ruled as recommended** (user, 2026-12-21: *"As recommended."*); still 🔵 Planning.)*
@@ -600,7 +606,8 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-298** | `[Apple]` **[EP-065]** S4b — whole scenes, several scenes and chapters to the Trunk (T-0915, T-0916) | EP-065 | 2026-12-21 | 2026-12-21 | ✅ Closed → [record](Closed/Sprint-SP-298.md) |
 | **SP-299** | `[Apple]` **[EP-065]** S5 — the Palimpsest: a whole work at any revision and branch, read-only (T-0917–T-0920) | EP-065 | 2026-12-21 | 2026-12-21 | ✅ Closed → [record](Closed/Sprint-SP-299.md) |
 | **SP-300** | `[Apple]` **[EP-065]** S6 — Mosaics: free layout, notes, connections, order, branching History (T-0921–T-0925) | EP-065 | 2026-12-21 | 2026-12-21 | ✅ Closed → [record](Closed/Sprint-SP-300.md) |
-| **SP-301** | `[Apple]` **[EP-065]** S7 — passages that follow their work, and World objects in Mosaics (T-0926–T-0929) | EP-065 | 2026-12-21 | — | 🟠 Implemented - Not Verified → [record](Closed/Sprint-SP-301.md) |
+| **SP-301** | `[Apple]` **[EP-065]** S7 — passages that follow their work, and World objects in Mosaics (T-0926–T-0929) | EP-065 | 2026-12-21 | 2026-12-21 | ✅ Closed → [record](Closed/Sprint-SP-301.md) |
+| **SP-302** | `[Apple]` **[EP-065]** S8 — Begin a Story from a Mosaic, and its ceremony (T-0930–T-0934) | EP-065 | 2026-12-21 | — | 🟡 Active, 🟠 live pass → [record](Closed/Sprint-SP-302.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |

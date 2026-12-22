@@ -65,6 +65,7 @@ struct ScenePropertiesView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         section("Scene", properties(for: notes).filter { $0.id.hasPrefix("scene.") })
+                        if let origin = notes.origin { SceneOriginRow(origin: origin) }   // SP-302 Q6
                         section("Authorship", properties(for: notes).filter { $0.id.hasPrefix("author.") })
                         section("Metrics", properties(for: notes).filter { $0.id.hasPrefix("metric.") })
                         if let metrics {
@@ -247,6 +248,53 @@ struct ScenePropertiesView: View {
         out.dateStyle = .medium
         out.timeStyle = .short
         return out.string(from: date)
+    }
+}
+
+/// SP-302 Q6: where the scene's first words came from, and the way back to them. Read-only.
+struct SceneOriginRow: View {
+    let origin: SceneOrigin
+    @Environment(AppEnvironment.self) private var env: AppEnvironment?
+    @State private var away = false
+    #if !os(macOS)
+    @State private var reading: PalimpsestSession?
+    #endif
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Begun from").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Text(Self.says(origin)).font(.callout).textSelection(.enabled)
+            if away {
+                Text("Not available: the work is not in the Keep or the Trunk, or cannot be reached.").font(.caption).foregroundStyle(.secondary)
+            } else if env != nil {
+                Button("See It in the Spyglass") { Task { await look() } }.controlSize(.small)
+            }
+        }
+        .padding(.bottom, 14)
+        .onChange(of: origin) { away = false }
+        #if os(iOS)
+        .fullScreenCover(item: $reading) { PalimpsestView(session: $0) }
+        #endif
+    }
+
+    /// "From The Road · Chapter 3, 4 Dec 2026"
+    static func says(_ o: SceneOrigin) -> String {
+        let place = [o.workTitle.isEmpty ? "Untitled" : o.workTitle, o.chapterTitle, o.sceneTitle].compactMap { $0 }.joined(separator: " · ")
+        let day = o.takenAt.flatMap { try? Date($0, strategy: .iso8601) }?.formatted(date: .abbreviated, time: .omitted)
+        return "From " + place + (day.map { ", \($0)" } ?? "")
+    }
+
+    private func look() async {
+        guard let env else { return }
+        if !env.keep.loaded { await env.keep.load() }
+        guard let w = env.keep.works.first(where: { $0.projectID == origin.projectID }),
+              await Task.detached(operation: { (try? KeepModel.withProjectPath(of: w) { _ in true }) ?? false }).value else { away = true; return }
+        let at = PalimpsestTarget(eventID: origin.eventID, sceneID: origin.sceneID, offsetUtf8: origin.offsetUtf8, lengthUtf8: origin.length)
+        #if os(macOS)
+        Palimpsest.open(w, at: at, env: env)
+        #else
+        reading = Palimpsest.session(w, at: at, env: env)
+        #endif
     }
 }
 

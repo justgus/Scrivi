@@ -1126,11 +1126,23 @@ const char* scrivi_trunk_follow(const char* projectRootPath, const char* passage
      add {tiles:[tile without id…]} · remove {ids:[tiles or links…]} (a tile takes its links and its place in the order with it) ·
      move {tiles:[{id, x, y}…]} · note {id, text} · link {from, to, direction?, name?, note?} · editLink {id, direction?, name?,
      note?, reverse?} · order {ids:[…]} (the whole order; each tile once) · rename {name} ·
+     annotate {id, tags?:[…], todo?:[{text, done}…]} ([SP-302] a passage or a note: each list given replaces the tile's; OMITTED when empty) ·
      follow {id, on, seen?} (a passage; off is the default) · adopt {id, text, provenance} (a following passage takes these words).
    mosaic_undo / mosaic_redo(id) → {moved, mosaic}: they still work after a relaunch.
    mosaic_states(id) → {states:[{eventID, at, act (an op's name, or "create"), current?, otherBranch?}…]} newest first, every branch.
    mosaic_go_to(id, eventID) → {mosaic} at that state. Nothing is lost: an act made there starts a branch.
-   mosaic_delete(id) → {} (it waits in `removed/`) · mosaic_restore(id) → {mosaic: as mosaic_list}. */
+   mosaic_delete(id) → {} (it waits in `removed/`) · mosaic_restore(id) → {mosaic: as mosaic_list}.
+   EP-065 S8 (SP-302, T-0930) — mosaic_begin(id, optionsJSON {preview?, sources?:{projectID: projectRootPath…}, newProject?:{projectRootPath,
+     title, slug?, form?, identityID, personaID, displayName}}) → {chapterCount, sceneCount, planned, words, leftOut:{works, notes}} and,
+     unless preview, {projectRoot, projectID, links, skipped?:[{name, why: work | world | link}…]}. The Mosaic's order as a NEW work: each passage a
+     scene (one taken from several scenes keeps them, and its chapter headings open chapters, when it divides exactly), each
+     note in the order an empty scene (`planned`) with the note as its outline. A note connected to an ordered tile joins that scene's
+     outline; tags and To Dos go with their tile. A work in the order, and any other note, is left out and counted. Each scene
+     keeps its `origin` {projectID, workTitle, eventID, sceneID, offsetUtf8, length, chapterTitle?, sceneTitle?, takenAt?, mosaicID, mosaicEventID}
+     (scene_notes returns it). Its World objects are the source scene's, by the same edges, their Worlds added by reference, and the Worlds of
+     the Mosaic's object tiles; what cannot be reached is `skipped`. Its History begins with the barrier "begin". The Mosaic and
+     the sources are only read. All or nothing: a failure removes what it made; a projectRootPath already there is refused ("exists");
+     nothing in the order to begin from is refused ("nothingOrdered"). */
 const char* scrivi_mosaic_list(const char* appSupportRoot);
 const char* scrivi_mosaic_create(const char* appSupportRoot, const char* name);
 const char* scrivi_mosaic_get(const char* appSupportRoot, const char* mosaicID);
@@ -1141,6 +1153,7 @@ const char* scrivi_mosaic_states(const char* appSupportRoot, const char* mosaicI
 const char* scrivi_mosaic_go_to(const char* appSupportRoot, const char* mosaicID, const char* eventID);
 const char* scrivi_mosaic_delete(const char* appSupportRoot, const char* mosaicID);
 const char* scrivi_mosaic_restore(const char* appSupportRoot, const char* mosaicID);
+const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID, const char* optionsJSON);
 /* SP-277 (T-0841): the Hall's folder — where the editions (the Bibliography World), the pen names and the arrangement are kept,
    so devices pointed at one shared folder share one Hall. Every Bibliography, pen-name and Hall call goes through it.
    hall_folder_get → {folder ("" = this device's app-support folder), asked (the one-time choice was made), available}.

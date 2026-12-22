@@ -6,6 +6,13 @@ struct NewProjectSheet: View {
     @Environment(AppEnvironment.self) private var env
     @Environment(\.dismiss) private var dismiss
 
+    /// SP-302 Q7: the new work comes from this Mosaic's order. `began`: its projectID and title, once it is in the Keep.
+    var begin: MosaicModel? = nil
+    var began: (String, String) -> Void = { _, _ in }
+    @State private var preview: MosaicBegun?
+    @State private var skipped: [MosaicBegun.Skipped] = []
+    @State private var working = false
+
     @State private var title: String = ""
     @State private var slug: String = ""
     // SP-210 Q3: the project's first author — the default pen name, editable.
@@ -31,10 +38,55 @@ struct NewProjectSheet: View {
     }
 
     var body: some View {
+        if skipped.isEmpty { fields(titled: begin == nil ? "New Project" : "Begin a Story") } else { notCarried }
+    }
+
+    /// SP-302 Q5: the story has begun; what could not come with it is said.
+    private var notCarried: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("“\(title)” Has Begun").font(.title2).fontWeight(.semibold)
+            Text("Every word is in it. These could not be linked:")
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(skipped, id: \.self) { s in
+                        switch s.why {
+                        case .work: Text("\(s.name): the work is not available, so its characters and places could not be read.")
+                        case .world: Text("\(s.name): its World is not available.")
+                        case .link: Text("\(s.name): the link could not be made.")
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: 260)
+            HStack { Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }
+        }
+        .padding(24)
+        .frame(minWidth: 320, idealWidth: 420)
+    }
+
+    /// Q2, Q4, Q7: what goes in, and what does not.
+    @ViewBuilder private func contents(_ p: MosaicBegun, newer: Int) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("^[\(p.sceneCount) scene](inflect: true) in ^[\(p.chapterCount) chapter](inflect: true), ^[\(p.words) word](inflect: true)")
+            Group {
+                if p.planned > 0 { Text("^[\(p.planned) scene](inflect: true) planned from your notes, not yet written") }
+                if p.leftOut.works > 0 { Text("Not included: ^[\(p.leftOut.works) work](inflect: true) in the order") }
+                if p.leftOut.notes > 0 { Text("Not included: ^[\(p.leftOut.notes) note](inflect: true) not in the order or connected to it") }
+                if newer > 0 { Text("Newer revision not adopted: ^[\(newer) passage](inflect: true). The words the Mosaic shows go in.") }
+            }
+            .font(.callout).foregroundStyle(.secondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func fields(titled heading: String) -> some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("New Project")
+            Text(heading)
                 .font(.title2)
                 .fontWeight(.semibold)
+
+            if let begin, let preview { contents(preview, newer: begin.newerInOrder) }
 
             LabeledContent("Title") {
                 TextField("My Novel", text: $title)
@@ -102,7 +154,8 @@ struct NewProjectSheet: View {
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
-                Button("Create") { createProject() }
+                if working { ProgressView().controlSize(.small) }
+                Button(begin == nil ? "Create" : "Begin") { createProject() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(title.isEmpty || !hasLocation || trimmedAuthor.isEmpty)
             }
@@ -111,7 +164,18 @@ struct NewProjectSheet: View {
         #if os(macOS)
         .frame(minWidth: 420)   // SP-227: Mac-only; wider than an iPhone
         #endif
-        .onAppear { if author.isEmpty { author = env.penNames.default } }
+        .disabled(working)
+        .interactiveDismissDisabled(working)
+        .onAppear {
+            if author.isEmpty { author = env.penNames.default }
+            if let begin, title.isEmpty { env.projectError = nil; title = begin.mosaic?.name ?? "" }
+        }
+        .task {
+            guard let begin else { return }
+            do { preview = try await begin.previewBegin() } catch {
+                env.projectError = error as? ScriviError ?? ScriviError(code: -1, message: error.localizedDescription)
+            }
+        }
         #if !os(macOS)
         // iOS/iPadOS/visionOS: pick the parent folder; the project is created as
         // <folder>/<slug>.inkwyn at Create time.
@@ -161,6 +225,18 @@ struct NewProjectSheet: View {
     }
     #endif
 
+    private func beginStory(from mosaics: MosaicModel, at path: String, slug: String, scope: URL? = nil) {
+        working = true
+        Task {
+            let made = await env.beginStory(from: mosaics, at: path, title: title, slug: slug, author: trimmedAuthor, form: form, scope: scope)
+            working = false
+            guard let made, let id = made.projectID else { return }
+            began(id, title)
+            skipped = made.skipped ?? []
+            if skipped.isEmpty { dismiss() }
+        }
+    }
+
     private func createProject() {
         slugError = nil
         let trimmedSlug = slug.trimmingCharacters(in: .whitespaces)
@@ -172,6 +248,7 @@ struct NewProjectSheet: View {
         #if os(macOS)
         // macOS: NSSavePanel already produced the full <name>.inkwyn path.
         guard let path = chosenPath else { return }
+        if let begin { return beginStory(from: begin, at: path, slug: trimmedSlug) }
         Task {
             await env.createProject(at: path, title: title, slug: trimmedSlug, author: trimmedAuthor, form: form)
             if env.projectError == nil { dismiss() }
@@ -179,6 +256,10 @@ struct NewProjectSheet: View {
         #else
         // iOS: compose <picked directory>/<slug>.inkwyn (handles security scope).
         guard let dir = chosenDirectory else { return }
+        if let begin {
+            let path = dir.appendingPathComponent("\(trimmedSlug).inkwyn", isDirectory: true).path(percentEncoded: false)
+            return beginStory(from: begin, at: path, slug: trimmedSlug, scope: dir)
+        }
         Task {
             await env.createProjectInPickedDirectory(dir, title: title, slug: trimmedSlug, author: trimmedAuthor, form: form)
             if env.projectError == nil { dismiss() }

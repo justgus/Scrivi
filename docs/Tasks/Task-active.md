@@ -1,3 +1,8 @@
+*Last Updated: 2026-12-21 (**T-0930–T-0934 → 🟠 Implemented - Not Verified** ([SP-302]).)*
+*Last Updated: 2026-12-21 (**T-0930–T-0934 → 🟡 Active** with [SP-302] (user, 2026-12-21: *"Activate and implement"*).)*
+*Last Updated: 2026-12-21 (**T-0934 filed** for [SP-302] (user, 2026-12-21: *"Keep all three.  We might as well also figure something out for To Do's as well."*).)*
+*Last Updated: 2026-12-21 (**T-0926–T-0929 ✅ Verified** and archived → [`Task-verified-0926.md`](Verified/Task-verified-0926.md) with [SP-301]'s close.)*
+*Last Updated: 2026-12-21 (**T-0930–T-0933 filed** for [SP-302] (user, 2026-12-21: *"Plan S8"*).)*
 *Last Updated: 2026-12-21 (**T-0926–T-0929 → 🟠 Implemented - Not Verified** with [SP-301]; the live pass is next.)*
 *Last Updated: 2026-12-21 (**T-0926–T-0929 → 🟡 Active** with [SP-301] (user, 2026-12-21: *"Activate and implement"*).)*
 *Last Updated: 2026-12-21 (**T-0926–T-0929 filed** for [SP-301] (user, 2026-12-21: *"Plan S7"*).)*
@@ -390,35 +395,42 @@
 
 ---
 
-## 🟠 T-0926 — `[ScriviCore]` EP-065 S7: following a passage, and the Mosaic's two new acts
+## 🟠 T-0930 — `[ScriviCore]` EP-065 S8: a new work from a Mosaic's order
 
-**Epic:** [EP-065] · **Sprint:** [SP-301] (🟠 Implemented) → [`../Sprints/Closed/Sprint-SP-301.md`](../Sprints/Closed/Sprint-SP-301.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S7"*)
+**Epic:** [EP-065] · **Sprint:** [SP-302] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-21) · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S8"*)
 
-**Scope:** `scrivi_trunk_follow(projectRoot, passages)`: each span traced through its scene's later edits along the passage's own branch, with `same`, `newer`, `gone` or `unresolved` (Sprint Q2, Q3, Q5), one read of the history for all; a tile kind `object`; ops `follow` and `adopt`; `order` refuses an `object` tile (Q9). Core tests: typing inside, before and after, deletion, split, merge, undo, two branches, several scenes.
-
----
-
-## 🟠 T-0927 — `[Apple]` EP-065 S7: follow, Review and Adopt
-
-**Epic:** [EP-065] · **Sprint:** [SP-301] (🟠 Implemented) → [`../Sprints/Closed/Sprint-SP-301.md`](../Sprints/Closed/Sprint-SP-301.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S7"*)
-
-**Scope:** Follow Its Work / Stop Following on a passage tile; the check when a Mosaic opens, in the background (Q4); the marks *Following*, *Newer revision*, *another branch* and the three unresolved ones (Q5); Review… with both wordings, Adopt and Keep Mine (Q6). Interop tests.
+**Scope:** `scrivi_mosaic_begin` (Sprint Q2–Q5, Q8, Q13–Q15): the ordered passages as scenes, notes as outlines, tags and To Dos, and chapters of a new project, World links carried by reference, a preview that writes nothing, and a failure that leaves nothing; `origin` on `scrivi.scene.v1`, carried through every rewrite (Q6); the History's first act. Core tests.
 
 ---
 
-## 🟠 T-0928 — `[Apple]` EP-065 S7: World-object tiles in Mosaics
+## 🟠 T-0931 — `[Apple]` EP-065 S8: Begin a Story… and its sheet
 
-**Epic:** [EP-065] · **Sprint:** [SP-301] (🟠 Implemented) → [`../Sprints/Closed/Sprint-SP-301.md`](../Sprints/Closed/Sprint-SP-301.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S7"*)
+**Epic:** [EP-065] · **Sprint:** [SP-302] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-21) · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S8"*)
 
-**Scope:** Add World Object… in the Mosaic's bar (Q7); the tile by reference, its read-only look, *Not available* (Q8); connected like any tile, never in the order, no World edge made (Q9). Kinds from the core's list, never restated. Interop tests.
-
----
-
-## 🟠 T-0929 — `[Apple]` EP-065 S7: profiling Mosaics with World objects (C-02)
-
-**Epic:** [EP-065] · **Sprint:** [SP-301] (🟠 Implemented) → [`../Sprints/Closed/Sprint-SP-301.md`](../Sprints/Closed/Sprint-SP-301.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S7"*)
-
-**Scope:** 200 tiles with 100 World objects from a copy of the Dumas Worlds and 50 following passages: opening, panning, a look, the newer-revision check, Release and Debug (Q11); the figures in the Sprint's record; anything too slow deferred openly.
+**Scope:** Begin a Story… by name in the Mosaic's bar (Q1); New Project's sheet with the Mosaic's name, the counts and what is left out (Q7); access to the sources and Worlds; admission to the Keep without opening the manuscript (Q10); failure and skipped links told (Q5, Q8). Interop tests.
 
 ---
 
+## 🟠 T-0932 — `[Apple]` EP-065 S8: the ceremony from Mosaic to Folio
+
+**Epic:** [EP-065] · **Sprint:** [SP-302] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-21) · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S8"*)
+
+**Scope:** The approved choreography (T15): tiles apart and fading, the Keep, the tiles gathering in order and proportion, dissolving into the real Folio (Q9); ended by a click, tap or key; none under Reduce Motion (Q10).
+
+---
+
+## 🟠 T-0933 — `[Apple]` EP-065 S8: where a scene came from
+
+**Epic:** [EP-065] · **Sprint:** [SP-302] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-21) · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S8"*)
+
+**Scope:** One read-only line in the scene's Inspector from its `origin`, with See It in the Spyglass (Q6); a source that cannot be reached keeps the line and says so. Interop tests.
+
+---
+
+## 🟠 T-0934 — `[Apple]` + `[ScriviCore]` EP-065 S8: tags and To Dos on a Mosaic's tiles
+
+**Epic:** [EP-065] · **Sprint:** [SP-302] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-21) · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Keep all three.  We might as well also figure something out for To Do's as well."*)
+
+**Scope:** The op `annotate`, `tags` and `todo` on a passage or note tile (Sprint Q14, Q15); Tags and To Dos… on the tile's menu and the selection's bar, with the source scene's tags as suggestions; the marks on the tile. Carrying them, and notes as outlines (Q13), into the new work is [T-0930]'s. Core and interop tests.
+
+---

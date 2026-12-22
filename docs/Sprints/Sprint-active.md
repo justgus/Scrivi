@@ -1,3 +1,9 @@
+*Last Updated: 2026-12-21 (**SP-302 implemented** — T-0930–T-0934 🟠; live pass steps 1–11 written.)*
+*Last Updated: 2026-12-21 (**SP-302 (EP-065 S8) → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*); Q15 confirmed.)*
+*Last Updated: 2026-12-21 (**SP-302 amended** — notes, outlines, tags and To Dos carry into the new work (Q13–Q15, T-0934) (user, 2026-12-21: *"Keep all three.  We might as well also figure something out for To Do's as well."*); Q15 to confirm; still 🔵 Planning.)*
+*Last Updated: 2026-12-21 (**SP-301 (EP-065 S7) ✅ Closed** (user, 2026-12-21: *"Live Pass Steps 1-9 all pass, close on green"*); CI green.)*
+*Last Updated: 2026-12-21 (**SP-302: Q1–Q12 ruled as recommended** (user, 2026-12-21: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-21 (**SP-302 created in 🔵 Planning** → [`Sprint-SP-302.md`](Closed/Sprint-SP-302.md) — EP-065 S8: Begin a Story from a Mosaic (T-0930–T-0933) (user, 2026-12-21: *"Plan S8"*); Q1–Q12 to rule.)*
 *Last Updated: 2026-12-21 (**SP-301 (EP-065 S7) → 🟠 Implemented - Not Verified**; live pass steps 1–9 in its record.)*
 *Last Updated: 2026-12-21 (**SP-301 (EP-065 S7) → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*).)*
 *Last Updated: 2026-12-21 (**SP-301: Q1–Q12 ruled as recommended** (user, 2026-12-21: *"As recommended."*); still 🔵 Planning.)*
@@ -721,3 +727,4 @@
 - 2026-12-21 — [SP-299] T-0917–T-0920 🟠 Implemented - Not Verified; core 1,064, Mac 491, iOS 41, visionOS builds; live pass ready.
 - 2026-12-21 — [SP-299] ✅ Closed (user, 2026-12-21: *"Pushed, close on green"*); T-0917–T-0920 ✅ Verified.
 - 2026-12-21 — [SP-300] ✅ Closed (user, 2026-12-21: *"Live Pass Steps 1-9 all pass, close on green"*); T-0921–T-0925 ✅ Verified.
+- 2026-12-21 — [SP-301] ✅ Closed (user, 2026-12-21: *"Live Pass Steps 1-9 all pass, close on green"*); T-0926–T-0929 ✅ Verified.

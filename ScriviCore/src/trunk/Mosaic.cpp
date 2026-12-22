@@ -142,6 +142,26 @@ R applyMosaicOps(const JsonDoc& state, const JsonDoc& ops, const std::function<s
             JsonDoc* t = State::find(s.tiles, op.getString("id"));
             if (!t || t->getString("kind") != "note") return refuse("only a note's words can be edited");   // AC-T20
             t->setString("text", op.getString("text"));
+        } else if (what == "annotate") {   // [SP-302] Q14, Q15: each list given replaces the tile's
+            JsonDoc* t = State::find(s.tiles, op.getString("id"));
+            if (!t || (t->getString("kind") != "passage" && t->getString("kind") != "note")) return refuse("only a passage or a note has tags and To Dos");
+            if (op.contains("tags")) {
+                t->erase("tags");
+                std::set<std::string> seen;
+                for (const auto& tag : op.getStringArray("tags"))
+                    if (!tag.empty() && seen.insert(tag).second) t->appendStringToArray("tags", tag);
+            }
+            if (op.contains("todo")) {
+                t->erase("todo");
+                for (std::size_t j = 0; j < op.arraySize("todo"); ++j) {
+                    const auto from = op.arrayItem("todo", j);
+                    if (from.getString("text").empty()) continue;
+                    JsonDoc item;
+                    item.setString("text", from.getString("text"));
+                    item.setBool("done", from.getBool("done"));
+                    t->appendToArray("todo", std::move(item));
+                }
+            }
         } else if (what == "follow" || what == "adopt") {   // [SP-301] Q1, Q6
             JsonDoc* t = State::find(s.tiles, op.getString("id"));
             if (!t || t->getString("kind") != "passage") return refuse("only a passage follows its work");
