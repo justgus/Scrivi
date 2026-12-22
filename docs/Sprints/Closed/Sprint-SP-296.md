@@ -10,7 +10,7 @@ created: 2026-12-17
 
 **Status:** ✅ **CLOSED** 2026-12-19 (user, 2026-12-19: *"Step 6 passes, close"*) — live pass steps 1–6 pass, findings 1–5 ✅ Verified; CI green: Scrivi Apple CI at `d69a926b` (run 50578626699); ScriviCore (run 50497691058) and Linux App (run 50497691089) at `67e789fa` (not triggered by `d69a926b`). T-0906–T-0910 ✅ Verified → [`../../Tasks/Verified/Task-verified-0906.md`](../../Tasks/Verified/Task-verified-0906.md). Activated 2026-12-17 (user, 2026-12-17: *"Activate and implement"*); Q1–Q11 ruled as recommended; created 2026-12-17 (user, 2026-12-17: *"Plan S3"*).
 
-**Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · TR5 (and TR1–TR2's commands) · AC-T01–AC-T04,
+**Epic:** [EP-065] → [`../../Epics/Closed/Epic-EP-065.md`](../../Epics/Closed/Epic-EP-065.md) · TR5 (and TR1–TR2's commands) · AC-T01–AC-T04,
 AC-T25 · Epic rulings Q2, Q3, Q12, Q15, Q16.
 **Tasks:** [T-0906] the polygon Ground · [T-0907] the corpus in the app (bindings, works, search across works) · [T-0908] the
 Scriptorium surface and camera · [T-0909] gathering results and occurrences · [T-0910] admission: Set Aside…, Send a Copy…,
@@ -69,19 +69,19 @@ Story (S8), the Linux Trunk (its own Epic, R4).
 
 ## Acceptance criteria
 
-- [ ] **AC1 — The destination.** The Trunk is built: in the destination menu and its order, with Discover a Story, a stationary
+- [x] **AC1 — The destination.** The Trunk is built: in the destination menu and its order, with Discover a Story, a stationary
       search field and the glyph; an empty Trunk says so without placeholder content.
-- [ ] **AC2 — The surface (Q3, Q6, AC-T25).** Set-aside works as Folios with their real artwork and frontier, entries as Fragments
+- [x] **AC2 — The surface (Q3, Q6, AC-T25).** Set-aside works as Folios with their real artwork and frontier, entries as Fragments
       and Gatherings; pan and zoom on both axes with three levels of detail; Fit All, Focus Selection, Actual Size; the Ground and the
       controls never move; the camera and query restored on return.
-- [ ] **AC3 — Search gathers (Q1, Q2, Q4, Q5, AC-T03, AC-T04).** A query searches every reachable work and the entries, matches
+- [x] **AC3 — Search gathers (Q1, Q2, Q4, Q5, AC-T03, AC-T04).** A query searches every reachable work and the entries, matches
       gather with their occurrences (one object per work), non-matches recede, unreachable works are named; clearing restores the
       surface; no work's files change.
-- [ ] **AC4 — The Ground (Q7).** The polygon Ground from the core, deterministic, fixed in the viewport, no Weave, with its
+- [x] **AC4 — The Ground (Q7).** The polygon Ground from the core, deterministic, fixed in the viewport, no Weave, with its
       settings.
-- [ ] **AC5 — Admission (Q8, Q9, AC-T01, AC-T02).** Set Aside… and Resume Production of a whole work (and the Hall question);
+- [x] **AC5 — Admission (Q8, Q9, AC-T01, AC-T02).** Set Aside… and Resume Production of a whole work (and the Hall question);
       Set Aside… and Send a Copy… of a passage; Retain on a discovered occurrence; each undoable as Q15 rules.
-- [ ] **AC6 — Tests and passes (Q11).** Core and interop tests pass; the live pass on the Mac, iPad and iPhone; CI green.
+- [x] **AC6 — Tests and passes (Q11).** Core and interop tests pass; the live pass on the Mac, iPad and iPhone; CI green.
 
 ## Build order
 

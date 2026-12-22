@@ -1,7 +1,7 @@
 # Verified Tasks — T-0930, T-0931, T-0932, T-0933, T-0934
 
 **Sprint:** [SP-302] · **Epic:** [EP-065] · **Platform:** `[Apple]` + `[ScriviCore]`
-✅ **USER-VERIFIED 2026-12-22** (user, 2026-12-22: *"Live Pass Steps 1-11 all pass.  1 Finding"*; *"Step 12 is verified."*; *"Close SP-302"*): live pass steps 1–12 pass on the Mac, iPad and iPhone. CI at `42f8764e`: Scrivi Apple CI ✅ (run 51145030530); the core and Linux are unchanged since `7021b771`: Scrivi Linux App CI ✅ (run 51118450409), ScriviCore CI (run 51118450786) ✅ on both Ubuntu jobs and on macOS with sanitizers. ⚠️ Its plain macos-latest job never ran: GitHub cancelled it four times for want of a machine; closed without it by the user.
+✅ **USER-VERIFIED 2026-12-22** (user, 2026-12-22: *"Live Pass Steps 1-11 all pass.  1 Finding"*; *"Step 12 is verified."*; *"Close SP-302"*): live pass steps 1–12 pass on the Mac, iPad and iPhone. CI at `42f8764e`: Scrivi Apple CI ✅ (run 51145030530); the core and Linux are unchanged since `7021b771`: Scrivi Linux App CI ✅ (run 51118450409), ScriviCore CI (run 51118450786) ✅ on both Ubuntu jobs and on macOS with sanitizers. ⚠️ Its plain macos-latest job never ran: GitHub cancelled it four times for want of a machine; closed without it by the user (✅ it passed later that day, run 51118450786 attempt 5).
 **Archived:** 2026-12-22, with [SP-302]'s close.
 
 ---

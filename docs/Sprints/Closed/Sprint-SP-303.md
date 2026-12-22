@@ -10,7 +10,7 @@ created: 2026-12-22
 
 **Status:** ✅ **CLOSED** 2026-12-22 (user, 2026-12-22: *"Close on green"*); CI green at `99ad079c`: Scrivi Apple CI (run 51166829509), which runs the source guards only; the app itself was tested on the Mac (504/504) and iOS (41/41), and visionOS built, before the push. The core and Linux are unchanged, so their CI did not run. Live pass steps 1–10 ✅ (user, 2026-12-22: *"Other than that Live Pass Steps 1-10 passed."*), finding 1 ✅ Verified, step 11 ✅ (user, 2026-12-22: *"Step 11 passes"*) — 🟡 Active 2026-12-22 (user, 2026-12-22: *"notes also confirmed.  activate and implement."*) — created 2026-12-22 (user, 2026-12-22: *"I'd actually like something that is more prominent and more integrated into, but still overlayed on, the ground of each target panel."*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-22: *"Q1-Q12 as recommended."*); Q11 amended and Q13 added: the Ground changes as things are added (user, 2026-12-22: *"when a new item (i.e. World Object, Passage, Gathering, or Folio) is added it should change the ground similarly to how the Keep changes when a new project is added."*).
 
-**Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · spec §1, §2, §3.7, T09.
+**Epic:** [EP-065] → [`../../Epics/Closed/Epic-EP-065.md`](../../Epics/Closed/Epic-EP-065.md) · spec §1, §2, §3.7, T09.
 **Tasks:** [T-0935] the inscription, in the Keep, Hall and Arcade · [T-0936] Build a Mosaic, and Begin a Story in a Mosaic ·
 [T-0937] the Trunk and its Mosaics as tabs · [T-0938] a Ground of its own for each Mosaic, changing with what it holds, as the Trunk's.
 **Drawn samples:** [`../SP-303-render-study/README.md`](../SP-303-render-study/README.md).

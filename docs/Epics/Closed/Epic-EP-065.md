@@ -1,6 +1,8 @@
+# Epic EP-065 — CLOSED
+
 ## EP-065: `[Apple]` **The Trunk** — discovery and dormancy: full-text search across history, the Scriptorium, the Palimpsest, Mosaics
 
-**Status:** 🟡 **ACTIVE** 2026-12-17 (user, 2026-12-17: *"Activate and plan S1"*) — S1 = [SP-294] 🟡 Active. Stage 0 Q1–Q16 ✅ ruled as recommended (user, 2026-12-17: *"As recommended"*): [`../Scrivi_Trunk_Integration_Inventory_v0_1.md`](../Scrivi_Trunk_Integration_Inventory_v0_1.md). Proposed 2026-11-28; Draft 2026-12-17.
+**Status:** ✅ **CLOSED** 2026-12-22 (user, 2026-12-22: *"Yes, close it"*) — TR1–TR10 met through [SP-294]–[SP-303], all ✅ Closed; CI ✅ green: ScriviCore on `7021b771`, the last push that changed the core (run 51118450786, attempt 5, all four jobs); Linux App on `7021b771` (run 51118450409); Apple on `99ad079c` (run 51166829509). Audit Check [`Audit-Check-20261222-EP065.md`](../../Audits/Audit-Check-20261222-EP065.md): F-1–F-5 fixed. Was 🟡 Active 2026-12-17 (user, 2026-12-17: *"Activate and plan S1"*). Stage 0 Q1–Q16 ✅ ruled as recommended (user, 2026-12-17: *"As recommended"*): [`../../Scrivi_Trunk_Integration_Inventory_v0_1.md`](../../Scrivi_Trunk_Integration_Inventory_v0_1.md). Proposed 2026-11-28; Draft 2026-12-17.
 **Design:** `docs/Inkwyn_Revision_0.4/`. **Rulings carried from [EP-061]:** existing contracts unchanged, new additive `scrivi_*` allowed (R1); Apple first, Linux after (R4). **Before:** [SP-228] (TestFlight) waits for it (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*).
 **Spec:** §6 (T01–T15); Interaction §5; Acceptance AC-T01–AC-T25. Roadmap stages **11** (Set Aside / Send a Copy / Resume;
 the rebuildable full-text index over current and historical text, abandoned branches included), **12** (the Scriptorium:
@@ -17,46 +19,46 @@ abandoned branches included — with a precise grammar, reads any work as it sto
 Mosaics that keep their own branching History. From a Mosaic's sequence she can Begin a Story: a new work in the Keep.
 
 **Acceptance criteria** (from the inventory's rulings; the spec's AC-T01–AC-T25 are the tests):
-- [ ] **TR1 — Set aside and resume (Q2, Q15).** Set Aside… moves a whole work to the Trunk unchanged; Resume Production returns it
+- [x] **TR1 — Set aside and resume (Q2, Q15).** Set Aside… moves a whole work to the Trunk unchanged; Resume Production returns it
       with identity, artwork, construction, target, History and World links. A told work asks keep or withdraw its Hall edition,
-      reversibly; the edition never changes. AC-T01.
-- [ ] **TR2 — Passages (Q3).** Set Aside of a passage is a recorded edit plus a Trunk entry; Send a Copy leaves the source; a
+      reversibly; the edition never changes. AC-T01. ✅ [SP-294], [SP-296] (Audit Check F-1, 2026-12-22).
+- [x] **TR2 — Passages (Q3).** Set Aside of a passage is a recorded edit plus a Trunk entry; Send a Copy leaves the source; a
       retained discovery records provenance, not a copy of the history. The Trunk World and `trunkEntry` under the derived-list
-      rule. AC-T02.
-- [ ] **TR3 — The index (Q4, Q5).** Per work, derived and rebuildable; current, deleted, superseded and inactive-branch text; an
+      rule. AC-T02. ✅ [SP-294], [SP-296], [SP-298] (Audit Check F-1, 2026-12-22).
+- [x] **TR3 — The index (Q4, Q5).** Per work, derived and rebuildable; current, deleted, superseded and inactive-branch text; an
       incremental update equals a full rebuild; unreachable works listed as unavailable. One result per written passage with all
-      its occurrences, cited as work › chapter › scene › position at an event. AC-T05, AC-T09, AC-T10.
-- [ ] **TR4 — The grammar (Q6, Q7).** As Q6, with errors at their position; no regex, no morphology. AC-T06–AC-T08.
-- [ ] **TR5 — The Scriptorium (Q12).** The surface, gathered results with occurrences, the camera and semantic zoom, the polygon
-      Ground with no Weave; nothing searched is changed. AC-T03, AC-T04, AC-T25.
-- [ ] **TR6 — Discovery (Q8).** Relational, lexical and chance weights; World criteria with a query; Organization and Recompose…;
-      presentation only. AC-T11, AC-T12.
-- [ ] **TR7 — The Palimpsest (Q9).** A whole work at any event and branch, navigated, searched and compared, in device-local
-      sessions; no editing. AC-T13, AC-T14, AC-T20.
-- [ ] **TR8 — Mosaics (Q10, Q11, Q13).** Many, persistent; layout, notes, links and sequence apart; full branching History;
-      Historical and Following references; World objects as references, profiled. AC-T15–AC-T19, AC-T21.
-- [ ] **TR9 — Begin a Story (Q14).** Sequenced tiles become scenes of a new work with provenance and World links, the Mosaic and
-      sources unchanged; the ceremony, reduced motion, no phantom Folio on failure. AC-T22–AC-T24.
-- [ ] **TR10 — Safety and passes (Q16).** Tests for each core piece; each Sprint's live pass on the Mac, iPad and iPhone on a copy
-      of the Dumas history; CI green. The Linux Trunk is its own Epic.
+      its occurrences, cited as work › chapter › scene › position at an event. AC-T05, AC-T09, AC-T10. ✅ [SP-295] (Audit Check F-1, 2026-12-22).
+- [x] **TR4 — The grammar (Q6, Q7).** As Q6, with errors at their position; no regex, no morphology. AC-T06–AC-T08. ✅ [SP-295] (Audit Check F-1, 2026-12-22).
+- [x] **TR5 — The Scriptorium (Q12).** The surface, gathered results with occurrences, the camera and semantic zoom, the polygon
+      Ground with no Weave; nothing searched is changed. AC-T03, AC-T04, AC-T25. ✅ [SP-296] (Audit Check F-1, 2026-12-22).
+- [x] **TR6 — Discovery (Q8).** Relational, lexical and chance weights; World criteria with a query; Organization and Recompose…;
+      presentation only. AC-T11, AC-T12. ✅ [SP-297] (Audit Check F-1, 2026-12-22).
+- [x] **TR7 — The Palimpsest (Q9).** A whole work at any event and branch, navigated, searched and compared, in device-local
+      sessions; no editing. AC-T13, AC-T14, AC-T20. ✅ [SP-299] (Audit Check F-1, 2026-12-22).
+- [x] **TR8 — Mosaics (Q10, Q11, Q13).** Many, persistent; layout, notes, links and sequence apart; full branching History;
+      Historical and Following references; World objects as references, profiled. AC-T15–AC-T19, AC-T21. ✅ [SP-300], [SP-301] (Audit Check F-1, 2026-12-22).
+- [x] **TR9 — Begin a Story (Q14).** Sequenced tiles become scenes of a new work with provenance and World links, the Mosaic and
+      sources unchanged; the ceremony, reduced motion, no phantom Folio on failure. AC-T22–AC-T24. ✅ [SP-302] (Audit Check F-1, 2026-12-22).
+- [x] **TR10 — Safety and passes (Q16).** Tests for each core piece; each Sprint's live pass on the Mac, iPad and iPhone on a copy
+      of the Dumas history; CI green. The Linux Trunk is its own Epic. ✅ every Sprint; CI ✅ green: ScriviCore on `7021b771`, the last push that changed the core (run 51118450786, attempt 5, all four jobs); Linux App on `7021b771` (run 51118450409); Apple on `99ad079c` (run 51166829509) (Audit Check F-1, 2026-12-22).
 
 **Sprint plan (Q1, inventory §4):** S1 the corpus · S2 the index and grammar · S3 the Scriptorium · S4 Discovery · **S4b chapters and scenes to the Trunk ([T-0915], added 2026-12-20) = [SP-298]** · S5 the Palimpsest ·
-S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
+S6 Mosaics · S7 references and World tiles · S8 Begin a Story · **S9 the inscriptions, and Mosaics as tabs (added 2026-12-22) = [SP-303]**.
 
 ## Sprints
 
 | Sprint | Scope | Status |
 |---|---|---|
-| [SP-294] | S1 `[ScriviCore]`: the corpus — Set Aside / Resume for whole works and the Hall's withdrawal; the Trunk World and `trunkEntry`; the passage-identity spike (TR1–TR2 core, TR3's Q5) ([T-0899]–[T-0901]) | ✅ Closed 2026-12-17 → [`../Sprints/Closed/Sprint-SP-294.md`](../Sprints/Closed/Sprint-SP-294.md) |
-| [SP-295] | S2 `[ScriviCore]`: the index and the grammar — Unicode tables, the parser, the passage index, search and results (TR3, TR4) ([T-0902]–[T-0905]) | ✅ Closed 2026-12-17 → [`../Sprints/Closed/Sprint-SP-295.md`](../Sprints/Closed/Sprint-SP-295.md) |
-| [SP-296] | S3 `[Apple]`: the Scriptorium — the polygon Ground, the surface and camera, search that gathers across works, Set Aside… / Send a Copy… / Retain / Resume Production (TR5, TR1–TR2 commands) ([T-0906]–[T-0910]) | ✅ Closed 2026-12-19 → [`../Sprints/Closed/Sprint-SP-296.md`](../Sprints/Closed/Sprint-SP-296.md) |
-| [SP-297] | S4 `[Apple]`: Discovery — the three influences, World criteria, Organization, Recompose…, Discover Related Material… (TR6) ([T-0911]–[T-0914]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-297.md`](../Sprints/Closed/Sprint-SP-297.md) |
-| [SP-298] | S4b `[Apple]`: whole scenes, several scenes and chapters to the Trunk ([T-0915], [T-0916]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-298.md`](../Sprints/Closed/Sprint-SP-298.md) |
-| [SP-299] | S5 `[Apple]`: the Palimpsest — a whole work at any revision and branch, read-only (TR7) ([T-0917]–[T-0920]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-299.md`](../Sprints/Closed/Sprint-SP-299.md) |
-| [SP-300] | S6 `[Apple]`: Mosaics — free layout, notes, connections, order, branching History (TR8) ([T-0921]–[T-0925]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-300.md`](../Sprints/Closed/Sprint-SP-300.md) |
-| [SP-301] | S7 `[Apple]`: passages that follow their work, and World objects in Mosaics (TR8) ([T-0926]–[T-0929]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-301.md`](../Sprints/Closed/Sprint-SP-301.md) |
-| [SP-302] | S8 `[Apple]`: Begin a Story from a Mosaic, and its ceremony (TR9) ([T-0930]–[T-0934]) | ✅ Closed 2026-12-22 → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) |
-| [SP-303] | S9 `[Apple]`: the inscriptions, and Mosaics as tabs ([T-0935]–[T-0938]) | ✅ Closed 2026-12-22 → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) |
+| [SP-294] | S1 `[ScriviCore]`: the corpus — Set Aside / Resume for whole works and the Hall's withdrawal; the Trunk World and `trunkEntry`; the passage-identity spike (TR1–TR2 core, TR3's Q5) ([T-0899]–[T-0901]) | ✅ Closed 2026-12-17 → [`../../Sprints/Closed/Sprint-SP-294.md`](../../Sprints/Closed/Sprint-SP-294.md) |
+| [SP-295] | S2 `[ScriviCore]`: the index and the grammar — Unicode tables, the parser, the passage index, search and results (TR3, TR4) ([T-0902]–[T-0905]) | ✅ Closed 2026-12-17 → [`../../Sprints/Closed/Sprint-SP-295.md`](../../Sprints/Closed/Sprint-SP-295.md) |
+| [SP-296] | S3 `[Apple]`: the Scriptorium — the polygon Ground, the surface and camera, search that gathers across works, Set Aside… / Send a Copy… / Retain / Resume Production (TR5, TR1–TR2 commands) ([T-0906]–[T-0910]) | ✅ Closed 2026-12-19 → [`../../Sprints/Closed/Sprint-SP-296.md`](../../Sprints/Closed/Sprint-SP-296.md) |
+| [SP-297] | S4 `[Apple]`: Discovery — the three influences, World criteria, Organization, Recompose…, Discover Related Material… (TR6) ([T-0911]–[T-0914]) | ✅ Closed 2026-12-21 → [`../../Sprints/Closed/Sprint-SP-297.md`](../../Sprints/Closed/Sprint-SP-297.md) |
+| [SP-298] | S4b `[Apple]`: whole scenes, several scenes and chapters to the Trunk ([T-0915], [T-0916]) | ✅ Closed 2026-12-21 → [`../../Sprints/Closed/Sprint-SP-298.md`](../../Sprints/Closed/Sprint-SP-298.md) |
+| [SP-299] | S5 `[Apple]`: the Palimpsest — a whole work at any revision and branch, read-only (TR7) ([T-0917]–[T-0920]) | ✅ Closed 2026-12-21 → [`../../Sprints/Closed/Sprint-SP-299.md`](../../Sprints/Closed/Sprint-SP-299.md) |
+| [SP-300] | S6 `[Apple]`: Mosaics — free layout, notes, connections, order, branching History (TR8) ([T-0921]–[T-0925]) | ✅ Closed 2026-12-21 → [`../../Sprints/Closed/Sprint-SP-300.md`](../../Sprints/Closed/Sprint-SP-300.md) |
+| [SP-301] | S7 `[Apple]`: passages that follow their work, and World objects in Mosaics (TR8) ([T-0926]–[T-0929]) | ✅ Closed 2026-12-21 → [`../../Sprints/Closed/Sprint-SP-301.md`](../../Sprints/Closed/Sprint-SP-301.md) |
+| [SP-302] | S8 `[Apple]`: Begin a Story from a Mosaic, and its ceremony (TR9) ([T-0930]–[T-0934]) | ✅ Closed 2026-12-22 → [`../../Sprints/Closed/Sprint-SP-302.md`](../../Sprints/Closed/Sprint-SP-302.md) |
+| [SP-303] | S9 `[Apple]`: the inscriptions, and Mosaics as tabs ([T-0935]–[T-0938]) | ✅ Closed 2026-12-22 → [`../../Sprints/Closed/Sprint-SP-303.md`](../../Sprints/Closed/Sprint-SP-303.md) |
 
 ## Log
 
@@ -122,3 +124,4 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 - 2026-12-22 — [SP-303] step 11 ✅, finding 1 ✅ Verified (user, 2026-12-22: *"Step 11 passes"*).
 - 2026-12-22 — [SP-302] ✅ Closed (user, 2026-12-22: *"Close SP-302"*); T-0930–T-0934 ✅ Verified; one Mac job of ScriviCore CI never ran, accepted.
 - 2026-12-22 — [SP-303] ✅ Closed (user, 2026-12-22: *"Close on green"*); T-0935–T-0938 ✅ Verified; CI green.
+- 2026-12-22 — Audit Check run; F-1–F-5 fixed; the last ScriviCore CI job passed on its fifth try. ✅ **EP-065 CLOSED** (user, 2026-12-22: *"Yes, close it"*).

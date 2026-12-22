@@ -1,0 +1,98 @@
+# EP-070: `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story
+
+**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] 🔵 Planning. Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
+**Goal:** On Linux, as on the Mac, the writer can set work aside without losing it and find it again: search everything she has ever
+written, read any work as it once stood, gather what she finds into Mosaics, and Begin a Story from one. Today the Trunk is a
+placeholder on Linux.
+**Date Created:** 2026-12-22
+**Target Close Date:** —
+
+## Authority and rulings
+
+- **The reference is the finished Apple Trunk, [EP-065]** ([`Epic-EP-065.md`](Closed/Epic-EP-065.md)), and every ruling and finding in its
+  Sprints [SP-294]–[SP-303]. ⚠️ **Linux adopts Apple's shape**, differing only where Linux needs it. Mirror the FINISHED surface.
+- **Precedent:** [EP-066] the Linux Keep, [EP-068] the Linux Hall, [EP-069] the Linux Arcade. Their rulings carry here unless a question
+  below says otherwise.
+- **Names:** writers see **the Spyglass**, never "Palimpsest" (user, 2026-12-21).
+- **Design:** `docs/Inkwyn_Revision_0.4/` (R1, R4). **Porting order:** `docs/Scrivi_Platform_Porting_Outline_v0_1.md`.
+- **Before:** [EP-056] (the `.deb`) waits for this, the last of its four. [SP-228] (TestFlight) comes after this Epic (user, 2026-12-22, above).
+
+## What exists (read 2026-12-22)
+
+- **The core is done:** 16 `scrivi_trunk_*` and 11 `scrivi_mosaic_*` endpoints, tested. **Linux binds none of the 27.** Set Aside and
+  Resume Production of a whole work are Keep operations (`setAside`, `resume`), reached through the Keep endpoint Linux already uses.
+- ⚠️ **The Linux Keep does not know a work can be set aside.** `KeepModel.cpp` never reads `setAsideAt`, so once a work is set aside
+  the Keep would still draw it. S1 has to close this in the same step as the command.
+- **Linux today:** the destination menu lists the Trunk and shows a placeholder reading *"Discover a Story"* (`LandingWindow.cpp:56`);
+  the Mac's now reads *"Build a Mosaic"*.
+- **To reuse:** the Keep's and Hall's Ground drawing, the Keep's undo and Folios, `HallReader` with `ManuscriptPresenter` (the Spyglass's
+  page), `EditorShell::cutRange` / `cutAcrossScenes` (Set Aside across scenes), `ReaderLinks`, Settings and its Reduce Motion rule.
+- **Already bound:** the history walk and text-at.
+- **Apple's Trunk is ~3,860 lines of Swift** in seven files: `MosaicView` (1,136), `MosaicModel` (687), `TrunkView` (643), `TrunkModel`
+  (503), `PalimpsestView` (489), `Inscription` (278), `BeginCeremony` (127); with changes to the manuscript, the new-project sheet, the
+  Inspector and the Keep, Hall and Arcade.
+- **The carved words** use Figtree, which the repository holds (`Resources/Fonts/Figtree`) and the Linux app does not bundle.
+- ⚠️ **`scrivi-vm` did not answer on 2026-12-22** (nor during [SP-302]). It must be running before S1 is built.
+
+## Acceptance Criteria
+
+LT1–LT10 mirror EP-065's TR1–TR10, on Linux (Ubuntu 26.04, Qt 6.4+). LT11 is [SP-303]'s.
+
+- [ ] **LT1 — Set aside and resume.** Set Aside… moves a whole work to the Trunk unchanged, and it leaves the Keep and Shelf; Resume Production returns
+      it as it was. A told work asks whether to keep or withdraw its Hall edition. Each undoes.
+- [ ] **LT2 — Passages.** Set Aside to the Trunk and Send a Copy to the Trunk for a selection, a scene, several scenes or a chapter; one
+      undo in the manuscript, and the Trunk's entry follows undo and redo.
+- [ ] **LT3 — Search everything written.** Every work the Keep knows, deleted text and other branches included; one result per written passage with
+      its occurrences; an unreachable work listed as unavailable.
+- [ ] **LT4 — The grammar.** The core's, with its errors shown at their position.
+- [ ] **LT5 — The surface.** Folios, passages and gatherings on the polygon Ground with no Weave; the camera, zoom, Fit All, Focus
+      Selection, Actual Size; nothing searched is changed.
+- [ ] **LT6 — Discovery.** The three influences, World criteria, Organization, Recompose…, Discover Related Material…; Settings ▸ Trunk.
+- [ ] **LT7 — The Spyglass.** A whole work at any revision and branch, navigated, searched and compared; its place remembered on this
+      device; read-only; its commands named and in plain sight ([SP-299] finding 1).
+- [ ] **LT8 — Mosaics.** Many, kept; layout, notes, connections and order; Undo and Earlier States; passages that follow their work, with
+      Review and Adopt; World objects; tags and To Dos.
+- [ ] **LT9 — Begin a Story.** From a Mosaic's order, to a new work in the Keep: scenes, outlines, tags, To Dos, World links and each
+      scene's origin; the Mosaic unchanged; the ceremony; nothing left behind on failure.
+- [ ] **LT10 — Accessibility, motion, tests, CI.** Every gesture a command; keyboard reachable; objects and tiles named to AT-SPI; reduced
+      motion; nothing drawn while hidden; a binding test for each of the 27 endpoints; a headless smoke per Sprint; live passes on
+      `scrivi-vm`, on a **copy** of the Dumas history (I-0150); CI green.
+- [ ] **LT11 — The inscriptions, tabs and Grounds.** The carved invitations in all four places and in each Mosaic, plainly different when
+      unavailable, in any script; the Trunk and Mosaics as tabs; a Ground of its own for each, gliding when something is added.
+
+## Questions — ✅ ruled as recommended (user, 2026-12-22: *"As recommended, plan S1"*)
+
+| # | Question | Recommendation |
+|---|---|---|
+| **Q1** | **What the Trunk is built with.** | **Qt Widgets, one painted `TrunkSurface` and one painted `MosaicSurface`**, as EP-066 Q1, EP-068 Q1 and EP-069 Q1. No new Qt module. |
+| **Q2** | **The logic the Mac keeps in Swift.** | **Translate it; no core or Mac change planned.** The searching, following, discovery, Mosaic edits and new work are all in the core already. What is left in Swift is arrangement on screen (rows, the first clear place), timing and drawing, and small differences there harm nothing. If a Sprint finds a rule both must share, it is raised then. |
+| **Q3** | **The Spyglass's window.** | **Its own top-level window, one per work**, as the Mac's and the Hall reader's, drawn by `ManuscriptPresenter`. ⚠️ Linux's reader scrolls; the Mac's turns pages. I recommend **scrolling**, as every manuscript and Hall reader on Linux does. |
+| **Q4** | **The carved words' font.** | **Bundle Figtree in the Linux app**, so the words look as they do on the Mac; another script falls back to the desktop's font, carved the same way. |
+| **Q5** | **When the inscriptions come.** | **Last (S8), all four places together**, so they are judged side by side. Until then the Trunk and Mosaics use ordinary buttons like the other three. |
+| **Q6** | **A render study first?** | **Yes, for S1's polygon Ground and S8's inscriptions**, each set beside the Mac's before you judge it in the app, as [SP-282] and [SP-291] did. |
+| **Q7** | **Reduce Motion, Rest and hidden windows.** | As EP-068 Q6: GNOME's setting or the app's own stills the Ground, the camera and the ceremony. |
+| **Q8** | **Searching a large history on the VM.** | The first index of a work costs time and memory (on the Mac about 1 GB at its peak for Dumas). **Measure it on `scrivi-vm` in S3**, off the interface's thread, with progress shown and Cancel. |
+| **Q9** | **Sprints.** | Eight, below. LT10 in every Sprint. |
+| **Q10** | **Order.** | **This, then the `.deb` ([EP-056]) and TestFlight ([SP-228])**, in the order you choose at that time. |
+
+## Sprint plan (Q9)
+
+| Sprint | Scope | Meets |
+|---|---|---|
+| **S1** = [SP-304] 🔵 | The 27 bindings and their test; whole works set aside and resumed (the Keep, Shelf and Hall learning of it); the Trunk's surface, Ground and camera | LT1, LT5 |
+| **S2** | Passages, scenes and chapters to the Trunk from the manuscript and Navigator, following undo and redo | LT2 |
+| **S3** | Search and its results; discovery, World criteria, Organization; Settings ▸ Trunk | LT3, LT4, LT6 |
+| **S4** | The Spyglass | LT7 |
+| **S5** | Mosaics as tabs: layout, notes, connections, order, Undo and Earlier States | LT8, LT11 in part |
+| **S6** | Passages that follow their work; World objects; tags and To Dos | LT8 |
+| **S7** | Begin a Story from a Mosaic, the scene's origin, the ceremony | LT9 |
+| **S8** | The inscriptions in all four places, the gliding Grounds, the LT10 sweep | LT10, LT11 |
+
+## Out of scope
+
+Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore to the Manuscript" ([SP-298] Q8: Undo only); [EP-056]'s packaging.
+
+## Log
+
+- 2026-12-22 — 🔵 Drafted from EP-065 and a read of the Linux app (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*). Q1–Q10 to rule.
+- 2026-12-22 — ✅ Q1–Q10 ruled as recommended; 🟡 activated; S1 = [SP-304] created in 🔵 Planning (user, 2026-12-22: *"As recommended, plan S1"*).

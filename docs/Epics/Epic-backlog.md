@@ -1,6 +1,8 @@
 # Epic Backlog
 
-*Last Updated: 2026-12-17 (**EP-065 → `Epic-active.md`** (🟡 Active) (user, 2026-12-17: *"Activate and plan S1"*); record [`Epic-EP-065.md`](Epic-EP-065.md).)*
+*Last Updated: 2026-12-22 (**EP-070 → `Epic-active.md`** (🟡 Active) (user, 2026-12-22: *"As recommended, plan S1"*).)*
+*Last Updated: 2026-12-22 (**EP-070 the Linux Trunk → 🔵 Draft** (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*) → [`Epic-EP-070.md`](Epic-EP-070.md).)*
+*Last Updated: 2026-12-17 (**EP-065 → `Epic-active.md`** (🟡 Active) (user, 2026-12-17: *"Activate and plan S1"*); record [`Epic-EP-065.md`](Closed/Epic-EP-065.md).)*
 *Last Updated: 2026-12-17 (**EP-065: Q1–Q16 ruled as recommended** (user, 2026-12-17: *"As recommended"*); TR1–TR10 written; ready to activate.)*
 *Last Updated: 2026-12-17 (**EP-065 → 🔵 Draft** (user, 2026-12-17: *"Plan EP-065"*); Stage 0 inventory written, Q1–Q16 to rule.)*
 *Last Updated: 2026-12-16 (**EP-062 → `Epic-active.md`** (🟡 Active) (user, 2026-12-16: *"Activate and plan S1"*); record [`Epic-EP-062.md`](Epic-EP-062.md).)*
@@ -81,7 +83,7 @@ Apple delivery by **TestFlight**; Linux as a **.deb**.
 
 **Status:** 🔵 **Draft** — created 2026-10-24. No Sprint assigned.
 ⏸ **Waits for the Linux versions of the four Revision 0.4 Epics** — the Keep ([EP-061]), the Hall ([EP-063]), the Arcade
-([EP-064]), the Trunk ([EP-065]) — each its own `[Linux]` Epic after the Apple one (R4); the Keep's is [EP-066] (🔵 Draft 2026-12-01), the others not yet created (user, 2026-11-28: *"The .deb waits for the Linux versions too."*).
+([EP-064]), the Trunk ([EP-065]) — each its own `[Linux]` Epic after the Apple one (R4); the Keep's [EP-066], the Hall's [EP-068] and the Arcade's [EP-069] ✅ closed; the Trunk's is [EP-070] (🟡 Active 2026-12-22) (user, 2026-11-28: *"The .deb waits for the Linux versions too."*).
 **Codebase:** `[Linux]` (`platforms/linux/`): CMake install rules and the packaging.
 **Goal:** an alpha tester on Ubuntu installs Scrivi from a `.deb`, finds it in the app launcher, opens projects by
 double-click, updates to a newer alpha without losing anything, and can uninstall it cleanly.

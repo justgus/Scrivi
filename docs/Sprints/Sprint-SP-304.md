@@ -1,0 +1,88 @@
+---
+sprint: SP-304
+epic: EP-070
+status: Planning
+platform: Linux
+created: 2026-12-22
+---
+
+# SP-304 — `[Linux]` [EP-070] S1: the Trunk on Linux — the bindings, whole works set aside and resumed, the surface and its Ground
+
+**Status:** 🔵 **Planning** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*). Q1–Q9 to rule.
+**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — S1 of eight. Closes **LT1** and **LT5**; feeds LT10 and LT11.
+**Carries:** [T-0939] the binding · [T-0940] Set Aside… and Resume Production · [T-0941] the polygon Ground · [T-0942] the surface and its camera.
+**Reference:** the finished Mac Trunk (`Inkwyn/App/TrunkModel.swift`, `Inkwyn/Views/TrunkView.swift`), with [SP-296]'s and [SP-303]'s rulings.
+**Precedent:** [SP-284], the Linux Arcade's S1: bind everything first, one painted surface, a headless smoke.
+**Size:** L — no core or Mac change; one new painted widget, one Ground renderer.
+⚠️ **Before building:** `scrivi-vm` must be running (it did not answer 2026-12-22).
+
+## Goal
+
+The Trunk is a place on Linux. The writer sets a whole work aside from the Keep or the Shelf, sees it resting in the Trunk as its own
+Folio over the polygon Ground, moves about and zooms, and resumes it. Nothing in the work changes.
+
+**Not yet:** passages from the manuscript (S2), search and discovery (S3), the Spyglass (S4), Mosaics and tabs (S5), the carved words (S8).
+
+## What reading the code found (2026-12-22, `main` at `99ad079c`)
+
+1. **27 endpoints, none bound** (`scrivi.h:1049–1219`): 16 `trunk_*`, 11 `mosaic_*`. `setAside` / `resume` are operations of the Keep endpoint
+   that `KeepModel` already calls, and `withdraw` / `unwithdraw` of the Hall one `HallSurface` already calls.
+2. **⚠️ Four places in the Linux Keep must learn that a work can be set aside.** `KeepModel::Work` has no `setAsideAt`; the surface
+   (`KeepModel.cpp:251`), rummaging (`:585`) and the Ground's membership (`:1287`) each ask only *"is it on the Shelf?"*. A set-aside work
+   would be drawn, pushed about and counted. One shared test replaces the three.
+3. **The Hall needs no drawing change:** its grid is built from the core's tabs (`HallArrange.cpp:147`), which leave a withdrawn
+   edition out. Only the question and the write are missing.
+4. **The Keep's undo is the core's inverse** (`KeepCommand`, `KeepModel.cpp:462`), so Set Aside and Resume undo like any Keep change. The Hall's
+   withdrawal has to follow that undo and redo, as the Mac's `followSetAside` does.
+5. **The Trunk shows the placeholder page** (`LandingWindow.cpp:325`); the Hall and Arcade replaced theirs with stack pages 2 and 3.
+6. **`KeepGround` draws circles, rings and arcs, not polygons.** Its ink, prominence, activity, clock and rest carry over; the shapes' outlines,
+   open sides, insets and links are new (the Mac's `TrunkGroundLayer.draw`, ~75 lines).
+7. **The Folio is drawn by `KeepSurface::paintWork`**, a private method that places the work on the Keep. The Trunk needs the same Folio
+   at a place of its own, so the drawing is shared out of it, not copied.
+8. **The Mac's Trunk holds passages too.** On Linux none can be made until S2, but the surface draws them now: the smoke admits some
+   through the binding.
+
+## Questions (🔵 to rule)
+
+| # | Question | Recommendation |
+|---|---|---|
+| **Q1** | **How much to bind.** | **All 27 now**, with `trunk_bridge_smoke` ([SP-276] Q1, [SP-284] Q1): each one called, each refusal checked. S2–S7 then only use them. |
+| **Q2** | **Set Aside… : where, and what it asks.** | **As the Mac:** on a Keep work's menu, a Shelf spine's, and a Hall cover's (that edition only). It asks first. A told work offers *Set Aside, Keep in the Hall* or *Set Aside and Withdraw from the Hall*. The Keep's Undo reverses it, and the Hall's edition follows. |
+| **Q3** | **Resume Production.** | On the resting Folio's menu; the work returns to the Keep where it was. It is **the Keep's** undo that reverses it, as on the Mac: in S1 the Trunk itself has nothing to undo, so its menu shows no Undo. |
+| **Q4** | **The surface.** | **One painted `TrunkSurface`**: Folios with their artwork and growth, passages and gatherings as cards, in rows, **newest first** until S3 brings Discovery. Three levels of detail by size on screen. An empty Trunk says *"Nothing rests in the Trunk yet."* |
+| **Q5** | **Moving about with a mouse, touchpad or keys.** | Drag empty Ground, or two fingers or the wheel (Shift for sideways), to move; **Ctrl+wheel or a pinch** to zoom, 10–400 %, about the pointer. **Ctrl +** and **Ctrl −** zoom, **Ctrl 0** is Actual Size. Arrows move between objects and bring the chosen one into view; the menu key opens its menu. **Fit All, Focus Selection** and **Actual Size** are in the Trunk's menu. The place is remembered on this device. |
+| **Q6** | **The Ground: when it changes.** | **Now, for the Trunk:** it is seeded by what rests there, exactly as the Mac's, and glides over about a second when that changes ([SP-303] Q13), rather than being built one way here and rebuilt in S8. Mosaics' Grounds stay S5's. No Weave. |
+| **Q7** | **Settings ▸ Trunk.** | **The Ground's half now** (Activity, Prominence, Complexity, Rest, Restore Trunk Defaults), since S1 has the motion they govern; S3 adds Discovery's three sliders. This moves part of the Epic's S3 forward. |
+| **Q8** | **What you judge first.** | **A render study of the Ground** beside the Mac's, light and dark, at two window sizes (Epic Q6), sent to you before the surface is finished. |
+| **Q9** | **Tests and the live pass.** | `trunk_bridge_smoke` and `trunk_smoke` (set aside from the Keep and the Shelf, resume, undo and redo, the Hall following, a restart, the surface's rows, detail and camera, AT-SPI names, Reduce Motion, nothing drawn while hidden), both added to CI. The live pass on `scrivi-vm`, on **copies** of works (I-0150). |
+
+## Acceptance criteria
+
+- [ ] **AC1** — [T-0939] each of the 27 endpoints has a `ScriviBridge` method and a binding test; a refused call returns its error, never a crash.
+- [ ] **AC2** — [T-0940] a work set aside leaves the Keep and the Shelf at once, takes no part in rummaging or the Keep's Ground, and
+      stays set aside after a restart; nothing in its package changes.
+- [ ] **AC3** — [T-0940] a told work's edition is kept or withdrawn as chosen, and follows Undo, Redo and Resume Production; Set Aside… on one Hall
+      edition undoes in the Hall.
+- [ ] **AC4** — [T-0940] Resume Production returns the work to its place with its artwork, growth and target.
+- [ ] **AC5** — [T-0941] the polygon Ground, the Mac's for the same contents, fixed while the surface moves; it glides on a change; its
+      settings; still under Rest, Still and Reduce Motion; nothing drawn while hidden or minimized.
+- [ ] **AC6** — [T-0942] the Trunk replaces its placeholder: Folios, passages and gatherings in rows, three levels of detail, the
+      camera and its commands (Q5), the place remembered; an unavailable work says why.
+- [ ] **AC7** — Every action in a menu and by keyboard; each object named to AT-SPI as the Mac's; both smokes in CI; ctest and every Linux smoke
+      green on `scrivi-vm`; the live pass; CI green.
+
+## Build order
+
+1. T-0939, with its smoke.
+2. T-0940: the Keep and Shelf first, then the Hall.
+3. T-0941 and its render study → your eye (Q8).
+4. T-0942, then Settings ▸ Trunk.
+5. Every Linux smoke on `scrivi-vm`, then the live pass.
+
+## Live pass
+
+*Written when it is built.*
+
+## Progress log
+
+- 2026-12-22 — 🔵 Planned (user, 2026-12-22: *"As recommended, plan S1"*): findings 1–8, Q1–Q9, T-0939–T-0942 filed.

@@ -9,7 +9,7 @@ created: 2026-12-17
 # SP-294 — `[ScriviCore]` [EP-065] S1: the corpus — Set Aside and Resume, the Trunk World, what one passage is
 
 **Status:** ✅ **CLOSED** 2026-12-17 (user, 2026-12-17: *"Verify and close"*) — CI green at `ab0227db` ("SP-294 complete"): Linux App (run 50176567499); ScriviCore (run 50176567424, attempt 2 — its macOS jobs had not been given a runner); Apple CI not triggered (nothing under `Inkwyn/` changed). T-0899–T-0901 ✅ Verified → [`../../Tasks/Verified/Task-verified-0899.md`](../../Tasks/Verified/Task-verified-0899.md). Earlier: 🟡 Active 2026-12-17 (user, 2026-12-17: *"Activate and implement"*); created 2026-12-17 (user, 2026-12-17: *"Activate and plan S1"*); Q1–Q8 as recommended.
-**Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) — S1 (Epic Q1): TR1 and TR2 in the core, and
+**Epic:** [EP-065] → [`../../Epics/Closed/Epic-EP-065.md`](../../Epics/Closed/Epic-EP-065.md) — S1 (Epic Q1): TR1 and TR2 in the core, and
 the spike that decides TR3's passage identity (Epic Q5). The surfaces, the Manuscript's commands and the bindings are S3.
 **Carries:** [T-0899] whole works: Set Aside and Resume in `keep.json`, the Hall's withdrawal · [T-0900] the Trunk World and
 `trunkEntry`: Set Aside a passage, Send a Copy, Retain · [T-0901] the spike: can the core follow a passage through later edits?

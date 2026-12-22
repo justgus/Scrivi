@@ -10,7 +10,7 @@ created: 2026-12-19
 
 **Status:** ✅ **CLOSED** 2026-12-21 (user, 2026-12-20: *"Accept, close on green"*); CI green at `06c32e9e`: Scrivi Apple CI (run 50806912055), Scrivi Linux App CI (run 50806911890), ScriviCore CI (run 50806911827 — its macos-latest job was cancelled with no steps run, a runner fault, and passed on rerun). Activated 2026-12-20 (user, 2026-12-20: *"Activate and implement"*) — Q1–Q11 ✅ ruled as recommended (user, 2026-12-20: *"As recommended"*) (Q4 = (a), the order); created 2026-12-19 (user, 2026-12-19: *"Plan S4"*).
 
-**Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · TR6 · AC-T11, AC-T12 · Epic rulings Q8, Q15, Q16.
+**Epic:** [EP-065] → [`../../Epics/Closed/Epic-EP-065.md`](../../Epics/Closed/Epic-EP-065.md) · TR6 · AC-T11, AC-T12 · Epic rulings Q8, Q15, Q16.
 **Tasks:** [T-0911] each work's discovery profile and the scene filter · [T-0912] the Discovery arrangement · [T-0913]
 Organization, Recompose… and the weights · [T-0914] World criteria and Discover Related Material….
 

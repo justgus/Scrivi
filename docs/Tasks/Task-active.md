@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-22 (**T-0939–T-0942 filed** for [SP-304] (user, 2026-12-22: *"As recommended, plan S1"*).)*
 *Last Updated: 2026-12-22 (**T-0935–T-0938 ✅ Verified** and archived → [`Task-verified-0935.md`](Verified/Task-verified-0935.md) with [SP-303]'s close.)*
 *Last Updated: 2026-12-22 (**T-0930–T-0934 ✅ Verified** and archived → [`Task-verified-0930.md`](Verified/Task-verified-0930.md) with [SP-302]'s close.)*
 *Last Updated: 2026-12-22 (**SP-303: live pass steps 1–11 ✅, finding 1 ✅ Verified** (user, 2026-12-22: *"Step 11 passes"*); awaiting push and CI.)*
@@ -403,3 +404,32 @@
 
 ---
 
+## 🔵 T-0939 — `[Linux]` EP-070 S1: the Trunk binding
+
+**Epic:** [EP-070] · **Sprint:** [SP-304] (🔵 Planning) → [`../Sprints/Sprint-SP-304.md`](../Sprints/Sprint-SP-304.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-22
+
+**Scope:** All 27 `scrivi_trunk_*` and `scrivi_mosaic_*` endpoints through `ScriviBridge`, with `trunk_bridge_smoke` (Q1).
+
+---
+
+## 🔵 T-0940 — `[Linux]` EP-070 S1: Set Aside… and Resume Production of a whole work
+
+**Epic:** [EP-070] · **Sprint:** [SP-304] (🔵 Planning) → [`../Sprints/Sprint-SP-304.md`](../Sprints/Sprint-SP-304.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-22
+
+**Scope:** `setAsideAt` in the Linux Keep: the surface, Shelf, rummaging and Ground leave a set-aside work out; the command on the Keep, Shelf and Hall menus and its question; the Hall's edition follows undo, redo and resume (Q2, Q3).
+
+---
+
+## 🔵 T-0941 — `[Linux]` EP-070 S1: the Trunk's polygon Ground
+
+**Epic:** [EP-070] · **Sprint:** [SP-304] (🔵 Planning) → [`../Sprints/Sprint-SP-304.md`](../Sprints/Sprint-SP-304.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-22
+
+**Scope:** The Mac's polygons in QPainter, seeded by what rests there, gliding on a change; its render study; Settings ▸ Trunk's Ground section (Q6–Q8).
+
+---
+
+## 🔵 T-0942 — `[Linux]` EP-070 S1: the Trunk's surface and camera
+
+**Epic:** [EP-070] · **Sprint:** [SP-304] (🔵 Planning) → [`../Sprints/Sprint-SP-304.md`](../Sprints/Sprint-SP-304.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-22
+
+**Scope:** `TrunkSurface` in place of the placeholder: Folios, passages and gatherings in rows, three levels of detail, moving and zooming, Fit All / Focus Selection / Actual Size, keyboard and AT-SPI (Q4, Q5).

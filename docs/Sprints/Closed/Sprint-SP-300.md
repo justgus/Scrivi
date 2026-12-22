@@ -10,7 +10,7 @@ created: 2026-12-21
 
 **Status:** ✅ **CLOSED** 2026-12-21 (user, 2026-12-21: *"Live Pass Steps 1-9 all pass, close on green"*); live pass steps 1–9 ✅ on the Mac, iPad and iPhone; finding 1 ✅ Verified; CI green: Scrivi Apple CI at `21998c57` (run 50928238944); Scrivi Linux App CI (run 50914724853) and ScriviCore CI (run 50914724715) at `d41d67dc`, the last push that touched the core or Linux. Activated 2026-12-21 (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S6"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*) (Q1 = a tile keeps its own text; Q5 = in the Trunk, one at a time; Q11 = one Sprint).
 
-**Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · TR8 · AC-T15, AC-T17, AC-T18, AC-T20, AC-T21 ·
+**Epic:** [EP-065] → [`../../Epics/Closed/Epic-EP-065.md`](../../Epics/Closed/Epic-EP-065.md) · TR8 · AC-T15, AC-T17, AC-T18, AC-T20, AC-T21 ·
 spec §6.6–6.7 · Epic rulings Q10, Q15.
 **Tasks:** [T-0921] the Mosaic object and its History · [T-0922] the Mosaic surface · [T-0923] adding material · [T-0924] notes and
 connections · [T-0925] narrative order and earlier states.

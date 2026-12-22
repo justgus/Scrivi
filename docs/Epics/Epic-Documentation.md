@@ -1,3 +1,6 @@
+*Last Updated: 2026-12-22 (**EP-070 → 🟡 Active** (user, 2026-12-22: *"As recommended, plan S1"*).)*
+*Last Updated: 2026-12-22 (**EP-070 the Linux Trunk → 🔵 Draft** (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).)*
+*Last Updated: 2026-12-22 (**EP-065 → ✅ CLOSED** (user, 2026-12-22: *"Yes, close it"*).)*
 # Epics - Index
 
 *Last Updated: 2026-12-17 (**EP-065 → 🟡 Active** (user, 2026-12-17: *"Activate and plan S1"*); S1 = SP-294 🔵 Planning.)*
@@ -117,11 +120,12 @@ user-approved), ⛔ not from either copy.\*\* ⚠️ **The table is now ONE unbr
 | EP-062 | `[ScriviCore]` **History Retention** — trace a project from its first word to its final edit: revisit the 20,000-event cap and the branch purges, with the load cost | ✅ **CLOSED** 2026-12-17 (user-approved) → [`Closed/Epic-EP-062.md`](Closed/Epic-EP-062.md) | SP-292, SP-293 | 2026-12-17 |
 | EP-063 | `[Apple]` **The Hall** — the writer's bibliography: Tell this story, preserved editions, a tab and a tree per pen name | ✅ **CLOSED** 2026-12-05 (user-approved) → [`Closed/Epic-EP-063.md`](Closed/Epic-EP-063.md) | 2026-12-02 | 2026-12-05 |
 | EP-064 | `[Apple]` **The Arcade** — reading, collecting and research: Collections in arches under a real sky | ✅ **CLOSED** 2026-12-09 (user-approved) → [`Closed/Epic-EP-064.md`](Closed/Epic-EP-064.md) | 2026-12-05 | 2026-12-09 |
-| EP-065 | `[Apple]` **The Trunk** — discovery and dormancy: full-text search across history, the Scriptorium, the Palimpsest, Mosaics | 🟡 **Active** 2026-12-17 → [`Epic-EP-065.md`](Epic-EP-065.md); S1 = [SP-294] 🟡 Active | SP-294 | — |
+| EP-065 | `[Apple]` **The Trunk** — discovery and dormancy: full-text search across history, the Scriptorium, the Palimpsest, Mosaics | ✅ **CLOSED** 2026-12-22 (user-approved) → [`Closed/Epic-EP-065.md`](Closed/Epic-EP-065.md) | 2026-12-17 | 2026-12-22 |
 | EP-066 | `[Linux]` **The Linux Keep** — EP-061's Keep on Linux: Folios, Shelf, Organize, spatial undo, artwork, Ground and Weave; the four-destination shell | ✅ **CLOSED** 2026-12-02 (user-approved) → [`Closed/Epic-EP-066.md`](Closed/Epic-EP-066.md) | 2026-12-01 | 2026-12-02 |
 | EP-067 | `[Apple]` **The iPhone Duo's layouts** — the side menu bar, compact covers with a larger one in Get Info…, half-folded two-page reading, nothing in the Keep's fold | 🔵 **Proposed** (backlog) 2026-12-07 | — | — |
 | EP-068 | `[Cross]` **The Linux Hall** — EP-063's Hall on Linux: the bibliography, a tab and a tree per pen name | ✅ **CLOSED** 2026-12-13 (user-approved) → [`Closed/Epic-EP-068.md`](Closed/Epic-EP-068.md) | 2026-12-10 | 2026-12-13 |
 | EP-069 | `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: arches and Collections, the Reader and its marks, the sky | ✅ **CLOSED** 2026-12-16 (user-approved) → [`Closed/Epic-EP-069.md`](Closed/Epic-EP-069.md) | 2026-12-13 | 2026-12-16 |
+| EP-070 | `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story | 🟡 **Active** 2026-12-22 → [`Epic-EP-070.md`](Epic-EP-070.md) | 2026-12-22 | — |
 
 ## Statistics
 

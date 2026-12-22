@@ -10,7 +10,7 @@ created: 2026-12-21
 
 **Status:** ✅ **CLOSED** 2026-12-21 (user, 2026-12-21: *"Pushed, close on green"*); live pass steps 1–7 ✅ (user, 2026-12-21: *"Live Pass Step 7 passes, close"*); finding 1 ✅ Verified; CI green at `3adb5b52`: Scrivi Apple CI (run 50844675492), Scrivi Linux App CI (run 50844675380), ScriviCore CI (run 50844675535). Activated 2026-12-21 (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S4b"*); Q1–Q10 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*).
 
-**Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · spec §6.1 (T01–T02: *"chapters, scenes,
+**Epic:** [EP-065] → [`../../Epics/Closed/Epic-EP-065.md`](../../Epics/Closed/Epic-EP-065.md) · spec §6.1 (T01–T02: *"chapters, scenes,
 substantial aggregates"*) · Epic rulings Q5, Q15 · [SP-296] Q8 (the one-scene limit this lifts).
 **Tasks:** [T-0915] the manuscript side — Set Aside… / Send a Copy… across scenes, from the navigator, on iOS · [T-0916] the
 core — an entry that spans several scenes.

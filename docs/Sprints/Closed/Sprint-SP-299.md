@@ -10,7 +10,7 @@ created: 2026-12-21
 
 **Status:** ✅ **CLOSED** 2026-12-21 (user, 2026-12-21: *"Pushed, close on green"*); live pass steps 1–8 ✅ (user, 2026-12-21: *"Pushed.  Live Pass Steps 1-8 all pass, close"*); findings 1 and 2 ✅ Verified; CI green at `d41d67dc`: Scrivi Apple CI (run 50914724785), Scrivi Linux App CI (run 50914724853), ScriviCore CI (run 50914724715). Activated 2026-12-21 (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S5"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*) (Q1 = today's order; Q6 = side by side, no change marks).
 
-**Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · TR7 · AC-T13, AC-T14, AC-T20 · spec §6.5 ·
+**Epic:** [EP-065] → [`../../Epics/Closed/Epic-EP-065.md`](../../Epics/Closed/Epic-EP-065.md) · TR7 · AC-T13, AC-T14, AC-T20 · spec §6.5 ·
 Interaction Specifications (Palimpsest) · Epic ruling Q9.
 **Tasks:** [T-0917] the work at an event, and its revisions · [T-0918] the Palimpsest reader · [T-0919] revisions, branches
 and comparison · [T-0920] sessions and opening from the Trunk.

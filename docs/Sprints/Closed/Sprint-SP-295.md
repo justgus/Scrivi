@@ -12,7 +12,7 @@ created: 2026-12-17
 
 **Status:** ✅ **CLOSED** 2026-12-17 (user, 2026-12-17: *"Verify and close"*) — CI green at `cedb0dc0` ("SP-295 second implementation"): Linux App (run 50215334703); ScriviCore (run 50215334983 — macOS and Ubuntu, with and without sanitizers); Apple CI not triggered (nothing under `Inkwyn/` changed). T-0902–T-0905 ✅ Verified → [`../../Tasks/Verified/Task-verified-0902.md`](../../Tasks/Verified/Task-verified-0902.md); [I-0424] ✅ Verified → [`../../Issues/Verified/Issue-verified-0421-0430.md`](../../Issues/Verified/Issue-verified-0421-0430.md). Created and activated 2026-12-17.
 
-**Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · TR3, TR4 · AC-T05–AC-T10 · Epic rulings Q4–Q7.
+**Epic:** [EP-065] → [`../../Epics/Closed/Epic-EP-065.md`](../../Epics/Closed/Epic-EP-065.md) · TR3, TR4 · AC-T05–AC-T10 · Epic rulings Q4–Q7.
 **Tasks:** [T-0902] Unicode and the grammar · [T-0903] the index · [T-0904] search and results · [T-0905] fixtures and measurements.
 
 ## Goal

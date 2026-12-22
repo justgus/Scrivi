@@ -10,7 +10,7 @@ created: 2026-12-21
 
 **Status:** ✅ **CLOSED** 2026-12-21 (user, 2026-12-21: *"Live Pass Steps 1-9 all pass, close on green"*); live pass steps 1–9 ✅ on the Mac, iPad and iPhone; CI green at `4d4977da`: Scrivi Apple CI (run 50954059616), Scrivi Linux App CI (run 50954059831), ScriviCore CI (run 50954059568, attempt 2: the first had both Mac jobs cancelled before a step ran). Activated 2026-12-21 (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S7"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended."*) (Q2 = the passage's own branch; Q7 = objects tied to a scene; Q9 = never in the order).
 
-**Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · TR8 · AC-T16, AC-T19 (AC-T18, AC-T20 kept) ·
+**Epic:** [EP-065] → [`../../Epics/Closed/Epic-EP-065.md`](../../Epics/Closed/Epic-EP-065.md) · TR8 · AC-T16, AC-T19 (AC-T18, AC-T20 kept) ·
 spec §6.6 · Epic rulings Q11 (O-10), Q13 (C-02).
 **Tasks:** [T-0926] following a passage, and the two new acts · [T-0927] Follow, Review and Adopt · [T-0928] World-object tiles ·
 [T-0929] profiling with a representative World.

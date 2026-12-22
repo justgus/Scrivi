@@ -94,6 +94,7 @@ Key documents:
 - `docs/Scrivi_Keep_Integration_Inventory_v0_1.md` — Revision 0.4's Stage 0 for the Keep: what exists, what is missing, Q1–Q8 ruled.
 - `docs/Scrivi_Hall_Integration_Inventory_v0_1.md` — Stage 0 for the Hall ([EP-063]): what exists, what is missing, Q1–Q11 ruled.
 - `docs/Scrivi_Arcade_Integration_Inventory_v0_1.md` — Stage 0 for the Arcade ([EP-064]): what exists, what is missing, Q1–Q14 ruled.
+- `docs/Scrivi_Trunk_Integration_Inventory_v0_1.md` — Stage 0 for the Trunk ([EP-065]): what exists, what is missing, Q1–Q16 ruled.
 - `docs/Scrivi_ABI_Binding_Gap_Audit_v0_1.md` — mechanical per-endpoint disposition of all **100** `scrivi_*` endpoints across Apple and Linux (T-0460). ⚠️ **The endpoint count is 100, not 102** — the earlier figure counted prose matches and `scrivi_free`.
 
 ### Backend: C++23 (ScriviCore)

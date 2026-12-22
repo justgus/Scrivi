@@ -8,9 +8,9 @@ created: 2026-12-21
 
 # SP-302 — `[Apple]` [EP-065] S8: Begin a Story from a Mosaic, and its ceremony
 
-**Status:** ✅ **CLOSED** 2026-12-22 (user, 2026-12-22: *"Close SP-302"*); CI at `42f8764e`: Scrivi Apple CI ✅ (run 51145030530); the core and Linux are unchanged since `7021b771`: Scrivi Linux App CI ✅ (run 51118450409), ScriviCore CI (run 51118450786) ✅ on both Ubuntu jobs and on macOS with sanitizers. ⚠️ Its plain macos-latest job never ran: GitHub cancelled it four times for want of a machine; closed without it by the user. Live pass steps 1–11 ✅ on the Mac, iPad and iPhone (user, 2026-12-22: *"Live Pass Steps 1-11 all pass.  1 Finding"*); step 12 and finding 1 ✅ Verified (user, 2026-12-22: *"Step 12 is verified."*). Activated 2026-12-21 (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S8"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*) (Q3 = a tile of several scenes keeps its scenes and chapters, amending the Epic's Q14); amended: notes, outlines and tags carry into the new work (Q2, Q13, Q14) (user, 2026-12-21: *"Keep all three.  We might as well also figure something out for To Do's as well."*); To Dos (Q15) confirmed with the activation.
+**Status:** ✅ **CLOSED** 2026-12-22 (user, 2026-12-22: *"Close SP-302"*); CI at `42f8764e`: Scrivi Apple CI ✅ (run 51145030530); the core and Linux are unchanged since `7021b771`: Scrivi Linux App CI ✅ (run 51118450409), ScriviCore CI (run 51118450786) ✅ on both Ubuntu jobs and on macOS with sanitizers. ⚠️ Its plain macos-latest job never ran: GitHub cancelled it four times for want of a machine; closed without it by the user (✅ it passed later that day, run 51118450786 attempt 5). Live pass steps 1–11 ✅ on the Mac, iPad and iPhone (user, 2026-12-22: *"Live Pass Steps 1-11 all pass.  1 Finding"*); step 12 and finding 1 ✅ Verified (user, 2026-12-22: *"Step 12 is verified."*). Activated 2026-12-21 (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S8"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*) (Q3 = a tile of several scenes keeps its scenes and chapters, amending the Epic's Q14); amended: notes, outlines and tags carry into the new work (Q2, Q13, Q14) (user, 2026-12-21: *"Keep all three.  We might as well also figure something out for To Do's as well."*); To Dos (Q15) confirmed with the activation.
 
-**Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · TR9 · AC-T22, AC-T23, AC-T24 ·
+**Epic:** [EP-065] → [`../../Epics/Closed/Epic-EP-065.md`](../../Epics/Closed/Epic-EP-065.md) · TR9 · AC-T22, AC-T23, AC-T24 ·
 spec §6.7 (T09.5, T15) · Epic ruling Q14 (O-11).
 **Tasks:** [T-0930] the new work from a Mosaic's order (core) · [T-0931] Begin a Story… and its sheet · [T-0932] the ceremony ·
 [T-0933] where a scene came from · [T-0934] tags and To Dos on a Mosaic's tiles.
@@ -82,7 +82,7 @@ objects (they are the World's own already); adding passages to a work that exist
 - [x] **AC5 — Failure and cancel (Q8, AC-T24).** No Folio, nothing left on disk, the Mosaic as it was, the reason shown.
 - [x] **AC6 — The ceremony (Q9, AC-T23).** As approved, ending on the real Folio; interruptible at any moment.
 - [x] **AC7 — Reduce Motion and accessible (Q1, Q10, AC-T23).** The finished Keep at once; the command, the sheet and the result spoken.
-- [x] **AC8 — Tests and passes (Q12).** Core and interop tests pass; measured; the live pass on all three; CI green. ⚠️ One Mac job of ScriviCore CI never ran (see Status).
+- [x] **AC8 — Tests and passes (Q12).** Core and interop tests pass; measured; the live pass on all three; CI green. One Mac job of ScriviCore CI passed only after the close (see Status).
 - [x] **AC9 — Outlines, tags and To Dos (Q13–Q15).** Given in the Mosaic, undoable there, found on the right scenes; no note as prose.
 
 ## What was built (2026-12-21) — ✅ Verified 2026-12-22
