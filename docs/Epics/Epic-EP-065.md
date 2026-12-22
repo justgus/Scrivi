@@ -56,7 +56,7 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 | [SP-300] | S6 `[Apple]`: Mosaics — free layout, notes, connections, order, branching History (TR8) ([T-0921]–[T-0925]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-300.md`](../Sprints/Closed/Sprint-SP-300.md) |
 | [SP-301] | S7 `[Apple]`: passages that follow their work, and World objects in Mosaics (TR8) ([T-0926]–[T-0929]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-301.md`](../Sprints/Closed/Sprint-SP-301.md) |
 | [SP-302] | S8 `[Apple]`: Begin a Story from a Mosaic, and its ceremony (TR9) ([T-0930]–[T-0934]) | 🟡 Active, live pass ✅, awaiting CI → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) |
-| [SP-303] | S9 `[Apple]`: the inscriptions, and Mosaics as tabs ([T-0935]–[T-0938]) | 🔵 Planning → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) |
+| [SP-303] | S9 `[Apple]`: the inscriptions, and Mosaics as tabs ([T-0935]–[T-0938]) | 🟠 Implemented - Not Verified → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) |
 
 ## Log
 
@@ -115,3 +115,8 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 - 2026-12-22 — [SP-302] live pass steps 1–11 ✅ on all three platforms; finding 1 (a Mosaic left open did not show a passage added from the Spyglass) 🟠 fixed, step 12 to check.
 - 2026-12-22 — [SP-302] step 12 and finding 1 ✅ Verified; awaiting green CI and the close.
 - 2026-12-22 — [SP-303] (S9) created in 🔵 Planning (user, 2026-12-22: *"I'd actually like something that is more prominent and more integrated into, but still overlayed on, the ground of each target panel."*); Q1–Q12 to rule; [T-0935]–[T-0938] filed.
+- 2026-12-22 — [SP-303] Q1–Q12 ruled as recommended (user, 2026-12-22: *"Q1-Q12 as recommended."*); Q13 added: the Trunk's and each Mosaic's Ground change as things are added (user, 2026-12-22: *"when a new item (i.e. World Object, Passage, Gathering, or Folio) is added it should change the ground similarly to how the Keep changes when a new project is added."*).
+- 2026-12-22 — [SP-303] → 🟡 Active (user, 2026-12-22: *"notes also confirmed.  activate and implement."*); Q13 confirmed, notes included.
+- 2026-12-22 — [SP-303] → 🟠 Implemented - Not Verified; live pass steps 1–10 written.
+- 2026-12-22 — [SP-303] live pass steps 1–10 ✅; finding 1 (the Arcade's shadow) 🟠 fixed; step 11 to check.
+- 2026-12-22 — [SP-303] step 11 ✅, finding 1 ✅ Verified (user, 2026-12-22: *"Step 11 passes"*).

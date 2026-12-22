@@ -17,6 +17,12 @@ import SwiftUI
     private(set) var cards: [String: TrunkObject] = [:]
     /// Q6: the Mosaic last deleted here — Undo brings it back.
     private(set) var deleted: MosaicHead?
+    /// SP-303 Q9: the deletion still said at the foot of the Trunk, with Undo.
+    var sayingDeleted = false
+    /// Renaming or deleting the open Mosaic — asked from its bar, or from its tab.
+    var renaming = false { didSet { if renaming { newName = mosaic?.name ?? "" } } }
+    var newName = ""
+    var deleting = false
     /// What was just added, and where: said once, with a way there (Q7).
     var notice: MosaicHead?
     var error: String?
@@ -190,6 +196,7 @@ import SwiftUI
             try await inTurn { try engine.mosaicDelete(appSupportRoot: root, mosaicID: id) }
             all.removeAll { $0.mosaicID == id }
             deleted = head
+            sayingDeleted = true
             await close()
         } catch { self.error = "The Mosaic could not be deleted: \(Self.why(error))" }
     }
@@ -200,6 +207,7 @@ import SwiftUI
         do {
             try await inTurn { try engine.mosaicRestore(appSupportRoot: root, mosaicID: head.mosaicID) }
             deleted = nil
+            sayingDeleted = false
             try await readList()
         } catch { self.error = "The Mosaic could not be brought back: \(Self.why(error))" }
     }

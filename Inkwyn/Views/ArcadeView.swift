@@ -75,9 +75,14 @@ struct ArcadeSurface: View {
             }
         }
         .overlay(alignment: .bottom) {
-            Button { arcade.picking = true } label: { Text(Destination.arcade.invitation).font(.title3) }
-                .buttonStyle(.borderedProminent)
-                .padding(.bottom, 24)
+            GeometryReader { g in   // SP-303: on the earth, never over the sky, whatever the window's height
+                Inscription(words: Destination.arcade.invitation, place: .arcade,
+                            ground: arcade.sky == nil ? nil : arcade.skyLighting.earth.scaled(0.9).color, foot: 0) { arcade.picking = true }
+                    .transformEnvironment(\.colorScheme) { if arcade.sky != nil { $0 = .dark } }   // Q7: the earth is dark by day too
+                    .frame(maxWidth: .infinity)
+                    .frame(height: g.size.height * (1 - (arcade.sky?.scene?.view.horizon ?? 0.9)))
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
         }
         .overlay(alignment: .top) {
             VStack(spacing: 8) {
@@ -230,7 +235,7 @@ private struct ArcadeArches: View {
                     }
                 }
                 .padding(24)
-                .padding(.bottom, 72)   // clear of Add a Story
+                .padding(.bottom, 104)   // clear of Add a Story
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: arcade.arrangement)
             }
             // Q7: a drop below every arch is an arch of its own at the end.

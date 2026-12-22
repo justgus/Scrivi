@@ -10248,7 +10248,7 @@ struct KeepShellTests {
         #expect(trunk.queryError != nil, "a malformed query says where")
         _ = try engine.trunkAdmit(appSupportRoot: dir.path, TrunkAdmission(mode: "copy", projectID: id, workTitle: "Work 0",
                                   eventID: "evt_x", sceneID: "scene_a", offsetUtf8: 0, length: 4, text: "A night apart."))
-        await trunk.load(complexity: "simple")
+        await trunk.load()
         #expect(await run("apart").map(\.kind) == [.fragment], "an entry that matches")
         #expect(trunk.entries.count == 2)
         keep.setAside(projectID: id)
@@ -10267,6 +10267,65 @@ struct KeepShellTests {
 
     private func passage(_ text: String, _ i: Int = 0) -> MosaicTile {
         .passage(text, .init(projectID: "p", workTitle: "Work", eventID: "evt_\(i)", sceneID: "scene_\(i)", offsetUtf8: 0, length: text.utf8.count))
+    }
+
+    @Test("SP-303 Q8, Q9: the tabs — each Mosaic made, renamed, deleted and brought back in its place, one step from the Trunk")
+    func mosaicTabs() async throws {
+        let dir = try Dir(), engine = ScriviEngine(), defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        let (keep, m) = mosaics(dir, engine, defaults)
+        var ids: [String] = []
+        for _ in 0..<3 { ids.append(try #require(await m.create()).mosaicID) }
+        #expect(m.all.map(\.mosaicID) == ids, "oldest first: a new tab joins at the end")
+        await m.open(ids[1])
+        m.renaming = true
+        #expect(m.newName == "")
+        await m.rename("Night scenes")
+        #expect(m.all.map(MosaicModel.name)[1] == "Night scenes" && m.all.map(\.mosaicID) == ids)
+        await m.delete()
+        #expect(m.mosaic == nil && m.sayingDeleted && m.all.map(\.mosaicID) == [ids[0], ids[2]])
+        await m.undoDelete()
+        #expect(!m.sayingDeleted && m.all.map(\.mosaicID) == ids, "back where it was")
+        withExtendedLifetime(keep) {}
+    }
+
+    @Test("SP-303 Q11, Q13: each its own Ground — changed by what is added, not by what is moved; Undo brings the former one back")
+    func trunkGrounds() async throws {
+        let dir = try Dir(), engine = ScriviEngine(), defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        let (keep, m) = mosaics(dir, engine, defaults)
+        let g = TrunkGrounds(engine: engine)
+        func show() { if let o = m.mosaic { g.show(o.mosaicID, holding: o.tiles.map(\.id), complexity: "balanced") } }
+        func now(_ id: String) -> TrunkGround? { g.shown[id]?.now }
+        let one = try #require(await m.create()).mosaicID, two = try #require(await m.create()).mosaicID
+        g.show(TrunkGrounds.trunkID, holding: [], complexity: "balanced")
+        await m.open(two); show()
+        await m.open(one); show()
+        let empty = try #require(now(one)), other = now(two), trunk = now(TrunkGrounds.trunkID)
+        #expect(empty != other && empty != trunk && other != trunk)
+        #expect(g.shown[one]?.before == nil, "the first look: nothing turns")
+        let note = try #require(await m.add(.note(), at: .zero)); show()
+        let noted = try #require(now(one))
+        #expect(noted != empty && g.shown[one]?.before == empty, "a note changes it, and the old turns into the new")
+        #expect(now(two) == other && now(TrunkGrounds.trunkID) == trunk, "only its own")
+        await m.move([note], by: CGSize(width: 40, height: 0)); show()
+        await m.addToOrder([note]); show()
+        #expect(now(one) == noted, "moving and ordering change nothing")
+        await m.remove([note]); show()
+        #expect(now(one) == empty)
+        await m.undo(); show()
+        #expect(now(one) == noted, "the same things, the same Ground")
+        withExtendedLifetime(keep) {}
+    }
+
+    @Test("SP-303 AC7: the lettering carves every script — straight strokes only, something for every word, two lines at a space")
+    func lettering() {
+        for words in ["Begin a Story", "Начать историю", "物語をはじめる", "ابدأ قصة"] {
+            let c = Lettering.carve(words, size: 50)
+            var strokes = 0, curves = 0
+            c.path.forEach { e in switch e { case .line: strokes += 1; case .curve, .quadCurve: curves += 1; default: break } }
+            #expect(curves == 0 && strokes > 40, "\(words): \(strokes) strokes")
+            #expect(c.size.width > 60 && c.size.height > 20 && c.size.height < 80, "\(words): \(c.size)")
+        }
+        #expect(Lettering.lines("Begin a Story") == ["Begin a", "Story"] && Lettering.lines("物語") == ["物語"])
     }
 
     @Test("SP-302 finding 1: a passage added from elsewhere shows at once in the Mosaic left open")
@@ -10689,7 +10748,7 @@ struct KeepShellTests {
         let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
         let trunk = TrunkModel(engine: engine, appSupportRoot: dir.path, keep: keep, defaults: defaults)
         func settle() async { await trunk.arrangeTask?.value }
-        await trunk.load(complexity: "simple")
+        await trunk.load()
         await settle()
         #expect(trunk.profiles[ps[0].key]?.objects.map(\.objectID) == [john], "a work's World objects, by ID (Q1)")
         #expect(trunk.worldObjects(of: e1).map(\.objectID) == [john], "an entry's: its source scene's")

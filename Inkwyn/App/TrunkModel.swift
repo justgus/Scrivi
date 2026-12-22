@@ -67,7 +67,11 @@ struct TrunkWorkFinds: Identifiable, Equatable {
     unowned let keep: KeepModel
 
     private(set) var entries: [TrunkEntry] = [] { didSet { arrange() } }
-    private(set) var ground: TrunkGround?
+    /// The Trunk's Ground and each Mosaic's (SP-303 Q11, Q13).
+    let grounds: TrunkGrounds
+    /// What rests in the Trunk; nil until it has been read.
+    var held: [String]? { loaded ? keep.setAsideWorks.map(\.projectID) + entries.map(\.entryID) : nil }
+    private var loaded = false
     var error: String?
     /// SP-299 Q3: the Palimpsest open full screen on iPad and iPhone (the Mac opens a window).
     var palimpsest: PalimpsestSession?
@@ -148,6 +152,7 @@ struct TrunkWorkFinds: Identifiable, Equatable {
         self.appSupportRoot = appSupportRoot
         self.keep = keep
         self.defaults = defaults
+        grounds = TrunkGrounds(engine: engine)
         mosaics = MosaicModel(engine: engine, appSupportRoot: appSupportRoot, keep: keep, defaults: defaults)
         query = defaults.string(forKey: Self.queryKey) ?? ""
         organization = defaults.string(forKey: Self.organizationKey).flatMap(Organization.init) ?? .discovery
@@ -157,9 +162,8 @@ struct TrunkWorkFinds: Identifiable, Equatable {
         camera = defaults.data(forKey: Self.cameraKey).flatMap { try? JSONDecoder().decode(Camera.self, from: $0) } ?? Camera()
     }
 
-    /// Reads the entries and the Ground (Q7: seeded from the Trunk World's ID — a fixed seed before it exists), then runs the
-    /// query the writer left.
-    func load(complexity: String) async {
+    /// Reads the entries, then runs the query the writer left.
+    func load() async {
         let engine = engine, root = appSupportRoot
         await mosaics.load()   // first: a Mosaic left open comes back at once
         do {
@@ -167,7 +171,7 @@ struct TrunkWorkFinds: Identifiable, Equatable {
         } catch {
             self.error = "The Trunk could not be read: \((error as? ScriviError)?.message ?? error.localizedDescription)"
         }
-        refreshGround(complexity: complexity)
+        loaded = true
         if !query.trimmingCharacters(in: .whitespaces).isEmpty && shownQuery != query { search() }
         await loadProfiles()
     }
@@ -228,11 +232,6 @@ struct TrunkWorkFinds: Identifiable, Equatable {
             guard let self, !Task.isCancelled else { return }
             self.arranged = order
         }
-    }
-
-    /// Q7: the Trunk World's ID once it exists (every entry carries it), else a fixed seed.
-    func refreshGround(complexity: String) {
-        ground = try? engine.trunkGround(seed: entries.first?.worldID ?? "the Trunk", complexity: complexity)
     }
 
     // MARK: — The arrangement (Q3, Q5)
@@ -467,6 +466,38 @@ struct TrunkWorkFinds: Identifiable, Equatable {
             entries.removeAll { $0.entryID == entryID }
         } catch {
             self.error = "The entry could not be removed: \((error as? ScriviError)?.message ?? error.localizedDescription)"
+        }
+    }
+}
+
+// MARK: — The Grounds (SP-303 Q11, Q13)
+
+/// A Ground of its own for the Trunk and for each Mosaic, made from what each holds: when something is added the old turns into the
+/// new, as the Keep's does; the same things give the same Ground again. Only what has been SEEN is remembered, so a change made
+/// from elsewhere plays when its surface is next shown.
+@Observable @MainActor final class TrunkGrounds {
+    struct Shown: Equatable {
+        var now: TrunkGround
+        var before: TrunkGround?   // while it recomposes
+        var changedAt: Date?
+        fileprivate var key: String
+    }
+    private(set) var shown: [String: Shown] = [:]
+    nonisolated static let trunkID = "the Trunk"
+    private let engine: ScriviEngine
+    init(engine: ScriviEngine) { self.engine = engine }
+
+    func show(_ id: String, holding: [String], complexity: String) {
+        let seed = ([id] + holding.sorted()).joined(separator: "\n"), key = complexity + "|" + seed
+        guard shown[id]?.key != key, let next = try? engine.trunkGround(seed: seed, complexity: complexity) else { return }
+        guard let was = shown[id] else { shown[id] = Shown(now: next, key: key); return }
+        let at = Date()
+        shown[id] = Shown(now: next, before: was.now, changedAt: at, key: key)
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(KeepModel.groundRecomposeDuration + 0.1))
+            guard let self, self.shown[id]?.changedAt == at else { return }
+            self.shown[id]?.before = nil
+            self.shown[id]?.changedAt = nil
         }
     }
 }

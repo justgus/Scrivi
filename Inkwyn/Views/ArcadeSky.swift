@@ -80,6 +80,11 @@ struct ArcadeLighting: Equatable {
     var illumination = 0.0
 
     static let stone = SkyRGB(r: 0.80, g: 0.77, b: 0.70)
+    /// The ground below the horizon, lit by the key light.
+    var earth: SkyRGB {
+        let base = SkyRGB(r: 0.46, g: 0.42, b: 0.36)
+        return base.mix(base.times(colour).scaled(level), illumination)
+    }
 
     init() {}
     /// SP-291 Q2: the core's (`scrivi_arcade_sky`'s `scene.lighting`), normative for every renderer.
@@ -216,8 +221,7 @@ enum SkyPainter {
                        with: .color(SkyRGB(r: 0.55, g: 0.38, b: 0.12).color), lineWidth: max(0.8, r * 0.05))
         }
         // Q2: the low horizon, lit by the key light; fixed, as the sky.
-        let groundBase = SkyRGB(r: 0.46, g: 0.42, b: 0.36)
-        let ground = groundBase.mix(groundBase.times(lighting.colour).scaled(lighting.level), lighting.illumination)
+        let ground = lighting.earth
         ctx.fill(Path(CGRect(x: 0, y: horizonY, width: size.width, height: size.height - horizonY)),
                  with: .linearGradient(Gradient(colors: [ground.color, ground.scaled(0.8).color]),
                                        startPoint: CGPoint(x: 0, y: horizonY), endPoint: CGPoint(x: 0, y: size.height)))

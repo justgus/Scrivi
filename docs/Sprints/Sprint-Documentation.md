@@ -1,3 +1,8 @@
+*Last Updated: 2026-12-22 (**SP-303: live pass steps 1–11 ✅, finding 1 ✅ Verified** (user, 2026-12-22: *"Step 11 passes"*); awaiting push and CI.)*
+*Last Updated: 2026-12-22 (**SP-303: live pass steps 1–10 ✅**; finding 1, the Arcade's shadow, 🟠 fixed; step 11 to check.)*
+*Last Updated: 2026-12-22 (**SP-303 (EP-065 S9) → 🟠 Implemented - Not Verified**, awaiting its live pass, steps 1–10.)*
+*Last Updated: 2026-12-22 (**SP-303 (EP-065 S9) → 🟡 Active** (user, 2026-12-22: *"notes also confirmed.  activate and implement."*); Q13 confirmed, notes included.)*
+*Last Updated: 2026-12-22 (**SP-303: Q1–Q12 ruled as recommended** (user, 2026-12-22: *"Q1-Q12 as recommended."*); Q13 added, the Ground changes as things are added; its notes to confirm; still 🔵 Planning.)*
 *Last Updated: 2026-12-22 (**SP-303 created in 🔵 Planning** → [`Sprint-SP-303.md`](Closed/Sprint-SP-303.md) — EP-065 S9: the inscriptions, and Mosaics as tabs (T-0935–T-0938); Q1–Q12 to rule. **SP-302: step 12 and finding 1 ✅ Verified**.)*
 *Last Updated: 2026-12-22 (**SP-302: live pass steps 1–11 ✅**; finding 1, a Mosaic left open not showing a passage added from the Spyglass, 🟠 fixed; step 12 to check.)*
 *Last Updated: 2026-12-21 (**SP-302 implemented** — T-0930–T-0934 🟠; live pass steps 1–11 written.)*
@@ -610,7 +615,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-300** | `[Apple]` **[EP-065]** S6 — Mosaics: free layout, notes, connections, order, branching History (T-0921–T-0925) | EP-065 | 2026-12-21 | 2026-12-21 | ✅ Closed → [record](Closed/Sprint-SP-300.md) |
 | **SP-301** | `[Apple]` **[EP-065]** S7 — passages that follow their work, and World objects in Mosaics (T-0926–T-0929) | EP-065 | 2026-12-21 | 2026-12-21 | ✅ Closed → [record](Closed/Sprint-SP-301.md) |
 | **SP-302** | `[Apple]` **[EP-065]** S8 — Begin a Story from a Mosaic, and its ceremony (T-0930–T-0934) | EP-065 | 2026-12-21 | — | 🟡 Active, live pass ✅, awaiting CI → [record](Closed/Sprint-SP-302.md) |
-| **SP-303** | `[Apple]` **[EP-065]** S9 — the inscriptions, and Mosaics as tabs (T-0935–T-0938) | EP-065 | — | — | 🔵 Planning → [record](Closed/Sprint-SP-303.md) |
+| **SP-303** | `[Apple]` **[EP-065]** S9 — the inscriptions, and Mosaics as tabs (T-0935–T-0938) | EP-065 | 2026-12-22 | — | 🟠 Implemented - Not Verified → [record](Closed/Sprint-SP-303.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |

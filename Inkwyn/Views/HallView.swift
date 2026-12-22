@@ -56,9 +56,7 @@ struct HallSurface: View {
             ZStack { Rectangle().fill(.background); HallGroundLayer() }
         }
         .overlay(alignment: .bottom) {
-            Button { hall.choosingWork = true } label: { Text("Tell a Story").font(.title3) }
-                .buttonStyle(.borderedProminent)
-                .padding(.bottom, 24)
+            Inscription(words: Destination.hall.invitation, place: .hall) { hall.choosingWork = true }   // SP-303
         }
         .overlay(alignment: .top) {
             if let error = hall.error {
@@ -165,7 +163,7 @@ struct HallSurface: View {
                     }
                 }
                 .padding(24)
-                .padding(.bottom, 64)   // clear of Tell a Story
+                .padding(.bottom, 96)   // clear of Tell a Story
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: cells.map(\.id))
             }
             .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { gridWidth = $0 }

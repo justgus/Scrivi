@@ -1,3 +1,8 @@
+*Last Updated: 2026-12-22 (**SP-303: live pass steps 1–11 ✅, finding 1 ✅ Verified** (user, 2026-12-22: *"Step 11 passes"*); awaiting push and CI.)*
+*Last Updated: 2026-12-22 (**SP-303: live pass steps 1–10 ✅**; finding 1, the Arcade's shadow, 🟠 fixed; step 11 to check.)*
+*Last Updated: 2026-12-22 (**T-0935–T-0938 → 🟠 Implemented - Not Verified** ([SP-303]); live pass steps 1–10 written.)*
+*Last Updated: 2026-12-22 (**T-0935–T-0938 → 🟡 Active** with [SP-303] (user, 2026-12-22: *"notes also confirmed.  activate and implement."*).)*
+*Last Updated: 2026-12-22 (**T-0938 widened**: the Trunk's and each Mosaic's Ground change as things are added ([SP-303] Q13) (user, 2026-12-22: *"when a new item (i.e. World Object, Passage, Gathering, or Folio) is added it should change the ground similarly to how the Keep changes when a new project is added."*).)*
 *Last Updated: 2026-12-22 (**T-0935–T-0938 filed** for [SP-303] (user, 2026-12-22: *"I'd actually like something that is more prominent and more integrated into, but still overlayed on, the ground of each target panel."*).)*
 *Last Updated: 2026-12-21 (**T-0930–T-0934 → 🟠 Implemented - Not Verified** ([SP-302]).)*
 *Last Updated: 2026-12-21 (**T-0930–T-0934 → 🟡 Active** with [SP-302] (user, 2026-12-21: *"Activate and implement"*).)*
@@ -436,34 +441,34 @@
 
 ---
 
-## 🔵 T-0935 — `[Apple]` EP-065 S9: the inscription, in the Keep, Hall and Arcade
+## 🟠 T-0935 — `[Apple]` EP-065 S9: the inscription, in the Keep, Hall and Arcade
 
-**Epic:** [EP-065] · **Sprint:** [SP-303] (🔵 Planning) → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-22
+**Epic:** [EP-065] · **Sprint:** [SP-303] (🟠 Implemented) → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-22
 
 **Scope:** One shared view: a line of text drawn from its font's outlines with the curves turned into straight cuts, any script; cut into the Ground with each place's line-work (Q1–Q7); hover, press, focus, disabled, VoiceOver, Increase Contrast, text size. It replaces the three blue buttons, with room left below the Hall's grid and the Arcade's arches.
 
 ---
 
-## 🔵 T-0936 — `[Apple]` EP-065 S9: Build a Mosaic, and Begin a Story at the foot of a Mosaic
+## 🟠 T-0936 — `[Apple]` EP-065 S9: Build a Mosaic, and Begin a Story at the foot of a Mosaic
 
-**Epic:** [EP-065] · **Sprint:** [SP-303] (🔵 Planning) → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-22
+**Epic:** [EP-065] · **Sprint:** [SP-303] (🟠 Implemented) → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-22
 
 **Scope:** The Trunk's inscription makes a Mosaic and goes to it (Q9); a Mosaic's begins a story, disabled with its reason while nothing is in the order (Q5); both leave the bar (Q10), and the selection's bar and notices stand above.
 
 ---
 
-## 🔵 T-0937 — `[Apple]` EP-065 S9: the Trunk and its Mosaics as tabs
+## 🟠 T-0937 — `[Apple]` EP-065 S9: the Trunk and its Mosaics as tabs
 
-**Epic:** [EP-065] · **Sprint:** [SP-303] (🔵 Planning) → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-22
+**Epic:** [EP-065] · **Sprint:** [SP-303] (🟠 Implemented) → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-22
 
 **Scope:** A scrolling row of tabs, the Trunk first, a menu on iPhone (Q8); rename and delete from a tab, Undo of a deletion on every platform (Q9). The Mosaics menu goes.
 
 ---
 
-## 🔵 T-0938 — `[Apple]` EP-065 S9: a Ground of its own for each Mosaic
+## 🟠 T-0938 — `[Apple]` EP-065 S9: Grounds that answer what the Trunk and each Mosaic hold
 
-**Epic:** [EP-065] · **Sprint:** [SP-303] (🔵 Planning) → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-22
+**Epic:** [EP-065] · **Sprint:** [SP-303] (🟠 Implemented) → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-22
 
-**Scope:** `scrivi_trunk_ground` seeded by the Mosaic's ID, cross-faded when the tab changes (Q11). No core change.
+**Scope:** `scrivi_trunk_ground` seeded by the Mosaic's ID and its tiles, and the Trunk's by what rests there; the old Ground glides into the new over 1.2 s as in the Keep (Q13), cross-faded when the tab changes (Q11). No core change.
 
 ---

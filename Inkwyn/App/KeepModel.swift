@@ -19,10 +19,10 @@ enum Destination: String, CaseIterable, Identifiable, Sendable {
     var name: String {
         switch self { case .keep: "The Keep"; case .hall: "The Hall"; case .arcade: "The Arcade"; case .trunk: "The Trunk" }
     }
-    /// The persistent invitation (Architecture §1).
-    var invitation: String {
+    /// The persistent invitation (Architecture §1; SP-303 Q6), cut into its Ground.
+    var invitation: LocalizedStringResource {
         switch self {
-        case .keep: "Begin a Story"; case .hall: "Tell this story"; case .arcade: "Add a Story"; case .trunk: "Discover a Story"
+        case .keep: "Begin a Story"; case .hall: "Tell a Story"; case .arcade: "Add a Story"; case .trunk: "Build a Mosaic"
         }
     }
     /// Provisional glyphs (D-06), from `studies/later_interface_studies.html`.

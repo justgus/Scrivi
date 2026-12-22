@@ -370,9 +370,7 @@ private struct KeepSurface: View {
         }
         .overlay(alignment: .bottom) {
             // §3.7: Begin a Story, persistent, near the bottom.
-            Button(action: actions.beginStory) { Text("Begin a Story").font(.title3) }
-                .buttonStyle(.borderedProminent)
-                .padding(.bottom, 24)
+            Inscription(words: Destination.keep.invitation, place: .keep, action: actions.beginStory)   // SP-303
         }
         .overlay(alignment: .top) {
             if let error = keep.error {

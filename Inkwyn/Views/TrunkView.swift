@@ -73,42 +73,73 @@ struct TrunkSettingsView: View {
 // MARK: — The Ground (Q7)
 
 struct TrunkGroundLayer: View {
+    /// The Trunk, or a Mosaic, and what it holds (SP-303 Q13); nil: not read yet.
+    let id: String, holding: [String]?
     @Environment(AppEnvironment.self) private var env
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(TrunkSettings.complexityKey) private var complexity = ""
     @AppStorage(TrunkSettings.prominenceKey) private var prominence = GroundStyle.Prominence.normal.rawValue
     @AppStorage(TrunkSettings.activityKey) private var activity = GroundActivity.calm.rawValue
     @AppStorage(TrunkSettings.restKey) private var resting = false
+    @State private var windowVisible = true
+
+    private struct Asked: Equatable { let holding: [String]?, complexity: String, seen: Bool }
 
     var body: some View {
         let still = reduceMotion || resting || activity == GroundActivity.still.rawValue
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: still || scenePhase != .active)) { timeline in
+        let shown = env.trunk.grounds.shown[id]
+        // Q13: a change waits until it can be seen — the window hidden, or on iPad and iPhone the Spyglass over it.
+        let seen = scenePhase == .active && windowVisible && env.trunk.palimpsest == nil
+        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !seen || (still && shown?.before == nil))) { timeline in
             Canvas { ctx, size in
-                guard let ground = env.trunk.ground else { return }
+                guard let shown else { return }
                 var style = GroundStyle(prominence: GroundStyle.Prominence(rawValue: prominence) ?? .normal, dark: scheme == .dark)
                 style.activity = still ? 0 : (GroundActivity(rawValue: activity) ?? .calm).scale
-                Self.draw(ground, time: GroundClock.time(timeline.date), style: style, size: size, in: &ctx)
+                let progress = reduceMotion ? 1 : shown.changedAt.map { min(1, timeline.date.timeIntervalSince($0) / KeepModel.groundRecomposeDuration) } ?? 1
+                Self.draw(shown.now, from: shown.before, progress: progress, time: GroundClock.time(timeline.date), style: style, size: size, in: &ctx)
             }
         }
         .allowsHitTesting(false)   // never answers a tap (VIS-04)
         .accessibilityHidden(true)
+        #if os(macOS)
+        .background(WindowOcclusion(visible: $windowVisible))
+        #endif
+        .task(id: Asked(holding: holding, complexity: complexity.isEmpty ? env.keep.groundComplexity : complexity, seen: seen)) {
+            guard seen || shown == nil, let holding else { return }
+            env.trunk.grounds.show(id, holding: holding, complexity: complexity.isEmpty ? env.keep.groundComplexity : complexity)
+        }
     }
 
-    static func draw(_ ground: TrunkGround, time t: Double, style: GroundStyle, size: CGSize, in ctx: inout GraphicsContext) {
+    /// A shape as it lies now: its centre and scale on the surface, how it is turned, its outline.
+    private struct Pose {
+        var c: CGPoint, scale: Double, turn: Double, points: [Double]
+        func toward(_ o: Pose, _ q: Double) -> Pose {
+            func mid(_ a: Double, _ b: Double) -> Double { a + (b - a) * q }
+            return Pose(c: CGPoint(x: mid(c.x, o.c.x), y: mid(c.y, o.c.y)), scale: mid(scale, o.scale),
+                        turn: turn + remainder(o.turn - turn, 2 * .pi) * q, points: zip(points, o.points).map(mid))
+        }
+    }
+
+    /// Draws `ground`; with `old`, the old turning into it (`raw` 0…1), as the Keep's: a shape of the same kind at the same place in
+    /// the sequence glides, the others fade.
+    static func draw(_ ground: TrunkGround, from old: TrunkGround? = nil, progress raw: Double = 1, time t: Double, style: GroundStyle,
+                     size: CGSize, in ctx: inout GraphicsContext) {
         let side = min(size.width, size.height), ink = style.ink(empty: false), unit = max(side / 700, 0.6), k = style.activity
         func wave(_ m: KeepGround.Motion) -> Double { sin(2 * .pi * t / max(m.period, 1) + m.phase) }
-        let centres = ground.primitives.map { p -> CGPoint in
+        func pose(_ p: TrunkGround.Primitive) -> Pose {
             let w = wave(p.drift) * k
-            return CGPoint(x: (p.x + (p.drift.dx ?? 0) * w) * size.width, y: (p.y + (p.drift.dy ?? 0) * w) * size.height)
+            return Pose(c: CGPoint(x: (p.x + (p.drift.dx ?? 0) * w) * size.width, y: (p.y + (p.drift.dy ?? 0) * w) * size.height),
+                        scale: side * (1 + (p.breathe.amp ?? 0) * k * wave(p.breathe)), turn: p.angle + p.rotation * k * t, points: p.points)
         }
-        for (i, p) in ground.primitives.enumerated() {
-            let c = centres[i], scale = side * (1 + (p.breathe.amp ?? 0) * k * wave(p.breathe)), turn = p.angle + p.rotation * k * t
+        func stroke(_ p: TrunkGround.Primitive, _ at: Pose, alpha: Double) {
+            guard alpha > 0.01 else { return }
             let line = StrokeStyle(lineWidth: p.width * unit, lineCap: .round, lineJoin: .round)
             func outline(_ ratio: Double) -> [CGPoint] {
-                stride(from: 0, to: p.points.count - 1, by: 2).map { j in
-                    let x = p.points[j] * ratio, y = p.points[j + 1] * ratio
-                    return CGPoint(x: c.x + (x * cos(turn) - y * sin(turn)) * scale, y: c.y + (x * sin(turn) + y * cos(turn)) * scale)
+                stride(from: 0, to: at.points.count - 1, by: 2).map { j in
+                    let x = at.points[j] * ratio, y = at.points[j + 1] * ratio
+                    return CGPoint(x: at.c.x + (x * cos(at.turn) - y * sin(at.turn)) * at.scale, y: at.c.y + (x * sin(at.turn) + y * cos(at.turn)) * at.scale)
                 }
             }
             let pts = outline(1), open = Set((p.open ?? []).map { Int($0) })
@@ -117,21 +148,39 @@ struct TrunkGroundLayer: View {
                 path.move(to: pts[s])
                 path.addLine(to: pts[(s + 1) % pts.count])
             }
-            ctx.stroke(path, with: .color(ink), style: line)
+            ctx.stroke(path, with: .color(ink.opacity(alpha)), style: line)
             if let inset = p.inset {
-                let inner = outline(inset)
                 var ip = Path()
-                ip.addLines(inner)
+                ip.addLines(outline(inset))
                 ip.closeSubpath()
-                ctx.stroke(ip, with: .color(ink.opacity(0.7)), style: line)
+                ctx.stroke(ip, with: .color(ink.opacity(0.7 * alpha)), style: line)
             }
         }
-        for l in ground.links where l.from < centres.count && l.to < centres.count {
-            var p = Path()
-            p.move(to: centres[l.from])
-            p.addLine(to: centres[l.to])
-            ctx.stroke(p, with: .color(ink.opacity(0.7)), style: StrokeStyle(lineWidth: l.width * unit, lineCap: .round))
+        func join(_ g: TrunkGround, _ poses: [Pose], alpha: Double) {
+            guard alpha > 0.01 else { return }
+            for l in g.links where l.from < poses.count && l.to < poses.count {
+                var p = Path()
+                p.move(to: poses[l.from].c)
+                p.addLine(to: poses[l.to].c)
+                ctx.stroke(p, with: .color(ink.opacity(0.7 * alpha)), style: StrokeStyle(lineWidth: l.width * unit, lineCap: .round))
+            }
         }
+        let q = raw * raw * (3 - 2 * raw)   // ease in and out
+        let new = ground.primitives.map(pose)
+        guard let old, q < 1 else {
+            for (p, at) in zip(ground.primitives, new) { stroke(p, at, alpha: 1) }
+            join(ground, new, alpha: 1)
+            return
+        }
+        let was = old.primitives.map(pose)
+        for i in 0..<max(was.count, new.count) {
+            let a = i < was.count ? old.primitives[i] : nil, b = i < new.count ? ground.primitives[i] : nil
+            let same = a != nil && a?.kind == b?.kind
+            if let a { stroke(a, same ? was[i].toward(new[i], q) : was[i], alpha: 1 - q) }
+            if let b { stroke(b, same ? was[i].toward(new[i], q) : new[i], alpha: q) }
+        }
+        join(old, was, alpha: max(1 - 2 * q, 0))
+        join(ground, new, alpha: max(2 * q - 1, 0))
     }
 }
 
@@ -140,19 +189,32 @@ struct TrunkGroundLayer: View {
 /// The Trunk: the Scriptorium, or the Mosaic open in its place (SP-300 Q5).
 struct TrunkSurface: View {
     @Environment(AppEnvironment.self) private var env
-    @AppStorage(TrunkSettings.complexityKey) private var complexity = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let trunk = env.trunk
-        Group {
-            if trunk.mosaics.mosaic != nil { MosaicSurface(mosaics: trunk.mosaics) } else { Scriptorium() }
+        @Bindable var mosaics = trunk.mosaics
+        ZStack {
+            if mosaics.mosaic != nil { MosaicSurface(mosaics: mosaics) } else { Scriptorium() }
         }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: mosaics.mosaic == nil)   // SP-303 Q11: from one Ground to the other
+        // Here, not on the Mosaic: a tab's own menu asks before its Mosaic is on the screen (SP-303 Q9).
+        .alert("Rename Mosaic", isPresented: $mosaics.renaming) {
+            TextField("Name", text: $mosaics.newName)
+            Button("Rename") { Task { await mosaics.rename(mosaics.newName.trimmingCharacters(in: .whitespacesAndNewlines)) } }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("Delete \"\(mosaics.openName)\"?", isPresented: $mosaics.deleting) {
+            Button("Delete", role: .destructive) { Task { await mosaics.delete() } }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Nothing it was gathered from changes. Undo brings it back.") }
+        .onDisappear { mosaics.sayingDeleted = false }
         .overlay(alignment: .top) {
             if let error = trunk.error ?? trunk.mosaics.error {
                 Text(error).font(.callout).foregroundStyle(.red)
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-                    .padding(.top, 128).padding(.horizontal)
+                    .padding(.top, 176).padding(.horizontal)
                     .onTapGesture { trunk.error = nil; trunk.mosaics.error = nil }
             }
         }
@@ -161,9 +223,8 @@ struct TrunkSurface: View {
         #endif
         .task {
             await env.keep.load()
-            await trunk.load(complexity: complexity.isEmpty ? env.keep.groundComplexity : complexity)
+            await trunk.load()
         }
-        .onChange(of: complexity) { trunk.refreshGround(complexity: complexity.isEmpty ? env.keep.groundComplexity : complexity) }
         .onChange(of: env.keep.setAsideWorks.map(\.projectID)) { Task { await trunk.loadProfiles() } }   // SP-297 Q8
     }
 }
@@ -184,7 +245,7 @@ private struct Scriptorium: View {
             // A logical point p is drawn at (p - camera) * zoom + the view's centre.
             let origin = CGPoint(x: geo.size.width / 2 - trunk.camera.x * z, y: geo.size.height / 2 - trunk.camera.y * z)
             ZStack(alignment: .topLeading) {
-                TrunkGroundLayer()
+                TrunkGroundLayer(id: TrunkGrounds.trunkID, holding: trunk.held)
                 Color.clear.contentShape(Rectangle()).onTapGesture { trunk.selectedID = nil }
                 ForEach(trunk.placed) { p in
                     TrunkObjectView(object: p.object, onScreen: p.frame.width * z, selected: trunk.selectedID == p.id)
@@ -223,11 +284,24 @@ private struct Scriptorium: View {
             .onAppear { viewSize = geo.size }
             .onChange(of: geo.size) { viewSize = geo.size }
         }
-        .overlay(alignment: .top) { TrunkSearchField(viewSize: viewSize).padding(.top, 72).padding(.horizontal, 80) }   // .top 72: clear of the title bar and the destination menu, as the Hall's picker
-        .overlay(alignment: .topTrailing) { MosaicsMenu(mosaics: trunk.mosaics).padding(16) }   // SP-300 Q6
-        .overlay(alignment: .bottom) { MosaicNotice(mosaics: trunk.mosaics).padding(24) }
+        .overlay(alignment: .top) {
+            VStack(spacing: 10) {
+                TrunkTabs(mosaics: trunk.mosaics).padding(.horizontal, 24)   // SP-303 Q8
+                TrunkSearchField(viewSize: viewSize).padding(.horizontal, 24)
+            }
+            .padding(.top, 72)   // clear of the title bar and the destination menu, as the Hall's picker
+        }
+        .overlay(alignment: .bottom) {
+            VStack(spacing: 4) {
+                MosaicNotice(mosaics: trunk.mosaics)
+                Inscription(words: Destination.trunk.invitation, place: .trunk) {   // SP-303 Q9: made, and gone to at once
+                    Task { if let m = await trunk.mosaics.create() { await trunk.mosaics.open(m.mosaicID) } }
+                }
+            }
+        }
+        .ignoresSafeArea(.keyboard, edges: .bottom)   // the search's keyboard covers the inscription, never lifts it
         #if os(macOS)
-        .background {   // SP-300 Q6: Undo brings a deleted Mosaic back (iPad and iPhone: the Mosaics menu)
+        .background {   // SP-300 Q6: Undo brings a deleted Mosaic back (everywhere: the notice, SP-303 Q9)
             if trunk.mosaics.deleted != nil {
                 DestinationUndoResponder(undoManager: trunk.mosaics.undoManager, claim: true, token: trunk.selectedID)
             }
