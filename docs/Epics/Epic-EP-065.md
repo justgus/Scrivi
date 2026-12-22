@@ -55,8 +55,8 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 | [SP-299] | S5 `[Apple]`: the Palimpsest — a whole work at any revision and branch, read-only (TR7) ([T-0917]–[T-0920]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-299.md`](../Sprints/Closed/Sprint-SP-299.md) |
 | [SP-300] | S6 `[Apple]`: Mosaics — free layout, notes, connections, order, branching History (TR8) ([T-0921]–[T-0925]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-300.md`](../Sprints/Closed/Sprint-SP-300.md) |
 | [SP-301] | S7 `[Apple]`: passages that follow their work, and World objects in Mosaics (TR8) ([T-0926]–[T-0929]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-301.md`](../Sprints/Closed/Sprint-SP-301.md) |
-| [SP-302] | S8 `[Apple]`: Begin a Story from a Mosaic, and its ceremony (TR9) ([T-0930]–[T-0934]) | 🟡 Active, live pass ✅, awaiting CI → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) |
-| [SP-303] | S9 `[Apple]`: the inscriptions, and Mosaics as tabs ([T-0935]–[T-0938]) | 🟠 Implemented - Not Verified → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) |
+| [SP-302] | S8 `[Apple]`: Begin a Story from a Mosaic, and its ceremony (TR9) ([T-0930]–[T-0934]) | ✅ Closed 2026-12-22 → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) |
+| [SP-303] | S9 `[Apple]`: the inscriptions, and Mosaics as tabs ([T-0935]–[T-0938]) | ✅ Closed 2026-12-22 → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) |
 
 ## Log
 
@@ -120,3 +120,5 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 - 2026-12-22 — [SP-303] → 🟠 Implemented - Not Verified; live pass steps 1–10 written.
 - 2026-12-22 — [SP-303] live pass steps 1–10 ✅; finding 1 (the Arcade's shadow) 🟠 fixed; step 11 to check.
 - 2026-12-22 — [SP-303] step 11 ✅, finding 1 ✅ Verified (user, 2026-12-22: *"Step 11 passes"*).
+- 2026-12-22 — [SP-302] ✅ Closed (user, 2026-12-22: *"Close SP-302"*); T-0930–T-0934 ✅ Verified; one Mac job of ScriviCore CI never ran, accepted.
+- 2026-12-22 — [SP-303] ✅ Closed (user, 2026-12-22: *"Close on green"*); T-0935–T-0938 ✅ Verified; CI green.

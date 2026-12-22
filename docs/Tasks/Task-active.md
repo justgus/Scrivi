@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-22 (**T-0935–T-0938 ✅ Verified** and archived → [`Task-verified-0935.md`](Verified/Task-verified-0935.md) with [SP-303]'s close.)*
+*Last Updated: 2026-12-22 (**T-0930–T-0934 ✅ Verified** and archived → [`Task-verified-0930.md`](Verified/Task-verified-0930.md) with [SP-302]'s close.)*
 *Last Updated: 2026-12-22 (**SP-303: live pass steps 1–11 ✅, finding 1 ✅ Verified** (user, 2026-12-22: *"Step 11 passes"*); awaiting push and CI.)*
 *Last Updated: 2026-12-22 (**SP-303: live pass steps 1–10 ✅**; finding 1, the Arcade's shadow, 🟠 fixed; step 11 to check.)*
 *Last Updated: 2026-12-22 (**T-0935–T-0938 → 🟠 Implemented - Not Verified** ([SP-303]); live pass steps 1–10 written.)*
@@ -401,74 +403,3 @@
 
 ---
 
-## 🟠 T-0930 — `[ScriviCore]` EP-065 S8: a new work from a Mosaic's order
-
-**Epic:** [EP-065] · **Sprint:** [SP-302] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-21) · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S8"*)
-
-**Scope:** `scrivi_mosaic_begin` (Sprint Q2–Q5, Q8, Q13–Q15): the ordered passages as scenes, notes as outlines, tags and To Dos, and chapters of a new project, World links carried by reference, a preview that writes nothing, and a failure that leaves nothing; `origin` on `scrivi.scene.v1`, carried through every rewrite (Q6); the History's first act. Core tests.
-
----
-
-## 🟠 T-0931 — `[Apple]` EP-065 S8: Begin a Story… and its sheet
-
-**Epic:** [EP-065] · **Sprint:** [SP-302] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-21) · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S8"*)
-
-**Scope:** Begin a Story… by name in the Mosaic's bar (Q1); New Project's sheet with the Mosaic's name, the counts and what is left out (Q7); access to the sources and Worlds; admission to the Keep without opening the manuscript (Q10); failure and skipped links told (Q5, Q8). Interop tests.
-
----
-
-## 🟠 T-0932 — `[Apple]` EP-065 S8: the ceremony from Mosaic to Folio
-
-**Epic:** [EP-065] · **Sprint:** [SP-302] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-21) · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S8"*)
-
-**Scope:** The approved choreography (T15): tiles apart and fading, the Keep, the tiles gathering in order and proportion, dissolving into the real Folio (Q9); ended by a click, tap or key; none under Reduce Motion (Q10).
-
----
-
-## 🟠 T-0933 — `[Apple]` EP-065 S8: where a scene came from
-
-**Epic:** [EP-065] · **Sprint:** [SP-302] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-21) · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Plan S8"*)
-
-**Scope:** One read-only line in the scene's Inspector from its `origin`, with See It in the Spyglass (Q6); a source that cannot be reached keeps the line and says so. Interop tests.
-
----
-
-## 🟠 T-0934 — `[Apple]` + `[ScriviCore]` EP-065 S8: tags and To Dos on a Mosaic's tiles
-
-**Epic:** [EP-065] · **Sprint:** [SP-302] (🟡 Active) → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-21) · **Date Requested:** 2026-12-21 (user, 2026-12-21: *"Keep all three.  We might as well also figure something out for To Do's as well."*)
-
-**Scope:** The op `annotate`, `tags` and `todo` on a passage or note tile (Sprint Q14, Q15); Tags and To Dos… on the tile's menu and the selection's bar, with the source scene's tags as suggestions; the marks on the tile. Carrying them, and notes as outlines (Q13), into the new work is [T-0930]'s. Core and interop tests.
-
----
-
-## 🟠 T-0935 — `[Apple]` EP-065 S9: the inscription, in the Keep, Hall and Arcade
-
-**Epic:** [EP-065] · **Sprint:** [SP-303] (🟠 Implemented) → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-22
-
-**Scope:** One shared view: a line of text drawn from its font's outlines with the curves turned into straight cuts, any script; cut into the Ground with each place's line-work (Q1–Q7); hover, press, focus, disabled, VoiceOver, Increase Contrast, text size. It replaces the three blue buttons, with room left below the Hall's grid and the Arcade's arches.
-
----
-
-## 🟠 T-0936 — `[Apple]` EP-065 S9: Build a Mosaic, and Begin a Story at the foot of a Mosaic
-
-**Epic:** [EP-065] · **Sprint:** [SP-303] (🟠 Implemented) → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-22
-
-**Scope:** The Trunk's inscription makes a Mosaic and goes to it (Q9); a Mosaic's begins a story, disabled with its reason while nothing is in the order (Q5); both leave the bar (Q10), and the selection's bar and notices stand above.
-
----
-
-## 🟠 T-0937 — `[Apple]` EP-065 S9: the Trunk and its Mosaics as tabs
-
-**Epic:** [EP-065] · **Sprint:** [SP-303] (🟠 Implemented) → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-22
-
-**Scope:** A scrolling row of tabs, the Trunk first, a menu on iPhone (Q8); rename and delete from a tab, Undo of a deletion on every platform (Q9). The Mosaics menu goes.
-
----
-
-## 🟠 T-0938 — `[Apple]` EP-065 S9: Grounds that answer what the Trunk and each Mosaic hold
-
-**Epic:** [EP-065] · **Sprint:** [SP-303] (🟠 Implemented) → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-22
-
-**Scope:** `scrivi_trunk_ground` seeded by the Mosaic's ID and its tiles, and the Trunk's by what rests there; the old Ground glides into the new over 1.2 s as in the Keep (Q13), cross-faded when the tab changes (Q11). No core change.
-
----

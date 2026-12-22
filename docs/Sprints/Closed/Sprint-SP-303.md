@@ -1,14 +1,14 @@
 ---
 sprint: SP-303
 epic: EP-065
-status: Implemented - Not Verified
+status: Closed
 platform: Apple
 created: 2026-12-22
 ---
 
 # SP-303 — `[Apple]` [EP-065] S9: the inscriptions, and Mosaics as tabs
 
-**Status:** 🟠 **IMPLEMENTED - NOT VERIFIED** 2026-12-22; live pass steps 1–10 ✅ (user, 2026-12-22: *"Other than that Live Pass Steps 1-10 passed."*), finding 1 ✅ Verified, step 11 ✅ (user, 2026-12-22: *"Step 11 passes"*) — 🟡 Active 2026-12-22 (user, 2026-12-22: *"notes also confirmed.  activate and implement."*) — created 2026-12-22 (user, 2026-12-22: *"I'd actually like something that is more prominent and more integrated into, but still overlayed on, the ground of each target panel."*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-22: *"Q1-Q12 as recommended."*); Q11 amended and Q13 added: the Ground changes as things are added (user, 2026-12-22: *"when a new item (i.e. World Object, Passage, Gathering, or Folio) is added it should change the ground similarly to how the Keep changes when a new project is added."*).
+**Status:** ✅ **CLOSED** 2026-12-22 (user, 2026-12-22: *"Close on green"*); CI green at `99ad079c`: Scrivi Apple CI (run 51166829509), which runs the source guards only; the app itself was tested on the Mac (504/504) and iOS (41/41), and visionOS built, before the push. The core and Linux are unchanged, so their CI did not run. Live pass steps 1–10 ✅ (user, 2026-12-22: *"Other than that Live Pass Steps 1-10 passed."*), finding 1 ✅ Verified, step 11 ✅ (user, 2026-12-22: *"Step 11 passes"*) — 🟡 Active 2026-12-22 (user, 2026-12-22: *"notes also confirmed.  activate and implement."*) — created 2026-12-22 (user, 2026-12-22: *"I'd actually like something that is more prominent and more integrated into, but still overlayed on, the ground of each target panel."*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-22: *"Q1-Q12 as recommended."*); Q11 amended and Q13 added: the Ground changes as things are added (user, 2026-12-22: *"when a new item (i.e. World Object, Passage, Gathering, or Folio) is added it should change the ground similarly to how the Keep changes when a new project is added."*).
 
 **Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · spec §1, §2, §3.7, T09.
 **Tasks:** [T-0935] the inscription, in the Keep, Hall and Arcade · [T-0936] Build a Mosaic, and Begin a Story in a Mosaic ·
@@ -59,14 +59,14 @@ stand side by side as tabs, one click apart, each Mosaic on a Ground of its own.
 
 ## Acceptance
 
-- [ ] **AC1** — The Keep, Hall, Arcade, Trunk and each Mosaic show their inscription, light and dark, at the smallest window and on an iPhone, nothing cut off or trapped behind it.
-- [ ] **AC2** — Each works by click, tap, keyboard and VoiceOver; hover, press and focus show.
-- [ ] **AC3** — In a Mosaic with nothing in the order the inscription is visibly disabled and says why; it wakes when something is put in the order.
-- [ ] **AC4** — From the Trunk to any Mosaic in view, and back, in one click; with twenty Mosaics every one can be reached.
-- [ ] **AC5** — Build a Mosaic, rename, delete and Undo work from the tabs on all three platforms.
-- [ ] **AC6** — Two Mosaics and the Trunk have three different Grounds, the same after a relaunch. Adding to one changes only its own; removing the thing, or Undo, brings the former one back; moving, ordering and searching change none.
-- [ ] **AC7** — The lettering draws text in Latin, Cyrillic, Japanese and Arabic.
-- [ ] **AC8** — CI green; no warnings; the live pass on the Mac, iPad and iPhone.
+- [x] **AC1** — The Keep, Hall, Arcade, Trunk and each Mosaic show their inscription, light and dark, at the smallest window and on an iPhone, nothing cut off or trapped behind it.
+- [x] **AC2** — Each works by click, tap, keyboard and VoiceOver; hover, press and focus show.
+- [x] **AC3** — In a Mosaic with nothing in the order the inscription is visibly disabled and says why; it wakes when something is put in the order.
+- [x] **AC4** — From the Trunk to any Mosaic in view, and back, in one click; with twenty Mosaics every one can be reached.
+- [x] **AC5** — Build a Mosaic, rename, delete and Undo work from the tabs on all three platforms.
+- [x] **AC6** — Two Mosaics and the Trunk have three different Grounds, the same after a relaunch. Adding to one changes only its own; removing the thing, or Undo, brings the former one back; moving, ordering and searching change none.
+- [x] **AC7** — The lettering draws text in Latin, Cyrillic, Japanese and Arabic.
+- [x] **AC8** — CI green; no warnings; the live pass on the Mac, iPad and iPhone.
 
 ## Build order
 
@@ -75,7 +75,7 @@ stand side by side as tabs, one click apart, each Mosaic on a Ground of its own.
 3. T-0936 — Build a Mosaic; Begin a Story moves down; the bars that share the bottom.
 4. T-0938 — the Grounds: each its own, and changing with what is added; then stills at each size, and the live pass.
 
-## What was built (2026-12-22)
+## What was built (2026-12-22) — ✅ Verified 2026-12-22
 
 - **T-0935** — `Inkwyn/Views/Inscription.swift` (new): `Lettering` cuts any font's outline into straight strokes; `Inscription` is the button,
   in the Keep, Hall and Arcade. The empty Hall says *Tell a Story*. The Hall and the Arcade leave 96 and 104 pt below.

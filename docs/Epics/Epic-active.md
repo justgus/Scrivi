@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-22 (**EP-065: [SP-303] (S9) ✅ Closed** (user, 2026-12-22: *"Close on green"*); every Sprint of the Epic is closed.)*
+*Last Updated: 2026-12-22 (**EP-065: [SP-302] (S8) ✅ Closed** (user, 2026-12-22: *"Close SP-302"*).)*
 *Last Updated: 2026-12-22 (**EP-065: [SP-303] → 🟠 Implemented - Not Verified**.)*
 *Last Updated: 2026-12-22 (**EP-065: [SP-303] → 🟡 Active** (user, 2026-12-22: *"notes also confirmed.  activate and implement."*).)*
 *Last Updated: 2026-12-22 (**EP-065: [SP-303] Q1–Q12 ruled as recommended** (user, 2026-12-22: *"Q1-Q12 as recommended."*); Q13 added.)*
@@ -487,7 +489,7 @@
 
 ## EP-065: `[Apple]` **The Trunk** — discovery and dormancy: full-text search across history, the Scriptorium, the Palimpsest, Mosaics
 
-**Status:** 🟡 **ACTIVE** 2026-12-17 (user, 2026-12-17: *"Activate and plan S1"*) — S1 = [SP-294], S2 = [SP-295], S3 = [SP-296], S4 = [SP-297], S4b = [SP-298] ✅ Closed; S5 = [SP-299] ✅ Closed; S6 = [SP-300] ✅ Closed; S7 = [SP-301] ✅ Closed; S8 = [SP-302] 🟡 Active (live pass ✅, awaiting CI); S9 = [SP-303] 🟡 Active.
+**Status:** 🟡 **ACTIVE** 2026-12-17 (user, 2026-12-17: *"Activate and plan S1"*) — S1 = [SP-294], S2 = [SP-295], S3 = [SP-296], S4 = [SP-297], S4b = [SP-298] ✅ Closed; S5 = [SP-299] ✅ Closed; S6 = [SP-300] ✅ Closed; S7 = [SP-301] ✅ Closed; S8 = [SP-302] ✅ Closed; S9 = [SP-303] ✅ Closed. Every Sprint closed; the Epic awaits its Audit Check and the user's close.
 **Record:** [`Epic-EP-065.md`](Epic-EP-065.md) · **Before:** [SP-228] (TestFlight).
 
 ---

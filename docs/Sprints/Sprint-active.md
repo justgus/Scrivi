@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-22 (**SP-303 (EP-065 S9) ✅ Closed** (user, 2026-12-22: *"Close on green"*); CI green.)*
+*Last Updated: 2026-12-22 (**SP-302 (EP-065 S8) ✅ Closed** (user, 2026-12-22: *"Close SP-302"*), without one Mac CI job that never ran.)*
 *Last Updated: 2026-12-22 (**SP-303: live pass steps 1–11 ✅, finding 1 ✅ Verified** (user, 2026-12-22: *"Step 11 passes"*); awaiting push and CI.)*
 *Last Updated: 2026-12-22 (**SP-303: live pass steps 1–10 ✅**; finding 1, the Arcade's shadow, 🟠 fixed; step 11 to check.)*
 *Last Updated: 2026-12-22 (**SP-303 (EP-065 S9) → 🟠 Implemented - Not Verified**, awaiting its live pass, steps 1–10.)*
@@ -735,3 +737,5 @@
 - 2026-12-21 — [SP-299] ✅ Closed (user, 2026-12-21: *"Pushed, close on green"*); T-0917–T-0920 ✅ Verified.
 - 2026-12-21 — [SP-300] ✅ Closed (user, 2026-12-21: *"Live Pass Steps 1-9 all pass, close on green"*); T-0921–T-0925 ✅ Verified.
 - 2026-12-21 — [SP-301] ✅ Closed (user, 2026-12-21: *"Live Pass Steps 1-9 all pass, close on green"*); T-0926–T-0929 ✅ Verified.
+- 2026-12-22 — [SP-302] ✅ Closed (user, 2026-12-22: *"Close SP-302"*); T-0930–T-0934 ✅ Verified.
+- 2026-12-22 — [SP-303] ✅ Closed (user, 2026-12-22: *"Close on green"*); T-0935–T-0938 ✅ Verified.
