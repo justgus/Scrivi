@@ -1,4 +1,5 @@
 #include "trunk/Mosaic.hpp"
+#include "scrivi/ObjectTypes.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -58,24 +59,35 @@ void words(JsonDoc& link, const JsonDoc& from) {
 
 bool direction(const std::string& d) { return d == "none" || d == "forward" || d == "both"; }
 
+// A passage's words and where they came from.
+std::string passage(JsonDoc& tile, const JsonDoc& in) {
+    const auto p = in.getSubDoc("provenance");
+    if (in.getString("text").empty()) return "a passage needs its text";
+    if (p.getString("projectID").empty() || p.getString("eventID").empty() || p.getString("sceneID").empty())
+        return "a passage needs its provenance: projectID, eventID, sceneID";
+    tile.setString("text", in.getString("text"));
+    tile.setSubDoc("provenance", copy(p));
+    return {};
+}
+
 // A tile as the writer adds it (Q1): a passage carries its own text and where it came from; a work is named by its ID.
 std::string newTile(JsonDoc& tile, const JsonDoc& in) {
     const std::string kind = in.getString("kind");
     if (kind == "passage") {
-        const auto p = in.getSubDoc("provenance");
-        if (in.getString("text").empty()) return "a passage needs its text";
-        if (p.getString("projectID").empty() || p.getString("eventID").empty() || p.getString("sceneID").empty())
-            return "a passage needs its provenance: projectID, eventID, sceneID";
-        tile.setString("text", in.getString("text"));
-        tile.setSubDoc("provenance", copy(p));
+        if (auto why = passage(tile, in); !why.empty()) return why;
     } else if (kind == "work") {
         if (in.getString("projectID").empty()) return "a work needs its projectID";
         tile.setString("projectID", in.getString("projectID"));
         tile.setString("title", in.getString("title"));
     } else if (kind == "note") {
         tile.setString("text", in.getString("text"));
+    } else if (kind == "object") {   // [SP-301] Q8: a World object, by reference: nothing of it is copied but its name
+        const auto k = objectKindFromName(in.getString("objectKind"));
+        if (in.getString("objectID").empty() || in.getString("worldID").empty() || in.getString("projectID").empty() || !k || !objectKindIsWorldScoped(*k))
+            return "a World object needs its objectID, objectKind, worldID and projectID";
+        for (const char* f : {"objectID", "objectKind", "displayName", "worldID", "projectID"}) tile.setString(f, in.getString(f));
     } else {
-        return "a tile's kind is passage, work or note";
+        return "a tile's kind is passage, work, note or object";
     }
     tile.setString("kind", kind);
     return place(tile, in) ? std::string{} : "a tile needs x and y";
@@ -130,6 +142,21 @@ R applyMosaicOps(const JsonDoc& state, const JsonDoc& ops, const std::function<s
             JsonDoc* t = State::find(s.tiles, op.getString("id"));
             if (!t || t->getString("kind") != "note") return refuse("only a note's words can be edited");   // AC-T20
             t->setString("text", op.getString("text"));
+        } else if (what == "follow" || what == "adopt") {   // [SP-301] Q1, Q6
+            JsonDoc* t = State::find(s.tiles, op.getString("id"));
+            if (!t || t->getString("kind") != "passage") return refuse("only a passage follows its work");
+            if (what == "adopt") {
+                if (!t->getBool("follow")) return refuse("this passage does not follow its work");
+                if (const auto why = passage(*t, op); !why.empty()) return refuse(why);
+                t->erase("seen");
+            } else {
+                t->erase("follow");
+                t->erase("seen");
+                if (op.getBool("on")) {
+                    t->setBool("follow", true);
+                    if (const auto seen = op.getString("seen"); !seen.empty()) t->setString("seen", seen);
+                }
+            }
         } else if (what == "link") {
             const std::string from = op.getString("from"), to = op.getString("to"), way = op.getString("direction", "none");
             if (from == to || !State::find(s.tiles, from) || !State::find(s.tiles, to))
@@ -159,8 +186,11 @@ R applyMosaicOps(const JsonDoc& state, const JsonDoc& ops, const std::function<s
         } else if (what == "order") {
             const auto ids = op.getStringArray("ids");
             std::set<std::string> seen;
-            for (const auto& id : ids)
-                if (!State::find(s.tiles, id) || !seen.insert(id).second) return refuse("the order names each tile once: " + id);
+            for (const auto& id : ids) {
+                const JsonDoc* t = State::find(s.tiles, id);
+                if (!t || !seen.insert(id).second) return refuse("the order names each tile once: " + id);
+                if (t->getString("kind") == "object") return refuse("a World object has no place in the order");   // [SP-301] Q9
+            }
             s.order = ids;
         } else if (what == "rename") {
             s.name = op.getString("name");

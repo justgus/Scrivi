@@ -112,6 +112,11 @@ struct MosaicSurface: View {
     @State private var renaming = false
     @State private var newName = ""
     @State private var deleting = false
+    @State private var reviewing: MosaicTile?     // SP-301 Q6
+    @State private var looking: MosaicTile?       // SP-301 Q8
+    @State private var choosingObject = false     // SP-301 Q7
+    @State private var afterReview: PalimpsestTarget?
+    @State private var afterReviewWork: String?
 
     private struct Drag { let ids: Set<String>; var by: CGSize }        // logical points
     private struct Pull { let from: String; var to: CGPoint }           // a connection being drawn, on screen
@@ -194,14 +199,44 @@ struct MosaicSurface: View {
             Button("Delete", role: .destructive) { Task { await mosaics.delete() } }
             Button("Cancel", role: .cancel) {}
         } message: { Text("Nothing it was gathered from changes. Undo brings it back.") }
-        .onChange(of: scenePhase) { if scenePhase != .active { Task { await mosaics.endNote() } } }
+        .sheet(item: $reviewing, onDismiss: {   // the Spyglass opens once the sheet has gone: iOS shows one at a time
+            if let at = afterReview, let id = afterReviewWork { look(id, at) }
+            afterReview = nil
+        }) { t in
+            FollowReview(mosaics: mosaics, tile: t) { p in
+                if let p { (afterReview, afterReviewWork) = (Self.target(p), p.projectID) }
+                reviewing = nil
+            }
+        }
+        .sheet(item: $looking) { t in WorldObjectLook(mosaics: mosaics, tile: t) { looking = nil } }
+        .sheet(isPresented: $choosingObject) {
+            WorldObjectChooser(mosaics: mosaics, works: Set(env.keep.setAsideWorks.map(\.projectID) + env.trunk.entries.map(\.provenance.projectID))) { c in
+                choosingObject = false
+                guard let c else { return }
+                Task {
+                    mosaics.arrangement = .free
+                    let at = mosaics.camera
+                    if let id = await mosaics.add(.object(c.object, through: c.projectID), at: CGPoint(x: at.x - 95, y: at.y - 45)) { mosaics.selection = [id] }
+                }
+            }
+        }
+        .onChange(of: scenePhase) {
+            if scenePhase == .active { mosaics.checkFollowed(); mosaics.refreshObjects() } else { Task { await mosaics.endNote() } }   // SP-301 Q4
+        }
+        .onAppear { mosaics.checkFollowed(); mosaics.refreshObjects() }   // back from the manuscript
+    }
+
+    private static func target(_ p: TrunkEntry.Provenance) -> PalimpsestTarget {
+        PalimpsestTarget(eventID: p.eventID, sceneID: p.sceneID, offsetUtf8: p.offsetUtf8, lengthUtf8: p.length)
     }
 
     // MARK: Tiles
 
     @ViewBuilder private func tile(_ p: MosaicModel.Placed, on f: CGRect, zoom z: Double, origin: CGPoint) -> some View {
         let selected = mosaics.selection.contains(p.id)
-        MosaicTileView(tile: p.tile, card: mosaics.cards[p.id], onScreen: f.width, selected: selected, number: p.number)
+        MosaicTileView(tile: p.tile, card: mosaics.cards[p.id], mosaics: mosaics, onScreen: f.width, selected: selected, number: p.number) {
+            reviewing = p.tile
+        }
             .frame(width: p.frame.width, height: p.frame.height)
             .scaleEffect(z, anchor: .topLeading)
             .frame(width: f.width, height: f.height, alignment: .topLeading)
@@ -244,7 +279,8 @@ struct MosaicSurface: View {
         case .work: look(t.projectID, PalimpsestTarget(eventID: nil))
         case .passage:
             guard let p = t.provenance else { return }
-            look(p.projectID, PalimpsestTarget(eventID: p.eventID, sceneID: p.sceneID, offsetUtf8: p.offsetUtf8, lengthUtf8: p.length))
+            look(p.projectID, Self.target(p))
+        case .object: looking = t
         }
     }
 
@@ -268,11 +304,14 @@ struct MosaicSurface: View {
         let order = mosaics.mosaic?.order ?? []
         switch t.kind {
         case .note: Button("Edit Note") { edit(note: t.id) }
-        case .passage: Button("See It in the Spyglass") { open(t) }
+        case .passage:
+            Button("See It in the Spyglass") { open(t) }
+            followCommands(t)
+        case .object: Button("Look") { open(t) }
         case .work: Button("Look Back Through the Spyglass") { open(t) }
         }
         Divider()
-        if let i = order.firstIndex(of: t.id) {
+        if t.kind == .object { EmptyView() } else if let i = order.firstIndex(of: t.id) {
             Button("Move Earlier") { Task { await mosaics.shift(t.id, by: -1) } }.disabled(i == 0)
             Button("Move Later") { Task { await mosaics.shift(t.id, by: 1) } }.disabled(i == order.count - 1)
             Button("Remove from the Order") { Task { await mosaics.setOrder(order.filter { $0 != t.id }) } }
@@ -294,6 +333,16 @@ struct MosaicSurface: View {
         Button(mosaics.selection.contains(t.id) ? "Deselect" : "Select with the Others") { mosaics.selection.formSymmetricDifference([t.id]) }
         Divider()
         Button("Remove from the Mosaic", role: .destructive) { Task { await mosaics.remove([t.id]) } }
+    }
+
+    /// SP-301 Q1, Q6: on the tile's menu, and by name on the selection's bar.
+    @ViewBuilder private func followCommands(_ t: MosaicTile) -> some View {
+        if mosaics.standing(t)?.state == .newer { Button("Review…", systemImage: "doc.on.doc") { reviewing = t } }
+        if t.follow == true {
+            Button("Stop Following", systemImage: "pin") { Task { await mosaics.follow(t.id, false) } }
+        } else {
+            Button("Follow Its Work", systemImage: "link") { Task { await mosaics.follow(t.id, true) } }
+        }
     }
 
     // MARK: Connections and threads (Q9, Q10)
@@ -366,7 +415,9 @@ struct MosaicSurface: View {
         .accessibilityLabel("Connection\(l.name.map { ", \($0)," } ?? "") between \(says(l.from)) and \(says(l.to))")
     }
 
-    private func says(_ id: String) -> String { mosaics.tile(id).map { String(MosaicTileView.says($0, mosaics.cards[id]).prefix(120)) } ?? "" }
+    private func says(_ id: String) -> String {
+        mosaics.tile(id).map { String(MosaicTileView.says($0, mosaics.cards[id], object: mosaics.objectName($0)).prefix(120)) } ?? ""
+    }
 
     /// Q9: drawn from the selected tile to another.
     private func handle(_ id: String, at f: CGRect, _ frames: [String: CGRect]) -> some View {
@@ -394,6 +445,7 @@ struct MosaicSurface: View {
                 back
                 title
                 noteButton
+                objectButton
                 undoButtons
                 statesButton
                 arrangementPicker.frame(width: 160)
@@ -401,12 +453,17 @@ struct MosaicSurface: View {
                 more { EmptyView() }
             }
             .fixedSize()
+            VStack(alignment: .leading, spacing: 6) {   // a middling window: two rows, everything still by name
+                HStack(spacing: 8) { back; title; undoButtons; more { EmptyView() } }
+                HStack(spacing: 8) { noteButton; objectButton; statesButton; severalToggle; arrangementPicker.frame(width: 160) }
+            }
+            .fixedSize()
             VStack(spacing: 6) {
                 HStack(spacing: 8) {
                     back.fixedSize()
                     title.layoutPriority(-1)
                     Spacer(minLength: 0)
-                    more { severalToggle; statesButton }.fixedSize()
+                    more { objectButton; severalToggle; statesButton }.fixedSize()
                 }
                 HStack(spacing: 8) {
                     noteButton.labelStyle(.titleOnly).fixedSize()
@@ -436,6 +493,7 @@ struct MosaicSurface: View {
             }
         }
     }
+    private var objectButton: some View { Button("Add World Object…", systemImage: "person.crop.square") { choosingObject = true } }
     private var undoButtons: some View {
         HStack(spacing: 8) {
             Button("Undo", systemImage: "arrow.uturn.backward") { Task { await mosaics.undo() } }
@@ -467,10 +525,12 @@ struct MosaicSurface: View {
     }
 
     private var selectionBar: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { selectionCount; selectionCommands.labelStyle(.titleAndIcon) }
-            VStack(spacing: 6) { selectionCount; selectionCommands.labelStyle(.titleOnly) }   // iPhone: by name still
-            VStack(spacing: 6) { selectionCount; selectionCommands.labelStyle(.titleOnly).controlSize(.small) }
+        let one = mosaics.selection.count == 1 ? mosaics.selection.first.flatMap(mosaics.tile) : nil
+        let following = HStack(spacing: 8) { if let one, one.kind == .passage { followCommands(one) } }
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { selectionCount; following.labelStyle(.titleAndIcon); selectionCommands.labelStyle(.titleAndIcon) }
+            VStack(spacing: 6) { selectionCount; following; selectionCommands }.labelStyle(.titleOnly)   // iPhone: by name still
+            VStack(spacing: 6) { selectionCount; following; selectionCommands }.labelStyle(.titleOnly).controlSize(.small)
         }
         .buttonStyle(.bordered).lineLimit(1)
         .padding(10)
@@ -483,6 +543,7 @@ struct MosaicSurface: View {
 
     private var selectionCommands: some View {
         let ids = mosaics.selection
+        let orderable = Set((mosaics.mosaic?.tiles ?? []).filter { $0.kind != .object }.map(\.id)).intersection(ids)
         return HStack(spacing: 8) {
             Button("Connect", systemImage: "point.topleft.down.to.point.bottomright.curvepath") {
                 let two = (mosaics.mosaic?.tiles.map(\.id) ?? []).filter(ids.contains)
@@ -490,7 +551,7 @@ struct MosaicSurface: View {
             }
             .disabled(ids.count != 2).help("Select two tiles to connect them")
             Button("Add to the Order", systemImage: "list.number") { Task { await mosaics.addToOrder(ids) } }
-                .disabled(ids.isSubset(of: mosaics.mosaic?.order ?? []))
+                .disabled(orderable.isSubset(of: mosaics.mosaic?.order ?? []))
             Button("Remove", systemImage: "trash", role: .destructive) { Task { await mosaics.remove(ids) } }
         }
         .fixedSize()
@@ -532,9 +593,11 @@ struct MosaicTileView: View {
     @Environment(AppEnvironment.self) private var env
     let tile: MosaicTile
     let card: TrunkObject?
+    let mosaics: MosaicModel
     let onScreen: Double
     let selected: Bool
     let number: Int?
+    let review: () -> Void
 
     var body: some View {
         Group {
@@ -547,6 +610,21 @@ struct MosaicTileView: View {
                     .background(.background)
                     .overlay(alignment: .top) { Rectangle().fill(Color.yellow.opacity(0.7)).frame(height: 6) }
                     .overlay { Rectangle().stroke(selected ? Color.accentColor : .secondary.opacity(0.45), lineWidth: selected ? 2.5 : 1) }
+            } else if tile.kind == .object {   // SP-301 Q8: a plaque, unlike a passage's paper or a note
+                HStack(spacing: 10) {
+                    Image(ObjectCardKind.all.first { $0.kind == tile.objectKind }?.systemImage ?? "inkwyn.item").font(.title2)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(mosaics.objectName(tile)).font(.headline).lineLimit(2)
+                        Text(tile.objectKind?.capitalized ?? "").font(.caption).foregroundStyle(.secondary)
+                        if mosaics.objectAway(tile) { Text("Not available").font(.caption).foregroundStyle(.secondary) }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.accentColor.opacity(0.14), in: Capsule())
+                .background(.background, in: Capsule())
+                .overlay { Capsule().stroke(selected ? Color.accentColor : .secondary, lineWidth: selected ? 2.5 : 1) }
             } else if let card {
                 TrunkObjectView(object: card, onScreen: onScreen, selected: selected)
                     .overlay(alignment: .center) {
@@ -562,9 +640,22 @@ struct MosaicTileView: View {
                     .background(.regularMaterial, in: Capsule()).overlay { Capsule().stroke(.secondary) }.padding(6)
             }
         }
+        .overlay(alignment: .bottomTrailing) {   // SP-301 Q4, Q5
+            if let mark = mosaics.mark(tile) {
+                let newer = mosaics.newer(tile) != nil
+                Button(action: review) {
+                    Label(mark, systemImage: newer ? "sparkles" : "link").font(.caption.weight(newer ? .bold : .regular)).lineLimit(1)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .foregroundStyle(newer ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+                        .background(newer ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.regularMaterial), in: Capsule())
+                }
+                .buttonStyle(.plain).allowsHitTesting(newer).padding(6)
+            }
+        }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Self.says(tile, card))
-        .accessibilityValue(number.map { "Number \($0) in the order" } ?? "")
+        .accessibilityLabel(Self.says(tile, card, object: mosaics.objectName(tile)))
+        .accessibilityValue([number.map { "Number \($0) in the order" }, mosaics.mark(tile),
+                             tile.kind == .object && mosaics.objectAway(tile) ? "Not available" : nil].compactMap { $0 }.joined(separator: ", "))
     }
 
     private var available: Bool {
@@ -573,11 +664,140 @@ struct MosaicTileView: View {
         return true
     }
 
-    static func says(_ t: MosaicTile, _ card: TrunkObject?) -> String {
+    static func says(_ t: MosaicTile, _ card: TrunkObject?, object: String) -> String {
         switch t.kind {
         case .note: "Your note: \(t.text?.isEmpty == false ? t.text! : "empty")"
         case .work: "The work \(t.title ?? "Untitled")"
+        case .object: "The \(t.objectKind ?? "object") \(object)"
         case .passage: "A passage from \(card?.title ?? "a work")" + (card.map { $0.place.isEmpty ? "" : ", \($0.place)" } ?? "") + ": \(card?.opening ?? "")"
+        }
+    }
+}
+
+/// SP-301 Q6: her words and the work's newer ones, no marks between them: she reads both and chooses.
+struct FollowReview: View {
+    let mosaics: MosaicModel
+    let tile: MosaicTile
+    /// Closes; with a place, the Spyglass opens there.
+    let close: (TrunkEntry.Provenance?) -> Void
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var width
+    #endif
+
+    var body: some View {
+        let f = mosaics.standing(tile)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Review").font(.headline)
+                Spacer()
+                Button("Done") { close(nil) }.keyboardShortcut(.cancelAction)
+            }
+            if f?.otherBranch == true { Text("The work is on another branch now. This is the passage's own.").font(.callout).foregroundStyle(.secondary) }
+            if let f, let text = f.text, let at = f.provenance {
+                let mine = side("Yours", f.takenAt, tile.text ?? "", tile.provenance)
+                let newer = side("Newer", f.at, text, at)
+                #if os(iOS)
+                if width == .compact { VStack(spacing: 12) { mine; newer } } else { HStack(spacing: 16) { mine; newer } }
+                #else
+                HStack(spacing: 16) { mine; newer }
+                #endif
+                HStack {
+                    Button("Keep Mine") { Task { await mosaics.keepMine(tile.id, over: f) }; close(nil) }
+                    Spacer()
+                    Button("Adopt") { Task { await mosaics.adopt(tile.id, f) }; close(nil) }.buttonStyle(.borderedProminent)
+                }
+            } else {
+                Text("Nothing newer to review now.").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .padding()
+        #if os(macOS)
+        .frame(minWidth: 640, idealWidth: 800, minHeight: 400, idealHeight: 540)
+        #endif
+    }
+
+    private func side(_ name: String, _ when: String?, _ text: String, _ at: TrunkEntry.Provenance?) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text([name, when.map(PalimpsestView.when)].compactMap { $0 }.joined(separator: " · ")).font(.subheadline.weight(.semibold))
+            ScrollView { Text(text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(10) }
+                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8))
+            Button("See It in the Spyglass") { close(at) }.controlSize(.small)
+        }
+    }
+}
+
+/// SP-301 Q7: the World objects of the Trunk's works and this Mosaic's.
+private struct WorldObjectChooser: View {
+    let mosaics: MosaicModel
+    let works: Set<String>
+    let done: (MosaicModel.Choice?) -> Void
+    @State private var choices: [MosaicModel.Choice]?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Add World Object").font(.headline)
+                Spacer()
+                Button("Cancel", role: .cancel) { done(nil) }.keyboardShortcut(.cancelAction)
+            }
+            if let choices {
+                WorldObjectList(all: choices.map(\.object), chosen: Set((mosaics.mosaic?.tiles ?? []).compactMap(\.objectID)),
+                                none: "No World object is tied to a scene of these works.") { o in done(choices.first { $0.id == o.objectID }) }
+            } else { ProgressView("Reading the works…").frame(maxWidth: .infinity, maxHeight: .infinity) }
+        }
+        .padding()
+        .frame(minWidth: 320, idealWidth: 360, minHeight: 380, idealHeight: 480)
+        .task { choices = await mosaics.objectChoices(works) }
+    }
+}
+
+/// SP-301 Q8: a World object's picture and written details, read when opened. Nothing here can be changed.
+private struct WorldObjectLook: View {
+    let mosaics: MosaicModel
+    let tile: MosaicTile
+    let close: () -> Void
+    @State private var detail: ObjectDetail?
+    @State private var picture: Image?
+    @State private var failure: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading) {
+                    Text(detail?.displayName ?? mosaics.objectName(tile)).font(.title2.weight(.semibold))
+                    Text(tile.objectKind?.capitalized ?? "").foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Done", action: close).keyboardShortcut(.cancelAction)
+            }
+            if let detail {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if let picture { picture.resizable().scaledToFit().frame(maxHeight: 260).accessibilityLabel("Picture of \(detail.displayName)") }
+                        if !detail.subtitle.isEmpty { Text(detail.subtitle).font(.headline) }
+                        if !detail.notes.isEmpty { Text(detail.notes) }
+                        ForEach(detail.attributes.filter { !$0.value.isEmpty }.sorted { $0.key < $1.key }, id: \.key) { LabeledContent($0.key.capitalized, value: $0.value) }
+                        if !detail.tags.isEmpty { LabeledContent("Tags", value: detail.tags.joined(separator: ", ")) }
+                        if picture == nil, detail.subtitle.isEmpty, detail.notes.isEmpty { Text("Nothing is written of it yet.").foregroundStyle(.secondary) }
+                    }
+                    .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else if let failure {
+                Text("Not available: \(failure)").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
+        }
+        .padding()
+        .frame(minWidth: 320, idealWidth: 440, minHeight: 320, idealHeight: 480)
+        .task {
+            do { detail = try await mosaics.detail(of: tile) } catch { failure = (error as? ScriviError)?.message ?? error.localizedDescription }
+            guard let path = mosaics.objects[tile.objectID ?? ""]?.imagePath, !path.isEmpty else { return }
+            picture = await Task.detached {
+                #if os(macOS)
+                NSImage(contentsOfFile: path).map { Image(nsImage: $0) }
+                #else
+                UIImage(contentsOfFile: path).map { Image(uiImage: $0) }
+                #endif
+            }.value
         }
     }
 }

@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-21 (**SP-301 (EP-065 S7) → 🟠 Implemented - Not Verified**; live pass steps 1–9 in its record.)*
+*Last Updated: 2026-12-21 (**SP-301 (EP-065 S7) → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*).)*
+*Last Updated: 2026-12-21 (**SP-301: Q1–Q12 ruled as recommended** (user, 2026-12-21: *"As recommended."*); still 🔵 Planning.)*
+*Last Updated: 2026-12-21 (**SP-301 created in 🔵 Planning** → [`Sprint-SP-301.md`](Closed/Sprint-SP-301.md) — EP-065 S7: following passages and World objects in Mosaics (T-0926–T-0929) (user, 2026-12-21: *"Plan S7"*); Q1–Q12 to rule.)*
 *Last Updated: 2026-12-21 (**SP-300 (EP-065 S6) ✅ Closed** (user, 2026-12-21: *"Live Pass Steps 1-9 all pass, close on green"*); CI green.)*
 *Last Updated: 2026-12-21 (**SP-300 finding 1 fixed** — the Mosaics button cut off under the title bar on the Mac; live pass step 9.)*
 *Last Updated: 2026-12-21 (**SP-299 (EP-065 S5) ✅ Closed** (user, 2026-12-21: *"Pushed, close on green"*); CI green at `d41d67dc`; SP-300 (S6) awaits its live pass.)*

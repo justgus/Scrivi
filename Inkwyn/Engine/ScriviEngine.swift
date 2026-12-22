@@ -1205,6 +1205,14 @@ public final class ScriviEngine: @unchecked Sendable {
         try decodeC(projectRootPath.withCString { r in eventID.withCString { scrivi_trunk_work_at(r, $0) } })
     }
 
+    /// SP-301 (T-0926): where passages taken from this work stand now, in the order asked (Q2–Q5). Read-only.
+    public func trunkFollow(projectRootPath: String, _ passages: [TrunkEntry.Provenance]) throws -> [TrunkFollowed] {
+        struct R: Decodable { let passages: [TrunkFollowed] }
+        let json = String(decoding: try JSONEncoder().encode(["passages": passages]), as: UTF8.self)
+        let r: R = try decodeC(projectRootPath.withCString { p in json.withCString { scrivi_trunk_follow(p, $0) } })
+        return r.passages
+    }
+
     /// SP-299 (T-0917): the writing sessions along the branch through `through` (else the current event), and every
     /// branch's tip (Q4, Q5). Read-only: the work's branch is never changed.
     public func trunkRevisions(projectRootPath: String, through: String? = nil) throws -> TrunkRevisions {
@@ -2931,6 +2939,7 @@ public final class ScriviEngine: @unchecked Sendable {
     public func trunkDiscover(_ input: TrunkDiscoverInput) throws -> [String] { try unavailable() }
     public func trunkWorkAt(projectRootPath: String, eventID: String) throws -> TrunkWorkAt { try unavailable() }
     public func trunkRevisions(projectRootPath: String, through: String? = nil) throws -> TrunkRevisions { try unavailable() }
+    public func trunkFollow(projectRootPath: String, _ passages: [TrunkEntry.Provenance]) throws -> [TrunkFollowed] { try unavailable() }
     public func mosaicList(appSupportRoot: String) throws -> [MosaicHead] { try unavailable() }
     public func mosaicCreate(appSupportRoot: String, name: String = "") throws -> Mosaic { try unavailable() }
     public func mosaicGet(appSupportRoot: String, mosaicID: String) throws -> Mosaic { try unavailable() }
@@ -3858,18 +3867,32 @@ public struct TrunkRevisions: Decodable, Sendable, Equatable {
     public let branches: [Branch]
 }
 
-/// SP-300 (T-0921): a Mosaic's tile — a passage with its own text and where it came from, a work by its ID, or the writer's note.
+/// SP-301 (T-0926): a passage as its work has it now. `newer`: `text`, where it is (`provenance`) and since when (`at`).
+public struct TrunkFollowed: Decodable, Sendable, Equatable {
+    /// `away` is the app's own: the work could not be read.
+    public enum State: String, Decodable, Sendable { case same, newer, gone, unresolved, away }
+    public let state: State
+    public var takenAt: String? = nil, otherBranch: Bool? = nil, text: String? = nil, provenance: TrunkEntry.Provenance? = nil, at: String? = nil
+}
+
+/// SP-300 (T-0921): a Mosaic's tile — a passage with its own text and where it came from, a work by its ID, the writer's note, or
+/// (SP-301) a World object by reference.
 public struct MosaicTile: Codable, Sendable, Equatable, Identifiable {
-    public enum Kind: String, Codable, Sendable { case passage, work, note }
+    public enum Kind: String, Codable, Sendable { case passage, work, note, object }
     public var id = ""   // the core names it when added
     public let kind: Kind
     public var x = 0, y = 0
     public var text: String? = nil
     public var provenance: TrunkEntry.Provenance? = nil
-    public var projectID: String? = nil, title: String? = nil   // work
+    public var projectID: String? = nil, title: String? = nil   // work; an object's: the work it is read through
+    public var follow: Bool? = nil, seen: String? = nil          // passage (SP-301): follows its work; the newer revision kept away
+    public var objectID: String? = nil, objectKind: String? = nil, displayName: String? = nil, worldID: String? = nil   // object
 
     public static func passage(_ text: String, _ from: TrunkEntry.Provenance) -> MosaicTile { MosaicTile(kind: .passage, text: text, provenance: from) }
     public static func work(_ projectID: String, title: String) -> MosaicTile { MosaicTile(kind: .work, projectID: projectID, title: title) }
+    public static func object(_ o: TrunkWorldObject, through projectID: String) -> MosaicTile {
+        MosaicTile(kind: .object, projectID: projectID, objectID: o.objectID, objectKind: o.kind, displayName: o.displayName, worldID: o.worldID)
+    }
     public static func note(_ text: String = "") -> MosaicTile { MosaicTile(kind: .note, text: text) }
 }
 
@@ -3931,7 +3954,12 @@ public struct MosaicOp: Encodable, Sendable {
     var ids: [String]? = nil
     var id: String? = nil, text: String? = nil, name: String? = nil, note: String? = nil
     var from: String? = nil, to: String? = nil, direction: MosaicLink.Direction? = nil, reverse: Bool? = nil
+    var on: Bool? = nil, seen: String? = nil, provenance: TrunkEntry.Provenance? = nil
 
+    public static func follow(_ id: String, _ on: Bool, seen: String? = nil) -> MosaicOp { MosaicOp(op: "follow", id: id, on: on, seen: seen) }
+    public static func adopt(_ id: String, _ text: String, _ from: TrunkEntry.Provenance) -> MosaicOp {
+        MosaicOp(op: "adopt", id: id, text: text, provenance: from)
+    }
     public static func add(_ tiles: [MosaicTile]) -> MosaicOp { MosaicOp(op: "add", tiles: .new(tiles)) }
     public static func remove(_ ids: [String]) -> MosaicOp { MosaicOp(op: "remove", ids: ids) }
     public static func move(_ to: [Place]) -> MosaicOp { MosaicOp(op: "move", tiles: .places(to)) }

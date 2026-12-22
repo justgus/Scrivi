@@ -97,9 +97,14 @@ import SwiftUI
     private static func why(_ e: Error) -> String { (e as? ScriviError)?.message ?? e.localizedDescription }
 
     private func show(_ m: Mosaic) {
+        let before = Dictionary(uniqueKeysWithValues: (mosaic?.tiles ?? []).map { ($0.id, $0.provenance) })
+        let asked = followed
         mosaic = m
+        defer { if followed != asked { checkFollowed() } }
         var next: [String: TrunkObject] = [:]
-        for t in m.tiles where t.kind != .note { next[t.id] = cards[t.id] ?? Self.card(t) }   // a passage's words never change
+        for t in m.tiles where t.kind == .passage || t.kind == .work {   // a passage's words change only by adopting others
+            next[t.id] = before[t.id] == .some(t.provenance) ? cards[t.id] ?? Self.card(t) : Self.card(t)
+        }
         cards = next
         selection.formIntersection(m.tiles.map(\.id))
         if let e = editingNote, !m.tiles.contains(where: { $0.id == e }) { editingNote = nil }
@@ -134,6 +139,7 @@ import SwiftUI
             let m = try await inTurn { try engine.mosaicGet(appSupportRoot: root, mosaicID: id) }
             leave()
             show(m)
+            refreshObjects()
             defaults.set(id, forKey: Self.openKey)
             if let d = defaults.stringArray(forKey: Self.draftKey), d.count == 3, d[0] == id {   // typed, and never finished
                 await write(note: d[1], d[2])
@@ -152,6 +158,8 @@ import SwiftUI
     private func leave() {
         mosaic = nil
         cards = [:]
+        standings = [:]
+        objects = [:]
         selection = []
         selectingSeveral = false
         editingNote = nil
@@ -276,11 +284,145 @@ import SwiftUI
         }
     }
 
+    // MARK: — Following (SP-301 Q1–Q6)
+
+    /// Where each following passage stands in its work, and the place it was asked about. Never recorded (Q4).
+    private(set) var standings: [String: Standing] = [:]
+    struct Standing { let from: TrunkEntry.Provenance; let now: TrunkFollowed }
+    /// The look under way (tests wait for it).
+    private(set) var checking: Task<Void, Never>?
+
+    private var followed: [String: TrunkEntry.Provenance] {
+        Dictionary(uniqueKeysWithValues: (mosaic?.tiles ?? []).filter { $0.follow == true }.compactMap { t in t.provenance.map { (t.id, $0) } })
+    }
+
+    func standing(_ t: MosaicTile) -> TrunkFollowed? {
+        guard t.follow == true, let s = standings[t.id], s.from == t.provenance else { return nil }
+        return s.now
+    }
+
+    /// A newer wording she has not chosen to keep hers over (Q6).
+    func newer(_ t: MosaicTile) -> TrunkFollowed? {
+        guard let s = standing(t), s.state == .newer, s.provenance?.eventID != t.seen else { return nil }
+        return s
+    }
+
+    /// Q4, Q5: what a following tile says of itself; nil when it does not follow.
+    func mark(_ t: MosaicTile) -> String? {
+        guard t.follow == true else { return nil }
+        let s = standing(t)
+        let says = switch s?.state {
+        case .newer: newer(t) != nil ? "Newer revision" : "Following"
+        case .gone: "No longer in the work"
+        case .unresolved: "Could not be traced"
+        case .away: "Work not available"
+        case .same, nil: "Following"
+        }
+        return s?.otherBranch == true ? says + " · another branch" : says
+    }
+
+    /// Q4: asks each work once, off the main thread, where its followed passages stand.
+    func checkFollowed() {
+        checking?.cancel()
+        let asked = followed
+        guard !asked.isEmpty else { standings = [:]; return }
+        let engine = engine, works = keep.works
+        checking = Task { [weak self] in
+            for (projectID, group) in Dictionary(grouping: asked, by: \.value.projectID) {
+                let work = works.first { $0.projectID == projectID }
+                let found: [TrunkFollowed] = await Task.detached {
+                    let away = group.map { _ in TrunkFollowed(state: .away) }
+                    guard let work else { return away }
+                    return (try? KeepModel.withProjectPath(of: work) { try engine.trunkFollow(projectRootPath: $0, group.map(\.value)) }) ?? away
+                }.value
+                guard let self, !Task.isCancelled else { return }
+                for (g, f) in zip(group, found) { self.standings[g.key] = Standing(from: g.value, now: f) }
+            }
+        }
+    }
+
+    func follow(_ id: String, _ on: Bool) async {
+        await change("That could not be changed") { e, r, m in try e.mosaicApply(appSupportRoot: r, mosaicID: m, [.follow(id, on)]) }
+    }
+
+    /// Q6: the tile takes the newer words; its History keeps the old ones.
+    func adopt(_ id: String, _ f: TrunkFollowed) async {
+        guard let text = f.text, let from = f.provenance else { return }
+        await change("The newer words could not be adopted") { e, r, m in try e.mosaicApply(appSupportRoot: r, mosaicID: m, [.adopt(id, text, from)]) }
+    }
+
+    /// Q6: Keep Mine — this revision is not signalled again; a later one is.
+    func keepMine(_ id: String, over f: TrunkFollowed) async {
+        guard let event = f.provenance?.eventID else { return }
+        await change("That could not be changed") { e, r, m in try e.mosaicApply(appSupportRoot: r, mosaicID: m, [.follow(id, true, seen: event)]) }
+    }
+
+    // MARK: — World objects (SP-301 Q7, Q8): references; their names and pictures are read, never kept
+
+    /// objectID → the object as its World has it now. Missing once `objectsRead`: not available.
+    private(set) var objects: [String: ObjectEntry] = [:]
+    private(set) var objectsRead: Set<String> = []   // the works they were read through
+    private(set) var readingObjects: Task<Void, Never>?
+
+    func refreshObjects() {
+        readingObjects?.cancel()
+        let tiles = (mosaic?.tiles ?? []).filter { $0.kind == .object }
+        guard !tiles.isEmpty else { return }
+        let engine = engine, works = keep.works
+        readingObjects = Task { [weak self] in
+            for (projectID, group) in Dictionary(grouping: tiles, by: { $0.projectID ?? "" }) {
+                let wanted = Set(group.compactMap(\.objectID)), worlds = Set(group.compactMap(\.worldID))
+                let work = works.first { $0.projectID == projectID }
+                let found: [ObjectEntry] = await Task.detached {
+                    guard let work else { return [] }
+                    WorldBookmarkStore.activateAll(worldIDs: Array(worlds))
+                    return ((try? KeepModel.withProjectPath(of: work) { try engine.listObjects(projectRootPath: $0) })?.objects ?? [])
+                        .filter { wanted.contains($0.objectID) }
+                }.value
+                guard let self, !Task.isCancelled else { return }
+                for id in wanted { self.objects[id] = nil }
+                for o in found { self.objects[o.objectID] = o }
+                self.objectsRead.insert(projectID)
+            }
+        }
+    }
+
+    func objectName(_ t: MosaicTile) -> String { t.objectID.flatMap { objects[$0]?.displayName } ?? t.displayName ?? "Unnamed" }
+    func objectAway(_ t: MosaicTile) -> Bool { objectsRead.contains(t.projectID ?? "") && objects[t.objectID ?? ""] == nil }
+
+    struct Choice: Identifiable { let object: TrunkWorldObject; let projectID: String; var id: String { object.objectID } }
+
+    /// Q7: every World object tied to a scene of `works` or of a work this Mosaic uses — by kind, then name.
+    func objectChoices(_ works: Set<String>) async -> [Choice] {
+        let used = Set((mosaic?.tiles ?? []).compactMap { $0.provenance?.projectID ?? $0.projectID })
+        let engine = engine
+        var seen = Set<String>(), out: [Choice] = []
+        for w in keep.works where works.union(used).contains(w.projectID) {
+            let found = await Task.detached { (try? KeepModel.withProjectPath(of: w) { try engine.trunkWorkProfile(projectRootPath: $0) })?.objects ?? [] }.value
+            for o in found where seen.insert(o.objectID).inserted { out.append(Choice(object: o, projectID: w.projectID)) }
+        }
+        return out.sorted { ($0.object.kind, $0.object.displayName.localizedLowercase, $0.id) < ($1.object.kind, $1.object.displayName.localizedLowercase, $1.id) }
+    }
+
+    /// Q8: the object's written details, read now.
+    func detail(of t: MosaicTile) async throws -> ObjectDetail {
+        guard let w = keep.works.first(where: { $0.projectID == t.projectID }), let id = t.objectID, let kind = t.objectKind else {
+            throw ScriviError(code: -1, message: "The work it is read through is not in the Keep or the Trunk.")
+        }
+        let engine = engine, worldID = t.worldID ?? ""
+        return try await Task.detached {
+            WorldBookmarkStore.activateAll(worldIDs: [worldID])
+            let r = try KeepModel.withProjectPath(of: w) { try engine.openObject(projectRootPath: $0, objectKind: kind, objectID: id, worldID: worldID) }
+            return try ObjectDetail(json: r.objectJson, kind: kind)
+        }.value
+    }
+
     // MARK: — The layout (Q2, Q10)
 
     private func size(_ card: TrunkObject, _ kind: MosaicTile.Kind) -> CGSize {
         switch kind {
         case .note: CGSize(width: 200, height: 140)
+        case .object: CGSize(width: 190, height: 90)
         case .work: keep.works.first { $0.projectID == card.id }.map(keep.size(of:)) ?? CGSize(width: keep.cardWidth, height: keep.cardHeight)
         case .passage: card.size(folio: .zero)
         }
@@ -320,7 +462,9 @@ import SwiftUI
         let spot = Self.clearSpot(size(t), among: placed.map(\.frame), from: p)
         (t.x, t.y) = (Int(spot.x), Int(spot.y))
         let ready = t
-        return await change("It could not be added") { e, r, id in try e.mosaicApply(appSupportRoot: r, mosaicID: id, [.add([ready])]) }.first
+        let made = await change("It could not be added") { e, r, id in try e.mosaicApply(appSupportRoot: r, mosaicID: id, [.add([ready])]) }.first
+        if tile.kind == .object { refreshObjects() }
+        return made
     }
 
     func remove(_ ids: Set<String>) async {
@@ -389,7 +533,7 @@ import SwiftUI
     /// The chosen tiles join the end of the order, as they lie: top to bottom, then left to right.
     func addToOrder(_ ids: Set<String>) async {
         guard let m = mosaic else { return }
-        let joining = m.tiles.filter { ids.contains($0.id) && !m.order.contains($0.id) }.sorted { ($0.y, $0.x) < ($1.y, $1.x) }
+        let joining = m.tiles.filter { ids.contains($0.id) && $0.kind != .object && !m.order.contains($0.id) }.sorted { ($0.y, $0.x) < ($1.y, $1.x) }
         await setOrder(m.order + joining.map(\.id))
     }
 
@@ -401,7 +545,7 @@ import SwiftUI
 
     /// In Order: `id` dropped at `p` — before the first ordered tile that reads after that point.
     func drop(_ id: String, at p: CGPoint) async {
-        guard let m = mosaic else { return }
+        guard let m = mosaic, tile(id)?.kind != .object else { return }   // SP-301 Q9: the order is of literary text
         let ordered = placed.filter { $0.number != nil }
         if !m.order.contains(id), p.y > (ordered.map(\.frame.maxY).max() ?? 0) + 60 { return }   // still among the rest
         let rest = ordered.filter { $0.id != id }
@@ -454,6 +598,8 @@ import SwiftUI
         case "editLink": "Edit Connection"
         case "order": "Change Order"
         case "rename": "Rename"
+        case "follow": "Change Following"
+        case "adopt": "Adopt Newer Words"
         default: "Change"
         }
     }

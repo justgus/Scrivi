@@ -1104,19 +1104,29 @@ const char* scrivi_trunk_discover(const char* inputJson);
        (else the newest) (Q4); every branch's tip, newest first, the one the current event is on marked (Q5). */
 const char* scrivi_trunk_work_at(const char* projectRootPath, const char* eventID);
 const char* scrivi_trunk_revisions(const char* projectRootPath, const char* optionsJSON);
+/* EP-065 S7 (SP-301, T-0926): where passages taken from a work stand now. Read-only.
+   trunk_follow(projectRoot, passagesJSON {passages:[provenance…]}) → {passages:[{state, takenAt? (its own event's time), otherBranch?,
+       text?, provenance?, at?}…]}, in the order asked. Each is traced through its scenes' later edits along ITS OWN branch: to the work's current event when that
+       is below it, else to its branch's tip (otherBranch) (Q2). state: same · newer (text, its words now; provenance, the event
+       that last changed them and their spans there; at, when) · gone (no longer in the work) · unresolved (it cannot be told: a
+       split through it, an event not in the history) (Q3, Q5). A work that cannot be read is an error. */
+const char* scrivi_trunk_follow(const char* projectRootPath, const char* passagesJSON);
 /* EP-065 S6 (SP-300, T-0921): Mosaics — the writer's compositions in the Trunk World, each with its own branching History.
    A Mosaic (`mosaic`) = {mosaicID, name ("" = unnamed), tiles?, links?, order?, eventID (the state it is at), at, undo?, redo? (the
    act each would undo or redo; OMITTED when there is none)}. The arrays are OMITTED when empty.
      tile = {id, kind, x, y (its top-left, whole points)} and, by kind:
-       passage — text and provenance (a Trunk entry's; the tile's OWN copy, so nothing outside can empty it) · work — projectID,
-       title (the work itself is not copied) · note — text, the writer's own words, the only text that can be edited here.
+       passage — text and provenance (a Trunk entry's; the tile's OWN copy, so nothing outside can empty it), follow? (true: it
+       follows its work), seen? (the event of a newer revision kept away) · work — projectID,
+       title (the work itself is not copied) · object (SP-301) — objectID, objectKind (a World-scoped kind), displayName (as last
+       known), worldID, projectID (a work it is read through): a reference, never in the order · note — text, the writer's own words, the only text that can be edited here.
      link = {id, from, to (tile ids), direction: none | forward | both, name?, note?} · order = [tile id…], apart from x and y.
    mosaic_list → {mosaics?:[{mosaicID, name, createdAt, modifiedAt, tiles (how many)}…]} oldest first.
    mosaic_create(name) · mosaic_get(id) → {mosaic}.
    mosaic_apply(id, opsJSON {ops:[…]}) → {mosaic, made?:[new ids, in order]}: all the ops or none, recorded as ONE act:
      add {tiles:[tile without id…]} · remove {ids:[tiles or links…]} (a tile takes its links and its place in the order with it) ·
      move {tiles:[{id, x, y}…]} · note {id, text} · link {from, to, direction?, name?, note?} · editLink {id, direction?, name?,
-     note?, reverse?} · order {ids:[…]} (the whole order; each tile once) · rename {name}.
+     note?, reverse?} · order {ids:[…]} (the whole order; each tile once) · rename {name} ·
+     follow {id, on, seen?} (a passage; off is the default) · adopt {id, text, provenance} (a following passage takes these words).
    mosaic_undo / mosaic_redo(id) → {moved, mosaic}: they still work after a relaunch.
    mosaic_states(id) → {states:[{eventID, at, act (an op's name, or "create"), current?, otherBranch?}…]} newest first, every branch.
    mosaic_go_to(id, eventID) → {mosaic} at that state. Nothing is lost: an act made there starts a branch.

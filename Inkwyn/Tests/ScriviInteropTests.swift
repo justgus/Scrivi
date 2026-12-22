@@ -10405,6 +10405,156 @@ struct KeepShellTests {
         withExtendedLifetime(keep) {}
     }
 
+    // MARK: — Following and World objects (EP-065 S7, SP-301)
+
+    /// A work whose one scene reads `texts` in turn, each a recorded edit.
+    private func written(_ texts: [String], in dir: Dir, _ engine: ScriviEngine) throws -> (id: String, path: String, scene: String) {
+        let (id, path) = try #require(try projects(1, in: dir, engine: engine).first)
+        let scene = try #require(try engine.openProject(projectRootPath: path, appSupportRoot: dir.path).activeScene?.sceneID)
+        _ = try engine.historyOpen(projectRootPath: path)
+        _ = try engine.historySeedScene(projectRootPath: path, sceneID: scene, sceneText: "")
+        for t in texts { _ = try engine.historyRecordEvent(projectRootPath: path, sceneID: scene, newSceneText: t) }
+        return (id, path, scene)
+    }
+
+    @Test("SP-301: a passage is pinned until asked; newer words are signalled, kept away, adopted, undone; a work away says so")
+    func mosaicFollowing() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let w = try written(["Night fell. The cat sat."], in: dir, engine)
+        let (keep, m) = mosaics(dir, engine, try #require(UserDefaults(suiteName: UUID().uuidString)))
+        await keep.admit(projectID: w.id, path: w.path)
+        let at = try engine.trunkRevisions(projectRootPath: w.path).current
+        let head = try #require(await m.add(.passage("The cat sat.", .init(projectID: w.id, workTitle: "Work 0", eventID: at, sceneID: w.scene, offsetUtf8: 12, length: 12)), to: nil))
+        await m.open(head.mosaicID)
+        let id = try #require(m.mosaic?.tiles.first?.id)
+        func tile() throws -> MosaicTile { try #require(m.tile(id)) }
+        func write(_ t: String) async throws {
+            _ = try engine.historyRecordEvent(projectRootPath: w.path, sceneID: w.scene, newSceneText: t)
+            m.checkFollowed()
+            await m.checking?.value
+        }
+        try await write("Night fell. The black cat sat.")
+        #expect(try m.mark(tile()) == nil && m.standings.isEmpty, "AC1: pinned: never asked about")
+        await m.follow(id, true)
+        await m.checking?.value
+        #expect(try m.mark(tile()) == "Newer revision" && tile().text == "The cat sat.", "AC2: said, not done")
+        let states = await m.states().count
+        try await write("At last night fell. The black cat sat.")
+        #expect(await m.states().count == states, "Q4: looking is never recorded")
+        let one = try #require(try m.newer(tile()))
+        #expect(one.text == "The black cat sat." && one.takenAt != nil && one.at != nil)
+        await m.keepMine(id, over: one)
+        await m.checking?.value
+        #expect(try m.mark(tile()) == "Following" && tile().text == "The cat sat.", "Q6: not signalled again")
+        try await write("At last night fell. The black cat slept.")
+        let two = try #require(try m.newer(tile()), "a later one is")
+        await m.adopt(id, two)
+        await m.checking?.value
+        #expect(try tile().text == "The black cat slept." && m.mark(tile()) == "Following" && m.cards[id]?.text == "The black cat slept.")
+        await m.undo()
+        await m.checking?.value
+        #expect(try tile().text == "The cat sat." && m.mark(tile()) == "Newer revision" && m.cards[id]?.text == "The cat sat.")
+        try await write("At last night fell.")
+        #expect(try m.mark(tile()) == "No longer in the work" && tile().text == "The cat sat.")
+        try engine.historyClose(projectRootPath: w.path)
+        try FileManager.default.moveItem(atPath: w.path, toPath: w.path + "-away")
+        m.checkFollowed()
+        await m.checking?.value
+        #expect(try m.mark(tile()) == "Work not available" && tile().text == "The cat sat.", "AC3")
+        await m.follow(id, false)
+        #expect(try m.mark(tile()) == nil && m.error == nil)
+        withExtendedLifetime(keep) {}
+    }
+
+    @Test("SP-301: a World object as a tile — by reference, its details read when asked, connected, never in the order, its World unchanged")
+    func mosaicWorldObjects() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let w = try written(["Athos rode."], in: dir, engine)
+        try engine.historyClose(projectRootPath: w.path)
+        let package = dir.path + "/W.inkwynworld"
+        let world = try engine.createWorld(projectRootPath: w.path, packagePath: package, displayName: "W").worldID
+        let ref = AuthorshipRef(identityID: "identity-001", personaID: "persona-001", displayName: "T")
+        let athos = try engine.createObject(projectRootPath: w.path, objectKind: "character", displayName: "Athos", authorshipRef: ref, worldID: world).objectID
+        _ = try engine.createObject(projectRootPath: w.path, objectKind: "character", displayName: "Untied", authorshipRef: ref, worldID: world)
+        _ = try engine.createEdge(projectRootPath: w.path, fromID: athos, toID: w.scene, relationTypeCode: "appears-in")
+        let edges = try engine.trunkWorkProfile(projectRootPath: w.path).objects
+        let (keep, m) = mosaics(dir, engine, try #require(UserDefaults(suiteName: UUID().uuidString)))
+        await keep.admit(projectID: w.id, path: w.path)
+        let made = try #require(await m.create())
+        await m.open(made.mosaicID)
+        #expect(await m.objectChoices([]).isEmpty)
+        let choices = await m.objectChoices([w.id])
+        #expect(choices.map(\.object.displayName) == ["Athos"], "Q7: tied to a scene")
+        let choice = try #require(choices.first)
+        let id = try #require(await m.add(.object(choice.object, through: choice.projectID), at: .zero))
+        let note = try #require(await m.add(.note("Why him?"), at: .zero))
+        await m.readingObjects?.value
+        let tile = try #require(m.tile(id))
+        #expect(m.objectName(tile) == "Athos" && !m.objectAway(tile))
+        #expect(try await m.detail(of: tile).displayName == "Athos")
+        await m.connect(id, note)
+        await m.addToOrder([id, note])
+        #expect(m.mosaic?.order == [note] && m.mosaic?.links.count == 1 && m.error == nil, "Q9")
+        #expect(try engine.trunkWorkProfile(projectRootPath: w.path).objects == edges, "AC-T17: no World edge is made")
+        #expect(MosaicTileView.says(tile, nil, object: m.objectName(tile)) == "The character Athos")
+        // Its World goes away: the last known name stays, and it says so; it comes back by itself.
+        try FileManager.default.moveItem(atPath: package, toPath: package + "-away")
+        m.refreshObjects()
+        await m.readingObjects?.value
+        #expect(m.objectAway(tile) && m.objectName(tile) == "Athos")
+        await #expect(throws: (any Error).self) { _ = try await m.detail(of: tile) }
+        try FileManager.default.moveItem(atPath: package + "-away", toPath: package)
+        m.refreshObjects()
+        await m.readingObjects?.value
+        #expect(!m.objectAway(tile))
+        withExtendedLifetime(keep) {}
+    }
+
+    @Test("SP-301 Q11: 200 tiles, 100 of them World objects and 50 passages following — opened, drawn, panned and checked without a wait")
+    func mosaicOfWorldObjects() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let lines = (0..<50).map { "Line \($0) of the garden." }
+        let w = try written([lines.joined(separator: "\n\n")], in: dir, engine)
+        let at = try engine.trunkRevisions(projectRootPath: w.path).current
+        _ = try engine.historyRecordEvent(projectRootPath: w.path, sceneID: w.scene, newSceneText: lines.joined(separator: "\n\n").replacingOccurrences(of: "Line 7 of", with: "Line 7, of"))
+        let world = try engine.createWorld(projectRootPath: w.path, packagePath: dir.path + "/W.inkwynworld", displayName: "W").worldID
+        let ref = AuthorshipRef(identityID: "identity-001", personaID: "persona-001", displayName: "T")
+        let (keep, m) = mosaics(dir, engine, try #require(UserDefaults(suiteName: UUID().uuidString)))
+        await keep.admit(projectID: w.id, path: w.path)
+        let head = try #require(await m.create())
+        var offset = 0
+        var tiles: [MosaicTile] = lines.map { l in
+            defer { offset += l.utf8.count + 2 }
+            return .passage(l, .init(projectID: w.id, workTitle: "Work 0", eventID: at, sceneID: w.scene, offsetUtf8: offset, length: l.utf8.count))
+        }
+        for i in 0..<100 {
+            let o = try engine.createObject(projectRootPath: w.path, objectKind: "character", displayName: "Musketeer \(i)", slug: "m-\(i)", authorshipRef: ref, worldID: world)
+            tiles.append(.object(TrunkWorldObject(objectID: o.objectID, kind: "character", displayName: "Musketeer \(i)", worldID: world), through: w.id))
+        }
+        tiles += (0..<50).map { .note("A note \($0)") }
+        for i in tiles.indices { (tiles[i].x, tiles[i].y) = (i % 20 * 260, i / 20 * 300) }
+        let ids = try engine.mosaicApply(appSupportRoot: dir.path, mosaicID: head.mosaicID, [.add(tiles)]).made
+        _ = try engine.mosaicApply(appSupportRoot: dir.path, mosaicID: head.mosaicID, ids.prefix(50).map { .follow($0, true) })
+        let clock = ContinuousClock()
+        let checking = try clock.measure { _ = try engine.trunkFollow(projectRootPath: w.path, tiles.prefix(50).compactMap(\.provenance)) }
+        let naming = try clock.measure { _ = try engine.listObjects(projectRootPath: w.path) }
+        await m.open(head.mosaicID)
+        await m.checking?.value
+        await m.readingObjects?.value
+        #expect(m.standings.count == 50 && m.standings.values.filter { $0.now.state == .newer }.count == 1 && m.objects.count == 100)
+        let host = NSHostingView(rootView: MosaicSurface(mosaics: m).environment(AppEnvironment(keepRoot: dir.path)))
+        host.frame = CGRect(x: 0, y: 0, width: 1400, height: 900)
+        let drawing = clock.measure { host.layoutSubtreeIfNeeded() }
+        var frames: [Duration] = []
+        for i in 1...30 {
+            m.camera.x += Double(i)
+            frames.append(clock.measure { host.layoutSubtreeIfNeeded() })
+        }
+        print("SP-301 200 tiles: check 50 \(checking), names \(naming), first layout \(drawing), pan frame median \(frames.sorted()[15])")
+        #expect(checking < .seconds(1) && naming < .seconds(1) && m.error == nil)
+        withExtendedLifetime(keep) {}
+    }
+
     // MARK: — Discovery (EP-065 S4, SP-297)
 
     @Test("SP-297 T-0912: trunk_discover — identity not names, criteria, related, all weights 0 keeps the order")

@@ -356,19 +356,36 @@ struct TrunkOrganizationCommands: View {
     }
 }
 
-/// Q6: the World objects the surface references, by kind, searchable; each toggles a criterion.
+/// Q6: the World objects the surface references; each toggles a criterion.
 private struct TrunkCriteriaPicker: View {
     @Environment(AppEnvironment.self) private var env
-    @State private var filter = ""
 
     var body: some View {
         let trunk = env.trunk
-        let choices = trunk.criteriaChoices.filter { filter.isEmpty || $0.displayName.localizedCaseInsensitiveContains(filter) }
-        let chosen = Set(trunk.criteria.map(\.objectID))
+        WorldObjectList(all: trunk.criteriaChoices, chosen: Set(trunk.criteria.map(\.objectID)),
+                        none: "Nothing in the Trunk is tied to a World object.") { o in
+            if trunk.criteria.contains(where: { $0.objectID == o.objectID }) { trunk.criteria.removeAll { $0.objectID == o.objectID } }
+            else { trunk.criteria.append(o) }
+        }
+        .padding()
+        .frame(minWidth: 280, idealWidth: 320, minHeight: 320, idealHeight: 420)
+    }
+}
+
+/// World objects by kind, searchable: the criteria's, and a Mosaic's (SP-301 Q7).
+struct WorldObjectList: View {
+    let all: [TrunkWorldObject]
+    let chosen: Set<String>
+    let none: String
+    let pick: (TrunkWorldObject) -> Void
+    @State private var filter = ""
+
+    var body: some View {
+        let choices = all.filter { filter.isEmpty || $0.displayName.localizedCaseInsensitiveContains(filter) }
         VStack(alignment: .leading, spacing: 8) {
             TextField("Find a character, place…", text: $filter).textFieldStyle(.roundedBorder)
             if choices.isEmpty {
-                Text(trunk.criteriaChoices.isEmpty ? "Nothing in the Trunk is tied to a World object." : "None by that name.")
+                Text(all.isEmpty ? none : "None by that name.")
                     .font(.callout).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -376,10 +393,7 @@ private struct TrunkCriteriaPicker: View {
                     ForEach(Dictionary(grouping: choices, by: \.kind).sorted { $0.key < $1.key }, id: \.key) { kind, objects in
                         Section(kind.capitalized) {
                             ForEach(objects) { o in
-                                Button {
-                                    if chosen.contains(o.objectID) { trunk.criteria.removeAll { $0.objectID == o.objectID } }
-                                    else { trunk.criteria.append(o) }
-                                } label: {
+                                Button { pick(o) } label: {
                                     HStack {
                                         Text(o.displayName)
                                         Spacer()
@@ -396,8 +410,6 @@ private struct TrunkCriteriaPicker: View {
                 .listStyle(.plain)
             }
         }
-        .padding()
-        .frame(minWidth: 280, idealWidth: 320, minHeight: 320, idealHeight: 420)
     }
 }
 

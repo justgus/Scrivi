@@ -97,6 +97,7 @@
 #include "trunk/Search.hpp"
 #include "trunk/TrunkGround.hpp"
 #include "trunk/Discover.hpp"
+#include "trunk/Follow.hpp"
 #include "trunk/Mosaic.hpp"
 
 #include <map>
@@ -10619,6 +10620,20 @@ const char* scrivi_trunk_discover(const char* inputJson) {
   });
 }
 
+// Down from an event to its branch's tip: the primary child where there is one, else the newest.
+static std::string branchTip(const scrivi::history::HistoryService& h, std::string e) {
+    const auto& nodes = h.nodes();
+    for (;;) {
+        const auto& n = nodes.at(e);
+        if (n.childIDs.empty()) return e;
+        std::string next = n.primaryChildID.value_or("");
+        if (std::ranges::find(n.childIDs, next) == n.childIDs.end()) {
+            next = *std::ranges::max_element(n.childIDs, {}, [&](const std::string& c) { return nodes.at(c).timestamp; });
+        }
+        e = next;
+    }
+}
+
 // [SP-299] T-0917 (Sprint Q1, Q2): the whole work as it stood at an event — today's order and chapter titles, each scene's
 // text then; the scenes the event had that the manuscript no longer has after them, under one heading. See scrivi.h.
 const char* scrivi_trunk_work_at(const char* projectRootPath, const char* eventID) {
@@ -10687,6 +10702,87 @@ const char* scrivi_trunk_work_at(const char* projectRootPath, const char* eventI
   });
 }
 
+// [SP-301] T-0926 (Q2–Q5): where the work's passages stand now. See scrivi.h.
+const char* scrivi_trunk_follow(const char* projectRootPath, const char* passagesJSON) {
+    SCRIVI_PROJECT_UNLOCKED(projectRootPath);
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
+    const std::string root = S(projectRootPath);
+    const auto in = scrivi::util::parseJson(S(passagesJSON));
+    if (!in.ok() || !in.value().isObject()) return parsedObjectError("passagesJSON");
+    auto services = abiServices();
+    services.sceneLocator = nullptr;
+    auto scenes = scrivi::manuscript::ManuscriptOrderResolver{services}.resolve(root);
+    if (!scenes.ok()) return heap(errorEnvelope(scenes.error()));   // a work that cannot be read says so
+    std::set<std::string> present;
+    for (const auto& s : scenes.value()) present.insert(s.sceneID.value);
+    std::lock_guard<std::mutex> lock(wholeHistoryMutex());
+    const auto& svc = *wholeHistoryFor(root, true).history.service;
+    const auto& nodes = svc.nodes();
+    const std::string current = svc.currentNodeID();
+    std::set<std::string> toCurrent;   // the work's own line, root to where it stands
+    for (auto it = nodes.find(current); it != nodes.end(); it = nodes.find(*it->second.parentID)) {
+        toCurrent.insert(it->first);
+        if (!it->second.parentID) break;
+    }
+    const auto n = in.value().arraySize("passages");
+    std::vector<scrivi::trunk::Followed> found(n);
+    std::vector<bool> other(n, false);
+    std::map<std::string, std::vector<std::size_t>> byTarget;   // one walk for each end
+    std::vector<scrivi::trunk::FollowAsk> asks(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        const auto p = in.value().arrayItem("passages", i);
+        const auto span = [](const JsonDoc& d) {
+            return scrivi::trunk::FollowSpan{d.getString("sceneID"), static_cast<std::size_t>(std::max<int64_t>(d.getInt64("offsetUtf8"), 0)),
+                                             static_cast<std::size_t>(std::max<int64_t>(d.getInt64("length"), 0))};
+        };
+        asks[i].eventID = p.getString("eventID");
+        for (std::size_t k = 0; k < p.arraySize("scenes"); ++k) asks[i].spans.push_back(span(p.arrayItem("scenes", k)));
+        if (asks[i].spans.empty()) asks[i].spans.push_back(span(p));
+        if (!nodes.contains(asks[i].eventID)) { found[i].state = scrivi::trunk::Followed::State::unresolved; continue; }
+        other[i] = !toCurrent.contains(asks[i].eventID);
+        byTarget[other[i] ? branchTip(svc, asks[i].eventID) : current].push_back(i);
+    }
+    for (const auto& [to, which] : byTarget) {
+        std::vector<scrivi::trunk::FollowAsk> some;
+        for (const auto i : which) some.push_back(asks[i]);
+        auto r = scrivi::trunk::follow(svc, to, some, to == current ? present : std::set<std::string>{});
+        for (std::size_t k = 0; k < which.size(); ++k) found[which[k]] = std::move(r[k]);
+    }
+    JsonDoc out;
+    out.copyMember("passages", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    for (std::size_t i = 0; i < n; ++i) {
+        using State = scrivi::trunk::Followed::State;
+        const auto& f = found[i];
+        JsonDoc d;
+        d.setString("state", f.state == State::same ? "same" : f.state == State::newer ? "newer" : f.state == State::gone ? "gone" : "unresolved");
+        if (other[i]) d.setBool("otherBranch", true);
+        if (const auto e = nodes.find(asks[i].eventID); e != nodes.end() && !e->second.timestamp.empty()) d.setString("takenAt", e->second.timestamp);
+        if (f.state == State::newer) {
+            d.setString("text", f.text);
+            d.setString("at", nodes.at(f.eventID).timestamp);
+            auto p = in.value().arrayItem("passages", i);
+            if (f.spans[0].sceneID != p.getString("sceneID")) { p.erase("sceneTitle"); p.erase("chapterTitle"); }   // it moved
+            p.setString("eventID", f.eventID);
+            p.setString("sceneID", f.spans[0].sceneID);
+            p.setInt64("offsetUtf8", static_cast<int64_t>(f.spans[0].offset));
+            p.setInt64("length", static_cast<int64_t>(f.spans[0].length));
+            p.erase("scenes");
+            if (f.spans.size() > 1) for (const auto& s : f.spans) {
+                JsonDoc e;
+                e.setString("sceneID", s.sceneID);
+                e.setInt64("offsetUtf8", static_cast<int64_t>(s.offset));
+                e.setInt64("length", static_cast<int64_t>(s.length));
+                p.appendToArray("scenes", std::move(e));
+            }
+            d.setSubDoc("provenance", std::move(p));
+        }
+        out.appendToArray("passages", std::move(d));
+    }
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
 // [SP-299] T-0917 (Sprint Q4, Q5): the revisions to move through — the writing sessions along one branch, root to tip, and
 // every branch's tip. See scrivi.h.
 const char* scrivi_trunk_revisions(const char* projectRootPath, const char* optionsJSON) {
@@ -10707,18 +10803,7 @@ const char* scrivi_trunk_revisions(const char* projectRootPath, const char* opti
     std::string start = through.empty() ? current : through;
     if (!real(start) && start != svc.rootID())   // the root: before the first edit, on the work's branch
         return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "through is not in the history"));
-    // Down to a tip: the primary child where there is one, else the newest.
-    const auto tipOf = [&](std::string e) {
-        for (;;) {
-            const auto& n = nodes.at(e);
-            if (n.childIDs.empty()) return e;
-            std::string next = n.primaryChildID.value_or("");
-            if (std::ranges::find(n.childIDs, next) == n.childIDs.end()) {
-                next = *std::ranges::max_element(n.childIDs, {}, [&](const std::string& c) { return nodes.at(c).timestamp; });
-            }
-            e = next;
-        }
-    };
+    const auto tipOf = [&](const std::string& e) { return branchTip(svc, e); };
     const std::string tip = tipOf(start);
     std::vector<std::string> path;
     for (std::string e = tip; real(e); e = nodes.at(e).parentID.value_or("")) path.push_back(e);
