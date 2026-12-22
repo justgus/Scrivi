@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-22 (**SP-303 created in 🔵 Planning** → [`Sprint-SP-303.md`](Closed/Sprint-SP-303.md) — EP-065 S9: the inscriptions, and Mosaics as tabs (T-0935–T-0938); Q1–Q12 to rule. **SP-302: step 12 and finding 1 ✅ Verified**.)*
 *Last Updated: 2026-12-22 (**SP-302: live pass steps 1–11 ✅**; finding 1, a Mosaic left open not showing a passage added from the Spyglass, 🟠 fixed; step 12 to check.)*
 *Last Updated: 2026-12-21 (**SP-302 implemented** — T-0930–T-0934 🟠; live pass steps 1–11 written.)*
 *Last Updated: 2026-12-21 (**SP-302 (EP-065 S8) → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*); Q15 confirmed.)*

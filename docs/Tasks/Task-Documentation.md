@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-22 (**T-0935–T-0938 filed** for [SP-303] (user, 2026-12-22: *"I'd actually like something that is more prominent and more integrated into, but still overlayed on, the ground of each target panel."*).)*
 *Last Updated: 2026-12-21 (**T-0930–T-0934 → 🟠 Implemented - Not Verified** ([SP-302]).)*
 *Last Updated: 2026-12-21 (**T-0930–T-0934 → 🟡 Active** with [SP-302] (user, 2026-12-21: *"Activate and implement"*).)*
 *Last Updated: 2026-12-21 (**T-0934 filed** for [SP-302] (user, 2026-12-21: *"Keep all three.  We might as well also figure something out for To Do's as well."*).)*
@@ -1193,6 +1194,10 @@ archive files reconstructed after the fact from secondary sources.
 | T-0932 | `[Apple]` The ceremony from Mosaic to Folio | 🟡 SP-302 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0933 | `[Apple]` Where a scene came from | 🟡 SP-302 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0934 | `[Apple]` Tags and To Dos on a Mosaic's tiles | 🟡 SP-302 | **EP-065** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0935 | `[Apple]` The inscription, in the Keep, Hall and Arcade | 🔵 SP-303 | **EP-065** | 🔵 Planned | [`Task-active.md`](Task-active.md) |
+| T-0936 | `[Apple]` Build a Mosaic, and Begin a Story at the foot of a Mosaic | 🔵 SP-303 | **EP-065** | 🔵 Planned | [`Task-active.md`](Task-active.md) |
+| T-0937 | `[Apple]` The Trunk and its Mosaics as tabs | 🔵 SP-303 | **EP-065** | 🔵 Planned | [`Task-active.md`](Task-active.md) |
+| T-0938 | `[Apple]` A Ground of its own for each Mosaic | 🔵 SP-303 | **EP-065** | 🔵 Planned | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

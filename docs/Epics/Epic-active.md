@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-22 (**EP-065: [SP-303] (S9) created in 🔵 Planning**; [SP-302] step 12 ✅.)*
 *Last Updated: 2026-12-22 (**EP-065: [SP-302] live pass steps 1–11 ✅**; finding 1 🟠 fixed, step 12 to check.)*
 *Last Updated: 2026-12-21 (**EP-065: [SP-302] implemented**, awaiting its live pass.)*
 *Last Updated: 2026-12-21 (**EP-065: [SP-302] → 🟡 Active** (user, 2026-12-21: *"Activate and implement"*).)*
@@ -483,7 +484,7 @@
 
 ## EP-065: `[Apple]` **The Trunk** — discovery and dormancy: full-text search across history, the Scriptorium, the Palimpsest, Mosaics
 
-**Status:** 🟡 **ACTIVE** 2026-12-17 (user, 2026-12-17: *"Activate and plan S1"*) — S1 = [SP-294], S2 = [SP-295], S3 = [SP-296], S4 = [SP-297], S4b = [SP-298] ✅ Closed; S5 = [SP-299] ✅ Closed; S6 = [SP-300] ✅ Closed; S7 = [SP-301] ✅ Closed; S8 = [SP-302] 🟡 Active (🟠 live pass).
+**Status:** 🟡 **ACTIVE** 2026-12-17 (user, 2026-12-17: *"Activate and plan S1"*) — S1 = [SP-294], S2 = [SP-295], S3 = [SP-296], S4 = [SP-297], S4b = [SP-298] ✅ Closed; S5 = [SP-299] ✅ Closed; S6 = [SP-300] ✅ Closed; S7 = [SP-301] ✅ Closed; S8 = [SP-302] 🟡 Active (live pass ✅, awaiting CI); S9 = [SP-303] 🔵 Planning.
 **Record:** [`Epic-EP-065.md`](Epic-EP-065.md) · **Before:** [SP-228] (TestFlight).
 
 ---

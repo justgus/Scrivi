@@ -8,7 +8,7 @@ created: 2026-12-21
 
 # SP-302 — `[Apple]` [EP-065] S8: Begin a Story from a Mosaic, and its ceremony
 
-**Status:** 🟡 **ACTIVE — live pass steps 1–11 ✅ on the Mac, iPad and iPhone (user, 2026-12-22: *"Live Pass Steps 1-11 all pass.  1 Finding"*); finding 1 🟠 fixed, step 12 to check** 2026-12-21 (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S8"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*) (Q3 = a tile of several scenes keeps its scenes and chapters, amending the Epic's Q14); amended: notes, outlines and tags carry into the new work (Q2, Q13, Q14) (user, 2026-12-21: *"Keep all three.  We might as well also figure something out for To Do's as well."*); To Dos (Q15) confirmed with the activation.
+**Status:** 🟡 **ACTIVE — live pass steps 1–11 ✅ on the Mac, iPad and iPhone (user, 2026-12-22: *"Live Pass Steps 1-11 all pass.  1 Finding"*); step 12 and finding 1 ✅ Verified (user, 2026-12-22: *"Step 12 is verified."*); awaiting green CI and the close** 2026-12-21 (user, 2026-12-21: *"Activate and implement"*) — created 2026-12-21 (user, 2026-12-21: *"Plan S8"*); Q1–Q12 ✅ ruled as recommended (user, 2026-12-21: *"As recommended"*) (Q3 = a tile of several scenes keeps its scenes and chapters, amending the Epic's Q14); amended: notes, outlines and tags carry into the new work (Q2, Q13, Q14) (user, 2026-12-21: *"Keep all three.  We might as well also figure something out for To Do's as well."*); To Dos (Q15) confirmed with the activation.
 
 **Epic:** [EP-065] → [`../../Epics/Epic-EP-065.md`](../../Epics/Epic-EP-065.md) · TR9 · AC-T22, AC-T23, AC-T24 ·
 spec §6.7 (T09.5, T15) · Epic ruling Q14 (O-11).
@@ -134,12 +134,12 @@ objects (they are the World's own already); adding passages to a work that exist
 9. ✅ With Reduce Motion on, begin another: straight to the Keep, the Folio selected.
 10. ✅ In the Spyglass, select across two scenes, add it to the Mosaic, put it in the order and begin: two scenes, no `* * *` in the words.
 11. ✅ Begin with a file name already in use in that folder: it is refused, the reason shown, the Mosaic still open, nothing left behind.
-12. 🟠 **Finding 1.** With a Mosaic left open in the Trunk, open a manuscript, then its Spyglass; add a passage to that Mosaic, close the Spyglass and
+12. ✅ **Finding 1.** With a Mosaic left open in the Trunk, open a manuscript, then its Spyglass; add a passage to that Mosaic, close the Spyglass and
     the manuscript, and go to the Trunk: the passage is there at once.
 
 ### Finding 1 — a passage added from the Spyglass did not show in the Mosaic left open (user, 2026-12-22, step 10)
 
-🟠 **Fixed - Not Verified.** `MosaicModel.add` saved the passage but dropped the Mosaic the core answered with, so the one already open kept its old
+✅ **Verified** (user, 2026-12-22: *"Step 12 is verified."*). `MosaicModel.add` saved the passage but dropped the Mosaic the core answered with, so the one already open kept its old
 picture until it was opened again; nothing was lost. It now shows that answer when the Mosaic added to is the open one
 (`Inkwyn/App/MosaicModel.swift`, `add`). Present since SP-300. Test: *SP-302 finding 1*. Mac 501, iOS 41 pass; visionOS builds;
 no warnings.

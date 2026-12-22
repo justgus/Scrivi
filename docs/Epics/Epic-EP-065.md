@@ -55,7 +55,8 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 | [SP-299] | S5 `[Apple]`: the Palimpsest — a whole work at any revision and branch, read-only (TR7) ([T-0917]–[T-0920]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-299.md`](../Sprints/Closed/Sprint-SP-299.md) |
 | [SP-300] | S6 `[Apple]`: Mosaics — free layout, notes, connections, order, branching History (TR8) ([T-0921]–[T-0925]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-300.md`](../Sprints/Closed/Sprint-SP-300.md) |
 | [SP-301] | S7 `[Apple]`: passages that follow their work, and World objects in Mosaics (TR8) ([T-0926]–[T-0929]) | ✅ Closed 2026-12-21 → [`../Sprints/Closed/Sprint-SP-301.md`](../Sprints/Closed/Sprint-SP-301.md) |
-| [SP-302] | S8 `[Apple]`: Begin a Story from a Mosaic, and its ceremony (TR9) ([T-0930]–[T-0934]) | 🟡 Active, 🟠 live pass → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) |
+| [SP-302] | S8 `[Apple]`: Begin a Story from a Mosaic, and its ceremony (TR9) ([T-0930]–[T-0934]) | 🟡 Active, live pass ✅, awaiting CI → [`../Sprints/Closed/Sprint-SP-302.md`](../Sprints/Closed/Sprint-SP-302.md) |
+| [SP-303] | S9 `[Apple]`: the inscriptions, and Mosaics as tabs ([T-0935]–[T-0938]) | 🔵 Planning → [`../Sprints/Closed/Sprint-SP-303.md`](../Sprints/Closed/Sprint-SP-303.md) |
 
 ## Log
 
@@ -112,3 +113,5 @@ S6 Mosaics · S7 references and World tiles · S8 Begin a Story.
 - 2026-12-21 — [SP-302] → 🟡 Active (user, 2026-12-21: *"Activate and implement"*); Q15 confirmed.
 - 2026-12-21 — [SP-302] implemented; [T-0930]–[T-0934] 🟠 Implemented - Not Verified; live pass steps 1–11 written.
 - 2026-12-22 — [SP-302] live pass steps 1–11 ✅ on all three platforms; finding 1 (a Mosaic left open did not show a passage added from the Spyglass) 🟠 fixed, step 12 to check.
+- 2026-12-22 — [SP-302] step 12 and finding 1 ✅ Verified; awaiting green CI and the close.
+- 2026-12-22 — [SP-303] (S9) created in 🔵 Planning (user, 2026-12-22: *"I'd actually like something that is more prominent and more integrated into, but still overlayed on, the ground of each target panel."*); Q1–Q12 to rule; [T-0935]–[T-0938] filed.
