@@ -3,7 +3,9 @@
 
 #include <QScopedValueRollback>
 
+#include <QContextMenuEvent>
 #include <QKeyEvent>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
@@ -956,15 +958,26 @@ void ManuscriptEditor::pasteClipboard()
     paste();
 }
 
-std::optional<ManuscriptEditor::CrossSceneCopy> ManuscriptEditor::crossSceneCopy() const
+std::pair<int, int> ManuscriptEditor::widenedSelection() const
 {
     const QTextCursor cursor = textCursor();
     if (sceneDoc_ == nullptr || !cursor.hasSelection()) {
-        return std::nullopt;
+        return {0, 0};
     }
     int start = cursor.selectionStart();
     int end = cursor.selectionEnd();
-    widenOverPairs(start, end);
+    widenOverPairs(start, end);   // EP-049: never half an escape pair at either end
+    return {start, end};
+}
+
+std::optional<ManuscriptEditor::CrossSceneCopy> ManuscriptEditor::crossSceneCopy() const
+{
+    const auto [start, end] = widenedSelection();
+    return crossSceneCopy(start, end);
+}
+
+std::optional<ManuscriptEditor::CrossSceneCopy> ManuscriptEditor::crossSceneCopy(int start, int end) const
+{
     // One entry per scene the selection takes, in reading order (Apple: `copiedRange`): the selected part of each body.
     // ✅ [SP-188] Q5 / Q1: the same scenes a cut takes (`selectionRun`).
     const QList<RunPart> run = selectionRun(start, end);
@@ -1223,9 +1236,7 @@ void ManuscriptEditor::cutSelection()
         widened.setPosition(end, QTextCursor::KeepAnchor);
         setTextCursor(widened);
         copyToClipboard();                   // the balanced copy (createMimeDataFromSelection)
-        emit pasteOrCutBegins(QStringLiteral("cut"), QString());   // EP-026 S2: a cut is its own undo step
-        replaceRange(start, end, QString());  // ✅ SP-175: the balanced removal — a span it cuts into is closed and re-opened
-        emit pasteOrCutEnded(QStringLiteral("cut"));
+        removeAsCut(start, end);
         return;
     }
     // ✅ [SP-188] Across scenes → the shell's structural cut, its Range on the clipboard when it lands (Q4); touching only a
@@ -1233,6 +1244,38 @@ void ManuscriptEditor::cutSelection()
     if (selectionCrossesScenes()) {
         emit crossSceneCutRequested(1, false);
     }
+}
+
+bool ManuscriptEditor::removeAsCut(int start, int end)
+{
+    if (sceneDoc_ == nullptr || isReadOnly() || !sceneDoc_->isEditableRange(start, end)) {
+        return false;
+    }
+    emit pasteOrCutBegins(QStringLiteral("cut"), QString());   // EP-026 S2: a cut is its own undo step
+    replaceRange(start, end, QString());  // ✅ SP-175: the balanced removal — a span it cuts into is closed and re-opened
+    emit pasteOrCutEnded(QStringLiteral("cut"));
+    return true;
+}
+
+void ManuscriptEditor::contextMenuEvent(QContextMenuEvent* event)
+{
+    const bool selected = textCursor().hasSelection(), writable = !isReadOnly();
+    auto* menu = new QMenu(this);
+    menu->setObjectName(QStringLiteral("manuscriptMenu"));
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    menu->addAction(tr("Cut"), this, &ManuscriptEditor::cutSelection)->setEnabled(selected && writable);
+    menu->addAction(tr("Copy"), this, &ManuscriptEditor::copyToClipboard)->setEnabled(selected);
+    menu->addAction(tr("Paste"), this, &ManuscriptEditor::pasteClipboard)->setEnabled(writable && canPaste());
+    menu->addSeparator();
+    menu->addAction(tr("Select All"), this, &QPlainTextEdit::selectAll);
+    if (sceneDoc_ != nullptr) {   // SP-305 Q2
+        menu->addSeparator();
+        menu->addAction(tr("Set Aside to the Trunk"), this, [this] { emit toTrunkRequested(true); })->setEnabled(selected && writable);
+        menu->addAction(tr("Send a Copy to the Trunk"), this, [this] { emit toTrunkRequested(false); })->setEnabled(selected);
+    }
+    // From the keyboard it opens at the caret.
+    menu->popup(event->reason() == QContextMenuEvent::Mouse ? event->globalPos() : viewport()->mapToGlobal(cursorRect().bottomLeft()));
+    event->accept();
 }
 
 // ── EP-026 S5 (SP-179 / T-0606): the copy buffers ─────────────────────────────────────────────────────────────────
@@ -1371,13 +1414,12 @@ bool ManuscriptEditor::selectionCrossesScenes() const
 
 std::optional<QJsonObject> ManuscriptEditor::crossSceneCutRange() const
 {
-    const QTextCursor cursor = textCursor();
-    if (sceneDoc_ == nullptr || !cursor.hasSelection()) {
-        return std::nullopt;
-    }
-    int start = cursor.selectionStart();
-    int end = cursor.selectionEnd();
-    widenOverPairs(start, end);   // EP-049: never half an escape pair at either end
+    const auto [start, end] = widenedSelection();
+    return crossSceneCutRange(start, end);
+}
+
+std::optional<QJsonObject> ManuscriptEditor::crossSceneCutRange(int start, int end) const
+{
     const QList<RunPart> run = selectionRun(start, end);
     if (run.size() < 2) {
         return std::nullopt;

@@ -643,6 +643,13 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
         }
     }
 
+    edit->addSeparator();   // SP-305 Q2: the selection, to the Trunk
+    for (const bool setAside : {true, false}) {
+        editorOnlyActions.append(edit->addAction(setAside ? tr("Set Aside to the Trunk") : tr("Send a Copy to the Trunk"), host, [=]() {
+            if (ed() != nullptr) { ed()->sendSelectionToTrunk(setAside); }
+        }));
+    }
+
     // Edit ▸ Find (SP-176 / T-0603, EP-048 S4) — Find over the presented text; ⛔ Replace waits for Linux undo (EP-026).
     edit->addSeparator();
     const QList<QAction*> findActions = addFindMenu(edit, host, [=](FindCommand command) {

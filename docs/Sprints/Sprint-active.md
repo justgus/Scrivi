@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-23 (**SP-305 → 🟠 Implemented - Not Verified**; the live pass and CI are left.)*
+*Last Updated: 2026-12-23 (**SP-305 (EP-070 S2) → 🟡 ACTIVE** (user, 2026-12-23: *"Activate and implement"*))*
 *Last Updated: 2026-12-23 (**SP-305: Q1–Q8 ruled as recommended** (user, 2026-12-23: *"As recommended"*); still 🔵 Planning.)*
 *Last Updated: 2026-12-23 (**SP-305 (EP-070 S2) created in 🔵 Planning** → [`Sprint-SP-305.md`](Sprint-SP-305.md) — passages, scenes and chapters to the Trunk on Linux (T-0943–T-0946) (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*); Q1–Q8 to rule.)*
 *Last Updated: 2026-12-23 (**SP-304 (EP-070 S1) ✅ Closed** (user, 2026-12-23: *"Verify and close"*); live pass 13 of 13, CI green.)*
@@ -753,3 +755,5 @@
 - 2026-12-23 — [SP-304] live pass complete, 13 of 13 (user); step 13 found one defect, fixed in `f8f94b7a`. ⏳ CI on it.
 - 2026-12-23 — [SP-304] ✅ Closed (user, 2026-12-23: *"Verify and close"*); T-0939–T-0942 ✅ Verified.
 - 2026-12-23 — [SP-305] created in 🔵 Planning (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*); T-0943–T-0946 filed.
+- 2026-12-23 — [SP-305] 🟡 Activated (user, 2026-12-23: *"Activate and implement"*).
+- 2026-12-23 — [SP-305] 🟠 Implemented - Not Verified: T-0943–T-0946 built; I-0427 found and fixed. The live pass and CI are left.

@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-23 (**T-0943–T-0946 → 🟠 Implemented - Not Verified**, SP-305.)*
+*Last Updated: 2026-12-23 (**T-0943–T-0946 → 🟡 Active, SP-305** (user, 2026-12-23: *"Activate and implement"*))*
 *Last Updated: 2026-12-23 (**T-0943–T-0946 filed** for [SP-305] (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*).)*
 *Last Updated: 2026-12-23 (**T-0939–T-0942 ✅ Verified** and archived → [`Task-verified-0939.md`](Verified/Task-verified-0939.md) with [SP-304]'s close.)*
 *Last Updated: 2026-12-22 (**T-0939–T-0942 → 🟠 Implemented - Not Verified**, SP-304; ⏳ the live pass)*
@@ -408,33 +410,33 @@
 
 ---
 
-## 🔵 T-0943 — `[Linux]` EP-070 S2: a selection to the Trunk from the manuscript
+## 🟠 T-0943 — `[Linux]` EP-070 S2: a selection to the Trunk from the manuscript
 
-**Epic:** [EP-070] · **Sprint:** [SP-305] (🔵 Planning) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-23
+**Epic:** [EP-070] · **Sprint:** [SP-305] (🟡 Active) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-23
 
 **Scope:** Set Aside to the Trunk and Send a Copy to the Trunk for a selection in one scene, across scenes and across chapters: one entry, saved first, then the cut, taken back if the cut fails; the Edit menu (Q1, Q2).
 
 ---
 
-## 🔵 T-0944 — `[Linux]` EP-070 S2: a Trunk entry follows Undo and Redo
+## 🟠 T-0944 — `[Linux]` EP-070 S2: a Trunk entry follows Undo and Redo
 
-**Epic:** [EP-070] · **Sprint:** [SP-305] (🔵 Planning) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-23
+**Epic:** [EP-070] · **Sprint:** [SP-305] (🟡 Active) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-23
 
 **Scope:** The entry leaves the Trunk when the undo of its cut has landed, and returns with Redo; a refused undo changes neither (Q4).
 
 ---
 
-## 🔵 T-0945 — `[Linux]` EP-070 S2: whole scenes and chapters to the Trunk from the Navigator
+## 🟠 T-0945 — `[Linux]` EP-070 S2: whole scenes and chapters to the Trunk from the Navigator
 
-**Epic:** [EP-070] · **Sprint:** [SP-305] (🔵 Planning) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-23
+**Epic:** [EP-070] · **Sprint:** [SP-305] (🟡 Active) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-23
 
 **Scope:** Both commands on scene and chapter rows; the only scene or chapter: Set Aside refused with a message, Send a Copy works (Q2, Q5).
 
 ---
 
-## 🔵 T-0946 — `[Linux]` EP-070 S2: the manuscript's right-click menu
+## 🟠 T-0946 — `[Linux]` EP-070 S2: the manuscript's right-click menu
 
-**Epic:** [EP-070] · **Sprint:** [SP-305] (🔵 Planning) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-23
+**Epic:** [EP-070] · **Sprint:** [SP-305] (🟡 Active) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-23
 
 **Scope:** Cut, Copy, Paste and Select All through the guarded commands in place of Qt's own menu, with the two Trunk commands; first, reproduce the unguarded Cut and Delete (Q3).
 

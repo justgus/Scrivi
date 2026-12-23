@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-23 — **I-0427 filed → 🟠 Resolved - Not Verified** ([SP-305]): the Linux manuscript's right-click Cut broke a scene boundary.*
+
 *Last Updated: 2026-12-17 — **I-0424 ✅ Verified** → `Verified/Issue-verified-0421-0430.md` with [SP-295]'s close (user, 2026-12-17: *"Verify and close"*).*
 *Last Updated: 2026-12-17 — **I-0424 → 🟠 Resolved - Not Verified** ([SP-295]): a barrier that was a compacted root lost its text.*
 
@@ -77,6 +79,22 @@
 *Last Updated: 2026-12-02 — **I-0381, I-0382 filed → 🟠 Resolved - Not Verified**, folded into [SP-257] (found after its live pass, user 2026-12-02: *"Live PAss Steps 1-9 all pass.  Now, I know this is really an issue with the last sprint, but I really didn't notice it till now.  When Selected, a Folio on the Shelf becomes \"unreadable\" in both light and dark modes."*).*
 
 # Active Issues
+
+## I-0427: `[Linux]` The manuscript's right-click Cut and Delete break a scene boundary
+
+**Found:** 2026-12-23, by reading the code to plan [SP-305] (finding 6); reproduced the same day.
+**What:** the manuscript used Qt's own right-click menu, whose *Cut* and *Delete* skip the guard that Ctrl+X and the Delete key go through.
+Reproduced with *Cut* (*Delete* by reading only): from "one." in scene 1 to "Bravo" in scene 2, it removed the break as text. The page showed one paragraph where the project
+still had two scenes, and scene 1 was saved empty. Undo restored the files, but the page stayed wrong until the project was reopened.
+**Fix:** `ManuscriptEditor::contextMenuEvent` (`platforms/linux/src/ManuscriptEditor.cpp`): the manuscript's own menu, through the Edit menu's guarded
+commands ([SP-305] Q3, [T-0946]). *Delete* is no longer in the menu; the key still works.
+**Test:** `trunk_passages_smoke` §1.
+**Severity:** High — text and a scene boundary, by an everyday command.
+**Sprint:** [SP-305].
+**Status:** 🟠 Resolved - Not Verified.
+
+---
+
 
 *Last Updated: 2026-12-16 — **I-0420 ruled: the limit is accepted** (user, 2026-12-16: *"Accept the limit"*).*
 

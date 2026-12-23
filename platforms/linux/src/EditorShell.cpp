@@ -442,6 +442,7 @@ EditorShell::EditorShell(QWidget* parent, AppEnvironment* env)
     connect(viewport_, &ManuscriptEditor::bufferCopyRequested, this, &EditorShell::copyIntoBuffer);
     connect(viewport_, &ManuscriptEditor::bufferPasteRequested, this, &EditorShell::pasteFromBuffer);
     connect(viewport_, &ManuscriptEditor::bufferCutRequested, this, &EditorShell::cutIntoBuffer);
+    connect(viewport_, &ManuscriptEditor::toTrunkRequested, this, &EditorShell::sendSelectionToTrunk);
 
     // EP-026 S4 (SP-180 / T-0607): structured copy / paste across scenes. ✅ [SP-191]: the editor builds the Range from the
     // scene list (no core call, no disk read); the paste is one range call off the GUI thread.
@@ -822,6 +823,7 @@ void EditorShell::applyLoadedProject(const QString& projectPath,
     if (projectID != previousProjectID) {
         expandedChapters_ = QSet<QString>(payload.expandedChapterIDs.cbegin(), payload.expandedChapterIDs.cend());
         navCurrentChapterID_.clear();
+        trunkCuts_.clear();   // SP-305: every history starts at the same `evt_root` — another project's must not match
     }
     projectID_      = projectID;
     projectPath_    = projectPath;
@@ -1095,6 +1097,8 @@ void EditorShell::onNavigatorContextMenu(const QPoint& pos)
         QAction* rename = menu.addAction(tr("Rename Scene…"));
         connect(rename, &QAction::triggered, this,
                 [this, sceneID] { renameSceneByID(sceneID); });
+        menu.addAction(tr("Set Aside to the Trunk"), this, [this, sceneID] { sendScenesToTrunk({sceneID}, true); });   // SP-305 Q2
+        menu.addAction(tr("Send a Copy to the Trunk"), this, [this, sceneID] { sendScenesToTrunk({sceneID}, false); });
         QAction* del = menu.addAction(tr("Delete Scene"));
         connect(del, &QAction::triggered, this,
                 [this, sceneID] { deleteSceneByID(sceneID); });
@@ -1106,6 +1110,8 @@ void EditorShell::onNavigatorContextMenu(const QPoint& pos)
         connect(menu.addAction(tr("Expand All Chapters")), &QAction::triggered, this, &EditorShell::expandAllChapters);
         connect(menu.addAction(tr("Collapse All Chapters")), &QAction::triggered, this, &EditorShell::collapseAllChapters);
         menu.addSeparator();
+        menu.addAction(tr("Set Aside to the Trunk"), this, [this, chapterID] { sendChapterToTrunk(chapterID, true); });
+        menu.addAction(tr("Send a Copy to the Trunk"), this, [this, chapterID] { sendChapterToTrunk(chapterID, false); });
         QAction* del = menu.addAction(tr("Delete Chapter"));
         connect(del, &QAction::triggered, this,
                 [this, chapterID] { deleteChapterByID(chapterID); });
@@ -2502,6 +2508,7 @@ bool EditorShell::runRangeEdit(const QString& label, RangeCall call, RangeNode n
         if (const auto [sceneID, byte] = caret(result); !sceneID.isEmpty()) {
             placeCaret(sceneID, byte);
         }
+        followTrunkCuts(std::exchange(trunkStep_, {}));
         DiagnosticLog::note(QStringLiteral("structural \"%1\": applied in %2 ms, %3 ms in all")
                                 .arg(label).arg(applying.elapsed()).arg(clock.elapsed()));
         endBackgroundWork();
@@ -2861,7 +2868,8 @@ void EditorShell::onMergeChapterRequested()
     relabel(rangeJsonOf(run), previous, current.sceneID, tr("Merging the chapters…"));
 }
 
-bool EditorShell::cutRange(const QString& rangeJson, const QString& label, std::function<void(const QVariantMap&)> then)
+bool EditorShell::cutRange(const QString& rangeJson, const QString& label, std::function<void(const QVariantMap&)> then,
+                           std::function<void()> failed)
 {
     const QString root = projectPath_, name = bridge_->displayName();
     return runRangeEdit(
@@ -2876,7 +2884,7 @@ bool EditorShell::cutRange(const QString& rangeJson, const QString& label, std::
         [](const QVariantMap& r) -> std::pair<QString, qint64> {
             return {r.value(QStringLiteral("undoCaretSceneID")).toString(), r.value(QStringLiteral("undoCaretByte")).toLongLong()};
         },
-        {}, std::move(then));
+        std::move(failed), std::move(then));
 }
 
 bool EditorShell::cutAcrossScenes(CutKeeping keeping, const QString& bufferID, std::function<void()> then)
@@ -3146,6 +3154,223 @@ void historyNotice(QWidget* parent, const QString& text, const QString& detail =
 }
 }   // namespace
 
+// ── EP-070 S2 (SP-305, T-0943–T-0945): the Trunk, while writing ──────────────────────────────────────────────────────
+// Apple: `ManuscriptStructure.sendSelectionToTrunk` / `sendRunToTrunk` / `sendScenesToTrunk` / `followTrunkCuts`.
+
+QString EditorShell::currentHistoryNode()
+{
+    if (history_ == nullptr || !history_->isOpen()) {
+        return {};
+    }
+    history_->flush(QStringLiteral("trunk"));
+    return ScriviBridge::historyGetTree(history_->projectRootPath(), 1).value(QStringLiteral("currentNodeID")).toString();
+}
+
+void EditorShell::sendSelectionToTrunk(bool setAside)
+{
+    const auto [start, end] = viewport_->widenedSelection();
+    toTrunk(start, end, setAside, /*selected=*/true);
+}
+
+void EditorShell::sendChapterToTrunk(const QString& chapterID, bool setAside)
+{
+    QStringList ids;
+    for (const SceneSegment& s : sceneDoc_.segments()) {
+        if (s.chapterID == chapterID) { ids.append(s.sceneID); }
+    }
+    sendScenesToTrunk(ids, setAside);
+}
+
+void EditorShell::sendScenesToTrunk(const QStringList& sceneIDs, bool setAside)
+{
+    const QList<SceneSegment>& segs = sceneDoc_.segments();
+    const auto endOf = [&](int i) { return segs.at(i).bodyStart + segs.at(i).bodyLength; };
+    if (sceneIDs.isEmpty()) {
+        return;
+    }
+    const int i = sceneDoc_.sceneIndexForScene(sceneIDs.first()), j = sceneDoc_.sceneIndexForScene(sceneIDs.last());
+    if (i < 0 || j - i + 1 != sceneIDs.size()) {
+        QApplication::beep();
+        return;
+    }
+    if (i == 0 && j == segs.size() - 1) {   // Q5: nothing would be left — but a copy removes nothing
+        if (setAside) {
+            QMessageBox::information(this, tr("Set Aside to the Trunk"),
+                                     i == j ? tr("This is the only scene in the manuscript, so it can't be set aside. You can send a copy to the Trunk.")
+                                            : tr("This is the only chapter in the manuscript, so it can't be set aside. You can send a copy to the Trunk."));
+            return;
+        }
+        toTrunk(segs.at(i).bodyStart, endOf(j), false, false);
+        return;
+    }
+    // What a selection of them would be: to the start of the scene after (which survives), else from the end of the one before.
+    QList<std::pair<int, int>> ranges;
+    if (j + 1 < segs.size()) { ranges.append({segs.at(i).bodyStart, segs.at(j + 1).bodyStart}); }
+    if (i > 0) { ranges.append({endOf(i - 1), endOf(j)}); }
+    for (const auto& [start, end] : std::as_const(ranges)) {
+        const QList<ManuscriptEditor::RunPart> run = viewport_->selectionRun(start, end);
+        const bool whole = run.size() == j - i + 2 && std::ranges::all_of(run, [&](const ManuscriptEditor::RunPart& p) {
+            return p.index < i || p.index > j ? p.start == p.end : p.start == segs.at(p.index).bodyStart && p.end == endOf(p.index);
+        });
+        if (whole) {
+            toTrunk(start, end, setAside, false);
+            return;
+        }
+    }
+    QApplication::beep();
+}
+
+void EditorShell::toTrunk(int start, int end, bool setAside, bool selected)
+{
+    const QList<SceneSegment>& segs = sceneDoc_.segments();
+    const QList<ManuscriptEditor::RunPart> run = viewport_->selectionRun(start, end);
+    const bool across = run.size() > 1;
+    if (loading_ || projectPath_.isEmpty() || run.isEmpty() || (setAside && !across && !sceneDoc_.isEditableRange(start, end))) {
+        QApplication::beep();
+        return;
+    }
+    // Each scene's span, and the text — the headings of the chapters it opens included ([SP-298] Q3).
+    const auto copy = viewport_->crossSceneCopy(start, end);
+    const QJsonArray pieces = copy ? copy->range.value(QStringLiteral("scenes")).toArray() : QJsonArray();
+    QVariantList spans;
+    QStringList texts;
+    int first = -1;   // the first scene with text in it: where the entry says it came from
+    for (qsizetype k = 0; k < run.size(); ++k) {
+        const ManuscriptEditor::RunPart& p = run.at(k);
+        const SceneSegment& seg = segs.at(p.index);
+        const QString body = sceneDoc_.bodyText(p.index);
+        const int from = p.start - seg.bodyStart, to = p.end - seg.bodyStart;
+        const qint64 a = body.left(from).toUtf8().size();
+        spans.append(QVariantMap{{QStringLiteral("sceneID"), seg.sceneID}, {QStringLiteral("offsetUtf8"), a},
+                                 {QStringLiteral("length"), qint64(body.left(to).toUtf8().size()) - a}});
+        const QString piece = across ? pieces.at(k).toObject().value(QStringLiteral("text")).toString() : body.mid(from, to - from);
+        if (piece.isEmpty()) {
+            continue;   // a break's zero-length side
+        }
+        if (first < 0) { first = p.index; }
+        const bool opens = (across || !selected) && from == 0 && !seg.chapterTitle.trimmed().isEmpty()
+                           && (p.index == 0 || segs.at(p.index - 1).chapterID != seg.chapterID);
+        texts.append(opens ? QStringLiteral("# %1\n\n%2").arg(seg.chapterTitle, piece) : piece);
+    }
+    const QString eventID = first < 0 ? QString() : currentHistoryNode();
+    if (eventID.isEmpty()) {
+        QApplication::beep();
+        return;
+    }
+    QVariantMap entry = spans.first().toMap();
+    entry.insert({{QStringLiteral("mode"), setAside ? QStringLiteral("setAside") : QStringLiteral("copy")},
+                  {QStringLiteral("projectID"), projectID_},
+                  {QStringLiteral("workTitle"), prefs_ != nullptr ? prefs_->title() : QString()},
+                  {QStringLiteral("eventID"), eventID},
+                  {QStringLiteral("text"), texts.join(QStringLiteral("\n\n"))},
+                  {QStringLiteral("chapterTitle"), segs.at(first).chapterTitle.trimmed()},
+                  {QStringLiteral("sceneTitle"), sceneName(first)}});
+    if (across) { entry.insert(QStringLiteral("scenes"), spans); }
+
+    const auto shown = [this, start, end] {
+        QTextCursor c(viewport_->document());
+        c.movePosition(QTextCursor::End);
+        if (end > c.position()) { return QString(); }
+        c.setPosition(start);
+        c.setPosition(end, QTextCursor::KeepAnchor);
+        return c.selectedText();
+    };
+    beginBackgroundWork();   // [I-0305]: a close waits until the entry is saved and its cut made
+    AsyncCall::run<QVariantMap>(
+        this,
+        [root = appSupportRoot_, entry] {
+            ScriviBridge bridge;
+            return bridge.trunkAdmit(root, entry);
+        },
+        [this, start, end, setAside, selected, across, shown, before = shown(), path = projectPath_](const QVariantMap& r) {
+            const QString id = r.value(QStringLiteral("entry")).toMap().value(QStringLiteral("entryID")).toString();
+            if (id.isEmpty()) {
+                endBackgroundWork();
+                historyNotice(this, tr("It could not be put in the Trunk. The manuscript is unchanged."),
+                              r.value(QStringLiteral("errorMessage")).toString());
+                return;
+            }
+            if (!setAside) {
+                endBackgroundWork();
+                return;
+            }
+            const auto cut = std::make_shared<TrunkCut>();
+            cut->entryID = id;
+            const auto takeBack = [this, cut] {   // no cut: the entry goes too
+                cut->live = false;
+                storeTrunkCut(cut);
+            };
+            const auto made = [this, cut] {
+                cut->cut = currentHistoryNode();
+                trunkCuts_.append(cut);
+            };
+            const bool still = !loading_ && projectPath_ == path && shown() == before
+                               && (!selected || viewport_->widenedSelection() == std::pair(start, end));
+            bool cutting = false;
+            if (still) {
+                cut->before = currentHistoryNode();
+                if (across) {
+                    const auto range = viewport_->crossSceneCutRange(start, end);
+                    cutting = range && cutRange(QString::fromUtf8(QJsonDocument(*range).toJson(QJsonDocument::Compact)), tr("Setting Aside…"),
+                                                [made](const QVariantMap&) { made(); }, takeBack);
+                } else if (viewport_->removeAsCut(start, end)) {
+                    cutting = true;
+                    made();
+                }
+            }
+            if (!cutting) {
+                takeBack();
+                QApplication::beep();
+            }
+            endBackgroundWork();
+        },
+        // ⚠️ No timeout: a late worker would still save the entry, and the text would then be in both places.
+        [this] { endBackgroundWork(); }, 0);
+}
+
+void EditorShell::followTrunkCuts(const QString& landedOn)
+{
+    if (landedOn.isEmpty()) {
+        return;
+    }
+    for (const auto& cut : std::as_const(trunkCuts_)) {
+        if (landedOn == (cut->live ? cut->before : cut->cut)) {   // the cut undone, or redone
+            cut->live = !cut->live;
+            storeTrunkCut(cut);
+        }
+    }
+}
+
+void EditorShell::storeTrunkCut(const std::shared_ptr<TrunkCut>& cut)
+{
+    if (cut->busy || cut->live == cut->stored) {
+        return;   // one write at a time: a quick undo and redo end where the last one asked
+    }
+    cut->busy = true;
+    const bool live = cut->live;
+    beginBackgroundWork();
+    AsyncCall::run<QVariantMap>(
+        this,
+        [root = appSupportRoot_, id = cut->entryID, live] {
+            ScriviBridge bridge;
+            return live ? bridge.trunkRestore(root, id) : bridge.trunkRemove(root, id);
+        },
+        [this, cut, live](const QVariantMap& r) {
+            cut->busy = false;
+            const bool done = r.contains(QStringLiteral("inverse"));
+            if (done) {   // a refused write is told, not retried
+                cut->stored = live;
+                storeTrunkCut(cut);
+            }
+            endBackgroundWork();
+            if (!done) {
+                historyNotice(this, live ? tr("The passage could not be put back in the Trunk.") : tr("The passage could not be taken out of the Trunk."),
+                              r.value(QStringLiteral("errorMessage")).toString());
+            }
+        },
+        [this] { endBackgroundWork(); }, 0);
+}
+
 // ── EP-026 S5 (SP-179 / T-0606): the copy buffers ─────────────────────────────────────────────────────────────────
 // Apple: the coordinator's `copyIntoBuffer` / `cutIntoBuffer` / `pasteFromBuffer`. The editor does the text; the slots
 // are `buffers_`'s.
@@ -3314,6 +3539,7 @@ void EditorShell::applyStructuralInverse(const QVariantMap& inverse, bool isUndo
     const qint64 caretByte = p.value(QStringLiteral("caretByte")).toLongLong();
     const QString label = isUndo ? tr("Undoing…") : tr("Redoing…");
     const auto stepBack = [this, undo] {
+        trunkStep_.clear();   // refused: the Trunk's entry stays where it is (SP-305 Q4)
         if (history_ != nullptr) { undo ? history_->redo() : history_->undo(); }
         historyNotice(this, undo ? tr("This step could not be undone.") : tr("This step could not be redone."));
     };
@@ -3769,8 +3995,13 @@ void EditorShell::applyHistoryStep(const QVariantMap& step, bool isUndo)
     // range call runs off the GUI thread and the delta is applied (no reload).
     const QVariantMap inverse = step.value(QStringLiteral("structuralInverse")).toMap();
     if (!inverse.isEmpty()) {
+        trunkStep_ = step.value(QStringLiteral("nodeID")).toString();
         applyStructuralInverse(inverse, isUndo);
+        if (!rangeEditInFlight_) { trunkStep_.clear(); }   // nothing went out: nothing will land
         return;
+    }
+    if (step.value(QStringLiteral("moved")).toBool()) {
+        followTrunkCuts(step.value(QStringLiteral("nodeID")).toString());
     }
 
     const QVariantList changes = step.value(QStringLiteral("changes")).toList();

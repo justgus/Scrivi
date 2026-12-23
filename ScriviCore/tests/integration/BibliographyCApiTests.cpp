@@ -91,6 +91,10 @@ struct Work {
     JsonDoc list() { return ok(scrivi_bibliography_list_editions(as())); }
 };
 
+// ⚠️ Each Tell a few milliseconds apart: "newest first" breaks a tie by the edition's UUIDv7, which orders by time only
+// across milliseconds — under a parallel ctest two Tells could share one and come out in either order (SP-281).
+void apart() { std::this_thread::sleep_for(std::chrono::milliseconds(3)); }
+
 }  // namespace
 
 TEST_CASE("Bibliography: the World is made on first use, with no project, and found again (SP-260 AC1)", "[bibliography][capi]") {
@@ -464,6 +468,7 @@ TEST_CASE("Bibliography: a pen name's bibliography, oldest work first, every edi
     Work w;
     const JsonDoc first = w.tell();
     ok(scrivi_put_project_settings(w.r(), R"({"subtitle":"Another Tale"})"));
+    apart();
     w.tell();
     const fs::path file = w.base / "Later Story.md";
     std::ofstream(file) << "Words.\n";
@@ -512,10 +517,6 @@ std::vector<std::string> grid(const JsonDoc& hall, std::size_t tab = 0) {
 }
 
 // Three editions of the work, told in turn (each with its own subtitle): a, b, c — c the newest.
-// ⚠️ Each Tell a few milliseconds apart: "newest first" breaks a tie by the edition's UUIDv7, which orders by time only
-// across milliseconds — under a parallel ctest two Tells could share one and come out in either order (SP-281).
-void apart() { std::this_thread::sleep_for(std::chrono::milliseconds(3)); }
-
 struct Told : Work {
     std::string a, b, c, tab;
     Told() {

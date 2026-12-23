@@ -233,6 +233,12 @@ public:
     void copyIntoBuffer(const QString& bufferID);
     void cutIntoBuffer(const QString& bufferID);
     void pasteFromBuffer(const QString& bufferID);
+    // --- EP-070 S2 (SP-305): the Trunk, while writing — Apple's `sendSelectionToTrunk` / `sendScenesToTrunk` ------
+    // Set Aside (the text leaves the manuscript, ONE undo step the entry follows) or Send a Copy, of the selection or of
+    // consecutive whole scenes: ONE Trunk entry, saved BEFORE the cut and taken back when there is no cut.
+    void sendSelectionToTrunk(bool setAside);
+    void sendScenesToTrunk(const QStringList& sceneIDs, bool setAside);
+    void sendChapterToTrunk(const QString& chapterID, bool setAside);   // all its scenes, whatever the Navigator shows
     // --- EP-026 S4 structured paste (SP-180, T-0607; ✅ [SP-191] a Range) -----
     // Paste `range` (a `scrivi.range.v1`) at the caret, rebuilding its scenes and chapters — Ctrl+V of a cross-scene copy,
     // and Ctrl+Shift+N of a slot holding one. Apple: `pasteStructuredRange`. A selection is removed first, as its own undo
@@ -897,6 +903,17 @@ private:
     int storedOffset(int index, int docPos) const;
     // Apply one undo/redo result (Apple's `apply(step:)`).
     void applyHistoryStep(const QVariantMap& step, bool isUndo);
+    // ── SP-305 (Apple: `trunkCuts`, `followTrunkCuts`) ──
+    void toTrunk(int start, int end, bool setAside, bool selected);
+    // The pending typing committed, then the event the history stands at.
+    QString currentHistoryNode();
+    // Each passage set aside: the events before and after its cut, whether its entry should be in the Trunk (`live`) and is.
+    // shortcut: this window's session only, as the Mac's — after reopening, undoing the cut leaves the entry; persist it if that matters.
+    struct TrunkCut { QString before, cut, entryID; bool live = true, stored = true, busy = false; };
+    QList<std::shared_ptr<TrunkCut>> trunkCuts_;
+    void followTrunkCuts(const QString& landedOn);
+    void storeTrunkCut(const std::shared_ptr<TrunkCut>& cut);
+    QString trunkStep_;   // where a structural undo or redo in flight will stand once it has landed (Q4)
     // ── EP-026 S3 ([SP-204]): branching ──
     // [I-0320]: the chooser for `fork` (a `redoFork`), a `QMenu` (Q2) at `anchor` (the editor's coordinates). Choosing
     // re-primaries the fork, then redoes onto it; Esc or a click away redoes nothing.
@@ -952,7 +969,8 @@ private:
     // ⌃↩ / ⌃⇧↩: a paste of a break at the caret (Q1); `newChapter` puts its second entry in another chapter.
     void insertBreak(bool newChapter, const QString& label);
     // A merge: a cut of `rangeJson` (the zero-length range across a break), recorded as a `rangeCut` node.
-    bool cutRange(const QString& rangeJson, const QString& label, std::function<void(const QVariantMap&)> then = {});
+    bool cutRange(const QString& rangeJson, const QString& label, std::function<void(const QVariantMap&)> then = {},
+                  std::function<void()> failed = {});
     // ✅ [SP-188] (design R4, §4.3; Apple: `cutAcrossScenes`) — a cut, Alt+N, Backspace or Delete over a selection that takes
     // more than one scene REMOVES THE STRUCTURE: ONE `rangeCut` of the editor's `crossSceneCutRange`, off the GUI thread,
     // the delta applied. ⛔ It was [I-0270]'s "delete the text, keep the scenes". Ctrl+X: other apps get the text at the key

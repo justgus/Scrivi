@@ -1,6 +1,6 @@
 # EP-070: `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story
 
-**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-304.md`](../Sprints/Closed/Sprint-SP-304.md); S2 = [SP-305] 🔵 Planning → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md). Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
+**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-304.md`](../Sprints/Closed/Sprint-SP-304.md); S2 = [SP-305] 🟠 Implemented - Not Verified → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md). Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
 **Goal:** On Linux, as on the Mac, the writer can set work aside without losing it and find it again: search everything she has ever
 written, read any work as it once stood, gather what she finds into Mosaics, and Begin a Story from one. Today the Trunk is a
 placeholder on Linux.
@@ -80,7 +80,7 @@ LT1–LT10 mirror EP-065's TR1–TR10, on Linux (Ubuntu 26.04, Qt 6.4+). LT11 is
 | Sprint | Scope | Meets |
 |---|---|---|
 | **S1** = [SP-304] ✅ | The 27 bindings and their test; whole works set aside and resumed (the Keep, Shelf and Hall learning of it); the Trunk's surface, Ground and camera | LT1, LT5 |
-| **S2** = [SP-305] 🔵 | Passages, scenes and chapters to the Trunk from the manuscript and Navigator, following undo and redo | LT2 |
+| **S2** = [SP-305] 🟠 | Passages, scenes and chapters to the Trunk from the manuscript and Navigator, following undo and redo | LT2 |
 | **S3** | Search and its results; discovery, World criteria, Organization; Settings ▸ Trunk | LT3, LT4, LT6 |
 | **S4** | The Spyglass | LT7 |
 | **S5** | Mosaics as tabs: layout, notes, connections, order, Undo and Earlier States | LT8, LT11 in part |
@@ -102,3 +102,5 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-23 — [SP-304] ✅ Closed (user, 2026-12-23: *"Verify and close"*); T-0939–T-0942 ✅ Verified; live pass 13 of 13; CI green.
 - 2026-12-23 — S2 = [SP-305] created in 🔵 Planning (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*); Q1–Q8 to rule.
 - 2026-12-23 — [SP-305] Q1–Q8 ruled as recommended (user, 2026-12-23: *"As recommended"*); I-0425 and I-0426 (Mac) filed.
+- 2026-12-23 — [SP-305] 🟡 Activated (user, 2026-12-23: *"Activate and implement"*).
+- 2026-12-23 — [SP-305] 🟠 Implemented - Not Verified; I-0427 found and fixed. The live pass and CI are left.

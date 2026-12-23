@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-23 (**SP-305 → 🟠 Implemented - Not Verified**; the live pass and CI are left.)*
+*Last Updated: 2026-12-23 (**SP-305 (EP-070 S2) → 🟡 ACTIVE** (user, 2026-12-23: *"Activate and implement"*))*
 *Last Updated: 2026-12-23 (**SP-305: Q1–Q8 ruled as recommended** (user, 2026-12-23: *"As recommended"*); still 🔵 Planning.)*
 *Last Updated: 2026-12-23 (**SP-305 (EP-070 S2) created in 🔵 Planning** → [`Sprint-SP-305.md`](Sprint-SP-305.md) — passages, scenes and chapters to the Trunk on Linux (T-0943–T-0946) (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*); Q1–Q8 to rule.)*
 *Last Updated: 2026-12-23 (**SP-304 (EP-070 S1) ✅ Closed** (user, 2026-12-23: *"Verify and close"*); live pass 13 of 13, CI green.)*
@@ -626,7 +628,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-302** | `[Apple]` **[EP-065]** S8 — Begin a Story from a Mosaic, and its ceremony (T-0930–T-0934) | EP-065 | 2026-12-21 | 2026-12-22 | ✅ Closed → [record](Closed/Sprint-SP-302.md) |
 | **SP-303** | `[Apple]` **[EP-065]** S9 — the inscriptions, and Mosaics as tabs (T-0935–T-0938) | EP-065 | 2026-12-22 | 2026-12-22 | ✅ Closed → [record](Closed/Sprint-SP-303.md) |
 | **SP-304** | `[Linux]` **[EP-070]** S1 — the Trunk on Linux: the bindings, Set Aside and Resume Production, the surface and its Ground (T-0939–T-0942) | EP-070 | 2026-12-22 | 2026-12-23 | ✅ Closed → [record](Closed/Sprint-SP-304.md) |
-| **SP-305** | `[Linux]` **[EP-070]** S2 — passages, scenes and chapters to the Trunk from the manuscript and Navigator (T-0943–T-0946) | EP-070 | 2026-12-23 | — | 🔵 Planning → [record](Sprint-SP-305.md) |
+| **SP-305** | `[Linux]` **[EP-070]** S2 — passages, scenes and chapters to the Trunk from the manuscript and Navigator (T-0943–T-0946) | EP-070 | 2026-12-23 | — | 🟠 Implemented - Not Verified → [record](Sprint-SP-305.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |

@@ -73,6 +73,8 @@ public:
     // keyPressEvent edit guard, so a menu cut across a scene break deleted heading and
     // separator text and desynchronised the offset map. Routes through the guard instead.
     void cutSelection();
+    // SP-305: removes [start, end) inside one scene as ONE `cut` step, the clipboard untouched. False when it touches a boundary.
+    bool removeAsCut(int start, int end);
     // Edit ▸ Copy and Ctrl+C. ✅ [I-0307]: the ONLY copy that builds the structured (cross-scene) Range — see
     // `clipboardCopy_`.
     void copyToClipboard();
@@ -127,6 +129,7 @@ public:
     // scene list — ⛔ it asked the core to extract the fragment, which read every selected scene from disk.
     struct CrossSceneCopy { QJsonObject range; QString source; QString presented; };
     [[nodiscard]] std::optional<CrossSceneCopy> crossSceneCopy() const;
+    [[nodiscard]] std::optional<CrossSceneCopy> crossSceneCopy(int start, int end) const;   // SP-305: of any range
     // A Range's offsets made consistent with its entries' texts, as `scrivi.range.v1` requires (only the first entry may
     // start mid-scene, only the last may end mid-scene) — for a Range whose texts were rebuilt (balanced), which only a
     // PASTE reads: a paste takes the texts, never the offsets. Apple: `ScriviRange.normalized()`.
@@ -150,6 +153,9 @@ public:
     // The selection's Range with each part's STORED text (the core checks it against the disk — ⛔ never the balanced
     // copy), or nullopt when it takes one scene.
     [[nodiscard]] std::optional<QJsonObject> crossSceneCutRange() const;
+    [[nodiscard]] std::optional<QJsonObject> crossSceneCutRange(int start, int end) const;
+    // The selection as the cut and copy commands take it: widened, never half an escape pair ({0, 0}: nothing selected).
+    [[nodiscard]] std::pair<int, int> widenedSelection() const;
     // A cut's clipboard (Q4): other apps get `copy`'s text NOW, with a fresh token; `holdCutRange` gives Scrivi's own paste
     // the cut's Range once it lands — only while the clipboard still carries that token.
     QString putCutOnClipboard(const CrossSceneCopy& copy);
@@ -193,11 +199,15 @@ signals:
     void structuredPasteRequested(const QJsonObject& range);
     // EP-026 S3: a branch mark was clicked — open the chooser at `anchor` (this widget's coordinates), as Ctrl+Shift+Z.
     void branchMarkClicked(const QRect& anchor);
+    // SP-305 (Apple: `sendToTrunk`): the right-click menu's Set Aside to the Trunk (true) / Send a Copy to the Trunk (false).
+    void toTrunkRequested(bool setAside);
 
 protected:
     // Claims the buffer chords in ShortcutOverride, so no window shortcut takes them while the editor has focus.
     bool event(QEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
+    // ✅ [I-0427]: ⛔ never Qt's own menu — its Cut and Delete skip the scene-boundary guard.
+    void contextMenuEvent(QContextMenuEvent* event) override;
     void insertFromMimeData(const QMimeData* source) override;
     // EP-049 (SP-160): copy / cut / drag put the PRESENTED text on the clipboard (Apple: `writeSelection`),
     // and carry the stored source in a private format so Scrivi's own paste restores it exactly.

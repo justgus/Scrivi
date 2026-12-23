@@ -1,4 +1,6 @@
 # Issues (I) — Index
+*Last Updated: 2026-12-23 — I-0427 filed → 🟠 Resolved - Not Verified, in [SP-305].*
+
 *Last Updated: 2026-12-23 — I-0425, I-0426 filed (backlog): two Mac Trunk faults found planning [SP-305] (user, 2026-12-23: *"As recommended"*).*
 
 *Last Updated: 2026-12-17 — I-0424 ✅ Verified with [SP-295]'s close.*
@@ -52,6 +54,7 @@ The main index for all Scrivi Issues. Issues track bugs and unintended system be
 
 ## Active Issues
 
+- [I-0427] `[Linux]` the manuscript's right-click Cut and Delete break a scene boundary — 🟠 Resolved - Not Verified ([SP-305]) → [`Issue-active.md`](Issue-active.md)
 - [I-0424] `[ScriviCore]` `text_at` wrong at an archived (evicted) event — ✅ Verified 2026-12-17 ([SP-295]) → [`Verified/Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md)
 
 Currently: **2 records** — ⚠️ **I-0171 OPEN**, plus **I-0147**, an accepted limitation rather than open

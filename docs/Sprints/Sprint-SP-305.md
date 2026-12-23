@@ -1,14 +1,14 @@
 ---
 sprint: SP-305
 epic: EP-070
-status: Planning
+status: Active
 platform: Linux
 created: 2026-12-23
 ---
 
 # SP-305 — `[Linux]` [EP-070] S2: passages, scenes and chapters to the Trunk
 
-**Status:** 🔵 **PLANNING** 2026-12-23 (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*) — Q1–Q8 ✅ ruled as recommended (user, 2026-12-23: *"As recommended"*); ready to activate.
+**Status:** 🟠 **IMPLEMENTED - NOT VERIFIED** 2026-12-23 — ⏳ *the live pass and CI are left.* 🟡 Activated 2026-12-23 (user, 2026-12-23: *"Activate and implement"*). Was 🔵 Planning 2026-12-23 (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*) — Q1–Q8 ✅ ruled as recommended (user, 2026-12-23: *"As recommended"*).
 **Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — S2 of eight. Closes **LT2**.
 **Carries:** [T-0943] a selection to the Trunk · [T-0944] the entry follows Undo and Redo · [T-0945] whole scenes and chapters from the Navigator · [T-0946] the manuscript's right-click menu.
 **Reference:** the finished Mac (`Inkwyn/Views/ManuscriptStructure.swift:935–1069`), with [SP-296] Q8's and [SP-298]'s rulings.
@@ -35,7 +35,7 @@ the manuscript, **Send a Copy to the Trunk** leaves it there. One Undo brings ba
    step the history back. The Mac moves the entry first (`ManuscriptStructure.swift:159`), so by reading, a refused undo there would leave the entry
    out of the Trunk while the passage is still cut.
 6. **⚠️ The manuscript's right-click menu on Linux is Qt's own.** `ManuscriptEditor` has no menu of its own, so by reading, its *Cut* and *Delete* skip
-   the guard that Ctrl+X goes through (`cutSelection`): over a scene break they would remove the break as text. Not reproduced yet.
+   the guard that Ctrl+X goes through (`cutSelection`): over a scene break they would remove the break as text. ✅ Reproduced 2026-12-23 → [I-0427].
 7. **⚠️ The Mac refuses *Send a Copy* of a manuscript's only scene or only chapter** from the Navigator (`:1065`), with the rule meant for Set Aside. A
    copy removes nothing.
 8. **The Navigator's menu** (`onNavigatorContextMenu`, `:1084`) has Rename and Delete on a scene or chapter row. Delete there cannot be undone; Set
@@ -68,7 +68,57 @@ the manuscript, **Send a Copy to the Trunk** leaves it there. One Undo brings ba
 
 1. Reproduce finding 6. 2. T-0943, one scene and then across. 3. T-0944. 4. T-0945. 5. T-0946. 6. Every Linux smoke, then the live pass.
 
+## What was built (2026-12-23)
+
+- **[T-0946] first: finding 6 is real → [I-0427].** Qt's own *Cut* over a scene break removed the break and joined the two scenes on the
+  page, and the page no longer matched the project's scenes. `ManuscriptEditor::contextMenuEvent` now opens the manuscript's own menu: Cut,
+  Copy, Paste, Select All (the Edit menu's guarded commands), then the two for the Trunk. From the keyboard it opens at the caret.
+- **[T-0943]** `EditorShell::toTrunk`: the text and its place as the Mac's, saved off the GUI thread; then the cut, only if the text and the
+  selection are as they were. No cut → the entry is taken back. The clipboard and the copy buffers are untouched. A close waits for it.
+- **[T-0944]** `followTrunkCuts` moves the entry when an undo or redo has **landed**, so a refused one leaves it (Q4). Until the project closes.
+- **[T-0945]** `sendScenesToTrunk` and `sendChapterToTrunk`, on the Navigator's rows. A chapter takes all its scenes while the Navigator is filtered.
+  The only scene or chapter: Set Aside says why not; Send a Copy works (Q5).
+
+**Tests on `scrivi-vm`:** ctest 1085/1085; all 59 CI smokes, with the new `trunk_passages_smoke` (added to CI); `keep_atspi` and
+`accessibility_atspi`. `scripts/check-*.sh`: all six pass. ⚠️ ctest's first run had one failure, in a test this Sprint does not touch: *Bibliography: a pen
+name's bibliography…* tells two editions with no pause between, and when both fall in one millisecond their order is random. It failed 5 times in
+60. ✅ Fixed (user, 2026-12-23: *"Fix it"*): 3 ms between the two (`apart()`, as SP-281 did for the Hall's tests); then 0 of 200. ⚠️ The Mac's suite was not run: no Mac or core code changed.
+
+## Live pass — Linux, on a COPY (I-0150)
+
+**Setup.** On the Mac, commit and push. On `scrivi-vm`, quit Inkwyn, then pull and build `~/Dev/Scrivi`. In the Keep, open the copy that is already there:
+`/mnt/scrivi-net/projects/Scrivi-Dumas-Fixture/dumas-prose-timelines-history copy.inkwyn` (⛔ not the one without "copy" in its name).
+
+**To look in the Trunk:** the Trunk is never up beside a project, so close the project's window; in the Landing window choose **The Trunk** in the
+destination menu. To go on, go back to **The Keep** and open the copy again.
+
+1. **Right-click, in the manuscript.** Select a few words inside one scene and right-click them: *Cut, Copy, Paste, Select All, Set Aside to the Trunk,
+   Send a Copy to the Trunk*. Close it, and press the **Menu** key (or **Shift+F10**): the same menu, at the caret. With nothing selected, Cut and the two for the
+   Trunk are dimmed.
+2. **Cut across a scene break, in the manuscript** (I-0427). Select from the end of one scene into the next; right-click ▸ **Cut**. The two scenes become
+   one, in the manuscript and in the Navigator. **Ctrl+Z** brings both back.
+3. **Send a Copy, from the manuscript.** Select a sentence; **Edit ▸ Send a Copy to the Trunk**. Nothing changes and nothing is shown (Q7). Look in the Trunk: the
+   passage rests there, with the work and scene it came from.
+4. **Set Aside within a scene, from the manuscript.** Select a sentence; right-click ▸ **Set Aside to the Trunk**. It leaves the page. Look in the Trunk: it is there.
+5. **Undo takes it out.** In the manuscript, set another sentence aside, then **Ctrl+Z**: the sentence returns. Look in the Trunk: that one is **not** there.
+6. **Redo puts it back.** In the manuscript, set a sentence aside, **Ctrl+Z**, then **Ctrl+Shift+Z**: it leaves the page again. Look in the Trunk: it is there, once.
+7. **Across chapters, from the manuscript.** Select from the middle of one chapter into the middle of the next; **Edit ▸ Set Aside to the Trunk**. Look in the
+   Trunk: **one** entry with both parts.
+8. **A scene, from the Navigator.** Right-click a scene's row ▸ **Set Aside to the Trunk**. The scene leaves the Navigator and the manuscript. **Ctrl+Z** brings it back
+   with its title and its Inspector details.
+9. **A chapter, from the Navigator, while it is filtered.** Type a word in the Navigator's search field so that a chapter shows only some of its scenes. Right-click that
+   chapter's row ▸ **Set Aside to the Trunk**, then clear the search: the **whole** chapter is gone. **Ctrl+Z** brings it all back, with its title.
+10. **The only scene.** In the Keep, make a new work and write a line in it. In its Navigator, right-click the scene's row ▸ **Set Aside to the Trunk**: a message says
+    why not. **Send a Copy to the Trunk** works. Look in the Trunk: the line is there.
+11. **Closing at once.** In the copy's manuscript, set a sentence aside and close the window straight away. Look in the Trunk: it is there. Open the copy
+    again: the sentence is not on the page.
+
+As the Mac: once the project is closed, undoing an earlier Set Aside returns the text but leaves its entry in the Trunk.
+
 ## Progress log
 
 - 2026-12-23 — 🔵 Planned (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*): findings 1–8, Q1–Q8, T-0943–T-0946 filed.
 - 2026-12-23 — ✅ Q1–Q8 ruled as recommended (user, 2026-12-23: *"As recommended"*). I-0425 and I-0426 filed (Q6); finding 6 is filed once reproduced (Q3).
+- 2026-12-23 — 🟡 Activated (user, 2026-12-23: *"Activate and implement"*).
+- 2026-12-23 — 🟠 T-0943–T-0946 built; finding 6 reproduced and filed as I-0427, fixed; `trunk_passages_smoke` in CI. The live pass and CI are left.
+- 2026-12-23 — The flaky bibliography test fixed (`BibliographyCApiTests.cpp`; a test only) (user, 2026-12-23: *"Fix it"*).

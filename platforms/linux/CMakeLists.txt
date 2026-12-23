@@ -4383,7 +4383,12 @@ target_link_libraries(scrivi_linux_trunk_bridge_smoke PRIVATE scrivi_linux_app)
 qt_add_executable(scrivi_linux_trunk_smoke tests/trunk_smoke.cpp)
 target_link_libraries(scrivi_linux_trunk_smoke PRIVATE scrivi_linux_app Qt6::Test)
 
+# --- trunk_passages_smoke (EP-070 S2 / SP-305, T-0943–T-0946) — passages, scenes and chapters to the Trunk while writing ---
+qt_add_executable(scrivi_linux_trunk_passages_smoke tests/trunk_passages_smoke.cpp)
+target_link_libraries(scrivi_linux_trunk_passages_smoke PRIVATE scrivi_linux_app Qt6::Test)
+
 # SP-288 Q3: every target with the Arcade's Reader carries its script.
+scrivi_add_reader_script(scrivi_linux_trunk_passages_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_smoke)
 scrivi_add_reader_script(scrivi_linux)
 scrivi_add_reader_script(scrivi_linux_buffers_smoke)
