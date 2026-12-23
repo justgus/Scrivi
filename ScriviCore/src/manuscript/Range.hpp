@@ -74,6 +74,11 @@ public:
     void append(RangeEntry entry) { entries_.push_back(std::move(entry)); }
     [[nodiscard]] const std::optional<RangeJoin>& join() const { return join_; }
     void setJoin(std::optional<RangeJoin> join) { join_ = std::move(join); }
+    // ✅ [I-0428]: the range takes the WHOLE of its first chapter, so a cut of it removes that chapter and the end scene stays
+    // in its own; the paste that undoes the cut puts the chapter back before it. ⚠️ Said, never guessed: the undo of a paste
+    // at a chapter's start is a cut of the same shape, and there the end scene must REJOIN the first chapter.
+    [[nodiscard]] bool dropsChapter() const { return dropsChapter_; }
+    void setDropsChapter(bool drops) { dropsChapter_ = drops; }
 
     // True when the entry after `it` begins a new chapter (its chapterID differs).
     [[nodiscard]] static bool opensChapter(Entries::const_iterator previous, Entries::const_iterator it) {
@@ -84,6 +89,7 @@ public:
     // ✅ `sceneMeta` / `chapterMeta` are optional STRINGS (serialized JSON), so a platform's codec carries them through
     // untouched. ✅ An empty `sceneID` / `chapterID` is allowed (Q1): a paste mints a fresh one.
     // ✅ [SP-188] Q3: an optional top-level `"join": {sceneID, byte, balanced, plain}` (`RangeJoin`).
+    // ✅ [I-0428]: an optional top-level `"dropsChapter": true`.
     [[nodiscard]] util::JsonDoc toJson() const;
     [[nodiscard]] static Result<Range> fromJson(const util::JsonDoc& doc);
     [[nodiscard]] std::string toJsonString() const;
@@ -101,6 +107,7 @@ public:
 private:
     Entries entries_;
     std::optional<RangeJoin> join_;
+    bool dropsChapter_ = false;
 };
 
 }  // namespace scrivi::manuscript

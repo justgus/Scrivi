@@ -8,7 +8,7 @@ created: 2026-12-23
 
 # SP-305 — `[Linux]` [EP-070] S2: passages, scenes and chapters to the Trunk
 
-**Status:** 🟠 **IMPLEMENTED - NOT VERIFIED** 2026-12-23 — ⏳ *the live pass and CI are left.* 🟡 Activated 2026-12-23 (user, 2026-12-23: *"Activate and implement"*). Was 🔵 Planning 2026-12-23 (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*) — Q1–Q8 ✅ ruled as recommended (user, 2026-12-23: *"As recommended"*).
+**Status:** 🟠 **IMPLEMENTED - NOT VERIFIED** 2026-12-23 — ⏳ *the live pass (steps 8 and R1–R3) and CI on the fixes are left.* 🟡 Activated 2026-12-23 (user, 2026-12-23: *"Activate and implement"*). Was 🔵 Planning 2026-12-23 (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*) — Q1–Q8 ✅ ruled as recommended (user, 2026-12-23: *"As recommended"*).
 **Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — S2 of eight. Closes **LT2**.
 **Carries:** [T-0943] a selection to the Trunk · [T-0944] the entry follows Undo and Redo · [T-0945] whole scenes and chapters from the Navigator · [T-0946] the manuscript's right-click menu.
 **Reference:** the finished Mac (`Inkwyn/Views/ManuscriptStructure.swift:935–1069`), with [SP-296] Q8's and [SP-298]'s rulings.
@@ -115,6 +115,34 @@ destination menu. To go on, go back to **The Keep** and open the copy again.
 
 As the Mac: once the project is closed, undoing an earlier Set Aside returns the text but leaves its entry in the Trunk.
 
+### Result — 2026-12-23 (user), and what it found
+
+**Passed:** 1–4, 5 (as written), 6, 10, 11; 7 with a finding. **Step 9 failed.** Step 8 was not reported.
+
+- **Step 9 → [I-0428], fixed here.** The whole chapter did go; its title then passed to the chapter after it, so it looked as if scenes were left. The user's *"question"*
+  about 34 scenes was right too: the entry holds 33, and the card counted the untouched scene beside them. The Ctrl+Z that emptied the search one letter at a time went to
+  the search field, not the manuscript: the history has no undo between the two cuts. All three fixed on Linux.
+- **Step 7 → [I-0430], filed.** The hidden `##` of a heading stays behind. It is every cut's rule, on both platforms; needs a ruling.
+- **Step 5's addition** is Q4's ruled limit: after a reopen, undoing the cut leaves the entry. Raised again with the user.
+- The Mac has the chapter fault by reading → [I-0429].
+
+**Tests after the fixes, on `scrivi-vm`:** ctest 1086/1086; all 59 CI smokes (`keep_smoke` failed once beside the Mac's suite, passed alone). `scripts/check-*.sh`: all six.
+**On the Mac:** 504 of 505. *Replace All writes only the matched scenes…* (`ScriviInteropTests.swift:8040`) fails in the full suite, 3 runs of 3, and passes with its own suite alone.
+⚠️ It is not this change's: the commit before it (`d1406f33`) fails the same way, 1 run of 2.
+
+### Again, after the fixes — Linux, on the same copy
+
+**Setup.** On the Mac, commit and push. On `scrivi-vm`, quit Inkwyn, pull and build `~/Dev/Scrivi`. In the Keep, open
+`/mnt/scrivi-net/projects/Scrivi-Dumas-Fixture/dumas-prose-timelines-history copy.inkwyn`. The Fifth Chapter is still set aside in it: click in the manuscript, press
+**Ctrl+Z** and accept the undo from an earlier session. "The Fifth Chapter" is back with 17 scenes, and the chapter after it has its own title.
+
+- **R1. A chapter, from the filtered Navigator.** Note the title of the chapter after "The Fifth Chapter". Type *duel* in the Navigator's search; right-click **The Fifth Chapter**'s row ▸
+  **Set Aside to the Trunk**; clear the search. That chapter is gone, and the next one keeps **its own** title. In the manuscript, **Ctrl+Z** brings it back, titled.
+- **R2. Ctrl+Z at once.** As R1, but press **Ctrl+Z** straight after choosing the command, without clicking anywhere: the search field keeps *duel*, and the chapter comes back or never goes.
+- **R3. The first chapter, and the count.** In the Navigator, right-click the **first** chapter's row ▸ **Set Aside to the Trunk**: the second keeps its own title. Look in the Trunk: its card says one
+  fewer *more scenes* than the chapter had scenes. Open the copy again if you want the chapter back, and undo.
+- **Step 8**, as written above.
+
 ## Progress log
 
 - 2026-12-23 — 🔵 Planned (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*): findings 1–8, Q1–Q8, T-0943–T-0946 filed.
@@ -122,3 +150,4 @@ As the Mac: once the project is closed, undoing an earlier Set Aside returns the
 - 2026-12-23 — 🟡 Activated (user, 2026-12-23: *"Activate and implement"*).
 - 2026-12-23 — 🟠 T-0943–T-0946 built; finding 6 reproduced and filed as I-0427, fixed; `trunk_passages_smoke` in CI. The live pass and CI are left.
 - 2026-12-23 — The flaky bibliography test fixed (`BibliographyCApiTests.cpp`; a test only) (user, 2026-12-23: *"Fix it"*).
+- 2026-12-23 — Live pass (user): 1–7, 10, 11 pass; **9 failed** → [I-0428], fixed; step 7's `##` → [I-0430]; the Mac's half → [I-0429]. ⏳ Steps 8 and R1–R3, and CI.

@@ -5458,6 +5458,9 @@ public struct ScriviRange: Codable, Sendable, Equatable {
     /// survivor back into the plain join (`balanced` at `byte` → `plain`). ⚠️ An undo record: the core refuses it anywhere
     /// but at that survivor, so it is dropped before the Range goes on the clipboard or into a buffer (`withoutJoin`).
     public var join: Join?
+    /// ✅ [I-0428]: the cut took the whole of its first chapter, so that chapter was removed and its undo puts it back before
+    /// the next. ⚠️ Carried through untouched: a history written on Linux has it.
+    public var dropsChapter: Bool?
 
     public struct Join: Codable, Sendable, Equatable {
         public var sceneID: String

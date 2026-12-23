@@ -168,6 +168,7 @@ int main(int argc, char** argv)
         if (scenes > 1) {
             QVariantList spans{QVariantMap{{"sceneID", "scene_x"}, {"offsetUtf8", 0}, {"length", int(text.toUtf8().size())}}};
             for (int i = 1; i < scenes; ++i) { spans.append(QVariantMap{{"sceneID", QStringLiteral("scene_%1").arg(i)}, {"offsetUtf8", 0}, {"length", 1}}); }
+            spans.append(QVariantMap{{"sceneID", "scene_beside"}, {"offsetUtf8", 0}, {"length", 0}});   // a whole scene's cut: not counted
             e.insert(QStringLiteral("scenes"), spans);
         }
         QTest::qWait(1100);   // the core's dates are to the second: each its own

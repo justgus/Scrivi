@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-23 — **I-0428 filed → 🟠 Resolved - Not Verified** ([SP-305] live pass, step 9): a whole chapter's cut gave its title to the next chapter.*
 *Last Updated: 2026-12-23 — **I-0427 filed → 🟠 Resolved - Not Verified** ([SP-305]): the Linux manuscript's right-click Cut broke a scene boundary.*
 
 *Last Updated: 2026-12-17 — **I-0424 ✅ Verified** → `Verified/Issue-verified-0421-0430.md` with [SP-295]'s close (user, 2026-12-17: *"Verify and close"*).*
@@ -80,6 +81,26 @@
 
 # Active Issues
 
+## I-0428: `[Linux]` `[ScriviCore]` Cutting a whole chapter gives its title to the chapter after it
+
+**Found:** 2026-12-23, in [SP-305]'s live pass (step 9), by the user. On the Dumas copy, "The Fifth Chapter" was set aside from the filtered Navigator
+and seemed to stay behind with other scenes in it; set aside again, the Trunk had two entries of that name.
+**What:** both cuts took a whole chapter, and no text was lost. The first took the Fifth Chapter's 17 scenes; the next chapter's 33 scenes then stood
+under **its** title, so the second took those, and the three left were the chapter after that. `RangeOperations::cut` always kept the START chapter,
+though nothing of it was left, and deleted the end one, title and sidecar included. Any cut of a whole chapter did it (Ctrl+X, Delete, the buffers), against
+[SP-188] Q1: a selection that covers the whole chapter removes the chapter. The filter played no part.
+**Fix:** a Range may say `"dropsChapter": true` (additive, `scrivi.h`). The cut then removes the first chapter and the end scene stays in its own; the undo puts the
+chapter back before it (`RangeOperations.cpp`). Linux sets it in `ManuscriptEditor::crossSceneCutRange`. ⚠️ It is said, not guessed: the undo of a paste at a
+chapter's start is a cut of the same shape and needs the old rule. Histories already written undo and redo as before. The Mac's
+`ScriviRange` carries it through, so a history written on Linux undoes there; the Mac does not set it yet → [I-0429].
+**Also fixed from step 9:** the keyboard went to the manuscript only when the cut landed, so a Ctrl+Z before that edited the Navigator's search; and
+the Trunk's card counted the untouched scene beside a cut ("33 more" for 33 scenes), on Linux.
+**Test:** `[I-0428]` in `RangeOperationCApiTests.cpp`; `trunk_passages_smoke` §5; `trunk_smoke` §5.
+**Severity:** High — the next chapter's own title is lost from the manuscript unless the cut is undone.
+**Sprint:** [SP-305].
+**Status:** 🟠 Resolved - Not Verified.
+
+---
 ## I-0427: `[Linux]` The manuscript's right-click Cut and Delete break a scene boundary
 
 **Found:** 2026-12-23, by reading the code to plan [SP-305] (finding 6); reproduced the same day.

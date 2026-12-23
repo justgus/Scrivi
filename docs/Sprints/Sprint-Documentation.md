@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-23 (**SP-305 live pass**: step 9 failed → I-0428, fixed; steps 8 and R1–R3 and CI are left.)*
 *Last Updated: 2026-12-23 (**SP-305 → 🟠 Implemented - Not Verified**; the live pass and CI are left.)*
 *Last Updated: 2026-12-23 (**SP-305 (EP-070 S2) → 🟡 ACTIVE** (user, 2026-12-23: *"Activate and implement"*))*
 *Last Updated: 2026-12-23 (**SP-305: Q1–Q8 ruled as recommended** (user, 2026-12-23: *"As recommended"*); still 🔵 Planning.)*

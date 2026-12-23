@@ -1,5 +1,7 @@
 # Issue Backlog
 
+*Last Updated: 2026-12-23 — **I-0429, I-0430 filed here** (from [SP-305]'s live pass); not assigned.*
+
 *Last Updated: 2026-12-23 — **I-0425, I-0426 filed here** (found planning [SP-305], its Q6) (user, 2026-12-23: *"As recommended"*); not assigned.*
 
 *Last Updated: 2026-12-17 — **I-0424 → `Issue-active.md`** with [SP-295] (user, 2026-12-17: *"Activate and implement"*).*
@@ -89,6 +91,34 @@ Issues listed here are open and documented but not currently assigned to a Sprin
 | **I-0301** | `[Apple]` ⚠️ **At the beginning of the manuscript, scrolling down jitters and the view does not move — as if something keeps putting it back.** Reported by the user 2026-10-13 during [SP-180]'s live pass. ✅ Caught in the diagnostics 2026-10-17 (after a Show chapter titles toggle): the view snaps back about 35 pt mid-gesture, with no Scrivi scroll call logged. Cause not yet named. → [details](#i-0301) | **Medium** | — (detached from [SP-180] 2026-10-14) |
 | **I-0275** | `[Apple]` ⚠️ **Keystroke and caret-move cost grows LINEARLY with position in the manuscript — ~20–43 ms at the start, ~89–122 ms at the end of 1.85 MB.** ✅ **MEASURED 2026-10-04** ([SP-157] AC10c, user's run, `dumas-prose-timelines`, 1,855,917 chars): typing 20.0–42.6 ms (scene 0) · 37.1–66.2 ms (scene 291, ~460k) · 89.1–121.7 ms (scenes 1182–1184); Return and ⌫ the same as typing at each place; ⚠️ **arrow keys 0.6–1.7 ms at the start, 89–117 ms at the end — and arrows run NONE of Scrivi's per-keystroke work**, so the scaling is AppKit's (TextKit 2). Scrivi's own work (`[SCRIVI-KEY]`) is flat at 2.3–4.3 ms (→ [T-0583]). ---- ⚠️ **USER'S STANDING (quoted, not inflated):** *"I'm a little worried that we're scanning the whole document at each keystroke"* · *"I didn't say it bites. I said I was kind of concerned."* → *"Let's backlog the Issue for the real cost as well."* ⛔ **NOT ruled as biting.** ---- ✅ **Relation:** [I-0206] (closed not-a-defect) measured `setSel` linear in offset and typing "constant" — ⚠️ this shows typing and arrows are linear too ([I-0206] measured typing at one place). ⚠️ Consistent with [I-0267]'s unexplained fast/slow runs being a caret-POSITION difference — unproven. ---- ✅ **Next step: an Instruments time profile of ONE keystroke and ONE arrow at the end of the manuscript**, to name the AppKit call that grows with position. ⚠️ Only then a design decision; the structural option (not holding the whole manuscript in one text view, with a scene-position map) is Epic-sized. ---- ✅ **BACKGROUND — sync vs async (user asked 2026-10-04; added at the user's request):** ⚠️ **everything per keystroke is SYNCHRONOUS on the main thread, inside `keyDown`**: (1) AppKit's key dispatch → `insertText`; (2) our pre-edit guards in `shouldChangeText` (heading / divider refusal, escape-pair widening); (3) escaping in `insertText`; (4) the storage edit + `EscapeHidingStyler.restyle` (must finish before drawing, or a hidden backslash flashes); (5) **AppKit's own layout / selection / display**; (6) our `textDidChange` bookkeeping (boundary scan, scene lookup, text extract, history `noteEdit`, and on `.`/`!`/`?`/Return a C++ `historyRecordEvent`). ✅ **Already async (debounced `Task`s):** autosave 1 s, Navigator title 300 ms, viewport-scene-after-scroll 120 ms. ✅ **Split at the end of 1.85 MB:** `keyDown` 89–122 ms; Scrivi's (6) 2.3–2.8 ms (≈2.3 ms of it the scan → [T-0583]); (2)–(4) each < 0.5 ms; ⛔ **AppKit ≈ 85–115 ms.** ✅ Arrow keys run none of (2)–(6) and still cost ~90 ms at the end. ✅ **Can it be made async?** ⛔ AppKit's share: NO — `NSTextView`/TextKit are main-thread-only, inside the event; the lever is to find and avoid the offset-linear call, or give the view less text. ⛔ (2)–(4): NO — they decide or change what is stored or drawn. ⚠️ (6): possible, ✅ but after [T-0583] it is ~0.2 ms, and moving the history record off-main risks the EP-019 *"history commits before disk writes"* ordering (§4.d) — not worth it. | Low | Not Assigned |
 | **I-0147** | `[ScriviCore]` ⚠️ **KNOWN LIMITATION (user-ruled 2026-08-21, ACCEPTED — not to be fixed in SP-116).** ⚠️ **For up to `kStaleSeconds` (60 s) after an interrupted world write, the world is ENTIRELY UNWRITABLE and its abandoned `.partial` is unreclaimable.** When a volume vanishes mid-import the writer dies holding the lock, leaving `.lock` on disk with a **fresh** heartbeat. Reattach the drive quickly — the natural thing to do — and the next write is refused `worldLocked`; ⚠️ **T-0433's sweep runs only AFTER a successful acquire**, so the orphan survives until the lock ages out. **Observed on the real rig 2026-08-21**: drive pulled mid-import, reattached within ~60 s, next import refused and a **2.9 GB** `.partial` remained. ✅ **Both halves verified**: staged fresh lock + orphan → `worldLocked`, orphan stays; waited past 60 s → **acquired and swept**. ⚠️ **This is arguably CORRECT, which is why it is accepted:** `kStaleSeconds` exists precisely because the core cannot distinguish *"writer died"* from *"writer is briefly stalled"*, and guessing wrong means two processes writing a shared world at once. It **self-heals** within a minute and loses no data. **The stronger evidence available — the package's own VOLUME was unmounted, which is far better proof of a dead holder than a quiet heartbeat — is not currently used.** ⚠️ **Deferred to the network-worlds design**, which must revisit *"exactly one winner"* regardless; ruling that inside an asset sprint is how a locking model gets set by accident (the lesson of I-0144). ⚠️ **The eventual UI must not present the 60 s wait as an error** — it is a retryable state. | Low | ⚠️ **Deferred — network-worlds design.** 🟡 Accepted limitation (2026-08-21); moved to the backlog 2026-10-03 (user). 🟡 **Accepted limitation (2026-08-21)** — ⚠️ **found by the LIVE RIG PASS**; ⚠️ **my own earlier staged-orphan test PASSED because it created the orphan WITHOUT a matching fresh lock** — not the state a real crash leaves |
+
+## I-0429: `[Apple]` Cutting a whole chapter gives its title to the chapter after it; the Trunk's card counts a scene too many
+
+**Found:** 2026-12-23, by reading the Mac's code after [I-0428]. ⚠️ Not reproduced.
+**What:** (a) `ManuscriptStructure.cutAcrossScenes` (`Inkwyn/Views/ManuscriptStructure.swift:784`) builds the same Range Linux did, without
+`dropsChapter`, so the core keeps the cut chapter's title for the next chapter: Cut, Delete, the buffers and Set Aside, on the Mac, iPad and iPhone.
+(b) `TrunkModel.swift:24` counts the zero-length scene beside a whole scene's or chapter's cut: "and 17 more scenes" for a chapter of 17.
+**Fix direction:** as [I-0428]: set `dropsChapter` when the run starts at its first chapter's first character and ends in a later chapter; count only spans
+with length.
+**Severity:** High.
+**Sprint:** Not assigned; with [I-0425] and [I-0426].
+**Status:** 🔵 Open.
+
+---
+
+## I-0430: `[Linux]` `[Apple]` Cutting a whole heading leaves its hidden `##` behind
+
+**Found:** 2026-12-23, in [SP-305]'s live pass (step 7), by the user, on Linux.
+**What:** a selection that starts at a heading's first visible letter starts after its hidden `## `. A cut, a copy or Set Aside of the whole heading then takes the
+words and leaves the mark, so what follows it can turn into a heading, and the kept text is no longer one. The same for a list item's `- ` or `1. ` (checked in the
+core with `- `). Bold and italic marks are not affected: the core removes the whole span. ⚠️ The Mac shares the core's rule and the caret's; not tried there.
+**Fix direction:** needs a ruling. When a selection takes the whole of a heading's or list item's text, its mark goes with it, in every cut, copy and Set Aside,
+on every platform. Typing over it keeps the mark.
+**Severity:** Medium.
+**Sprint:** Not assigned.
+**Status:** 🔵 Open.
+
+---
 
 ## I-0425: `[Apple]` A refused undo of Set Aside to the Trunk leaves the passage in neither place
 

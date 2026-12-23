@@ -140,6 +140,8 @@ public:
     // ✅ [SP-191] Q7: when the range begins at the start scene's very first character, nothing of it survives, so the END
     // scene keeps its identity instead (with its tail) — the inverse of a paste at a scene's start. The result's
     // `undoCaret…` says where the undo pastes the Range back.
+    // ✅ [I-0428]: a Range marked `dropsChapter` that begins at its chapter's first character removes that chapter: the end
+    // scene and the scenes after it stay in THEIR chapter, under its title.
     // ⛔ Refused (invalidArgument) if the Range is not what the index holds — its scenes consecutive in reading order, in
     // the chapters it names — or if its first or last entry's text is not on disk (design P1).
     [[nodiscard]] Result<RangeOperationResult> cut(const Range& range, const AuthorshipRef& author);

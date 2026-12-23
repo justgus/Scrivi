@@ -40,6 +40,7 @@ util::JsonDoc Range::toJson() const
         j.setString("plain", join_->plain);
         doc.setSubDoc("join", std::move(j));
     }
+    if (dropsChapter_) { doc.setBool("dropsChapter", true); }
     return doc;
 }
 
@@ -87,6 +88,7 @@ Result<Range> Range::fromJson(const util::JsonDoc& doc)
         out.setJoin(RangeJoin{.sceneID = SceneID{j.getString("sceneID")}, .byte = static_cast<std::size_t>(byte),
                               .balanced = j.getString("balanced"), .plain = j.getString("plain")});
     }
+    out.setDropsChapter(doc.getBool("dropsChapter"));
     return R::success(std::move(out));
 }
 

@@ -1421,3 +1421,60 @@ TEST_CASE("[SP-189] scrivi_range_verify_read refuses a path outside the manuscri
         CHECK(refused(scrivi_range_verify_read(p.r(), bad)));
     }
 }
+
+// ── [I-0428] a cut of a whole chapter ───────────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("[I-0428] a cut that takes a whole chapter leaves the next one its own title; undo and redo are exact",
+          "[i0428][range][capi]") {
+    Project p(3, 3);
+    const char* titles[] = {"One", "Two", "Three"};
+    for (int c = 1; c <= 3; ++c) {
+        ok(scrivi_rename_chapter(p.r(), p.locationOf(p.id(c, 1)).chapterMetadataPath.c_str(), titles[c - 1]));
+    }
+    const auto before = p.rows();
+
+    struct Case { int c1, s1, c2, s2; long long end; std::size_t gone; };
+    const Case cases[] = {
+        {1, 1, 2, 1, 0, 3},   // the first chapter, exactly
+        {2, 1, 3, 1, 0, 3},   // a middle one
+        {1, 1, 3, 1, 0, 6},   // two chapters
+        {1, 1, 2, 1, 4, 3},   // a chapter and the start of the next scene
+        {1, 1, 2, 3, 4, 5},   // … and the next chapter's first scenes
+        {2, 1, 3, 3, 0, 5},
+    };
+    for (const Case& k : cases) {
+        INFO("from " << k.c1 << "." << k.s1 << " to " << k.c2 << "." << k.s2 << " + " << k.end);
+        JsonDoc range = p.read(p.id(k.c1, k.s1), 0, p.id(k.c2, k.s2), k.end);
+        range.setBool("dropsChapter", true);
+        auto expected = before;
+        const std::size_t from = std::size_t((k.c1 - 1) * 3 + k.s1 - 1);
+        expected.erase(expected.begin() + std::ptrdiff_t(from), expected.begin() + std::ptrdiff_t(from + k.gone));
+        expected[from].text = expected[from].text.substr(std::size_t(k.end));
+
+        JsonDoc cut = p.cut(range);
+        for (int turn = 0; turn < 2; ++turn) {   // the cut, then its redo — from the Range the cut returned
+            CHECK(p.rows() == expected);
+            deltaMatchesDisk(p, cut.getSubDoc("delta"));
+            CHECK(p.clean());
+            const JsonDoc back = p.paste(cut.getSubDoc("range"), cut.getString("undoCaretSceneID"), cut.getInt64("undoCaretByte"));
+            CHECK(p.rows() == before);
+            deltaMatchesDisk(p, back.getSubDoc("delta"));
+            CHECK(p.clean());
+            if (turn == 0) { cut = p.cut(cut.getSubDoc("range")); }
+        }
+    }
+
+    // Not marked: the scenes after it join the first entry's chapter — what the undo of a paste at a chapter's start needs.
+    const JsonDoc plain = p.cut(p.read(p.id(1, 1), 0, p.id(2, 1), 0));
+    CHECK(p.rows().front().chapterTitle == "One");
+    // The mark means nothing where the first chapter keeps a scene.
+    p.paste(plain.getSubDoc("range"), plain.getString("undoCaretSceneID"), plain.getInt64("undoCaretByte"));
+    CHECK(p.rows() == before);
+    JsonDoc part = p.read(p.id(1, 2), 0, p.id(2, 1), 0);
+    part.setBool("dropsChapter", true);
+    const JsonDoc cut = p.cut(part);
+    CHECK_FALSE(cut.getSubDoc("range").getBool("dropsChapter"));
+    p.paste(cut.getSubDoc("range"), cut.getString("undoCaretSceneID"), cut.getInt64("undoCaretByte"));
+    CHECK(p.rows() == before);
+    CHECK(p.clean());
+}

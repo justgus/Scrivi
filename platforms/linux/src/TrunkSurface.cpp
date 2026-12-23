@@ -47,7 +47,9 @@ QString placeOf(const QVariantMap& provenance)
     QStringList parts{provenance.value(QStringLiteral("chapterTitle")).toString(), provenance.value(QStringLiteral("sceneTitle")).toString()};
     parts.removeAll(QString());
     QString s = parts.join(QStringLiteral(" · "));
-    const qsizetype more = provenance.value(QStringLiteral("scenes")).toList().size() - 1;
+    const QVariantList spans = provenance.value(QStringLiteral("scenes")).toList();
+    // Only the scenes with text in it: a whole scene's cut also names the untouched one beside it, at length 0.
+    const auto more = std::ranges::count_if(spans, [](const QVariant& v) { return v.toMap().value(QStringLiteral("length")).toLongLong() > 0; }) - 1;
     if (!s.isEmpty() && more > 0) { s += more == 1 ? TrunkSurface::tr(" and 1 more scene") : TrunkSurface::tr(" and %1 more scenes").arg(more); }
     return s;
 }

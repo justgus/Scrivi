@@ -1693,6 +1693,10 @@ const char* scrivi_fragment_uncut_paste(const char* projectRootPath,
  * `byte` of the survivor it wrote `balanced` where the plain join had `plain`. An UNDO RECORD: scrivi_range_paste puts
  * `plain` back before pasting, and refuses the Range anywhere but at that survivor as the cut left it. A platform drops it
  * before the Range goes on the clipboard or into a buffer. A cut ignores a join it is given.
+ * ✅ [I-0428]: a Range may carry a top-level `"dropsChapter": true` — the EDITOR sets it on a cut that takes the whole of the
+ * first entry's chapter and ends in a later one. The cut then removes that chapter, and the end scene and the scenes after it
+ * keep THEIR chapter (without it they join the first entry's, title included). The returned Range keeps it, with that
+ * chapter's `chapterMeta` on the first entry, so the undo puts the chapter back before the caret scene's.
  */
 
 /* Reads the Range from (startSceneID, startByte) to (endSceneID, endByte), walking the manuscript's order — reads only

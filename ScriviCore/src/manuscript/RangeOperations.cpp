@@ -534,8 +534,8 @@ Result<RangeOperationResult> RangeOperations::paste(const Range& range, const Sc
     const auto caretChapterIt = std::find_if(chapters.begin(), chapters.end(),
         [&](const ChapterInfo& c) { return c.chapterID.value == caret->chapterID.value; });
     const std::size_t caretChapterPos = static_cast<std::size_t>(caretChapterIt - chapters.begin());
-    const std::string nextChapterKey  = caretChapterPos + 1 < chapters.size()
-                                        ? chapterKeyOf(chapters[caretChapterPos + 1].metadataPath) : std::string();
+    std::string nextChapterKey  = caretChapterPos + 1 < chapters.size()
+                                  ? chapterKeyOf(chapters[caretChapterPos + 1].metadataPath) : std::string();
     const std::vector<SceneLocation> caretChapterScenes = scenesOfChapter(index_, caret->chapterID);
     const auto caretInChapter = std::find_if(caretChapterScenes.begin(), caretChapterScenes.end(),
         [&](const SceneLocation& s) { return s.sceneID.value == caret->sceneID.value; });
@@ -544,6 +544,11 @@ Result<RangeOperationResult> RangeOperations::paste(const Range& range, const Sc
     const auto split = prepends ? caretInChapter : std::next(caretInChapter);
     const std::vector<SceneLocation> leading(caretChapterScenes.begin(), split);
     const std::vector<SceneLocation> trailing(split, caretChapterScenes.end());
+    // ✅ [I-0428]: the undo of a cut that removed its whole first chapter. The caret scene kept its own chapter, so the removed
+    // ones come back BEFORE that chapter, and nothing of it moves.
+    const bool restoresChapter = prepends && range.dropsChapter() && leading.empty() &&
+                                 entries.back()->chapterID.value == caret->chapterID.value &&
+                                 entries.front()->chapterID.value != caret->chapterID.value;
 
     std::size_t lastOpening = 0;   // 0 = the range opens no chapter
     for (std::size_t i = 1; i < n; ++i) {
@@ -551,7 +556,7 @@ Result<RangeOperationResult> RangeOperations::paste(const Range& range, const Sc
     }
     // ✅ [I-0311]: the caret chapter's scenes after the paste follow it into its last chapter. They keep their file names
     // (their keys already sort after the scenes before them), so the scenes created in that chapter take keys BELOW the first.
-    const bool movesAfter = lastOpening != 0 && !trailing.empty();
+    const bool movesAfter = !restoresChapter && lastOpening != 0 && !trailing.empty();
     const std::string movedFloor = movesAfter ? sceneKeyOf(trailing.front().metadataPath) : std::string();
     // ✅ [SP-191] (user, 2026-10-22): MOVE THE SMALLER SIDE (as `relabel` does). When the paste opens ONE chapter, at its
     // first new scene (a chapter split's shape: nothing new lands in the caret chapter), and the caret chapter's scenes up
@@ -625,6 +630,11 @@ Result<RangeOperationResult> RangeOperations::paste(const Range& range, const Sc
     std::string  prevSceneKey    = leading.empty() ? std::string() : sceneKeyOf(leading.back().metadataPath);
     std::string  sceneCeiling    = trailing.empty() ? std::string() : sceneKeyOf(trailing.front().metadataPath);
 
+    if (restoresChapter) {
+        runChapterKey  = caretChapterPos > 0 ? chapterKeyOf(chapters[caretChapterPos - 1].metadataPath) : std::string();
+        nextChapterKey = chapterKeyOf(caret->chapterMetadataPath);
+    }
+
     // Entry `i` opens a chapter: it is created right after the running one.
     auto openChapter = [&](std::size_t i) -> Result<void> {
         const RangeEntry& e = *entries[i];
@@ -661,7 +671,17 @@ Result<RangeOperationResult> RangeOperations::paste(const Range& range, const Sc
     const std::size_t endNew   = prepends ? n - 1 : n;
     for (std::size_t i = firstNew; i < endNew; ++i) {
         const RangeEntry& e = *entries[i];
-        if (i > 0 && e.chapterID.value != entries[i - 1]->chapterID.value) {
+        const bool opens = i == 0 ? restoresChapter : e.chapterID.value != entries[i - 1]->chapterID.value;
+        if (opens && restoresChapter && e.chapterID.value == caret->chapterID.value) {
+            // The caret chapter's own first scenes, cut with the chapters before it: back in front of the caret scene.
+            runChapter      = caret->chapterID;
+            runChapterTitle = caret->chapterTitle;
+            runChapterMeta  = caret->chapterMetadataPath;
+            runDir          = dirOf(caret->chapterMetadataPath);
+            runIsNew        = false;
+            prevSceneKey.clear();
+            sceneCeiling    = sceneKeyOf(trailing.front().metadataPath);
+        } else if (opens) {
             auto opened = openChapter(i);
             if (!opened.ok()) { return R::failure(opened.error()); }
         }
@@ -706,7 +726,7 @@ Result<RangeOperationResult> RangeOperations::paste(const Range& range, const Sc
         prevSceneKey = key.value();
     }
     // At a scene's start the caret scene takes the last entry — and opens the last chapter when that entry does.
-    if (prepends && entries[n - 1]->chapterID.value != entries[n - 2]->chapterID.value) {
+    if (prepends && !restoresChapter && entries[n - 1]->chapterID.value != entries[n - 2]->chapterID.value) {
         auto opened = openChapter(n - 1);
         if (!opened.ok()) { return R::failure(opened.error()); }
     }
@@ -813,7 +833,9 @@ Result<RangeOperationResult> RangeOperations::paste(const Range& range, const Sc
     jobs.clear();
     jobs.push_back([&] { return fs.atomicWriteTextFile(util::join(root_, caretNow.contentPath), caretText); });
     jobs.push_back([&] { return restampSceneSidecar(fs, root_, caretNow.metadataPath, caretText, author, now); });   // READ 2
-    const bool createdInCaretChapter = !created.empty() && created.front().location.chapterID.value == caret->chapterID.value;
+    const bool createdInCaretChapter = std::any_of(created.begin(), created.end(), [&](const NewScene& s) {
+        return s.location.chapterID.value == caret->chapterID.value;
+    });
     std::vector<std::string> caretChapterNames;
     if (leadingMoves) {
         // The new chapter's sidecar replaces the caret chapter's in its folder (that one was written above, in its new one).
@@ -854,7 +876,7 @@ Result<RangeOperationResult> RangeOperations::paste(const Range& range, const Sc
                 if (leadingMoves && at != refs.end()) { at->path = leadingDir + "/chapter.meta.json"; }
                 std::vector<schemas::ChapterRef> add;
                 for (const auto& ch : newChapters) { add.push_back({.chapterID = ch.chapterID, .path = ch.metadataPath}); }
-                refs.insert(at == refs.end() ? refs.end() : std::next(at), add.begin(), add.end());
+                refs.insert(at == refs.end() || restoresChapter ? at : std::next(at), add.begin(), add.end());
             });
         });
     }
@@ -904,7 +926,8 @@ Result<RangeOperationResult> RangeOperations::paste(const Range& range, const Sc
         out.delta.scenes.push_back({RangeSceneChange::Kind::Moved, m, previous, {}});
         previous = m.sceneID;
     }
-    ChapterID previousChapter = caret->chapterID;
+    ChapterID previousChapter = !restoresChapter ? caret->chapterID
+                              : caretChapterPos > 0 ? chapters[caretChapterPos - 1].chapterID : ChapterID{};
     for (const auto& ch : newChapters) {
         out.delta.createdChapters.push_back({ch.chapterID, ch.title, ch.metadataPath, previousChapter});
         previousChapter = ch.chapterID;
@@ -928,6 +951,7 @@ Result<RangeOperationResult> RangeOperations::paste(const Range& range, const Sc
         out.range.append(inserted(created[k].location, 0, entries[k + firstNew]->text, created[k].text.size()));
     }
     if (prepends) { out.range.append(inserted(caretNow, 0, entries.back()->text, caretText.size())); }
+    out.range.setDropsChapter(restoresChapter);
 
     out.writtenTexts[caret->sceneID.value] = caretText;
     for (const auto& s : created) { out.writtenTexts[s.location.sceneID.value] = s.text; }
@@ -970,6 +994,10 @@ Result<RangeOperationResult> RangeOperations::cut(const Range& range, const Auth
     // character leaves nothing of it, so the END scene survives (with its tail); otherwise the START scene does (with its
     // head and the end scene's tail). This is also exactly the inverse of a paste at a scene's start (`paste`).
     const bool endSurvives = n > 1 && first.start == 0;
+    // ✅ [I-0428]: the first chapter goes whole, so it is that chapter that is removed, not the one the end scene is in.
+    const bool dropsChapter = range.dropsChapter() && endSurvives && endLoc.chapterID.value != startLoc.chapterID.value &&
+                              (start->ordinal == 0 || order[start->ordinal - 1].chapterID.value != startLoc.chapterID.value);
+    const SceneLocation& keptLoc = dropsChapter ? endLoc : startLoc;   // whose chapter the survivor is in afterwards
 
     auto& fs = *services_.fileSystem;
     const std::string now = services_.clock->nowUTC();
@@ -1007,9 +1035,9 @@ Result<RangeOperationResult> RangeOperations::cut(const Range& range, const Auth
     std::vector<SceneID> removed;
     for (std::size_t i = removedFrom; i < removedTo; ++i) { removed.push_back(entries[i]->sceneID); }
     std::vector<ChapterInfo> removedChapters;
-    for (std::size_t i = 1; i < n; ++i) {
+    for (std::size_t i = 0; i < n; ++i) {
         const SceneLocation& loc = order[start->ordinal + i];
-        if (loc.chapterID.value != startLoc.chapterID.value &&
+        if (loc.chapterID.value != keptLoc.chapterID.value &&
             (removedChapters.empty() || removedChapters.back().chapterID.value != loc.chapterID.value)) {
             removedChapters.push_back({loc.chapterID, loc.chapterTitle, loc.chapterMetadataPath});
         }
@@ -1018,7 +1046,7 @@ Result<RangeOperationResult> RangeOperations::cut(const Range& range, const Auth
     // Q2: the end chapter's scenes after the range — and the end scene itself when it survives — join the start scene's
     // chapter, after the last of its scenes that stay.
     std::vector<SceneLocation> leaving;
-    if (endLoc.chapterID.value != startLoc.chapterID.value) {
+    if (endLoc.chapterID.value != keptLoc.chapterID.value) {
         for (std::size_t ord = start->ordinal + n - (endSurvives ? 1 : 0); ord < order.size(); ++ord) {
             if (order[ord].chapterID.value != endLoc.chapterID.value) { break; }
             leaving.push_back(order[ord]);
@@ -1084,6 +1112,7 @@ Result<RangeOperationResult> RangeOperations::cut(const Range& range, const Auth
     Range removedRange = range;
     if (join) { join->sceneID = survivor.sceneID; }
     removedRange.setJoin(std::move(join));   // ⚠️ never the join of the Range it was given (a redo's)
+    removedRange.setDropsChapter(dropsChapter);
     std::vector<FileJob> jobs;
     {
         auto it = removedRange.entries().begin();
@@ -1098,7 +1127,7 @@ Result<RangeOperationResult> RangeOperations::cut(const Range& range, const Auth
                     return Result<void>::success();
                 });
             }
-            if (i > 0 && loc.chapterID.value != order[start->ordinal + i - 1].chapterID.value) {
+            if (i == 0 ? dropsChapter : loc.chapterID.value != order[start->ordinal + i - 1].chapterID.value) {
                 jobs.push_back([&]() -> Result<void> {
                     auto chapter = fs.readTextFile(util::join(root_, loc.chapterMetadataPath));
                     if (!chapter.ok()) { return Result<void>::failure(chapter.error()); }
@@ -1150,11 +1179,11 @@ Result<RangeOperationResult> RangeOperations::cut(const Range& range, const Auth
     } else if (n > 1) {
         std::unordered_set<std::string> gone;
         for (const auto& id : removed) { gone.insert(id.value); }
-        for (const auto& s : scenesOfChapter(index_, startLoc.chapterID)) {
+        for (const auto& s : scenesOfChapter(index_, keptLoc.chapterID)) {
             if (gone.count(s.sceneID.value) == 0) { startChapterNames.push_back(fileNameOf(s.metadataPath)); }
         }
         for (const auto& m : moved) { startChapterNames.push_back(fileNameOf(m.metadataPath)); }
-        jobs.push_back([&] { return writeChapterScenes(fs, root_, startLoc.chapterMetadataPath, startChapterNames); });   // READ 4
+        jobs.push_back([&] { return writeChapterScenes(fs, root_, keptLoc.chapterMetadataPath, startChapterNames); });   // READ 4
     }
     std::unordered_set<std::string> goneChapters;
     for (const auto& ch : removedChapters) { goneChapters.insert(ch.chapterID.value); }

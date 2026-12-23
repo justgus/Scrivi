@@ -3229,6 +3229,7 @@ void EditorShell::toTrunk(int start, int end, bool setAside, bool selected)
         QApplication::beep();
         return;
     }
+    viewport_->setFocus();   // now, not when the cut lands: a Ctrl+Z before that would edit the Navigator's search instead
     // Each scene's span, and the text — the headings of the chapters it opens included ([SP-298] Q3).
     const auto copy = viewport_->crossSceneCopy(start, end);
     const QJsonArray pieces = copy ? copy->range.value(QStringLiteral("scenes")).toArray() : QJsonArray();

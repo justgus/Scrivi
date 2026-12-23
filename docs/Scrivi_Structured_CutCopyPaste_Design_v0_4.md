@@ -248,7 +248,10 @@ A **Range** is an ordered, doubly linked list of **scene entries**. Each entry:
 - ✅ v0.3 (Q3b): each scene and chapter it deletes travels in the returned Range with its sidecar;
 - every chapter left empty is deleted;
 - the end chapter's scenes after the range join the start scene's chapter (v0.1 §4.4's promotion — so no duplicate chapter
-  titles).
+  titles);
+- ✅ [I-0428] (2026-12-23): **except when the range takes the WHOLE of its first chapter** — the editor says so (`"dropsChapter": true`
+  on the Range). Then that chapter is removed ([SP-188] Q1) and the end scene, with those after it, stays in its own; the undo puts the
+  chapter back before it.
 The result is the delta (P3); the Range itself becomes the clipboard's (✅ v0.4 Q4: its pieces the balanced copy's, its join
 dropped). ✅ v0.3: the result also names where its undo pastes it back — `undoCaretSceneID` / `undoCaretByte`, the survivor's
 seam, in the PLAIN join's bytes.

@@ -104,3 +104,4 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-23 — [SP-305] Q1–Q8 ruled as recommended (user, 2026-12-23: *"As recommended"*); I-0425 and I-0426 (Mac) filed.
 - 2026-12-23 — [SP-305] 🟡 Activated (user, 2026-12-23: *"Activate and implement"*).
 - 2026-12-23 — [SP-305] 🟠 Implemented - Not Verified; I-0427 found and fixed. The live pass and CI are left.
+- 2026-12-23 — [SP-305] live pass (user): step 9 failed → [I-0428], fixed; [I-0429] (Mac) and [I-0430] filed. ⏳ Steps 8, R1–R3, CI.

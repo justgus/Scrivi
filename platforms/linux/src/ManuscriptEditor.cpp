@@ -1439,7 +1439,16 @@ std::optional<QJsonObject> ManuscriptEditor::crossSceneCutRange(int start, int e
                                    {QStringLiteral("sceneLength"), qint64(body.toUtf8().size())},
                                    {QStringLiteral("text"), text}});
     }
-    return QJsonObject{{QStringLiteral("schema"), QStringLiteral("scrivi.range.v1")}, {QStringLiteral("scenes"), entries}};
+    QJsonObject range{{QStringLiteral("schema"), QStringLiteral("scrivi.range.v1")}, {QStringLiteral("scenes"), entries}};
+    // [I-0428]: it takes the whole of its first chapter → that chapter goes, and the next keeps its own title.
+    const QList<SceneSegment>& segs = sceneDoc_->segments();
+    const int lo = run.first().index;
+    const QString chapterID = segs.at(lo).chapterID;
+    if (run.first().start == segs.at(lo).bodyStart && (lo == 0 || segs.at(lo - 1).chapterID != chapterID)
+        && segs.at(run.last().index).chapterID != chapterID) {
+        range.insert(QStringLiteral("dropsChapter"), true);
+    }
+    return range;
 }
 
 QString ManuscriptEditor::putCutOnClipboard(const CrossSceneCopy& copy)

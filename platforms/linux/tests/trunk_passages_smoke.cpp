@@ -468,11 +468,33 @@ int main(int argc, char** argv)
         rig.quiet();
         check(items.contains(both.at(0)) && rig.texts() == QStringList{C, D} && textOf(rig.entries()).endsWith(A + QStringLiteral("\n\n") + B),
               QStringLiteral("§5 a filtered chapter goes whole: %1 / \"%2\"").arg(shown(rig.texts()), textOf(rig.entries())));
+        // [I-0428]: the chapter after it keeps its own title — it must not look as if scenes of the chapter were left behind.
+        check(rig.manuscript().first().chapterTitle == kCasket && rig.manuscript().first().text == C,
+              QStringLiteral("§5 the next chapter keeps its title: \"%1\"").arg(rig.manuscript().first().chapterTitle));
         search->clear();
         QTest::qWait(600);
         check(rig.landing([&] { rig.undo(); }), QStringLiteral("§5 its undo landed"));
         rig.quiet();
-        check(rig.texts() == base && rig.entries().size() == 3, QStringLiteral("§5 and back: %1").arg(shown(rig.texts())));
+        check(rig.texts() == base && rig.manuscript().at(2).chapterTitle == kCasket && rig.entries().size() == 3,
+              QStringLiteral("§5 and back: %1").arg(shown(rig.texts())));
+
+        // The same with the keyboard in the search field, as when the writer has just typed there.
+        search->setFocus();
+        QTest::keyClicks(search, QStringLiteral("Charlie"));
+        QTest::qWait(600);
+        check(rig.shell->focusWidget() == search, QStringLiteral("§5 precondition: the search field has the keyboard"));
+        rowMenu(rig.shell.get(), kCasket, both.at(0));
+        check(rig.shell->backgroundWorkInProgress() && rig.shell->focusWidget() == rig.editor,
+              QStringLiteral("§5 the manuscript takes the keyboard at once, so Ctrl+Z is its own"));
+        rig.quiet();
+        check(rig.texts() == QStringList{A, B, D} && rig.manuscript().at(2).chapterTitle != kCasket,
+              QStringLiteral("§5 a middle chapter goes with its title: \"%1\"").arg(rig.manuscript().at(2).chapterTitle));
+        search->clear();
+        QTest::qWait(600);
+        check(rig.landing([&] { rig.undo(); }), QStringLiteral("§5 its undo landed"));
+        rig.quiet();
+        check(rig.texts() == base && rig.manuscript().at(2).chapterTitle == kCasket && rig.entries().size() == 3,
+              QStringLiteral("§5 and back: %1").arg(shown(rig.texts())));
     }
 
     // ── §6 a close waits for the entry and its cut ────────────────────────────────────────────────────────────────────

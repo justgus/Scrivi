@@ -1,4 +1,6 @@
 # Issues (I) — Index
+*Last Updated: 2026-12-23 — I-0428 filed → 🟠 Resolved - Not Verified, in [SP-305]; I-0429, I-0430 filed (backlog), from its live pass.*
+
 *Last Updated: 2026-12-23 — I-0427 filed → 🟠 Resolved - Not Verified, in [SP-305].*
 
 *Last Updated: 2026-12-23 — I-0425, I-0426 filed (backlog): two Mac Trunk faults found planning [SP-305] (user, 2026-12-23: *"As recommended"*).*
@@ -54,6 +56,7 @@ The main index for all Scrivi Issues. Issues track bugs and unintended system be
 
 ## Active Issues
 
+- [I-0428] `[Linux]` `[ScriviCore]` cutting a whole chapter gives its title to the next — 🟠 Resolved - Not Verified ([SP-305]) → [`Issue-active.md`](Issue-active.md)
 - [I-0427] `[Linux]` the manuscript's right-click Cut and Delete break a scene boundary — 🟠 Resolved - Not Verified ([SP-305]) → [`Issue-active.md`](Issue-active.md)
 - [I-0424] `[ScriviCore]` `text_at` wrong at an archived (evicted) event — ✅ Verified 2026-12-17 ([SP-295]) → [`Verified/Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md)
 
