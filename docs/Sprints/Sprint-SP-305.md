@@ -167,3 +167,5 @@ Added (user, 2026-12-23: *"Fix it now"*): [I-0431], [I-0432]. ctest 1087/1087 an
 - 2026-12-23 — Live pass (user): 1–7, 10, 11 pass; **9 failed** → [I-0428], fixed; step 7's `##` → [I-0430]; the Mac's half → [I-0429]. ⏳ Steps 8 and R1–R3, and CI.
 - 2026-12-23 — ✅ Live pass complete (user: *"R1-R3 passed.  Step 8 passed."*). A freeze opening Dumas from the Keep, seen then → [I-0431], [I-0432], [I-0433].
 - 2026-12-23 — 🟠 [I-0431], [I-0432] fixed (user, 2026-12-23: *"Fix it now"*); ⏳ F1, F2 and CI.
+- 2026-12-23 — ✅ F1 and F2 pass (user: *"F1 and F3 passed."*; there is no F3, read as F2). The Bibliography test that could fail beside another test
+  (*a readable work is admitted*, `BibliographyCApiTests.cpp`) now looks in a temporary folder of its own (user, 2026-12-23: *"Fix the failing test."*); a test only. ⏳ CI, and the user's verification.

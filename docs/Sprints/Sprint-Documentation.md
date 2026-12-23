@@ -1,4 +1,4 @@
-*Last Updated: 2026-12-23 (**SP-305**: live pass complete; the freeze it found, I-0431 and I-0432, fixed; F1, F2 and CI are left.)*
+*Last Updated: 2026-12-23 (**SP-305**: live pass complete; the freeze it found, I-0431 and I-0432, fixed, F1 and F2 pass; CI and the verification are left.)*
 *Last Updated: 2026-12-23 (**SP-305: live pass complete** (user); ⏳ the ScriviCore CI rerun, then the user's verification.)*
 *Last Updated: 2026-12-23 (**SP-306 (EP-070) created in 🔵 Planning** → [`Sprint-SP-306.md`](Sprint-SP-306.md) — heading marks, a later undo and the Apple Trunk faults (T-0947–T-0950) (user, 2026-12-23: *"Yes, plan it"*); Q1–Q9 to rule.)*
 *Last Updated: 2026-12-23 (**SP-305 live pass**: step 9 failed → I-0428, fixed; steps 8 and R1–R3 and CI are left.)*

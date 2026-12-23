@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <chrono>
+#include <cstdlib>
 #include <thread>
 #include <iterator>
 #include <regex>
@@ -94,6 +95,20 @@ struct Work {
 // ⚠️ Each Tell a few milliseconds apart: "newest first" breaks a tie by the edition's UUIDv7, which orders by time only
 // across milliseconds — under a parallel ctest two Tells could share one and come out in either order (SP-281).
 void apart() { std::this_thread::sleep_for(std::chrono::milliseconds(3)); }
+
+// The core's scratch folders go here for as long as this lives: in the shared one, another test's could be seen mid-use.
+struct OwnTemp {
+    fs::path dir;
+    std::string before;
+    explicit OwnTemp(fs::path d) : dir(std::move(d)) {
+        if (const char* t = std::getenv("TMPDIR")) { before = t; }
+        fs::create_directories(dir);
+        ::setenv("TMPDIR", dir.c_str(), 1);
+    }
+    ~OwnTemp() { before.empty() ? ::unsetenv("TMPDIR") : ::setenv("TMPDIR", before.c_str(), 1); }
+    OwnTemp(const OwnTemp&) = delete;
+    OwnTemp& operator=(const OwnTemp&) = delete;
+};
 
 }  // namespace
 
@@ -335,6 +350,7 @@ std::string admitOptions(const std::string& extra = "") {
 TEST_CASE("Bibliography: a readable work is admitted — the original kept, its text read, its authors credited (SP-263 AC1)",
           "[bibliography][capi]") {
     Work w;
+    const OwnTemp temp(w.base / "tmp");
     const fs::path file = w.base / "The Far Shore.md";
     std::ofstream(file) << "# One\n\nThe tide came in, and then it went out again.\n";
 
@@ -373,10 +389,8 @@ TEST_CASE("Bibliography: a readable work is admitted — the original kept, its 
     CHECK(w.list().arraySize("editions") == 2);
     CHECK(failed(scrivi_bibliography_admit(w.as(), (w.base / "missing.md").c_str(), "{}")));
     CHECK(failed(scrivi_bibliography_admit(w.as(), file.c_str(), R"({"form":"epic"})")));
-    fs::remove_all(fs::temp_directory_path() / "nothing");   // keep the scratch folders honest: none is left behind
-    for (const auto& d : fs::directory_iterator(fs::temp_directory_path())) {
-        CHECK(d.path().filename().string().rfind("inkwyn-scratch-", 0) != 0);
-    }
+    REQUIRE(fs::equivalent(fs::temp_directory_path(), temp.dir));
+    CHECK(fs::is_empty(temp.dir));   // no scratch folder is left behind
 }
 
 TEST_CASE("Bibliography: a PDF is kept, not read; its original exports, its text does not (SP-263 AC1, AC5)", "[bibliography][capi]") {
