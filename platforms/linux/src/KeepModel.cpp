@@ -146,7 +146,6 @@ QVariantMap seedFromRecents(ScriviBridge& b, const QString& root)
 } // namespace
 
 struct KeepModel::Refreshed {
-    int generation = 0;
     QHash<QString, Card> cards;
     QHash<QString, QList<QVariantMap>> frames;
     QHash<QString, QVariantMap> ghosts;
@@ -320,6 +319,8 @@ QSizeF KeepModel::size(const Work& w) const
 // Each work's summary (one cheap core call, never opening it — L3) and its Folio, grown from what the Keep last showed.
 void KeepModel::refresh()
 {
+    if (refreshing_) { refreshAgain_ = true; return; }
+    refreshing_ = true;
     for (const Work& w : works_) {
         if (!cards_.contains(w.projectID)) { cards_.insert(w.projectID, {}); }
     }
@@ -327,10 +328,8 @@ void KeepModel::refresh()
     for (auto it = folios_.begin(); it != folios_.end(); ++it) { from.insert(it.key(), seenOf(*it)); }   // on screen wins
     const QList<Work> works = works_;
     const QStringList shelved = shelf_;
-    const int generation = ++refreshGeneration_;
-    offThread<Refreshed>(this, [works, from, shelved, generation](ScriviBridge& b) {
+    offThread<Refreshed>(this, [works, from, shelved](ScriviBridge& b) {
         Refreshed r;
-        r.generation = generation;
         QSet<QString> admitted;
         for (const Work& w : works) { admitted.insert(w.projectID); }
         for (const Work& w : works) {
@@ -378,7 +377,8 @@ void KeepModel::refresh()
 
 void KeepModel::finishRefresh(const Refreshed& r)
 {
-    if (r.generation != refreshGeneration_) { return; }   // a newer refresh is on its way
+    refreshing_ = false;
+    if (std::exchange(refreshAgain_, false)) { refresh(); return; }   // asked for meanwhile: this one is out of date
     if (!r.fixes.isEmpty()) {
         // Not undo entries: the placeholder only takes the ID it always had.
         write([fixes = r.fixes] { return op("batch", {{"ops", fixes}}); },
@@ -911,19 +911,26 @@ void KeepModel::clearSelection()
     emit changed();
 }
 
-QString KeepModel::keptCopyOf(const QString& projectID, const QString& path) const
+void KeepModel::findKeptCopy(const QString& path, const QString& projectID, std::function<void(const QString&)> done)
 {
-    for (const Work& w : works_) {
-        if (w.projectID != projectID) { continue; }
-        // shortcut: reads the kept place's summary on the GUI thread; move it off if a share makes it slow.
-        if (w.lastPath != path && QFileInfo::exists(w.lastPath)
-            && QFileInfo(w.lastPath).canonicalFilePath() != QFileInfo(path).canonicalFilePath()
-            && ScriviBridge().getProjectSummary(w.lastPath).value("projectID").toString() == projectID) {
-            return w.lastPath;
-        }
-        return {};
+    if (projectID.isEmpty() && std::ranges::any_of(works_, [&](const Work& w) {
+            return w.lastPath == path && !w.projectID.startsWith(kPlaceholderPrefix); })) {
+        done({});   // the Keep's own place for it: nothing to read
+        return;
     }
-    return {};
+    offThread<QString>(this, [works = works_, path, projectID](ScriviBridge& b) {
+        const QString id = projectID.isEmpty() ? b.getProjectSummary(path).value("projectID").toString() : projectID;
+        for (const Work& w : works) {
+            if (w.projectID != id) { continue; }
+            if (w.lastPath != path && QFileInfo::exists(w.lastPath)
+                && QFileInfo(w.lastPath).canonicalFilePath() != QFileInfo(path).canonicalFilePath()
+                && b.getProjectSummary(w.lastPath).value("projectID").toString() == id) {
+                return w.lastPath;
+            }
+            break;
+        }
+        return QString{};
+    }, std::move(done));
 }
 
 void KeepModel::admit(const QString& projectID, const QString& path)
@@ -933,12 +940,14 @@ void KeepModel::admit(const QString& projectID, const QString& path)
         if (w.projectID == projectID) {
             if (w.lastPath == path) { return; }
             // [SP-293] T-0897: repoint the Keep only when the work has MOVED; never to a copy while the original is there.
-            if (!keptCopyOf(projectID, path).isEmpty()) {
-                emit errorRaised(tr("“%1” is a copy of “%2”, which is already in the Keep. Inkwyn has opened it, but cannot "
-                                    "add it to the Keep.").arg(QFileInfo(path).fileName(), QFileInfo(w.lastPath).fileName()));
-                return;
-            }
-            change(op("setPath", {{"projectID", projectID}, {"lastPath", path}}), true);
+            findKeptCopy(path, projectID, [this, projectID, path](const QString& kept) {
+                if (!kept.isEmpty()) {
+                    emit errorRaised(tr("“%1” is a copy of “%2”, which is already in the Keep. Inkwyn has opened it, but cannot "
+                                        "add it to the Keep.").arg(QFileInfo(path).fileName(), QFileInfo(kept).fileName()));
+                    return;
+                }
+                change(op("setPath", {{"projectID", projectID}, {"lastPath", path}}), true);
+            });
             return;
         }
     }

@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-23 (**T-0947–T-0950 filed** for [SP-306] (user, 2026-12-23: *"Yes, plan it"*).)*
 *Last Updated: 2026-12-23 (**T-0943–T-0946 → 🟠 Implemented - Not Verified**, SP-305.)*
 *Last Updated: 2026-12-23 (**T-0943–T-0946 → 🟡 Active, SP-305** (user, 2026-12-23: *"Activate and implement"*))*
 *Last Updated: 2026-12-23 (**T-0943–T-0946 filed** for [SP-305] (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*).)*
@@ -439,5 +440,37 @@
 **Epic:** [EP-070] · **Sprint:** [SP-305] (🟡 Active) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-23
 
 **Scope:** Cut, Copy, Paste and Select All through the guarded commands in place of Qt's own menu, with the two Trunk commands; first, reproduce the unguarded Cut and Delete (Q3).
+
+---
+
+## 🔵 T-0947 — `[ScriviCore]` `[Linux]` `[Apple]` EP-070: a heading's or list item's mark goes with its text
+
+**Epic:** [EP-070] · **Sprint:** [SP-306] (🔵 Planning) → [`../Sprints/Sprint-SP-306.md`](../Sprints/Sprint-SP-306.md) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-23
+
+**Scope:** A selection of all the visible text of a heading or list item takes its mark in every cut, copy, delete and Trunk command; pasted inside a line, the mark is dropped (Q1, Q2); [I-0430].
+
+---
+
+## 🔵 T-0948 — `[ScriviCore]` EP-070: a Trunk entry remembers its cut
+
+**Epic:** [EP-070] · **Sprint:** [SP-306] (🔵 Planning) → [`../Sprints/Sprint-SP-306.md`](../Sprints/Sprint-SP-306.md) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-23
+
+**Scope:** Two additive core calls: record an entry's cut event and where its package was, and list a work's cuts, removed entries included (Q4, Q5).
+
+---
+
+## 🔵 T-0949 — `[Linux]` `[Apple]` EP-070: a Trunk entry follows an undo after the project is reopened
+
+**Epic:** [EP-070] · **Sprint:** [SP-306] (🔵 Planning) → [`../Sprints/Sprint-SP-306.md`](../Sprints/Sprint-SP-306.md) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-23
+
+**Scope:** Both platforms fill their list of cuts from T-0948 when a project opens; copies and moved works are left alone (Q3, Q5). On Apple the entry moves only when the undo or redo has landed; [I-0425].
+
+---
+
+## 🔵 T-0950 — `[Apple]` EP-070: the Trunk's chapter title, scene count, Send a Copy and focus
+
+**Epic:** [EP-070] · **Sprint:** [SP-306] (🔵 Planning) → [`../Sprints/Sprint-SP-306.md`](../Sprints/Sprint-SP-306.md) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-23
+
+**Scope:** Linux's rules on the Mac, iPad and iPhone (Q7): [I-0429], [I-0426], and where Undo goes after a Navigator command; the intermittent Replace All test (Q9).
 
 ---

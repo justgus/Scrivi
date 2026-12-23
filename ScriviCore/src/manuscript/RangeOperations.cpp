@@ -885,7 +885,11 @@ Result<RangeOperationResult> RangeOperations::paste(const Range& range, const Sc
     // ── The result ──
     RangeOperationResult out;
     std::vector<SceneLocation> createdLocations;
-    for (const auto& s : created) { createdLocations.push_back(s.location); }
+    for (const auto& s : created) {   // [I-0431]: with the counts their sidecars were just given, else the summary goes stale
+        createdLocations.push_back(s.location);
+        createdLocations.back().wordCount  = util::countText(s.text).wordCount;
+        createdLocations.back().modifiedAt = s.restored ? s.restored->modifiedAt : now;
+    }
     const SceneID beforeCaret = scenesBefore(caret->ordinal);
     if (!prepends) {
         out.indexCurrent = index_.insertScenesAfter(caret->sceneID, createdLocations);
@@ -899,6 +903,7 @@ Result<RangeOperationResult> RangeOperations::paste(const Range& range, const Sc
     }
     for (const auto& m : moved) { out.indexCurrent = out.indexCurrent && index_.relocateScene(m); }
     for (const auto& m : leadingNow) { out.indexCurrent = out.indexCurrent && index_.relocateScene(m); }
+    out.indexCurrent = out.indexCurrent && index_.patchWordCount(caret->sceneID, util::countText(caretText).wordCount, now);
 
     // The delta, in reading order.
     SceneID previous = beforeCaret;
@@ -1207,6 +1212,7 @@ Result<RangeOperationResult> RangeOperations::cut(const Range& range, const Auth
     out.indexCurrent = index_.removeScenes(removed);
     for (const auto& m : moved) { out.indexCurrent = out.indexCurrent && index_.relocateScene(m); }
     for (const auto& m : stayingNow) { out.indexCurrent = out.indexCurrent && index_.relocateScene(m); }
+    out.indexCurrent = out.indexCurrent && index_.patchWordCount(survivor.sceneID, util::countText(survivorText).wordCount, now);   // [I-0431]
 
     SceneID before = beforeStart;
     if (stayingMoves) {   // the start chapter's scenes before the survivor moved too

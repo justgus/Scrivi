@@ -56,8 +56,8 @@ struct SceneLocation {
     RelativePath contentPath;
     RelativePath chapterMetadataPath;
     std::size_t  ordinal = 0;   // 0-based position in manuscript order
-    // [SP-245]: the sidecar's word count and modification time, read where the index reads the sidecar. ⚠️ ABSENT for a
-    // scene a range operation inserted (it never read the sidecar), so `totals()` is only ever an exact sum.
+    // [SP-245]: the sidecar's word count and modification time, read where the index reads the sidecar, or given by the
+    // write that changed them ([I-0431]). ⚠️ ABSENT when a caller does not know it: then `totals()` has no sum.
     std::optional<std::size_t> wordCount;
     ISO8601Timestamp           modifiedAt;
 };

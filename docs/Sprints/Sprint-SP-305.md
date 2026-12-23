@@ -8,7 +8,7 @@ created: 2026-12-23
 
 # SP-305 — `[Linux]` [EP-070] S2: passages, scenes and chapters to the Trunk
 
-**Status:** 🟠 **IMPLEMENTED - NOT VERIFIED** 2026-12-23 — ⏳ *the live pass (steps 8 and R1–R3) and CI on the fixes are left.* 🟡 Activated 2026-12-23 (user, 2026-12-23: *"Activate and implement"*). Was 🔵 Planning 2026-12-23 (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*) — Q1–Q8 ✅ ruled as recommended (user, 2026-12-23: *"As recommended"*).
+**Status:** 🟠 **IMPLEMENTED - NOT VERIFIED** 2026-12-23 — ✅ *live pass complete (user, 2026-12-23)*; ⏳ *the ScriviCore CI rerun and the user's verification are left.* 🟡 Activated 2026-12-23 (user, 2026-12-23: *"Activate and implement"*). Was 🔵 Planning 2026-12-23 (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*) — Q1–Q8 ✅ ruled as recommended (user, 2026-12-23: *"As recommended"*).
 **Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — S2 of eight. Closes **LT2**.
 **Carries:** [T-0943] a selection to the Trunk · [T-0944] the entry follows Undo and Redo · [T-0945] whole scenes and chapters from the Navigator · [T-0946] the manuscript's right-click menu.
 **Reference:** the finished Mac (`Inkwyn/Views/ManuscriptStructure.swift:935–1069`), with [SP-296] Q8's and [SP-298]'s rulings.
@@ -143,6 +143,20 @@ As the Mac: once the project is closed, undoing an earlier Set Aside returns the
   fewer *more scenes* than the chapter had scenes. Open the copy again if you want the chapter back, and undo.
 - **Step 8**, as written above.
 
+### The freeze opening Dumas from the Keep — Linux, on the same copy
+
+Added (user, 2026-12-23: *"Fix it now"*): [I-0431], [I-0432]. ctest 1087/1087 and all 59 CI smokes on `scrivi-vm`.
+
+**Setup.** On the Mac, commit and push. On `scrivi-vm`, quit Inkwyn, pull and build `~/Dev/Scrivi`. In the Keep, open
+`/mnt/scrivi-net/projects/Scrivi-Dumas-Fixture/dumas-prose-timelines-history copy.inkwyn`.
+
+- **F1. After an undone cut.** In the manuscript, select from the middle of one scene into the next, **Ctrl+X**, then **Ctrl+Z**. Close the project's window. In the Landing window, go to
+  **The Trunk** and back to **The Keep** a few times, then double-click Dumas's Folio in the Keep. *Opening this project…* shows at once, the window goes on responding, and the project
+  opens in seconds.
+- **F2. The question about a copy.** In the Keep, **Add a Work… ▸ Inkwyn Project…** and choose the original,
+  `/mnt/scrivi-net/projects/Scrivi-Dumas-Fixture/dumas-prose-timelines-history.inkwyn`. *Opening this project…* shows, then *Project already in the Keep* asks. ⛔ Choose **Cancel**: nothing opens
+  and the Keep is unchanged. (Only if the copy, not the original, is the one in your Keep.)
+
 ## Progress log
 
 - 2026-12-23 — 🔵 Planned (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*): findings 1–8, Q1–Q8, T-0943–T-0946 filed.
@@ -151,3 +165,5 @@ As the Mac: once the project is closed, undoing an earlier Set Aside returns the
 - 2026-12-23 — 🟠 T-0943–T-0946 built; finding 6 reproduced and filed as I-0427, fixed; `trunk_passages_smoke` in CI. The live pass and CI are left.
 - 2026-12-23 — The flaky bibliography test fixed (`BibliographyCApiTests.cpp`; a test only) (user, 2026-12-23: *"Fix it"*).
 - 2026-12-23 — Live pass (user): 1–7, 10, 11 pass; **9 failed** → [I-0428], fixed; step 7's `##` → [I-0430]; the Mac's half → [I-0429]. ⏳ Steps 8 and R1–R3, and CI.
+- 2026-12-23 — ✅ Live pass complete (user: *"R1-R3 passed.  Step 8 passed."*). A freeze opening Dumas from the Keep, seen then → [I-0431], [I-0432], [I-0433].
+- 2026-12-23 — 🟠 [I-0431], [I-0432] fixed (user, 2026-12-23: *"Fix it now"*); ⏳ F1, F2 and CI.

@@ -81,6 +81,7 @@ LT1–LT10 mirror EP-065's TR1–TR10, on Linux (Ubuntu 26.04, Qt 6.4+). LT11 is
 |---|---|---|
 | **S1** = [SP-304] ✅ | The 27 bindings and their test; whole works set aside and resumed (the Keep, Shelf and Hall learning of it); the Trunk's surface, Ground and camera | LT1, LT5 |
 | **S2** = [SP-305] 🟠 | Passages, scenes and chapters to the Trunk from the manuscript and Navigator, following undo and redo | LT2 |
+| [SP-306] 🔵 | Extra, before S3 (its Q8 to rule): heading marks, a later undo, and the Apple Trunk faults | from S2's live pass |
 | **S3** | Search and its results; discovery, World criteria, Organization; Settings ▸ Trunk | LT3, LT4, LT6 |
 | **S4** | The Spyglass | LT7 |
 | **S5** | Mosaics as tabs: layout, notes, connections, order, Undo and Earlier States | LT8, LT11 in part |
@@ -105,3 +106,4 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-23 — [SP-305] 🟡 Activated (user, 2026-12-23: *"Activate and implement"*).
 - 2026-12-23 — [SP-305] 🟠 Implemented - Not Verified; I-0427 found and fixed. The live pass and CI are left.
 - 2026-12-23 — [SP-305] live pass (user): step 9 failed → [I-0428], fixed; [I-0429] (Mac) and [I-0430] filed. ⏳ Steps 8, R1–R3, CI.
+- 2026-12-23 — [SP-306] created in 🔵 Planning, an extra Sprint before S3 (user, 2026-12-23: *"Yes, plan it"*); its Q1–Q9 to rule.

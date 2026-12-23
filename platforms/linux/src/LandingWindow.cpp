@@ -601,27 +601,34 @@ void LandingWindow::openPath(const QString& path, bool admit)
 {
     if (path.isEmpty() || !openingPath_.isEmpty()) { return; }   // already opening: never a second read
     showError({});
-    // [SP-293] T-0897: a Finder copy of a work in the Keep — ask BEFORE it opens; it may be the wrong copy.
-    const QString kept = keep_->keptCopyOf(bridge_.getProjectSummary(path).value(QStringLiteral("projectID")).toString(), path);
-    if (!kept.isEmpty()) {
-        // Short: a long title ran off the dialog (the user, 2026-12-17).
-        QMessageBox box(QMessageBox::Question, tr("Project already in the Keep"),
-                        tr("The Keep's copy of this work is at %1. Inkwyn can open “%2”, but will not add it to the Keep while "
-                           "that copy is in it. To keep this one instead, remove the other from the Keep first.")
-                            .arg(kept, QFileInfo(path).fileName()),
-                        QMessageBox::NoButton, this);
-        box.setObjectName(QStringLiteral("copyQuestion"));
-        QPushButton* open = box.addButton(tr("Open the Copy"), QMessageBox::AcceptRole);
-        box.setDefaultButton(box.addButton(QMessageBox::Cancel));
-        box.exec();
-        if (box.clickedButton() != open) { return; }
-        admit = false;
-    }
     openingPath_ = path;
-    openingAdmits_ = admit;
-    opening_->show();
+    opening_->show();   // before anything is read ([I-0432])
     layoutOverlays();
-    bridge_.openProjectAsync(path, env_ != nullptr ? env_->appSupportRoot() : QString());
+    // [SP-293] T-0897: a Finder copy of a work in the Keep — ask BEFORE it opens; it may be the wrong copy.
+    keep_->findKeptCopy(path, {}, [this, path, admit](const QString& kept) {
+        openingAdmits_ = admit && kept.isEmpty();
+        if (!kept.isEmpty()) {
+            opening_->hide();
+            // Short: a long title ran off the dialog (the user, 2026-12-17).
+            QMessageBox box(QMessageBox::Question, tr("Project already in the Keep"),
+                            tr("The Keep's copy of this work is at %1. Inkwyn can open “%2”, but will not add it to the Keep while "
+                               "that copy is in it. To keep this one instead, remove the other from the Keep first.")
+                                .arg(kept, QFileInfo(path).fileName()),
+                            QMessageBox::NoButton, this);
+            box.setObjectName(QStringLiteral("copyQuestion"));
+            QPushButton* open = box.addButton(tr("Open the Copy"), QMessageBox::AcceptRole);
+            box.setDefaultButton(box.addButton(QMessageBox::Cancel));
+            box.exec();
+            if (box.clickedButton() != open) {
+                openingPath_.clear();
+                pendingLink_.clear();
+                return;
+            }
+            opening_->show();
+            layoutOverlays();
+        }
+        bridge_.openProjectAsync(path, env_ != nullptr ? env_->appSupportRoot() : QString());
+    });
 }
 
 void LandingWindow::openWork(const QString& projectID)

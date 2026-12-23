@@ -1,4 +1,9 @@
 # Issues (I) — Index
+*Last Updated: 2026-12-23 — I-0431, I-0432 → 🟠 Resolved - Not Verified, in [SP-305].*
+*Last Updated: 2026-12-23 — I-0431, I-0432, I-0433 filed (backlog): the freeze opening Dumas from the Linux Keep.*
+
+*Last Updated: 2026-12-23 — I-0425, I-0426, I-0429, I-0430 attached to [SP-306] (🔵 Planning).*
+
 *Last Updated: 2026-12-23 — I-0428 filed → 🟠 Resolved - Not Verified, in [SP-305]; I-0429, I-0430 filed (backlog), from its live pass.*
 
 *Last Updated: 2026-12-23 — I-0427 filed → 🟠 Resolved - Not Verified, in [SP-305].*
@@ -56,6 +61,8 @@ The main index for all Scrivi Issues. Issues track bugs and unintended system be
 
 ## Active Issues
 
+- [I-0432] `[Linux]` opening a work from the Keep freezes the window — 🟠 Resolved - Not Verified ([SP-305]) → [`Issue-active.md`](Issue-active.md)
+- [I-0431] `[ScriviCore]` undoing a cut across scenes leaves the word count stale; a cut leaves it wrong — 🟠 Resolved - Not Verified ([SP-305]) → [`Issue-active.md`](Issue-active.md)
 - [I-0428] `[Linux]` `[ScriviCore]` cutting a whole chapter gives its title to the next — 🟠 Resolved - Not Verified ([SP-305]) → [`Issue-active.md`](Issue-active.md)
 - [I-0427] `[Linux]` the manuscript's right-click Cut and Delete break a scene boundary — 🟠 Resolved - Not Verified ([SP-305]) → [`Issue-active.md`](Issue-active.md)
 - [I-0424] `[ScriviCore]` `text_at` wrong at an archived (evicted) event — ✅ Verified 2026-12-17 ([SP-295]) → [`Verified/Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md)

@@ -340,6 +340,29 @@ TEST_CASE("Summary: an edit that drops the index makes the cache stale — the n
     CHECK(s.getInt64("wordCount") == 8);
 }
 
+TEST_CASE("Summary: a cut across scenes, its undo and its redo keep the cache fresh AND exact (I-0431)", "[keep][capi]") {
+    KeepProject p(4, 4);   // "w w w w" each
+    p.buildIndex();
+    const auto check = [&](int words, int scenes) {
+        const JsonDoc s = p.summary();
+        CHECK(s.getString("wordCountSource") == "cache");
+        CHECK(s.getInt64("wordCount") == words);
+        CHECK(s.getInt64("sceneCount") == scenes);
+    };
+    const auto cut = [&](const std::string& range) {
+        return ok(scrivi_range_cut(p.r(), range.c_str(), "identity-001", "persona-001", "Ada"));
+    };
+    // From after scene 0's second word to before scene 2's last: "w w" + " w" is left of the three.
+    const std::string range = ok(scrivi_range_read(p.r(), p.scenes[0].id.c_str(), 3, p.scenes[2].id.c_str(), 5)).getSubDoc("range").dump();
+    const JsonDoc gone = cut(range);
+    check(7, 2);
+    const JsonDoc back = ok(scrivi_range_paste(p.r(), gone.getSubDoc("range").dump().c_str(), gone.getString("undoCaretSceneID").c_str(),
+                                               gone.getInt64("undoCaretByte"), "w w w", "identity-001", "persona-001", "Ada"));
+    check(16, 4);
+    cut(back.getSubDoc("range").dump());
+    check(7, 2);
+}
+
 TEST_CASE("Summary: with its cache, a fixed number of file reads however many scenes", "[keep][capi]") {
     const auto readsFor = [](int scenes) {
         KeepProject p(scenes);

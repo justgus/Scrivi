@@ -55,8 +55,10 @@
 #include <QUndoStack>
 #include <QWheelEvent>
 #include <QTest>
+#include <QThread>
 #include <QTimer>
 
+#include <atomic>
 #include <cstdio>
 
 namespace {
@@ -111,6 +113,14 @@ int main(int argc, char** argv)
     QDir().mkpath(scratch);
     const QString appSupport = scrivi::linux_app::appSupportRoot();
     QDir().mkpath(appSupport);
+    static std::atomic<int> summaryReads{0};
+    static std::atomic<bool> slowShare{false};
+    ScriviBridge::workerCoreCallObserver() = [](const ScriviBridge::GuiCoreCall& c) {   // set before any worker runs
+        if (c.endpoint == QLatin1String("scrivi_get_project_summary")) {
+            ++summaryReads;
+            if (slowShare) { QThread::msleep(300); }   // on the worker: a project slow to read
+        }
+    };
     ScriviBridge bridge;
     bridge.bootstrap(QStringLiteral("Keep Tester"), appSupport);
 
@@ -180,7 +190,9 @@ int main(int argc, char** argv)
     const QString secondID = bridge.createProject(second, appSupport, QStringLiteral("Second"), QStringLiteral("second"))
                                  .value(QStringLiteral("projectID")).toString();
     QByteArray before = readAll(keepPath);
+    const qint64 guiCalls = ScriviBridge::guiThreadCallCount();
     keepWindow.openPath(second, false);   // File ▸ Open: opens, never admits (Q3)
+    check(ScriviBridge::guiThreadCallCount() == guiCalls, QStringLiteral("§4 I-0432: opening reads nothing on the UI thread"));
     QTest::qWait(1500);
     check(readAll(keepPath) == before, QStringLiteral("§4 opening an existing work does not admit it"));
     keepWindow.openPath(second, true);   // Add a Work ▸ Inkwyn Project…
@@ -204,18 +216,34 @@ int main(int argc, char** argv)
               QStringLiteral("§4 a copy of a work in the Keep does not take its place"));
         check(told.contains(QStringLiteral("is a copy of")), QStringLiteral("§4 the writer is told why: %1").arg(told));
         bool asked = false;   // Add a Work… of the copy asks first; Cancel opens nothing and leaves the Keep alone
-        QTimer::singleShot(300, [&] {
+        QTimer poll;   // the question comes once the copy's ID is read, off the UI thread
+        QObject::connect(&poll, &QTimer::timeout, [&] {
             if (auto* q = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
                 q != nullptr && q->objectName() == QStringLiteral("copyQuestion")) {
                 asked = true;
+                poll.stop();
                 q->button(QMessageBox::Cancel)->click();
             }
         });
+        poll.start(50);
+        const qint64 calls = ScriviBridge::guiThreadCallCount();
         keepWindow.openPath(copy, true);
-        QTest::qWait(800);
+        check(ScriviBridge::guiThreadCallCount() == calls, QStringLiteral("§4 I-0432: nor does asking whether it is a copy"));
+        (void)QTest::qWaitFor([&] { return asked; }, 10000);
+        QTest::qWait(500);
         check(asked, QStringLiteral("§4 opening a copy of a work in the Keep asks first"));
         check(readAll(keepPath) == before, QStringLiteral("§4 Cancel leaves the Keep alone"));
         QDir(copy).removeRecursively();
+    }
+    {   // I-0432: the Keep asked for again and again while it reads: one read of the works at a time, and at most one waiting
+        QTest::qWait(500);
+        slowShare = true;
+        const int reads = summaryReads;
+        for (int i = 0; i < 8; ++i) { keep->load(); }
+        QTest::qWait(3000);
+        slowShare = false;
+        check(summaryReads - reads == 4,   // two readable works, twice
+              QStringLiteral("§4 I-0432: eight showings while the works are read: one more read, not eight (%1 summaries)").arg(summaryReads - reads));
     }
     QTimer::singleShot(200, [] { if (QWidget* m = QApplication::activeModalWidget()) { m->close(); } });
     keepWindow.beginStory();
