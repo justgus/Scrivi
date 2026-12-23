@@ -1,15 +1,15 @@
 ---
 sprint: SP-304
 epic: EP-070
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-22
 ---
 
 # SP-304 — `[Linux]` [EP-070] S1: the Trunk on Linux — the bindings, whole works set aside and resumed, the surface and its Ground
 
-**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"Planning for SP-304 is complete.  You may activate and implement it now."*) — all four Tasks 🟠 Implemented - Not Verified; ⏳ the live pass and CI. Was 🔵 Planning 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-22: *"As recommended"*).
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — S1 of eight. Closes **LT1** and **LT5**; feeds LT10 and LT11.
+**Status:** ✅ **CLOSED** 2026-12-23 (user, 2026-12-23: *"Verify and close"*); live pass 13 of 13 ✅ on Linux (user, 2026-12-23: *"Step 1-12 passed"*, *"Step 13 passes"*). CI green at `f8f94b7a`: Scrivi Linux App CI (run 51375586186); Scrivi Apple CI green at `21251be1` (run 51365236116), nothing under `Inkwyn/` having changed since. The core is unchanged, so ScriviCore CI did not run; ctest passed 1085/1085 on `scrivi-vm`. T-0939–T-0942 ✅ Verified. Was 🟡 Active 2026-12-22 (user, 2026-12-22: *"Planning for SP-304 is complete.  You may activate and implement it now."*). Was 🔵 Planning 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-22: *"As recommended"*).
+**Epic:** [EP-070] → [`../../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — S1 of eight. Closes **LT1** and **LT5**; feeds LT10 and LT11.
 **Carries:** [T-0939] the binding · [T-0940] Set Aside… and Resume Production · [T-0941] the polygon Ground · [T-0942] the surface and its camera.
 **Reference:** the finished Mac Trunk (`Inkwyn/App/TrunkModel.swift`, `Inkwyn/Views/TrunkView.swift`), with [SP-296]'s and [SP-303]'s rulings.
 **Precedent:** [SP-284], the Linux Arcade's S1: bind everything first, one painted surface, a headless smoke.
@@ -68,7 +68,7 @@ Folio over the polygon Ground, moves about and zooms, and resumes it. Nothing in
       settings; still under Rest, Still and Reduce Motion; nothing drawn while hidden or minimized.
 - [x] **AC6** — [T-0942] the Trunk replaces its placeholder: Folios, passages and gatherings in rows, three levels of detail, the
       camera and its commands (Q5), the place remembered; an unavailable work says why.
-- [ ] **AC7** — ⏳ *the live pass and CI are left.* Every action in a menu and by keyboard; each object named to AT-SPI as the Mac's; both smokes in CI; ctest and every Linux smoke
+- [x] **AC7** — Every action in a menu and by keyboard; each object named to AT-SPI as the Mac's; both smokes in CI; ctest and every Linux smoke
       green on `scrivi-vm`; the live pass; CI green.
 
 ## Build order
@@ -79,13 +79,13 @@ Folio over the polygon Ground, moves about and zooms, and resumes it. Nothing in
 4. T-0942, then Settings ▸ Trunk.
 5. Every Linux smoke on `scrivi-vm`, then the live pass.
 
-## What was built (2026-12-22)
+## What was built (2026-12-22) — ✅ Verified 2026-12-23
 
 - **[T-0939]** 27 methods on `ScriviBridge`; `trunk_bridge_smoke` calls each one and checks each refusal.
 - **[T-0940]** `KeepModel`: `Work::setAsideAt` and one shared test, `onSurface`, for the surface, rummaging and the Ground; `setAside`,
   `resume`, `setAsideWorks`. *Set Aside…* on the Folio's, the spine's and the Hall cover's menus. `withdrawalChanged` carries the edition
   with the Keep's own undo (`HallSurface::setWithdrawn`).
-- **[T-0941]** `TrunkGround` draws the core's polygons. **The render study** ([`SP-304-render-study/`](SP-304-render-study/README.md))
+- **[T-0941]** `TrunkGround` draws the core's polygons. **The render study** ([`SP-304-render-study/`](../SP-304-render-study/README.md))
   shows it beside the Mac's: the mean difference is 0.32–0.36 of 255 levels. Settings ▸ Trunk (`KeepSettings::trunkPane`).
 - **[T-0942]** `TrunkSurface`, the Landing window's fifth page. The Folio's drawing is shared out of `KeepSurface` (`paintFolio`), not copied.
 
@@ -136,3 +136,5 @@ Passages and gatherings cannot be made on Linux until S2; `trunk_smoke` draws an
 - 2026-12-22 — 🟠 Implemented - Not Verified: T-0939–T-0942. The Ground's render study sent to the user (Q8). ⏳ The live pass, and CI after the user's push.
 - 2026-12-23 — Live pass (user): step 2 did not say *where* to choose Set Aside…, and step 13 not which folder; steps 2, 4, 12 and 13 reworded. Checking 13 found a defect: going to the Keep or the Trunk did not look for the works again, as the Mac does (only the window reappearing did). Fixed in `LandingWindow::setDestination`; `trunk_smoke` §6 now goes to the Keep and back instead of reloading by hand.
 - 2026-12-23 — Live pass (user): **steps 1–12 pass**. ⏳ Step 13 failed: the Trunk refreshed only after a restart, both ways. The build run was `21251be1` (10:12), from before the `setDestination` fix, which was not committed yet; 13 is to be run again on a build with it.
+- 2026-12-23 — ✅ **Live pass complete** (user: *"Step 13 passes"*), on `f8f94b7a`, which has the fix: 13 of 13. CI: Linux and Apple green on `21251be1`; Linux on `f8f94b7a` still running. T-0939–T-0942 stay 🟠 until the user verifies them.
+- 2026-12-23 — ✅ **Closed** (user, 2026-12-23: *"Verify and close"*); T-0939–T-0942 ✅ Verified; CI green on `f8f94b7a`.

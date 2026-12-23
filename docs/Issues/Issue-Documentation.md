@@ -1,4 +1,6 @@
 # Issues (I) — Index
+*Last Updated: 2026-12-23 — I-0425, I-0426 filed (backlog): two Mac Trunk faults found planning [SP-305] (user, 2026-12-23: *"As recommended"*).*
+
 *Last Updated: 2026-12-17 — I-0424 ✅ Verified with [SP-295]'s close.*
 
 *Last Updated: 2026-12-17 — I-0424 filed (backlog): found by [SP-294]'s passage spike.*

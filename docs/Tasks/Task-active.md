@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-23 (**T-0943–T-0946 filed** for [SP-305] (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*).)*
+*Last Updated: 2026-12-23 (**T-0939–T-0942 ✅ Verified** and archived → [`Task-verified-0939.md`](Verified/Task-verified-0939.md) with [SP-304]'s close.)*
 *Last Updated: 2026-12-22 (**T-0939–T-0942 → 🟠 Implemented - Not Verified**, SP-304; ⏳ the live pass)*
 *Last Updated: 2026-12-22 (**T-0939–T-0942 → 🟡 Active, SP-304**)*
 *Last Updated: 2026-12-22 (**T-0939–T-0942 filed** for [SP-304] (user, 2026-12-22: *"As recommended, plan S1"*).)*
@@ -406,40 +408,34 @@
 
 ---
 
-## 🟠 T-0939 — `[Linux]` EP-070 S1: the Trunk binding
+## 🔵 T-0943 — `[Linux]` EP-070 S2: a selection to the Trunk from the manuscript
 
-**Epic:** [EP-070] · **Sprint:** [SP-304] (🟡 Active) → [`../Sprints/Sprint-SP-304.md`](../Sprints/Sprint-SP-304.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-22
+**Epic:** [EP-070] · **Sprint:** [SP-305] (🔵 Planning) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-23
 
-**Scope:** All 27 `scrivi_trunk_*` and `scrivi_mosaic_*` endpoints through `ScriviBridge`, with `trunk_bridge_smoke` (Q1).
-
-**Implemented:** 2026-12-22 — 27 methods in `ScriviBridge.cpp`; `trunk_bridge_smoke` in CI.
+**Scope:** Set Aside to the Trunk and Send a Copy to the Trunk for a selection in one scene, across scenes and across chapters: one entry, saved first, then the cut, taken back if the cut fails; the Edit menu (Q1, Q2).
 
 ---
 
-## 🟠 T-0940 — `[Linux]` EP-070 S1: Set Aside… and Resume Production of a whole work
+## 🔵 T-0944 — `[Linux]` EP-070 S2: a Trunk entry follows Undo and Redo
 
-**Epic:** [EP-070] · **Sprint:** [SP-304] (🟡 Active) → [`../Sprints/Sprint-SP-304.md`](../Sprints/Sprint-SP-304.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-22
+**Epic:** [EP-070] · **Sprint:** [SP-305] (🔵 Planning) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-23
 
-**Scope:** `setAsideAt` in the Linux Keep: the surface, Shelf, rummaging and Ground leave a set-aside work out; the command on the Keep, Shelf and Hall menus and its question; the Hall's edition follows undo, redo and resume (Q2, Q3).
-
-**Implemented:** 2026-12-22 — `KeepModel::onSurface`/`setAside`/`resume`, `LandingWindow::setAsideWork`, `HallSurface::setWithdrawn` and `setAsideEdition`; `trunk_smoke` §1–§4, §8.
+**Scope:** The entry leaves the Trunk when the undo of its cut has landed, and returns with Redo; a refused undo changes neither (Q4).
 
 ---
 
-## 🟠 T-0941 — `[Linux]` EP-070 S1: the Trunk's polygon Ground
+## 🔵 T-0945 — `[Linux]` EP-070 S2: whole scenes and chapters to the Trunk from the Navigator
 
-**Epic:** [EP-070] · **Sprint:** [SP-304] (🟡 Active) → [`../Sprints/Sprint-SP-304.md`](../Sprints/Sprint-SP-304.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-22
+**Epic:** [EP-070] · **Sprint:** [SP-305] (🔵 Planning) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-23
 
-**Scope:** The Mac's polygons in QPainter, seeded by what rests there, gliding on a change; its render study; Settings ▸ Trunk's Ground section (Q6–Q8).
-
-**Implemented:** 2026-12-22 — `TrunkGround.cpp`, `TrunkSurface::updateGround`, `KeepSettings::trunkPane`; the study in `docs/Sprints/SP-304-render-study/`; `trunk_smoke` §7.
+**Scope:** Both commands on scene and chapter rows; the only scene or chapter: Set Aside refused with a message, Send a Copy works (Q2, Q5).
 
 ---
 
-## 🟠 T-0942 — `[Linux]` EP-070 S1: the Trunk's surface and camera
+## 🔵 T-0946 — `[Linux]` EP-070 S2: the manuscript's right-click menu
 
-**Epic:** [EP-070] · **Sprint:** [SP-304] (🟡 Active) → [`../Sprints/Sprint-SP-304.md`](../Sprints/Sprint-SP-304.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-22
+**Epic:** [EP-070] · **Sprint:** [SP-305] (🔵 Planning) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-23
 
-**Scope:** `TrunkSurface` in place of the placeholder: Folios, passages and gatherings in rows, three levels of detail, moving and zooming, Fit All / Focus Selection / Actual Size, keyboard and AT-SPI (Q4, Q5).
+**Scope:** Cut, Copy, Paste and Select All through the guarded commands in place of Qt's own menu, with the two Trunk commands; first, reproduce the unguarded Cut and Delete (Q3).
 
-**Implemented:** 2026-12-22 — `TrunkSurface.cpp`, on `KeepSurface::paintFolio` shared out of the Keep; `trunk_smoke` §5, §6, §8.
+---
