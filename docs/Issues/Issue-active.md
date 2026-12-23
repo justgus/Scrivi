@@ -1,3 +1,6 @@
+*Last Updated: 2026-12-23 — **I-0425, I-0426, I-0429, I-0430 → 🟠 Resolved - Not Verified** ([SP-306]).*
+*Last Updated: 2026-12-23 — **I-0425, I-0426, I-0429, I-0430 → active** with [SP-306] (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*).*
+*Last Updated: 2026-12-23 — **I-0427, I-0428, I-0431, I-0432 ✅ Verified** and archived with [SP-305]'s close.*
 *Last Updated: 2026-12-23 — **I-0431, I-0432 → 🟠 Resolved - Not Verified** ([SP-305]): the freeze opening Dumas from the Linux Keep.*
 *Last Updated: 2026-12-23 — **I-0428 filed → 🟠 Resolved - Not Verified** ([SP-305] live pass, step 9): a whole chapter's cut gave its title to the next chapter.*
 *Last Updated: 2026-12-23 — **I-0427 filed → 🟠 Resolved - Not Verified** ([SP-305]): the Linux manuscript's right-click Cut broke a scene boundary.*
@@ -82,77 +85,66 @@
 
 # Active Issues
 
-## I-0432: `[Linux]` Opening a work from the Keep freezes the window while its summary is read
+## I-0429: `[Apple]` Cutting a whole chapter gives its title to the chapter after it; the Trunk's card counts a scene too many
 
-**Found:** 2026-12-23, by the user, who had to force quit. The diagnostic log has both sessions.
-**What:** `LandingWindow::openPath` (`platforms/linux/src/LandingWindow.cpp:605`) reads the summary on the GUI thread, for the question about copies ([SP-293], T-0897), before
-"Opening…" is shown. With a stale cache ([I-0431]) that froze the window for 18.2 s (15:10:19–15:10:37). In the session that was force quit it also had to wait for two summaries already
-running, 28 s and counting; about 7 more were left. `KeepModel::keptCopyOf` (`KeepModel.cpp:921`) reads another one there, under a `shortcut:` comment that names this limit.
-**It is asked too often as well:** every showing of the Keep or the Trunk starts a new refresh of every work, without stopping or joining the one before; five slow reads queued in
-one minute. ⚠️ The Trunk's and the change of destination's refresh came with [SP-304]'s step 13 fix (`LandingWindow.cpp:341`).
-**Fix:** "Opening this project…" shows first; the question about copies is then answered off the GUI thread (`KeepModel::findKeptCopy`, which `admit` uses too), and for a work opened
-from its own place in the Keep it reads nothing. The Keep reads its works once at a time, with at most one read waiting (`KeepModel::refresh`). Cancel in the question also
-forgets the link that asked for the opening; it used to be followed in whatever opened next.
-⚠️ **What is left:** the ID is read with the whole summary, so a project with a stale cache that is opened from elsewhere, or while the Keep is reading it, still takes its time; "Opening
-this project…" shows and the window responds.
-**Test:** `keep_smoke` §4: opening makes no core call on the GUI thread, for a work in the Keep and for a copy; eight showings during a slow read cost one more read.
-**Severity:** High — the window looks dead, and nothing says why.
-**Sprint:** [SP-305] (user, 2026-12-23: *"Fix it now"*).
-**Status:** 🟠 Resolved - Not Verified.
+**Found:** 2026-12-23, by reading the Mac's code after [I-0428]. ⚠️ Not reproduced.
+**What:** (a) `ManuscriptStructure.cutAcrossScenes` (`Inkwyn/Views/ManuscriptStructure.swift:784`) builds the same Range Linux did, without
+`dropsChapter`, so the core keeps the cut chapter's title for the next chapter: Cut, Delete, the buffers and Set Aside, on the Mac, iPad and iPhone.
+(b) `TrunkModel.swift:24` counts the zero-length scene beside a whole scene's or chapter's cut: "and 17 more scenes" for a chapter of 17.
+**Fix direction:** as [I-0428]: set `dropsChapter` when the run starts at its first chapter's first character and ends in a later chapter; count only spans
+with length.
+**Severity:** High.
+**Sprint:** [SP-306] (🟡 ACTIVE).
+**Status:** 🔵 Open.
+**Status:** 🟠 **Resolved - Not Verified** 2026-12-23: `dropsChapter` (`ManuscriptStructure.swift:875`) and the count (`TrunkModel.swift:23`); reproduced first by `trunkWholeChapter`.
 
 ---
-## I-0431: `[ScriviCore]` Undoing a cut across scenes, or pasting scenes, leaves the word-count cache stale, so every later summary reads every scene
 
-**Found:** 2026-12-23, by the user on Linux (*"I went to open Dumas from the Keep.  It stopped responding."*). ✅ Reproduced with a core test on the Mac: after a cut the summary
-comes from the cache; after its undo it is a `scan`; and it stays a scan through the next cut.
-**What:** a paste (an undo of a cut is one) puts the scenes it creates into the index without their word counts (`createdLocations`, `ScriviCore/src/manuscript/RangeOperations.cpp:891`),
-so `ProjectIndex::totals()` has no total and `.scrivi-cache/summary.json` is marked stale. `scrivi_get_project_summary` then reads every scene, and by design writes nothing
-([SP-245] Q3), so each later call pays again until the project is opened. For Dumas on the VM's share: 16–19 s and 2,481 file operations a call, against about 0.15 s and 8.
-Shared by every platform; the Mac asks off its main thread.
-**Fix:** a paste gives the scenes it creates the counts and dates of their new sidecars, and patches the caret scene's; a cut patches the scene that survives it
-(`RangeOperations.cpp`).
-**Also found and fixed:** the survivor's (and the caret scene's) new count never reached the index, so after a cut across scenes the summary came from the cache and was **wrong** (8 words for 7
-in the test) until the project was next opened. The Keep's Folio and a told edition's word count read it. The scenes' own counts were right.
-**Test:** *Summary: a cut across scenes, its undo and its redo keep the cache fresh AND exact* (`KeepCApiTests.cpp`); it fails on the old code both ways.
-**Severity:** Medium by itself; High with [I-0432].
-**Sprint:** [SP-305] (user, 2026-12-23: *"Fix it now"*).
-**Status:** 🟠 Resolved - Not Verified.
+## I-0430: `[Linux]` `[Apple]` Cutting a whole heading leaves its hidden `##` behind
+
+**Found:** 2026-12-23, in [SP-305]'s live pass (step 7), by the user, on Linux.
+**What:** a selection that starts at a heading's first visible letter starts after its hidden `## `. A cut, a copy or Set Aside of the whole heading then takes the
+words and leaves the mark, so what follows it can turn into a heading, and the kept text is no longer one. The same for a list item's `- ` or `1. ` (checked in the
+core with `- `). Bold and italic marks are not affected: the core removes the whole span. ⚠️ The Mac shares the core's rule and the caret's; not tried there.
+**Fix direction:** needs a ruling. When a selection takes the whole of a heading's or list item's text, its mark goes with it, in every cut, copy and Set Aside,
+on every platform. Typing over it keeps the mark.
+**Severity:** Medium.
+**Sprint:** [SP-306] (🟡 ACTIVE).
+**Status:** 🔵 Open.
+**Status:** 🟠 **Resolved - Not Verified** 2026-12-23: the mark goes with its text, on every platform (`Editing.cpp:575`), as ruled in [SP-306] Q1 and Q2.
 
 ---
-## I-0428: `[Linux]` `[ScriviCore]` Cutting a whole chapter gives its title to the chapter after it
 
-**Found:** 2026-12-23, in [SP-305]'s live pass (step 9), by the user. On the Dumas copy, "The Fifth Chapter" was set aside from the filtered Navigator
-and seemed to stay behind with other scenes in it; set aside again, the Trunk had two entries of that name.
-**What:** both cuts took a whole chapter, and no text was lost. The first took the Fifth Chapter's 17 scenes; the next chapter's 33 scenes then stood
-under **its** title, so the second took those, and the three left were the chapter after that. `RangeOperations::cut` always kept the START chapter,
-though nothing of it was left, and deleted the end one, title and sidecar included. Any cut of a whole chapter did it (Ctrl+X, Delete, the buffers), against
-[SP-188] Q1: a selection that covers the whole chapter removes the chapter. The filter played no part.
-**Fix:** a Range may say `"dropsChapter": true` (additive, `scrivi.h`). The cut then removes the first chapter and the end scene stays in its own; the undo puts the
-chapter back before it (`RangeOperations.cpp`). Linux sets it in `ManuscriptEditor::crossSceneCutRange`. ⚠️ It is said, not guessed: the undo of a paste at a
-chapter's start is a cut of the same shape and needs the old rule. Histories already written undo and redo as before. The Mac's
-`ScriviRange` carries it through, so a history written on Linux undoes there; the Mac does not set it yet → [I-0429].
-**Also fixed from step 9:** the keyboard went to the manuscript only when the cut landed, so a Ctrl+Z before that edited the Navigator's search; and
-the Trunk's card counted the untouched scene beside a cut ("33 more" for 33 scenes), on Linux.
-**Test:** `[I-0428]` in `RangeOperationCApiTests.cpp`; `trunk_passages_smoke` §5; `trunk_smoke` §5.
-**Severity:** High — the next chapter's own title is lost from the manuscript unless the cut is undone.
-**Sprint:** [SP-305].
-**Status:** 🟠 Resolved - Not Verified.
+## I-0425: `[Apple]` A refused undo of Set Aside to the Trunk leaves the passage in neither place
+
+**Found:** 2026-12-23, by reading the Mac's code to plan [SP-305]. ⚠️ Not reproduced.
+**What:** `ManuscriptStructure.apply(step:)` moves the Trunk entry (`followTrunkCuts`, `Inkwyn/Views/ManuscriptStructure.swift:159`) before the
+structural undo runs. If the core refuses that undo, `stepBack` (`:255`) steps the history forward again without moving the entry back. The
+passage is then still cut from the manuscript, and its entry is out of the Trunk. A refused redo is the reverse: the passage is in both.
+Only a cut across scenes or chapters is affected; the Mac, iPad and iPhone share this code.
+**Nothing is lost for good:** the entry waits in the Trunk World's `removed/`, but the app has no command that returns it.
+**Fix direction:** [SP-305] Q4's rule: move the entry once the undo has landed, or have `stepBack` follow its own step.
+**Severity:** Medium — needs a refused undo, which is rare, but the writer's text disappears from view.
+**Sprint:** [SP-306] (🟡 ACTIVE).
+**Status:** 🔵 Open.
+**Status:** 🟠 **Resolved - Not Verified** 2026-12-23: the entry moves only once the undo or redo has landed (`ManuscriptStructure.swift:108`); reproduced first by `trunkRefusedUndo`.
 
 ---
-## I-0427: `[Linux]` The manuscript's right-click Cut and Delete break a scene boundary
 
-**Found:** 2026-12-23, by reading the code to plan [SP-305] (finding 6); reproduced the same day.
-**What:** the manuscript used Qt's own right-click menu, whose *Cut* and *Delete* skip the guard that Ctrl+X and the Delete key go through.
-Reproduced with *Cut* (*Delete* by reading only): from "one." in scene 1 to "Bravo" in scene 2, it removed the break as text. The page showed one paragraph where the project
-still had two scenes, and scene 1 was saved empty. Undo restored the files, but the page stayed wrong until the project was reopened.
-**Fix:** `ManuscriptEditor::contextMenuEvent` (`platforms/linux/src/ManuscriptEditor.cpp`): the manuscript's own menu, through the Edit menu's guarded
-commands ([SP-305] Q3, [T-0946]). *Delete* is no longer in the menu; the key still works.
-**Test:** `trunk_passages_smoke` §1.
-**Severity:** High — text and a scene boundary, by an everyday command.
-**Sprint:** [SP-305].
-**Status:** 🟠 Resolved - Not Verified.
+## I-0426: `[Apple]` Send a Copy to the Trunk is refused for a manuscript's only scene or only chapter
+
+**Found:** 2026-12-23, by reading the Mac's code to plan [SP-305]. ⚠️ Not reproduced.
+**What:** from the Navigator, `ManuscriptStructure.sendScenesToTrunk` (`Inkwyn/Views/ManuscriptStructure.swift:1049`) needs a scene outside the chosen
+ones to survive the cut, and refuses when there is none (`:1065`). The rule is right for Set Aside, but Send a Copy removes nothing and is refused too.
+**Way round:** select the text in the manuscript and send that.
+**Fix direction:** [SP-305] Q5: refuse only Set Aside.
+**Severity:** Low.
+**Sprint:** [SP-306] (🟡 ACTIVE).
+**Status:** 🔵 Open.
+**Status:** 🟠 **Resolved - Not Verified** 2026-12-23: only Set Aside is refused, with a message (`ManuscriptStructure.swift:1122`); test `trunkOnlyScene`.
 
 ---
+
 
 
 *Last Updated: 2026-12-16 — **I-0420 ruled: the limit is accepted** (user, 2026-12-16: *"Accept the limit"*).*

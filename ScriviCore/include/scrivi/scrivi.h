@@ -1045,12 +1045,20 @@ const char* scrivi_hall_find(const char* appSupportRoot, const char* tabID, cons
    entry = {entryID, mode, provenance:{projectID, workTitle, eventID, sceneID, offsetUtf8, length}, text?, note?, displayName,
        createdAt, modifiedAt, worldID, …} (`text` and `note` OMITTED when absent).
    trunk_remove(entryID) → {inverse:{op:"restore", entryID}} — the entry waits in `removed/` · trunk_restore(entryID) → {entry,
-       inverse:{op:"remove", entryID}} · trunk_history(entryID) → {entries:[{at, op: create | remove | restore, changes}]} */
+       inverse:{op:"remove", entryID}} · trunk_history(entryID) → {entries:[{at, op: create | remove | restore, changes}]}
+   [SP-306] An entry set aside follows its cut's undo and redo, in later sessions too:
+   trunk_note_cut(entryID, cutJSON {beforeEventID, cutEventID, projectRoot}) → {} once the cut has landed (setAside only; the
+       entry may be out of the Trunk already). Never part of an entry as returned.
+   trunk_cuts(projectID, packagePath — compared, never read) → {cuts:[{entryID, beforeEventID, cutEventID, inTrunk}…]}, removed entries included: the
+       cuts of the work while its package is where it was when each was made — none for a copy, or once it has moved.
+       Move an entry only when a step went cutEventID → beforeEventID (remove) or back (restore): history_undo's `fromNodeID`. */
 const char* scrivi_trunk_admit(const char* appSupportRoot, const char* entryJSON);
 const char* scrivi_trunk_list(const char* appSupportRoot);
 const char* scrivi_trunk_get(const char* appSupportRoot, const char* entryID);
 const char* scrivi_trunk_remove(const char* appSupportRoot, const char* entryID);
 const char* scrivi_trunk_restore(const char* appSupportRoot, const char* entryID);
+const char* scrivi_trunk_note_cut(const char* appSupportRoot, const char* entryID, const char* cutJSON);
+const char* scrivi_trunk_cuts(const char* appSupportRoot, const char* projectID, const char* packagePath);
 const char* scrivi_trunk_history(const char* appSupportRoot, const char* entryID);
 /* EP-065 S2 (SP-295, T-0904): the Trunk's search. queryJSON = {query, matchCase? (false), offset? (0), limit? (50, 1–500)}.
    The grammar (Epic Q6): words, "quoted phrases" (punctuation counts; “curly” quotes delimit too), AND / OR / NOT in capitals
@@ -1434,7 +1442,7 @@ const char* scrivi_capture_note_applied(const char* projectRootPath, const char*
 const char* scrivi_capture_state(const char* projectRootPath);
 
 /* Moves the current pointer back one node.
- * result: {moved, changes:[{sceneID,newText,cursorAfter}], nodeID,
+ * result: {moved, changes:[{sceneID,newText,cursorAfter}], nodeID, fromNodeID (where it stood before; redo too),
  *          canUndo, canRedo, crossedSessionBoundary, boundaryTimestamp?,
  *          (crossedSessionBoundary [I-0319]: this undo crossed a session border (see undoCrossesSessionAt);
  *           boundaryTimestamp = that change's time — never set for undoing this session's change),
@@ -1906,10 +1914,14 @@ const char* scrivi_reader_text(const char* markdownUtf8);
  * list_return_edit: Return in a list item (continue / end the list); refused when the caret is not in one.
  * balanced_edit:   replace a range with `replacementUtf8` (stored form) keeping emphasis balanced -> {plain} when the edit as
  *                  typed is already balanced (the common case), else {range, replacement, caret}.
- *                  keepsOwnFormatting != 0: Scrivi's own copy being pasted keeps ITS styles.
+ *                  keepsOwnFormatting != 0: Scrivi's own copy being pasted keeps ITS styles; its first
+ *                  line's heading or list mark stays only at a line's start.
  * balanced_copy:   {source, presented} -- what Scrivi's own paste gets, and what other apps get.
  * style_at_caret:  {style} -- what typing at the caret would take.
+ * with_block_mark: {range} -- what a cut, copy or delete of a selection takes: all the visible text of a heading or list item
+ *                  takes its hidden mark too; anything else is returned as given. (Typing or pasting over it keeps the mark.)
  * balance_paste_pieces: a cross-scene paste's pieces (JSON array of strings) inside the caret's span -> {pieces, count}.
+ *                  caretStyle: 1 italic | 2 bold | 4 the caret is inside a line, so the first piece loses its block mark.
  *                  WARNING: "pieces" is OMITTED when empty; use "count". */
 const char* scrivi_markdown_word_range(const char* sceneUtf8, int caret);
 const char* scrivi_markdown_emphasis_edit(const char* sceneUtf8, int location, int length, int bit, int caret);
@@ -1918,6 +1930,7 @@ const char* scrivi_markdown_list_return_edit(const char* sceneUtf8, int caret);
 const char* scrivi_markdown_balanced_edit(const char* sceneUtf8, int location, int length, const char* replacementUtf8,
                                           int keepsOwnFormatting);
 const char* scrivi_markdown_balanced_copy(const char* sceneUtf8, int location, int length);
+const char* scrivi_markdown_with_block_mark(const char* sceneUtf8, int location, int length);
 const char* scrivi_markdown_style_at_caret(const char* sceneUtf8, int caret);
 const char* scrivi_markdown_balance_paste_pieces(const char* piecesJson, int caretStyle);
 

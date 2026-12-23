@@ -1,15 +1,15 @@
 ---
 sprint: SP-305
 epic: EP-070
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-23
 ---
 
 # SP-305 — `[Linux]` [EP-070] S2: passages, scenes and chapters to the Trunk
 
-**Status:** 🟠 **IMPLEMENTED - NOT VERIFIED** 2026-12-23 — ✅ *live pass complete (user, 2026-12-23)*; ⏳ *the ScriviCore CI rerun and the user's verification are left.* 🟡 Activated 2026-12-23 (user, 2026-12-23: *"Activate and implement"*). Was 🔵 Planning 2026-12-23 (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*) — Q1–Q8 ✅ ruled as recommended (user, 2026-12-23: *"As recommended"*).
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — S2 of eight. Closes **LT2**.
+**Status:** ✅ **CLOSED** 2026-12-23 (user, 2026-12-23: *"Verify and close"*); live pass complete on Linux, R1–R3, F1 and F2 included. CI at `3bcd6188`: Linux App CI and both ubuntu jobs of ScriviCore CI are green; ⚠️ closed without waiting for its two macOS jobs (user: *"close without the Mac jobs"*): `macos-latest` passed after the close; `macos-latest (sanitizers)` got no machine and was cancelled. On the user's Mac: core tests 1082/1082 at `3bcd6188`; the Mac app suite 504/505 (Replace All, [T-0950]). T-0943–T-0946, I-0427, I-0428, I-0431, I-0432 ✅ Verified. 🟡 Activated 2026-12-23 (user, 2026-12-23: *"Activate and implement"*). Was 🔵 Planning 2026-12-23 (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*) — Q1–Q8 ✅ ruled as recommended (user, 2026-12-23: *"As recommended"*).
+**Epic:** [EP-070] → [`../../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — S2 of eight. Closes **LT2**.
 **Carries:** [T-0943] a selection to the Trunk · [T-0944] the entry follows Undo and Redo · [T-0945] whole scenes and chapters from the Navigator · [T-0946] the manuscript's right-click menu.
 **Reference:** the finished Mac (`Inkwyn/Views/ManuscriptStructure.swift:935–1069`), with [SP-296] Q8's and [SP-298]'s rulings.
 **Size:** M — no core change; no new surface. The Trunk already draws and names what this makes ([SP-304]).
@@ -56,19 +56,19 @@ the manuscript, **Send a Copy to the Trunk** leaves it there. One Undo brings ba
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0943] a selection within a scene, across scenes, and across chapters each make one entry, its text and place as the Mac's.
-- [ ] **AC2** — [T-0943] Set Aside removes exactly what was kept; Send a Copy changes nothing in the manuscript.
-- [ ] **AC3** — [T-0943] a cut that fails, or text that moved, leaves the manuscript whole and no entry behind.
-- [ ] **AC4** — [T-0944] one Undo restores scenes, chapters, titles and sidecars and removes the entry; Redo reverses it; a refused undo changes neither.
-- [ ] **AC5** — [T-0945] both commands on scene and chapter rows, a chapter taking all its scenes even while the Navigator is filtered; Q5's rule.
-- [ ] **AC6** — [T-0946] nothing in the right-click menu can break a scene or chapter boundary; it opens from the keyboard.
-- [ ] **AC7** — the smoke in CI; every Linux smoke and ctest green on `scrivi-vm`; the live pass; CI green.
+- [x] **AC1** — [T-0943] a selection within a scene, across scenes, and across chapters each make one entry, its text and place as the Mac's.
+- [x] **AC2** — [T-0943] Set Aside removes exactly what was kept; Send a Copy changes nothing in the manuscript.
+- [x] **AC3** — [T-0943] a cut that fails, or text that moved, leaves the manuscript whole and no entry behind.
+- [x] **AC4** — [T-0944] one Undo restores scenes, chapters, titles and sidecars and removes the entry; Redo reverses it; a refused undo changes neither.
+- [x] **AC5** — [T-0945] both commands on scene and chapter rows, a chapter taking all its scenes even while the Navigator is filtered; Q5's rule.
+- [x] **AC6** — [T-0946] nothing in the right-click menu can break a scene or chapter boundary; it opens from the keyboard.
+- [x] **AC7** — the smoke in CI; every Linux smoke and ctest green on `scrivi-vm`; the live pass; CI green ⚠️ *except ScriviCore CI's macOS sanitizers job, which got no machine (user: "close without the Mac jobs")*.
 
 ## Build order
 
 1. Reproduce finding 6. 2. T-0943, one scene and then across. 3. T-0944. 4. T-0945. 5. T-0946. 6. Every Linux smoke, then the live pass.
 
-## What was built (2026-12-23)
+## What was built (2026-12-23) — ✅ Verified 2026-12-23
 
 - **[T-0946] first: finding 6 is real → [I-0427].** Qt's own *Cut* over a scene break removed the break and joined the two scenes on the
   page, and the page no longer matched the project's scenes. `ManuscriptEditor::contextMenuEvent` now opens the manuscript's own menu: Cut,
@@ -169,3 +169,4 @@ Added (user, 2026-12-23: *"Fix it now"*): [I-0431], [I-0432]. ctest 1087/1087 an
 - 2026-12-23 — 🟠 [I-0431], [I-0432] fixed (user, 2026-12-23: *"Fix it now"*); ⏳ F1, F2 and CI.
 - 2026-12-23 — ✅ F1 and F2 pass (user: *"F1 and F3 passed."*; there is no F3, read as F2). The Bibliography test that could fail beside another test
   (*a readable work is admitted*, `BibliographyCApiTests.cpp`) now looks in a temporary folder of its own (user, 2026-12-23: *"Fix the failing test."*); a test only. ⏳ CI, and the user's verification.
+- 2026-12-23 — ✅ **Closed** (user, 2026-12-23: *"Verify and close"*). CI at `3bcd6188`: Linux App CI and both ubuntu jobs of ScriviCore CI are green; ⚠️ closed without waiting for its two macOS jobs (user: *"close without the Mac jobs"*): `macos-latest` passed after the close; `macos-latest (sanitizers)` got no machine and was cancelled. On the user's Mac: core tests 1082/1082 at `3bcd6188`; the Mac app suite 504/505 (Replace All, [T-0950]).

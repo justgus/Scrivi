@@ -105,6 +105,16 @@ std::optional<Rewrite> rewrite(const Scene& s, URange range, const std::vector<T
     return r;
 }
 
+// `u` without the heading or list mark its first line starts with.
+UnitsView withoutFirstMark(UnitsView u) {
+    const auto all = em::blocks(u);
+    if (all.empty() || all.front().location != 0) { return u; }
+    const Analysis16 a = analyzeUnits(u.substr(0, static_cast<std::size_t>(all.front().length)));
+    for (const auto& h : a.headings) { if (h.line.location == 0) { return u.substr(static_cast<std::size_t>(h.prefix.end())); } }
+    for (const auto& li : a.listItems) { if (li.line.location == 0) { return u.substr(static_cast<std::size_t>(li.prefix.end())); } }
+    return u;
+}
+
 enum class Kind { body, heading, bullet, numbered };
 struct ParagraphKind {
     Kind kind = Kind::body;
@@ -500,6 +510,9 @@ std::uint8_t styleAtCaret(const Scene& s, int caret) { return insertionStyle(s, 
 
 std::optional<BalancedEdit> balancedEdit(const Scene& s, URange range, UnitsView replacement, bool keepsOwnFormatting) {
     const int a = range.location, b = range.end();
+    const std::size_t typed = replacement.size();
+    if (keepsOwnFormatting && a > 0 && s.at(a - 1) != u'\n') { replacement = withoutFirstMark(replacement); }
+    const bool unmarked = replacement.size() != typed;
     const auto touched = s.blocksIn(a, b);
     std::vector<URange> spans, markers;
     std::map<int, std::uint8_t> styleAt;
@@ -536,7 +549,7 @@ std::optional<BalancedEdit> balancedEdit(const Scene& s, URange range, UnitsView
     const bool insideSpan = styleAtOr0(a) != 0 || styleAtOr0(a - 1) != 0;
     const bool splitsSpan = replacement.find(u"\n\n") != UnitsView::npos && insideSpan;
     const bool ownInsideSpan = keepsOwnFormatting && !replacement.empty() && insideSpan;
-    if (!(fragment || crossesMarker || emptiesSpan || splitsSpan || ownInsideSpan || atSpanEdge)) { return std::nullopt; }
+    if (!(unmarked || fragment || crossesMarker || emptiesSpan || splitsSpan || ownInsideSpan || atSpanEdge)) { return std::nullopt; }
 
     const std::uint8_t insertStyle = keepsOwnFormatting ? 0 : insertionStyle(s, a, s.tokensIn(range));
     std::vector<Token> inserted = em::tokens(replacement);
@@ -559,11 +572,37 @@ Copy balancedCopy(const Scene& s, URange sel) {
     return {source, em::presented(toks)};
 }
 
-std::vector<Units> balancePastePieces(const std::vector<Units>& pieces, std::uint8_t caretStyle) {
-    if (caretStyle == 0 || pieces.size() < 2) { return pieces; }
-    auto styled = [](const Units& t) { return em::normalize(em::tokens(t)); };
+URange withBlockMark(const Scene& s, URange sel) {
+    const auto b = sel.length > 0 ? s.blockAt(sel.location) : std::nullopt;
+    if (!b) { return sel; }
+    const Analysis16& info = s.info(*b);
+    // Nothing the writer sees in [from, to): emphasis markers, and at a line's end spaces.
+    auto unseen = [&](int from, int to, bool spaces) {
+        for (int k = from; k < to; ++k) {
+            const bool marker = std::any_of(info.markers.begin(), info.markers.end(),
+                                            [&](const Marker16& m) { return m.range.contains(k - b->location); });
+            if (!marker && !(spaces && s.at(k) == u' ')) { return false; }
+        }
+        return true;
+    };
+    auto whole = [&](URange line, URange prefix) -> std::optional<URange> {
+        const int l0 = b->location + line.location, l1 = b->location + line.end(), text = b->location + prefix.end();
+        if (sel.location < l0 || sel.location >= l1 || !unseen(text, sel.location, false) || !unseen(sel.end(), l1, true)) {
+            return std::nullopt;
+        }
+        return URange{l0, std::max(l1, sel.end()) - l0};
+    };
+    for (const auto& h : info.headings) { if (const auto r = whole(h.line, h.prefix)) { return *r; } }
+    for (const auto& li : info.listItems) { if (const auto r = whole(li.line, li.prefix)) { return *r; } }
+    return sel;
+}
+
+std::vector<Units> balancePastePieces(const std::vector<Units>& pieces, std::uint8_t caretStyle, bool insideLine) {
     std::vector<Units> out = pieces;
-    out.front() = em::serialize(styled(pieces.front()), caretStyle, 0).text;
+    if (insideLine && !out.empty()) { out.front() = Units(withoutFirstMark(pieces.front())); }
+    if (caretStyle == 0 || pieces.size() < 2) { return out; }
+    auto styled = [](const Units& t) { return em::normalize(em::tokens(t)); };
+    out.front() = em::serialize(styled(out.front()), caretStyle, 0).text;
     out.back() = em::serialize(styled(pieces.back()), 0, caretStyle).text;
     return out;
 }

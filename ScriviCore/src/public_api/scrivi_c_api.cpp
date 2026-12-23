@@ -8137,11 +8137,13 @@ scrivi::util::JsonDoc recordBarrierOn(scrivi::history::HistoryStore& store,
 }
 
 scrivi::util::JsonDoc undoOn(scrivi::history::HistoryStore& store) {
+    const std::string from = store.service().currentNodeID();
     const auto step = store.service().undo();
     if (step.moved) { store.persistCtl("undo", step.nodeID); }
     scrivi::util::JsonDoc doc;
     doc.setBool("moved",  step.moved);
     doc.setString("nodeID", step.nodeID);
+    doc.setString("fromNodeID", from);
     doc.setBool("canUndo", step.canUndo);
     doc.setBool("canRedo", step.canRedo);
     doc.setBool("crossedSessionBoundary", step.crossedSessionBoundary);
@@ -8160,11 +8162,13 @@ scrivi::util::JsonDoc undoOn(scrivi::history::HistoryStore& store) {
 }
 
 scrivi::util::JsonDoc redoOn(scrivi::history::HistoryStore& store) {
+    const std::string from = store.service().currentNodeID();
     const auto step = store.service().redo();
     if (step.moved) { store.persistCtl("redo", step.nodeID); }
     scrivi::util::JsonDoc doc;
     doc.setBool("moved",  step.moved);
     doc.setString("nodeID", step.nodeID);
+    doc.setString("fromNodeID", from);
     doc.setBool("canUndo", step.canUndo);
     doc.setBool("canRedo", step.canRedo);
     appendStructuralInverse(doc, step);
@@ -9775,6 +9779,16 @@ const char* scrivi_markdown_balanced_copy(const char* sceneUtf8, int location, i
   });
 }
 
+const char* scrivi_markdown_with_block_mark(const char* sceneUtf8, int location, int length) {
+  return guarded([&]() -> const char* {
+    const mdedit::Scene s(scrivi::markdown::toUnits(S(sceneUtf8)));
+    if (!validRange(s.text(), location, length)) { return heap(badRange()); }
+    scrivi::util::JsonDoc doc;
+    doc.setSubDoc("range", urangeDoc(mdedit::withBlockMark(s, {location, length})));
+    return heap(okEnvelope(std::move(doc)));
+  });
+}
+
 const char* scrivi_markdown_style_at_caret(const char* sceneUtf8, int caret) {
   return guarded([&]() -> const char* {
     const mdedit::Scene s(scrivi::markdown::toUnits(S(sceneUtf8)));
@@ -9794,7 +9808,7 @@ const char* scrivi_markdown_balance_paste_pieces(const char* piecesJson, int car
     std::vector<scrivi::markdown::Units> pieces;
     for (const auto& p : parsed.value().rootStringArray()) { pieces.push_back(scrivi::markdown::toUnits(p)); }
     scrivi::util::JsonDoc doc;
-    for (const auto& p : mdedit::balancePastePieces(pieces, static_cast<std::uint8_t>(caretStyle & 3))) {
+    for (const auto& p : mdedit::balancePastePieces(pieces, static_cast<std::uint8_t>(caretStyle & 3), (caretStyle & 4) != 0)) {
         doc.appendStringToArray("pieces", scrivi::markdown::toUtf8(p));
     }
     doc.setInt("count", static_cast<int>(pieces.size()));
@@ -10054,12 +10068,20 @@ std::string trunkEntryPath(const std::string& pkg, const std::string& id) {
     return join(join(pkg, std::string(scrivi::objectKindSubdir(scrivi::ObjectKind::trunkEntry))), id + ".json");
 }
 
-// An entry as the endpoints return it: `entryID`, never the schema tag.
+// An entry as the endpoints return it: `entryID`, never the schema tag; its cut is `trunk_cuts`' to tell.
 JsonDoc trunkEntryView(const JsonDoc& stored) {
     JsonDoc e = copyOf(stored);
     e.erase("schema");
+    e.erase("cut");
     e.setString("entryID", stored.getString("objectID"));
     return e;
+}
+
+// Where a work's package is, as a cut remembers it (SP-306 Q5). Never canonicalised, as in ProjectLock: that would ask a share.
+std::string packagePlace(const std::string& packagePath) {
+    auto s = std::filesystem::path(packagePath).lexically_normal().generic_string();
+    while (s.size() > 1 && s.back() == '/') s.pop_back();
+    return s;
 }
 
 // Q4: the admitted entry, validated, or why not.
@@ -10248,6 +10270,72 @@ const char* scrivi_trunk_restore(const char* appSupportRoot, const char* entryID
     JsonDoc out;
     out.setSubDoc("entry", trunkEntryView(e.value()));
     out.setSubDoc("inverse", std::move(inverse));
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+const char* scrivi_trunk_note_cut(const char* appSupportRoot, const char* entryID, const char* cutJSON) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const std::string id = S(entryID);
+    if (!safeArcadeID(id, "trunkEntry_")) return notTrunkEntryID();
+    auto parsed = scrivi::util::parseJson(S(cutJSON));
+    if (!parsed.ok() || !parsed.value().isObject()) return parsedObjectError("cutJSON");
+    JsonDoc cut;
+    for (const char* f : {"beforeEventID", "cutEventID", "projectRoot"}) {
+        const auto v = parsed.value().getString(f);
+        if (v.empty()) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, std::string("a cut needs its ") + f));
+        cut.setString(f, v);
+    }
+    if (cut.getString("beforeEventID") == cut.getString("cutEventID"))
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "a cut is an event of its own"));
+    cut.setString("projectRoot", packagePlace(cut.getString("projectRoot")));
+    std::lock_guard lock(trunkMutex());
+    SCRIVI_TRUNK_WORLD(world, appSupportRoot);
+    // In the Trunk, or already out again: an undo may come before this.
+    for (const auto& path : {trunkEntryPath(pkg, id), join(join(pkg, "removed"), id + ".json")}) {
+        auto e = readJsonFile(path);
+        if (!e.ok()) continue;
+        if (e.value().getString("mode") != "setAside")
+            return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "only a passage set aside has a cut"));
+        e.value().setSubDoc("cut", std::move(cut));
+        if (auto r = abiServices().fileSystem->atomicWriteTextFile(path, e.value().dump(2)); !r.ok()) return heap(errorEnvelope(r.error()));
+        return heap(okEnvelope(JsonDoc{}));
+    }
+    return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "no Trunk entry with that ID: " + id));
+  });
+}
+
+const char* scrivi_trunk_cuts(const char* appSupportRoot, const char* projectID, const char* packagePath) {
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    SCRIVI_REQUIRE_PATH(packagePath, "packagePath");
+    const std::string work = S(projectID), place = packagePlace(S(packagePath)), pkg = trunkPkg(S(appSupportRoot));
+    JsonDoc out;
+    out.copyMember("cuts", scrivi::util::parseJson(R"({"a":[]})").value(), "a");
+    std::lock_guard lock(trunkMutex());
+    auto svc = abiServices();
+    const auto entries = scrivi::util::parent(trunkEntryPath(pkg, "x"));
+    for (const auto& dir : {entries, join(pkg, "removed")}) {
+        auto there = svc.fileSystem->exists(dir);
+        if (!there.ok()) return heap(errorEnvelope(there.error()));
+        if (!there.value()) continue;
+        auto files = svc.fileSystem->listDirectory(dir);
+        if (!files.ok()) return heap(errorEnvelope(files.error()));
+        for (const auto& f : files.value()) {
+            if (scrivi::util::extension(f) != ".json") continue;
+            const auto e = readJsonFile(f);   // an unreadable one is skipped, as in trunk_list
+            if (!e.ok() || !e.value().contains("cut") || e.value().getString("schema") != scrivi::schemas::objectSchemaTag(scrivi::ObjectKind::trunkEntry)) continue;
+            const auto cut = e.value().getSubDoc("cut");
+            if (e.value().getSubDoc("provenance").getString("projectID") != work || cut.getString("projectRoot") != place) continue;
+            JsonDoc c;
+            c.setString("entryID", e.value().getString("objectID"));
+            c.setString("beforeEventID", cut.getString("beforeEventID"));
+            c.setString("cutEventID", cut.getString("cutEventID"));
+            c.setBool("inTrunk", dir == entries);
+            out.appendToArray("cuts", std::move(c));
+        }
+    }
     return heap(okEnvelope(std::move(out)));
   });
 }

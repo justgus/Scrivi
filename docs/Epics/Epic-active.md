@@ -1,3 +1,6 @@
+*Last Updated: 2026-12-23 (**[SP-306]: T-0947–T-0950 🟠 implemented**; the live passes and CI are left.)*
+*Last Updated: 2026-12-23 (**EP-070: [SP-306] → 🟡 ACTIVE** (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*).)*
+*Last Updated: 2026-12-23 (**EP-070: [SP-305] (S2) ✅ Closed** (user, 2026-12-23: *"Verify and close"*).)*
 *Last Updated: 2026-12-23 (**EP-070: [SP-306] in 🔵 Planning**, an extra Sprint between S2 and S3 (user, 2026-12-23: *"Yes, plan it"*).)*
 *Last Updated: 2026-12-23 (**EP-070: S2 = [SP-305] → 🟠 Implemented - Not Verified**)*
 *Last Updated: 2026-12-23 (**EP-070: S2 = [SP-305] → 🟡 ACTIVE** (user, 2026-12-23: *"Activate and implement"*))*
@@ -498,7 +501,7 @@
 
 ## EP-070: `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story
 
-**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — S1 = [SP-304] ✅ Closed; S2 = [SP-305] 🟠 Implemented - Not Verified; [SP-306] 🔵 Planning, before S3.
+**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — S1 = [SP-304] ✅ Closed; S2 = [SP-305] ✅ Closed; [SP-306] 🟡 ACTIVE, before S3.
 **Record:** [`Epic-EP-070.md`](Epic-EP-070.md) · **Before:** [EP-056] (the `.deb`), [SP-228] (TestFlight).
 
 ---

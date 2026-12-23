@@ -711,6 +711,8 @@ public:
     QVariantMap trunkGet(const QString& root, const QString& entryID);
     QVariantMap trunkRemove(const QString& root, const QString& entryID);
     QVariantMap trunkRestore(const QString& root, const QString& entryID);
+    QVariantMap trunkNoteCut(const QString& root, const QString& entryID, const QVariantMap& cut);
+    QVariantMap trunkCuts(const QString& root, const QString& projectID, const QString& packagePath);
     QVariantMap trunkHistory(const QString& root, const QString& entryID);
     QVariantMap trunkParseQuery(const QVariantMap& query);
     QVariantMap trunkSearchWork(const QString& projectRootPath, const QVariantMap& query);
@@ -801,6 +803,8 @@ public:
                                                             const QString& replacement, bool keepsOwnFormatting);
     // {source, presented} of a copy of [start, end).
     static std::pair<QString, QString> markdownBalancedCopy(const QString& scene, int start, int end);
+    // What a cut, copy or delete of [start, end) takes: a whole heading's or list item's text takes its hidden mark ([I-0430]).
+    static std::pair<int, int> markdownWithBlockMark(const QString& scene, int start, int end);
     // EP-026 S4 (SP-180): a cross-scene paste's balancing (Apple: `styleAtCaret` / `balancePastePieces`). The style typing
     // at `caret` would take (bits: 1 italic, 2 bold); 0 when the call fails.
     static int markdownStyleAtCaret(const QString& scene, int caret);

@@ -627,7 +627,7 @@ final class ManuscriptSceneSync {
     // pure cursor move; cleared each turn. History trigger #2 (§4.a).
     private var editInFlight: Bool = false
 
-    private var saveTask: Task<Void, Never>?
+    private(set) var saveTask: Task<Void, Never>?
     private var titleTask: Task<Void, Never>?
     var highlightTask: Task<Void, Never>?
     var scrollTask: Task<Void, Never>?

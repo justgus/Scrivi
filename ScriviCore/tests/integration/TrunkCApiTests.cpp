@@ -180,3 +180,40 @@ TEST_CASE("[SP-298] an entry across scenes keeps every span; the scenes filter f
     }
     CHECK(ok(scrivi_trunk_list(s.as())).arraySize("entries") == 2);   // nothing refused was written
 }
+
+TEST_CASE("[SP-306] a passage set aside remembers its cut, in the Trunk or out of it, for its own work's package alone", "[trunk][capi][SP-306]") {
+    Support s;
+    const std::string work = (s.base / "The Road.inkwyn").string(), other = (s.base / "Copy.inkwyn").string();
+    const auto cuts = [&](const std::string& id, const std::string& root) { return ok(scrivi_trunk_cuts(s.as(), id.c_str(), root.c_str())); };
+    CHECK(cuts("p1", work).arraySize("cuts") == 0);
+    CHECK_FALSE(fs::exists(s.base / "Trunk.inkwynworld"));   // asking makes no Trunk World
+
+    const std::string id = ok(scrivi_trunk_admit(s.as(), kSetAside)).getSubDoc("entry").getString("entryID");
+    CHECK(cuts("p1", work).arraySize("cuts") == 0);          // no cut noted yet
+    const std::string cut = R"({"beforeEventID":"e1","cutEventID":"e2","projectRoot":")" + work + "/\"}";
+    (void)ok(scrivi_trunk_note_cut(s.as(), id.c_str(), cut.c_str()));
+    const JsonDoc one = cuts("p1", work);
+    REQUIRE(one.arraySize("cuts") == 1);
+    CHECK(one.arrayItem("cuts", 0).getString("entryID") == id);
+    CHECK(one.arrayItem("cuts", 0).getString("beforeEventID") == "e1");
+    CHECK(one.arrayItem("cuts", 0).getString("cutEventID") == "e2");
+    CHECK(one.arrayItem("cuts", 0).getBool("inTrunk"));
+    CHECK_FALSE(ok(scrivi_trunk_get(s.as(), id.c_str())).getSubDoc("entry").contains("cut"));
+
+    CHECK(cuts("p1", other).arraySize("cuts") == 0);         // a copy, or a moved work (Q5)
+    CHECK(cuts("p2", work).arraySize("cuts") == 0);
+
+    (void)ok(scrivi_trunk_remove(s.as(), id.c_str()));
+    REQUIRE(cuts("p1", work).arraySize("cuts") == 1);
+    CHECK_FALSE(cuts("p1", work).arrayItem("cuts", 0).getBool("inTrunk"));
+    (void)ok(scrivi_trunk_note_cut(s.as(), id.c_str(), cut.c_str()));   // an undo that came first
+    (void)ok(scrivi_trunk_restore(s.as(), id.c_str()));
+    CHECK(cuts("p1", work).arrayItem("cuts", 0).getBool("inTrunk"));
+
+    const std::string copy = ok(scrivi_trunk_admit(s.as(),
+        R"({"mode":"copy","projectID":"p1","eventID":"e1","sceneID":"s1","offsetUtf8":0,"length":1,"text":"x"})")).getSubDoc("entry").getString("entryID");
+    CHECK(failed(scrivi_trunk_note_cut(s.as(), copy.c_str(), cut.c_str())));   // a copy cut nothing
+    CHECK(failed(scrivi_trunk_note_cut(s.as(), "trunkEntry_none", cut.c_str())));
+    CHECK(failed(scrivi_trunk_note_cut(s.as(), id.c_str(), R"({"beforeEventID":"e1","projectRoot":"/x"})")));
+    CHECK(failed(scrivi_trunk_note_cut(s.as(), id.c_str(), R"({"beforeEventID":"e1","cutEventID":"e1","projectRoot":"/x"})")));
+}

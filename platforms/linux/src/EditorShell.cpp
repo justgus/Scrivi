@@ -824,6 +824,8 @@ void EditorShell::applyLoadedProject(const QString& projectPath,
         expandedChapters_ = QSet<QString>(payload.expandedChapterIDs.cbegin(), payload.expandedChapterIDs.cend());
         navCurrentChapterID_.clear();
         trunkCuts_.clear();   // SP-305: every history starts at the same `evt_root` — another project's must not match
+        trunkSteps_.clear();
+        trunkCutsRead_ = TrunkCutsRead::No;
     }
     projectID_      = projectID;
     projectPath_    = projectPath;
@@ -2889,7 +2891,7 @@ bool EditorShell::cutRange(const QString& rangeJson, const QString& label, std::
 
 bool EditorShell::cutAcrossScenes(CutKeeping keeping, const QString& bufferID, std::function<void()> then)
 {
-    const auto range = viewport_->crossSceneCutRange();
+    const auto range = viewport_->crossSceneCutRange(/*withMarks=*/!then);   // `then`: a paste over it, which keeps a heading's mark (SP-306 Q1)
     if (!range) {
         return false;
     }
@@ -3304,6 +3306,16 @@ void EditorShell::toTrunk(int start, int end, bool setAside, bool selected)
             const auto made = [this, cut] {
                 cut->cut = currentHistoryNode();
                 trunkCuts_.append(cut);
+                beginBackgroundWork();
+                AsyncCall::run<QVariantMap>(   // for the sessions after this one; not written, the entry only stays put there
+                    this,
+                    [root = appSupportRoot_, id = cut->entryID,
+                     noted = QVariantMap{{QStringLiteral("beforeEventID"), cut->before}, {QStringLiteral("cutEventID"), cut->cut},
+                                         {QStringLiteral("projectRoot"), projectPath_}}] {
+                        ScriviBridge bridge;
+                        return bridge.trunkNoteCut(root, id, noted);
+                    },
+                    [this](const QVariantMap&) { endBackgroundWork(); }, [this] { endBackgroundWork(); }, 0);
             };
             const bool still = !loading_ && projectPath_ == path && shown() == before
                                && (!selected || viewport_->widenedSelection() == std::pair(start, end));
@@ -3329,17 +3341,51 @@ void EditorShell::toTrunk(int start, int end, bool setAside, bool selected)
         [this] { endBackgroundWork(); }, 0);
 }
 
-void EditorShell::followTrunkCuts(const QString& landedOn)
+void EditorShell::followTrunkCuts(const TrunkStep& step)
 {
-    if (landedOn.isEmpty()) {
+    if (step.second.isEmpty()) {
         return;
     }
-    for (const auto& cut : std::as_const(trunkCuts_)) {
-        if (landedOn == (cut->live ? cut->before : cut->cut)) {   // the cut undone, or redone
-            cut->live = !cut->live;
-            storeTrunkCut(cut);
+    trunkSteps_.append(step);
+    if (trunkCutsRead_ == TrunkCutsRead::Yes) {
+        for (const auto& [from, to] : std::exchange(trunkSteps_, {})) {
+            for (const auto& cut : std::as_const(trunkCuts_)) {
+                if (cut->live ? from == cut->cut && to == cut->before : from == cut->before && to == cut->cut) {   // undone, or redone
+                    cut->live = !cut->live;
+                    storeTrunkCut(cut);
+                }
+            }
         }
+        return;
     }
+    if (trunkCutsRead_ == TrunkCutsRead::Reading) {
+        return;
+    }
+    trunkCutsRead_ = TrunkCutsRead::Reading;
+    beginBackgroundWork();
+    AsyncCall::run<QVariantMap>(
+        this,
+        [root = appSupportRoot_, id = projectID_, path = projectPath_] {
+            ScriviBridge bridge;
+            return bridge.trunkCuts(root, id, path);
+        },
+        [this, id = projectID_](const QVariantMap& r) {
+            if (id == projectID_) {
+                const bool read = r.contains(QStringLiteral("cuts"));
+                trunkCutsRead_ = read ? TrunkCutsRead::Yes : TrunkCutsRead::No;   // not read: asked again at the next step
+                for (const QVariant& v : r.value(QStringLiteral("cuts")).toList()) {
+                    const QVariantMap c = v.toMap();
+                    const QString entryID = c.value(QStringLiteral("entryID")).toString();
+                    if (std::ranges::any_of(trunkCuts_, [&](const auto& known) { return known->entryID == entryID; })) { continue; }
+                    const bool in = c.value(QStringLiteral("inTrunk")).toBool();
+                    trunkCuts_.append(std::make_shared<TrunkCut>(TrunkCut{c.value(QStringLiteral("beforeEventID")).toString(),
+                                                                          c.value(QStringLiteral("cutEventID")).toString(), entryID, in, in}));
+                }
+                if (read && !trunkSteps_.isEmpty()) { followTrunkCuts(trunkSteps_.takeLast()); }
+            }
+            endBackgroundWork();
+        },
+        [this] { endBackgroundWork(); }, 0);
 }
 
 void EditorShell::storeTrunkCut(const std::shared_ptr<TrunkCut>& cut)
@@ -3483,7 +3529,8 @@ void EditorShell::pasteRange(const QJsonObject& rangeIn)
         texts.append(e.toObject().value(QStringLiteral("text")).toString());
     }
     const QStringList balanced =
-        ScriviBridge::markdownBalancePastePieces(texts, ScriviBridge::markdownStyleAtCaret(text, caretChar));
+        ScriviBridge::markdownBalancePastePieces(texts, ScriviBridge::markdownStyleAtCaret(text, caretChar)
+                                                            | (caretChar > 0 && text.at(caretChar - 1) != QLatin1Char('\n') ? 4 : 0));   // SP-306 Q2
     if (balanced != texts) {
         for (int k = 0; k < entries.size(); ++k) {
             QJsonObject e = entries.at(k).toObject();
@@ -3540,7 +3587,7 @@ void EditorShell::applyStructuralInverse(const QVariantMap& inverse, bool isUndo
     const qint64 caretByte = p.value(QStringLiteral("caretByte")).toLongLong();
     const QString label = isUndo ? tr("Undoing…") : tr("Redoing…");
     const auto stepBack = [this, undo] {
-        trunkStep_.clear();   // refused: the Trunk's entry stays where it is (SP-305 Q4)
+        trunkStep_ = {};   // refused: the Trunk's entry stays where it is (SP-305 Q4)
         if (history_ != nullptr) { undo ? history_->redo() : history_->undo(); }
         historyNotice(this, undo ? tr("This step could not be undone.") : tr("This step could not be redone."));
     };
@@ -3994,15 +4041,16 @@ void EditorShell::applyHistoryStep(const QVariantMap& step, bool isUndo)
 
     // ✅ A reversible structural node — ✅ [SP-191] every split, merge and cross-scene paste, and the old nodes: its inverse
     // range call runs off the GUI thread and the delta is applied (no reload).
+    const TrunkStep trunkStep{step.value(QStringLiteral("fromNodeID")).toString(), step.value(QStringLiteral("nodeID")).toString()};
     const QVariantMap inverse = step.value(QStringLiteral("structuralInverse")).toMap();
     if (!inverse.isEmpty()) {
-        trunkStep_ = step.value(QStringLiteral("nodeID")).toString();
+        trunkStep_ = trunkStep;
         applyStructuralInverse(inverse, isUndo);
-        if (!rangeEditInFlight_) { trunkStep_.clear(); }   // nothing went out: nothing will land
+        if (!rangeEditInFlight_) { trunkStep_ = {}; }   // nothing went out: nothing will land
         return;
     }
     if (step.value(QStringLiteral("moved")).toBool()) {
-        followTrunkCuts(step.value(QStringLiteral("nodeID")).toString());
+        followTrunkCuts(trunkStep);
     }
 
     const QVariantList changes = step.value(QStringLiteral("changes")).toList();

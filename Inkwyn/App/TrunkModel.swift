@@ -20,7 +20,7 @@ struct TrunkObject: Identifiable, Equatable {
     /// SP-298 finding 1: "Chapter · Scene", and how many more scenes it crosses.
     static func place(_ p: TrunkEntry.Provenance) -> String {
         var s = [p.chapterTitle, p.sceneTitle].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-        let more = (p.scenes?.count ?? 1) - 1
+        let more = (p.scenes?.count { $0.length > 0 } ?? 1) - 1   // [I-0429]: not the untouched scene beside a cut
         if !s.isEmpty, more > 0 { s += more == 1 ? " and 1 more scene" : " and \(more) more scenes" }
         return s
     }

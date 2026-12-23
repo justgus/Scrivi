@@ -2135,6 +2135,16 @@ std::pair<QString, QString> ScriviBridge::markdownBalancedCopy(const QString& sc
     return {r->value(QStringLiteral("source")).toString(), r->value(QStringLiteral("presented")).toString()};
 }
 
+std::pair<int, int> ScriviBridge::markdownWithBlockMark(const QString& scene, int start, int end)
+{
+    const auto r = markdownResult(scrivi_markdown_with_block_mark(scene.toUtf8().constData(), start, end - start));
+    if (!r) {
+        return {start, end};
+    }
+    const MarkdownRange range = markdownRange(r->value(QStringLiteral("range")));
+    return {range.start, range.end};
+}
+
 int ScriviBridge::markdownStyleAtCaret(const QString& scene, int caret)
 {
     const auto r = markdownResult(scrivi_markdown_style_at_caret(scene.toUtf8().constData(), caret));
@@ -2633,6 +2643,14 @@ QVariantMap ScriviBridge::trunkRemove(const QString& root, const QString& entryI
 QVariantMap ScriviBridge::trunkRestore(const QString& root, const QString& entryID)
 {
     SCRIVI_HALL_CALL(scrivi_trunk_restore(utf8(root).constData(), utf8(entryID).constData()));
+}
+QVariantMap ScriviBridge::trunkNoteCut(const QString& root, const QString& entryID, const QVariantMap& cut)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_note_cut(utf8(root).constData(), utf8(entryID).constData(), keepJson(cut).constData()));
+}
+QVariantMap ScriviBridge::trunkCuts(const QString& root, const QString& projectID, const QString& packagePath)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_cuts(utf8(root).constData(), utf8(projectID).constData(), utf8(packagePath).constData()));
 }
 QVariantMap ScriviBridge::trunkHistory(const QString& root, const QString& entryID)
 {

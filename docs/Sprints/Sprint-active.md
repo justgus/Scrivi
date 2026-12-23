@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-23 (**[SP-306]: T-0947–T-0950 🟠 implemented**; the live passes and CI are left.)*
+*Last Updated: 2026-12-23 (**SP-306 (EP-070) → 🟡 ACTIVE** (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*).)*
+*Last Updated: 2026-12-23 (**SP-305 (EP-070 S2) ✅ Closed** (user, 2026-12-23: *"Verify and close"*); live pass complete.)*
+*Last Updated: 2026-12-23 (**SP-306: Q1–Q9 ruled as recommended** (user, 2026-12-23: *"As recommended"*); 🔵 Planning until [SP-305] closes.)*
 *Last Updated: 2026-12-23 (**SP-305**: live pass complete; the freeze it found, I-0431 and I-0432, fixed, F1 and F2 pass; CI and the verification are left.)*
 *Last Updated: 2026-12-23 (**SP-305: live pass complete** (user); ⏳ the ScriviCore CI rerun, then the user's verification.)*
 *Last Updated: 2026-12-23 (**SP-306 (EP-070) created in 🔵 Planning** → [`Sprint-SP-306.md`](Sprint-SP-306.md) — heading marks, a later undo and the Apple Trunk faults (T-0947–T-0950) (user, 2026-12-23: *"Yes, plan it"*); Q1–Q9 to rule.)*
@@ -5,7 +9,7 @@
 *Last Updated: 2026-12-23 (**SP-305 → 🟠 Implemented - Not Verified**; the live pass and CI are left.)*
 *Last Updated: 2026-12-23 (**SP-305 (EP-070 S2) → 🟡 ACTIVE** (user, 2026-12-23: *"Activate and implement"*))*
 *Last Updated: 2026-12-23 (**SP-305: Q1–Q8 ruled as recommended** (user, 2026-12-23: *"As recommended"*); still 🔵 Planning.)*
-*Last Updated: 2026-12-23 (**SP-305 (EP-070 S2) created in 🔵 Planning** → [`Sprint-SP-305.md`](Sprint-SP-305.md) — passages, scenes and chapters to the Trunk on Linux (T-0943–T-0946) (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*); Q1–Q8 to rule.)*
+*Last Updated: 2026-12-23 (**SP-305 (EP-070 S2) created in 🔵 Planning** → [`Sprint-SP-305.md`](Closed/Sprint-SP-305.md) — passages, scenes and chapters to the Trunk on Linux (T-0943–T-0946) (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*); Q1–Q8 to rule.)*
 *Last Updated: 2026-12-23 (**SP-304 (EP-070 S1) ✅ Closed** (user, 2026-12-23: *"Verify and close"*); live pass 13 of 13, CI green.)*
 *Last Updated: 2026-12-23 (**SP-304: live pass complete, 13 of 13** (user); ⏳ CI on `f8f94b7a`, then the user's verification.)*
 *Last Updated: 2026-12-22 (**SP-304: T-0939–T-0942 → 🟠 Implemented - Not Verified**; ⏳ the live pass and CI.)*
@@ -764,3 +768,7 @@
 - 2026-12-23 — [SP-305] live pass (user): step 9 failed → [I-0428], fixed; [I-0429] (Mac) and [I-0430] filed. ⏳ Steps 8, R1–R3, CI.
 - 2026-12-23 — [SP-305] ✅ steps 8, R1–R3 pass (user). [I-0431], [I-0432] (the freeze from the Keep) fixed; F1, F2 pass (user). ⏳ CI, and the user's verification.
 - 2026-12-23 — [SP-306] created in 🔵 Planning (user, 2026-12-23: *"Yes, plan it"*); T-0947–T-0950 filed. It starts after [SP-305] closes.
+- 2026-12-23 — [SP-306] Q1–Q9 ruled as recommended (user, 2026-12-23: *"As recommended"*).
+- 2026-12-23 — [SP-305] ✅ Closed (user, 2026-12-23: *"Verify and close"*); T-0943–T-0946 and I-0427, I-0428, I-0431, I-0432 ✅ Verified.
+- 2026-12-23 — [SP-306] 🟡 Activated (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*).
+- 2026-12-23 — [SP-306] built: T-0947–T-0950 🟠; the live passes and CI are left.

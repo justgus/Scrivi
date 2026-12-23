@@ -79,7 +79,7 @@ enum class ParagraphFormat { body, heading1, heading2, heading3, bulletList, num
 
 // The edit that keeps emphasis balanced when `range` is replaced by `replacement` (stored form), or nothing when the plain edit
 // is already balanced. `caret` is where the caret goes after it. `keepsOwnFormatting`: Scrivi's own copy being pasted keeps ITS
-// styles instead of taking the caret's.
+// styles instead of taking the caret's, and its first line keeps a heading or list mark only at a line's start (SP-306 Q2).
 struct BalancedEdit {
     URange range;
     Units replacement;
@@ -100,7 +100,13 @@ struct Copy {
 };
 [[nodiscard]] Copy balancedCopy(const Scene& s, URange sel);
 
+// What a cut, copy or delete of `sel` takes ([I-0430], SP-306 Q1): when it starts at the visible start of a heading's or list
+// item's text and reaches its end, the whole line, its hidden mark included; else `sel`.
+[[nodiscard]] URange withBlockMark(const Scene& s, URange sel);
+
 // A cross-scene paste lands INSIDE the caret's span: the FIRST piece starts with that span open; the LAST re-opens it.
-[[nodiscard]] std::vector<Units> balancePastePieces(const std::vector<Units>& pieces, std::uint8_t caretStyle);
+// `insideLine`: the caret is not at a line's start, so the first piece loses its heading or list mark (SP-306 Q2).
+[[nodiscard]] std::vector<Units> balancePastePieces(const std::vector<Units>& pieces, std::uint8_t caretStyle,
+                                                    bool insideLine = false);
 
 } // namespace scrivi::markdown::editing

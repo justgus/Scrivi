@@ -131,13 +131,23 @@
   },
   {
    "name": "Scrivi's own copy pasted back is restored exactly (R2)",
+   "before": "## Scene\n\n",
+   "selection": [
+    0,
+    8
+   ],
+   "gesture": "copyThenPasteAtEnd",
+   "after": "## Scene\n\n## Scene"
+  },
+  {
+   "name": "Scrivi's own copy of a heading pasted inside a line leaves its mark out (SP-306 Q2)",
    "before": "## Scene",
    "selection": [
     0,
     8
    ],
    "gesture": "copyThenPasteAtEnd",
-   "after": "## Scene## Scene"
+   "after": "## SceneScene"
   }
  ]
 }

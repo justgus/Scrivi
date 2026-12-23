@@ -1745,10 +1745,10 @@ final class ManuscriptNSTextView: NSTextView {
     /// ✅ Copy, cut and drag put what the writer SEES on the pasteboard (measured: all three
     /// route here), and remember the stored form for a paste back into Scrivi.
     override func writeSelection(to pboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
-        let sel = selectedRange()
-        guard Self.isPlainTextType(type), sel.length > 0, let storage = textStorage else {
+        guard Self.isPlainTextType(type), selectedRange().length > 0, let storage = textStorage else {
             return super.writeSelection(to: pboard, type: type)
         }
+        let sel = presenter?.withBlockMark(in: storage, selectedRange()) ?? selectedRange()
         // ✅ EP-046 AC12 + [SP-162] Q2: other apps get what the writer SEES (no markers, no prefix, no
         // escapes); Scrivi's own paste gets the BALANCED source — a selection that starts or ends inside a
         // bold span carries its own markers, so the paste stays bold.
@@ -1936,7 +1936,7 @@ final class ManuscriptNSTextView: NSTextView {
         // when it lands (Q4). A single-scene selection uses the normal cut (AC5).
         if coordinator?.cutAcrossScenes(selectedRange(), keeping: .clipboard) == true { return }
         coordinator?.parent.session.historyCapture?.beginPasteOrCut(kind: "cut")
-        super.cut(sender)
+        if wholeBlock == nil { super.cut(sender) } else { super.copy(sender); deleteWholeBlock() }
         coordinator?.parent.session.historyCapture?.flush(trigger: "cut", kind: "cut")
     }
 
@@ -2074,7 +2074,7 @@ final class ManuscriptNSTextView: NSTextView {
     override func deleteBackward(_ sender: Any?) {
         guard let storage = textStorage else { super.deleteBackward(sender); return }
         if selectedRange().length > 0 {
-            if coordinator?.cutAcrossScenes(selectedRange(), keeping: .nothing) == true { return }
+            if coordinator?.cutAcrossScenes(selectedRange(), keeping: .nothing) == true || deleteWholeBlock() { return }
             super.deleteBackward(sender); return
         }
         let loc = selectedRange().location
@@ -2087,10 +2087,28 @@ final class ManuscriptNSTextView: NSTextView {
         }
     }
 
+    /// [I-0430]: the selection with a whole heading's or list item's hidden mark; nil when it takes none.
+    private var wholeBlock: NSRange? {
+        guard let storage = textStorage, let taken = presenter?.withBlockMark(in: storage, selectedRange()),
+              taken != selectedRange() else { return nil }
+        return taken
+    }
+    /// Deletes it, mark included, as one typed edit; false when there is none.
+    @discardableResult private func deleteWholeBlock() -> Bool {
+        guard let taken = wholeBlock else { return false }
+        insertText("", replacementRange: taken)
+        return true
+    }
+
+    /// Edit ▸ Delete.
+    override func delete(_ sender: Any?) {
+        if !deleteWholeBlock() { super.delete(sender) }
+    }
+
     override func deleteForward(_ sender: Any?) {
         guard let storage = textStorage else { super.deleteForward(sender); return }
         if selectedRange().length > 0 {
-            if coordinator?.cutAcrossScenes(selectedRange(), keeping: .nothing) == true { return }
+            if coordinator?.cutAcrossScenes(selectedRange(), keeping: .nothing) == true || deleteWholeBlock() { return }
             super.deleteForward(sender); return
         }
         let loc = selectedRange().location

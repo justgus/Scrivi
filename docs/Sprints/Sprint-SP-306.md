@@ -1,14 +1,14 @@
 ---
 sprint: SP-306
 epic: EP-070
-status: Planning
+status: Active
 platform: All
 created: 2026-12-23
 ---
 
 # SP-306 — `[ScriviCore]` `[Linux]` `[Apple]` What a cut takes with it: heading marks, a later undo, and the Mac's Trunk faults
 
-**Status:** 🔵 **PLANNING** 2026-12-23 (user, 2026-12-23: *"Yes, plan it"*) — Q1–Q9 to rule. It starts after [SP-305] closes.
+**Status:** 🟡 **ACTIVE** 2026-12-23 (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*). Planned 2026-12-23 (user: *"Yes, plan it"*). 🟠 **Built 2026-12-23**; the live passes and CI are left. Q1–Q9 ✅ ruled as recommended (user, 2026-12-23: *"As recommended"*).
 **Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — an extra Sprint between S2 and S3; S3–S8 keep their numbers (Q8).
 **Carries:** [T-0947] a heading's and list item's mark goes with it ([I-0430]) · [T-0948] a Trunk entry remembers its cut · [T-0949] the entry follows an undo after the
 project is reopened, and only one that landed ([I-0425]) · [T-0950] the Apple chapter title, count, Send a Copy and focus ([I-0429], [I-0426]).
@@ -41,9 +41,9 @@ whether it is made at once or after the project has been closed and opened again
 10. **Where Undo goes after a Navigator command.** On Linux the keyboard stayed in the search field until the cut landed. `sendScenesToTrunk` (`:1049`) does not move the focus on
     Apple; what happens there has not been tried.
 11. **The intermittent Mac test.** *Replace All writes only the matched scenes…* (`ScriviInteropTests.swift:8040`) leaves an unmatched scene unsaved and expects that no one writes
-    it. The likely cause is its own 1-second autosave firing when the full suite runs slowly. It fails without this work too, and Apple CI passed on `eac437bd`.
+    it. The likely cause is its own 1-second autosave firing when the full suite runs slowly. It fails without this work too. ⚠️ Apple CI does not run it: that job only checks source text, on Ubuntu, so the Mac suite runs on this Mac alone.
 
-## Questions — ⏳ to rule
+## Questions — ✅ ruled as recommended (user, 2026-12-23: *"As recommended"*)
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -73,9 +73,74 @@ whether it is made at once or after the project has been closed and opened again
 1. Tests that show findings 6–10 on the Mac. 2. T-0950, whose core half is already in. 3. T-0947: the core rule, then Linux, then Apple. 4. T-0948, then T-0949 on both.
 5. Every check, then the live passes.
 
-## Live pass — outline (written in full when built)
+## What was built
 
-On copies only, each step naming the window and the folder. **Linux:** steps for AC1–AC4. **Mac:** AC1–AC7. **iPad and iPhone:** AC1, AC3, AC6 and AC7.
+- **[T-0947], the mark.** `scrivi_markdown_with_block_mark` (additive) widens a selection of a whole heading or list item to its mark; every cut, copy, delete, buffer and Trunk
+  command asks it first (`ManuscriptPresenter.withBlockMark`; Linux `ManuscriptEditor::widenedSelection`). Typing or pasting over does not. A paste inside a line drops the
+  mark of its first line (`balancedEdit`, `balancePastePieces`).
+- **[T-0948], the cut remembered.** `scrivi_trunk_note_cut` and `scrivi_trunk_cuts` (additive; `scrivi_c_api.cpp:10277`, `:10309`), and an additive `fromNodeID` in each undo's and
+  redo's answer: an entry moves only when a step really crossed its cut. The first event has the same ID in every history, so where a step lands is not enough.
+- **[T-0949], the later undo.** Each cut is noted as it lands. ⚠️ An earlier session's cuts are read at the window's **first undo or redo**, not when the project opens (Q4's words):
+  opening costs nothing more. `ManuscriptStructure.followTrunkCuts` (`:108`), `EditorShell::followTrunkCuts` (`:3344`). On Apple a structural undo moves the entry
+  once it has landed ([I-0425]).
+- **[T-0950], the Apple faults.** The next chapter keeps its title (`ManuscriptStructure.swift:875`), the card counts scenes with text (`TrunkModel.swift:23`), Send a Copy of the only scene or
+  chapter works and Set Aside says why not (`:1122`), the keyboard goes to the manuscript (`SceneNavigatorView.swift:131`), and the Replace All test keeps the autosave out.
+
+**Changed expectations (Q2).** Three checks expected a heading pasted inside a line to read `## Scene## Scene`: one case of the shared `manuscript_format_corpus.json` (run by the Mac and by
+Linux's `escape_smoke`) and one Mac test. They now expect the words alone, and a new case checks that a paste at the start of a paragraph keeps the mark.
+
+**Known limits.** Dragging a whole heading with the mouse on the Mac leaves its mark behind. The numbers of a list are not renumbered after a cut, as before. A cut's note that cannot
+be written leaves the entry in the Trunk at a later undo, as before this Sprint.
+
+**Tests.** Core ctest: 1086/1086 on the Mac, 1091/1091 on `scrivi-vm`. macOS 510/510. iOS 41/41 (⚠️ none of them drives the heading mark: the live pass does).
+All 59 CI smokes on `scrivi-vm`, `trunk_passages_smoke` with §8 and §9 new. `scripts/check-*.sh`: all six.
+
+## Live pass — on COPIES (I-0150)
+
+**To look in the Trunk:** the Trunk is never up beside a project. Close the project's window; in the Landing window choose **The Trunk**. To go on, go back to **The Keep** and
+open the copy again. An undo of a change from before the project was closed asks first: choose **Undo**.
+
+### Linux
+
+**Setup.** On the Mac, commit and push. On `scrivi-vm`, quit Inkwyn, then pull and build `~/Dev/Scrivi`. In the Keep, open
+`/mnt/scrivi-net/projects/Scrivi-Dumas-Fixture/dumas-prose-timelines-history copy.inkwyn` (⛔ not the one without "copy" in its name).
+
+- **L1. A heading goes whole.** In the manuscript, on a new line, type `## A Heading` and write a line of text below it. Select all of the heading's words; right-click ▸ **Cut**. No `##` is
+  left, and the line below does not turn into a heading. **Ctrl+Z** brings the heading back.
+- **L2. Pasting it.** In the manuscript, cut the heading again. **Ctrl+V** on an empty line: a heading. **Ctrl+V** in the middle of a sentence: only the words, no `##`.
+- **L3. Retitling.** In the manuscript, select all of the heading's words and type others: it is still a heading.
+- **L4. Undo after reopening.** In the manuscript, set a sentence aside (right-click ▸ **Set Aside to the Trunk**). Look in the Trunk: it is there. Go back to the Keep, open the copy, click in
+  the manuscript and press **Ctrl+Z**. The sentence returns. Look in the Trunk: it is **not** there.
+- **L5. Redo after reopening.** Open the copy again, click in the manuscript and press **Ctrl+Shift+Z**. The sentence leaves the page. Look in the Trunk: it is there, once.
+- **L6. The same for a chapter.** In the Navigator, right-click a chapter's row ▸ **Set Aside to the Trunk**. Then do L4's looks and undo. The chapter is back with its title, and
+  its entry is out of the Trunk.
+- **L7. A copy of the work.** Set a sentence aside in the copy and close its window. In the Files app, in `/mnt/scrivi-net/projects/Scrivi-Dumas-Fixture`, copy
+  `dumas-prose-timelines-history copy.inkwyn` to a new name. In the Keep, add that new one (if asked, keep it as a copy, not a separate work) and press **Ctrl+Z** in its manuscript. The sentence returns there. Look in the
+  Trunk: the entry **is still there**.
+
+### Mac
+
+**Setup.** Build and run `InkwynApp`. Use a copy, such as `dumas-prose-timelines-history copy 2.inkwyn` in iCloud Drive ▸ Scrivi ▸ projects ▸ Scrivi-Dumas-Fixture.
+
+- **M1–M6.** Do L1–L6, with **⌘Z** and **⇧⌘Z**. Also select a whole list item (`- salt`) in the manuscript and press **⌫**: its bullet goes too.
+- **M7. The next chapter's title.** In the Navigator, rename a chapter so you will know it. Right-click the chapter **before** it ▸ **Set Aside to the Trunk**. The renamed chapter keeps its name. Look in
+  the Trunk: the card's "more scenes" is one fewer than the scenes the chapter had. Undo in the manuscript brings the chapter and its title back.
+- **M8. Undo after a Navigator command.** Type a word in the Navigator's search field. Right-click a scene's row ▸ **Set Aside to the Trunk**, then press **⌘Z** at once: the scene returns, and
+  the search word is untouched.
+- **M9. The only scene.** In the Keep, make a new work and write a line. In its Navigator, right-click the scene's row ▸ **Set Aside to the Trunk**: a message says why not. **Send a Copy to the
+  Trunk** works. Look in the Trunk: the line is there.
+
+### iPad and iPhone
+
+**Setup.** Build and run `InkwynApp-iOS`. In the Files app, duplicate a project's `.inkwyn` package and open the duplicate from the Keep. Do not install a new build between setting aside and undoing: that
+may count as moving the work (Q5).
+
+- **P1.** L1–L3, in the manuscript, with the selection's own menu.
+- **P2.** L4–L6: set aside, look in the Trunk, reopen, Undo, look, reopen, Redo, look.
+- **P3.** M7 and M9, from the Navigator (touch and hold a row).
+- **P4.** M8 on the iPad.
+
+AC5, a refused undo, is covered by tests alone (`trunkRefusedUndo`; `trunk_passages_smoke` §3): it needs the file changed under the open project.
 
 ## Out of scope
 
@@ -84,3 +149,6 @@ On copies only, each step naming the window and the folder. **Linux:** steps for
 ## Progress log
 
 - 2026-12-23 — 🔵 Planned (user, 2026-12-23: *"Yes, plan it"*): findings 1–11, Q1–Q9, T-0947–T-0950 filed; I-0425, I-0426, I-0429 and I-0430 attached.
+- 2026-12-23 — ✅ Q1–Q9 ruled as recommended (user, 2026-12-23: *"As recommended"*). To be activated when [SP-305] closes (user: *"Once SP-305 is closed, activate and implement SP-306"*).
+- 2026-12-23 — 🟡 Activated (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*): [SP-305] is closed.
+- 2026-12-23 — 🟠 T-0947–T-0950 implemented; I-0425, I-0426, I-0429 and I-0430 resolved. All the tests above pass. Not committed; the live passes and CI are left.

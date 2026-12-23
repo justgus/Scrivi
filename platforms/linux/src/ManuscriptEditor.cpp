@@ -18,6 +18,7 @@
 #include <QTextDocument>
 
 #include <algorithm>
+#include <tuple>
 #include <cmath>
 
 #include "ManuscriptEscapes.hpp"
@@ -770,8 +771,7 @@ bool ManuscriptEditor::handleDeletion(QKeyEvent* event)
     int start = 0;
     int end = 0;
     if (cursor.hasSelection()) {
-        start = cursor.selectionStart();
-        end = cursor.selectionEnd();
+        std::tie(start, end) = widenedSelection();
     } else if (handleAtomicDeletion(back, cursor.position())) {
         return true;   // EP-048 L9: a marker is never deleted alone
     } else if (back) {
@@ -908,9 +908,7 @@ QMimeData* ManuscriptEditor::createMimeDataFromSelection() const
     if (!cursor.hasSelection()) {
         return QPlainTextEdit::createMimeDataFromSelection();
     }
-    int start = cursor.selectionStart();
-    int end = cursor.selectionEnd();
-    widenOverPairs(start, end);
+    const auto [start, end] = widenedSelection();
     auto* mime = new QMimeData;
     // ✅ EP-026 S4: across scenes, the Range is held here for Scrivi's own paste and its token rides on the clipboard;
     // the clipboard's text is the pieces joined by a blank line, no headings ([SP-180] Q4).
@@ -958,15 +956,24 @@ void ManuscriptEditor::pasteClipboard()
     paste();
 }
 
-std::pair<int, int> ManuscriptEditor::widenedSelection() const
+std::pair<int, int> ManuscriptEditor::widenedSelection(bool withMarks) const
 {
     const QTextCursor cursor = textCursor();
-    if (sceneDoc_ == nullptr || !cursor.hasSelection()) {
+    if (!cursor.hasSelection()) {
         return {0, 0};
     }
     int start = cursor.selectionStart();
     int end = cursor.selectionEnd();
     widenOverPairs(start, end);   // EP-049: never half an escape pair at either end
+    // ✅ [I-0430] (SP-306 Q1): a whole heading or list item takes its hidden mark.
+    if (const auto scene = withMarks && sceneDoc_ != nullptr ? sceneDoc_->sceneHolding(start, start) : std::nullopt) {
+        const int stop = std::min(end, scene->start + int(scene->text.size()));
+        if (start < stop) {
+            const auto [a, b] = ScriviBridge::markdownWithBlockMark(scene->text, start - scene->start, stop - scene->start);
+            start = scene->start + a;
+            end = std::max(end, scene->start + b);
+        }
+    }
     return {start, end};
 }
 
@@ -1227,14 +1234,8 @@ void ManuscriptEditor::cutSelection()
         cut();
         return;
     }
-    int start = cursor.selectionStart();
-    int end = cursor.selectionEnd();
-    widenOverPairs(start, end);   // EP-049: a cut never leaves half an escape pair
+    const auto [start, end] = widenedSelection();
     if (sceneDoc_->isEditableRange(start, end)) {
-        QTextCursor widened(document());
-        widened.setPosition(start);
-        widened.setPosition(end, QTextCursor::KeepAnchor);
-        setTextCursor(widened);
         copyToClipboard();                   // the balanced copy (createMimeDataFromSelection)
         removeAsCut(start, end);
         return;
@@ -1287,9 +1288,7 @@ QString ManuscriptEditor::selectionSource() const
     if (!cursor.hasSelection()) {
         return {};
     }
-    int start = cursor.selectionStart();
-    int end = cursor.selectionEnd();
-    widenOverPairs(start, end);
+    const auto [start, end] = widenedSelection();
     return balancedCopyOf(start, end).first;
 }
 
@@ -1300,9 +1299,7 @@ bool ManuscriptEditor::cutSelectionIntoBuffer(const QString& bufferID,
     if (sceneDoc_ == nullptr || !cursor.hasSelection()) {
         return false;
     }
-    int start = cursor.selectionStart();
-    int end = cursor.selectionEnd();
-    widenOverPairs(start, end);   // EP-049: a cut never leaves half an escape pair
+    const auto [start, end] = widenedSelection();
     if (!sceneDoc_->isEditableRange(start, end)) {
         return false;   // ✅ [SP-188]: across scenes the shell's structural cut runs; only a boundary — refused
     }
@@ -1412,9 +1409,9 @@ bool ManuscriptEditor::selectionCrossesScenes() const
     return selectionRun(start, end).size() > 1;
 }
 
-std::optional<QJsonObject> ManuscriptEditor::crossSceneCutRange() const
+std::optional<QJsonObject> ManuscriptEditor::crossSceneCutRange(bool withMarks) const
 {
-    const auto [start, end] = widenedSelection();
+    const auto [start, end] = widenedSelection(withMarks);
     return crossSceneCutRange(start, end);
 }
 

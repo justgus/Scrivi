@@ -1,4 +1,7 @@
 # Issues (I) — Index
+*Last Updated: 2026-12-23 — **I-0425, I-0426, I-0429, I-0430 → 🟠 Resolved - Not Verified** ([SP-306]).*
+*Last Updated: 2026-12-23 — I-0425, I-0426, I-0429, I-0430 → active with [SP-306].*
+*Last Updated: 2026-12-23 — I-0427, I-0428, I-0431, I-0432 ✅ Verified and archived with [SP-305].*
 *Last Updated: 2026-12-23 — I-0431, I-0432 → 🟠 Resolved - Not Verified, in [SP-305].*
 *Last Updated: 2026-12-23 — I-0431, I-0432, I-0433 filed (backlog): the freeze opening Dumas from the Linux Keep.*
 
@@ -61,10 +64,6 @@ The main index for all Scrivi Issues. Issues track bugs and unintended system be
 
 ## Active Issues
 
-- [I-0432] `[Linux]` opening a work from the Keep freezes the window — 🟠 Resolved - Not Verified ([SP-305]) → [`Issue-active.md`](Issue-active.md)
-- [I-0431] `[ScriviCore]` undoing a cut across scenes leaves the word count stale; a cut leaves it wrong — 🟠 Resolved - Not Verified ([SP-305]) → [`Issue-active.md`](Issue-active.md)
-- [I-0428] `[Linux]` `[ScriviCore]` cutting a whole chapter gives its title to the next — 🟠 Resolved - Not Verified ([SP-305]) → [`Issue-active.md`](Issue-active.md)
-- [I-0427] `[Linux]` the manuscript's right-click Cut and Delete break a scene boundary — 🟠 Resolved - Not Verified ([SP-305]) → [`Issue-active.md`](Issue-active.md)
 - [I-0424] `[ScriviCore]` `text_at` wrong at an archived (evicted) event — ✅ Verified 2026-12-17 ([SP-295]) → [`Verified/Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md)
 
 Currently: **2 records** — ⚠️ **I-0171 OPEN**, plus **I-0147**, an accepted limitation rather than open
@@ -162,7 +161,8 @@ never used). **This is not a filing defect** — do not re-open it as one.
 | 40 | I-0391 – I-0400 | [`Issue-verified-0391-0400.md`](Verified/Issue-verified-0391-0400.md) | 10 |
 | 41 | I-0401 – I-0410 | [`Issue-verified-0401-0410.md`](Verified/Issue-verified-0401-0410.md) | 10 |
 | 42 | I-0411 – I-0420 | [`Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) | 9 |
-| 43 | I-0421 – I-0430 | [`Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md) | 3 |
+| 43 | I-0421 – I-0430 | [`Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md) | 5 |
+| 44 | I-0431 – I-0440 | [`Issue-verified-0431-0440.md`](Verified/Issue-verified-0431-0440.md) | 2 |
 
 ⚠️ **Rows 15 onward added 2026-09-30 ([SP-148] Audit Check A6)** — the table had stopped at batch 14. ✅ Each count is re-derived from the file (distinct IDs in its table rows ∪ `## I-0` sections), ⛔ never copied.
 

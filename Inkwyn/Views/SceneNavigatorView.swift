@@ -127,7 +127,8 @@ struct SceneNavigatorView: View {
                                  onDeleteScene: { deleteSceneTarget = $0 },
                                  onDeleteChapter: { deleteChapterTarget = $0 },
                                  // SP-298 Q7: a chapter is ALL its scenes, never only those a filter shows
-                                 onToTrunk: { ids, setAside in session.sendScenesToTrunk?(ids, setAside) },
+                                 // SP-306: the focus first — a ⌘Z after it is the manuscript's, not the search field's
+                                 onToTrunk: { ids, setAside in onTakeFocus(); session.sendScenesToTrunk?(ids, setAside) },
                                  chapterScenes: { id in loader.allScenes.filter { $0.chapterID == id }.map(\.sceneID) })
                 }
                 // ⚠️ T-0569 — reorder is OFF while filtering. `performMove` reads the

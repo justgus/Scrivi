@@ -24,6 +24,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QProcess>
 #include <QTest>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -31,6 +32,7 @@
 #include <QTreeView>
 
 #include <cstdio>
+#include <functional>
 #include <memory>
 
 namespace {
@@ -526,6 +528,106 @@ int main(int argc, char** argv)
     one.quiet();
     check(one.entries().size() == 5 && textOf(one.entries()).endsWith(QStringLiteral("Only this")), QStringLiteral("§7 a copy is sent: \"%1\"").arg(textOf(one.entries())));
     one.close();
+
+    // ── §8 [I-0430] a whole heading or list item takes its hidden mark (SP-306, T-0947) ───────────────────────────────
+    const QString marked = QStringLiteral("One.\n\n## The Inn\n\n- salt");
+    write(one.projectDir + QLatin1Char('/') + one.manuscript().first().contentPath, marked.toUtf8());
+    check(one.load() && one.texts() == QStringList{marked}, QStringLiteral("§8 loaded: %1").arg(shown(one.texts())));
+    const QString inn = QStringLiteral("The Inn"), salt = QStringLiteral("salt"), buffer = QStringLiteral("4");
+    const QString noInn = QStringLiteral("One.\n\n\n\n- salt"), noSalt = QStringLiteral("One.\n\n## The Inn\n\n");
+    const auto key = [&](Qt::Key k) { QTest::keyClick(one.editor, k); Rig::settle(); };
+    const auto expect = [&](const QString& what, const QString& text) {
+        check(one.texts() == QStringList{text}, QStringLiteral("§8 %1: %2").arg(what, shown(one.texts())));
+    };
+    const QList<std::pair<QString, std::function<void()>>> cuts{
+        {QStringLiteral("Ctrl+X"), [&] { one.control(Qt::Key_X); }},
+        {QStringLiteral("Cut"), [&] { one.choose(QStringLiteral("Cut")); Rig::settle(); }},
+        {QStringLiteral("Backspace"), [&] { key(Qt::Key_Backspace); }},
+        {QStringLiteral("Delete"), [&] { key(Qt::Key_Delete); }},
+        {QStringLiteral("a buffer"), [&] { one.shell->cutIntoBuffer(buffer); Rig::settle(); }}};
+    for (const auto& [how, cut] : cuts) {
+        for (const auto& [word, left] : {std::pair(inn, noInn), std::pair(salt, noSalt)}) {
+            one.select(word, word);
+            cut();
+            expect(how + QStringLiteral(" of ") + word, left);
+            one.undo();
+            expect(how + QStringLiteral(", undone"), marked);
+        }
+    }
+    one.select(QStringLiteral("The"), QStringLiteral("The"));
+    key(Qt::Key_Backspace);
+    expect(QStringLiteral("part of a heading leaves the mark"), QStringLiteral("One.\n\n##  Inn\n\n- salt"));
+    one.undo();
+    one.select(inn, inn);
+    one.control(Qt::Key_C);
+    one.caretAt(QStringLiteral("One."));
+    one.control(Qt::Key_V);
+    expect(QStringLiteral("pasted inside a line, the words alone"), QStringLiteral("One.The Inn\n\n## The Inn\n\n- salt"));
+    one.undo();
+    one.select(inn, inn);
+    one.control(Qt::Key_V);
+    expect(QStringLiteral("pasted over itself"), marked);
+    one.select(salt, salt);
+    one.control(Qt::Key_X);
+    one.select(inn, inn);
+    one.control(Qt::Key_X);
+    one.control(Qt::Key_V);
+    expect(QStringLiteral("cut and pasted at a paragraph's start, a heading again"), noSalt);
+    one.select(inn, inn);
+    one.type(QStringLiteral("Rest"));
+    expect(QStringLiteral("typed over, the mark stays"), QStringLiteral("One.\n\n## Rest\n\n"));
+    one.select(QStringLiteral("Rest"), QStringLiteral("Rest"));
+    one.toTrunk(true);
+    check(textOf(one.entries()) == QStringLiteral("## Rest"), QStringLiteral("§8 the Trunk takes the mark: \"%1\"").arg(textOf(one.entries())));
+    expect(QStringLiteral("set aside"), QStringLiteral("One.\n\n\n\n"));
+    one.close();
+
+    // ── §9 closed and opened again: the entry still follows its cut (SP-306, T-0949) ──────────────────────────────────
+    for (const bool across : {false, true}) {
+        const QString how = across ? QStringLiteral("across chapters") : QStringLiteral("within a scene");
+        Rig work;
+        work.projectDir = QString::fromUtf8(argv[1]) + (across ? QStringLiteral("/later2.inkwyn") : QStringLiteral("/later1.inkwyn"));
+        work.appSupport = rig.appSupport;
+        work.bridge.bootstrap(QStringLiteral("Scrivi"), work.appSupport);
+        work.projectID = work.bridge.createProject(work.projectDir, work.appSupport, QStringLiteral("Later"), QStringLiteral("later"))
+                             .value(QStringLiteral("projectID")).toString();
+        check(work.load(), QStringLiteral("§9 loaded"));
+        work.type(QStringLiteral("Alpha one Alpha two"));
+        work.caretAt(QStringLiteral("Alpha one "));
+        check(work.landing([&] { work.shell->splitChapter(); }), QStringLiteral("§9 a second chapter"));
+        const QStringList whole = work.texts();
+        const int had = work.entries().size();
+        work.select(across ? QStringLiteral("one") : QStringLiteral("two"), QStringLiteral("two"));
+        work.toTrunk(true);
+        const QStringList cut = work.texts();
+        check(cut != whole && work.entries().size() == had + 1, QStringLiteral("§9 %1: set aside: %2").arg(how, shown(cut)));
+        work.close();
+
+        // A copy of the work, history and all: its undo never takes the original's entry.
+        Rig twin;
+        twin.projectDir = work.projectDir + QStringLiteral("-copy.inkwyn");
+        twin.appSupport = work.appSupport;
+        twin.bridge.bootstrap(QStringLiteral("Scrivi"), twin.appSupport);
+        check(QProcess::execute(QStringLiteral("cp"), {QStringLiteral("-R"), work.projectDir, twin.projectDir}) == 0, QStringLiteral("§9 copied"));
+        const auto step = [&](Rig& r, bool undo) {
+            const auto act = [&] { if (undo) { r.undo(); } else { r.redo(); } };
+            if (across) { check(r.landing(act), QStringLiteral("§9 %1: the step landed").arg(how)); } else { act(); }
+            r.quiet();
+        };
+        check(twin.load(), QStringLiteral("§9 the copy loaded"));
+        step(twin, true);
+        check(twin.texts() == whole && twin.entries().size() == had + 1, QStringLiteral("§9 %1: a copy's undo leaves the entry: %2, %3 of %4 entries").arg(how, shown(twin.texts())).arg(twin.entries().size()).arg(had + 1));
+        twin.close();
+
+        check(work.load(), QStringLiteral("§9 opened again"));
+        step(work, true);
+        check(work.texts() == whole && work.entries().size() == had, QStringLiteral("§9 %1: Undo takes the entry out: %2").arg(how, shown(work.texts())));
+        work.close();
+        check(work.load(), QStringLiteral("§9 and again"));
+        step(work, false);
+        check(work.texts() == cut && work.entries().size() == had + 1, QStringLiteral("§9 %1: Redo puts it back: %2").arg(how, shown(work.texts())));
+        work.close();
+    }
 
     if (failures > 0) {
         std::printf("%d check(s) failed\n", failures);

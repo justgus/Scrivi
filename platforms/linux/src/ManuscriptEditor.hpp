@@ -152,10 +152,11 @@ public:
     [[nodiscard]] bool selectionCrossesScenes() const;
     // The selection's Range with each part's STORED text (the core checks it against the disk — ⛔ never the balanced
     // copy), or nullopt when it takes one scene.
-    [[nodiscard]] std::optional<QJsonObject> crossSceneCutRange() const;
+    [[nodiscard]] std::optional<QJsonObject> crossSceneCutRange(bool withMarks = true) const;
     [[nodiscard]] std::optional<QJsonObject> crossSceneCutRange(int start, int end) const;
     // The selection as the cut and copy commands take it: widened, never half an escape pair ({0, 0}: nothing selected).
-    [[nodiscard]] std::pair<int, int> widenedSelection() const;
+    // `withMarks`: a whole heading or list item takes its hidden mark — every cut, copy and delete, never a paste over it.
+    [[nodiscard]] std::pair<int, int> widenedSelection(bool withMarks = true) const;
     // A cut's clipboard (Q4): other apps get `copy`'s text NOW, with a fresh token; `holdCutRange` gives Scrivi's own paste
     // the cut's Range once it lands — only while the clipboard still carries that token.
     QString putCutOnClipboard(const CrossSceneCopy& copy);

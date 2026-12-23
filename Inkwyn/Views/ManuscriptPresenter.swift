@@ -546,6 +546,19 @@ final class ManuscriptPresenter: NSObject, NSTextContentStorageDelegate, NSTextS
         }
     }
 
+    /// ✅ [I-0430] (SP-306 Q1): what a cut, copy or delete of `selection` takes — a whole heading or list item takes its hidden
+    /// mark. ⛔ Not what typing or pasting over it replaces: that keeps the mark.
+    func withBlockMark(in ts: NSAttributedString, _ selection: NSRange) -> NSRange {
+        guard selection.length > 0,
+              let scene = sceneRange(in: ts, containing: NSRange(location: selection.location, length: 0)) else { return selection }
+        let part = NSIntersectionRange(selection, scene)
+        guard part.length > 0, let taken = inScene(ts, part, { text, local, base in
+            let r = try ScriviEngine.markdownWithBlockMark(scene: text, selection: local)
+            return NSRange(location: base + r.location, length: r.length)
+        }) else { return selection }
+        return NSUnionRange(selection, taken)
+    }
+
     /// What a copy of `selection` puts on the pasteboards: the BALANCED source (Scrivi's own paste keeps the
     /// formatting — AC12) and the PRESENTED text, markers removed ([SP-162] Q2). A selection across scenes is copied
     /// scene by scene; the dividers and chapter titles between them are copied as they are.

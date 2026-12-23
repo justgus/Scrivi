@@ -881,6 +881,8 @@ final class ManuscriptUITextView: UITextView {
         guard selectedRange.length == 0 else {
             // ✅ [SP-188] A selection across scenes → the structural cut, minus the clipboard (design Q4).
             if structure?.cutAcrossScenes(selectedRange, keeping: .nothing) == true { return }
+            let taken = withBlockMark(selectedRange)   // [I-0430]
+            if taken != selectedRange { return store("", over: taken, selecting: NSRange(location: taken.location, length: 0)) }
             if shouldChange(selectedRange, to: "") { super.deleteBackward() }
             return
         }
@@ -909,7 +911,7 @@ final class ManuscriptUITextView: UITextView {
     /// ✅ EP-046 AC12 + [SP-162] Q2, as on the Mac: other apps get what the writer SEES; Scrivi's own paste gets the
     /// balanced SOURCE. Across scenes, a Range Scrivi's paste rebuilds as scenes ([SP-191]).
     override func copy(_ sender: Any?) {
-        let sel = selectedRange
+        let sel = withBlockMark(selectedRange)
         guard sel.length > 0 else { return }
         if structure?.structuredCopyIfCrossBoundary() == true { return }
         guard !crossesScene(sel) else { return }
@@ -923,7 +925,7 @@ final class ManuscriptUITextView: UITextView {
     /// ✅ [SP-188] Across scenes, the structural cut (its Range on Scrivi's clipboard when it lands); within one, a `cut`
     /// history event as on the Mac.
     override func cut(_ sender: Any?) {
-        let sel = selectedRange
+        let sel = withBlockMark(selectedRange)
         guard sel.length > 0, !inputHeld else { return }
         if structure?.cutAcrossScenes(sel, keeping: .clipboard) == true { return }
         guard !crossesScene(sel) else { return }
@@ -960,6 +962,9 @@ final class ManuscriptUITextView: UITextView {
         defer { pastingOwnCopy = false }
         store(source, over: selectedRange, selecting: NSRange(location: selectedRange.location + source.utf16.count, length: 0))
     }
+
+    /// [I-0430]: with a whole heading's or list item's hidden mark.
+    private func withBlockMark(_ sel: NSRange) -> NSRange { presenter?.withBlockMark(in: textStorage, sel) ?? sel }
 
     /// A selection that holds a divider spans scenes — with no project (`structure` nil) there is no structural cut.
     private func crossesScene(_ sel: NSRange) -> Bool {

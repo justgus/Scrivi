@@ -908,12 +908,15 @@ private:
     // The pending typing committed, then the event the history stands at.
     QString currentHistoryNode();
     // Each passage set aside: the events before and after its cut, whether its entry should be in the Trunk (`live`) and is.
-    // shortcut: this window's session only, as the Mac's — after reopening, undoing the cut leaves the entry; persist it if that matters.
+    // The core remembers them (SP-306): an earlier session's are read at this window's first undo or redo.
     struct TrunkCut { QString before, cut, entryID; bool live = true, stored = true, busy = false; };
     QList<std::shared_ptr<TrunkCut>> trunkCuts_;
-    void followTrunkCuts(const QString& landedOn);
+    using TrunkStep = std::pair<QString, QString>;   // the event an undo or redo left, and the one it landed on
+    void followTrunkCuts(const TrunkStep& step);
+    QList<TrunkStep> trunkSteps_;                    // not followed yet: the earlier cuts are being read
+    enum class TrunkCutsRead { No, Reading, Yes } trunkCutsRead_ = TrunkCutsRead::No;
     void storeTrunkCut(const std::shared_ptr<TrunkCut>& cut);
-    QString trunkStep_;   // where a structural undo or redo in flight will stand once it has landed (Q4)
+    TrunkStep trunkStep_;   // a structural undo or redo in flight: followed once it has landed (Q4)
     // ── EP-026 S3 ([SP-204]): branching ──
     // [I-0320]: the chooser for `fork` (a `redoFork`), a `QMenu` (Q2) at `anchor` (the editor's coordinates). Choosing
     // re-primaries the fork, then redoes onto it; Esc or a click away redoes nothing.

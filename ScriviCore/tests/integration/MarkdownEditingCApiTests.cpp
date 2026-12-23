@@ -93,6 +93,15 @@ TEST_CASE("markdown ABI: balanced edit, copy, style at caret, paste pieces", "[m
     CHECK(pieces.getInt("count") == 2);
 }
 
+TEST_CASE("markdown ABI: [I-0430] a whole heading's range takes its mark, in UTF-16 units", "[markdown-abi]") {
+    const JsonDoc r = ok(scrivi_markdown_with_block_mark("\xF0\x9F\x91\x8B\n\n## Inn", 7, 3)).getSubDoc("range");
+    CHECK(r.getInt("location") == 4);
+    CHECK(r.getInt("length") == 6);
+    CHECK_FALSE(envelope(scrivi_markdown_with_block_mark("a", 0, 5)).getBool("ok"));
+    const JsonDoc p = ok(scrivi_markdown_balance_paste_pieces(R"(["## Inn","End"])", 4));
+    CHECK(p.getStringArray("pieces") == std::vector<std::string>{"Inn", "End"});
+}
+
 TEST_CASE("markdown ABI: offsets are UTF-16 units — an emoji before the selection counts as 2", "[markdown-abi]") {
     // "👋 words" — 👋 occupies UTF-16 units 0–1, the space 2, "words" 3–7.
     JsonDoc w = ok(scrivi_markdown_word_range("👋 words", 5));

@@ -1159,6 +1159,25 @@ public final class ScriviEngine: @unchecked Sendable {
         return r.entry
     }
 
+    /// Remembers the cut that set `entryID` aside, for the sessions after this one (SP-306).
+    public func trunkNoteCut(appSupportRoot: String, entryID: String, beforeEventID: String, cutEventID: String,
+                             projectRootPath: String) throws {
+        let cut = ["beforeEventID": beforeEventID, "cutEventID": cutEventID, "projectRoot": projectRootPath]
+        let json = String(decoding: try JSONEncoder().encode(cut), as: UTF8.self)
+        let _: JSONValue = try decodeC(appSupportRoot.withCString { a in entryID.withCString { e in
+            json.withCString { scrivi_trunk_note_cut(a, e, $0) }
+        } })
+    }
+
+    /// The cuts of a work whose passages were set aside while its package was at `projectRootPath`.
+    public func trunkCuts(appSupportRoot: String, projectID: String, projectRootPath: String) throws -> [TrunkNotedCut] {
+        struct R: Decodable { let cuts: [TrunkNotedCut]? }
+        let r: R = try decodeC(appSupportRoot.withCString { a in projectID.withCString { p in
+            projectRootPath.withCString { scrivi_trunk_cuts(a, p, $0) }
+        } })
+        return r.cuts ?? []
+    }
+
     /// The entry's own history (create, remove, restore), as the core gives it.
     public func trunkHistory(appSupportRoot: String, entryID: String) throws -> JSONValue {
         try decodeC(appSupportRoot.withCString { a in entryID.withCString { scrivi_trunk_history(a, $0) } })
@@ -2739,6 +2758,15 @@ extension ScriviEngine {
         return (r.source, r.presented)
     }
 
+    /// What a cut, copy or delete of `selection` takes: all the text of a heading or list item takes its hidden mark ([I-0430]).
+    public static func markdownWithBlockMark(scene: String, selection: NSRange) throws -> NSRange {
+        struct R: Decodable { let range: MarkdownRangeJSON }
+        let r: R = try decodeC(scene.withCString {
+            scrivi_markdown_with_block_mark($0, Int32(selection.location), Int32(selection.length))
+        })
+        return r.range.ns
+    }
+
     /// The style typing at `caret` would take (bits: 1 italic, 2 bold).
     public static func markdownStyleAtCaret(scene: String, caret: Int) throws -> UInt8 {
         struct R: Decodable { let style: Int }
@@ -2938,6 +2966,9 @@ public final class ScriviEngine: @unchecked Sendable {
     public func trunkAdmit(appSupportRoot: String, _ admission: TrunkAdmission) throws -> TrunkEntry { try unavailable() }
     public func trunkRemove(appSupportRoot: String, entryID: String) throws { let _: JSONValue = try unavailable() }
     public func trunkRestore(appSupportRoot: String, entryID: String) throws -> TrunkEntry { try unavailable() }
+    public func trunkNoteCut(appSupportRoot: String, entryID: String, beforeEventID: String, cutEventID: String,
+                             projectRootPath: String) throws { let _: JSONValue = try unavailable() }
+    public func trunkCuts(appSupportRoot: String, projectID: String, projectRootPath: String) throws -> [TrunkNotedCut] { try unavailable() }
     public func trunkHistory(appSupportRoot: String, entryID: String) throws -> JSONValue { try unavailable() }
     public func trunkParseQuery(_ query: String, matchCase: Bool = false) throws -> TrunkParsedQuery { try unavailable() }
     public func trunkSearchWork(projectRootPath: String, _ query: TrunkQuery) throws -> TrunkWorkSearch { try unavailable() }
@@ -4027,11 +4058,11 @@ public struct TrunkAdmission: Encodable, Sendable {
         self.mode = mode; self.projectID = projectID; self.workTitle = workTitle; self.eventID = eventID; self.sceneID = sceneID
         self.offsetUtf8 = offsetUtf8; self.length = length; self.text = text; self.note = note; self.scenes = nil
     }
-    /// A passage across scenes: its spans in reading order (two or more).
+    /// A passage's spans in reading order; `scenes` only when it crosses scenes.
     public init(mode: String, projectID: String, workTitle: String?, eventID: String, spans: [TrunkSpan], text: String) {
         self.mode = mode; self.projectID = projectID; self.workTitle = workTitle; self.eventID = eventID
         self.sceneID = spans[0].sceneID; self.offsetUtf8 = spans[0].offsetUtf8; self.length = spans[0].length
-        self.text = text; self.note = nil; self.scenes = spans
+        self.text = text; self.note = nil; self.scenes = spans.count > 1 ? spans : nil
     }
 }
 
@@ -6196,9 +6227,17 @@ public struct HistoryStructuralInverse: Decodable, Sendable {
     public let payload:   HistoryStructuralPayload
 }
 
+/// A passage set aside: the events before and after its cut, and whether its entry is in the Trunk (SP-306).
+public struct TrunkNotedCut: Decodable, Sendable {
+    public let entryID, beforeEventID, cutEventID: String
+    public let inTrunk: Bool
+}
+
 public struct HistoryStepResult: Decodable, Sendable {
     public let moved:                  Bool
     public let nodeID:                 String
+    /// Where the history stood before this step.
+    public let fromNodeID:             String
     public let canUndo:                Bool
     public let canRedo:                Bool
     public let changes:                [HistorySceneChange]
@@ -6216,6 +6255,7 @@ public struct HistoryStepResult: Decodable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         moved                  = try c.decodeIfPresent(Bool.self,   forKey: .moved) ?? false
         nodeID                 = try c.decodeIfPresent(String.self, forKey: .nodeID) ?? ""
+        fromNodeID             = try c.decodeIfPresent(String.self, forKey: .fromNodeID) ?? ""
         canUndo                = try c.decodeIfPresent(Bool.self,   forKey: .canUndo) ?? false
         canRedo                = try c.decodeIfPresent(Bool.self,   forKey: .canRedo) ?? false
         changes                = try c.decodeIfPresent([HistorySceneChange].self, forKey: .changes) ?? []
@@ -6227,7 +6267,7 @@ public struct HistoryStepResult: Decodable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case moved, nodeID, canUndo, canRedo, changes,
+        case moved, nodeID, fromNodeID, canUndo, canRedo, changes,
              crossedSessionBoundary, boundaryTimestamp, stoppedAtBarrier,
              structuralInverse, forkAhead
     }

@@ -1,5 +1,6 @@
 # Issue Backlog
 
+*Last Updated: 2026-12-23 — **I-0425, I-0426, I-0429, I-0430 → `Issue-active.md`** with [SP-306] (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*).*
 *Last Updated: 2026-12-23 — I-0431 and I-0432 → Issue-active.md, fixed in [SP-305].*
 *Last Updated: 2026-12-23 — **I-0431, I-0432, I-0433 filed here** (the user's freeze opening Dumas from the Linux Keep); not assigned.*
 
@@ -108,62 +109,6 @@ Issues listed here are open and documented but not currently assigned to a Sprin
 **Status:** 🔵 Open.
 
 ---
-## I-0429: `[Apple]` Cutting a whole chapter gives its title to the chapter after it; the Trunk's card counts a scene too many
-
-**Found:** 2026-12-23, by reading the Mac's code after [I-0428]. ⚠️ Not reproduced.
-**What:** (a) `ManuscriptStructure.cutAcrossScenes` (`Inkwyn/Views/ManuscriptStructure.swift:784`) builds the same Range Linux did, without
-`dropsChapter`, so the core keeps the cut chapter's title for the next chapter: Cut, Delete, the buffers and Set Aside, on the Mac, iPad and iPhone.
-(b) `TrunkModel.swift:24` counts the zero-length scene beside a whole scene's or chapter's cut: "and 17 more scenes" for a chapter of 17.
-**Fix direction:** as [I-0428]: set `dropsChapter` when the run starts at its first chapter's first character and ends in a later chapter; count only spans
-with length.
-**Severity:** High.
-**Sprint:** [SP-306] (🔵 Planning) (user, 2026-12-23: *"Yes, plan it"*).
-**Status:** 🔵 Open.
-
----
-
-## I-0430: `[Linux]` `[Apple]` Cutting a whole heading leaves its hidden `##` behind
-
-**Found:** 2026-12-23, in [SP-305]'s live pass (step 7), by the user, on Linux.
-**What:** a selection that starts at a heading's first visible letter starts after its hidden `## `. A cut, a copy or Set Aside of the whole heading then takes the
-words and leaves the mark, so what follows it can turn into a heading, and the kept text is no longer one. The same for a list item's `- ` or `1. ` (checked in the
-core with `- `). Bold and italic marks are not affected: the core removes the whole span. ⚠️ The Mac shares the core's rule and the caret's; not tried there.
-**Fix direction:** needs a ruling. When a selection takes the whole of a heading's or list item's text, its mark goes with it, in every cut, copy and Set Aside,
-on every platform. Typing over it keeps the mark.
-**Severity:** Medium.
-**Sprint:** [SP-306] (🔵 Planning) (user, 2026-12-23: *"Yes, plan it"*).
-**Status:** 🔵 Open.
-
----
-
-## I-0425: `[Apple]` A refused undo of Set Aside to the Trunk leaves the passage in neither place
-
-**Found:** 2026-12-23, by reading the Mac's code to plan [SP-305]. ⚠️ Not reproduced.
-**What:** `ManuscriptStructure.apply(step:)` moves the Trunk entry (`followTrunkCuts`, `Inkwyn/Views/ManuscriptStructure.swift:159`) before the
-structural undo runs. If the core refuses that undo, `stepBack` (`:255`) steps the history forward again without moving the entry back. The
-passage is then still cut from the manuscript, and its entry is out of the Trunk. A refused redo is the reverse: the passage is in both.
-Only a cut across scenes or chapters is affected; the Mac, iPad and iPhone share this code.
-**Nothing is lost for good:** the entry waits in the Trunk World's `removed/`, but the app has no command that returns it.
-**Fix direction:** [SP-305] Q4's rule: move the entry once the undo has landed, or have `stepBack` follow its own step.
-**Severity:** Medium — needs a refused undo, which is rare, but the writer's text disappears from view.
-**Sprint:** [SP-306] (🔵 Planning) (user, 2026-12-23: *"Yes, plan it"*).
-**Status:** 🔵 Open.
-
----
-
-## I-0426: `[Apple]` Send a Copy to the Trunk is refused for a manuscript's only scene or only chapter
-
-**Found:** 2026-12-23, by reading the Mac's code to plan [SP-305]. ⚠️ Not reproduced.
-**What:** from the Navigator, `ManuscriptStructure.sendScenesToTrunk` (`Inkwyn/Views/ManuscriptStructure.swift:1049`) needs a scene outside the chosen
-ones to survive the cut, and refuses when there is none (`:1065`). The rule is right for Set Aside, but Send a Copy removes nothing and is refused too.
-**Way round:** select the text in the manuscript and send that.
-**Fix direction:** [SP-305] Q5: refuse only Set Aside.
-**Severity:** Low.
-**Sprint:** [SP-306] (🔵 Planning) (user, 2026-12-23: *"Yes, plan it"*).
-**Status:** 🔵 Open.
-
----
-
 ## I-0380: `[Linux]` `accessibility_atspi.sh` fails: its expected page predates "End of chapter"
 
 **Found:** 2026-12-01, running every Linux test on `scrivi-vm` for [SP-254] (build 1.0.467, `c8e7f39`); filed (user, 2026-12-01: *"File it"*).

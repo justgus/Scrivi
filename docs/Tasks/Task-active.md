@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-23 (**T-0947–T-0950 → 🟠 Implemented - Not Verified** ([SP-306]).)*
+*Last Updated: 2026-12-23 (**T-0943–T-0946 ✅ Verified** and archived → [`Task-verified-0943.md`](Verified/Task-verified-0943.md) with [SP-305]'s close.)*
 *Last Updated: 2026-12-23 (**T-0947–T-0950 filed** for [SP-306] (user, 2026-12-23: *"Yes, plan it"*).)*
 *Last Updated: 2026-12-23 (**T-0943–T-0946 → 🟠 Implemented - Not Verified**, SP-305.)*
 *Last Updated: 2026-12-23 (**T-0943–T-0946 → 🟡 Active, SP-305** (user, 2026-12-23: *"Activate and implement"*))*
@@ -411,66 +413,42 @@
 
 ---
 
-## 🟠 T-0943 — `[Linux]` EP-070 S2: a selection to the Trunk from the manuscript
+## 🟠 T-0947 — `[ScriviCore]` `[Linux]` `[Apple]` EP-070: a heading's or list item's mark goes with its text
 
-**Epic:** [EP-070] · **Sprint:** [SP-305] (🟡 Active) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-23
-
-**Scope:** Set Aside to the Trunk and Send a Copy to the Trunk for a selection in one scene, across scenes and across chapters: one entry, saved first, then the cut, taken back if the cut fails; the Edit menu (Q1, Q2).
-
----
-
-## 🟠 T-0944 — `[Linux]` EP-070 S2: a Trunk entry follows Undo and Redo
-
-**Epic:** [EP-070] · **Sprint:** [SP-305] (🟡 Active) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-23
-
-**Scope:** The entry leaves the Trunk when the undo of its cut has landed, and returns with Redo; a refused undo changes neither (Q4).
-
----
-
-## 🟠 T-0945 — `[Linux]` EP-070 S2: whole scenes and chapters to the Trunk from the Navigator
-
-**Epic:** [EP-070] · **Sprint:** [SP-305] (🟡 Active) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-23
-
-**Scope:** Both commands on scene and chapter rows; the only scene or chapter: Set Aside refused with a message, Send a Copy works (Q2, Q5).
-
----
-
-## 🟠 T-0946 — `[Linux]` EP-070 S2: the manuscript's right-click menu
-
-**Epic:** [EP-070] · **Sprint:** [SP-305] (🟡 Active) → [`../Sprints/Sprint-SP-305.md`](../Sprints/Sprint-SP-305.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-23
-
-**Scope:** Cut, Copy, Paste and Select All through the guarded commands in place of Qt's own menu, with the two Trunk commands; first, reproduce the unguarded Cut and Delete (Q3).
-
----
-
-## 🔵 T-0947 — `[ScriviCore]` `[Linux]` `[Apple]` EP-070: a heading's or list item's mark goes with its text
-
-**Epic:** [EP-070] · **Sprint:** [SP-306] (🔵 Planning) → [`../Sprints/Sprint-SP-306.md`](../Sprints/Sprint-SP-306.md) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-23
+**Epic:** [EP-070] · **Sprint:** [SP-306] (🟡 ACTIVE) → [`../Sprints/Sprint-SP-306.md`](../Sprints/Sprint-SP-306.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-23
 
 **Scope:** A selection of all the visible text of a heading or list item takes its mark in every cut, copy, delete and Trunk command; pasted inside a line, the mark is dropped (Q1, Q2); [I-0430].
 
+**Implemented 2026-12-23:** `Editing.cpp:575`, `ManuscriptPresenter.swift:551`, `ManuscriptEditor.cpp` (`widenedSelection`).
+
 ---
 
-## 🔵 T-0948 — `[ScriviCore]` EP-070: a Trunk entry remembers its cut
+## 🟠 T-0948 — `[ScriviCore]` EP-070: a Trunk entry remembers its cut
 
-**Epic:** [EP-070] · **Sprint:** [SP-306] (🔵 Planning) → [`../Sprints/Sprint-SP-306.md`](../Sprints/Sprint-SP-306.md) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-23
+**Epic:** [EP-070] · **Sprint:** [SP-306] (🟡 ACTIVE) → [`../Sprints/Sprint-SP-306.md`](../Sprints/Sprint-SP-306.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-23
 
 **Scope:** Two additive core calls: record an entry's cut event and where its package was, and list a work's cuts, removed entries included (Q4, Q5).
 
+**Implemented 2026-12-23:** `scrivi_c_api.cpp:10277`, `:10309`; `fromNodeID` in the undo and redo answers.
+
 ---
 
-## 🔵 T-0949 — `[Linux]` `[Apple]` EP-070: a Trunk entry follows an undo after the project is reopened
+## 🟠 T-0949 — `[Linux]` `[Apple]` EP-070: a Trunk entry follows an undo after the project is reopened
 
-**Epic:** [EP-070] · **Sprint:** [SP-306] (🔵 Planning) → [`../Sprints/Sprint-SP-306.md`](../Sprints/Sprint-SP-306.md) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-23
+**Epic:** [EP-070] · **Sprint:** [SP-306] (🟡 ACTIVE) → [`../Sprints/Sprint-SP-306.md`](../Sprints/Sprint-SP-306.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-23
 
 **Scope:** Both platforms fill their list of cuts from T-0948 when a project opens; copies and moved works are left alone (Q3, Q5). On Apple the entry moves only when the undo or redo has landed; [I-0425].
 
+**Implemented 2026-12-23:** `ManuscriptStructure.swift:108`, `EditorShell.cpp:3344`. Read at the first undo or redo, not at the open.
+
 ---
 
-## 🔵 T-0950 — `[Apple]` EP-070: the Trunk's chapter title, scene count, Send a Copy and focus
+## 🟠 T-0950 — `[Apple]` EP-070: the Trunk's chapter title, scene count, Send a Copy and focus
 
-**Epic:** [EP-070] · **Sprint:** [SP-306] (🔵 Planning) → [`../Sprints/Sprint-SP-306.md`](../Sprints/Sprint-SP-306.md) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-23
+**Epic:** [EP-070] · **Sprint:** [SP-306] (🟡 ACTIVE) → [`../Sprints/Sprint-SP-306.md`](../Sprints/Sprint-SP-306.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-23
 
 **Scope:** Linux's rules on the Mac, iPad and iPhone (Q7): [I-0429], [I-0426], and where Undo goes after a Navigator command; the intermittent Replace All test (Q9).
+
+**Implemented 2026-12-23:** `ManuscriptStructure.swift:875`, `:1122`; `TrunkModel.swift:23`; `SceneNavigatorView.swift:131`.
 
 ---

@@ -200,6 +200,42 @@ TEST_CASE("AC12: a cut inside → outside closes the span; outside → inside re
     CHECK(withEdit(b, *cut2) == "pr**ld**");
 }
 
+TEST_CASE("[I-0430] a whole heading or list item takes its mark; part of one does not", "[markdown-editing]") {
+    const auto taken = [](const Units& scene, const Units& from, const Units& to) {
+        const int a = static_cast<int>(scene.find(from)), b = static_cast<int>(scene.find(to) + to.size());
+        const URange r = scrivi::markdown::editing::withBlockMark(scrivi::markdown::editing::Scene(scene), {a, b - a});
+        return scene.substr(static_cast<std::size_t>(r.location), static_cast<std::size_t>(r.length));
+    };
+    CHECK(taken(u"One.\n\n## The Inn\n\nTwo.", u"The", u"Inn") == u"## The Inn");
+    CHECK(taken(u"## The Inn\n\nTwo.", u"The", u"Two") == u"## The Inn\n\nTwo");
+    CHECK(taken(u"## The Inn", u"The", u"The") == u"The");
+    CHECK(taken(u"## The Inn", u"Inn", u"Inn") == u"Inn");
+    CHECK(taken(u"## The Inn\n\nTwo.", u"Inn", u"Two") == u"Inn\n\nTwo");
+    CHECK(taken(u"- salt\n- bread\n", u"bread", u"bread") == u"- bread");
+    CHECK(taken(u"1. salt", u"salt", u"salt") == u"1. salt");
+    CHECK(taken(u"## **The Inn** ", u"The", u"Inn") == u"## **The Inn** ");
+    CHECK(taken(u"## The **Inn**", u"Inn", u"Inn") == u"Inn");
+    CHECK(taken(u"\\## The Inn", u"The", u"Inn") == u"The Inn");
+    CHECK(taken(u"## The Inn", u"## ", u"Inn") == u"## The Inn");   // asked again, the same
+}
+
+TEST_CASE("[I-0430] a pasted mark stays only at a line's start", "[markdown-editing]") {
+    const auto pasted = [](const Units& scene, int a, int n, const Units& text, bool own = true) {
+        const auto e = scrivi::markdown::editing::balancedEdit(scrivi::markdown::editing::Scene(scene), {a, n}, text, own);
+        Units out = scene;
+        if (e) { return out.replace(static_cast<std::size_t>(e->range.location), static_cast<std::size_t>(e->range.length), e->replacement); }
+        return out.replace(static_cast<std::size_t>(a), static_cast<std::size_t>(n), text);
+    };
+    CHECK(pasted(u"One. Two.", 5, 0, u"## The Inn") == u"One. The InnTwo.");
+    CHECK(pasted(u"One. Two.", 5, 0, u"- salt\n\n- bread") == u"One. salt\n\n- breadTwo.");
+    CHECK(pasted(u"One.\n\n\n\nTwo.", 6, 0, u"## The Inn") == u"One.\n\n## The Inn\n\nTwo.");
+    CHECK(pasted(u"", 0, 0, u"## The Inn") == u"## The Inn");
+    CHECK(pasted(u"## Old", 3, 3, u"## The Inn") == u"## The Inn");
+    CHECK(pasted(u"One.", 4, 0, u"## The Inn", false) == u"One.## The Inn");   // not Inkwyn's own copy: as given
+    CHECK(scrivi::markdown::editing::balancePastePieces({u"## The Inn", u"## End"}, 0, true) == std::vector<Units>{u"The Inn", u"## End"});
+    CHECK(scrivi::markdown::editing::balancePastePieces({u"## The Inn", u"End"}, 0) == std::vector<Units>{u"## The Inn", u"End"});
+}
+
 TEST_CASE("Q3: typing over, Return inside, and ⌫ of a span's last character all leave it balanced", "[markdown-editing]") {
     const std::string a = "**bold** and";
     auto typed = ed::balancedEdit(ed::Scene(toUnits(a)), {4, 7}, u"X");

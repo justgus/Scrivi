@@ -4095,7 +4095,13 @@ struct EscapeLayerTests {
         _ = f.tv.writeSelection(to: pb, type: appKitStringType)
         f.caret(8)
         _ = f.tv.readSelection(from: pb)
-        #expect(f.text == "## Scene## Scene", "re-escaping would have turned the intended ## literal")
+        #expect(f.text == "## SceneScene", "inside a line the words alone go in (SP-306 Q2)")
+        let g = Fixture("## Scene\n\n")
+        g.tv.setSelectedRange(NSRange(location: 0, length: 8))
+        _ = g.tv.writeSelection(to: pb, type: appKitStringType)
+        g.caret(10)
+        _ = g.tv.readSelection(from: pb)
+        #expect(g.text == "## Scene\n\n## Scene", "re-escaping would have turned the intended ## literal")
     }
 
     @Test("text pasted from another app is escaped like typing (R1)")
@@ -7760,12 +7766,12 @@ struct UndoAfterStructuralOpTests {
         let from = h.c.sceneBoundaries[0].location + 6
         h.tv.setSelectedRange(NSRange(location: from, length: h.c.sceneBoundaries[1].location + 7 - from))
         // ⚠️ Main-thread calls only: other suites run in parallel, but nothing else runs on the main actor in this stretch.
-        // The only calls are the two STATELESS balancing calls, one per piece ([T-0591] via `scrivi_markdown_*`, SP-174:
-        // computation on the piece's text, no project) — nothing that opens or reads the project.
+        // The only calls are STATELESS: the block mark's ([I-0430]), then one balance per piece ([T-0591] via
+        // `scrivi_markdown_*`, SP-174: computation on the piece's text, no project) — nothing opens or reads the project.
         let calls = coreCallCounts.withLock { $0 }
         #expect(h.c.structuredCopyIfCrossBoundary())
         let after = coreCallCounts.withLock { $0 }
-        #expect(after.mainThreadCalls == calls.mainThreadCalls + 2, "one stateless balance per piece, nothing else")
+        #expect(after.mainThreadCalls == calls.mainThreadCalls + 3, "the block mark, one stateless balance per piece, nothing else")
         h.caret(scene: 1, at: 13)
         #expect(h.c.structuredPasteIfAvailable())
         try await h.landed()
@@ -8041,6 +8047,7 @@ struct UndoAfterStructuralOpTests {
     func replaceAllWritesOffTheMainThread() async throws {
         let h = try await harness(["Alpha cat", "Bravo", "Charlie cat and cat", "Delta", "Echo"])
         h.typeBeforeTheOp(scene: 3)                                 // "Delta Pre": unsaved, and holds no match
+        h.c.structure.sync.saveTask?.cancel()                       // its own autosave would write it, on a busy machine before the end
         let ids = h.loader.segments.map(\.sceneID)
         let writes = Mutex<[(sceneID: String, onMain: Bool)]>([])
         h.loader.onSceneWritten = { id, onMain in writes.withLock { $0.append((id, onMain)) } }
@@ -8870,6 +8877,13 @@ struct StructuralCutTests {
         #expect(both.text?.hasPrefix("Bravo”") == true && both.text?.hasSuffix("Charlie") == true, "\(both.text ?? "")")
     }
 
+    /// Every scene is on disk.
+    private func saved(_ h: UndoAfterStructuralOpTests.Harness) async throws {
+        await h.loader.saveAllDirty(engine: h.env.engine, ref: try #require(h.env.authorshipRef))   // queued, not yet written
+        for _ in 0..<500 where !h.loader.segments.filter(\.isDirty).isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(h.loader.segments.filter(\.isDirty).isEmpty)
+    }
+
     private func trunkEntries(_ h: UndoAfterStructuralOpTests.Harness, _ root: String, _ count: Int) async throws -> [TrunkEntry] {
         for _ in 0..<300 {
             let all = try h.env.engine.trunkList(appSupportRoot: root)
@@ -8945,6 +8959,210 @@ struct StructuralCutTests {
         h.c.structure.sendScenesToTrunk([ids[2]], setAside: false)   // the last scene: from the end of the one before
         #expect(try await trunkEntries(h, trunk.path, 2).last?.text == "Delta Echo")
         #expect(h.loader.segments.count == 2, "a copy leaves it")
+    }
+
+    @Test("[I-0429]: a whole chapter set aside or cut — the next chapter keeps its own title; the card counts only scenes with text")
+    func trunkWholeChapter() async throws {
+        let h = try await harness(["One", "Two", "Three", "Four"])
+        let trunk = FileManager.default.temporaryDirectory.appendingPathComponent("scrivi-trunk-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: trunk) }
+        h.c.structure.trunkRoot = trunk.path
+        for scene in [1, 3] {                                       // chapter 2 = Two, Three; chapter 3 = Four
+            h.caret(scene: scene, at: 0)
+            h.c.handleCreateChapter()
+            try await h.landed()
+        }
+        let ids = h.loader.segments.map(\.sceneID), last = h.loader.segments[3].chapterID
+        let before = state(h)
+        for how in ["Set Aside", "⌘X"] {
+            h.c.ensureBoundaries(h.tv)
+            if how == "⌘X" {
+                select(h, 1, 0, 3, 0)
+                h.tv.cut(nil)
+            } else {
+                h.c.structure.sendScenesToTrunk([ids[1], ids[2]], setAside: true)
+                let e = try #require(try await trunkEntries(h, trunk.path, 1).first)
+                #expect(TrunkObject.place(e.provenance).hasSuffix(" and 1 more scene"), "\(TrunkObject.place(e.provenance))")
+            }
+            for _ in 0..<300 where h.loader.segments.count != 2 { try await Task.sleep(for: .milliseconds(10)) }
+            try await h.landed()
+            #expect(h.loader.segments.map(\.text) == ["One", "Four"], "\(how)")
+            #expect(h.loader.segments.last?.chapterID == last, "\(how): the next chapter is still itself, title and all")
+            try h.listMatchesDisk(how)
+            h.c.performUndo()
+            try await h.landed()
+            #expect(state(h) == before, "\(how): ONE undo restores both chapters")
+            try h.listMatchesDisk("\(how), undone")
+        }
+    }
+
+    @Test("[I-0426]: the manuscript's only scene — Send a Copy works, Set Aside says why not")
+    func trunkOnlyScene() async throws {
+        let h = try await harness(["Alpha Bravo"])
+        let trunk = FileManager.default.temporaryDirectory.appendingPathComponent("scrivi-trunk-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: trunk) }
+        h.c.structure.trunkRoot = trunk.path
+        var notices: [String] = []
+        h.c.onBarrierNotice = { notices.append($0) }
+        h.c.ensureBoundaries(h.tv)
+        let ids = h.loader.segments.map(\.sceneID)
+        h.c.structure.sendScenesToTrunk(ids, setAside: false)
+        #expect(try await trunkEntries(h, trunk.path, 1).first?.text?.hasSuffix("Alpha Bravo") == true)
+        #expect(notices.isEmpty)
+        h.c.structure.sendScenesToTrunk(ids, setAside: true)
+        #expect(notices.count == 1 && notices.first?.contains("only scene") == true, "\(notices)")
+        #expect(h.loader.segments.map(\.text) == ["Alpha Bravo"])
+        #expect(try h.env.engine.trunkList(appSupportRoot: trunk.path).count == 1, "nothing set aside")
+    }
+
+    @Test("[I-0425]: an undo the disk refuses leaves the Trunk's entry in; undone once it can be, the entry goes with it")
+    func trunkRefusedUndo() async throws {
+        let h = try await harness(["Alpha Bravo", "Charlie", "Delta Echo"])
+        let trunk = FileManager.default.temporaryDirectory.appendingPathComponent("scrivi-trunk-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: trunk) }
+        h.c.structure.trunkRoot = trunk.path
+        let before = state(h)
+        select(h, 0, 6, 2, 6)
+        h.c.structure.sendSelectionToTrunk(setAside: true)
+        for _ in 0..<300 where h.c.structure.trunkCuts.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        let file = h.root.url.appendingPathComponent(h.loader.segments[0].contentPath)
+        let good = try Data(contentsOf: file)
+        try Data("Changed elsewhere.".utf8).write(to: file)
+        h.c.performUndo()
+        try await h.landed()
+        try await Task.sleep(for: .milliseconds(200))               // an entry moved too early would be out by now
+        #expect(h.loader.segments.count == 1, "the undo was refused")
+        #expect(try h.env.engine.trunkList(appSupportRoot: trunk.path).count == 1, "the passage is still in the Trunk")
+        #expect(h.c.structure.trunkCuts.map(\.live) == [true])
+        try good.write(to: file)
+        h.c.performUndo()
+        try await h.landed()
+        #expect(state(h) == before)
+        #expect(try await trunkEntries(h, trunk.path, 0).isEmpty, "undone, the entry is out")
+    }
+
+    @Test("[I-0430]: a whole heading or list item takes its hidden mark — ⌘X, ⌫, Delete, ⌥N, the Trunk; typing over it keeps it")
+    func blockMarkGoesWithItsText() async throws {
+        let body = "One.\n\n## The Inn\n\n- salt"
+        let h = try await harness([body, "Two"])
+        let trunk = FileManager.default.temporaryDirectory.appendingPathComponent("scrivi-trunk-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: trunk) }
+        h.c.structure.trunkRoot = trunk.path
+        func pick(_ word: String) {
+            let r = (h.tv.string as NSString).range(of: word)
+            h.tv.setSelectedRange(r)
+            #expect(h.tv.selectedRange() == r, "the selection starts after the hidden mark")
+        }
+        let cuts: [(String, () -> Void)] = [
+            ("⌘X", { h.tv.cut(nil) }), ("⌫", { h.tv.deleteBackward(nil) }), ("⌦", { h.tv.deleteForward(nil) }),
+            ("Delete", { h.tv.delete(nil) }), ("⌥N", { h.c.cutIntoBuffer("4") }),
+        ]
+        for (how, cut) in cuts {
+            for (word, left) in [("The Inn", "One.\n\n\n\n- salt"), ("salt", "One.\n\n## The Inn\n\n")] {
+                pick(word)
+                cut()
+                #expect(h.loader.segments[0].text == left, "\(how) of \(word)")
+                h.c.performUndo()
+                try await h.landed()
+                #expect(h.loader.segments[0].text == body, "\(how) of \(word), undone")
+            }
+        }
+        #expect(h.session.bufferService?.text(inSlot: "4") == "- salt")
+        pick("The")
+        h.tv.deleteBackward(nil)
+        #expect(h.loader.segments[0].text.contains("##  Inn"), "part of a heading leaves the mark")
+        h.c.performUndo()
+
+        // Pasted back: a heading at a paragraph's start, words inside a line. Typed or pasted over: the mark stays.
+        pick("The Inn")
+        h.c.copyIntoBuffer("4")
+        #expect(h.session.bufferService?.text(inSlot: "4") == "## The Inn")
+        h.c.pasteFromBuffer("4")
+        #expect(h.loader.segments[0].text == body, "over itself")
+        h.caret(scene: 0, at: 4)
+        h.c.pasteFromBuffer("4")
+        #expect(h.loader.segments[0].text.hasPrefix("One.The Inn\n\n## The Inn"))
+        h.c.performUndo()
+        #expect(h.loader.segments[0].text == body)
+        pick("The Inn")
+        h.tv.insertText("X", replacementRange: h.tv.selectedRange())
+        #expect(h.loader.segments[0].text == "One.\n\n## X\n\n- salt")
+        h.c.performUndo()
+        #expect(h.loader.segments[0].text == body)
+
+        pick("The Inn")
+        h.c.structure.sendSelectionToTrunk(setAside: true)
+        #expect(try await trunkEntries(h, trunk.path, 1).first?.text == "## The Inn")
+        for _ in 0..<300 where h.c.structure.trunkCuts.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(h.loader.segments[0].text == "One.\n\n\n\n- salt")
+        h.c.performUndo()
+        #expect(try await trunkEntries(h, trunk.path, 0).isEmpty)
+
+        // Across scenes the first piece takes its mark too.
+        h.c.ensureBoundaries(h.tv)
+        let from = (h.tv.string as NSString).range(of: "The Inn").location
+        select(h, NSRange(location: from, length: h.c.sceneBoundaries[1].location + 2 - from))
+        h.c.copyIntoBuffer("4")
+        #expect(h.session.bufferService?.range(inSlot: "4")?.scenes.first?.text == "## The Inn\n\n- salt")
+        h.tv.deleteBackward(nil)
+        try await h.landed()
+        #expect(h.loader.segments.map(\.text) == ["One.\n\no"])
+        h.c.performUndo()
+        try await h.landed()
+        #expect(h.loader.segments.map(\.text) == [body, "Two"])
+        try h.listMatchesDisk("undone")
+    }
+
+    @Test("SP-306: set aside, closed and opened again — Undo takes the entry out, Redo puts it back; a copy's undo leaves it")
+    func trunkFollowsALaterUndo() async throws {
+        for across in [false, true] {
+            var h = try await harness(["Alpha Bravo", "Charlie", "Delta Echo"])
+            let trunk = FileManager.default.temporaryDirectory.appendingPathComponent("scrivi-trunk-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: trunk) }
+            h.c.structure.trunkRoot = trunk.path
+            let before = state(h)
+            select(h, 0, 6, across ? 2 : 0, across ? 6 : 11)
+            h.c.structure.sendSelectionToTrunk(setAside: false)   // a copy: never moved
+            _ = try await trunkEntries(h, trunk.path, 1)
+            h.c.structure.sendSelectionToTrunk(setAside: true)
+            let path = h.root.path, id = h.projectID
+            let noted = { try h.env.engine.trunkCuts(appSupportRoot: trunk.path, projectID: id, projectRootPath: path) }
+            for _ in 0..<300 where try noted().isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+            try await h.landed()
+            try await saved(h)
+            let after = state(h)
+
+            // A copy of the work shares its history: its undo leaves the original's entry in.
+            h.session.closeHistoryBlocking()
+            let copied = try UndoAfterStructuralOpTests.TempDir()
+            try FileManager.default.removeItem(at: copied.url)
+            try FileManager.default.copyItem(at: h.root.url, to: copied.url)
+            let twin = try await UndoAfterStructuralOpTests().attach(copied, h.env, identityID: h.identityID, projectID: id)
+            twin.c.structure.trunkRoot = trunk.path
+            twin.c.onEarlierSessionUndo = { _ in true }
+            #expect(state(twin) == after)
+            twin.c.performUndo()
+            try await twin.landed()
+            #expect(state(twin) == before)
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(try h.env.engine.trunkList(appSupportRoot: trunk.path).count == 2, "a copy's undo leaves the entry")
+            twin.session.closeHistoryBlocking()
+
+            h = try await h.reopened()
+            h.c.structure.trunkRoot = trunk.path
+            h.c.onEarlierSessionUndo = { _ in true }
+            h.c.performUndo()
+            try await h.landed()
+            #expect(state(h) == before)
+            #expect(try await trunkEntries(h, trunk.path, 1).map(\.mode) == ["copy"], "across \(across): the undo took the entry out")
+            try await saved(h)
+            h = try await h.reopened()                             // closed again, between the undo and the redo
+            h.c.structure.trunkRoot = trunk.path
+            h.c.performRedo()
+            try await h.landed()
+            #expect(state(h) == after)
+            #expect(try await trunkEntries(h, trunk.path, 2).count == 2, "across \(across): the redo put it back")
+        }
     }
 
     @Test("⌫ and ⌦ across scenes: the same cut, the clipboard untouched")
@@ -10193,12 +10411,12 @@ struct KeepShellTests {
     func trunkCutFollowsUndo() {
         typealias C = ManuscriptStructure.TrunkCut
         let cut = C(before: "P", cut: "C", entryID: "e", live: true)
-        #expect(ManuscriptStructure.trunkCutChanges(landingOn: "P", [cut]).map(\.live) == [false], "undo of the cut")
-        #expect(ManuscriptStructure.trunkCutChanges(landingOn: "C", [cut]).isEmpty, "undo from later writing, back to the cut")
+        #expect(ManuscriptStructure.trunkCutChanges(from: "C", to: "P", [cut]).map(\.live) == [false], "undo of the cut")
+        #expect(ManuscriptStructure.trunkCutChanges(from: "D", to: "C", [cut]).isEmpty, "undo from later writing, back to the cut")
         var gone = cut; gone.live = false
-        #expect(ManuscriptStructure.trunkCutChanges(landingOn: "C", [gone]).map(\.live) == [true], "redo of the cut")
-        #expect(ManuscriptStructure.trunkCutChanges(landingOn: "P", [gone]).isEmpty, "already out")
-        #expect(ManuscriptStructure.trunkCutChanges(landingOn: "X", [cut, gone]).isEmpty, "another branch")
+        #expect(ManuscriptStructure.trunkCutChanges(from: "P", to: "C", [gone]).map(\.live) == [true], "redo of the cut")
+        #expect(ManuscriptStructure.trunkCutChanges(from: "C", to: "P", [gone]).isEmpty, "already out")
+        #expect(ManuscriptStructure.trunkCutChanges(from: "X", to: "P", [cut, gone]).isEmpty, "another branch")
     }
 
     @Test("SP-296 Q9: a work set aside leaves the Keep's surface and rests in the Trunk; Resume Production brings it back")
