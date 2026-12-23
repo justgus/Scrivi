@@ -96,3 +96,4 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 
 - 2026-12-22 — 🔵 Drafted from EP-065 and a read of the Linux app (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*). Q1–Q10 to rule.
 - 2026-12-22 — ✅ Q1–Q10 ruled as recommended; 🟡 activated; S1 = [SP-304] created in 🔵 Planning (user, 2026-12-22: *"As recommended, plan S1"*).
+- 2026-12-22 — [SP-304] Q1–Q9 ruled as recommended (user, 2026-12-22: *"As recommended"*).

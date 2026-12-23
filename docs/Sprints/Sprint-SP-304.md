@@ -8,7 +8,7 @@ created: 2026-12-22
 
 # SP-304 — `[Linux]` [EP-070] S1: the Trunk on Linux — the bindings, whole works set aside and resumed, the surface and its Ground
 
-**Status:** 🔵 **Planning** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*). Q1–Q9 to rule.
+**Status:** 🔵 **Planning** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-22: *"As recommended"*); ready to activate.
 **Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — S1 of eight. Closes **LT1** and **LT5**; feeds LT10 and LT11.
 **Carries:** [T-0939] the binding · [T-0940] Set Aside… and Resume Production · [T-0941] the polygon Ground · [T-0942] the surface and its camera.
 **Reference:** the finished Mac Trunk (`Inkwyn/App/TrunkModel.swift`, `Inkwyn/Views/TrunkView.swift`), with [SP-296]'s and [SP-303]'s rulings.
@@ -42,7 +42,7 @@ Folio over the polygon Ground, moves about and zooms, and resumes it. Nothing in
 8. **The Mac's Trunk holds passages too.** On Linux none can be made until S2, but the surface draws them now: the smoke admits some
    through the binding.
 
-## Questions (🔵 to rule)
+## Questions — ✅ ruled as recommended (user, 2026-12-22: *"As recommended"*)
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -86,3 +86,4 @@ Folio over the polygon Ground, moves about and zooms, and resumes it. Nothing in
 ## Progress log
 
 - 2026-12-22 — 🔵 Planned (user, 2026-12-22: *"As recommended, plan S1"*): findings 1–8, Q1–Q9, T-0939–T-0942 filed.
+- 2026-12-22 — ✅ Q1–Q9 ruled as recommended (user, 2026-12-22: *"As recommended"*).

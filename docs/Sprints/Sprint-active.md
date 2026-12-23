@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-22 (**SP-304: Q1–Q9 ruled as recommended** (user, 2026-12-22: *"As recommended"*); still 🔵 Planning.)*
 *Last Updated: 2026-12-22 (**SP-304 (EP-070 S1) created in 🔵 Planning** → [`Sprint-SP-304.md`](Sprint-SP-304.md) — the Trunk on Linux: bindings, set aside and resume, the surface and Ground (T-0939–T-0942) (user, 2026-12-22: *"As recommended, plan S1"*); Q1–Q9 to rule.)*
 *Last Updated: 2026-12-22 (**SP-303 (EP-065 S9) ✅ Closed** (user, 2026-12-22: *"Close on green"*); CI green.)*
 *Last Updated: 2026-12-22 (**SP-302 (EP-065 S8) ✅ Closed** (user, 2026-12-22: *"Close SP-302"*), without one Mac CI job that never ran.)*
