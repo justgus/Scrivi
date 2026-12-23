@@ -2613,6 +2613,115 @@ QVariantMap ScriviBridge::groupGeometry(const QVariantMap& input)
 {
     SCRIVI_HALL_CALL(scrivi_group_geometry(keepJson(input).constData()));
 }
+// EP-070 S1 (SP-304, T-0939) — the Trunk and its Mosaics.
+QVariantMap ScriviBridge::trunkAdmit(const QString& root, const QVariantMap& entry)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_admit(utf8(root).constData(), keepJson(entry).constData()));
+}
+QVariantMap ScriviBridge::trunkList(const QString& root)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_list(utf8(root).constData()));
+}
+QVariantMap ScriviBridge::trunkGet(const QString& root, const QString& entryID)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_get(utf8(root).constData(), utf8(entryID).constData()));
+}
+QVariantMap ScriviBridge::trunkRemove(const QString& root, const QString& entryID)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_remove(utf8(root).constData(), utf8(entryID).constData()));
+}
+QVariantMap ScriviBridge::trunkRestore(const QString& root, const QString& entryID)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_restore(utf8(root).constData(), utf8(entryID).constData()));
+}
+QVariantMap ScriviBridge::trunkHistory(const QString& root, const QString& entryID)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_history(utf8(root).constData(), utf8(entryID).constData()));
+}
+QVariantMap ScriviBridge::trunkParseQuery(const QVariantMap& query)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_parse_query(keepJson(query).constData()));
+}
+QVariantMap ScriviBridge::trunkSearchWork(const QString& projectRootPath, const QVariantMap& query)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_search_work(utf8(projectRootPath).constData(), keepJson(query).constData()));
+}
+QVariantMap ScriviBridge::trunkSearchEntries(const QString& root, const QVariantMap& query)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_search_entries(utf8(root).constData(), keepJson(query).constData()));
+}
+QVariantMap ScriviBridge::trunkIndexStatus(const QString& projectRootPath)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_index_status(utf8(projectRootPath).constData()));
+}
+QVariantMap ScriviBridge::trunkWorkProfile(const QString& projectRootPath)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_work_profile(utf8(projectRootPath).constData()));
+}
+QVariantMap ScriviBridge::trunkDiscover(const QVariantMap& input)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_discover(keepJson(input).constData()));
+}
+QVariantMap ScriviBridge::trunkWorkAt(const QString& projectRootPath, const QString& eventID)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_work_at(utf8(projectRootPath).constData(), utf8(eventID).constData()));
+}
+QVariantMap ScriviBridge::trunkRevisions(const QString& projectRootPath, const QVariantMap& options)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_revisions(utf8(projectRootPath).constData(), keepJson(options).constData()));
+}
+QVariantMap ScriviBridge::trunkFollow(const QString& projectRootPath, const QVariantMap& passages)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_follow(utf8(projectRootPath).constData(), keepJson(passages).constData()));
+}
+QVariantMap ScriviBridge::trunkGround(const QVariantMap& input)
+{
+    SCRIVI_HALL_CALL(scrivi_trunk_ground(keepJson(input).constData()));
+}
+QVariantMap ScriviBridge::mosaicList(const QString& root)
+{
+    SCRIVI_HALL_CALL(scrivi_mosaic_list(utf8(root).constData()));
+}
+QVariantMap ScriviBridge::mosaicCreate(const QString& root, const QString& name)
+{
+    SCRIVI_HALL_CALL(scrivi_mosaic_create(utf8(root).constData(), utf8(name).constData()));
+}
+QVariantMap ScriviBridge::mosaicGet(const QString& root, const QString& mosaicID)
+{
+    SCRIVI_HALL_CALL(scrivi_mosaic_get(utf8(root).constData(), utf8(mosaicID).constData()));
+}
+QVariantMap ScriviBridge::mosaicApply(const QString& root, const QString& mosaicID, const QVariantMap& ops)
+{
+    SCRIVI_HALL_CALL(scrivi_mosaic_apply(utf8(root).constData(), utf8(mosaicID).constData(), keepJson(ops).constData()));
+}
+QVariantMap ScriviBridge::mosaicUndo(const QString& root, const QString& mosaicID)
+{
+    SCRIVI_HALL_CALL(scrivi_mosaic_undo(utf8(root).constData(), utf8(mosaicID).constData()));
+}
+QVariantMap ScriviBridge::mosaicRedo(const QString& root, const QString& mosaicID)
+{
+    SCRIVI_HALL_CALL(scrivi_mosaic_redo(utf8(root).constData(), utf8(mosaicID).constData()));
+}
+QVariantMap ScriviBridge::mosaicStates(const QString& root, const QString& mosaicID)
+{
+    SCRIVI_HALL_CALL(scrivi_mosaic_states(utf8(root).constData(), utf8(mosaicID).constData()));
+}
+QVariantMap ScriviBridge::mosaicGoTo(const QString& root, const QString& mosaicID, const QString& eventID)
+{
+    SCRIVI_HALL_CALL(scrivi_mosaic_go_to(utf8(root).constData(), utf8(mosaicID).constData(), utf8(eventID).constData()));
+}
+QVariantMap ScriviBridge::mosaicDelete(const QString& root, const QString& mosaicID)
+{
+    SCRIVI_HALL_CALL(scrivi_mosaic_delete(utf8(root).constData(), utf8(mosaicID).constData()));
+}
+QVariantMap ScriviBridge::mosaicRestore(const QString& root, const QString& mosaicID)
+{
+    SCRIVI_HALL_CALL(scrivi_mosaic_restore(utf8(root).constData(), utf8(mosaicID).constData()));
+}
+QVariantMap ScriviBridge::mosaicBegin(const QString& root, const QString& mosaicID, const QVariantMap& options)
+{
+    SCRIVI_HALL_CALL(scrivi_mosaic_begin(utf8(root).constData(), utf8(mosaicID).constData(), keepJson(options).constData()));
+}
 #undef SCRIVI_HALL_CALL
 
 QVariantMap ScriviBridge::parseEnvelope(const QString& json)

@@ -49,6 +49,7 @@ public:
 
 signals:
     void openRequested(const QString& projectID);
+    void setAsideRequested(const QString& projectID);   // SP-304 Q2
     void tellRequested(const QString& projectID);   // SP-276 Q5: Tell this Story…
 
 protected:

@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-22 (**SP-304: T-0939–T-0942 → 🟠 Implemented - Not Verified**; ⏳ the live pass and CI.)*
+*Last Updated: 2026-12-22 (**SP-304 → 🟡 ACTIVE (user, 2026-12-22: *"Planning for SP-304 is complete.  You may activate and implement it now."*): T-0939–T-0942 active.**)*
 *Last Updated: 2026-12-22 (**SP-304: Q1–Q9 ruled as recommended** (user, 2026-12-22: *"As recommended"*); still 🔵 Planning.)*
 *Last Updated: 2026-12-22 (**SP-304 (EP-070 S1) created in 🔵 Planning** → [`Sprint-SP-304.md`](Sprint-SP-304.md) — the Trunk on Linux: bindings, set aside and resume, the surface and Ground (T-0939–T-0942) (user, 2026-12-22: *"As recommended, plan S1"*); Q1–Q9 to rule.)*
 *Last Updated: 2026-12-22 (**SP-303 (EP-065 S9) ✅ Closed** (user, 2026-12-22: *"Close on green"*); CI green.)*
@@ -742,3 +744,5 @@
 - 2026-12-22 — [SP-302] ✅ Closed (user, 2026-12-22: *"Close SP-302"*); T-0930–T-0934 ✅ Verified.
 - 2026-12-22 — [SP-303] ✅ Closed (user, 2026-12-22: *"Close on green"*); T-0935–T-0938 ✅ Verified.
 - 2026-12-22 — [SP-304] created in 🔵 Planning (user, 2026-12-22: *"As recommended, plan S1"*); T-0939–T-0942 filed.
+- 2026-12-22 — [SP-304] 🟡 Activated (user, 2026-12-22: *"Planning for SP-304 is complete.  You may activate and implement it now."*).
+- 2026-12-22 — [SP-304] T-0939–T-0942 🟠 Implemented - Not Verified; ⏳ the live pass (13 steps, Linux) and CI.

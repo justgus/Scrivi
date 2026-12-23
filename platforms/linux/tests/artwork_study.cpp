@@ -10,6 +10,7 @@
 #include <QVariantMap>
 
 #include <cstdio>
+#include <tuple>
 
 #include <QLinearGradient>
 #include <QPainter>
@@ -20,6 +21,7 @@
 #include "KeepGround.hpp"
 #include "KeepWeave.hpp"
 #include "ScriviBridge.hpp"
+#include "TrunkGround.hpp"
 
 int main(int argc, char* argv[])
 {
@@ -98,6 +100,31 @@ int main(int argc, char* argv[])
         }
         std::printf("wrote %d to %s; at Dense (%lld crossings): the crossing call %.3f ms, a whole Weave frame %.3f ms\n", written,
                     qPrintable(out.path()), static_cast<long long>(base.size()), clock.nsecsElapsed() / 1e6 / 100, drawMs);
+        return 0;
+    }
+    // EP-070 S1 (SP-304, T-0941, Q8): `trunk` draws the Trunk's Ground — trunk-<what>-<light|dark>.png, the Trunk holding five things
+    // at two window sizes, and half-way from three to five — beside ScriviInteropTests' trunkGroundParity.
+    if (argc > 2 && QByteArray(argv[2]) == "trunk") {
+        const auto ground = [&](const QString& holding) {
+            return bridge.trunkGround({{"seed", QStringLiteral("the Trunk\n") + holding}, {"complexity", "balanced"}});
+        };
+        const QVariantMap three = ground("a\nb\nc"), five = ground("a\nb\nc\nd\ne");
+        if (!three.contains("primitives") || !five.contains("primitives")) { std::fprintf(stderr, "FAIL: no Trunk ground\n"); return 1; }
+        for (const bool dark : {false, true}) {
+            for (const auto& [name, size, turning, t] : {std::tuple{"wide", QSize(1200, 760), false, 0.0}, std::tuple{"small", QSize(820, 560), false, 0.0},
+                                                         std::tuple{"turning", QSize(820, 560), true, 100.0}}) {
+                QImage img(size, QImage::Format_RGB32);
+                QPainter g(&img);
+                g.setRenderHint(QPainter::Antialiasing);
+                QLinearGradient bg(0, 0, 0, img.height());
+                bg.setColorAt(0, dark ? QColor("#45403b") : QColor("#ece7e0"));
+                bg.setColorAt(1, dark ? QColor("#2e2a27") : QColor("#d8d1c7"));
+                g.fillRect(img.rect(), bg);
+                TrunkGround::draw(g, five, t, {.opacity = 0.34, .dark = dark}, size, turning ? three : QVariantMap{}, turning ? 0.5 : 1);
+                g.end();
+                img.save(out.filePath(QStringLiteral("trunk-%1-%2.png").arg(name, dark ? "dark" : "light")));
+            }
+        }
         return 0;
     }
     if (argc > 2 && QByteArray(argv[2]) == "ground") {

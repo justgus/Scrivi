@@ -113,6 +113,10 @@ qt_add_executable(scrivi_linux
     src/KeepSettings.cpp
     src/KeepSettings.hpp
     src/KeepModel.hpp
+    src/TrunkGround.cpp
+    src/TrunkGround.hpp
+    src/TrunkSurface.cpp
+    src/TrunkSurface.hpp
     src/KeepSurface.cpp
     src/KeepSurface.hpp
     src/KeepShelf.cpp
@@ -1035,6 +1039,8 @@ qt_add_executable(scrivi_linux_artwork_study
     src/KeepArtwork.cpp
     src/KeepArtwork.hpp
     src/KeepGround.cpp
+    src/TrunkGround.cpp
+    src/TrunkGround.hpp
     src/KeepWeave.cpp
     src/KeepGround.hpp
     src/AppSupport.cpp
@@ -4369,7 +4375,16 @@ qt_add_executable(scrivi_linux_glyph_smoke tests/glyph_smoke.cpp)
 target_link_libraries(scrivi_linux_glyph_smoke PRIVATE scrivi_linux_glyphs Qt6::Widgets)
 target_compile_features(scrivi_linux_glyph_smoke PRIVATE cxx_std_23)
 
+# --- trunk_bridge_smoke (EP-070 S1 / SP-304, T-0939) — the Trunk's and Mosaics' 27 endpoints through the bridge -----
+qt_add_executable(scrivi_linux_trunk_bridge_smoke tests/trunk_bridge_smoke.cpp)
+target_link_libraries(scrivi_linux_trunk_bridge_smoke PRIVATE scrivi_linux_app)
+
+# --- trunk_smoke (EP-070 S1 / SP-304, T-0940–T-0942) — Set Aside and the Trunk through the real Landing window -----
+qt_add_executable(scrivi_linux_trunk_smoke tests/trunk_smoke.cpp)
+target_link_libraries(scrivi_linux_trunk_smoke PRIVATE scrivi_linux_app Qt6::Test)
+
 # SP-288 Q3: every target with the Arcade's Reader carries its script.
+scrivi_add_reader_script(scrivi_linux_trunk_smoke)
 scrivi_add_reader_script(scrivi_linux)
 scrivi_add_reader_script(scrivi_linux_buffers_smoke)
 scrivi_add_reader_script(scrivi_linux_background_wait_smoke)

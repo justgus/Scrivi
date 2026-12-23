@@ -40,6 +40,7 @@ public:
         QString lastPath;
         double  x = 0, y = 0, scale = 1, z = 0;
         QString shelvedAt;   // ISO 8601, only while shelved (SP-249 Q11)
+        QString setAsideAt;   // only while set aside in the Trunk — neither on the surface nor the Shelf (SP-304)
     };
     enum class CardState { Loading, Ready, Unavailable };
     struct Card {
@@ -107,6 +108,14 @@ public:
     void bringToFront(const QString& projectID);
     void sendToBack(const QString& projectID);
     void remove(const QString& projectID);                   // forgets its place only (SP-254 Q7, amended); undoable
+
+    // ---- The Trunk (SP-304, T-0940; the Mac's SP-296 Q9) -------------------------------------------------------------------
+    [[nodiscard]] QList<Work> setAsideWorks() const;   // newest first
+    // To the Trunk: nothing in the project changes; Undo puts it back exactly where it was. `withdraw`: its Hall editions go with it.
+    void setAside(const QString& projectID, bool withdraw = false);
+    // Not a recents entry still without its project's ID: it could not keep its place in the Trunk when it takes its real one.
+    [[nodiscard]] static bool canSetAside(const QString& projectID) { return !projectID.startsWith(kPlaceholderPrefix); }
+    void resume(const QString& projectID);   // Resume Production: back to the Keep's surface, where it was
 
     // ---- The Shelf (SP-256; the Mac's SP-249) ------------------------------------------------------------------------------
     [[nodiscard]] QStringList shelf() const { return shelf_; }          // front first
@@ -225,6 +234,8 @@ signals:
     void errorRaised(const QString& message);
     // Emitted BEFORE a work goes onto (or off) the Shelf, so the window can capture where it is coming from (SP-256 Q3).
     void shelfTransfer(const QString& projectID, bool toShelf);
+    // A told work's editions follow it: withdrawn when it is set aside so (redo too), shown again whenever it returns (Resume or Undo).
+    void withdrawalChanged(const QString& projectID, bool withdrawn);
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;   // a key or a click anywhere ends the Awakening
@@ -245,6 +256,7 @@ private:
     void write(std::function<QVariantMap()> op, std::function<void(bool, const QVariantMap&, const QVariantMap&)> done);
     void record(const QString& name, const QVariantMap& op);   // writes `op` as one undo entry
     void place(const QString& projectID, double x, double y);
+    [[nodiscard]] bool onSurface(const Work& w) const { return !shelf_.contains(w.projectID) && w.setAsideAt.isEmpty(); }
     void beginGlide(const QString& except = {});
     void apply(const QVariantMap& keep, bool glide = false);
     void refresh();
@@ -262,6 +274,7 @@ private:
     QString                    appSupportRoot_;
     QList<Work>                works_;       // what the screen shows (a gesture changes it first)
     QHash<QString, Work>       committed_;   // what the core holds — what a gesture is written against
+    QHash<QString, bool>       withdraws_;   // projectID → the writer's choice at Set Aside, this launch
     QStringList                shelf_;
     QString                    shelfSide_ = QStringLiteral("right");
     bool                       shelfExpanded_ = false;

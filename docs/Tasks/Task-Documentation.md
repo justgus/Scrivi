@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-22 (**T-0939–T-0942 → 🟠 Implemented - Not Verified**, SP-304)*
+*Last Updated: 2026-12-22 (**T-0939–T-0942 → 🟡 Active, SP-304**)*
 *Last Updated: 2026-12-22 (**T-0939–T-0942 filed** for [SP-304] (user, 2026-12-22: *"As recommended, plan S1"*).)*
 *Last Updated: 2026-12-22 (**T-0935–T-0938 ✅ Verified** and archived with [SP-303].)*
 *Last Updated: 2026-12-22 (**T-0930–T-0934 ✅ Verified** and archived with [SP-302].)*
@@ -1203,10 +1205,10 @@ archive files reconstructed after the fact from secondary sources.
 | T-0936 | `[Apple]` Build a Mosaic, and Begin a Story at the foot of a Mosaic | ✅ SP-303 | **EP-065** | ✅ Verified | [`Task-verified-0935.md`](Verified/Task-verified-0935.md) |
 | T-0937 | `[Apple]` The Trunk and its Mosaics as tabs | ✅ SP-303 | **EP-065** | ✅ Verified | [`Task-verified-0935.md`](Verified/Task-verified-0935.md) |
 | T-0938 | `[Apple]` Grounds that answer what the Trunk and each Mosaic hold | ✅ SP-303 | **EP-065** | ✅ Verified | [`Task-verified-0935.md`](Verified/Task-verified-0935.md) |
-| T-0939 | `[Linux]` the Trunk binding | SP-304 | **EP-070** | 🔵 Planned | [`Task-active.md`](Task-active.md) |
-| T-0940 | `[Linux]` Set Aside… and Resume Production of a whole work | SP-304 | **EP-070** | 🔵 Planned | [`Task-active.md`](Task-active.md) |
-| T-0941 | `[Linux]` the Trunk's polygon Ground | SP-304 | **EP-070** | 🔵 Planned | [`Task-active.md`](Task-active.md) |
-| T-0942 | `[Linux]` the Trunk's surface and camera | SP-304 | **EP-070** | 🔵 Planned | [`Task-active.md`](Task-active.md) |
+| T-0939 | `[Linux]` the Trunk binding | SP-304 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0940 | `[Linux]` Set Aside… and Resume Production of a whole work | SP-304 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0941 | `[Linux]` the Trunk's polygon Ground | SP-304 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0942 | `[Linux]` the Trunk's surface and camera | SP-304 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

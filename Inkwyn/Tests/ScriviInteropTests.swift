@@ -11943,6 +11943,30 @@ struct KeepShellTests {
         }
     }
 
+    @Test("T-0941: the Trunk's Ground render study — as the Mac draws it, to sit beside Linux's",
+          .enabled(if: ProcessInfo.processInfo.environment["SCRIVI_STUDY"] != nil)) @MainActor
+    func trunkGroundParity() throws {
+        let engine = ScriviEngine()
+        let three = try engine.trunkGround(seed: "the Trunk\na\nb\nc", complexity: "balanced")
+        let five = try engine.trunkGround(seed: "the Trunk\na\nb\nc\nd\ne", complexity: "balanced")
+        func grey(_ hex: Int) -> Color { Color(red: Double(hex >> 16) / 255, green: Double(hex >> 8 & 0xff) / 255, blue: Double(hex & 0xff) / 255) }
+        for dark in [false, true] {
+            for (name, size, turning, t) in [("wide", CGSize(width: 1200, height: 760), false, 0.0), ("small", CGSize(width: 820, height: 560), false, 0.0),
+                                             ("turning", CGSize(width: 820, height: 560), true, 100.0)] {
+                let view = Canvas { ctx, size in   // on Linux's backdrop, so only the Ground can differ
+                    ctx.fill(Path(CGRect(origin: .zero, size: size)),
+                             with: .linearGradient(Gradient(colors: dark ? [grey(0x45403b), grey(0x2e2a27)] : [grey(0xece7e0), grey(0xd8d1c7)]),
+                                                   startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+                    TrunkGroundLayer.draw(five, from: turning ? three : nil, progress: turning ? 0.5 : 1, time: t,
+                                          style: GroundStyle(prominence: .normal, dark: dark), size: size, in: &ctx)
+                }.frame(width: size.width, height: size.height)
+                let r = ImageRenderer(content: view); r.scale = 1
+                let cg = try #require(r.cgImage)
+                print("[STUDY-trunk-\(name)-\(dark ? "dark" : "light").png] " + (try #require(GlyphArt.pngData(cg))).base64EncodedString())
+            }
+        }
+    }
+
     // MARK: SP-265 (T-0789): Yggdrasil through the bindings — the decode, and the season's shape.
     @Test("T-0789: a pen name's tree and the season decode; the same ID, the same tree; a July and a January")
     func hallTreeDecodes() throws {

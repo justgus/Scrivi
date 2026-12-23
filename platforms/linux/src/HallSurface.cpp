@@ -574,6 +574,14 @@ HallSurface::HallSurface(QString appSupportRoot, QWidget* parent) : QWidget(pare
         if (!name.endsWith(QStringLiteral(".inkwyn"))) { name += QStringLiteral(".inkwyn"); }
         return QDir(folder).filePath(name);
     };
+    confirmSetAside = [this](const QString& name) {
+        QMessageBox box(QMessageBox::Question, tr("Set Aside “%1”?").arg(name),
+                        tr("It leaves every tab and Find on this device. The edition itself never changes; Undo brings it back."),
+                        QMessageBox::Cancel, this);
+        QPushButton* yes = box.addButton(tr("Set Aside"), QMessageBox::AcceptRole);
+        box.exec();
+        return box.clickedButton() == yes;
+    };
     present = [](QDialog* d) { d->exec(); };
     tell = [this](const QString& title, const QString& text) { QMessageBox::information(this, title, text); };
     openExternally = [](const QString& path) { return QDesktopServices::openUrl(QUrl::fromLocalFile(path)); };
@@ -1154,6 +1162,8 @@ void HallSurface::addEditionCommands(QMenu* menu, const QString& editionID)
     menu->addSeparator();
     menu->addAction(tr("Edition History…"), this, [this, editionID] { showHistory(editionID); });
     menu->addAction(tr("Literary Information…"), this, [this, editionID] { showInformation(editionID); });
+    menu->addSeparator();
+    menu->addAction(tr("Set Aside…"), this, [this, editionID] { setAsideEdition(editionID); });   // SP-304 Q2: this edition only
 }
 
 void HallSurface::addHallCommands(QMenu* menu)

@@ -458,6 +458,47 @@ void addArcadeSettings(QVBoxLayout* layout, KeepModel* keep, QWidget* pane, QWid
     layout->addWidget(caption(QObject::tr("Resets only these settings. Your works, Collections and their arrangement are untouched."), pane));
 }
 
+QWidget* trunkPane(KeepModel* keep, QWidget* parent)
+{
+    auto* pane = new QWidget(parent);
+    pane->setObjectName(QStringLiteral("trunkSettings"));
+    auto* layout = new QVBoxLayout(pane);
+    auto reloads = std::make_shared<QList<std::function<void()>>>();
+    const auto key = [](const char* k) { return QString::fromLatin1(k); };
+
+    auto* ground = new QGroupBox(QObject::tr("Ground"), pane);
+    auto* gf = new QFormLayout(ground);
+    gf->addRow(QObject::tr("Activity:"),
+               choice(keep, key(kTrunkActivity),
+                      {{QStringLiteral("still"), QObject::tr("Still")}, {QStringLiteral("calm"), QObject::tr("Calm")},
+                       {QStringLiteral("lively"), QObject::tr("Lively")}},
+                      QStringLiteral("calm"), ground, *reloads));
+    gf->addRow(QObject::tr("Prominence:"),
+               choice(keep, key(kTrunkProminence),
+                      {{QStringLiteral("faint"), QObject::tr("Faint")}, {QStringLiteral("normal"), QObject::tr("Normal")},
+                       {QStringLiteral("strong"), QObject::tr("Strong")}},
+                      QStringLiteral("normal"), ground, *reloads));
+    gf->addRow(QObject::tr("Complexity:"),
+               choice(keep, key(kTrunkComplexity),
+                      {{QStringLiteral("simple"), QObject::tr("Simple")}, {QStringLiteral("balanced"), QObject::tr("Balanced")},
+                       {QStringLiteral("rich"), QObject::tr("Rich")}},
+                      keep->preference(QStringLiteral("groundComplexity"), QStringLiteral("balanced")).toString(), ground, *reloads));   // unset: the Keep's
+    gf->addRow(toggle(keep, key(kTrunkRest), QObject::tr("Rest"), ground, *reloads));
+    gf->addRow(caption(QObject::tr("Rest stills the Ground's ambient motion."), ground));
+    layout->addWidget(ground);
+
+    auto* restore = new QPushButton(QObject::tr("Restore Trunk Defaults"), pane);
+    restore->setObjectName(QStringLiteral("restoreTrunkDefaults"));
+    QObject::connect(restore, &QPushButton::clicked, pane, [keep, reloads] {
+        for (const char* k : {kTrunkActivity, kTrunkProminence, kTrunkComplexity, kTrunkRest}) { keep->setPreference(QString::fromLatin1(k), {}); }
+        for (const auto& load : *reloads) { load(); }
+    });
+    layout->addWidget(restore, 0, Qt::AlignLeft);
+    layout->addWidget(caption(QObject::tr("Resets only these settings. What rests in the Trunk is untouched."), pane));
+    layout->addStretch();
+    return pane;
+}
+
 void addTabs(QTabWidget* tabs, KeepModel* keep)
 {
     if (tabs == nullptr || keep == nullptr) { return; }

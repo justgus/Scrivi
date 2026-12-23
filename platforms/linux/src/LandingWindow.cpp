@@ -1,6 +1,7 @@
 #include "LandingWindow.hpp"
 
 #include "AppEnvironment.hpp"
+#include "AsyncCall.hpp"
 #include "BeginStoryDialog.hpp"
 #include "GlyphIcon.hpp"
 #include "HallReader.hpp"
@@ -16,6 +17,7 @@
 #include "KeepShelf.hpp"
 #include "KeepSurface.hpp"
 #include "ScriviWindow.hpp"
+#include "TrunkSurface.hpp"
 
 #include <QPointer>
 #include <QAction>
@@ -44,6 +46,8 @@
 #include <QToolButton>
 #include <QUndoStack>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 namespace {
 
@@ -118,6 +122,21 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     connect(shelf_, &KeepShelf::openRequested, this, &LandingWindow::openWork);
     connect(surface_, &KeepSurface::tellRequested, this, &LandingWindow::tellWork);   // SP-276 Q5
     connect(shelf_, &KeepShelf::tellRequested, this, &LandingWindow::tellWork);
+    // SP-304 (T-0940): Set Aside…, and the Hall's editions following the Keep's Set Aside, Resume and their undo.
+    connect(surface_, &KeepSurface::setAsideRequested, this, &LandingWindow::setAsideWork);
+    connect(shelf_, &KeepShelf::setAsideRequested, this, &LandingWindow::setAsideWork);
+    askSetAside = [this](const QString& title, bool told) -> std::optional<bool> {
+        QMessageBox box(QMessageBox::Question, tr("Set Aside “%1”?").arg(title),
+                        told ? tr("It leaves the Keep and rests in the Trunk. Its edition in the Hall can stay shown or be withdrawn; the "
+                                  "edition itself never changes.")
+                             : tr("It leaves the Keep and rests in the Trunk. Nothing in the work changes; Resume Production brings it back."),
+                        QMessageBox::Cancel, this);
+        QPushButton* keepShown = box.addButton(told ? tr("Set Aside, Keep in the Hall") : tr("Set Aside"), QMessageBox::AcceptRole);
+        QPushButton* withdraw = told ? box.addButton(tr("Set Aside and Withdraw from the Hall"), QMessageBox::AcceptRole) : nullptr;
+        box.exec();
+        if (withdraw != nullptr && box.clickedButton() == withdraw) { return true; }
+        return box.clickedButton() == keepShown ? std::optional(false) : std::nullopt;
+    };
     connect(keep_, &KeepModel::shelfTransfer, this, &LandingWindow::morph);
     // SP-256 Q6: Ctrl+Shift+S opens the Shelf and takes the keyboard there; Escape gives it back to the Keep.
     auto* toShelf = new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S), this);
@@ -155,6 +174,7 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     connect(hall_, &HallSurface::loaded, this, &LandingWindow::showDestinationPage);
     // SP-278 (SP-263 Q7): a working copy opens, admitted to the Keep and linked to its work.
     connect(hall_, &HallSurface::workingCopyMade, this, [this](const QString& path) { openPath(path, true); });
+    connect(keep_, &KeepModel::withdrawalChanged, hall_, &HallSurface::setWithdrawn);
     stack_->addWidget(hall_);
 
     // EP-069 S1 (SP-284): the Arcade — page 3. Before its first read the skeleton stands for it; empty, it paints its invitation.
@@ -166,6 +186,16 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     connect(arcade_, &ArcadeSurface::chooseRequested, this, [this](bool folder) { addToArcade(ArcadeAdd::choose(this, folder)); });
     connect(arcade_, &ArcadeSurface::infoRequested, this, &LandingWindow::arcadeInfo);
     stack_->addWidget(arcade_);
+
+    // EP-070 S1 (SP-304): the Trunk — page 4; empty, it says so itself.
+    trunk_ = new TrunkSurface(appSupport, keep_, stack_);
+    connect(trunk_, &TrunkSurface::loaded, this, &LandingWindow::showDestinationPage);
+    connect(trunk_, &TrunkSurface::errorRaised, this, &LandingWindow::showError);
+    connect(trunk_, &TrunkSurface::surfaceMenuRequested, this, [this](const QPoint& at) {
+        buildDestinationMenu();
+        destinationMenu_->exec(at);
+    });
+    stack_->addWidget(trunk_);
 
     // SP-246 Q2/Q12: the current destination's glyph IS the menu — top-left, 32 px, its name beside it.
     destinationButton_ = new QToolButton(page_);
@@ -307,6 +337,7 @@ void LandingWindow::setDestination(Destination d)
     showDestinationPage();
     if (d == Destination::Hall) { hall_->load(); }   // read again each time it is shown (AC2)
     if (d == Destination::Arcade) { arcade_->load(); }
+    if (d == Destination::Trunk) { trunk_->load(); }
     layoutOverlays();
 }
 
@@ -315,14 +346,15 @@ QUndoStack* LandingWindow::shownUndoStack() const
     if (destination_ == Destination::Keep) { return keep_->undoStack(); }
     if (destination_ == Destination::Hall) { return hall_->undoStack(); }
     if (destination_ == Destination::Arcade) { return arcade_->undoStack(); }   // SP-285 Q1: the Arcade's own
-    return nullptr;
+    return nullptr;   // the Trunk's Undo comes with its first undoable act (SP-304 Q3)
 }
 
 void LandingWindow::showDestinationPage()
 {
     const bool hall = destination_ == Destination::Hall && hall_->isLoaded() && (!hall_->isEmpty() || hall_->isUnavailable());
     const bool arcade = destination_ == Destination::Arcade && arcade_->isLoaded();
-    stack_->setCurrentIndex(destination_ == Destination::Keep ? 0 : hall ? 2 : arcade ? 3 : 1);
+    stack_->setCurrentIndex(destination_ == Destination::Keep ? 0 : hall ? 2 : arcade ? 3
+                              : destination_ == Destination::Trunk && trunk_->isLoaded() ? 4 : 1);
 }
 
 // SP-246 Q8 and the Mac's finished menu (KeepView.swift): the Keep's commands, Settings, then the four destinations.
@@ -369,6 +401,10 @@ void LandingWindow::buildDestinationMenu()
         m->addSeparator();
         const QList<ArcadeSurface::Occurrence>& sel = arcade_->selection();
         arcade_->addCommands(m, sel.isEmpty() ? ArcadeSurface::Occurrence{} : sel.last());
+        m->addSeparator();
+    }
+    if (destination_ == Destination::Trunk) {   // SP-304 Q5
+        trunk_->addDestinationCommands(m);
         m->addSeparator();
     }
     m->addAction(tr("Inkwyn Settings…"), this, [this] {
@@ -601,6 +637,25 @@ void LandingWindow::tellWork(const QString& projectID)
     }
 }
 
+// Asked once it is known whether the work was told: its editions are read off the UI thread.
+void LandingWindow::setAsideWork(const QString& projectID)
+{
+    const KeepModel::Card card = keep_->card(projectID);
+    QString title = card.state == KeepModel::CardState::Ready ? card.summary.value(QStringLiteral("title")).toString()
+                                                              : QFileInfo(keep_->work(projectID).lastPath).completeBaseName();
+    if (title.isEmpty()) { title = tr("Untitled"); }
+    const auto ask = [this, projectID, title](bool told) {
+        if (const std::optional<bool> withdraw = askSetAside(title, told)) { keep_->setAside(projectID, *withdraw); }
+    };
+    AsyncCall::run<bool>(this, [root = arcade_->appSupportRoot(), projectID] {
+        ScriviBridge b;
+        const QVariantList editions = b.bibliographyListEditions(root).value(QStringLiteral("editions")).toList();
+        return std::ranges::any_of(editions, [&](const QVariant& e) {
+            return e.toMap().value(QStringLiteral("source")).toMap().value(QStringLiteral("projectID")) == projectID;
+        });
+    }, ask, [ask] { ask(false); }, AsyncCall::kDefaultTimeoutMs);   // the Hall cannot be read: it is left alone
+}
+
 void LandingWindow::tellAStory()
 {
     KeepWorkChooser chooser(keep_, this);
@@ -630,6 +685,7 @@ void LandingWindow::showEvent(QShowEvent* event)
     QMainWindow::showEvent(event);
     keep_->load();   // each time the Keep appears: what the writer wrote while it was away grows here (SP-247 Q7)
     if (destination_ == Destination::Hall) { hall_->load(); }
+    if (destination_ == Destination::Trunk) { trunk_->load(); }
 }
 
 void LandingWindow::showRestored()

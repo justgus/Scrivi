@@ -703,6 +703,37 @@ public:
     QVariantMap arcadeSkyPlaces(const QVariantMap& input);
     QVariantMap groupGeometry(const QVariantMap& input);   // EP-069 S3 (SP-286 Q1): the Group presenter's geometry
 
+    // EP-070 S1 (SP-304, T-0939) — the Trunk's 16 endpoints and the Mosaics' 11 (contracts in scrivi.h). Inputs are the JSON objects
+    // scrivi.h documents, as maps. ⛔ trunkSearchWork, trunkWorkProfile, trunkWorkAt, trunkRevisions, trunkFollow and mosaicBegin
+    // read a whole history: never on the GUI thread.
+    QVariantMap trunkAdmit(const QString& root, const QVariantMap& entry);
+    QVariantMap trunkList(const QString& root);
+    QVariantMap trunkGet(const QString& root, const QString& entryID);
+    QVariantMap trunkRemove(const QString& root, const QString& entryID);
+    QVariantMap trunkRestore(const QString& root, const QString& entryID);
+    QVariantMap trunkHistory(const QString& root, const QString& entryID);
+    QVariantMap trunkParseQuery(const QVariantMap& query);
+    QVariantMap trunkSearchWork(const QString& projectRootPath, const QVariantMap& query);
+    QVariantMap trunkSearchEntries(const QString& root, const QVariantMap& query);
+    QVariantMap trunkIndexStatus(const QString& projectRootPath);
+    QVariantMap trunkWorkProfile(const QString& projectRootPath);
+    QVariantMap trunkDiscover(const QVariantMap& input);
+    QVariantMap trunkWorkAt(const QString& projectRootPath, const QString& eventID);
+    QVariantMap trunkRevisions(const QString& projectRootPath, const QVariantMap& options);
+    QVariantMap trunkFollow(const QString& projectRootPath, const QVariantMap& passages);
+    QVariantMap trunkGround(const QVariantMap& input);
+    QVariantMap mosaicList(const QString& root);
+    QVariantMap mosaicCreate(const QString& root, const QString& name);
+    QVariantMap mosaicGet(const QString& root, const QString& mosaicID);
+    QVariantMap mosaicApply(const QString& root, const QString& mosaicID, const QVariantMap& ops);
+    QVariantMap mosaicUndo(const QString& root, const QString& mosaicID);
+    QVariantMap mosaicRedo(const QString& root, const QString& mosaicID);
+    QVariantMap mosaicStates(const QString& root, const QString& mosaicID);
+    QVariantMap mosaicGoTo(const QString& root, const QString& mosaicID, const QString& eventID);
+    QVariantMap mosaicDelete(const QString& root, const QString& mosaicID);
+    QVariantMap mosaicRestore(const QString& root, const QString& mosaicID);
+    QVariantMap mosaicBegin(const QString& root, const QString& mosaicID, const QVariantMap& options);
+
     // EP-048 L3 (SP-166) — `scrivi_analyze_markdown`: what one Markdown block is, in UTF-16 offsets.
     // ✅ STATIC: the endpoint is stateless (no project), and the manuscript presenter calls it per block
     // without a bridge instance. A failed call returns an empty analysis — the block is drawn as stored.

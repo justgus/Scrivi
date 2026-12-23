@@ -178,6 +178,14 @@ public:
     // Tests: every write made so far has landed.
     [[nodiscard]] bool settled() const { return !writing_ && jobs_.isEmpty() && !loading_; }
 
+    // ===== EP-070 S1 (SP-304, T-0940) — Set Aside =================================================================
+    // This edition only, on the Hall's own undo: out of every tab and Find on this device.
+    void setAsideEdition(const QString& editionID);
+    std::function<bool(const QString& name)> confirmSetAside;   // the default asks; tests replace it
+    // The Keep's Set Aside, Resume and their undo carry every edition told from the project (KeepModel::withdrawalChanged) —
+    // never on the Hall's undo.
+    void setWithdrawn(const QString& projectID, bool on);
+
     // The dialogs S3 opens (tests replace them).
     std::function<QString(const QString& title, const QString& suggested)> askGroupName;   // "" cancels
     std::function<QString(const QString& edition)> chooseGroupTarget;                      // a cell, or "" (Group with…)
@@ -203,6 +211,7 @@ private:
     void replay(const std::shared_ptr<Entry>& entry);
     void write(const std::function<QVariantMap()>& op, const std::function<void(bool, const QVariantMap&)>& done);
     void runNext();
+    QHash<QString, QVariantMap> unwithdrawals_;   // projectID → the core's exact inverse, this launch
     void applyHall(const QVariantMap& hall);   // a write's result: the tabs, the spacing; the grid again
     void runFind();
     void applySpacing();

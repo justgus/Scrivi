@@ -72,6 +72,24 @@ QVariantMap op(const QString& name, const QString& tab, const QVariantMap& rest 
     return o;
 }
 
+// {project, on} as the core's op, from what the Hall holds when its turn comes: each edition told from the project that is not
+// yet so. Empty when there is none. Runs off the UI thread.
+QVariantMap withdrawal(ScriviBridge& b, const QString& root, const QVariantMap& o)
+{
+    const QStringList already = b.hallGet(root).value(QStringLiteral("withdrawn")).toStringList();
+    const bool on = o.value(QStringLiteral("on")).toBool();
+    QVariantList ops;
+    for (const QVariant& v : b.bibliographyListEditions(root).value(QStringLiteral("editions")).toList()) {
+        const QVariantMap e = v.toMap();
+        const QString id = e.value(QStringLiteral("editionID")).toString();
+        if (e.value(QStringLiteral("source")).toMap().value(QStringLiteral("projectID")) != o.value(QStringLiteral("project"))
+            || already.contains(id) == on) { continue; }
+        ops.append(QVariantMap{{QStringLiteral("op"), on ? QStringLiteral("withdraw") : QStringLiteral("unwithdraw")},
+                               {QStringLiteral("edition"), id}});
+    }
+    return ops.isEmpty() ? QVariantMap{} : QVariantMap{{QStringLiteral("op"), QStringLiteral("batch")}, {QStringLiteral("ops"), ops}};
+}
+
 // The Mac's `HallOrganizeSheet.direction`: the direction named for the key.
 QString directionName(const QString& key, bool ascending)
 {
@@ -108,6 +126,26 @@ void HallSurface::replay(const std::shared_ptr<Entry>& e)
     });
 }
 
+void HallSurface::setAsideEdition(const QString& id)
+{
+    const QVariantMap e = editions_.value(id);
+    if (e.isEmpty() || !confirmSetAside(titleOf(e))) { return; }
+    change({{QStringLiteral("op"), QStringLiteral("withdraw")}, {QStringLiteral("edition"), id}}, tr("Set Aside"));
+}
+
+// shortcut: the exact tab places come back only within the launch, as on the Mac; after a restart a returned edition rejoins its
+// tabs where the core puts it. Persist the inverse if that matters.
+void HallSurface::setWithdrawn(const QString& project, bool on)
+{
+    write([this, project, on] {
+        const QVariantMap exact = on ? QVariantMap{} : unwithdrawals_.take(project);
+        return exact.isEmpty() ? QVariantMap{{QStringLiteral("project"), project}, {QStringLiteral("on"), on}} : exact;
+    }, [this, project, on](bool ok, const QVariantMap& r) {
+        if (!ok) { tell(tr("The Hall"), tr("The Hall could not be changed.")); return; }
+        if (on && r.contains(QStringLiteral("inverse"))) { unwithdrawals_.insert(project, r.value(QStringLiteral("inverse")).toMap()); }
+    });
+}
+
 void HallSurface::write(const std::function<QVariantMap()>& o, const std::function<void(bool, const QVariantMap&)>& done)
 {
     jobs_.append({o, done});
@@ -127,7 +165,9 @@ void HallSurface::runNext()
     writing_ = true;
     AsyncCall::run<QVariantMap>(this, [root = root_, o] {
         ScriviBridge b;
-        const QVariantMap r = b.hallApply(root, o);
+        const QVariantMap told = o.contains(QStringLiteral("project")) ? withdrawal(b, root, o) : o;
+        if (told.isEmpty()) { return b.hallGet(root); }   // no edition to change: the Hall as it stands
+        const QVariantMap r = b.hallApply(root, told);
         return b.lastCallFailed() ? QVariantMap{} : r;
     }, [this, done = job.done](QVariantMap r) {
         writing_ = false;

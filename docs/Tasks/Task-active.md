@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-22 (**T-0939–T-0942 → 🟠 Implemented - Not Verified**, SP-304; ⏳ the live pass)*
+*Last Updated: 2026-12-22 (**T-0939–T-0942 → 🟡 Active, SP-304**)*
 *Last Updated: 2026-12-22 (**T-0939–T-0942 filed** for [SP-304] (user, 2026-12-22: *"As recommended, plan S1"*).)*
 *Last Updated: 2026-12-22 (**T-0935–T-0938 ✅ Verified** and archived → [`Task-verified-0935.md`](Verified/Task-verified-0935.md) with [SP-303]'s close.)*
 *Last Updated: 2026-12-22 (**T-0930–T-0934 ✅ Verified** and archived → [`Task-verified-0930.md`](Verified/Task-verified-0930.md) with [SP-302]'s close.)*
@@ -404,32 +406,40 @@
 
 ---
 
-## 🔵 T-0939 — `[Linux]` EP-070 S1: the Trunk binding
+## 🟠 T-0939 — `[Linux]` EP-070 S1: the Trunk binding
 
-**Epic:** [EP-070] · **Sprint:** [SP-304] (🔵 Planning) → [`../Sprints/Sprint-SP-304.md`](../Sprints/Sprint-SP-304.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-22
+**Epic:** [EP-070] · **Sprint:** [SP-304] (🟡 Active) → [`../Sprints/Sprint-SP-304.md`](../Sprints/Sprint-SP-304.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-22
 
 **Scope:** All 27 `scrivi_trunk_*` and `scrivi_mosaic_*` endpoints through `ScriviBridge`, with `trunk_bridge_smoke` (Q1).
 
+**Implemented:** 2026-12-22 — 27 methods in `ScriviBridge.cpp`; `trunk_bridge_smoke` in CI.
+
 ---
 
-## 🔵 T-0940 — `[Linux]` EP-070 S1: Set Aside… and Resume Production of a whole work
+## 🟠 T-0940 — `[Linux]` EP-070 S1: Set Aside… and Resume Production of a whole work
 
-**Epic:** [EP-070] · **Sprint:** [SP-304] (🔵 Planning) → [`../Sprints/Sprint-SP-304.md`](../Sprints/Sprint-SP-304.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-22
+**Epic:** [EP-070] · **Sprint:** [SP-304] (🟡 Active) → [`../Sprints/Sprint-SP-304.md`](../Sprints/Sprint-SP-304.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-22
 
 **Scope:** `setAsideAt` in the Linux Keep: the surface, Shelf, rummaging and Ground leave a set-aside work out; the command on the Keep, Shelf and Hall menus and its question; the Hall's edition follows undo, redo and resume (Q2, Q3).
 
+**Implemented:** 2026-12-22 — `KeepModel::onSurface`/`setAside`/`resume`, `LandingWindow::setAsideWork`, `HallSurface::setWithdrawn` and `setAsideEdition`; `trunk_smoke` §1–§4, §8.
+
 ---
 
-## 🔵 T-0941 — `[Linux]` EP-070 S1: the Trunk's polygon Ground
+## 🟠 T-0941 — `[Linux]` EP-070 S1: the Trunk's polygon Ground
 
-**Epic:** [EP-070] · **Sprint:** [SP-304] (🔵 Planning) → [`../Sprints/Sprint-SP-304.md`](../Sprints/Sprint-SP-304.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-22
+**Epic:** [EP-070] · **Sprint:** [SP-304] (🟡 Active) → [`../Sprints/Sprint-SP-304.md`](../Sprints/Sprint-SP-304.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-22
 
 **Scope:** The Mac's polygons in QPainter, seeded by what rests there, gliding on a change; its render study; Settings ▸ Trunk's Ground section (Q6–Q8).
 
+**Implemented:** 2026-12-22 — `TrunkGround.cpp`, `TrunkSurface::updateGround`, `KeepSettings::trunkPane`; the study in `docs/Sprints/SP-304-render-study/`; `trunk_smoke` §7.
+
 ---
 
-## 🔵 T-0942 — `[Linux]` EP-070 S1: the Trunk's surface and camera
+## 🟠 T-0942 — `[Linux]` EP-070 S1: the Trunk's surface and camera
 
-**Epic:** [EP-070] · **Sprint:** [SP-304] (🔵 Planning) → [`../Sprints/Sprint-SP-304.md`](../Sprints/Sprint-SP-304.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-22
+**Epic:** [EP-070] · **Sprint:** [SP-304] (🟡 Active) → [`../Sprints/Sprint-SP-304.md`](../Sprints/Sprint-SP-304.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-22
 
 **Scope:** `TrunkSurface` in place of the placeholder: Folios, passages and gatherings in rows, three levels of detail, moving and zooming, Fit All / Focus Selection / Actual Size, keyboard and AT-SPI (Q4, Q5).
+
+**Implemented:** 2026-12-22 — `TrunkSurface.cpp`, on `KeepSurface::paintFolio` shared out of the Keep; `trunk_smoke` §5, §6, §8.

@@ -442,6 +442,18 @@ jobs:
           platforms/linux/tests/arcade_bridge_smoke.sh \
             ./build/platforms/linux/scrivi_linux_arcade_bridge_smoke
 
+      # The Trunk's and the Mosaics' endpoints through the bridge (EP-070 / SP-304, T-0939).
+      - name: Trunk binding smoke test
+        run: |
+          platforms/linux/tests/trunk_bridge_smoke.sh \
+            ./build/platforms/linux/scrivi_linux_trunk_bridge_smoke
+
+      # Set Aside and the Trunk in the real Landing window (EP-070 / SP-304, T-0940–T-0942).
+      - name: Trunk smoke test
+        run: |
+          platforms/linux/tests/trunk_smoke.sh \
+            ./build/platforms/linux/scrivi_linux_trunk_smoke
+
       # Linux writes Apple's manuscript format: the shared corpus (EP-049 / SP-160, T-0586).
       - name: Manuscript storage format smoke test
         run: |

@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-22 (**SP-304 built**; ⏳ the live pass and CI)*
+*Last Updated: 2026-12-22 (**SP-304 → 🟡 ACTIVE**)*
 *Last Updated: 2026-12-22 (**SP-304: Q1–Q9 ruled as recommended** (user, 2026-12-22: *"As recommended"*); still 🔵 Planning.)*
 *Last Updated: 2026-12-22 (**SP-304 (EP-070 S1) created in 🔵 Planning** → [`Sprint-SP-304.md`](Sprint-SP-304.md) — the Trunk on Linux: bindings, set aside and resume, the surface and Ground (T-0939–T-0942) (user, 2026-12-22: *"As recommended, plan S1"*); Q1–Q9 to rule.)*
 *Last Updated: 2026-12-22 (**SP-303 (EP-065 S9) ✅ Closed** (user, 2026-12-22: *"Close on green"*); CI green.)*
@@ -620,7 +622,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-301** | `[Apple]` **[EP-065]** S7 — passages that follow their work, and World objects in Mosaics (T-0926–T-0929) | EP-065 | 2026-12-21 | 2026-12-21 | ✅ Closed → [record](Closed/Sprint-SP-301.md) |
 | **SP-302** | `[Apple]` **[EP-065]** S8 — Begin a Story from a Mosaic, and its ceremony (T-0930–T-0934) | EP-065 | 2026-12-21 | 2026-12-22 | ✅ Closed → [record](Closed/Sprint-SP-302.md) |
 | **SP-303** | `[Apple]` **[EP-065]** S9 — the inscriptions, and Mosaics as tabs (T-0935–T-0938) | EP-065 | 2026-12-22 | 2026-12-22 | ✅ Closed → [record](Closed/Sprint-SP-303.md) |
-| **SP-304** | `[Linux]` **[EP-070]** S1 — the Trunk on Linux: the bindings, Set Aside and Resume Production, the surface and its Ground (T-0939–T-0942) | EP-070 | 2026-12-22 | — | 🔵 Planning → [record](Sprint-SP-304.md) |
+| **SP-304** | `[Linux]` **[EP-070]** S1 — the Trunk on Linux: the bindings, Set Aside and Resume Production, the surface and its Ground (T-0939–T-0942) | EP-070 | 2026-12-22 | — | 🟡 Active (built; ⏳ live pass) → [record](Sprint-SP-304.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |

@@ -584,6 +584,7 @@ void KeepShelf::showMenuFor(const QString& id, const QPoint& global)
     menu.addAction(tr("Open Manuscript"), this, [this, id] { emit openRequested(id); });
     menu.addAction(tr("Return to the Keep"), this, [this, id] { model_->returnToKeep(id); });
     // SP-276 live pass: any work leaves the Keep — the project stays on disk and can be added again.
+    if (KeepModel::canSetAside(id)) { menu.addAction(tr("Set Aside…"), this, [this, id] { emit setAsideRequested(id); }); }   // SP-304 Q2
     menu.addAction(tr("Remove from the Keep"), this, [this, id] { model_->remove(id); });
     if (card.state == KeepModel::CardState::Ready) {
         menu.addSeparator();
@@ -609,6 +610,7 @@ void KeepShelf::showMenuFor(const QString& id, const QPoint& global)
 QStringList KeepShelf::commandsFor(const QString& id) const
 {
     QStringList c{tr("Open Manuscript"), tr("Return to the Keep"), tr("Move Up"), tr("Move Down")};
+    if (KeepModel::canSetAside(id)) { c.append(tr("Set Aside…")); }   // SP-304 Q2
     if (model_->card(id).state == KeepModel::CardState::Ready) { c.append(tr("Another Symbol")); }   // SP-257 Q3
     return c;
 }
@@ -622,6 +624,7 @@ bool KeepShelf::perform(const QString& id, const QString& command)
     else if (command == tr("Move Up")) { model_->reorderShelf(id, i - 1); }
     else if (command == tr("Move Down")) { model_->reorderShelf(id, i + 1); }
     else if (command == tr("Another Symbol")) { model_->anotherSymbol(id); }
+    else if (command == tr("Set Aside…") && KeepModel::canSetAside(id)) { emit setAsideRequested(id); }
     else { return false; }
     return true;
 }

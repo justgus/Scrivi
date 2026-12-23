@@ -47,6 +47,11 @@ public:
     void setShelf(KeepShelf* shelf) { shelf_ = shelf; }
     // One work's Folio, `shift` from its place on the Keep.
     void paintWork(QPainter& g, KeepModel::Work w, QPointF shift) const;
+    // SP-304: the Folio itself, without its writing — the Trunk draws the same one at a place of its own. `r`: its whole extent;
+    // `k`: pixels per logical unit.
+    static void paintFolio(QPainter& g, const KeepModel& model, const KeepModel::Work& w, const QRectF& r, double k, bool selected,
+                           const QPalette& palette);
+    static void paintBackdrop(QPainter& g, const QRect& rect, bool dark);   // the Landing's warm grey
     // The gestures' commands, by name — the menu's, the keys' and AT-SPI's (SP-255 Q4). False: not offered for this work.
     bool perform(const QString& projectID, const QString& command);
     [[nodiscard]] QStringList commandsFor(const QString& projectID) const;
@@ -54,6 +59,7 @@ public:
 signals:
     void openRequested(const QString& projectID);
     void tellRequested(const QString& projectID);   // SP-276 Q5: Tell this Story…
+    void setAsideRequested(const QString& projectID);   // SP-304 Q2: Set Aside… — the window asks
     // A right-click on the surface itself: the Keep's own commands there, as on the Mac (SP-246 Q8).
     void surfaceMenuRequested(const QPoint& globalPos);
 

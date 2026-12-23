@@ -216,6 +216,10 @@ void KeepModel::apply(const QVariantMap& keep, bool glide)
     }
     if (glide) { beginGlide(dragging_); }
     for (const QString& id : local.keys()) { glideFrom_.remove(id); }   // what is in hand never glides
+    QSet<QString> wasAside, aside;
+    for (const Work& w : committed_) {
+        if (!w.setAsideAt.isEmpty()) { wasAside.insert(w.projectID); }
+    }
     works_.clear();
     committed_.clear();
     bool unread = false;
@@ -223,9 +227,11 @@ void KeepModel::apply(const QVariantMap& keep, bool glide)
         const QVariantMap m = v.toMap();
         const Work w{m.value("projectID").toString(), m.value("lastPath").toString(), m.value("x").toDouble(),
                      m.value("y").toDouble(), m.value("scale", 1.0).toDouble(), m.value("z").toDouble(),
-                     m.value("shelvedAt").toString()};
+                     m.value("shelvedAt").toString(), m.value("setAsideAt").toString()};
         committed_.insert(w.projectID, w);
         works_.append(local.contains(w.projectID) ? local.value(w.projectID) : w);
+        works_.last().setAsideAt = w.setAsideAt;   // the core's alone: nothing in hand changes it
+        if (!w.setAsideAt.isEmpty()) { aside.insert(w.projectID); }
         unread = unread || !cards_.contains(w.projectID);
     }
     const QStringList wasShelved = shelf_;
@@ -240,7 +246,31 @@ void KeepModel::apply(const QVariantMap& keep, bool glide)
     for (const QString& id : wasShelved) { returned = returned || (!shelf_.contains(id) && committed_.contains(id)); }
     if ((unread || returned) && loaded_) { refresh(); }   // an undone Remove: its card is read again
     refreshGround();
+    for (const QString& id : aside - wasAside) {
+        if (withdraws_.value(id)) { emit withdrawalChanged(id, true); }
+    }
+    for (const QString& id : wasAside - aside) { emit withdrawalChanged(id, false); }
 }
+
+QList<KeepModel::Work> KeepModel::setAsideWorks() const
+{
+    QList<Work> out;
+    for (const Work& w : works_) {
+        if (!w.setAsideAt.isEmpty()) { out.append(w); }
+    }
+    std::stable_sort(out.begin(), out.end(), [](const Work& a, const Work& b) { return a.setAsideAt > b.setAsideAt; });
+    return out;
+}
+
+void KeepModel::setAside(const QString& id, bool withdraw)
+{
+    if (!committed_.contains(id)) { return; }
+    withdraws_.insert(id, withdraw);
+    if (selected_ == id) { selected_.clear(); }
+    record(tr("Set Aside"), op("setAside", {{"projectID", id}}));
+}
+
+void KeepModel::resume(const QString& id) { record(tr("Resume Production"), op("resume", {{"projectID", id}})); }
 
 QList<KeepModel::Work> KeepModel::surfaceWorks() const
 {
@@ -248,7 +278,7 @@ QList<KeepModel::Work> KeepModel::surfaceWorks() const
     const double t = glideFrom_.isEmpty() ? 1.0 : std::min(1.0, glideClock_.elapsed() / double(kGlideMs));
     const double e = 1 - std::pow(1 - t, 3);   // ease out — never a bounce (T-0724)
     for (Work w : works_) {
-        if (shelf_.contains(w.projectID)) { continue; }
+        if (!onSurface(w)) { continue; }
         if (const auto it = glideFrom_.constFind(w.projectID); it != glideFrom_.cend() && t < 1) {
             w.x = it->x + (w.x - it->x) * e;
             w.y = it->y + (w.y - it->y) * e;
@@ -582,7 +612,7 @@ void KeepModel::rummage(const QString& id)
     const QSizeF ds = size(d);
     QVariantList others;
     for (const Work& w : works_) {
-        if (w.projectID == id || shelf_.contains(w.projectID)) { continue; }
+        if (w.projectID == id || !onSurface(w)) { continue; }
         const QSizeF s = size(w);
         others.append(QVariantMap{{"projectID", w.projectID}, {"x", w.x}, {"y", w.y}, {"width", s.width()}, {"height", s.height()}});
     }
@@ -1284,7 +1314,7 @@ void KeepModel::refreshGround()
 {
     QStringList members;
     for (const Work& w : works_) {
-        if (!shelf_.contains(w.projectID)) { members.append(w.projectID); }
+        if (onSurface(w)) { members.append(w.projectID); }
     }
     members.sort();
     const QString complexity = preference(QStringLiteral("groundComplexity"), QStringLiteral("balanced")).toString();

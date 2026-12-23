@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <optional>
 
 #include <QColor>
 #include <QMainWindow>
@@ -22,6 +23,7 @@ class QStackedWidget;
 class QToolButton;
 class QWidget;
 class ShellController;
+class TrunkSurface;
 
 // LandingWindow — THE KEEP's window (EP-066 S1, SP-254): the launch window, its four destinations, and the one open flow
 // every way of opening a project reaches. ⚠️ Still named for what it replaced; ⛔ `Landing.qml` is retired (Epic Q1) and
@@ -72,6 +74,9 @@ public:
     void tellAStory();   // the Hall's Tell a Story: the Keep's works, then the Tell
     [[nodiscard]] HallSurface* hall() const { return hall_; }
     [[nodiscard]] ArcadeSurface* arcade() const { return arcade_; }
+    [[nodiscard]] TrunkSurface* trunk() const { return trunk_; }
+    // SP-304 Q2: Set Aside… on a Folio or a spine. The answer: withdraw its Hall editions too? Nothing: Cancel. Tests replace it.
+    std::function<std::optional<bool>(const QString& title, bool told)> askSetAside;
     void addToArcade(const QStringList& paths);
     void arcadeInfo(const QString& collectedID);
     // SP-281 Q2: Edit ▸ Undo / Redo act on the destination shown — the Keep's stack or the Hall's; none elsewhere.
@@ -87,6 +92,7 @@ private:
     void buildDestinationMenu();
     void openWork(const QString& projectID);
     void tellWork(const QString& projectID);
+    void setAsideWork(const QString& projectID);
     void showDestinationPage();
     void tintDestination();   // I-0421
     void showError(const QString& message);
@@ -114,6 +120,7 @@ private:
     QPushButton*     tellButton_ = nullptr;
     HallSurface*     hall_ = nullptr;
     ArcadeSurface*   arcade_ = nullptr;
+    TrunkSurface*    trunk_ = nullptr;
     QPushButton*     addWorkButton_ = nullptr;
     QWidget*         opening_ = nullptr;
     QLabel*          error_ = nullptr;

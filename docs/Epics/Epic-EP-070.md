@@ -1,6 +1,6 @@
 # EP-070: `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story
 
-**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] 🔵 Planning. Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
+**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] 🟡 Active (built; ⏳ live pass). Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
 **Goal:** On Linux, as on the Mac, the writer can set work aside without losing it and find it again: search everything she has ever
 written, read any work as it once stood, gather what she finds into Mosaics, and Begin a Story from one. Today the Trunk is a
 placeholder on Linux.
@@ -79,7 +79,7 @@ LT1–LT10 mirror EP-065's TR1–TR10, on Linux (Ubuntu 26.04, Qt 6.4+). LT11 is
 
 | Sprint | Scope | Meets |
 |---|---|---|
-| **S1** = [SP-304] 🔵 | The 27 bindings and their test; whole works set aside and resumed (the Keep, Shelf and Hall learning of it); the Trunk's surface, Ground and camera | LT1, LT5 |
+| **S1** = [SP-304] 🟡 | The 27 bindings and their test; whole works set aside and resumed (the Keep, Shelf and Hall learning of it); the Trunk's surface, Ground and camera | LT1, LT5 |
 | **S2** | Passages, scenes and chapters to the Trunk from the manuscript and Navigator, following undo and redo | LT2 |
 | **S3** | Search and its results; discovery, World criteria, Organization; Settings ▸ Trunk | LT3, LT4, LT6 |
 | **S4** | The Spyglass | LT7 |
@@ -97,3 +97,5 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-22 — 🔵 Drafted from EP-065 and a read of the Linux app (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*). Q1–Q10 to rule.
 - 2026-12-22 — ✅ Q1–Q10 ruled as recommended; 🟡 activated; S1 = [SP-304] created in 🔵 Planning (user, 2026-12-22: *"As recommended, plan S1"*).
 - 2026-12-22 — [SP-304] Q1–Q9 ruled as recommended (user, 2026-12-22: *"As recommended"*).
+- 2026-12-22 — [SP-304] 🟡 Activated (user, 2026-12-22: *"Planning for SP-304 is complete.  You may activate and implement it now."*).
+- 2026-12-22 — [SP-304] built: T-0939–T-0942 🟠 Implemented - Not Verified; ⏳ its live pass and CI. Settings ▸ Trunk's Ground section came with it (Q7), so S3 adds only Discovery's sliders.

@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-22 (**EP-070 S1 = SP-304 built**; ⏳ the live pass and CI)*
+*Last Updated: 2026-12-22 (**EP-070 S1 = SP-304 → 🟡 ACTIVE**)*
 *Last Updated: 2026-12-22 (**EP-070 the Linux Trunk → 🟡 ACTIVE** (user, 2026-12-22: *"As recommended, plan S1"*): Q1–Q10 ruled as recommended; S1 = [SP-304] in 🔵 Planning.)*
 *Last Updated: 2026-12-22 (**EP-065 → ✅ CLOSED** (user, 2026-12-22: *"Yes, close it"*) → `Closed/Epic-EP-065.md`: TR1–TR10 met; CI ✅ green: ScriviCore on `7021b771`, the last push that changed the core (run 51118450786, attempt 5, all four jobs); Linux App on `7021b771` (run 51118450409); Apple on `99ad079c` (run 51166829509).)*
 *Last Updated: 2026-12-22 (**EP-065: [SP-303] (S9) ✅ Closed** (user, 2026-12-22: *"Close on green"*); every Sprint of the Epic is closed.)*
@@ -491,7 +493,7 @@
 
 ## EP-070: `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story
 
-**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — S1 = [SP-304] 🔵 Planning.
+**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — S1 = [SP-304] 🟡 Active (built; ⏳ live pass).
 **Record:** [`Epic-EP-070.md`](Epic-EP-070.md) · **Before:** [EP-056] (the `.deb`), [SP-228] (TestFlight).
 
 ---

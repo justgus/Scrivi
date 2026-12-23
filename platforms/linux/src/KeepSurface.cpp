@@ -488,17 +488,22 @@ const QVariantList& KeepSurface::weaveBase(const QVariantMap& weave, int slot)
     return b.crossings;
 }
 
+void KeepSurface::paintBackdrop(QPainter& g, const QRect& rect, bool dark)
+{
+    // The Landing's warm grey with a little depth (user, 2026-11-02: GNOME draws no shadow for Qt's frame on Wayland, so a
+    // window in the system colour could not be told from a project window). The Ground replaces it in S5.
+    QLinearGradient bg(0, 0, 0, rect.height());
+    bg.setColorAt(0, dark ? QColor("#45403b") : QColor("#ece7e0"));
+    bg.setColorAt(1, dark ? QColor("#2e2a27") : QColor("#d8d1c7"));
+    g.fillRect(rect, bg);
+}
+
 void KeepSurface::paintEvent(QPaintEvent*)
 {
     QPainter g(this);
     g.setRenderHint(QPainter::Antialiasing);
     const bool dark = palette().color(QPalette::Window).lightness() < 128;
-    // The Landing's warm grey with a little depth (user, 2026-11-02: GNOME draws no shadow for Qt's frame on Wayland, so a
-    // window in the system colour could not be told from a project window). The Ground replaces it in S5.
-    QLinearGradient bg(0, 0, 0, height());
-    bg.setColorAt(0, dark ? QColor("#45403b") : QColor("#ece7e0"));
-    bg.setColorAt(1, dark ? QColor("#2e2a27") : QColor("#d8d1c7"));
-    g.fillRect(rect(), bg);
+    paintBackdrop(g, rect(), dark);
 
     // SP-258 (T-0758, T-0759): the Ground over the backdrop, under the Folios; never taking input (VIS-04).
     if (const QVariantMap ground = model_->ground(); !ground.isEmpty()) {
@@ -555,31 +560,28 @@ void KeepSurface::paintEvent(QPaintEvent*)
     }
 }
 
-// One work's Folio and its writing, `shift` from where the Keep puts it (a floating Folio is drawn at its own origin).
-void KeepSurface::paintWork(QPainter& g, KeepModel::Work w, QPointF shift) const
+// SP-304: the Folio alone, in `r`.
+void KeepSurface::paintFolio(QPainter& g, const KeepModel& model, const KeepModel::Work& w, const QRectF& r, double k, bool selected,
+                             const QPalette& palette)
 {
-    const bool dark = palette().color(QPalette::Window).lightness() < 128;
+    const bool dark = palette.color(QPalette::Window).lightness() < 128;
     // SP-254 step 4 (user, 2026-12-01: "stronger contrast on both platforms" — mostly in Dark Mode): the envelope's unwritten
     // cells in a tone of their own, not the paper made faint (~9 levels from it, and in Dark Mode the paper was darker than the
     // Keep's grey), so growth shows. The same tones as the Mac's FolioShape.
     const QColor paper = dark ? QColor::fromRgbF(0.32, 0.32, 0.32) : QColor::fromRgbF(0.985, 0.972, 0.945);
     const QColor faint = dark ? QColor::fromRgbF(0.17, 0.17, 0.17, 0.6) : QColor::fromRgbF(0.86, 0.83, 0.78, 0.6);
     // SP-257 (the Mac's SP-250 Q7): with art, the field fills the grown cells and the volumes behind take it, darker.
-    const std::optional<KeepModel::Art> art = model_->art(w.projectID);
-    const std::optional<KeepModel::DrawIn> drawIn = model_->drawingIn(w.projectID);
+    const std::optional<KeepModel::Art> art = model.art(w.projectID);
+    const std::optional<KeepModel::DrawIn> drawIn = model.drawingIn(w.projectID);
     const QColor volumePaper = art ? art->fieldDark
                                    : dark ? QColor::fromRgbF(0.16, 0.16, 0.16) : QColor::fromRgbF(0.87, 0.84, 0.79);
-    QColor secondary = palette().color(QPalette::WindowText);
+    QColor secondary = palette.color(QPalette::WindowText);
     secondary.setAlphaF(0.3);
-    const QColor accent = palette().color(QPalette::Highlight);
-    const double k = scale();
+    const QColor accent = palette.color(QPalette::Highlight);
 
-    QRectF r = rectOf(w);
-    r.translate(shift);
     const double c = KeepModel::kCardWidth * w.scale * k / KeepModel::kGridWidth;
-    const QVariantMap f = model_->folio(w.projectID);
-    const KeepModel::Card card = model_->card(w.projectID);
-    const bool selected = model_->selectedID() == w.projectID;
+    const QVariantMap f = model.folio(w.projectID);
+    const KeepModel::Card card = model.card(w.projectID);
     const QColor edge = selected ? accent : secondary;
     const double edgeWidth = selected ? 2.5 : 1.0;
     const int gw = KeepModel::kGridWidth;
@@ -587,7 +589,7 @@ void KeepSurface::paintWork(QPainter& g, KeepModel::Work w, QPointF shift) const
     g.setOpacity(opacity * (card.state == KeepModel::CardState::Unavailable ? 0.55 : 1.0));
 
     // SP-247 Q12: the suggested form as a ghost — apart, up and to the left, behind the work.
-    const QVariantMap ghost = model_->ghost(w.projectID);
+    const QVariantMap ghost = model.ghost(w.projectID);
     if (!ghost.isEmpty()) {
         const double lift = KeepModel::kBehindStep * c;
         const QPainterPath p = outline(gw, ghost.value("envelopeHeight").toInt(), ghost.value("notches").toList(), c,
@@ -641,6 +643,24 @@ void KeepSurface::paintWork(QPainter& g, KeepModel::Work w, QPointF shift) const
         if (drawIn) { field = QColor(drawIn->design.value("colour").toMap().value("field").toString()); }
         drawVolume(g, primary, r.topLeft(), field, &faint, edge, edgeWidth, gw, c, artPainter(primary, gw, c, art, drawIn));
     }
+    g.setOpacity(opacity);
+}
+
+// One work's Folio and its writing, `shift` from where the Keep puts it (a floating Folio is drawn at its own origin).
+void KeepSurface::paintWork(QPainter& g, KeepModel::Work w, QPointF shift) const
+{
+    const double k = scale();
+    const QRectF r = rectOf(w).translated(shift);
+    paintFolio(g, *model_, w, r, k, model_->selectedID() == w.projectID, palette());
+
+    const bool dark = palette().color(QPalette::Window).lightness() < 128;
+    const std::optional<KeepModel::Art> art = model_->art(w.projectID);
+    const double c = KeepModel::kCardWidth * w.scale * k / KeepModel::kGridWidth;
+    const QVariantMap f = model_->folio(w.projectID);
+    const KeepModel::Card card = model_->card(w.projectID);
+    const int gw = KeepModel::kGridWidth;
+    const double opacity = g.opacity();   // the Awakening's, while a Folio arrives
+    g.setOpacity(opacity * (card.state == KeepModel::CardState::Unavailable ? 0.55 : 1.0));
 
     // The writing, in the nascent 3:2 area below any notch: inside the Folio at every stage (K24). Q4's tiers by width.
     // With art (SP-250 Q7), it sits at the Folio's foot on a scrim that HUGS it — a two-line title, no chapter/scene tier.
@@ -879,6 +899,7 @@ QStringList KeepSurface::commandsFor(const QString& id) const
 {
     QStringList c{tr("Place on Shelf"), tr("Move Left"), tr("Move Right"), tr("Move Up"), tr("Move Down"), tr("Make Larger"), tr("Make Smaller"),
                   tr("Bring to Front"), tr("Send to Back")};
+    if (KeepModel::canSetAside(id)) { c.append(tr("Set Aside…")); }   // SP-304 Q2
     c.append(tr("Remove from the Keep"));   // SP-276 live pass: any work — the project stays on disk and can be added again
     if (model_->card(id).state == KeepModel::CardState::Ready) { c.append(tr("Another Symbol")); }   // SP-257 Q3
     return c;
@@ -897,6 +918,7 @@ bool KeepSurface::perform(const QString& id, const QString& command)
     else if (command == tr("Make Smaller")) { model_->setScale(id, w.scale / KeepModel::kSizeStep); }
     else if (command == tr("Bring to Front")) { model_->bringToFront(id); }
     else if (command == tr("Send to Back")) { model_->sendToBack(id); }
+    else if (command == tr("Set Aside…")) { emit setAsideRequested(id); }
     else if (command == tr("Remove from the Keep")) { model_->remove(id); }
     else if (command == tr("Place on Shelf")) { model_->placeOnShelf(id); }
     else if (command == tr("Another Symbol")) { model_->anotherSymbol(id); }
@@ -1008,6 +1030,7 @@ void KeepSurface::showMenuFor(const QString& id, const QPoint& globalPos)
     menu.addAction(tr("Adjust Size…"), this, [this, id] { adjustSize(id); });
     menu.addAction(tr("Restore Default Size"), this, [this, id] { model_->setScale(id, 1.0); })
         ->setEnabled(model_->work(id).scale != 1.0);
+    if (KeepModel::canSetAside(id)) { menu.addAction(tr("Set Aside…"), this, [this, id] { emit setAsideRequested(id); }); }   // SP-304 Q2
     // SP-276 live pass: any work, not only a dimmed one — the project stays on disk and can be added again.
     menu.addAction(tr("Remove from the Keep"), this, [this, id] { model_->remove(id); });
     menu.exec(globalPos);

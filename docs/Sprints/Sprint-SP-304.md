@@ -1,14 +1,14 @@
 ---
 sprint: SP-304
 epic: EP-070
-status: Planning
+status: Active
 platform: Linux
 created: 2026-12-22
 ---
 
 # SP-304 — `[Linux]` [EP-070] S1: the Trunk on Linux — the bindings, whole works set aside and resumed, the surface and its Ground
 
-**Status:** 🔵 **Planning** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-22: *"As recommended"*); ready to activate.
+**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"Planning for SP-304 is complete.  You may activate and implement it now."*) — all four Tasks 🟠 Implemented - Not Verified; ⏳ the live pass and CI. Was 🔵 Planning 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-22: *"As recommended"*).
 **Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — S1 of eight. Closes **LT1** and **LT5**; feeds LT10 and LT11.
 **Carries:** [T-0939] the binding · [T-0940] Set Aside… and Resume Production · [T-0941] the polygon Ground · [T-0942] the surface and its camera.
 **Reference:** the finished Mac Trunk (`Inkwyn/App/TrunkModel.swift`, `Inkwyn/Views/TrunkView.swift`), with [SP-296]'s and [SP-303]'s rulings.
@@ -58,17 +58,17 @@ Folio over the polygon Ground, moves about and zooms, and resumes it. Nothing in
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0939] each of the 27 endpoints has a `ScriviBridge` method and a binding test; a refused call returns its error, never a crash.
-- [ ] **AC2** — [T-0940] a work set aside leaves the Keep and the Shelf at once, takes no part in rummaging or the Keep's Ground, and
+- [x] **AC1** — [T-0939] each of the 27 endpoints has a `ScriviBridge` method and a binding test; a refused call returns its error, never a crash.
+- [x] **AC2** — [T-0940] a work set aside leaves the Keep and the Shelf at once, takes no part in rummaging or the Keep's Ground, and
       stays set aside after a restart; nothing in its package changes.
-- [ ] **AC3** — [T-0940] a told work's edition is kept or withdrawn as chosen, and follows Undo, Redo and Resume Production; Set Aside… on one Hall
+- [x] **AC3** — [T-0940] a told work's edition is kept or withdrawn as chosen, and follows Undo, Redo and Resume Production; Set Aside… on one Hall
       edition undoes in the Hall.
-- [ ] **AC4** — [T-0940] Resume Production returns the work to its place with its artwork, growth and target.
-- [ ] **AC5** — [T-0941] the polygon Ground, the Mac's for the same contents, fixed while the surface moves; it glides on a change; its
+- [x] **AC4** — [T-0940] Resume Production returns the work to its place with its artwork, growth and target.
+- [x] **AC5** — [T-0941] the polygon Ground, the Mac's for the same contents, fixed while the surface moves; it glides on a change; its
       settings; still under Rest, Still and Reduce Motion; nothing drawn while hidden or minimized.
-- [ ] **AC6** — [T-0942] the Trunk replaces its placeholder: Folios, passages and gatherings in rows, three levels of detail, the
+- [x] **AC6** — [T-0942] the Trunk replaces its placeholder: Folios, passages and gatherings in rows, three levels of detail, the
       camera and its commands (Q5), the place remembered; an unavailable work says why.
-- [ ] **AC7** — Every action in a menu and by keyboard; each object named to AT-SPI as the Mac's; both smokes in CI; ctest and every Linux smoke
+- [ ] **AC7** — ⏳ *the live pass and CI are left.* Every action in a menu and by keyboard; each object named to AT-SPI as the Mac's; both smokes in CI; ctest and every Linux smoke
       green on `scrivi-vm`; the live pass; CI green.
 
 ## Build order
@@ -79,11 +79,56 @@ Folio over the polygon Ground, moves about and zooms, and resumes it. Nothing in
 4. T-0942, then Settings ▸ Trunk.
 5. Every Linux smoke on `scrivi-vm`, then the live pass.
 
-## Live pass
+## What was built (2026-12-22)
 
-*Written when it is built.*
+- **[T-0939]** 27 methods on `ScriviBridge`; `trunk_bridge_smoke` calls each one and checks each refusal.
+- **[T-0940]** `KeepModel`: `Work::setAsideAt` and one shared test, `onSurface`, for the surface, rummaging and the Ground; `setAside`,
+  `resume`, `setAsideWorks`. *Set Aside…* on the Folio's, the spine's and the Hall cover's menus. `withdrawalChanged` carries the edition
+  with the Keep's own undo (`HallSurface::setWithdrawn`).
+- **[T-0941]** `TrunkGround` draws the core's polygons. **The render study** ([`SP-304-render-study/`](SP-304-render-study/README.md))
+  shows it beside the Mac's: the mean difference is 0.32–0.36 of 255 levels. Settings ▸ Trunk (`KeepSettings::trunkPane`).
+- **[T-0942]** `TrunkSurface`, the Landing window's fifth page. The Folio's drawing is shared out of `KeepSurface` (`paintFolio`), not copied.
+
+**As the Mac, and worth knowing:**
+
+- After a restart, a returning edition rejoins its Hall tabs where the core puts it. Its exact place comes back only within the launch.
+- The core dates an admission to the second; two in the same second are ordered by ID.
+- A work the Keep has only just listed from the recents, with no project ID read yet, has no *Set Aside…* until it is opened.
+
+**Tests on `scrivi-vm`:** ctest 1085/1085; all CI smokes, with the new `trunk_bridge_smoke` and `trunk_smoke` (both added to CI);
+`keep_atspi` and `accessibility_atspi` over a real AT-SPI bus. `scripts/check-*.sh`: all six pass. ⚠️ `keep_smoke` §9 (dragging to
+the Shelf) failed once with five smokes running at once, and passed both times with less running beside it: the timing of a loaded machine. ⚠️ The Mac's
+suite was not run in full: its only change is the study's gated test.
+
+## Live pass — Linux, on COPIES of works (I-0150)
+
+Setup, after your push: pull and build `~/Dev/Scrivi`. In the Keep, have a copy with some writing in it and its artwork, and a second
+copy. Tell the first (*Tell this Story…*) so that it has an edition in the Hall.
+
+1. **The empty Trunk.** Choose **The Trunk** in the destination menu: the polygon Ground, slowly moving, and *"Nothing rests in the Trunk yet."*
+2. **Set aside a told work.** On its Folio, **Set Aside…**: it offers *Set Aside, Keep in the Hall*, *Set Aside and Withdraw from the
+   Hall* and *Cancel*. **Cancel** changes nothing. Choose **Withdraw**: it leaves the Keep, and its cover leaves the Hall.
+3. **Undo and redo.** In the Keep, **Ctrl+Z**: the work is back where it was, and its cover is back in the Hall. **Ctrl+Shift+Z**: both go again.
+4. **From the Shelf.** Put the second work on the Shelf, then **Set Aside…** on its spine: a plain question, since it was never told. It leaves the Shelf.
+5. **The Trunk.** Both rest there as their own Folios, newest first, the first with its artwork. The Ground is not the empty Trunk's.
+   **Resume Production** on the second while you watch: the old Ground turns into the new over about a second. Set it aside again.
+6. **Moving about.** Drag the empty Ground; the wheel, and with **Shift** sideways; two fingers on a touchpad. **Ctrl+wheel** (or a
+   pinch) zooms about the pointer. **Ctrl +**, **Ctrl −**, **Ctrl 0**. The Ground stays where it is. Far out, a Folio is only its shape; nearer, its name; near, the date too.
+7. **By keyboard.** Arrows move between the Folios and bring each into view; the **menu key** (or **Shift+F10**) opens its menu. The Trunk's own
+   menu has **Fit All**, **Focus Selection** and **Actual Size**, and no Undo.
+8. **Orca** (optional): each Folio reads *"⟨title⟩, set aside"*.
+9. **Settings ▸ Trunk.** Activity, Prominence and Complexity each show at once; **Rest** stills the Ground. **Restore Trunk Defaults** puts them back and touches no work.
+10. **Quit and start again.** Both works still rest in the Trunk, and the view is where you left it.
+11. **Resume Production** on the told work: it returns to the Keep in its old place, with its artwork and growth, and its cover is back
+    in the Hall. Open it: nothing in it has changed. In the Keep, **Ctrl+Z** sends it back to the Trunk.
+12. **One edition.** In the Hall, **Set Aside…** on a cover: it asks, and only that cover leaves. The Hall's **Undo** brings it back.
+13. **A missing work.** With a work resting in the Trunk, rename its folder in Files, then go to the Keep and back: its Folio is dimmed and says why. Rename it back: itself again.
+
+Passages and gatherings cannot be made on Linux until S2; `trunk_smoke` draws and names them.
 
 ## Progress log
 
 - 2026-12-22 — 🔵 Planned (user, 2026-12-22: *"As recommended, plan S1"*): findings 1–8, Q1–Q9, T-0939–T-0942 filed.
 - 2026-12-22 — ✅ Q1–Q9 ruled as recommended (user, 2026-12-22: *"As recommended"*).
+- 2026-12-22 — 🟡 Activated (user, 2026-12-22: *"Planning for SP-304 is complete.  You may activate and implement it now."*). `scrivi-vm` was not running; Claude started it.
+- 2026-12-22 — 🟠 Implemented - Not Verified: T-0939–T-0942. The Ground's render study sent to the user (Q8). ⏳ The live pass, and CI after the user's push.
