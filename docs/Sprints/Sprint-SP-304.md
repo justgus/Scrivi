@@ -106,10 +106,10 @@ Setup, after your push: pull and build `~/Dev/Scrivi`. In the Keep, have a copy 
 copy. Tell the first (*Tell this Story…*) so that it has an edition in the Hall.
 
 1. **The empty Trunk.** Choose **The Trunk** in the destination menu: the polygon Ground, slowly moving, and *"Nothing rests in the Trunk yet."*
-2. **Set aside a told work.** On its Folio, **Set Aside…**: it offers *Set Aside, Keep in the Hall*, *Set Aside and Withdraw from the
+2. **Set aside a told work, from the Keep** (not from the Hall: that is step 12). Go to **the Keep**, and on the first work's Folio there choose **Set Aside…**. The work goes to the Trunk; the question is only what happens to its cover in the Hall. It offers *Set Aside, Keep in the Hall*, *Set Aside and Withdraw from the
    Hall* and *Cancel*. **Cancel** changes nothing. Choose **Withdraw**: it leaves the Keep, and its cover leaves the Hall.
 3. **Undo and redo.** In the Keep, **Ctrl+Z**: the work is back where it was, and its cover is back in the Hall. **Ctrl+Shift+Z**: both go again.
-4. **From the Shelf.** Put the second work on the Shelf, then **Set Aside…** on its spine: a plain question, since it was never told. It leaves the Shelf.
+4. **Set aside from the Shelf.** In the Keep, put the second work on the Shelf, then choose **Set Aside…** on its spine: a plain question, since it was never told. It leaves the Shelf for the Trunk.
 5. **The Trunk.** Both rest there as their own Folios, newest first, the first with its artwork. The Ground is not the empty Trunk's.
    **Resume Production** on the second while you watch: the old Ground turns into the new over about a second. Set it aside again.
 6. **Moving about.** Drag the empty Ground; the wheel, and with **Shift** sideways; two fingers on a touchpad. **Ctrl+wheel** (or a
@@ -121,8 +121,10 @@ copy. Tell the first (*Tell this Story…*) so that it has an edition in the Hal
 10. **Quit and start again.** Both works still rest in the Trunk, and the view is where you left it.
 11. **Resume Production** on the told work: it returns to the Keep in its old place, with its artwork and growth, and its cover is back
     in the Hall. Open it: nothing in it has changed. In the Keep, **Ctrl+Z** sends it back to the Trunk.
-12. **One edition.** In the Hall, **Set Aside…** on a cover: it asks, and only that cover leaves. The Hall's **Undo** brings it back.
-13. **A missing work.** With a work resting in the Trunk, rename its folder in Files, then go to the Keep and back: its Folio is dimmed and says why. Rename it back: itself again.
+12. **Set aside one edition, from the Hall.** Go to **the Hall**, and on a cover choose **Set Aside…**. This one only hides that cover on this device: the work stays in the Keep, and nothing goes to the Trunk. The Hall's **Undo** brings it back.
+13. **A missing work.** Setting a work aside does not move its files, so there is no Trunk folder to look in: rename the **work's own** `.inkwyn` folder, where you saved it
+    (on `scrivi-vm`, `/mnt/scrivi-net/projects/`). With the work resting in the Trunk, rename that folder in Files, then in Inkwyn choose **The Keep** and **The Trunk** again: its Folio is dimmed and says why.
+    Rename it back to exactly the old name, and go to the Keep and back again: itself again. ⚠️ Needs the 2026-12-23 fix (progress log).
 
 Passages and gatherings cannot be made on Linux until S2; `trunk_smoke` draws and names them.
 
@@ -132,3 +134,5 @@ Passages and gatherings cannot be made on Linux until S2; `trunk_smoke` draws an
 - 2026-12-22 — ✅ Q1–Q9 ruled as recommended (user, 2026-12-22: *"As recommended"*).
 - 2026-12-22 — 🟡 Activated (user, 2026-12-22: *"Planning for SP-304 is complete.  You may activate and implement it now."*). `scrivi-vm` was not running; Claude started it.
 - 2026-12-22 — 🟠 Implemented - Not Verified: T-0939–T-0942. The Ground's render study sent to the user (Q8). ⏳ The live pass, and CI after the user's push.
+- 2026-12-23 — Live pass (user): step 2 did not say *where* to choose Set Aside…, and step 13 not which folder; steps 2, 4, 12 and 13 reworded. Checking 13 found a defect: going to the Keep or the Trunk did not look for the works again, as the Mac does (only the window reappearing did). Fixed in `LandingWindow::setDestination`; `trunk_smoke` §6 now goes to the Keep and back instead of reloading by hand.
+- 2026-12-23 — Live pass (user): **steps 1–12 pass**. ⏳ Step 13 failed: the Trunk refreshed only after a restart, both ways. The build run was `21251be1` (10:12), from before the `setDestination` fix, which was not committed yet; 13 is to be run again on a build with it.

@@ -337,6 +337,8 @@ void LandingWindow::setDestination(Destination d)
     showDestinationPage();
     if (d == Destination::Hall) { hall_->load(); }   // read again each time it is shown (AC2)
     if (d == Destination::Arcade) { arcade_->load(); }
+    // As the Mac's `.task`: a work moved or returned meanwhile shows it. Before the window is up, showEvent does this.
+    if (isVisible() && (keep || d == Destination::Trunk)) { keep_->load(); }
     if (d == Destination::Trunk) { trunk_->load(); }
     layoutOverlays();
 }

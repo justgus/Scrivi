@@ -271,10 +271,12 @@ int main(int argc, char** argv)
               && spoken.contains(QStringLiteral("A fragment from The First Work, Chapter One · Arrival and 2 more scenes: The lantern swung.")),
           QStringLiteral("§6 AT-SPI names (%1)").arg(spoken.join(QStringLiteral(" | "))));
     QDir().rename(pathOf(QStringLiteral("two")), pathOf(QStringLiteral("away")));
-    keep->load();
+    w->setDestination(LandingWindow::Destination::Keep);   // as a writer would: to the Keep and back, no reload by hand
+    w->setDestination(LandingWindow::Destination::Trunk);
     check(soon([&] { return !trunk->reasonFor(obj(two)).isEmpty(); }, 15000), QStringLiteral("§6 a work whose file is gone says why"));
     QDir().rename(pathOf(QStringLiteral("away")), pathOf(QStringLiteral("two")));
-    keep->load();
+    w->setDestination(LandingWindow::Destination::Keep);   // as a writer would: to the Keep and back, no reload by hand
+    w->setDestination(LandingWindow::Destination::Trunk);
     check(soon([&] { return trunk->reasonFor(obj(two)).isEmpty(); }, 15000), QStringLiteral("§6 and is itself again when it returns"));
     trunk->grab();
 
