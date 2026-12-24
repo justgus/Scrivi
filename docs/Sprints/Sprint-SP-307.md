@@ -126,6 +126,17 @@ The Trunk is never up beside a project: close the project's window first, then c
 12. **How it looks and feels.** Typing in the Trunk's field while the Ground moves: does it lag (I-0433)? Try it in Light and in Dark.
 13. **By ear, if Orca is on.** The field, *Match Case*, *World Criteria*, a found Folio (*"title, N passages"*) and each passage are read out.
 
+### Result — 2026-12-24 (user), at `65cb9cfa`
+
+**Passed:** 1–13 (user: *"other than the above 1-13 all pass"*), with two findings.
+
+- **Step 5 → fixed here.** *"What was not searched is a longer list than can show completely in the message box under the Search field."* The bar took its height from the
+  text before (34 px of the 68 needed, reproduced in `trunk_search_smoke`); it now lays itself out first (`placeOverlays`). ⏳ To look at once more: **R1**.
+- **Step 12 → [I-0433], not changed.** The Ground's movement is *"jerky (i.e. not smooth)"* but *"does not appear to cause lag in the UI"*.
+
+**R1. The list, in the Trunk.** On `scrivi-vm`, with the fix pulled and built: in the Trunk search for `"said the"` and press **Cancel** while it runs. Every work not searched
+is named under the field, none cut off.
+
 ## Progress log
 
 - 2026-12-24 — 🔵 Planned (user, 2026-12-24: *"Next in EP-070 is S3.  Please plan it."*): findings 1–9, Q1–Q9, T-0952–T-0955 filed. Nothing is built or measured yet.
@@ -133,3 +144,5 @@ The Trunk is never up beside a project: close the project's window first, then c
 - 2026-12-24 — 🟡 Activated (user, 2026-12-24: *"Activate and build"*).
 - 2026-12-24 — 🟠 T-0952–T-0955 built. On `scrivi-vm`: `trunk_search_smoke` new and in CI; all 60 Linux smokes in CI's list pass; ctest 1092/1092; the full Linux build has no
   warnings; the six `scripts/check-*.sh` pass. No core or Apple code changed, so the Mac's and iOS's tests were not run. I-0443 filed. ⏳ The live pass and CI are left.
+- 2026-12-24 — Live pass (user): 1–13 pass; step 5's cut-off list fixed; step 12's jerky Ground recorded on [I-0433]. The three Trunk smokes pass. ⏳ R1 and CI.
+- 2026-12-24 — ⚠️ CI at `65cb9cfa`: Linux App CI failed before building anything (the Ubuntu mirrors timed out installing Qt), so [SP-307] is not yet compiled on Qt 6.4. The next push runs it again.

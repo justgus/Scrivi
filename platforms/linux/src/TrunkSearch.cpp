@@ -247,6 +247,7 @@ void TrunkSurface::placeOverlays()
     if (panel_ == nullptr) { return; }
     constexpr int kButton = 180;   // clear of the destination menu
     const int w = std::clamp(width() - kButton - 16, 200, 560);
+    bar_->layout()->activate();   // its inner rows keep the height of the text before, else (SP-307 live pass, step 5)
     const int h = bar_->layout()->hasHeightForWidth() ? bar_->layout()->totalHeightForWidth(w) : bar_->sizeHint().height();
     bar_->setGeometry(std::max(kButton, (width() - w) / 2), 10, w, h);
     const int left = width() - kPanelWidth, top = bar_->geometry().right() >= left ? std::max(kTop, bar_->geometry().bottom() + 6) : kTop;

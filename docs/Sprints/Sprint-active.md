@@ -790,3 +790,4 @@
 - 2026-12-24 — [SP-307] Q1–Q9 ruled as recommended (user, 2026-12-24: *"As recommended"*); I-0442 (Mac) filed.
 - 2026-12-24 — [SP-307] 🟡 Activated (user, 2026-12-24: *"Activate and build"*).
 - 2026-12-24 — [SP-307] 🟠 T-0952–T-0955 built; I-0443 (core) filed. ⏳ Live pass, CI.
+- 2026-12-24 — [SP-307] live pass (user): 1–13 pass; step 5's cut-off list fixed, to look at again (R1); the jerky Ground → [I-0433]. ⏳ CI.

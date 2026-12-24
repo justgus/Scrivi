@@ -210,6 +210,16 @@ int main(int argc, char** argv)
     trunk->cancelSearch();
     check(was && !trunk->isSearching() && status->text().contains(QStringLiteral("Not searched")) && status->text().contains(QStringLiteral("Zephyr"))
               && status->text().contains(QStringLiteral("Mistral")), QStringLiteral("§3 Cancel names what was not searched (%1)").arg(status->text()));
+    // Live pass, step 5: a list of several lines, whole. Narrow, so that three titles wrap; asked again there, as the resize lays it out anew.
+    w->resize(420, 750);
+    soon([&] { return trunk->settled(); });
+    trunk->search();
+    trunk->cancelSearch();
+    QTest::qWait(50);
+    check(status->height() > 2 * status->fontMetrics().height() && status->height() >= status->heightForWidth(status->width())
+              && status->parentWidget()->rect().contains(status->geometry()),
+          QStringLiteral("§3 the whole list shows (%1 of %2 px, %3 wide)").arg(status->height()).arg(status->heightForWidth(status->width())).arg(status->width()));
+    w->resize(1100, 750);
     check(soon([&] { return trunk->settled(); }) && ids().isEmpty(), QStringLiteral("§3 and the one being read is not shown"));
     trunk->search();
     w->setDestination(LandingWindow::Destination::Keep);

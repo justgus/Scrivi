@@ -134,6 +134,8 @@ the date only, and two passages retained from one work look alike. The Mac, iPad
 
 **Found:** 2026-12-23, in the same log: median 395–440 ms, for 63 s at 14:54 and 18 s at 15:10, against a timer of 50 ms. The GUI thread is then busy almost all the time, so clicks lag.
 ⚠️ Inferred, not measured: that it is the Keep, because each run starts once its Folios are read. The log names no destination. The VM draws in software; a machine with a GPU may differ.
+**The Trunk too, 2026-12-24 ([SP-307]):** a frame of it takes about 67 ms (1600 × 1000, offscreen, Debug) against the same 50 ms timer. The user's live pass: the movement is
+*"jerky (i.e. not smooth)"*, but *"does not appear to cause lag in the UI"*.
 **Way round:** Settings ▸ Keep's Rest, or the desktop's Reduce Motion, stills the Ground.
 **Fix direction:** measure a frame first (which layer costs what, at the user's window size); keep what does not move as a picture; lengthen the timer when a frame overruns it.
 **Severity:** Medium.
