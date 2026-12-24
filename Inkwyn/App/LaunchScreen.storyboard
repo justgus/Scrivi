@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="32700.99.1234" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="kpV-01-aaa">
+    <device id="retina6_12" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <deployment identifier="iOS"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="22685"/>
+        <capability name="Safe area layout guides" minToolsVersion="9.0"/>
+        <capability name="System colors in document resources" minToolsVersion="11.0"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <scenes>
+        <!-- The empty Keep, as the app first draws it: the sizes are KeepView's (DestinationMenu, ShelfView) and Inscription's.
+             A change there is made here too. The lettering is InscriptionArt's own drawing, at its three sizes.
+             On an iPad the system lays this out with a 20 pt top margin and no bottom one, where the app has 32 and 20: hence the
+             regular/regular constants. A Duo's side strip is not in its margins either, and nothing here can tell a Duo. -->
+        <scene sceneID="kpS-01-aaa">
+            <objects>
+                <viewController id="kpV-01-aaa" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="kpR-01-aaa">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" image="LaunchShelf" translatesAutoresizingMaskIntoConstraints="NO" id="kpF-01-aaa">
+                                <rect key="frame" x="309" y="123" width="84" height="695"/>
+                            </imageView>
+                            <imageView opaque="NO" userInteractionEnabled="NO" contentMode="center" image="chevron.left" catalog="system" translatesAutoresizingMaskIntoConstraints="NO" id="kpC-01-aaa">
+                                <rect key="frame" x="373" y="128" width="14" height="20"/>
+                                <color key="tintColor" systemColor="labelColor"/>
+                                <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="pointSize" pointSize="17"/>
+                            </imageView>
+                            <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="inkwyn.destination.keep" translatesAutoresizingMaskIntoConstraints="NO" id="kpG-01-aaa">
+                                <rect key="frame" x="16" y="75" width="32" height="32"/>
+                                <color key="tintColor" systemColor="labelColor"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="32" id="k01-aa-aaa"/>
+                                    <constraint firstAttribute="height" constant="32" id="k02-aa-aaa"/>
+                                </constraints>
+                            </imageView>
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="The Keep" lineBreakMode="tailTruncation" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="kpT-01-aaa">
+                                <rect key="frame" x="56" y="79" width="86" height="24"/>
+                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="20"/>
+                                <color key="textColor" systemColor="labelColor"/>
+                            </label>
+                            <imageView opaque="NO" userInteractionEnabled="NO" contentMode="center" image="LaunchWordsLarge" translatesAutoresizingMaskIntoConstraints="NO" id="kpW-01-aaa">
+                                <rect key="frame" x="23" y="759" width="347" height="43"/>
+                                <variation key="heightClass=compact" image="LaunchWordsWide"/>
+                                <variation key="heightClass=regular-widthClass=compact" image="LaunchWordsSmall"/>
+                            </imageView>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="kpA-01-aaa"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <constraints>
+                            <constraint firstItem="kpG-01-aaa" firstAttribute="leading" secondItem="kpA-01-aaa" secondAttribute="leading" constant="16" id="k03-aa-aaa"/>
+                            <constraint firstItem="kpG-01-aaa" firstAttribute="top" secondItem="kpA-01-aaa" secondAttribute="top" constant="16" id="k04-aa-aaa">
+                                <variation key="heightClass=regular-widthClass=regular" constant="28"/>
+                            </constraint>
+                            <constraint firstItem="kpT-01-aaa" firstAttribute="leading" secondItem="kpG-01-aaa" secondAttribute="trailing" constant="8" id="k05-aa-aaa"/>
+                            <constraint firstItem="kpT-01-aaa" firstAttribute="centerY" secondItem="kpG-01-aaa" secondAttribute="centerY" id="k06-aa-aaa"/>
+                            <constraint firstItem="kpF-01-aaa" firstAttribute="top" secondItem="kpA-01-aaa" secondAttribute="top" constant="64" id="k07-aa-aaa">
+                                <variation key="heightClass=regular-widthClass=regular" constant="76"/>
+                            </constraint>
+                            <constraint firstItem="kpF-01-aaa" firstAttribute="bottom" secondItem="kpA-01-aaa" secondAttribute="bottom" id="k08-aa-aaa">
+                                <variation key="heightClass=regular-widthClass=regular" constant="-20"/>
+                            </constraint>
+                            <constraint firstItem="kpF-01-aaa" firstAttribute="trailing" secondItem="kpA-01-aaa" secondAttribute="trailing" id="k09-aa-aaa"/>
+                            <constraint firstItem="kpF-01-aaa" firstAttribute="width" relation="greaterThanOrEqual" constant="84" id="k10-aa-aaa"/>
+                            <constraint firstItem="kpF-01-aaa" firstAttribute="width" relation="lessThanOrEqual" constant="152" id="k11-aa-aaa"/>
+                            <constraint firstItem="kpF-01-aaa" firstAttribute="width" secondItem="kpA-01-aaa" secondAttribute="width" multiplier="0.08" constant="12" priority="900" id="k12-aa-aaa"/>
+                            <constraint firstItem="kpC-01-aaa" firstAttribute="trailing" secondItem="kpF-01-aaa" secondAttribute="trailing" constant="-6" id="k13-aa-aaa"/>
+                            <constraint firstItem="kpC-01-aaa" firstAttribute="centerY" secondItem="kpF-01-aaa" secondAttribute="top" constant="15" id="k14-aa-aaa"/>
+                            <constraint firstItem="kpW-01-aaa" firstAttribute="centerX" secondItem="kpA-01-aaa" secondAttribute="centerX" id="k15-aa-aaa"/>
+                            <constraint firstItem="kpW-01-aaa" firstAttribute="bottom" secondItem="kpA-01-aaa" secondAttribute="bottom" constant="-16" id="k16-aa-aaa">
+                                <variation key="heightClass=regular-widthClass=regular" constant="-36"/>
+                            </constraint>
+                        </constraints>
+                    </view>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="kpP-01-aaa" userLabel="First Responder" sceneMemberID="firstResponder"/>
+            </objects>
+        </scene>
+    </scenes>
+    <resources>
+        <image name="LaunchShelf" width="24" height="24"/>
+        <image name="LaunchWordsLarge" width="638" height="62.5"/>
+        <image name="LaunchWordsSmall" width="347" height="42.5"/>
+        <image name="LaunchWordsWide" width="434" height="42.5"/>
+        <image name="chevron.left" catalog="system" width="97" height="128"/>
+        <image name="inkwyn.destination.keep" width="32" height="32"/>
+        <systemColor name="labelColor"><color white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/></systemColor>
+        <systemColor name="systemBackgroundColor"><color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/></systemColor>
+    </resources>
+</document>

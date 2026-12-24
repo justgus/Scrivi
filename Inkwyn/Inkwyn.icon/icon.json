@@ -3,7 +3,15 @@
     {
       "layers" : [
         {
-          "image-name" : "Inkwyn.png",
+          "image-name-specializations" : [
+            {
+              "value" : "Inkwyn.png"
+            },
+            {
+              "appearance" : "dark",
+              "value" : "Inkwyn-dark.png"
+            }
+          ],
           "name" : "Inkwyn"
         }
       ]

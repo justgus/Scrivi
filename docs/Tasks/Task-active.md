@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-24 (**T-0951 filed → 🟠 Implemented - Not Verified** ([SP-306]): the new app icon.)*
 *Last Updated: 2026-12-23 (**T-0947–T-0950 → 🟠 Implemented - Not Verified** ([SP-306]).)*
 *Last Updated: 2026-12-23 (**T-0943–T-0946 ✅ Verified** and archived → [`Task-verified-0943.md`](Verified/Task-verified-0943.md) with [SP-305]'s close.)*
 *Last Updated: 2026-12-23 (**T-0947–T-0950 filed** for [SP-306] (user, 2026-12-23: *"Yes, plan it"*).)*
@@ -450,5 +451,16 @@
 **Scope:** Linux's rules on the Mac, iPad and iPhone (Q7): [I-0429], [I-0426], and where Undo goes after a Navigator command; the intermittent Replace All test (Q9).
 
 **Implemented 2026-12-23:** `ManuscriptStructure.swift:875`, `:1122`; `TrunkModel.swift:23`; `SceneNavigatorView.swift:131`.
+
+---
+
+## 🟠 T-0951 — `[Apple]` `[Linux]` The new app icon, light and dark
+
+**Epic:** [EP-070] · **Sprint:** [SP-306] (🟡 ACTIVE) → [`../Sprints/Sprint-SP-306.md`](../Sprints/Sprint-SP-306.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-24
+
+**Asked:** user, 2026-12-24, with four images: *"I'd like to make these the new App Icons for Inkwyn."*
+
+**Implemented 2026-12-24:** `Inkwyn/Inkwyn.icon` holds the parchment as the default and the green as the dark appearance (Mac, iPhone, iPad). Linux's window icon is the parchment at 256 and the 32-pixel drawing made for small
+sizes (`platforms/linux/src/GlyphIcon.cpp`). The art is as given. Not used: the green 32-pixel image (an `.icon` takes no art per size; Linux's window icon has no dark one). visionOS keeps its old icon: it needs separate layers.
 
 ---

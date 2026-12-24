@@ -111,7 +111,9 @@ bool exists(const QString& name)
 
 QIcon appIcon()
 {
-    return QIcon(QStringLiteral(":/icons/inkwyn-256.png"));
+    QIcon icon(QStringLiteral(":/icons/inkwyn-256.png"));
+    icon.addFile(QStringLiteral(":/icons/inkwyn-32.png"));   // drawn for small sizes
+    return icon;
 }
 
 }   // namespace GlyphIcon

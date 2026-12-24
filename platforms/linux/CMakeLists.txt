@@ -4345,7 +4345,8 @@ target_include_directories(scrivi_linux_glyphs PUBLIC src)
 qt_add_resources(scrivi_linux_glyphs "scrivi_glyphs" PREFIX "/glyphs" BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/glyphs"
                  FILES ${SCRIVI_GLYPH_FILES})
 qt_add_resources(scrivi_linux_glyphs "scrivi_app_icon" PREFIX "/icons" BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources"
-                 FILES "${CMAKE_CURRENT_SOURCE_DIR}/resources/inkwyn-256.png")
+                 FILES "${CMAKE_CURRENT_SOURCE_DIR}/resources/inkwyn-256.png"
+                       "${CMAKE_CURRENT_SOURCE_DIR}/resources/inkwyn-32.png")
 
 # The sources that draw glyphs. ⚠️ A file that starts using GlyphIcon goes here, or its targets fail to LINK (loudly).
 set(SCRIVI_GLYPH_USERS main.cpp ScriviWindow.cpp SceneInspector.cpp ObjectDetailDialog.cpp HistorySection.cpp

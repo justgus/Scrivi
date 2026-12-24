@@ -159,6 +159,11 @@ unless a step says otherwise.
   3. In the manuscript, tap in the middle of a paragraph and type a word. Unfold the Duo: the same paragraph is in view within a second or two, and the app responds. Type a second word.
   4. Fold it. The same paragraph is in view. Type a third word: the three stand side by side where you tapped. If the keyboard has not come back, tap after the second word first, and say so in your report.
 
+- **N7. The launch screen ([I-0440]),** on the iPhone and the iPad, light and dark. Build and run once, then swipe Inkwyn away in the App Switcher and tap its icon on the Home Screen. While it loads you see the empty Keep —
+  **The Keep** at the top, the Shelf at the right, **Begin a Story** at the bottom — never a black screen, and those parts stay put when the real Keep appears. On the Duo they shift a little; that is known.
+- **N8. The icon ([T-0951]).** On the Home Screen of the iPhone and iPad, and in the Mac's Dock: the new parchment icon. The green one shows where the system's icon style is **Dark** (touch and hold the Home Screen ▸ **Edit** ▸
+  **Customize**; on the Mac, System Settings ▸ **Appearance**). On Linux, after a pull and build, the window's icon is the parchment.
+
 ### Mac, after the fix of [I-0434]
 
 **Setup.** Build and run `InkwynApp`, then quit it from the Landing Page, with no project open.
@@ -201,3 +206,5 @@ AC5, a refused undo, is covered by tests alone (`trunkRefusedUndo`; `trunk_passa
 - 2026-12-24 — ✅ N1 passes on the folded Duo (user, 2026-12-24: *"N1 passes."*). N6 could not be done: a scene tapped in the Navigator opened at the wrong text.
 - 2026-12-24 — 🟠 [I-0439] filed and fixed here: that jump, a hang of about 7 s as the Duo unfolds, and a cursor sent to the start of the book by a fold soon after a tap. iOS 47/47, macOS app 511/511; tried in the Duo
   simulator with a copy of dumas. N6 rewritten to cover it. Not committed. ⏳ N6; CI.
+- 2026-12-24 — 🟠 [I-0440] filed and fixed here (user, 2026-12-24: *"while the app is loading, the screen is black … Can we do something like a screenshot of the empty Keep and use that as the app's launch image?"*): a launch screen that is the empty Keep. 🟠 [T-0951] filed and done here: the new app icon. macOS app 511/511, iOS 47/47, `glyph_smoke` on `scrivi-vm`; launches
+  recorded on the iPhone, iPad and Duo simulators. Not committed. ⏳ N6–N8; CI.

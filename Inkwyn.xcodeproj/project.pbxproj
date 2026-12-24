@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		LAUNCH_BF1 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = LAUNCH_REF /* LaunchScreen.storyboard */; };
 		86BF02842FEDE0AE00531EAC /* Inkwyn/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = ASSETS_REF /* Inkwyn/Assets.xcassets */; };
 		86BF02862FEDE0BF00531EAC /* Inkwyn/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = ASSETS_REF /* Inkwyn/Assets.xcassets */; };
 		ASSETS_BF /* Inkwyn/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = ASSETS_REF /* Inkwyn/Assets.xcassets */; };
@@ -335,6 +336,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		LAUNCH_REF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = Inkwyn/App/LaunchScreen.storyboard; sourceTree = SOURCE_ROOT; };
 		ASSETS_REF /* Inkwyn/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Inkwyn/Assets.xcassets; sourceTree = SOURCE_ROOT; };
 		B010 /* ScriviEngine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ScriviEngine.swift; path = Inkwyn/Engine/ScriviEngine.swift; sourceTree = SOURCE_ROOT; };
 		B011 /* ScriviError.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ScriviError.swift; path = Inkwyn/Engine/ScriviError.swift; sourceTree = SOURCE_ROOT; };
@@ -620,6 +622,7 @@
 				CORPUS_REF /* manuscript_format_corpus.json */,
 				READERFIX_REF /* reader */,
 				ASSETS_REF /* Inkwyn/Assets.xcassets */,
+				LAUNCH_REF /* LaunchScreen.storyboard */,
 				ICON_REF /* Inkwyn/Inkwyn.icon */,
 				FONTS_REF /* Fonts */,
 				READER_REF /* Reader */,
@@ -773,6 +776,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				LAUNCH_BF1 /* LaunchScreen.storyboard in Resources */,
 				86BF02842FEDE0AE00531EAC /* Inkwyn/Assets.xcassets in Resources */,
 				ICON_BF2 /* Inkwyn/Inkwyn.icon in Resources */,
 				FONTS_BF2 /* Fonts in Resources */,
@@ -1369,8 +1373,7 @@
 				INFOPLIST_FILE = "$(SRCROOT)/Inkwyn/App/Info-iOS.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Inkwyn;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				IPHONEOS_DEPLOYMENT_TARGET = 27.1;
@@ -1405,8 +1408,7 @@
 				INFOPLIST_FILE = "$(SRCROOT)/Inkwyn/App/Info-iOS.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Inkwyn;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				IPHONEOS_DEPLOYMENT_TARGET = 27.1;

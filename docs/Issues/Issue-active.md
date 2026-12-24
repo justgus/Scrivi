@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-24 — **I-0440 filed → 🟠 Resolved - Not Verified** ([SP-306]): the iOS app showed a black screen while it loaded.*
 *Last Updated: 2026-12-24 — **I-0439 filed → 🟠 Resolved - Not Verified** ([SP-306]): a jump or a fold in a long manuscript showed the wrong text (iOS).*
 *Last Updated: 2026-12-24 — **I-0438 → 🟠 Resolved - Not Verified**, from the backlog ([SP-306]) (user, 2026-12-24: *"Fix it now"*): folding the Duo moved the cursor.*
 *Last Updated: 2026-12-24 — **I-0435 fixed again** for the folded Duo ([SP-306]); I-0438 filed in the backlog.*
@@ -101,6 +102,22 @@ Close should always be last."* They are now the first items on the bar at every 
 **The folded Duo (user, 2026-12-24: *"N1 Fails on iPhone Duo when folded. Buttons still appear below the Close Button. All other tests, including N1 on other devices and N2-N4 and F1 and F2 pass."*):** its bar runs down the side, and with the keyboard up there is room for one button only. The system split the pair and put
 Redo at the end of ⋯, after Close; reproduced in the Duo simulator. Undo and Redo are now ONE toolbar item, which the system keeps whole and puts at the top left. Checked in the simulators with the
 keyboard up: Duo folded and unfolded, iPhone 18 Pro, iPad Pro 11-inch.
+**Severity:** Medium.
+**Sprint:** [SP-306].
+**Status:** 🟠 Resolved - Not Verified.
+
+---
+
+## I-0440: `[iOS]` The screen is black while the app loads
+
+**Found:** 2026-12-24, the user, on the iPhone and iPad: *"while the app is loading, the screen is black. I thought we had addressed that with a launch image."*
+**Cause:** there never was a launch image. The iOS target's launch screen was generated empty, so iOS showed its plain background: black in dark mode, white in light.
+**Fix:** `Inkwyn/App/LaunchScreen.storyboard` draws the empty Keep: its name and glyph, the collapsed Shelf and *Begin a Story*, light and dark. Laid out, not one screenshot, which would be stretched on every size but
+its own. The lettering is `InscriptionArt`'s own drawing (`Inkwyn/Assets.xcassets/Launch/`). `INFOPLIST_KEY_UIStatusBarHidden` ([SP-046], no reason recorded) is removed: it only hid the clock during the launch, and
+that gave the launch screen the wrong margins.
+**Checked** in recordings of the launch: iPhone 18 Pro, light and dark, and iPad Pro 11-inch, both ways up — launch screen and Keep lie at the same points.
+⚠️ **Limits:** on the iPhone Duo, folded or not, the picture shifts as the Keep takes over: iOS gives the launch screen no margin for the Duo's side strip, and a launch screen cannot tell a Duo. A Shelf set to the left shows on
+the right until the Keep appears. A change to those parts of the Keep has to be made in the storyboard too. An iPhone sideways was not looked at.
 **Severity:** Medium.
 **Sprint:** [SP-306].
 **Status:** 🟠 Resolved - Not Verified.
