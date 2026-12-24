@@ -772,3 +772,4 @@
 - 2026-12-23 — [SP-305] ✅ Closed (user, 2026-12-23: *"Verify and close"*); T-0943–T-0946 and I-0427, I-0428, I-0431, I-0432 ✅ Verified.
 - 2026-12-23 — [SP-306] 🟡 Activated (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*).
 - 2026-12-23 — [SP-306] built: T-0947–T-0950 🟠; the live passes and CI are left.
+- 2026-12-24 — [SP-306] live pass complete on Linux, Mac, iPad and iPhone (user); [I-0434] found on the Mac and fixed. macOS 511/511 on the second full run. ⏳ F1–F2, CI.

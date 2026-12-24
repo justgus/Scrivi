@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-24 — **I-0434 filed → 🟠 Resolved - Not Verified** ([SP-306]): a double-click that launches the Mac app did not open the project.*
 *Last Updated: 2026-12-23 — **I-0425, I-0426, I-0429, I-0430 → 🟠 Resolved - Not Verified** ([SP-306]).*
 *Last Updated: 2026-12-23 — **I-0425, I-0426, I-0429, I-0430 → active** with [SP-306] (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*).*
 *Last Updated: 2026-12-23 — **I-0427, I-0428, I-0431, I-0432 ✅ Verified** and archived with [SP-305]'s close.*
@@ -85,6 +86,18 @@
 
 # Active Issues
 
+## I-0434: `[Apple]` Double-clicking a project to launch the Mac app shows the Landing Page instead of the project
+
+**Found:** 2026-12-24, the user, after [SP-306]'s Mac live pass: with Inkwyn last quit on the Landing Page, a double-clicked `.inkwyn` starts the app on the destination last shown there. Expected (user): *"when double clicking a project package … the app will load the Manuscript View with that project loaded"*.
+**Cause:** macOS hands a launching double-click to `AppDelegate.application(_:open:)` while the app starts, but `onOpenURLs` was set later, in `launchSetup`, so the URL was dropped without a word. The app's log agrees: a launch at 11:19:44 and no project window made.
+Older than [SP-306]. With a project open at the last quit, the restored session hid it. A double-click while the app runs was not affected. iOS has its own path (`launchURL`, [SP-224]).
+**Fix:** `Inkwyn/App/ScriviApp.swift` — URLs that arrive before the handler is set are held and handed over once. The handler is now set after the session restore, so the project double-clicked is in front of the restored ones and is never loaded twice.
+**Test:** `FinderOpenTests.heldUntilReady`. It passes on the Mac.
+**Severity:** Medium.
+**Sprint:** [SP-306].
+**Status:** 🟠 Resolved - Not Verified.
+
+---
 ## I-0429: `[Apple]` Cutting a whole chapter gives its title to the chapter after it; the Trunk's card counts a scene too many
 
 **Found:** 2026-12-23, by reading the Mac's code after [I-0428]. ⚠️ Not reproduced.

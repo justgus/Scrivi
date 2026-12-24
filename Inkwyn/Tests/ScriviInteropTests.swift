@@ -14070,3 +14070,25 @@ struct ReaderTextAgreementTests {
         if try golden().pdf == nil { Issue.record("no golden PDF words yet; the Mac's: [\(got.joined(separator: ","))]") }
     }
 }
+
+#if os(macOS)
+@MainActor
+@Suite("Opening from the Finder")
+struct FinderOpenTests {
+    @Test("I-0434: a project double-clicked to launch the app is held until the app can open it, then opened once")
+    func heldUntilReady() {
+        let live = AppDelegate.onOpenURLs
+        defer { AppDelegate.onOpenURLs = live }
+        let urls = [URL(filePath: "/tmp/early.inkwyn", directoryHint: .isDirectory)]
+        AppDelegate.onOpenURLs = nil
+        AppDelegate().application(NSApplication.shared, open: urls)
+        var opened: [[URL]] = []
+        AppDelegate.onOpenURLs = { opened.append($0) }
+        #expect(opened == [urls])
+        AppDelegate.onOpenURLs = { opened.append($0) }   // not a second time
+        #expect(opened == [urls])
+        AppDelegate().application(NSApplication.shared, open: urls)
+        #expect(opened == [urls, urls])
+    }
+}
+#endif

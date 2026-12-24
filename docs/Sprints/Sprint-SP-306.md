@@ -141,6 +141,13 @@ may count as moving the work (Q5).
 - **P3.** M7 and M9, from the Navigator (touch and hold a row).
 - **P4.** M8 on the iPad.
 
+### Mac, after the fix of [I-0434]
+
+**Setup.** Build and run `InkwynApp`, then quit it from the Landing Page, with no project open.
+
+- **F1. Double-click with Inkwyn closed.** In the Finder, in iCloud Drive ▸ Scrivi ▸ projects ▸ Scrivi-Dumas-Fixture, double-click `dumas-prose-timelines-history copy 2.inkwyn`. Inkwyn starts and opens that project's manuscript.
+- **F2. Double-click with Inkwyn on the Landing Page.** Close the project's window; the Landing Page comes back. Double-click the same package in the Finder: its manuscript opens.
+
 AC5, a refused undo, is covered by tests alone (`trunkRefusedUndo`; `trunk_passages_smoke` §3): it needs the file changed under the open project.
 
 ## Out of scope
@@ -158,3 +165,7 @@ AC5, a refused undo, is covered by tests alone (`trunkRefusedUndo`; `trunk_passa
   record shows L6's entry created 19:03:22, out at the undo 19:03:49, back at a redo 19:03:59 and out at the undo 19:04:35, before the Landing window came up; it is in `removed/`. The card still
   there is an older one of the same chapter, set aside at 15:11 before this build, which stays by Q6. The two cards read the same. L6 now uses a chapter name of its own. ⏳ L6 to be repeated;
   L2–L5 and L7 not reported.
+- 2026-12-24 — ✅ **Live pass complete** (user: *"L1-L7 pass. M1-M6 pass. M7 passes. M8 passes. M9 passes. … P1-P4 passed."*): L6 repeated and L1 as corrected.
+- 2026-12-24 — 🟠 [I-0434] found by the user in that pass and fixed here: a double-click that launches the Mac app now opens the project. The Mac app and its tests build; iOS 41/41. ⏳ F1–F2 and CI are left.
+- 2026-12-24 — macOS suite, two full runs: 510/511, then 511/511; the test of [I-0434] passes in both. ⚠️ The one failure is T-0740's *the Awakening ends by itself*
+  (`ScriviInteropTests.swift:11790`), which this Sprint does not touch: it allows a fixed 0.4 s past the animation, too little when the full run keeps the main actor busy.

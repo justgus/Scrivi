@@ -27,7 +27,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Set by ScriviApp at launch; routes incoming URLs to the environment. Main-actor
     // isolated — both the setter (in a MainActor task) and application(_:open:) (called
     // on the main thread by AppKit) touch it from the main actor.
-    @MainActor static var onOpenURLs: (([URL]) -> Void)?
+    @MainActor static var onOpenURLs: (([URL]) -> Void)? {
+        didSet {
+            guard let onOpenURLs, !earlyURLs.isEmpty else { return }
+            onOpenURLs(earlyURLs)
+            earlyURLs = []
+        }
+    }
+    /// [I-0434] A double-click that LAUNCHES the app arrives before `launchSetup` has set the handler: held until it is.
+    @MainActor private static var earlyURLs: [URL] = []
 
     // Set by ScriviApp at launch; called when the app is about to quit so the session
     // manifest can be frozen to the still-open set BEFORE windows tear down (R4 / T-0195).
@@ -127,7 +135,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // [I-0202]: `NSApplicationDelegate` marks this `NS_SWIFT_UI_ACTOR` (NSApplication.h), so it is main-actor isolated
     // already — no `assumeIsolated`; the compile is the proof.
     func application(_ application: NSApplication, open urls: [URL]) {
-        AppDelegate.onOpenURLs?(urls)
+        guard let open = AppDelegate.onOpenURLs else { AppDelegate.earlyURLs += urls; return }
+        open(urls)
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -231,12 +240,6 @@ struct ScriviApp: App {
         env.didLaunchSetup = true
         await env.bootstrap()
         #if os(macOS)
-        // Reliable app-level URL delivery (per-view .onOpenURL was unreliable).
-        AppDelegate.onOpenURLs = { urls in
-            Task { @MainActor in
-                for url in urls { await env.handleDeepLink(url) }
-            }
-        }
         // Freeze the restore manifest at quit, before windows tear down.
         AppDelegate.onWillTerminate = { env.beginTermination() }
         // [T-0570] — warn before quitting with edits the pulled drive cannot receive.
@@ -252,6 +255,15 @@ struct ScriviApp: App {
         // Restore projects open at last quit (R4 / T-0195). On iOS this surfaces the
         // most-recent project into the single window via the active session.
         await env.restoreOpenProjects()
+        #if os(macOS)
+        // Reliable app-level URL delivery (per-view .onOpenURL was unreliable). After the restore, so the project
+        // double-clicked to launch the app is in front of the restored ones, and is never loaded twice ([I-0434]).
+        AppDelegate.onOpenURLs = { urls in
+            Task { @MainActor in
+                for url in urls { await env.handleDeepLink(url) }
+            }
+        }
+        #endif
     }
 
     // MARK: — Menu bar commands (macOS only — iOS has no menu bar)
