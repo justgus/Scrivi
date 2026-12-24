@@ -11,7 +11,8 @@
 #include <QApplication>
 #include <QContextMenuEvent>
 #include <QDateTime>
-#include <QFileInfo>
+#include <QLineEdit>
+#include <QListWidget>
 #include <QLocale>
 #include <QMenu>
 #include <QMouseEvent>
@@ -20,6 +21,7 @@
 #include <QPointer>
 #include <QRegularExpression>
 #include <QTextLayout>
+#include <QToolButton>
 #include <QWheelEvent>
 #include <QWindow>
 
@@ -62,12 +64,6 @@ QString openingOf(const QString& text)
         if (!t.isEmpty() && !t.startsWith(u'#')) { return t; }
     }
     return {};
-}
-
-QString day(const QString& iso)
-{
-    const QDateTime t = QDateTime::fromString(iso, Qt::ISODateWithMs);
-    return t.isValid() ? QLocale().toString(t.toLocalTime().date(), QLocale::ShortFormat) : QString();
 }
 
 // Text from the box's top left, wrapped to at most `maxLines`, the last one elided. Returns its height.
@@ -226,6 +222,12 @@ QAccessibleInterface* trunkFactory(const QString& className, QObject* object)
 
 } // namespace
 
+QString TrunkSurface::day(const QString& iso)
+{
+    const QDateTime t = QDateTime::fromString(iso, Qt::ISODateWithMs);
+    return t.isValid() ? QLocale().toString(t.toLocalTime().date(), QLocale::ShortFormat) : QString();
+}
+
 TrunkSurface::TrunkSurface(QString appSupportRoot, KeepModel* keep, QWidget* parent)
     : QWidget(parent), root_(std::move(appSupportRoot)), keep_(keep)
 {
@@ -241,6 +243,7 @@ TrunkSurface::TrunkSurface(QString appSupportRoot, KeepModel* keep, QWidget* par
     cameraSave_.setSingleShot(true);
     cameraSave_.setInterval(kCameraSaveMs);
     connect(&cameraSave_, &QTimer::timeout, this, &TrunkSurface::saveCamera);
+    buildSearch();
     connect(keep_, &KeepModel::changed, this, &TrunkSurface::arrange);   // a work set aside or resumed, its Folio, a setting
     frames_.setInterval(KeepModel::kGroundFrameMs);
     connect(&frames_, &QTimer::timeout, this, [this] {
@@ -252,11 +255,17 @@ TrunkSurface::TrunkSurface(QString appSupportRoot, KeepModel* keep, QWidget* par
 
 void TrunkSurface::load()
 {
+    begin_ = true;
+    readEntries();
+}
+
+void TrunkSurface::readEntries()
+{
     if (loading_) { again_ = true; return; }
     loading_ = true;
     const auto finished = [this] {
         loading_ = false;
-        if (again_) { again_ = false; load(); }
+        if (again_) { again_ = false; readEntries(); }
     };
     AsyncCall::run<QVariantMap>(this, [root = root_] {
         ScriviBridge b;
@@ -270,12 +279,13 @@ void TrunkSurface::load()
         entries_.clear();
         for (const QVariant& v : r.value(QStringLiteral("entries")).toList()) {
             const QVariantMap e = v.toMap(), from = e.value(QStringLiteral("provenance")).toMap();
-            const QString text = e.value(QStringLiteral("text")).toString();
-            entries_.append({e.value(QStringLiteral("entryID")).toString(), entryKind(text), from.value(QStringLiteral("workTitle")).toString(),
-                             e.value(QStringLiteral("createdAt")).toString(), text, placeOf(from), e.value(QStringLiteral("mode")).toString(), {}});
+            const QString id = e.value(QStringLiteral("entryID")).toString(), text = e.value(QStringLiteral("text")).toString();
+            entries_.append({id, entryKind(text), from.value(QStringLiteral("workTitle")).toString(),
+                             e.value(QStringLiteral("createdAt")).toString(), text, placeOf(from), e.value(QStringLiteral("mode")).toString(), {}, from});
         }
         loaded_ = true;
         arrange();
+        if (!begin_) { readWords(); }   // a passage just retained; `begin_` reads them all itself
         emit loaded();
         finished();
     }, [this, finished] {
@@ -286,19 +296,36 @@ void TrunkSurface::load()
 
 void TrunkSurface::arrange()
 {
+    if (begin_ && loaded_ && keep_->isLoaded() && isVisible()) {   // the works are the Keep's: nothing to search before it is read
+        begin_ = false;
+        neededKey_.clear();
+        if (!field_->text().trimmed().isEmpty()) { search(); }   // again each time: a work may have been written in meanwhile
+        readWords();
+    }
     QList<Object> next;
     for (const KeepModel::Work& w : keep_->setAsideWorks()) {
-        const KeepModel::Card card = keep_->card(w.projectID);
-        QString title = card.state == KeepModel::CardState::Ready ? card.summary.value(QStringLiteral("title")).toString()
-                                                                  : QFileInfo(w.lastPath).completeBaseName();
-        if (title.isEmpty()) { title = tr("Untitled"); }
-        next.append({w.projectID, Object::Kind::Folio, title, w.setAsideAt, {}, {}, {}, QRectF(QPointF(), keep_->size(w))});
+        next.append({w.projectID, Object::Kind::Folio, titleOf(w.projectID), w.setAsideAt, {}, {}, {}, QRectF(QPointF(), keep_->size(w)), {}});
     }
     for (Object e : std::as_const(entries_)) {
+        if (e.mode == QLatin1String("retained")) {
+            e.text = words_.value(e.id);
+            e.kind = entryKind(e.text);
+        }
         e.frame = e.kind == Object::Kind::Gathering ? QRectF(0, 0, 220, 260) : QRectF(0, 0, 200, 130);
         next.append(e);
     }
     std::ranges::sort(next, [](const Object& a, const Object& b) { return a.date != b.date ? a.date > b.date : a.id < b.id; });
+    held_.clear();
+    for (const Object& o : std::as_const(next)) { held_.append(o.id); }
+    if (loaded_ && !begin_ && isVisible()) {   // hidden, it reads no work; `load` asks when it is next seen
+        readProfiles();
+        for (const Object& o : std::as_const(next)) {
+            if (!tied_.contains(o.id)) { tied_.insert(o.id, worldObjects(o)); }
+        }
+    }
+    resting_ = next;
+    discover();
+    next = isQuerying() ? foundIn(next) : ordered(next);
     double x = 0, y = 0, row = 0;
     for (Object& o : next) {
         if (x > 0 && x + o.frame.width() > kRowWidth) { x = 0; y += row + kGap; row = 0; }
@@ -308,8 +335,11 @@ void TrunkSurface::arrange()
     }
     objects_ = next;
     if (!selected_.isEmpty() && find(selected_) == nullptr) { selected_.clear(); }
+    updatePanel();
+    showStatus();
     update();
     updateGround();
+    emit arrangedAgain();
 }
 
 const Object* TrunkSurface::find(const QString& id) const
@@ -320,7 +350,7 @@ const Object* TrunkSurface::find(const QString& id) const
 
 QString TrunkSurface::reasonFor(const Object& o) const
 {
-    if (o.kind != Object::Kind::Folio) { return {}; }
+    if (o.kind != Object::Kind::Folio && o.kind != Object::Kind::Found) { return {}; }
     const KeepModel::Card c = keep_->card(o.id);
     return c.state == KeepModel::CardState::Unavailable ? c.reason : QString();
 }
@@ -328,6 +358,7 @@ QString TrunkSurface::reasonFor(const Object& o) const
 QString TrunkSurface::nameOf(const Object& o) const
 {
     if (o.kind == Object::Kind::Folio) { return tr("%1, set aside").arg(o.title); }
+    if (o.kind == Object::Kind::Found) { return o.occurrences == 1 ? tr("%1, 1 passage").arg(o.title) : tr("%1, %2 passages").arg(o.title).arg(o.occurrences); }
     return (o.kind == Object::Kind::Gathering ? tr("A gathering from %1") : tr("A fragment from %1")).arg(o.title)
            + (o.place.isEmpty() ? QString() : QStringLiteral(", ") + o.place) + QStringLiteral(": ") + openingOf(o.text);
 }
@@ -335,7 +366,7 @@ QString TrunkSurface::nameOf(const Object& o) const
 // ---- The camera ----------------------------------------------------------------------------------------------------------
 
 // A logical point p is drawn at p × zoom + origin.
-QPointF TrunkSurface::origin() const { return QPointF(width() / 2.0, height() / 2.0) - QPointF(camera_.x, camera_.y) * camera_.zoom; }
+QPointF TrunkSurface::origin() const { return view().center() - QPointF(camera_.x, camera_.y) * camera_.zoom; }
 
 QRectF TrunkSurface::rectOf(const Object& o) const
 {
@@ -365,13 +396,13 @@ void TrunkSurface::setCamera(Camera c)
 void TrunkSurface::saveCamera()
 {
     cameraSave_.stop();
-    keep_->setPreference(kCameraKey, QVariantMap{{QStringLiteral("zoom"), camera_.zoom}, {QStringLiteral("x"), camera_.x},
-                                                 {QStringLiteral("y"), camera_.y}});
+    const Camera c = restingCamera_.value_or(camera_);   // a search's own is not one to come back to
+    keep_->setPreference(kCameraKey, QVariantMap{{QStringLiteral("zoom"), c.zoom}, {QStringLiteral("x"), c.x}, {QStringLiteral("y"), c.y}});
 }
 
 void TrunkSurface::zoomBy(double factor, std::optional<QPointF> about)
 {
-    const QPointF centre(width() / 2.0, height() / 2.0), from = about.value_or(centre) - centre;
+    const QPointF centre = view().center(), from = about.value_or(centre) - centre;
     const double z = std::clamp(camera_.zoom * factor, kMinZoom, kMaxZoom);
     const QPointF at = QPointF(camera_.x, camera_.y) + from / camera_.zoom - from / z;
     setCamera({z, at.x(), at.y()});
@@ -388,29 +419,32 @@ void TrunkSurface::fitAll()
     QRectF box;
     for (const Object& o : std::as_const(objects_)) { box |= o.frame; }
     box.adjust(-40, -40, 40, 40);
-    setCamera({std::min(width() / box.width(), height() / box.height()), box.center().x(), box.center().y()});
+    const QSizeF room = view().size();
+    setCamera({std::min(room.width() / box.width(), room.height() / box.height()), box.center().x(), box.center().y()});
 }
 
 void TrunkSurface::focusSelection()
 {
     const Object* o = find(selected_);
     if (o == nullptr) { return; }
-    setCamera({0.6 * std::min(width() / o->frame.width(), height() / o->frame.height()), o->frame.center().x(), o->frame.center().y()});
+    const QSizeF room = view().size();
+    setCamera({0.6 * std::min(room.width() / o->frame.width(), room.height() / o->frame.height()), o->frame.center().x(), o->frame.center().y()});
 }
 
 void TrunkSurface::actualSize() { setCamera({1, camera_.x, camera_.y}); }
 
 void TrunkSurface::select(const QString& id)
 {
-    selected_ = id;
+    setSelected(id);
     if (const Object* o = find(id)) {   // into view, moving no further than it must
         constexpr double kMargin = 16;
         const QRectF r = rectOf(*o).adjusted(-kMargin, -kMargin, kMargin, kMargin);
-        const auto shift = [](double lo, double hi, double size) {
-            if (hi - lo > size) { return (size - lo - hi) / 2; }   // larger than the view: its middle
-            return lo < 0 ? -lo : hi > size ? size - hi : 0.0;
+        const QRectF v = view();
+        const auto shift = [](double lo, double hi, double from, double to) {
+            if (hi - lo > to - from) { return (from + to - lo - hi) / 2; }   // larger than the view: its middle
+            return lo < from ? from - lo : hi > to ? to - hi : 0.0;
         };
-        const QPointF by(shift(r.left(), r.right(), width()), shift(r.top(), r.bottom(), height()));
+        const QPointF by(shift(r.left(), r.right(), v.left(), v.right()), shift(r.top(), r.bottom(), v.top(), v.bottom()));
         if (!by.isNull()) { pan(by); }
     }
     update();
@@ -435,7 +469,10 @@ void TrunkSurface::paintEvent(QPaintEvent*)
         QColor quiet = palette().color(QPalette::WindowText);
         quiet.setAlphaF(0.6f);
         g.setPen(quiet);
-        g.drawText(rect(), Qt::AlignCenter, tr("Nothing rests in the Trunk yet."));
+        const QString none = !isQuerying() ? (held_.isEmpty() ? tr("Nothing rests in the Trunk yet.") : tr("Nothing here is tied to all of that."))
+                             : isSearching() ? QString() : tr("Nothing matches.");
+        if (!isQuerying() && !held_.isEmpty() && !settled()) { return; }   // not known yet
+        g.drawText(view(), Qt::AlignCenter, none);
         return;
     }
     for (const Object& o : std::as_const(objects_)) {
@@ -443,6 +480,11 @@ void TrunkSurface::paintEvent(QPaintEvent*)
         if (!r.adjusted(-40, -40, 40, 40).intersects(rect())) { continue; }   // a suggestion's ghost stands a little outside
         if (o.kind == Object::Kind::Folio) {
             KeepSurface::paintFolio(g, *keep_, keep_->work(o.id), r, camera_.zoom, o.id == selected_, palette());
+            paintLabel(g, o, r);
+        } else if (o.kind == Object::Kind::Found) {
+            KeepModel::Work w = keep_->work(o.id);
+            w.scale = 1;   // its size says how much was found, not how large it lies on the Keep
+            KeepSurface::paintFolio(g, *keep_, w, r, camera_.zoom * o.growth, o.id == selected_, palette());
             paintLabel(g, o, r);
         } else {
             paintCard(g, o, r);
@@ -456,7 +498,9 @@ void TrunkSurface::paintLabel(QPainter& g, const Object& o, const QRectF& r) con
     const Detail d = detailOf(o);
     if (d == Detail::Mark) { return; }
     const QString why = reasonFor(o), when = day(o.date);
-    const QString second = d != Detail::Full ? QString() : !why.isEmpty() ? tr("Not available. %1").arg(why)
+    const bool found = o.kind == Object::Kind::Found;
+    const QString count = o.occurrences == 1 ? tr("1 passage") : tr("%1 passages").arg(o.occurrences);
+    const QString second = found ? (d == Detail::Full ? count + QStringLiteral(" · ") + placeNow(o.id) : count) : d != Detail::Full ? QString() : !why.isEmpty() ? tr("Not available. %1").arg(why)
                          : when.isEmpty() ? QString() : tr("Set aside %1").arg(when);
     const QFont title = sized(font(), 13, QFont::DemiBold), small = sized(font(), 11);
     g.save();
@@ -506,7 +550,8 @@ void TrunkSurface::paintCard(QPainter& g, const Object& o, const QRectF& r) cons
                 line((o.mode == QLatin1String("copy") ? tr("Copied %1") : o.mode == QLatin1String("retained") ? tr("Retained %1") : tr("Set aside %1")).arg(when),
                      sized(font(), 10), quiet, 1);
             }
-            line(o.text, sized(font(), 12), ink, gathering ? 14 : 5);
+            const bool unread = o.text.isEmpty() && words_.contains(o.id);
+            line(unread ? tr("Its words could not be read from the work.") : o.text, sized(font(), 12), unread ? quiet : ink, gathering ? 14 : 5);
         } else {
             line(openingOf(o.text), sized(font(), 11), ink, 2);
         }
@@ -542,8 +587,7 @@ void TrunkSurface::updateGround()
                       && QGuiApplication::applicationState() == Qt::ApplicationActive;
     // The Mac's TrunkGrounds: made from what rests here, so the same things give the same Ground; a change waits until it can be seen.
     if (loaded_ && (seen || ground_.isEmpty())) {
-        QStringList holding;
-        for (const Object& o : std::as_const(objects_)) { holding.append(o.id); }
+        QStringList holding = held_;   // what rests here, never what a search shows
         holding.sort();
         const QString seed = (QStringList{QStringLiteral("the Trunk")} + holding).join(u'\n');
         const QString complexity = pref(KeepSettings::kTrunkComplexity, pref("groundComplexity", QStringLiteral("balanced")));
@@ -573,12 +617,23 @@ void TrunkSurface::showEvent(QShowEvent* e)
         watchingWindow_ = true;
         connect(window()->windowHandle(), &QWindow::visibilityChanged, this, &TrunkSurface::updateGround);
     }
+    if (begin_) { arrange(); }
     updateGround();
+}
+
+void TrunkSurface::resizeEvent(QResizeEvent* e)
+{
+    QWidget::resizeEvent(e);
+    placeOverlays();
 }
 
 void TrunkSurface::hideEvent(QHideEvent* e)
 {
     QWidget::hideEvent(e);
+    // Q4: another destination, or a project opened: what waits is dropped, and asked again when the Trunk is next seen.
+    begin_ = begin_ || isSearching() || !reads_.isEmpty();
+    dropSearch();
+    reads_.clear();
     if (cameraSave_.isActive()) { saveCamera(); }
     updateGround();
 }
@@ -592,14 +647,16 @@ void TrunkSurface::mousePressEvent(QMouseEvent* e)
     if (id.isEmpty()) {
         if (e->button() == Qt::LeftButton) {
             pressAt_ = e->position();
+            setSelected({});
             panFrom_ = camera_;
+        } else {
+            setSelected({});
         }
-        selected_.clear();
         update();
         return;
     }
     // Chosen where it lies: a click never moves the surface under the pointer.
-    selected_ = id;
+    setSelected(id);
     update();
     announceFocus();
 }
@@ -662,13 +719,28 @@ void TrunkSurface::move(int key)
 void TrunkSurface::keyPressEvent(QKeyEvent* e)
 {
     const bool ctrl = e->modifiers() & Qt::ControlModifier;
+    const QWidget* focus = QApplication::focusWidget();
+    const bool typing = bar_->isAncestorOf(focus) || panel_->isAncestorOf(focus);
     switch (e->key()) {
-    case Qt::Key_Left: case Qt::Key_Right: case Qt::Key_Up: case Qt::Key_Down: move(e->key()); return;
+    case Qt::Key_Left: case Qt::Key_Right: case Qt::Key_Up: case Qt::Key_Down:
+        if (typing) { break; }   // the field's, or the passages', at their end
+        move(e->key());
+        return;
     case Qt::Key_Plus: case Qt::Key_Equal: if (ctrl) { zoomBy(KeepModel::kSizeStep); return; } break;
     case Qt::Key_Minus: if (ctrl) { zoomBy(1 / KeepModel::kSizeStep); return; } break;
     case Qt::Key_0: if (ctrl) { actualSize(); return; } break;
+    case Qt::Key_F: if (ctrl) { focusSearch(); return; } break;
+    case Qt::Key_Return: case Qt::Key_Enter:
+        if (const Object* o = find(selected_); !typing && o != nullptr && o->kind == Object::Kind::Found) { showPassages(o->id); return; }
+        break;
+    case Qt::Key_Escape:   // from the field, or the passages: neither takes it
+        if (bar_->isAncestorOf(focus)) { clear(); return; }
+        if (panel_->isAncestorOf(focus)) { setSelected({}); setFocus(); return; }
+        break;
     case Qt::Key_F10:
         if (e->modifiers() & Qt::ShiftModifier) {   // the keyboard's menu key, as Qt's Key_Menu
+            if (panel_->isAncestorOf(focus)) { emit passages_->customContextMenuRequested(QPoint(-1, -1)); return; }
+            if (typing) { break; }
             QContextMenuEvent menu(QContextMenuEvent::Keyboard, QPoint(), mapToGlobal(rect().center()));
             contextMenuEvent(&menu);
             return;
@@ -724,9 +796,14 @@ void TrunkSurface::addCommands(QMenu* menu, const QString& id)
     const Object* o = find(id);
     if (o == nullptr) { return; }
     menu->addAction(o->title.isEmpty() ? tr("A passage") : o->title)->setEnabled(false);
-    if (o->kind == Object::Kind::Folio) {
+    const auto related = [&] { menu->addAction(tr("Discover Related Material…"), this, [this, id] { showRelated(id); }); };
+    if (o->kind == Object::Kind::Found) {
+        menu->addAction(tr("Show Passages"), this, [this, id] { showPassages(id); });
+    } else if (o->kind == Object::Kind::Folio) {
         menu->addAction(tr("Resume Production"), this, [this, id] { keep_->resume(id); });
+        related();
     } else {
+        related();
         menu->addAction(tr("Remove from the Trunk"), this, [this, id] { removeEntry(id); });   // it waits in the Trunk World's `removed/`
     }
 }
@@ -737,6 +814,20 @@ void TrunkSurface::addDestinationCommands(QMenu* menu)
         addCommands(menu, selected_);
         menu->addSeparator();
     }
+    menu->addAction(tr("Search Everything…"), QKeySequence(Qt::CTRL | Qt::Key_F), this, &TrunkSurface::focusSearch);
+    menu->addAction(tr("World Criteria…"), this, &TrunkSurface::showCriteria);
+    if (isSearching()) { menu->addAction(tr("Cancel the Search"), this, &TrunkSurface::cancelSearch); }
+    if (clear_->isVisibleTo(this)) { menu->addAction(tr("Clear the Search"), this, &TrunkSurface::clear); }
+    QMenu* organize = menu->addMenu(tr("Organization"));
+    for (const auto& [o, name] : {std::pair{Organization::Discovery, tr("Discovery")}, std::pair{Organization::Chronological, tr("Chronological")},
+                                  std::pair{Organization::Origin, tr("Literary Origin")}}) {
+        QAction* a = organize->addAction(name, this, [this, o = o] { setOrganization(o); });
+        a->setCheckable(true);
+        a->setChecked(organization_ == o);
+    }
+    menu->addAction(tr("Recompose…"), this, &TrunkSurface::recompose)->setEnabled(canRecompose());
+    if (!related_.isEmpty()) { menu->addAction(tr("Show All"), this, [this] { showRelated({}); }); }
+    menu->addSeparator();
     menu->addAction(tr("Fit All"), this, &TrunkSurface::fitAll)->setEnabled(!objects_.isEmpty());
     menu->addAction(tr("Focus Selection"), this, &TrunkSurface::focusSelection)->setEnabled(find(selected_) != nullptr);
     menu->addAction(tr("Actual Size"), QKeySequence(Qt::CTRL | Qt::Key_0), this, &TrunkSurface::actualSize);
@@ -753,6 +844,6 @@ void TrunkSurface::removeEntry(const QString& entryID)
         if (r.contains(QStringLiteral("errorMessage"))) {
             emit errorRaised(tr("The entry could not be removed: %1").arg(r.value(QStringLiteral("errorMessage")).toString()));
         }
-        load();
-    }, [this] { load(); }, AsyncCall::kDefaultTimeoutMs);
+        readEntries();
+    }, [this] { readEntries(); }, AsyncCall::kDefaultTimeoutMs);
 }

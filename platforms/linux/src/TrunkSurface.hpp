@@ -1,16 +1,24 @@
 #pragma once
 
 #include <QElapsedTimer>
+#include <QHash>
 #include <QRectF>
+#include <QSet>
 #include <QTimer>
 #include <QVariantMap>
 #include <QWidget>
 
+#include <functional>
 #include <optional>
 
 #include "KeepModel.hpp"
 
+class QLabel;
+class QLineEdit;
+class QListWidget;
 class QMenu;
+class QPushButton;
+class QToolButton;
 
 // TrunkSurface — THE TRUNK on Linux, painted (EP-070 S1, SP-304, T-0941/T-0942): what rests there — works set aside, as their own
 // Folios, and passages as cards — in rows over the polygon Ground, moved about and zoomed. The Mac's `Scriptorium` (TrunkView.swift)
@@ -18,6 +26,9 @@ class QMenu;
 //
 // Every gesture has a command (Q5): arrows choose, the Menu key or Shift+F10 opens the menu, Ctrl + / − / 0 zoom, and Fit All, Focus
 // Selection and Actual Size are in the destination menu. Each object is a child of this widget to AT-SPI, named as the Mac's.
+//
+// EP-070 S3 (SP-307, T-0952–T-0955), in TrunkSearch.cpp: the search across everything ever written, its results, Discovery, and the
+// World criteria. All of it is presentation: nothing here is undoable, and no work is written to.
 class TrunkSurface : public QWidget
 {
     Q_OBJECT
@@ -25,18 +36,21 @@ class TrunkSurface : public QWidget
 public:
     TrunkSurface(QString appSupportRoot, KeepModel* keep, QWidget* parent = nullptr);
 
-    void load();   // the entries, off the UI thread; the works are the Keep's
+    void load();   // the entries, off the UI thread; the works are the Keep's. Then the query left here, and what Discovery needs
     [[nodiscard]] bool isLoaded() const { return loaded_; }
 
     struct Object {
-        enum class Kind { Folio, Fragment, Gathering };
+        enum class Kind { Folio, Fragment, Gathering, Found };   // Found: a work's matches, while a query is shown
         QString id;            // a projectID, or an entryID
         Kind    kind = Kind::Folio;
         QString title, date;   // the work's; its admission, ISO 8601
         QString text, place, mode;   // a passage's
         QRectF  frame;         // logical
+        QVariantMap from;      // a passage's provenance
+        qint64  occurrences = 0;   // Found
+        double  growth = 1;    // Found: its Folio drawn larger the more it holds
     };
-    // Rows packed left to right, newest admission first (Q4).
+    // Rows packed left to right: at rest, in the Organization's order; with a query, what matches, most first.
     [[nodiscard]] const QList<Object>& objects() const { return objects_; }
     [[nodiscard]] QString nameOf(const Object& o) const;          // AT-SPI's, as the Mac's
     [[nodiscard]] QString reasonFor(const Object& o) const;       // why a work is not available; empty when it is
@@ -62,6 +76,33 @@ public:
     void addDestinationCommands(QMenu* menu);                  // the chosen object's, and the camera's
     void showMenuFor(const QString& id, const QPoint& globalPos);
 
+    // ---- The search (T-0952) --------------------------------------------------------------------------------------------------
+    void focusSearch();                 // Ctrl+F
+    void search();                      // the field's query, every work the Keep knows, one at a time
+    void cancelSearch();                // drops the works still waiting; what was found stays
+    void clear();                       // the query, the criteria and the related view: the arrangement and the camera return
+    [[nodiscard]] bool isQuerying() const { return !shownQuery_.isEmpty(); }
+    [[nodiscard]] bool isSearching() const { return searchLeft_ > 0; }
+    [[nodiscard]] QString placeNow(const QString& projectID) const;   // in the Trunk, on the Shelf, in the Keep
+    void showPassages(const QString& projectID);                      // chooses the found work; its passages take the keys
+    void retain(int row);               // a passage in the panel, kept in the Trunk
+
+    // ---- Discovery (T-0954, T-0955) -------------------------------------------------------------------------------------------
+    enum class Organization { Discovery, Chronological, Origin };
+    [[nodiscard]] Organization organization() const { return organization_; }
+    void setOrganization(Organization o);
+    void recompose();                   // chance deals again; Discovery only
+    [[nodiscard]] bool canRecompose() const;
+    [[nodiscard]] QVariantList criteriaChoices() const;   // the World objects what rests here is tied to, by kind, then name
+    [[nodiscard]] QVariantList criteria() const { return criteria_; }
+    void setCriterion(const QVariantMap& object, bool on);
+    void showCriteria();                // the list to choose them from
+    [[nodiscard]] QString relatedTo() const { return related_; }
+    void showRelated(const QString& id);   // Discover Related Material…; empty: Show All
+    [[nodiscard]] bool settled() const { return !asking_ && searches_.isEmpty() && reads_.isEmpty() && !discovering_; }   // for the smoke
+
+    [[nodiscard]] QRectF view() const;  // the part of the surface the search field and the passages leave clear
+
     // ---- The Ground (T-0941) ------------------------------------------------------------------------------------------------
     [[nodiscard]] bool groundRunning() const { return frames_.isActive(); }
     [[nodiscard]] QVariantMap ground() const { return ground_; }
@@ -69,6 +110,7 @@ public:
 
 signals:
     void loaded();
+    void arrangedAgain();   // what rests here, or what it is tied to, may have changed
     void errorRaised(const QString& message);
     void surfaceMenuRequested(const QPoint& globalPos);
 
@@ -82,6 +124,7 @@ protected:
     void contextMenuEvent(QContextMenuEvent* event) override;
     void focusInEvent(QFocusEvent* event) override;
     void showEvent(QShowEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
     void hideEvent(QHideEvent* event) override;
     bool event(QEvent* event) override;
 
@@ -99,6 +142,69 @@ private:
     void updateGround();   // asks for the Ground of what rests here; starts or stops its frames
     [[nodiscard]] QString pref(const char* key, const QString& fallback) const;
     [[nodiscard]] bool still() const;
+
+    // TrunkSearch.cpp
+    void buildSearch();
+    void placeOverlays();
+    void showStatus();                  // the line under the field, the tokens, the related line
+    void updatePanel();
+    void setSelected(const QString& id);
+    void readEntries();
+    void dropSearch();
+    void endQuery();
+    void readProfiles();
+    void readWords();
+    void discover();
+    void bringResultsIntoView();
+    [[nodiscard]] QString titleOf(const QString& projectID) const;
+    [[nodiscard]] QList<Object> foundIn(const QList<Object>& resting) const;
+    [[nodiscard]] QList<Object> ordered(const QList<Object>& resting) const;
+    [[nodiscard]] QVariantList worldObjects(const Object& o) const;
+    [[nodiscard]] static QString day(const QString& iso);
+    // ⛔ Every whole-history read goes through here, ONE AT A TIME (Q4): two at once make the second hold the history registry while
+    // it waits, and opening a project needs it. No time limit: a first index takes seconds. Searches go before the rest.
+    struct Call { QString projectID; std::function<QVariantMap()> work; std::function<void(const QVariantMap&)> done; };
+    void ask(bool search, Call call);
+    void runNext();
+
+    struct Finds { QString projectID; qint64 total = 0; QVariantList results; QString unavailable; };
+    QList<Call>   searches_, reads_;
+    bool          asking_ = false, begin_ = false;
+    int           searchGeneration_ = 0, searchLeft_ = 0;
+    QString       searching_;           // the work being searched
+    QString       shownQuery_, queryError_, said_;
+    QStringList   notSearched_;         // Cancel: the works it did not reach
+    QList<Finds>  finds_;
+    QSet<QString> entryFinds_;
+    std::optional<Camera> restingCamera_;
+    Organization  organization_ = Organization::Discovery;
+    QString       seed_, related_;
+    QVariantList  criteria_;            // {objectID, kind, displayName}
+    QHash<QString, QVariantMap>  profiles_;
+    QHash<QString, QVariantList> tied_; // object → the World objects it is tied to
+    QStringList   unprofiled_;
+    int           profilesVersion_ = 0;
+    QString       neededKey_, discoverKey_;
+    bool          discovering_ = false;
+    std::optional<QStringList> arranged_;   // the core's order
+    QHash<QString, QString> words_;     // a retained entry's, read from its work; empty: they could not be
+    QList<Object> resting_;             // everything resting here, newest first, whatever is shown
+    QStringList   held_;                // its IDs
+    QWidget*      bar_ = nullptr;
+    QWidget*      panel_ = nullptr;
+    QWidget*      tokens_ = nullptr;
+    QWidget*      relatedRow_ = nullptr;
+    QLineEdit*    field_ = nullptr;
+    QToolButton*  matchCase_ = nullptr;
+    QToolButton*  criteriaButton_ = nullptr;
+    QToolButton*  clear_ = nullptr;
+    QLabel*       status_ = nullptr;
+    QLabel*       relatedText_ = nullptr;
+    QLabel*       panelTitle_ = nullptr;
+    QLabel*       panelMore_ = nullptr;
+    QPushButton*  cancel_ = nullptr;
+    QListWidget*  passages_ = nullptr;
+    QString       panelShows_, tokensShow_;
 
     QString       root_;
     KeepModel*    keep_;

@@ -43,11 +43,16 @@ inline constexpr const char* kArcadeSkyShadow = "scrivi.arcade.sky.shadow.v1";  
 inline constexpr const char* kArcadeSkyConstellations = "scrivi.arcade.sky.constellations.v1";
 void addArcadeSettings(QVBoxLayout* layout, KeepModel* keep, QWidget* pane, QWidget* arches, const std::function<void()>& restoreSpacing);
 
-// EP-070 S1 (SP-304 Q7): Settings ▸ Trunk — the Ground's half of the Mac's TrunkSettings, its keys. Discovery's sliders come with S3.
+// EP-070 S1 (SP-304 Q7): Settings ▸ Trunk — the Ground's half of the Mac's TrunkSettings, its keys.
 inline constexpr const char* kTrunkActivity = "scrivi.trunk.ground.activity.v1";       // still · calm · lively
 inline constexpr const char* kTrunkProminence = "scrivi.trunk.ground.prominence.v1";   // faint · normal · strong
 inline constexpr const char* kTrunkComplexity = "scrivi.trunk.ground.complexity.v1";   // simple · balanced · rich; unset: the Keep's
 inline constexpr const char* kTrunkRest = "scrivi.trunk.rest.v1";
+// SP-307 Q6: Discovery's half — how much each decides what sits together, 0–100.
+struct TrunkWeight { const char* key; const char* name; int fallback; };
+inline constexpr TrunkWeight kTrunkWeights[] = {{"scrivi.trunk.weight.relational.v1", "Relationships", 50},
+                                                {"scrivi.trunk.weight.lexical.v1", "Words", 30},
+                                                {"scrivi.trunk.weight.chance.v1", "Chance", 20}};
 QWidget* trunkPane(KeepModel* keep, QWidget* parent);
 
 }   // namespace KeepSettings

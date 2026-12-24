@@ -110,6 +110,7 @@ int main(int argc, char** argv)
     HallSurface* hall = w->hall();
     hall->askFolder = [&] { hall->chooseFolder(QString()); };
     TrunkSurface* trunk = w->trunk();
+    trunk->setOrganization(TrunkSurface::Organization::Chronological);   // S1's order; Discovery's is trunk_search_smoke's
     auto* stack = w->findChild<QStackedWidget*>();
     auto* surface = w->findChild<KeepSurface*>();
     auto* shelf = w->findChild<KeepShelf*>();
@@ -207,11 +208,11 @@ int main(int argc, char** argv)
     check(all, QStringLiteral("§5 Fit All shows everything"));
     trunk->select(one);
     trunk->focusSelection();
-    check(std::abs(trunk->rectOf(obj(one)).center().x() - trunk->width() / 2.0) < 1 && trunk->rectOf(obj(one)).height() <= trunk->height() * 0.61,
+    check(std::abs(trunk->rectOf(obj(one)).center().x() - trunk->view().center().x()) < 1 && trunk->rectOf(obj(one)).height() <= trunk->height() * 0.61,
           QStringLiteral("§5 Focus Selection: centred, in its share of the view"));
 
     const QPointF at(300, 200);
-    const auto under = [&] { return QPointF(trunk->camera().x, trunk->camera().y) + (at - QPointF(trunk->width(), trunk->height()) / 2) / trunk->camera().zoom; };
+    const auto under = [&] { return QPointF(trunk->camera().x, trunk->camera().y) + (at - trunk->view().center()) / trunk->camera().zoom; };
     const auto wheel = [&](QPoint angle, Qt::KeyboardModifiers m) {
         QWheelEvent e(at, trunk->mapToGlobal(at), QPoint(), angle, Qt::NoButton, m, Qt::NoScrollPhase, false);
         QApplication::sendEvent(trunk, &e);
@@ -333,7 +334,7 @@ int main(int argc, char** argv)
     check(soon([&] { return trunk->objects().size() == 3; }), QStringLiteral("§4 Remove from the Trunk"));
     QMenu m5;
     trunk->addCommands(&m5, one);
-    m5.actions().last()->trigger();
+    for (QAction* c : m5.actions()) { if (c->text() == QStringLiteral("Resume Production")) { c->trigger(); break; } }
     check(soon([&] { return inKeep(one) && withdrawn() == 0 && trunk->objects().size() == 2; }),
           QStringLiteral("§4 Resume Production: in the Keep, its edition shown, out of the Trunk"));
     const KeepModel::Work back = keep->work(one);

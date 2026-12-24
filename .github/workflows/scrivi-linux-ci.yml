@@ -454,6 +454,11 @@ jobs:
           platforms/linux/tests/trunk_smoke.sh \
             ./build/platforms/linux/scrivi_linux_trunk_smoke
 
+      - name: Trunk search smoke test
+        run: |
+          platforms/linux/tests/trunk_search_smoke.sh \
+            ./build/platforms/linux/scrivi_linux_trunk_search_smoke
+
       - name: Trunk passages smoke test
         run: |
           platforms/linux/tests/trunk_passages_smoke.sh \

@@ -1,3 +1,6 @@
+*Last Updated: 2026-12-24 (**T-0952–T-0955 → 🟠 Implemented - Not Verified, SP-307** (user, 2026-12-24: *"Activate and build"*).)*
+*Last Updated: 2026-12-24 (**T-0952–T-0955 → 🟡 Active, SP-307** (user, 2026-12-24: *"Activate and build"*).)*
+*Last Updated: 2026-12-24 (**T-0952–T-0955 filed** for [SP-307] (user, 2026-12-24: *"Next in EP-070 is S3.  Please plan it."*).)*
 *Last Updated: 2026-12-24 (**T-0947–T-0951 ✅ Verified** and archived → [`Task-verified-0947.md`](Verified/Task-verified-0947.md) with [SP-306]'s close.)*
 *Last Updated: 2026-12-24 (**T-0951 filed → 🟠 Implemented - Not Verified** ([SP-306]): the new app icon.)*
 *Last Updated: 2026-12-23 (**T-0947–T-0950 → 🟠 Implemented - Not Verified** ([SP-306]).)*
@@ -412,5 +415,45 @@
 
 
 ---
+
+---
+
+## 🟠 T-0952 — `[Linux]` EP-070 S3: search everything written
+
+**Epic:** [EP-070] · **Sprint:** [SP-307] (🟡 Active) → [`../Sprints/Sprint-SP-307.md`](../Sprints/Sprint-SP-307.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-24
+
+**Scope:** The field at the Trunk's top, the core's grammar and its mistakes at their place; every work the Keep knows searched one at a time through one queue, with Cancel; unreachable works named (Q2–Q4).
+
+**Implemented:** 2026-12-24 — `platforms/linux/src/TrunkSearch.cpp` (`search`, `ask`, `runNext`), `TrunkSurface.cpp`, `ScriviWindow.cpp` (Ctrl+F). Test: `platforms/linux/tests/trunk_search_smoke.cpp`.
+
+---
+
+## 🟠 T-0953 — `[Linux]` EP-070 S3: a search's results and Retain
+
+**Epic:** [EP-070] · **Sprint:** [SP-307] (🟡 Active) → [`../Sprints/Sprint-SP-307.md`](../Sprints/Sprint-SP-307.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-24
+
+**Scope:** A Folio per work with its count, the matching passages, the panel of a work's passages with their citations; Clear; the Ground seeded by what rests there, not by what is shown; Retain in the Trunk, its words shown (Q3, Q5, Q7).
+
+**Implemented:** 2026-12-24 — `TrunkSearch.cpp` (`foundIn`, `updatePanel`, `retain`, `readWords`), `TrunkSurface.cpp` (`updateGround`). Test: `platforms/linux/tests/trunk_search_smoke.cpp`.
+
+---
+
+## 🟠 T-0954 — `[Linux]` EP-070 S3: Discovery and Organization
+
+**Epic:** [EP-070] · **Sprint:** [SP-307] (🟡 Active) → [`../Sprints/Sprint-SP-307.md`](../Sprints/Sprint-SP-307.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-24
+
+**Scope:** Each work's profile; Discovery, Chronological and Literary Origin; Recompose…; Settings ▸ Trunk's three weights (Q6).
+
+**Implemented:** 2026-12-24 — `TrunkSearch.cpp` (`readProfiles`, `discover`, `ordered`), `KeepSettings.cpp` (`trunkPane`). Test: `platforms/linux/tests/trunk_search_smoke.cpp`.
+
+---
+
+## 🟠 T-0955 — `[Linux]` EP-070 S3: World criteria and Discover Related Material…
+
+**Epic:** [EP-070] · **Sprint:** [SP-307] (🟡 Active) → [`../Sprints/Sprint-SP-307.md`](../Sprints/Sprint-SP-307.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-24
+
+**Scope:** Criteria chosen by kind and shown as tokens, alone and with a query; what shares World objects with one object, and Show All (Q2, Q6).
+
+**Implemented:** 2026-12-24 — `TrunkSearch.cpp` (`criteriaChoices`, `setCriterion`, `showCriteria`, `showRelated`). Test: `platforms/linux/tests/trunk_search_smoke.cpp`.
 
 ---

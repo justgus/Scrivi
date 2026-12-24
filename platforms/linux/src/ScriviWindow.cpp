@@ -7,6 +7,7 @@
 #include "KeepModel.hpp"
 #include "KeepSettings.hpp"
 #include "HallSurface.hpp"
+#include "TrunkSurface.hpp"
 #include "LandingWindow.hpp"
 #include <QTabWidget>
 #include <QUndoStack>
@@ -661,19 +662,23 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
             };
             if (landingHost->destination() == LandingWindow::Destination::Hall) { run(landingHost->hall()); }
             else if (landingHost->destination() == LandingWindow::Destination::Arcade) { run(landingHost->arcade()); }
+            else if (landingHost->destination() == LandingWindow::Destination::Trunk && command == FindCommand::ShowFind) {
+                landingHost->trunk()->focusSearch();   // SP-307 Q2
+            }
             return;
         }
         if (ed() != nullptr) { ed()->find(command); }
     });
     if (landingHost != nullptr) {
         // Find…, Find Next and Find Previous stay live (a disabled action's shortcut never fires); the menu shows them greyed
-        // outside the Hall and the Arcade. Replace and Use Selection are the manuscript's.
+        // outside the Hall and the Arcade (Find… is the Trunk's too). Replace and Use Selection are the manuscript's.
         const auto hallOnly = [=](bool open) {
             const bool hall = landingHost->destination() == LandingWindow::Destination::Hall ||
                               landingHost->destination() == LandingWindow::Destination::Arcade;
             for (int i = 0; i < findActions.size(); ++i) {
                 const bool usable = i == 0 || i == 2 || i == 3;
-                findActions.at(i)->setEnabled(usable && (!open || hall));
+                const bool trunk = i == 0 && landingHost->destination() == LandingWindow::Destination::Trunk;
+                findActions.at(i)->setEnabled(usable && (!open || hall || trunk));
             }
         };
         hallOnly(false);

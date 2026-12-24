@@ -115,6 +115,7 @@ qt_add_executable(scrivi_linux
     src/KeepModel.hpp
     src/TrunkGround.cpp
     src/TrunkGround.hpp
+    src/TrunkSearch.cpp
     src/TrunkSurface.cpp
     src/TrunkSurface.hpp
     src/KeepSurface.cpp
@@ -4388,7 +4389,12 @@ target_link_libraries(scrivi_linux_trunk_smoke PRIVATE scrivi_linux_app Qt6::Tes
 qt_add_executable(scrivi_linux_trunk_passages_smoke tests/trunk_passages_smoke.cpp)
 target_link_libraries(scrivi_linux_trunk_passages_smoke PRIVATE scrivi_linux_app Qt6::Test)
 
+# --- trunk_search_smoke (EP-070 S3 / SP-307, T-0952–T-0955) — the search, its results, Discovery and World criteria -----
+qt_add_executable(scrivi_linux_trunk_search_smoke tests/trunk_search_smoke.cpp)
+target_link_libraries(scrivi_linux_trunk_search_smoke PRIVATE scrivi_linux_app Qt6::Test)
+
 # SP-288 Q3: every target with the Arcade's Reader carries its script.
+scrivi_add_reader_script(scrivi_linux_trunk_search_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_passages_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_smoke)
 scrivi_add_reader_script(scrivi_linux)

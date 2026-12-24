@@ -15,6 +15,8 @@
 #include <QStackedWidget>
 #include <QTabWidget>
 #include <QTimeZone>
+#include <QCoreApplication>
+#include <QSlider>
 #include <QVBoxLayout>
 
 #include <cmath>
@@ -466,6 +468,27 @@ QWidget* trunkPane(KeepModel* keep, QWidget* parent)
     auto reloads = std::make_shared<QList<std::function<void()>>>();
     const auto key = [](const char* k) { return QString::fromLatin1(k); };
 
+    auto* discovery = new QGroupBox(QObject::tr("Discovery"), pane);
+    auto* df = new QFormLayout(discovery);
+    for (const TrunkWeight& w : kTrunkWeights) {
+        auto* slider = new QSlider(Qt::Horizontal, discovery);
+        slider->setObjectName(key(w.key));
+        slider->setRange(0, 100);
+        slider->setPageStep(10);
+        slider->setTracking(false);   // each value kept is a file written: at the end of a drag, not along it
+        const auto load = [=] {
+            const QSignalBlocker b(slider);
+            slider->setValue(keep->preference(key(w.key), w.fallback).toInt());
+        };
+        load();
+        reloads->append(load);
+        QObject::connect(slider, &QSlider::valueChanged, slider, [=](int v) { keep->setPreference(key(w.key), v); });
+        df->addRow(QCoreApplication::translate("QObject", w.name) + u':', slider);
+    }
+    df->addRow(caption(QObject::tr("How much shared World objects, shared words and chance decide what sits together. All at zero arranges by date."),
+                       discovery));
+    layout->addWidget(discovery);
+
     auto* ground = new QGroupBox(QObject::tr("Ground"), pane);
     auto* gf = new QFormLayout(ground);
     gf->addRow(QObject::tr("Activity:"),
@@ -491,6 +514,7 @@ QWidget* trunkPane(KeepModel* keep, QWidget* parent)
     restore->setObjectName(QStringLiteral("restoreTrunkDefaults"));
     QObject::connect(restore, &QPushButton::clicked, pane, [keep, reloads] {
         for (const char* k : {kTrunkActivity, kTrunkProminence, kTrunkComplexity, kTrunkRest}) { keep->setPreference(QString::fromLatin1(k), {}); }
+        for (const TrunkWeight& w : kTrunkWeights) { keep->setPreference(QString::fromLatin1(w.key), {}); }
         for (const auto& load : *reloads) { load(); }
     });
     layout->addWidget(restore, 0, Qt::AlignLeft);

@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-24 (**SP-307 built: T-0952–T-0955 → 🟠 Implemented - Not Verified** (user, 2026-12-24: *"Activate and build"*); the live pass and CI are left.)*
+*Last Updated: 2026-12-24 (**SP-307 (EP-070 S3) → 🟡 ACTIVE** (user, 2026-12-24: *"Activate and build"*).)*
+*Last Updated: 2026-12-24 (**SP-307: Q1–Q9 ruled as recommended** (user, 2026-12-24: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-24 (**SP-307 (EP-070 S3) created in 🔵 Planning** → [`Sprint-SP-307.md`](Sprint-SP-307.md) — search everything written, and Discovery, on Linux (T-0952–T-0955) (user, 2026-12-24: *"Next in EP-070 is S3.  Please plan it."*); Q1–Q9 to rule.)*
 *Last Updated: 2026-12-24 (**SP-306 (EP-070) ✅ Closed** (user, 2026-12-24: *"Verify and close"*); live pass complete.)*
 *Last Updated: 2026-12-23 (**[SP-306]: T-0947–T-0950 🟠 implemented**; the live passes and CI are left.)*
 *Last Updated: 2026-12-23 (**SP-306 (EP-070) → 🟡 ACTIVE** (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*).)*
@@ -782,3 +786,7 @@
 - 2026-12-24 — [SP-306]: 🟠 [I-0441] fixed: parchment and forest green behind the iOS places, a Ground and Weave on the launch screen. ⏳ N6–N9, CI.
 - 2026-12-24 — [SP-306]: ✅ N6–N9 pass (user, 2026-12-24: *"N6-N9 pass."*); the live pass is complete. ⏳ CI, the user's approval to close.
 - 2026-12-24 — [SP-306] ✅ Closed (user, 2026-12-24: *"Verify and close"*); T-0947–T-0951 and I-0425, I-0426, I-0429, I-0430, I-0435–I-0441 ✅ Verified.
+- 2026-12-24 — [SP-307] created in 🔵 Planning (user, 2026-12-24: *"Next in EP-070 is S3.  Please plan it."*); T-0952–T-0955 filed.
+- 2026-12-24 — [SP-307] Q1–Q9 ruled as recommended (user, 2026-12-24: *"As recommended"*); I-0442 (Mac) filed.
+- 2026-12-24 — [SP-307] 🟡 Activated (user, 2026-12-24: *"Activate and build"*).
+- 2026-12-24 — [SP-307] 🟠 T-0952–T-0955 built; I-0443 (core) filed. ⏳ Live pass, CI.

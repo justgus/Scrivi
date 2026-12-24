@@ -1,3 +1,6 @@
+*Last Updated: 2026-12-24 (**T-0952–T-0955 → 🟠 Implemented - Not Verified, SP-307** (user, 2026-12-24: *"Activate and build"*).)*
+*Last Updated: 2026-12-24 (**T-0952–T-0955 → 🟡 Active, SP-307** (user, 2026-12-24: *"Activate and build"*).)*
+*Last Updated: 2026-12-24 (**T-0952–T-0955 filed** for [SP-307] (user, 2026-12-24: *"Next in EP-070 is S3.  Please plan it."*).)*
 *Last Updated: 2026-12-24 (**T-0947–T-0951 ✅ Verified** and archived with [SP-306].)*
 *Last Updated: 2026-12-24 (**T-0951 filed → 🟠 Implemented - Not Verified** ([SP-306]): the new app icon.)*
 *Last Updated: 2026-12-23 (**T-0947–T-0950 → 🟠 Implemented - Not Verified** ([SP-306]).)*
@@ -1227,6 +1230,10 @@ archive files reconstructed after the fact from secondary sources.
 | T-0949 | `[Linux]` `[Apple]` a Trunk entry follows an undo after the project is reopened | ✅ SP-306 | **EP-070** | ✅ Verified | [`Task-verified-0947.md`](Verified/Task-verified-0947.md) |
 | T-0950 | `[Apple]` the Trunk's chapter title, scene count, Send a Copy and focus | ✅ SP-306 | **EP-070** | ✅ Verified | [`Task-verified-0947.md`](Verified/Task-verified-0947.md) |
 | T-0951 | `[Apple]` `[Linux]` the new app icon, light and dark | ✅ SP-306 | **EP-070** | ✅ Verified | [`Task-verified-0947.md`](Verified/Task-verified-0947.md) |
+| T-0952 | `[Linux]` search everything written | SP-307 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0953 | `[Linux]` a search's results and Retain | SP-307 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0954 | `[Linux]` Discovery and Organization | SP-307 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0955 | `[Linux]` World criteria and Discover Related Material… | SP-307 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |
