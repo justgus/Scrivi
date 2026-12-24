@@ -105,15 +105,16 @@ open the copy again. An undo of a change from before the project was closed asks
 **Setup.** On the Mac, commit and push. On `scrivi-vm`, quit Inkwyn, then pull and build `~/Dev/Scrivi`. In the Keep, open
 `/mnt/scrivi-net/projects/Scrivi-Dumas-Fixture/dumas-prose-timelines-history copy.inkwyn` (⛔ not the one without "copy" in its name).
 
-- **L1. A heading goes whole.** In the manuscript, on a new line, type `## A Heading` and write a line of text below it. Select all of the heading's words; right-click ▸ **Cut**. No `##` is
-  left, and the line below does not turn into a heading. **Ctrl+Z** brings the heading back.
+- **L1. A heading goes whole.** In the manuscript, on a new line, write `A Heading`, and a line of text below it. Click in the first line and choose **Format ▸ Heading 2** (Ctrl+Alt+2).
+  Select all of the heading's words; right-click ▸ **Cut**. The line below stays ordinary text: it does not turn into a heading, and no `##` shows. **Ctrl+Z** brings the heading back.
 - **L2. Pasting it.** In the manuscript, cut the heading again. **Ctrl+V** on an empty line: a heading. **Ctrl+V** in the middle of a sentence: only the words, no `##`.
 - **L3. Retitling.** In the manuscript, select all of the heading's words and type others: it is still a heading.
 - **L4. Undo after reopening.** In the manuscript, set a sentence aside (right-click ▸ **Set Aside to the Trunk**). Look in the Trunk: it is there. Go back to the Keep, open the copy, click in
   the manuscript and press **Ctrl+Z**. The sentence returns. Look in the Trunk: it is **not** there.
 - **L5. Redo after reopening.** Open the copy again, click in the manuscript and press **Ctrl+Shift+Z**. The sentence leaves the page. Look in the Trunk: it is there, once.
-- **L6. The same for a chapter.** In the Navigator, right-click a chapter's row ▸ **Set Aside to the Trunk**. Then do L4's looks and undo. The chapter is back with its title, and
-  its entry is out of the Trunk.
+- **L6. The same for a chapter.** In the Navigator, first rename a chapter to a name no Trunk card has, such as `L6 Chapter`: an older card of the same chapter looks exactly like the new
+  one, since a card shows the date and not the time. Right-click that chapter's row ▸ **Set Aside to the Trunk**. Then do L4's looks and undo. The chapter is back with its title, and
+  no card in the Trunk is called *L6 Chapter*.
 - **L7. A copy of the work.** Set a sentence aside in the copy and close its window. In the Files app, in `/mnt/scrivi-net/projects/Scrivi-Dumas-Fixture`, copy
   `dumas-prose-timelines-history copy.inkwyn` to a new name. In the Keep, add that new one (if asked, keep it as a copy, not a separate work) and press **Ctrl+Z** in its manuscript. The sentence returns there. Look in the
   Trunk: the entry **is still there**.
@@ -122,7 +123,7 @@ open the copy again. An undo of a change from before the project was closed asks
 
 **Setup.** Build and run `InkwynApp`. Use a copy, such as `dumas-prose-timelines-history copy 2.inkwyn` in iCloud Drive ▸ Scrivi ▸ projects ▸ Scrivi-Dumas-Fixture.
 
-- **M1–M6.** Do L1–L6, with **⌘Z** and **⇧⌘Z**. Also select a whole list item (`- salt`) in the manuscript and press **⌫**: its bullet goes too.
+- **M1–M6.** Do L1–L6, with **⌘Z** and **⇧⌘Z**. Headings are **Format ▸ Heading 2** (⌥⌘2). Also, in the manuscript, write `salt` on a line of its own, choose **Format ▸ Bulleted List** (⌥⌘L), select the word and press **⌫**: its bullet goes too.
 - **M7. The next chapter's title.** In the Navigator, rename a chapter so you will know it. Right-click the chapter **before** it ▸ **Set Aside to the Trunk**. The renamed chapter keeps its name. Look in
   the Trunk: the card's "more scenes" is one fewer than the scenes the chapter had. Undo in the manuscript brings the chapter and its title back.
 - **M8. Undo after a Navigator command.** Type a word in the Navigator's search field. Right-click a scene's row ▸ **Set Aside to the Trunk**, then press **⌘Z** at once: the scene returns, and
@@ -135,8 +136,8 @@ open the copy again. An undo of a change from before the project was closed asks
 **Setup.** Build and run `InkwynApp-iOS`. In the Files app, duplicate a project's `.inkwyn` package and open the duplicate from the Keep. Do not install a new build between setting aside and undoing: that
 may count as moving the work (Q5).
 
-- **P1.** L1–L3, in the manuscript, with the selection's own menu.
-- **P2.** L4–L6: set aside, look in the Trunk, reopen, Undo, look, reopen, Redo, look.
+- **P1.** L1–L3, in the manuscript. The heading: touch and hold in its line ▸ **Format** ▸ **Heading 2**. Cut and Paste are in the selection's own menu.
+- **P2.** L4–L6 (in the manuscript the selection's menu calls it **Set Aside…**): set aside, look in the Trunk, reopen, Undo, look, reopen, Redo, look.
 - **P3.** M7 and M9, from the Navigator (touch and hold a row).
 - **P4.** M8 on the iPad.
 
@@ -152,3 +153,8 @@ AC5, a refused undo, is covered by tests alone (`trunkRefusedUndo`; `trunk_passa
 - 2026-12-23 — ✅ Q1–Q9 ruled as recommended (user, 2026-12-23: *"As recommended"*). To be activated when [SP-305] closes (user: *"Once SP-305 is closed, activate and implement SP-306"*).
 - 2026-12-23 — 🟡 Activated (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*): [SP-305] is closed.
 - 2026-12-23 — 🟠 T-0947–T-0950 implemented; I-0425, I-0426, I-0429 and I-0430 resolved. All the tests above pass. Not committed; the live passes and CI are left.
+- 2026-12-23 — **Linux live pass, first report** (`5b2166f9`; user: *"L1. You don't type a heading. You certainly don't create one by typing ##. L6. Chapter looked, and undone. Went back to the
+  Trunk, Chapter still there."*). **L1:** the step was wrong, not the app; L1, M1 and P1 now make headings and list items from the Format menu. **L6:** no fault found. The Trunk's own
+  record shows L6's entry created 19:03:22, out at the undo 19:03:49, back at a redo 19:03:59 and out at the undo 19:04:35, before the Landing window came up; it is in `removed/`. The card still
+  there is an older one of the same chapter, set aside at 15:11 before this build, which stays by Q6. The two cards read the same. L6 now uses a chapter name of its own. ⏳ L6 to be repeated;
+  L2–L5 and L7 not reported.
