@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-24 (**EP-070: S3 = [SP-307] ✅ Closed** (user, 2026-12-24: *"R1 passes, close on green."*); S4 is next.)*
 *Last Updated: 2026-12-24 (**EP-070: S3 = [SP-307] → 🟡 ACTIVE** (user, 2026-12-24: *"Activate and build"*).)*
 *Last Updated: 2026-12-24 (**EP-070: S3 = [SP-307] in 🔵 Planning** (user, 2026-12-24: *"Next in EP-070 is S3.  Please plan it."*).)*
 *Last Updated: 2026-12-24 (**EP-070: [SP-306] ✅ Closed** (user, 2026-12-24: *"Verify and close"*); S3 is next.)*
@@ -504,7 +505,7 @@
 
 ## EP-070: `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story
 
-**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — S1 = [SP-304] ✅ Closed; S2 = [SP-305] ✅ Closed; [SP-306] ✅ Closed; S3 = [SP-307] 🟡 Active.
+**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — S1 = [SP-304] ✅ Closed; S2 = [SP-305] ✅ Closed; [SP-306] ✅ Closed; S3 = [SP-307] ✅ Closed; S4 is next.
 **Record:** [`Epic-EP-070.md`](Epic-EP-070.md) · **Before:** [EP-056] (the `.deb`), [SP-228] (TestFlight).
 
 ---

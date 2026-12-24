@@ -1,15 +1,15 @@
 ---
 sprint: SP-307
 epic: EP-070
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-24
 ---
 
 # SP-307 — `[Linux]` [EP-070] S3: search everything written, and Discovery
 
-**Status:** 🟡 **ACTIVE** 2026-12-24 (user, 2026-12-24: *"Activate and build"*). Was 🔵 Planning 2026-12-24 (user, 2026-12-24: *"Next in EP-070 is S3.  Please plan it."*) — Q1–Q9 ✅ ruled as recommended (user, 2026-12-24: *"As recommended"*).
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — S3 of eight. Closes **LT3**, **LT4** and **LT6**.
+**Status:** ✅ **CLOSED** 2026-12-24 (user, 2026-12-24: *"R1 passes, close on green."*); live pass complete on Linux. CI: Linux App CI ✅ at `2a51ba9f`, both jobs (Qt 6.4); no core or Apple code changed, so no other workflow ran. Active 2026-12-24 (user, 2026-12-24: *"Activate and build"*). Was 🔵 Planning 2026-12-24 (user, 2026-12-24: *"Next in EP-070 is S3.  Please plan it."*) — Q1–Q9 ✅ ruled as recommended (user, 2026-12-24: *"As recommended"*).
+**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — S3 of eight. Closes **LT3**, **LT4** and **LT6**.
 **Carries:** [T-0952] the search · [T-0953] its results · [T-0954] Discovery and Organization · [T-0955] World criteria and Discover Related Material….
 **Reference:** the finished Mac (`Inkwyn/App/TrunkModel.swift`, `Inkwyn/Views/TrunkView.swift`), with [SP-296]'s and [SP-297]'s rulings.
 **Size:** L — no core change planned; the Mac took a Sprint and a half for the same. It all lands on `TrunkSurface`, with one new panel.
@@ -57,20 +57,20 @@ and places she chooses, and ask what is related to one thing. Nothing searched o
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0952] a query finds text in every reachable work the Keep knows, deleted text and other branches included; unreachable works are named; no work's own files
+- [x] **AC1** — [T-0952] a query finds text in every reachable work the Keep knows, deleted text and other branches included; unreachable works are named; no work's own files
       change (only its derived index in `.scrivi-cache`).
-- [ ] **AC2** — [T-0952] the core's grammar, its mistakes shown at their place; never two whole-history calls at once; Cancel, a newer query, leaving the Trunk and opening a
+- [x] **AC2** — [T-0952] the core's grammar, its mistakes shown at their place; never two whole-history calls at once; Cancel, a newer query, leaving the Trunk and opening a
       project each drop what is waiting; the window goes on responding throughout.
-- [ ] **AC3** — [T-0953] one Folio per work with its count and place, and the matching passages; the panel's passages and citations as the Mac's; Clear restores the
+- [x] **AC3** — [T-0953] one Folio per work with its count and place, and the matching passages; the panel's passages and citations as the Mac's; Clear restores the
       arrangement and the camera; the Ground does not change with a search.
-- [ ] **AC4** — [T-0953] Retain keeps a passage in the Trunk, its words shown (Q7).
-- [ ] **AC5** — [T-0954] Discovery by default: the same seed gives the same surface, Recompose… another; Chronological and Literary Origin; the three weights act at once, and all at 0
+- [x] **AC4** — [T-0953] Retain keeps a passage in the Trunk, its words shown (Q7).
+- [x] **AC5** — [T-0954] Discovery by default: the same seed gives the same surface, Recompose… another; Chronological and Literary Origin; the three weights act at once, and all at 0
       arranges by date; Restore Trunk Defaults resets them.
-- [ ] **AC6** — [T-0955] criteria alone narrow the surface; with a query only passages in scenes tied to every chosen object are found; Discover Related Material… shows what
+- [x] **AC6** — [T-0955] criteria alone narrow the surface; with a query only passages in scenes tied to every chosen object are found; Discover Related Material… shows what
       shares World objects, most related first. A work whose objects cannot be read is named.
-- [ ] **AC7** — every action in a menu and by keyboard; the field, tokens, found works and the panel's passages named to AT-SPI; the query, organization, criteria and related view
+- [x] **AC7** — every action in a menu and by keyboard; the field, tokens, found works and the panel's passages named to AT-SPI; the query, organization, criteria and related view
       return after a restart; nothing here is undoable or writes to a work.
-- [ ] **AC8** — Q8's figures recorded; the smoke in CI; every Linux smoke and ctest green on `scrivi-vm`; the live pass; CI green.
+- [x] **AC8** — Q8's figures recorded; the smoke in CI; every Linux smoke and ctest green on `scrivi-vm`; the live pass; CI green.
 
 ## Build order
 
@@ -131,7 +131,7 @@ The Trunk is never up beside a project: close the project's window first, then c
 **Passed:** 1–13 (user: *"other than the above 1-13 all pass"*), with two findings.
 
 - **Step 5 → fixed here.** *"What was not searched is a longer list than can show completely in the message box under the Search field."* The bar took its height from the
-  text before (34 px of the 68 needed, reproduced in `trunk_search_smoke`); it now lays itself out first (`placeOverlays`). ⏳ To look at once more: **R1**.
+  text before (34 px of the 68 needed, reproduced in `trunk_search_smoke`); it now lays itself out first (`placeOverlays`). ✅ **R1** passes (user, 2026-12-24).
 - **Step 12 → [I-0433], not changed.** The Ground's movement is *"jerky (i.e. not smooth)"* but *"does not appear to cause lag in the UI"*.
 
 **R1. The list, in the Trunk.** On `scrivi-vm`, with the fix pulled and built: in the Trunk search for `"said the"` and press **Cancel** while it runs. Every work not searched
@@ -146,3 +146,4 @@ is named under the field, none cut off.
   warnings; the six `scripts/check-*.sh` pass. No core or Apple code changed, so the Mac's and iOS's tests were not run. I-0443 filed. ⏳ The live pass and CI are left.
 - 2026-12-24 — Live pass (user): 1–13 pass; step 5's cut-off list fixed; step 12's jerky Ground recorded on [I-0433]. The three Trunk smokes pass. ⏳ R1 and CI.
 - 2026-12-24 — ⚠️ CI at `65cb9cfa`: Linux App CI failed before building anything (the Ubuntu mirrors timed out installing Qt), so [SP-307] is not yet compiled on Qt 6.4. The next push runs it again.
+- 2026-12-24 — ✅ **Closed** (user, 2026-12-24: *"R1 passes, close on green."*). CI: Linux App CI ✅ at `2a51ba9f`, both jobs (Qt 6.4); no core or Apple code changed, so no other workflow ran.
