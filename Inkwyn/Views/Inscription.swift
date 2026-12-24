@@ -170,7 +170,7 @@ private struct InscriptionStyle: ButtonStyle {
                 if let reason {
                     Text(reason).font(.callout).multilineTextAlignment(.center).foregroundStyle(.secondary)
                         .padding(.horizontal, 10).padding(.vertical, 2)
-                        .background { Capsule().fill(.background).blur(radius: 6).opacity(0.8) }
+                        .background { Capsule().fill(Destination.surface).blur(radius: 6).opacity(0.8) }
                         .accessibilityHidden(true)   // its hint says it
                 }
             }
@@ -217,7 +217,7 @@ struct InscriptionArt: View {
             let teal = WeaveStyle.teal(dark: dark)
             let ink = strong ? (dark ? Color.white : .black) : dark ? Color(red: 0.90, green: 0.93, blue: 0.80) : Color(red: 0.30, green: 0.21, blue: 0.11)
             // What passes beneath is quieted just behind the words: in the ground's own colour, so nothing shows where there is only ground.
-            let quiet = ground.map { GraphicsContext.Shading.color($0) } ?? .style(.background)
+            let quiet = ground.map { GraphicsContext.Shading.color($0) } ?? .style(Destination.surface)
             ctx.drawLayer { l in
                 l.opacity = enabled ? 0.9 : 0.6
                 l.addFilter(.blur(radius: size * 0.16))

@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-24 — **I-0441 filed → 🟠 Resolved - Not Verified** ([SP-306]): the iOS Keep, Hall and Trunk lay on black or white, not on forest green or parchment.*
 *Last Updated: 2026-12-24 — **I-0440 filed → 🟠 Resolved - Not Verified** ([SP-306]): the iOS app showed a black screen while it loaded.*
 *Last Updated: 2026-12-24 — **I-0439 filed → 🟠 Resolved - Not Verified** ([SP-306]): a jump or a fold in a long manuscript showed the wrong text (iOS).*
 *Last Updated: 2026-12-24 — **I-0438 → 🟠 Resolved - Not Verified**, from the backlog ([SP-306]) (user, 2026-12-24: *"Fix it now"*): folding the Duo moved the cursor.*
@@ -102,6 +103,24 @@ Close should always be last."* They are now the first items on the bar at every 
 **The folded Duo (user, 2026-12-24: *"N1 Fails on iPhone Duo when folded. Buttons still appear below the Close Button. All other tests, including N1 on other devices and N2-N4 and F1 and F2 pass."*):** its bar runs down the side, and with the keyboard up there is room for one button only. The system split the pair and put
 Redo at the end of ⋯, after Close; reproduced in the Duo simulator. Undo and Redo are now ONE toolbar item, which the system keeps whole and puts at the top left. Checked in the simulators with the
 keyboard up: Duo folded and unfolded, iPhone 18 Pro, iPad Pro 11-inch.
+**Severity:** Medium.
+**Sprint:** [SP-306].
+**Status:** 🟠 Resolved - Not Verified.
+
+---
+
+## I-0441: `[iOS]` The Keep, Hall and Trunk lie on black or white, not on the forest green or parchment
+
+**Found:** 2026-12-24, the user, on the iPhone and iPad: *"the background in Dark mode appears black instead of dark green. Also, the empty Keep should have a ground and a weave (any will do)."* And: *"I had thought Light
+Mode on the iPad and iPhone would show the background more "parchment like" like it does on Linux. But instead all I'm seeing is an off white."*
+**Cause:** VIS-01 asks for parchment and forest green, and the inks were chosen for them, but no background was ever set: the places lay on the system's white and black.
+**Fix:** one named colour, `DestinationGround` (`Inkwyn/Assets.xcassets/Launch/`), behind all four places through `Destination.surface` (`Inkwyn/Views/KeepGround.swift`): light is the top colour of the Linux Keep's backdrop
+(`#ece7e0`), dark the green of the render studies (0.12, 0.23, 0.17). The lettering's halo, the Trunk's cards and the Mosaic's tiles take it too. The Scriptorium sets it inside its `.inspector`, which iOS gives an opaque background.
+The launch screen uses the same colour and now draws the empty Keep's own Ground and Weave (`LaunchGroundSmall`, `LaunchGroundLarge`), with its lettering and Shelf redone for the new colours.
+**Checked** in the simulators, light and dark: launches on the iPhone, iPad and folded Duo; the Hall on the iPhone, the Trunk on the iPad. The Arcade keeps its sky.
+⚠️ **Limits:** in the simulator iOS shows the launch screen's colours slightly stronger than the app's (green `143c2a` for `1f3b2b`). After an update without a restart, iOS can draw the launch screen without its new pictures until
+the device is restarted (seen in the simulator). The launch screen's Ground and Weave are the empty Keep's: with works, the Keep's own differ, and they still vanish and draw themselves in as the Keep appears. iOS only: the Mac keeps its
+window's background, and Linux's dark backdrop is a warm grey-brown, not green.
 **Severity:** Medium.
 **Sprint:** [SP-306].
 **Status:** 🟠 Resolved - Not Verified.

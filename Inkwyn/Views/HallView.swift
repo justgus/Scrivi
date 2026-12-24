@@ -53,7 +53,7 @@ struct HallSurface: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .coordinateSpace(.named(HallModel.groundSpace))
         .background {   // SP-265 Q5: the Ground — the tree and the Weave, fixed while the grid scrolls over them
-            ZStack { Rectangle().fill(.background); HallGroundLayer() }
+            ZStack { Rectangle().fill(Destination.surface); HallGroundLayer() }
         }
         .overlay(alignment: .bottom) {
             Inscription(words: Destination.hall.invitation, place: .hall) { hall.choosingWork = true }   // SP-303

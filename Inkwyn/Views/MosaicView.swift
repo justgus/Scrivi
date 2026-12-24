@@ -721,7 +721,7 @@ struct MosaicTileView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(12)
                     .background(Color.yellow.opacity(0.28))
-                    .background(.background)
+                    .background(Destination.surface)
                     .overlay(alignment: .top) { Rectangle().fill(Color.yellow.opacity(0.7)).frame(height: 6) }
                     .overlay { Rectangle().stroke(selected ? Color.accentColor : .secondary.opacity(0.45), lineWidth: selected ? 2.5 : 1) }
             } else if tile.kind == .object {   // SP-301 Q8: a plaque, unlike a passage's paper or a note
@@ -737,7 +737,7 @@ struct MosaicTileView: View {
                 .padding(.horizontal, 16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.accentColor.opacity(0.14), in: Capsule())
-                .background(.background, in: Capsule())
+                .background(Destination.surface, in: Capsule())
                 .overlay { Capsule().stroke(selected ? Color.accentColor : .secondary, lineWidth: selected ? 2.5 : 1) }
             } else if let card {
                 TrunkObjectView(object: card, onScreen: onScreen, selected: selected)
@@ -1046,7 +1046,7 @@ private struct NoteEditor: View {
                 .controlSize(.small).keyboardShortcut(.cancelAction).padding(6)
         }
         .background(Color.yellow.opacity(0.28))
-        .background(.background)
+        .background(Destination.surface)
         .overlay { Rectangle().stroke(Color.accentColor, lineWidth: 2) }
         .onAppear { typing = true }
     }

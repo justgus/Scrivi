@@ -4,13 +4,15 @@
     <dependencies>
         <deployment identifier="iOS"/>
         <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="22685"/>
+        <capability name="Named colors" minToolsVersion="9.0"/>
         <capability name="Safe area layout guides" minToolsVersion="9.0"/>
         <capability name="System colors in document resources" minToolsVersion="11.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
         <!-- The empty Keep, as the app first draws it: the sizes are KeepView's (DestinationMenu, ShelfView) and Inscription's.
-             A change there is made here too. The lettering is InscriptionArt's own drawing, at its three sizes.
+             A change there is made here too. The lettering is InscriptionArt's own drawing, at its three
+             sizes; the Ground and Weave are the empty Keep's, drawn by GroundRenderer and WeaveRenderer.
              On an iPad the system lays this out with a 20 pt top margin and no bottom one, where the app has 32 and 20: hence the
              regular/regular constants. A Duo's side strip is not in its margins either, and nothing here can tell a Duo. -->
         <scene sceneID="kpS-01-aaa">
@@ -20,6 +22,10 @@
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
+                            <imageView clipsSubviews="YES" opaque="NO" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="1" verticalHuggingPriority="1" horizontalCompressionResistancePriority="1" verticalCompressionResistancePriority="1" image="LaunchGroundLarge" translatesAutoresizingMaskIntoConstraints="NO" id="kpB-01-aaa">
+                                <rect key="frame" x="0.0" y="59" width="393" height="759"/>
+                                <variation key="heightClass=regular-widthClass=compact" image="LaunchGroundSmall"/>
+                            </imageView>
                             <imageView opaque="NO" userInteractionEnabled="NO" contentMode="scaleToFill" image="LaunchShelf" translatesAutoresizingMaskIntoConstraints="NO" id="kpF-01-aaa">
                                 <rect key="frame" x="309" y="123" width="84" height="695"/>
                             </imageView>
@@ -48,8 +54,16 @@
                             </imageView>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="kpA-01-aaa"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <color key="backgroundColor" name="DestinationGround"/>
                         <constraints>
+                            <constraint firstItem="kpB-01-aaa" firstAttribute="leading" secondItem="kpA-01-aaa" secondAttribute="leading" id="k17-aa-aaa"/>
+                            <constraint firstItem="kpB-01-aaa" firstAttribute="trailing" secondItem="kpA-01-aaa" secondAttribute="trailing" id="k18-aa-aaa"/>
+                            <constraint firstItem="kpB-01-aaa" firstAttribute="top" secondItem="kpA-01-aaa" secondAttribute="top" id="k19-aa-aaa">
+                                <variation key="heightClass=regular-widthClass=regular" constant="12"/>
+                            </constraint>
+                            <constraint firstItem="kpB-01-aaa" firstAttribute="bottom" secondItem="kpA-01-aaa" secondAttribute="bottom" id="k20-aa-aaa">
+                                <variation key="heightClass=regular-widthClass=regular" constant="-20"/>
+                            </constraint>
                             <constraint firstItem="kpG-01-aaa" firstAttribute="leading" secondItem="kpA-01-aaa" secondAttribute="leading" constant="16" id="k03-aa-aaa"/>
                             <constraint firstItem="kpG-01-aaa" firstAttribute="top" secondItem="kpA-01-aaa" secondAttribute="top" constant="16" id="k04-aa-aaa">
                                 <variation key="heightClass=regular-widthClass=regular" constant="28"/>
@@ -80,6 +94,8 @@
         </scene>
     </scenes>
     <resources>
+        <image name="LaunchGroundLarge" width="1000" height="1000"/>
+        <image name="LaunchGroundSmall" width="420" height="778"/>
         <image name="LaunchShelf" width="24" height="24"/>
         <image name="LaunchWordsLarge" width="638" height="62.5"/>
         <image name="LaunchWordsSmall" width="347" height="42.5"/>
@@ -87,6 +103,6 @@
         <image name="chevron.left" catalog="system" width="97" height="128"/>
         <image name="inkwyn.destination.keep" width="32" height="32"/>
         <systemColor name="labelColor"><color white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/></systemColor>
-        <systemColor name="systemBackgroundColor"><color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/></systemColor>
+        <namedColor name="DestinationGround"><color red="0.925" green="0.906" blue="0.878" alpha="1" colorSpace="custom" customColorSpace="sRGB"/></namedColor>
     </resources>
 </document>

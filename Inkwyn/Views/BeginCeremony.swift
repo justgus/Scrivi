@@ -120,7 +120,7 @@ struct BeginCeremonyLayer: View {
             let r = CGRect(x: from.minX + (to.minX - from.minX) * k, y: from.minY + (to.minY - from.minY) * k,
                            width: from.width + (to.width - from.width) * k, height: from.height + (to.height - from.height) * k)
             let paper = Path(roundedRect: r, cornerRadius: 2)
-            ctx.fill(paper, with: .style(.background))
+            ctx.fill(paper, with: .style(Destination.surface))
             ctx.stroke(paper, with: .style(.secondary), lineWidth: min(1, r.height / 4))
         }
     }

@@ -265,7 +265,7 @@ struct ArcadeSkyLayer: View {
                 .accessibilityElement()
                 .accessibilityLabel(sky.scene?.description ?? "")
             } else {
-                Rectangle().fill(.background).accessibilityHidden(true)
+                Rectangle().fill(Destination.surface).accessibilityHidden(true)
             }
         }
         .animation(still ? nil : .easeInOut(duration: 1), value: arcade.skyGeneration)

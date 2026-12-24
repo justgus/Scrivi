@@ -117,3 +117,4 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-24 — [SP-306]: 🟠 [I-0438] fixed (user, 2026-12-24: *"Fix it now"*). ⏳ N1 and N6 on the Duo, CI.
 - 2026-12-24 — [SP-306]: ✅ N1 passes (user). 🟠 [I-0439] fixed: a jump or a fold in a long manuscript showed the wrong text (iOS). ⏳ N6 on the Duo, CI.
 - 2026-12-24 — [SP-306]: 🟠 [I-0440] fixed (a launch screen: the empty Keep) and 🟠 [T-0951] done (the new app icon), both asked for by the user. ⏳ N6–N8, CI.
+- 2026-12-24 — [SP-306]: 🟠 [I-0441] fixed: parchment and forest green behind the iOS places, a Ground and Weave on the launch screen. ⏳ N6–N9, CI.

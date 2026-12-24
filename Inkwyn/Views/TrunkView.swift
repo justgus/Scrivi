@@ -310,6 +310,9 @@ private struct Scriptorium: View {
         // SP-300 finding 1: on the Mac an inspector, even closed, lays its content out under the title bar.
         .padding(.top, max(top - contentTop, 0))
         .onGeometryChange(for: Double.self) { $0.frame(in: .global).minY } action: { contentTop = $0 }
+        #if os(iOS)
+        .background(Destination.surface)   // [I-0441] inside the inspector: iOS puts its content on an opaque system background
+        #endif
         #if !os(visionOS)   // visionOS has no inspector column; as the editor's, it waits for the visionOS layer
         .inspector(isPresented: Binding(get: { trunk.selectedID.flatMap { trunk.finds(of: $0) }.map { $0.total > 0 } ?? false },
                                         set: { if !$0 { trunk.selectedID = nil } })) {
@@ -542,7 +545,7 @@ struct TrunkObjectView: View {
             }
             .padding(10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(.background, in: RoundedRectangle(cornerRadius: object.kind == .gathering ? 4 : 10))
+            .background(Destination.surface, in: RoundedRectangle(cornerRadius: object.kind == .gathering ? 4 : 10))
             .overlay {
                 RoundedRectangle(cornerRadius: object.kind == .gathering ? 4 : 10)
                     .stroke(selected ? Color.accentColor : .secondary.opacity(0.45), lineWidth: selected ? 2.5 : 1)

@@ -5,6 +5,18 @@ import SwiftUI
 // against time: drift within a tether, articulated parts turning at their own rates, radii breathing — the same base whatever the
 // window's shape, a circle always a circle (radii from the SHORTER side).
 
+extension Destination {
+    /// What every place lies on (VIS-01, [I-0441]): the Linux Keep's parchment; in dark, the approved studies' forest green. iPhone and iPad only: the Mac
+    /// keeps its window's own background. The launch screen uses the same colour.
+    static var surface: AnyShapeStyle {
+        #if os(iOS)
+        AnyShapeStyle(Color("DestinationGround"))
+        #else
+        AnyShapeStyle(.background)
+        #endif
+    }
+}
+
 /// How the Ground is drawn — prominence (Settings ▸ Keep, Q8) in a theme's ink.
 struct GroundStyle: Sendable {
     enum Prominence: String, CaseIterable, Identifiable, Sendable {

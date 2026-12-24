@@ -87,6 +87,9 @@ struct DestinationShell: View {
         // SP-280: the Arcade and its covers read at launch, in the background — its first showing has nothing left to read.
         .task { await env.arcade.preload() }
         .clipped()   // T-0810: a wipe never shows outside the window
+        #if os(iOS)
+        .background { Rectangle().fill(Destination.surface).ignoresSafeArea() }   // [I-0441] after the clip: under the status bar too
+        #endif
         .animation(reduceMotion ? nil : .easeInOut(duration: keep.arrival == 0 ? 0.2 : 0.35), value: keep.destination)   // S03; none under Reduce Motion
     }
 

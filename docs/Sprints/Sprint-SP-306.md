@@ -159,8 +159,10 @@ unless a step says otherwise.
   3. In the manuscript, tap in the middle of a paragraph and type a word. Unfold the Duo: the same paragraph is in view within a second or two, and the app responds. Type a second word.
   4. Fold it. The same paragraph is in view. Type a third word: the three stand side by side where you tapped. If the keyboard has not come back, tap after the second word first, and say so in your report.
 
-- **N7. The launch screen ([I-0440]),** on the iPhone and the iPad, light and dark. Build and run once, then swipe Inkwyn away in the App Switcher and tap its icon on the Home Screen. While it loads you see the empty Keep —
-  **The Keep** at the top, the Shelf at the right, **Begin a Story** at the bottom — never a black screen, and those parts stay put when the real Keep appears. On the Duo they shift a little; that is known.
+- **N7. The launch screen ([I-0440], [I-0441]),** on the iPhone and the iPad, light and dark. Build and run once, **restart the device**, then swipe Inkwyn away in the App Switcher and tap its icon on the Home Screen. While it loads you see the empty Keep —
+  **The Keep** at the top, the Shelf at the right, **Begin a Story** at the bottom, a Ground and a Weave behind them, on parchment in light and dark green in dark — never a black or white screen, and those parts stay put when the real Keep appears. On the Duo they shift a little; that is known.
+- **N9. The backgrounds ([I-0441]),** on the iPhone and the iPad, light and dark. From the menu at the top left go to **The Keep**, **The Hall** and **The Trunk**, and in the Trunk open a Mosaic: each lies on parchment in light, on dark
+  green in dark, to the edges of the screen. The Arcade keeps its sky.
 - **N8. The icon ([T-0951]).** On the Home Screen of the iPhone and iPad, and in the Mac's Dock: the new parchment icon. The green one shows where the system's icon style is **Dark** (touch and hold the Home Screen ▸ **Edit** ▸
   **Customize**; on the Mac, System Settings ▸ **Appearance**). On Linux, after a pull and build, the window's icon is the parchment.
 
@@ -208,3 +210,5 @@ AC5, a refused undo, is covered by tests alone (`trunkRefusedUndo`; `trunk_passa
   simulator with a copy of dumas. N6 rewritten to cover it. Not committed. ⏳ N6; CI.
 - 2026-12-24 — 🟠 [I-0440] filed and fixed here (user, 2026-12-24: *"while the app is loading, the screen is black … Can we do something like a screenshot of the empty Keep and use that as the app's launch image?"*): a launch screen that is the empty Keep. 🟠 [T-0951] filed and done here: the new app icon. macOS app 511/511, iOS 47/47, `glyph_smoke` on `scrivi-vm`; launches
   recorded on the iPhone, iPad and Duo simulators. Not committed. ⏳ N6–N8; CI.
+- 2026-12-24 — 🟠 [I-0441] filed and fixed here (user, 2026-12-24: *"the background in Dark mode appears black instead of dark green. Also, the empty Keep should have a ground and a weave"*; *"I had thought Light Mode … would show the background
+  more "parchment like" like it does on Linux"*): parchment and forest green behind the four places on iOS, and a Ground and Weave on the launch screen. iOS 47/47 and the six source checks; macOS app 511/511 in two of four full runs, the other two failing only the timing-sensitive T-0740 Awakening test (`ScriviInteropTests.swift:11796`), which this change does not touch. Launches recorded on the iPhone, iPad and folded Duo simulators. Not committed. ⏳ N6–N9; CI.
