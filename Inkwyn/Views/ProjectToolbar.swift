@@ -47,14 +47,13 @@ struct ProjectToolbar: ToolbarContent {
     // The style goes on the content, never on the Menu: there it would put titles on the toolbar buttons.
     var body: some ToolbarContent {
         #if os(iOS)
-        // ✅ [I-0435]: width compact has no menu bar, and often no keyboard: Undo and Redo stay on the bar, beside ⋯.
-        if showNavigatorPage != nil {
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button("Undo", systemImage: "arrow.uturn.backward") { session.undoAction?() }
-                    .disabled(session.historyCapture?.offer.undo != true)
-                Button("Redo", systemImage: "arrow.uturn.forward") { session.redoAction?() }
-                    .disabled(session.historyCapture?.offer.redo != true)
-            }
+        // ✅ [I-0435]: Undo and Redo come first, before View, and Close stays last (user, 2026-12-24), at every width. Leading, so they
+        // are on the bar even where the rest is in ⋯. ⛔ Not `.primaryAction`: where the bar has room it put them after Close.
+        ToolbarItemGroup(placement: .topBarLeading) {
+            Button("Undo", systemImage: "arrow.uturn.backward") { session.undoAction?() }
+                .disabled(session.historyCapture?.offer.undo != true)
+            Button("Redo", systemImage: "arrow.uturn.forward") { session.redoAction?() }
+                .disabled(session.historyCapture?.offer.redo != true)
         }
         #endif
         // ✅ View▾ is LEADING and holds the panels (user, 2026-11-24): Scene Navigator, Scene Inspector, Timeline, then the overlays.

@@ -84,7 +84,7 @@ import os
     var createChapterAction: (() -> Void)?
     var mergeSceneAction:   (() -> Void)?
     var mergeChapterAction: (() -> Void)?
-    /// [I-0435]: the iPhone's Undo and Redo buttons — the manuscript's own, as ⌘Z and ⇧⌘Z run them. iOS only.
+    /// [I-0435]: the iOS toolbar's Undo and Redo buttons — the manuscript's own, as ⌘Z and ⇧⌘Z run them. iOS only.
     var undoAction: (() -> Void)?
     var redoAction: (() -> Void)?
     /// File ▸ Import ▸ Manuscript… into this project (SP-218): the editor's structured paste at the caret. Mac only.

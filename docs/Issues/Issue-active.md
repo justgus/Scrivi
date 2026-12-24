@@ -91,9 +91,10 @@
 
 **Found:** 2026-12-24, the user, on the iPhone in [SP-306]'s live pass: *"in compact layout, how do I undo/redo? I can't find those controls anywhere."*
 **Cause:** Undo and Redo were only on ⌘Z, the iPad's menu bar and iOS's own gestures (three-finger swipe, shake). At width compact nothing on screen offered them. Older than [SP-306].
-**Fix:** two buttons on the manuscript's bar, beside ⋯, at width compact only (`Inkwyn/Views/ProjectToolbar.swift`), dimmed when there is nothing to do (`HistoryCapture.Offer`). They run the same
-undo as ⌘Z. The iPad at full width and the Mac are unchanged.
-**Test:** `systemUndoRunsHistory` checks what enables them; the buttons were tried in the iPhone 18 Pro simulator.
+**Fix:** two buttons on the manuscript's bar, dimmed when there is nothing to do (`HistoryCapture.Offer`). They run the same undo as ⌘Z. `Inkwyn/Views/ProjectToolbar.swift`.
+**Changed the same day (user):** they first sat at the end, after Close, and only at width compact, so the iPad and the unfolded Duo had none: *"Undo/redo should be first, (i.e. "left or before" View).
+Close should always be last."* They are now the first items on the bar at every width, on the leading side; the iOS toolbar only, the Mac's is unchanged.
+**Test:** `systemUndoRunsHistory` checks what enables them; the bar was looked at in the iPhone 18 Pro (upright and sideways) and iPad Pro 11-inch simulators. ⚠️ Not on a Duo.
 **Severity:** Medium.
 **Sprint:** [SP-306].
 **Status:** 🟠 Resolved - Not Verified.

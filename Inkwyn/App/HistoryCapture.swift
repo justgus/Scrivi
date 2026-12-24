@@ -18,7 +18,7 @@ import Foundation
 @MainActor
 final class HistoryCapture {
 
-    /// [I-0435]: whether Undo and Redo have something to do, for the iPhone's buttons. Set only when it changes, so a view that
+    /// [I-0435]: whether Undo and Redo have something to do, for the iOS toolbar's buttons. Set only when it changes, so a view that
     /// reads it is not rebuilt on every keystroke.
     @Observable @MainActor final class Offer {
         fileprivate(set) var undo = false
