@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-24 — **I-0434 ✅ Verified** and archived; **I-0435, I-0436, I-0437 filed → 🟠 Resolved - Not Verified** ([SP-306]): the iPhone's Undo and Redo, a heading typed over, a freeze.*
 *Last Updated: 2026-12-24 — **I-0434 filed → 🟠 Resolved - Not Verified** ([SP-306]): a double-click that launches the Mac app did not open the project.*
 *Last Updated: 2026-12-23 — **I-0425, I-0426, I-0429, I-0430 → 🟠 Resolved - Not Verified** ([SP-306]).*
 *Last Updated: 2026-12-23 — **I-0425, I-0426, I-0429, I-0430 → active** with [SP-306] (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*).*
@@ -86,14 +87,45 @@
 
 # Active Issues
 
-## I-0434: `[Apple]` Double-clicking a project to launch the Mac app shows the Landing Page instead of the project
+## I-0435: `[iOS]` The iPhone has no Undo or Redo to tap
 
-**Found:** 2026-12-24, the user, after [SP-306]'s Mac live pass: with Inkwyn last quit on the Landing Page, a double-clicked `.inkwyn` starts the app on the destination last shown there. Expected (user): *"when double clicking a project package … the app will load the Manuscript View with that project loaded"*.
-**Cause:** macOS hands a launching double-click to `AppDelegate.application(_:open:)` while the app starts, but `onOpenURLs` was set later, in `launchSetup`, so the URL was dropped without a word. The app's log agrees: a launch at 11:19:44 and no project window made.
-Older than [SP-306]. With a project open at the last quit, the restored session hid it. A double-click while the app runs was not affected. iOS has its own path (`launchURL`, [SP-224]).
-**Fix:** `Inkwyn/App/ScriviApp.swift` — URLs that arrive before the handler is set are held and handed over once. The handler is now set after the session restore, so the project double-clicked is in front of the restored ones and is never loaded twice.
-**Test:** `FinderOpenTests.heldUntilReady`. It passes on the Mac.
+**Found:** 2026-12-24, the user, on the iPhone in [SP-306]'s live pass: *"in compact layout, how do I undo/redo? I can't find those controls anywhere."*
+**Cause:** Undo and Redo were only on ⌘Z, the iPad's menu bar and iOS's own gestures (three-finger swipe, shake). At width compact nothing on screen offered them. Older than [SP-306].
+**Fix:** two buttons on the manuscript's bar, beside ⋯, at width compact only (`Inkwyn/Views/ProjectToolbar.swift`), dimmed when there is nothing to do (`HistoryCapture.Offer`). They run the same
+undo as ⌘Z. The iPad at full width and the Mac are unchanged.
+**Test:** `systemUndoRunsHistory` checks what enables them; the buttons were tried in the iPhone 18 Pro simulator.
 **Severity:** Medium.
+**Sprint:** [SP-306].
+**Status:** 🟠 Resolved - Not Verified.
+
+---
+
+## I-0436: `[Core]` Typing over a heading selected with a triple tap turns it into body text
+
+**Found:** 2026-12-24, the user, on the iPhone in [SP-306]'s live pass: *"L3 failed outright."*
+**Cause:** a triple tap (or a triple click, or Select All in a one-line scene) takes the heading's hidden `## ` into the selection, and typing then replaced it. A double tap starts after the mark,
+so it passed. The rule is the core's, so every platform had it; list items too.
+**Fix:** typing or pasting over a selection that took in the mark keeps the mark, as [SP-306] Q1 ruled (`balancedEdit`, `ScriviCore/src/markdown/Editing.cpp`). A delete, a Return, and Inkwyn's own
+copy with its own mark still replace it.
+**Also fixed (iOS):** an undo that brought a heading back could leave the caret inside the hidden mark, where typing would break the heading (`structurePlaceCaret`).
+**Tests:** a core test, `blockMarkGoesWithItsText` (Mac), `typingOverWholeLineKeepsMark` and `undoneCaretLeavesHiddenMark` (iOS), `trunk_passages_smoke` §8 (Linux). ⚠️ 17 of the 5,661 answers recorded
+from Apple's old code (`markdown_editing_parity.jsonl`) were re-recorded, the old answer kept beside each: all 17 start inside a hidden mark, and each now equals the same edit made from just after it.
+**Severity:** Medium.
+**Sprint:** [SP-306].
+**Status:** 🟠 Resolved - Not Verified.
+
+---
+
+## I-0437: `[iOS]` Sliding a word over some selections freezes the app
+
+**Found:** 2026-12-24, in the simulator, while fixing [I-0436]; a sample of the stuck app names the line.
+**What:** a slid word (or a keyboard suggestion) that replaces a selection the rules must rewrite locks the app for good; it has to be force quit. With [I-0436]'s fix a whole heading is such a selection.
+⚠️ By the code, bold or italic text cut through by the selection was one already; that case was not tried.
+**Cause:** the keyboard asks `textView(_:shouldChangeTextIn:replacementText:)` from inside its own queue. The rules' edit was made, and the caret moved, before the answer, and the keyboard then waited for
+itself.
+**Fix:** the edit goes in right after the answer, if the text has not changed since (`ManuscriptUITextView.shouldChange`).
+**Test:** `typingOverWholeLineKeepsMark` (nothing changes before the answer); the slide itself was repeated in the simulator.
+**Severity:** High.
 **Sprint:** [SP-306].
 **Status:** 🟠 Resolved - Not Verified.
 

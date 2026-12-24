@@ -576,6 +576,9 @@ int main(int argc, char** argv)
     one.select(inn, inn);
     one.type(QStringLiteral("Rest"));
     expect(QStringLiteral("typed over, the mark stays"), QStringLiteral("One.\n\n## Rest\n\n"));
+    one.select(QStringLiteral("## Rest"), QStringLiteral("## Rest"));   // [I-0436]: as a triple click selects it
+    one.type(QStringLiteral("Rest"));
+    expect(QStringLiteral("typed over the whole line, the mark stays"), QStringLiteral("One.\n\n## Rest\n\n"));
     one.select(QStringLiteral("Rest"), QStringLiteral("Rest"));
     one.toTrunk(true);
     check(textOf(one.entries()) == QStringLiteral("## Rest"), QStringLiteral("§8 the Trunk takes the mark: \"%1\"").arg(textOf(one.entries())));

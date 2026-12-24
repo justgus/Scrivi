@@ -216,7 +216,7 @@ TEST_CASE("markdown ABI: every answer of Apple's parity fixture, replayed throug
             ++differing;
             const std::string why = line.getString("why");
             INFO(text);
-            CHECK((why == "I-0284" || why == "symbol-as-punctuation" || why == "I-0353"));   // an UNEXPLAINED difference never enters the fixture
+            CHECK((why == "I-0284" || why == "symbol-as-punctuation" || why == "I-0353" || why == "I-0436"));   // an UNEXPLAINED difference never enters the fixture
         }
         const std::string expected = line.getSubDoc("expected").dump(-1), actual = answer(line).dump(-1);
         if (expected != actual && ++wrong <= 10) {
@@ -225,6 +225,7 @@ TEST_CASE("markdown ABI: every answer of Apple's parity fixture, replayed throug
         }
     }
     CHECK(lines == 5661);
-    CHECK(differing == 165);   // [I-0353] +12: a caret at the scene's end, or on its empty last line, is no longer refused
+    CHECK(differing == 182);   // [I-0353] +12: a caret at the scene's end, or on its empty last line, is no longer refused
+                               // [I-0436] +17: typing over a selection that took in a hidden mark keeps the mark
     CHECK(wrong == 0);
 }

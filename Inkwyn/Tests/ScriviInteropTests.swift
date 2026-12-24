@@ -9089,6 +9089,12 @@ struct StructuralCutTests {
         #expect(h.loader.segments[0].text == "One.\n\n## X\n\n- salt")
         h.c.performUndo()
         #expect(h.loader.segments[0].text == body)
+        // [I-0436]: a selection that took in the hidden mark (a triple click) keeps it too.
+        h.tv.setSelectedRange((h.tv.string as NSString).range(of: "## The Inn"))
+        h.tv.insertText("X", replacementRange: h.tv.selectedRange())
+        #expect(h.loader.segments[0].text == "One.\n\n## X\n\n- salt")
+        h.c.performUndo()
+        #expect(h.loader.segments[0].text == body)
 
         pick("The Inn")
         h.c.structure.sendSelectionToTrunk(setAside: true)

@@ -508,8 +508,27 @@ std::uint8_t insertionStyle(const Scene& s, int a, const std::vector<Token>& sel
 
 std::uint8_t styleAtCaret(const Scene& s, int caret) { return insertionStyle(s, caret, {}); }
 
+// [I-0436] Where typing over `range` starts: past a heading's or list item's hidden mark when the selection took it in (a triple
+// tap or click on the line does), so the line stays what it was. A delete, a Return and text that brings its own mark replace it.
+static int pastHiddenMark(const Scene& s, URange range, UnitsView replacement) {
+    if (range.length == 0 || replacement.empty() || replacement.front() == u'\n'
+        || withoutFirstMark(replacement).size() != replacement.size()) { return range.location; }
+    const auto b = s.blockAt(range.location);
+    if (!b) { return range.location; }
+    const Analysis16& info = s.info(*b);
+    const auto past = [&](URange line, URange prefix) {
+        const int end = b->location + prefix.end();
+        return range.location >= b->location + line.location && range.location < end && range.end() >= end ? end : range.location;
+    };
+    for (const auto& h : info.headings) { if (const int p = past(h.line, h.prefix); p != range.location) { return p; } }
+    for (const auto& li : info.listItems) { if (const int p = past(li.line, li.prefix); p != range.location) { return p; } }
+    return range.location;
+}
+
 std::optional<BalancedEdit> balancedEdit(const Scene& s, URange range, UnitsView replacement, bool keepsOwnFormatting) {
-    const int a = range.location, b = range.end();
+    const int a = pastHiddenMark(s, range, replacement), b = range.end();
+    const bool keepsMark = a != range.location;
+    range = {a, b - a};
     const std::size_t typed = replacement.size();
     if (keepsOwnFormatting && a > 0 && s.at(a - 1) != u'\n') { replacement = withoutFirstMark(replacement); }
     const bool unmarked = replacement.size() != typed;
@@ -549,7 +568,7 @@ std::optional<BalancedEdit> balancedEdit(const Scene& s, URange range, UnitsView
     const bool insideSpan = styleAtOr0(a) != 0 || styleAtOr0(a - 1) != 0;
     const bool splitsSpan = replacement.find(u"\n\n") != UnitsView::npos && insideSpan;
     const bool ownInsideSpan = keepsOwnFormatting && !replacement.empty() && insideSpan;
-    if (!(unmarked || fragment || crossesMarker || emptiesSpan || splitsSpan || ownInsideSpan || atSpanEdge)) { return std::nullopt; }
+    if (!(keepsMark || unmarked || fragment || crossesMarker || emptiesSpan || splitsSpan || ownInsideSpan || atSpanEdge)) { return std::nullopt; }
 
     const std::uint8_t insertStyle = keepsOwnFormatting ? 0 : insertionStyle(s, a, s.tokensIn(range));
     std::vector<Token> inserted = em::tokens(replacement);

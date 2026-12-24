@@ -112,3 +112,4 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-23 — [SP-306] 🟡 Activated (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*).
 - 2026-12-23 — [SP-306] built: T-0947–T-0950 🟠; the live passes and CI are left.
 - 2026-12-24 — [SP-306] live pass complete on Linux, Mac, iPad and iPhone (user); [I-0434] found on the Mac and fixed. macOS 511/511 on the second full run. ⏳ F1–F2, CI.
+- 2026-12-24 — [SP-306] ⚠️ P1–P4 passed on the iPad only, not the iPhone (user). [I-0434] ✅ Verified. [I-0435], [I-0436], [I-0437] fixed, 🟠. ⏳ N1–N5 on the iPhone, CI.

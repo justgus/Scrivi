@@ -63,6 +63,8 @@ struct ManuscriptTextView: UIViewRepresentable {
         session.createChapterAction = { [weak c] in c?.structure.handleCreateChapter() }
         session.mergeSceneAction    = { [weak c] in c?.structure.handleMergeScene() }
         session.mergeChapterAction  = { [weak c] in c?.structure.handleMergeChapter() }
+        session.undoAction = { [weak textView] in textView?.undoManager?.undo() }
+        session.redoAction = { [weak textView] in textView?.undoManager?.redo() }
         session.importRangeAction   = { [weak c] range in _ = c?.structure.pasteStructuredRange(range) }
         // ✅ EP-055 S3b: Format, the copy buffers and Replace All — the Mac's, shared.
         session.formatAction = { [weak textView] format in textView?.applyFormat(format) }
@@ -479,6 +481,7 @@ extension ManuscriptTextView.Coordinator: ManuscriptStructureHost {
         guard let tv = textView else { return }
         let range = NSRange(location: min(loc, tv.textStorage.length), length: 0)
         tv.selectedRange = range
+        _ = tv.snapSelectionOutOfStopRun()   // [I-0436]: a caret already at `loc` is no change to UIKit, so the delegate never snaps it
         if reveal {
             tv.scrollRangeToVisible(range)
             tv.textLayoutManager?.textViewportLayoutController.layoutViewport()
@@ -780,15 +783,23 @@ final class ManuscriptUITextView: UITextView {
 
     // MARK: The rules
 
-    /// The delegate's gate for an edit UIKit is about to make.
-    func shouldChange(_ range: NSRange, to replacement: String) -> Bool {
+    /// The delegate's gate for an edit UIKit is about to make. `answering`: UIKit is waiting for the answer. ⛔ [I-0437] Never
+    /// edit or move the caret before it has it: a slid word or a suggestion asks from inside the keyboard's own queue, which then
+    /// waited for itself forever (the app froze). The rules' edit goes in right after, if the text is still what it was made for.
+    func shouldChange(_ range: NSRange, to replacement: String, answering: Bool = false) -> Bool {
         if inputHeld { return false }
         switch ManuscriptEditRules.verdict(changing: range, with: replacement, in: textStorage, presenter: presenter,
                                            applyingBalancedEdit: applyingBalancedEdit, pastingOwnCopy: pastingOwnCopy) {
         case .allow: return true
         case .refuse: return false
         case let .reissue(r, s, caret, balanced):
-            store(s, over: r, selecting: NSRange(location: caret, length: 0), balanced: balanced)
+            let selection = NSRange(location: caret, length: 0)
+            guard answering else { store(s, over: r, selecting: selection, balanced: balanced); return false }
+            let length = textStorage.length
+            DispatchQueue.main.async { [weak self] in
+                guard let self, !self.inputHeld, self.textStorage.length == length else { return }
+                self.store(s, over: r, selecting: selection, balanced: balanced)
+            }
             return false
         }
     }
@@ -796,7 +807,8 @@ final class ManuscriptUITextView: UITextView {
     /// [I-0374]: a HARDWARE key on iPad asks the delegate with the TYPED text before `insertText` — and a bare `*` judged
     /// as markup was stored unescaped (`**two**` turned bold). Judge it as `insertText` will store it: escaped.
     func shouldChangeTyped(_ range: NSRange, to typed: String) -> Bool {
-        shouldChange(range, to: MarkdownEscapes.escape(typed))
+        caretDiag("[SCRIVI-CARET] asked \(typed.debugDescription) over \(range)")
+        return shouldChange(range, to: MarkdownEscapes.escape(typed), answering: true)
     }
 
     /// Store `source` (already in stored form) over `range` — through the same rules, as the Mac's `insertVerbatim` goes

@@ -84,6 +84,27 @@ struct IOSManuscriptStorageTests {
         #expect(f.text == "a \\*\\*test\\*\\*", "stored: \(f.text.debugDescription)")
     }
 
+    @Test("[I-0436] a triple tap takes a heading's hidden mark into the selection; typing over it still leaves a heading")
+    func typingOverWholeLineKeepsMark() async throws {
+        for how in ["insertText", "the delegate (slide to type)", "replace"] {
+            let f = IOSManuscriptFixture("One.\n\n## The Inn\n\n- salt")
+            let line = (f.text as NSString).range(of: "## The Inn")
+            f.tv.selectedRange = line
+            switch how {
+            case "insertText": f.type("X")
+            case "replace": f.tv.replace(f.tv.selectedTextRange!, withText: "X")
+            default:
+                #expect(!f.tv.shouldChangeTyped(line, to: "X"), "the rules make the edit")
+                // [I-0437]: nothing changes while UIKit waits for the answer (the keyboard deadlocked), then the edit goes in.
+                #expect(f.text.contains("## The Inn") && f.tv.selectedRange == line)
+                for _ in 0..<100 where f.text.contains("The Inn") { try await Task.sleep(for: .milliseconds(5)) }
+            }
+            #expect(f.text == "One.\n\n## X\n\n- salt", "\(how): \(f.text.debugDescription)")
+            f.type("Y")
+            #expect(f.text.contains("## XY\n"), "\(how): the caret is after what was typed")
+        }
+    }
+
     @Test("typed Markdown characters are stored ESCAPED, as on the Mac (EP-045 AC4)")
     func typingEscapes() {
         let f = IOSManuscriptFixture()
@@ -356,18 +377,42 @@ struct IOSManuscriptStructureTests {
     @Test("typing, then the SYSTEM's undo and redo (⌘Z, the keyboard's key, the swipe): Scrivi's history runs")
     func systemUndoRunsHistory() async throws {
         let h = try await Harness(["Alpha."])
+        let offer = try #require(h.session.historyCapture?.offer)   // [I-0435]: what enables the iPhone's buttons
         #expect(h.tv.undoManager?.canUndo == false, "nothing to undo yet")
+        #expect(!offer.undo && !offer.redo)
         h.caret(scene: 0, at: 6)
         h.tv.insertText(" Beta")
         #expect(h.texts == ["Alpha. Beta"])
         #expect(h.tv.undoManager?.canUndo == true, "the system's Undo is enabled by the history")
+        #expect(offer.undo && !offer.redo)
         h.tv.undoManager?.undo()
         #expect(h.texts == ["Alpha."], "undone by the history")
         #expect(h.tv.textStorage.string == "Alpha.")
         #expect(h.tv.undoManager?.canRedo == true)
+        #expect(!offer.undo && offer.redo)
         h.tv.undoManager?.redo()
         #expect(h.texts == ["Alpha. Beta"], "redone")
+        #expect(offer.undo && !offer.redo)
         h.storageMatches("after redo")
+    }
+
+    @Test("[I-0436] an undo that brings a heading back never leaves the caret inside its hidden mark")
+    func undoneCaretLeavesHiddenMark() async throws {
+        let h = try await Harness(["## The Inn\n\nBody"])
+        h.tv.selectedRange = NSRange(location: 0, length: 10)   // a triple tap
+        h.tv.deleteBackward()
+        #expect(h.texts[0].hasSuffix("\nBody") && !h.texts[0].contains("#"))   // UIKit's smart delete may take a line break too
+        h.tv.undoManager?.undo()
+        #expect(h.texts == ["## The Inn\n\nBody"])
+        #expect(h.tv.selectedRange.location >= 3, "caret at \(h.tv.selectedRange.location)")
+        // The caret already at that number: UIKit reports no change, so nothing moved it out of the mark.
+        h.tv.selectedRange = NSRange(location: 12, length: 0)
+        h.tv.textStorage.replaceCharacters(in: NSRange(location: 12, length: 4), with: "## Body")
+        h.tv.delegate = nil
+        h.tv.selectedRange = NSRange(location: 13, length: 0)
+        h.tv.delegate = h.c
+        h.c.structurePlaceCaret(13, reveal: false)
+        #expect(h.tv.selectedRange == NSRange(location: 15, length: 0), "caret at \(h.tv.selectedRange.location)")
     }
 
     @Test("split, merge, chapter split and chapter merge each undo and redo in ONE step; the view and the disk follow")

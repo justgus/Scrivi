@@ -308,7 +308,7 @@
 {"args":{"caret":71},"expected":{"range":null},"op":"wordRange","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"format":"heading2","sel":[70,15]},"expected":{"range":[70,15],"replacement":"## Third level","selection":[69,15]},"op":"paragraph","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"caret":71},"expected":{"refused":true},"op":"listReturn","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
-{"args":{"own":false,"replacement":" ","sel":[70,15]},"expected":{"plain":true},"op":"balancedEdit","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
+{"args":{"own":false,"replacement":" ","sel":[70,15]},"expected":{"caret":75,"range":[74,11],"replacement":" "},"op":"balancedEdit","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level","swift":{"plain":true},"why":"I-0436"}
 {"args":{"sel":[70,15]},"expected":{"presented":"Third level","source":"### Third level"},"op":"copy","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"caret":71},"expected":{"style":0},"op":"styleAtCaret","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"bit":2,"sel":[24,16]},"expected":{"range":[18,22],"replacement":"**bold item**\n\n- **three**","selection":[25,17]},"op":"emphasis","scene":"- one item\n\n- two **bold** item\n\n- three"}
@@ -1461,7 +1461,7 @@
 {"args":{"bit":1,"caret":30,"sel":[30,5]},"expected":{"range":[30,5],"replacement":"*delta*","selection":[31,0]},"op":"emphasisWord","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"format":"heading2","sel":[28,24]},"expected":{"range":[27,25],"replacement":"## delta\n\n## After the list.","selection":[28,27]},"op":"paragraph","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"caret":30},"expected":{"range":[30,0],"replacement":"\n\n4. ","selection":[35,0]},"op":"listReturn","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
-{"args":{"own":false,"replacement":"a *i* c","sel":[28,24]},"expected":{"caret":35,"range":[28,24],"replacement":"a *i* c"},"op":"balancedEdit","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
+{"args":{"own":false,"replacement":"a *i* c","sel":[28,24]},"expected":{"caret":37,"range":[30,22],"replacement":"a *i* c"},"op":"balancedEdit","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list.","swift":{"caret":35,"range":[28,24],"replacement":"a *i* c"},"why":"I-0436"}
 {"args":{"sel":[28,24]},"expected":{"presented":"delta\n\nAfter the list.","source":". delta\n\nAfter the list."},"op":"copy","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"caret":30},"expected":{"style":0},"op":"styleAtCaret","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"bit":1,"sel":[24,20]},"expected":{"range":[24,20],"replacement":"*And **both** at on*","selection":[25,18]},"op":"emphasis","scene":"A hard break\\\nthen on\\. And ***both*** at once\\.","swift":{"refused":true},"why":"I-0284"}
@@ -2012,7 +2012,7 @@
 {"args":{"caret":68},"expected":{"range":null},"op":"wordRange","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"format":"bulletList","sel":[2,21]},"expected":{"range":[0,69],"replacement":"- A heading here\n\n- Body text after the heading, with **bold** in it.\n","selection":[1,23]},"op":"paragraph","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"caret":68},"expected":{"refused":true},"op":"listReturn","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
-{"args":{"own":false,"replacement":"**b**","sel":[2,21]},"expected":{"caret":5,"range":[2,21],"replacement":"**b**"},"op":"balancedEdit","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
+{"args":{"own":false,"replacement":"**b**","sel":[2,21]},"expected":{"caret":6,"range":[3,20],"replacement":"**b**"},"op":"balancedEdit","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level","swift":{"caret":5,"range":[2,21],"replacement":"**b**"},"why":"I-0436"}
 {"args":{"sel":[2,21]},"expected":{"presented":"A heading here\n\nBody","source":" A heading here\n\nBody"},"op":"copy","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"caret":68},"expected":{"style":0},"op":"styleAtCaret","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"bit":2,"sel":[21,2]},"expected":{"range":[18,8],"replacement":"**b**ol**d**","selection":[23,2]},"op":"emphasis","scene":"- one item\n\n- two **bold** item\n\n- three"}
@@ -2871,7 +2871,7 @@
 {"args":{"bit":1,"caret":2,"sel":[2,3]},"expected":{"range":[2,3],"replacement":"*one*","selection":[3,0]},"op":"emphasisWord","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"format":"bulletList","sel":[1,12]},"expected":{"range":[0,32],"replacement":"one item\n\ntwo **bold** item\n","selection":[-1,10]},"op":"paragraph","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"caret":2},"expected":{"range":[2,0],"replacement":"\n\n- ","selection":[6,0]},"op":"listReturn","scene":"- one item\n\n- two **bold** item\n\n- three"}
-{"args":{"own":true,"replacement":"a *i* c","sel":[1,12]},"expected":{"caret":8,"range":[1,12],"replacement":"a *i* c"},"op":"balancedEdit","scene":"- one item\n\n- two **bold** item\n\n- three"}
+{"args":{"own":true,"replacement":"a *i* c","sel":[1,12]},"expected":{"caret":9,"range":[2,11],"replacement":"a *i* c"},"op":"balancedEdit","scene":"- one item\n\n- two **bold** item\n\n- three","swift":{"caret":8,"range":[1,12],"replacement":"a *i* c"},"why":"I-0436"}
 {"args":{"sel":[1,12]},"expected":{"presented":"one item\n\n","source":" one item\n\n-"},"op":"copy","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"caret":2},"expected":{"style":0},"op":"styleAtCaret","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"bit":2,"sel":[40,12]},"expected":{"range":[40,12],"replacement":"**er the list.**","selection":[42,12]},"op":"emphasis","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
@@ -2972,7 +2972,7 @@
 {"args":{"bit":2,"caret":6,"sel":[3,5]},"expected":{"range":[3,5],"replacement":"**alpha**","selection":[8,0]},"op":"emphasisWord","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"format":"numberedList","sel":[10,30]},"expected":{"range":[10,42],"replacement":"2. beta *gamma*\n\n3. delta\n\n4. After the list.","selection":[10,33]},"op":"paragraph","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"caret":6},"expected":{"range":[6,30],"replacement":"\n\n2. ha\n\n3. beta *gamma*\n\n4. delta\n","selection":[11,0]},"op":"listReturn","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
-{"args":{"own":true,"replacement":"\\-","sel":[10,30]},"expected":{"caret":12,"range":[10,30],"replacement":"\\-"},"op":"balancedEdit","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
+{"args":{"own":true,"replacement":"\\-","sel":[10,30]},"expected":{"caret":15,"range":[13,27],"replacement":"\\-"},"op":"balancedEdit","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list.","swift":{"caret":12,"range":[10,30],"replacement":"\\-"},"why":"I-0436"}
 {"args":{"sel":[10,30]},"expected":{"presented":"beta gamma\n\ndelta\n\nAft","source":"2. beta *gamma*\n\n3. delta\n\nAft"},"op":"copy","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"caret":6},"expected":{"style":0},"op":"styleAtCaret","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"bit":2,"sel":[29,3]},"expected":{"range":[28,10],"replacement":"*b**oth***","selection":[29,1]},"op":"emphasis","scene":"A hard break\\\nthen on\\. And ***both*** at once\\.","swift":{"refused":true},"why":"I-0284"}
@@ -3235,7 +3235,7 @@
 {"args":{"bit":1,"caret":26,"sel":[24,4]},"expected":{"range":[24,4],"replacement":"*text*","selection":[27,0]},"op":"emphasisWord","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"format":"heading3","sel":[72,13]},"expected":{"range":[70,15],"replacement":"Third level","selection":[68,13]},"op":"paragraph","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"caret":26},"expected":{"refused":true},"op":"listReturn","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
-{"args":{"own":false,"replacement":"a *i* c","sel":[72,13]},"expected":{"caret":79,"range":[72,13],"replacement":"a *i* c"},"op":"balancedEdit","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
+{"args":{"own":false,"replacement":"a *i* c","sel":[72,13]},"expected":{"caret":81,"range":[74,11],"replacement":"a *i* c"},"op":"balancedEdit","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level","swift":{"caret":79,"range":[72,13],"replacement":"a *i* c"},"why":"I-0436"}
 {"args":{"sel":[72,13]},"expected":{"presented":"Third level","source":"# Third level"},"op":"copy","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"caret":26},"expected":{"style":0},"op":"styleAtCaret","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"bit":1,"sel":[5,28]},"expected":{"range":[5,28],"replacement":" *item*\n\n- *two **bold** item*\n\n","selection":[7,27]},"op":"emphasis","scene":"- one item\n\n- two **bold** item\n\n- three"}
@@ -3330,7 +3330,7 @@
 {"args":{"bit":2,"caret":85,"sel":[80,5]},"expected":{"range":[80,5],"replacement":"**level**","selection":[87,0]},"op":"emphasisWord","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"format":"heading2","sel":[72,4]},"expected":{"range":[70,15],"replacement":"## Third level","selection":[71,4]},"op":"paragraph","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"caret":85},"expected":{"refused":true},"op":"listReturn","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
-{"args":{"own":false,"replacement":"a *i* c","sel":[72,4]},"expected":{"caret":79,"range":[72,4],"replacement":"a *i* c"},"op":"balancedEdit","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
+{"args":{"own":false,"replacement":"a *i* c","sel":[72,4]},"expected":{"caret":81,"range":[74,2],"replacement":"a *i* c"},"op":"balancedEdit","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level","swift":{"caret":79,"range":[72,4],"replacement":"a *i* c"},"why":"I-0436"}
 {"args":{"sel":[72,4]},"expected":{"presented":"Th","source":"# Th"},"op":"copy","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"caret":85},"expected":{"style":0},"op":"styleAtCaret","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"bit":1,"sel":[39,1]},"expected":{"range":[39,1],"replacement":"*e*","selection":[40,1]},"op":"emphasis","scene":"- one item\n\n- two **bold** item\n\n- three"}
@@ -3709,7 +3709,7 @@
 {"args":{"bit":2,"caret":16,"sel":[14,3]},"expected":{"range":[14,3],"replacement":"**two**","selection":[18,0]},"op":"emphasisWord","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"format":"heading2","sel":[33,7]},"expected":{"range":[33,7],"replacement":"## three","selection":[34,7]},"op":"paragraph","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"caret":16},"expected":{"range":[16,0],"replacement":"\n\n- ","selection":[20,0]},"op":"listReturn","scene":"- one item\n\n- two **bold** item\n\n- three"}
-{"args":{"own":false,"replacement":" ","sel":[33,7]},"expected":{"plain":true},"op":"balancedEdit","scene":"- one item\n\n- two **bold** item\n\n- three"}
+{"args":{"own":false,"replacement":" ","sel":[33,7]},"expected":{"caret":36,"range":[35,5],"replacement":" "},"op":"balancedEdit","scene":"- one item\n\n- two **bold** item\n\n- three","swift":{"plain":true},"why":"I-0436"}
 {"args":{"sel":[33,7]},"expected":{"presented":"three","source":"- three"},"op":"copy","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"caret":16},"expected":{"style":0},"op":"styleAtCaret","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"bit":1,"sel":[48,4]},"expected":{"range":[48,4],"replacement":"*ist.*","selection":[49,4]},"op":"emphasis","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
@@ -3811,7 +3811,7 @@
 {"args":{"bit":2,"caret":22,"sel":[19,5]},"expected":{"range":[18,7],"replacement":"***gamma***","selection":[24,0]},"op":"emphasisWord","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"format":"numberedList","sel":[28,24]},"expected":{"range":[27,25],"replacement":"3. delta\n\n4. After the list.","selection":[28,27]},"op":"paragraph","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"caret":22},"expected":{"range":[18,18],"replacement":"*gam*\n\n3. *ma*\n\n4. delta\n","selection":[28,0]},"op":"listReturn","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
-{"args":{"own":false,"replacement":"x","sel":[28,24]},"expected":{"plain":true},"op":"balancedEdit","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
+{"args":{"own":false,"replacement":"x","sel":[28,24]},"expected":{"caret":31,"range":[30,22],"replacement":"x"},"op":"balancedEdit","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list.","swift":{"plain":true},"why":"I-0436"}
 {"args":{"sel":[28,24]},"expected":{"presented":"delta\n\nAfter the list.","source":". delta\n\nAfter the list."},"op":"copy","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"caret":22},"expected":{"style":1},"op":"styleAtCaret","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"bit":2,"sel":[29,0]},"expected":{"refused":true},"op":"emphasis","scene":"A hard break\\\nthen on\\. And ***both*** at once\\."}
@@ -3907,7 +3907,7 @@
 {"args":{"bit":2,"caret":40,"sel":[37,5]},"expected":{"range":[37,5],"replacement":"**After**","selection":[42,0]},"op":"emphasisWord","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"format":"numberedList","sel":[12,3]},"expected":{"range":[10,26],"replacement":"beta *gamma*\n\n1. delta\n","selection":[9,3]},"op":"paragraph","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"caret":40},"expected":{"refused":true},"op":"listReturn","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
-{"args":{"own":true,"replacement":" ","sel":[12,3]},"expected":{"plain":true},"op":"balancedEdit","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
+{"args":{"own":true,"replacement":" ","sel":[12,3]},"expected":{"caret":14,"range":[13,2],"replacement":" "},"op":"balancedEdit","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list.","swift":{"plain":true},"why":"I-0436"}
 {"args":{"sel":[12,3]},"expected":{"presented":"be","source":" be"},"op":"copy","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"caret":40},"expected":{"style":0},"op":"styleAtCaret","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"bit":2,"sel":[34,11]},"expected":{"range":[28,17],"replacement":"***both* at onc**","selection":[34,9]},"op":"emphasis","scene":"A hard break\\\nthen on\\. And ***both*** at once\\.","swift":{"refused":true},"why":"I-0284"}
@@ -4002,7 +4002,7 @@
 {"args":{"bit":1,"caret":27,"sel":[27,1]},"expected":{"refused":true},"op":"emphasisWord","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"format":"heading1","sel":[11,3]},"expected":{"range":[10,26],"replacement":"# beta *gamma*\n\n1. delta\n","selection":[10,3]},"op":"paragraph","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"caret":27},"expected":{"refused":true},"op":"listReturn","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
-{"args":{"own":true,"replacement":"a *i* c","sel":[11,3]},"expected":{"caret":18,"range":[11,3],"replacement":"a *i* c"},"op":"balancedEdit","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
+{"args":{"own":true,"replacement":"a *i* c","sel":[11,3]},"expected":{"caret":20,"range":[13,1],"replacement":"a *i* c"},"op":"balancedEdit","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list.","swift":{"caret":18,"range":[11,3],"replacement":"a *i* c"},"why":"I-0436"}
 {"args":{"sel":[11,3]},"expected":{"presented":"b","source":". b"},"op":"copy","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"caret":27},"expected":{"style":0},"op":"styleAtCaret","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"bit":2,"sel":[10,28]},"expected":{"refused":true},"op":"emphasis","scene":"A hard break\\\nthen on\\. And ***both*** at once\\."}
@@ -4097,7 +4097,7 @@
 {"args":{"bit":2,"caret":7,"sel":[3,5]},"expected":{"range":[3,5],"replacement":"**alpha**","selection":[9,0]},"op":"emphasisWord","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"format":"body","sel":[2,17]},"expected":{"range":[0,36],"replacement":"alpha\n\nbeta *gamma*\n\n1. delta\n","selection":[-1,14]},"op":"paragraph","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"caret":7},"expected":{"range":[7,29],"replacement":"\n\n2. a\n\n3. beta *gamma*\n\n4. delta\n","selection":[12,0]},"op":"listReturn","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
-{"args":{"own":true,"replacement":" ","sel":[2,17]},"expected":{"caret":3,"range":[2,23],"replacement":" *gamma*"},"op":"balancedEdit","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
+{"args":{"own":true,"replacement":" ","sel":[2,17]},"expected":{"caret":4,"range":[3,22],"replacement":" *gamma*"},"op":"balancedEdit","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list.","swift":{"caret":3,"range":[2,23],"replacement":" *gamma*"},"why":"I-0436"}
 {"args":{"sel":[2,17]},"expected":{"presented":"alpha\n\nbeta ","source":" alpha\n\n2. beta "},"op":"copy","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"caret":7},"expected":{"style":0},"op":"styleAtCaret","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"bit":2,"sel":[45,2]},"expected":{"refused":true},"op":"emphasis","scene":"A hard break\\\nthen on\\. And ***both*** at once\\."}
@@ -4279,7 +4279,7 @@
 {"args":{"bit":2,"caret":40,"sel":[35,5]},"expected":{"range":[35,5],"replacement":"**three**","selection":[42,0]},"op":"emphasisWord","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"format":"heading1","sel":[34,6]},"expected":{"range":[33,7],"replacement":"# three","selection":[34,6]},"op":"paragraph","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"caret":40},"expected":{"refused":true},"op":"listReturn","scene":"- one item\n\n- two **bold** item\n\n- three"}
-{"args":{"own":true,"replacement":"x","sel":[34,6]},"expected":{"plain":true},"op":"balancedEdit","scene":"- one item\n\n- two **bold** item\n\n- three"}
+{"args":{"own":true,"replacement":"x","sel":[34,6]},"expected":{"caret":36,"range":[35,5],"replacement":"x"},"op":"balancedEdit","scene":"- one item\n\n- two **bold** item\n\n- three","swift":{"plain":true},"why":"I-0436"}
 {"args":{"sel":[34,6]},"expected":{"presented":"three","source":" three"},"op":"copy","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"caret":40},"expected":{"style":0},"op":"styleAtCaret","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"bit":1,"sel":[9,4]},"expected":{"refused":true},"op":"emphasis","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
@@ -4382,7 +4382,7 @@
 {"args":{"bit":2,"caret":37,"sel":[37,5]},"expected":{"range":[37,5],"replacement":"**After**","selection":[39,0]},"op":"emphasisWord","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"format":"heading1","sel":[29,12]},"expected":{"range":[27,25],"replacement":"# delta\n\n# After the list.","selection":[28,14]},"op":"paragraph","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"caret":37},"expected":{"refused":true},"op":"listReturn","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
-{"args":{"own":false,"replacement":"a *i* c","sel":[29,12]},"expected":{"caret":36,"range":[29,12],"replacement":"a *i* c"},"op":"balancedEdit","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
+{"args":{"own":false,"replacement":"a *i* c","sel":[29,12]},"expected":{"caret":37,"range":[30,11],"replacement":"a *i* c"},"op":"balancedEdit","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list.","swift":{"caret":36,"range":[29,12],"replacement":"a *i* c"},"why":"I-0436"}
 {"args":{"sel":[29,12]},"expected":{"presented":"delta\n\nAfte","source":" delta\n\nAfte"},"op":"copy","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"caret":37},"expected":{"style":0},"op":"styleAtCaret","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
 {"args":{"bit":1,"sel":[2,27]},"expected":{"refused":true},"op":"emphasis","scene":"A hard break\\\nthen on\\. And ***both*** at once\\."}
@@ -4462,7 +4462,7 @@
 {"args":{"bit":1,"caret":62,"sel":[62,2]},"expected":{"range":[62,2],"replacement":"*in*","selection":[63,0]},"op":"emphasisWord","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"format":"bulletList","sel":[73,10]},"expected":{"range":[70,15],"replacement":"- Third level","selection":[71,10]},"op":"paragraph","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"caret":62},"expected":{"refused":true},"op":"listReturn","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
-{"args":{"own":true,"replacement":"\\-","sel":[73,10]},"expected":{"plain":true},"op":"balancedEdit","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
+{"args":{"own":true,"replacement":"\\-","sel":[73,10]},"expected":{"caret":76,"range":[74,9],"replacement":"\\-"},"op":"balancedEdit","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level","swift":{"plain":true},"why":"I-0436"}
 {"args":{"sel":[73,10]},"expected":{"presented":"Third lev","source":" Third lev"},"op":"copy","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"caret":62},"expected":{"style":0},"op":"styleAtCaret","scene":"## A heading here\n\nBody text after the heading, with **bold** in it.\n\n### Third level"}
 {"args":{"bit":1,"sel":[40,0]},"expected":{"refused":true},"op":"emphasis","scene":"- one item\n\n- two **bold** item\n\n- three"}
@@ -4563,7 +4563,7 @@
 {"args":{"caret":26},"expected":{"range":null},"op":"wordRange","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"format":"heading3","sel":[33,7]},"expected":{"range":[33,7],"replacement":"### three","selection":[35,7]},"op":"paragraph","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"caret":26},"expected":{"range":[18,8],"replacement":"**bold**\n\n- ","selection":[30,0]},"op":"listReturn","scene":"- one item\n\n- two **bold** item\n\n- three"}
-{"args":{"own":true,"replacement":"x","sel":[33,7]},"expected":{"plain":true},"op":"balancedEdit","scene":"- one item\n\n- two **bold** item\n\n- three"}
+{"args":{"own":true,"replacement":"x","sel":[33,7]},"expected":{"caret":36,"range":[35,5],"replacement":"x"},"op":"balancedEdit","scene":"- one item\n\n- two **bold** item\n\n- three","swift":{"plain":true},"why":"I-0436"}
 {"args":{"sel":[33,7]},"expected":{"presented":"three","source":"- three"},"op":"copy","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"caret":26},"expected":{"style":2},"op":"styleAtCaret","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"bit":1,"sel":[40,12]},"expected":{"range":[40,12],"replacement":"*er the list.*","selection":[41,12]},"op":"emphasis","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}
@@ -4944,7 +4944,7 @@
 {"args":{"bit":2,"caret":3,"sel":[2,3]},"expected":{"range":[2,3],"replacement":"**one**","selection":[5,0]},"op":"emphasisWord","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"format":"heading2","sel":[1,27]},"expected":{"range":[0,32],"replacement":"## one item\n\n## two **bold** item\n","selection":[2,28]},"op":"paragraph","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"caret":3},"expected":{"range":[3,0],"replacement":"\n\n- ","selection":[7,0]},"op":"listReturn","scene":"- one item\n\n- two **bold** item\n\n- three"}
-{"args":{"own":false,"replacement":"\\-","sel":[1,27]},"expected":{"caret":3,"range":[1,27],"replacement":"\\-"},"op":"balancedEdit","scene":"- one item\n\n- two **bold** item\n\n- three"}
+{"args":{"own":false,"replacement":"\\-","sel":[1,27]},"expected":{"caret":4,"range":[2,26],"replacement":"\\-"},"op":"balancedEdit","scene":"- one item\n\n- two **bold** item\n\n- three","swift":{"caret":3,"range":[1,27],"replacement":"\\-"},"why":"I-0436"}
 {"args":{"sel":[1,27]},"expected":{"presented":"one item\n\ntwo bold i","source":" one item\n\n- two **bold** i"},"op":"copy","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"caret":3},"expected":{"style":0},"op":"styleAtCaret","scene":"- one item\n\n- two **bold** item\n\n- three"}
 {"args":{"bit":2,"sel":[44,8]},"expected":{"range":[44,8],"replacement":"**he list.**","selection":[46,8]},"op":"emphasis","scene":"1. alpha\n\n2. beta *gamma*\n\n3. delta\n\nAfter the list."}

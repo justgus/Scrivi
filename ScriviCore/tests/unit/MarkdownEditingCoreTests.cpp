@@ -236,6 +236,25 @@ TEST_CASE("[I-0430] a pasted mark stays only at a line's start", "[markdown-edit
     CHECK(scrivi::markdown::editing::balancePastePieces({u"## The Inn", u"End"}, 0) == std::vector<Units>{u"## The Inn", u"End"});
 }
 
+TEST_CASE("[I-0436] typing over a selection that took in the hidden mark keeps the mark", "[markdown-editing]") {
+    const auto over = [](const Units& scene, const Units& selected, const Units& text, bool own = false) {
+        const int a = static_cast<int>(scene.find(selected)), n = static_cast<int>(selected.size());
+        const auto e = scrivi::markdown::editing::balancedEdit(scrivi::markdown::editing::Scene(scene), {a, n}, text, own);
+        Units out = scene;
+        if (e) { return out.replace(static_cast<std::size_t>(e->range.location), static_cast<std::size_t>(e->range.length), e->replacement); }
+        return out.replace(static_cast<std::size_t>(a), static_cast<std::size_t>(n), text);
+    };
+    CHECK(over(u"One.\n\n## The Inn\n\nTwo.", u"## The Inn", u"X") == u"One.\n\n## X\n\nTwo.");   // a triple tap
+    CHECK(over(u"## The Inn\n\nTwo.", u"# The", u"X") == u"## X Inn\n\nTwo.");                    // from inside the mark
+    CHECK(over(u"- salt\n- bread", u"- bread", u"X") == u"- salt\n- X");
+    CHECK(over(u"1. salt", u"1. salt", u"X") == u"1. X");
+    CHECK(over(u"## **The Inn**", u"## **The Inn**", u"X") == u"## **X**");
+    CHECK(over(u"## Old", u"## Old", u"The Inn", true) == u"## The Inn");
+    CHECK(over(u"## Old", u"## Old", u"- salt", true) == u"- salt");           // a copy with its own mark brings it
+    CHECK(over(u"One.\n\n## The Inn", u"## The Inn", u"") == u"One.\n\n");     // a delete takes it
+    CHECK(over(u"One.\n\n## The Inn", u"One.\n\n## The Inn", u"X") == u"X");   // starts above the heading: the heading goes
+}
+
 TEST_CASE("Q3: typing over, Return inside, and ⌫ of a span's last character all leave it balanced", "[markdown-editing]") {
     const std::string a = "**bold** and";
     auto typed = ed::balancedEdit(ed::Scene(toUnits(a)), {4, 7}, u"X");

@@ -141,6 +141,17 @@ may count as moving the work (Q5).
 - **P3.** M7 and M9, from the Navigator (touch and hold a row).
 - **P4.** M8 on the iPad.
 
+### iPhone, after the fixes of [I-0435], [I-0436] and [I-0437]
+
+**Setup.** Build and run `InkwynApp-iOS` on the iPhone and hold it upright. In the Files app, duplicate a project's `.inkwyn` package; open the duplicate from the Keep. All of it is in the manuscript
+unless a step says otherwise.
+
+- **N1. The buttons.** Type a few words. At the top right, beside ⋯, **Undo** (the arrow curving left) lights up. Tap it: the words go. Tap **Redo** beside it: they come back.
+- **N2. Retitling (L3).** Write a line, then touch and hold in it ▸ **Format** ▸ **Heading 2**. Tap the line three times to select all of it and type other words, key by key: it is still a heading.
+- **N3. Sliding.** Select the same heading with three taps and slide a word across the keyboard instead: the word replaces the heading, it is still a heading, and the app keeps responding.
+- **N4. Pasting over.** Copy a word from the body text. Select the heading with three taps ▸ **Paste**: it is still a heading.
+- **N5. P1–P3 on the iPhone,** with the new **Undo** and **Redo** buttons wherever a step says Ctrl+Z, ⌘Z or Redo. The Trunk is on the Landing Page: close the project first.
+
 ### Mac, after the fix of [I-0434]
 
 **Setup.** Build and run `InkwynApp`, then quit it from the Landing Page, with no project open.
@@ -169,3 +180,8 @@ AC5, a refused undo, is covered by tests alone (`trunkRefusedUndo`; `trunk_passa
 - 2026-12-24 — 🟠 [I-0434] found by the user in that pass and fixed here: a double-click that launches the Mac app now opens the project. The Mac app and its tests build; iOS 41/41. ⏳ F1–F2 and CI are left.
 - 2026-12-24 — macOS suite, two full runs: 510/511, then 511/511; the test of [I-0434] passes in both. ⚠️ The one failure is T-0740's *the Awakening ends by itself*
   (`ScriviInteropTests.swift:11790`), which this Sprint does not touch: it allows a fixed 0.4 s past the animation, too little when the full run keeps the main actor busy.
+- 2026-12-24 — ✅ [I-0434] Verified (user, 2026-12-24: *"I-0304 is verified fixed."*, taken as I-0434).
+- 2026-12-24 — ⚠️ **Correction: P1–P4 passed on the iPad only** (user: *"P1-P4 passed on the iPad. They did not pass on the iPhone. On the iPhone, in compact layout, how do I undo/redo? … Second, on
+  the iPhone, L3 failed outright."*). The entry above that calls the live pass complete does not hold for the iPhone.
+- 2026-12-24 — 🟠 [I-0435] (no Undo or Redo on the iPhone), [I-0436] (L3) and [I-0437] (a freeze found while fixing L3) fixed here. ctest: macOS 1087/1087, `scrivi-vm` 1092/1092; macOS app 511/511; iOS 43/43,
+  four times; all 59 Linux smokes pass. Not committed. ⏳ N1–N5 on the iPhone; L3 with a triple click on Linux and the Mac; CI.

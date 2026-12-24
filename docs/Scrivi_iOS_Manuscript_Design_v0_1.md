@@ -73,7 +73,8 @@ the cross-scene copy / cut / paste with the structured clipboard. The run render
 
 Each host is a `ManuscriptStructureHost`: the caret, the scroll, the render, alerts and the pasteboard. On iOS:
 - **Undo** (Q3): the view's `undoManager` runs the history, so ⌘Z / ⇧⌘Z, the Edit menu, the keyboard's undo key, the
-  three-finger swipe and shake all reach it; what UITextView registers there is never used.
+  three-finger swipe and shake all reach it; what UITextView registers there is never used. ✅ [I-0435]: at width compact, Undo and
+  Redo buttons on the manuscript's bar call it too.
 - **The cue** (SP-191 Q5): the view holds its input (`inputHeld`). ⛔ Not `isEditable = false`: on iOS that resigns first
   responder and the keyboard goes.
 - **Structural edits** (Q3): the Mac's keys as key commands with priority over the system's ⌘⌫; the text's edit menu at the
@@ -121,6 +122,8 @@ same functions through `ManuscriptNSTextView`.
   overrides pass `ManuscriptEditRules.verdict` themselves before calling `super` (an escape pair was half-deleted otherwise).
 - ⚠️ **`UITextView(usingTextLayoutManager:)` on a subclass left its stored properties uninitialised** (they read as nil — the
   pasteboard, the undo manager). `ManuscriptUITextView` has a designated `init()`; with no container it is TextKit 2.
+- ⛔ **Never edit or move the caret inside `textView(_:shouldChangeTextIn:replacementText:)`** ([I-0437]): a slid word or a suggestion asks
+  it from the keyboard's own queue, which then waits for itself and the app freezes. Answer first, edit right after.
 - ⚠️ `disableUndoRegistration()` did not stop UITextView registering; the iOS view's undo manager refuses instead.
 
 ## 8. Panels, gestures and the toolbar (ruled 2026-10-31)

@@ -80,6 +80,7 @@ enum class ParagraphFormat { body, heading1, heading2, heading3, bulletList, num
 // The edit that keeps emphasis balanced when `range` is replaced by `replacement` (stored form), or nothing when the plain edit
 // is already balanced. `caret` is where the caret goes after it. `keepsOwnFormatting`: Scrivi's own copy being pasted keeps ITS
 // styles instead of taking the caret's, and its first line keeps a heading or list mark only at a line's start (SP-306 Q2).
+// Typing or pasting over a selection that took in a line's hidden mark keeps the mark ([I-0436]).
 struct BalancedEdit {
     URange range;
     Units replacement;

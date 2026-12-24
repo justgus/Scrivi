@@ -1,6 +1,20 @@
 # Verified Issues — I-0431 – I-0440
 
+*Last Updated: 2026-12-24 — I-0434 archived (user, 2026-12-24: *"I-0304 is verified fixed."*, taken as I-0434).*
 *Last Updated: 2026-12-23 — batch opened: I-0431, I-0432 archived with [SP-305]'s close (user, 2026-12-23: *"Verify and close"*).*
+
+---
+
+## I-0434: `[Apple]` Double-clicking a project to launch the Mac app shows the Landing Page instead of the project
+
+**Found:** 2026-12-24, the user, after [SP-306]'s Mac live pass: with Inkwyn last quit on the Landing Page, a double-clicked `.inkwyn` starts the app on the destination last shown there. Expected (user): *"when double clicking a project package … the app will load the Manuscript View with that project loaded"*.
+**Cause:** macOS hands a launching double-click to `AppDelegate.application(_:open:)` while the app starts, but `onOpenURLs` was set later, in `launchSetup`, so the URL was dropped without a word. The app's log agrees: a launch at 11:19:44 and no project window made.
+Older than [SP-306]. With a project open at the last quit, the restored session hid it. A double-click while the app runs was not affected. iOS has its own path (`launchURL`, [SP-224]).
+**Fix:** `Inkwyn/App/ScriviApp.swift` — URLs that arrive before the handler is set are held and handed over once. The handler is now set after the session restore, so the project double-clicked is in front of the restored ones and is never loaded twice.
+**Test:** `FinderOpenTests.heldUntilReady`. It passes on the Mac.
+**Severity:** Medium.
+**Sprint:** [SP-306].
+**Status:** ✅ **Verified** 2026-12-24 (user, 2026-12-24: *"I-0304 is verified fixed."*, taken as I-0434).
 
 ---
 

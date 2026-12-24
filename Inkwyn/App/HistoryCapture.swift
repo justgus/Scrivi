@@ -18,6 +18,14 @@ import Foundation
 @MainActor
 final class HistoryCapture {
 
+    /// [I-0435]: whether Undo and Redo have something to do, for the iPhone's buttons. Set only when it changes, so a view that
+    /// reads it is not rebuilt on every keystroke.
+    @Observable @MainActor final class Offer {
+        fileprivate(set) var undo = false
+        fileprivate(set) var redo = false
+    }
+    let offer = Offer()
+
     private let engine: ScriviEngine
     private let projectRootPath: String
 
@@ -36,7 +44,13 @@ final class HistoryCapture {
     private func bumpRevision() { revision &+= 1 }
 
     // The core's last report: can-undo includes a pending edit; the idle deadline drives the timer.
-    private var state: CaptureState?
+    private var state: CaptureState? {
+        didSet {
+            let undo = canUndoNow || atBarrierNow
+            if offer.undo != undo { offer.undo = undo }
+            if offer.redo != canRedoNow { offer.redo = canRedoNow }
+        }
+    }
     var canUndoNow: Bool { state?.canUndo ?? false }
     /// [I-0302]: the newest step is a hard barrier — Undo stays available so ⌘Z shows its notice.
     var atBarrierNow: Bool { state?.atBarrier ?? false }

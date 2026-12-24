@@ -46,6 +46,17 @@ struct ProjectToolbar: ToolbarContent {
     // ⚠️ Menu CONTENT is `.titleAndIcon` (Q1): a menu may give its items another default label style and drop the icon (I-0035).
     // The style goes on the content, never on the Menu: there it would put titles on the toolbar buttons.
     var body: some ToolbarContent {
+        #if os(iOS)
+        // ✅ [I-0435]: width compact has no menu bar, and often no keyboard: Undo and Redo stay on the bar, beside ⋯.
+        if showNavigatorPage != nil {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button("Undo", systemImage: "arrow.uturn.backward") { session.undoAction?() }
+                    .disabled(session.historyCapture?.offer.undo != true)
+                Button("Redo", systemImage: "arrow.uturn.forward") { session.redoAction?() }
+                    .disabled(session.historyCapture?.offer.redo != true)
+            }
+        }
+        #endif
         // ✅ View▾ is LEADING and holds the panels (user, 2026-11-24): Scene Navigator, Scene Inspector, Timeline, then the overlays.
         // Width compact (iPhone) has pages, not panels, so the first two go to the page instead of toggling a column.
         ToolbarItem(placement: placement) {
