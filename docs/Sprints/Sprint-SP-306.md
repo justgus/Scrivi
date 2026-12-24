@@ -153,8 +153,11 @@ unless a step says otherwise.
 - **N3. Sliding.** Select the same heading with three taps and slide a word across the keyboard instead: the word replaces the heading, it is still a heading, and the app keeps responding.
 - **N4. Pasting over.** Copy a word from the body text. Select the heading with three taps ▸ **Paste**: it is still a heading.
 - **N5. P1–P3 on the iPhone,** with the new **Undo** and **Redo** buttons wherever a step says Ctrl+Z, ⌘Z or Redo. The Trunk is on the Landing Page: close the project first.
-- **N6. Folding keeps the cursor ([I-0438]),** on the iPhone Duo, in a copy of a project. In the manuscript, tap in the middle of a long scene and type a word. Unfold the Duo, wait for the keyboard, and type
-  another word; fold it, wait for the keyboard, and type a third. The three words stand side by side where you tapped.
+- **N6. Folding keeps the cursor ([I-0438], [I-0439]),** on the iPhone Duo, folded, in a copy of the long dumas project.
+  1. In the manuscript, tap **‹** to open the Navigator. Open a chapter well into the book and tap one of its scenes. The manuscript opens with that scene's heading in view and the cursor at it.
+  2. Go back to the Navigator and tap a scene in a much earlier chapter, then one in a much later one. Each time the scene you tapped is the one you see.
+  3. In the manuscript, tap in the middle of a paragraph and type a word. Unfold the Duo: the same paragraph is in view within a second or two, and the app responds. Type a second word.
+  4. Fold it. The same paragraph is in view. Type a third word: the three stand side by side where you tapped. If the keyboard has not come back, tap after the second word first, and say so in your report.
 
 ### Mac, after the fix of [I-0434]
 
@@ -195,3 +198,6 @@ AC5, a refused undo, is covered by tests alone (`trunkRefusedUndo`; `trunk_passa
 - 2026-12-24 — 🟠 [I-0435] fixed again: Undo and Redo are one toolbar item, so the folded Duo's side bar cannot split them. iOS 43/43; the Mac app builds, its tests not run again (Inkwyn was open; the change is
   iOS only). [I-0438] found and filed: folding moves the cursor. ⏳ N1 on the folded Duo, and a look at the iPhone, iPad and unfolded Duo; CI.
 - 2026-12-24 — 🟠 [I-0438] fixed here (user, 2026-12-24: *"Fix it now"*): folding or unfolding the Duo keeps the cursor. iOS 44/44, macOS app 511/511; tried in the Duo simulator. Not committed. ⏳ N1 on the folded Duo, N6; CI.
+- 2026-12-24 — ✅ N1 passes on the folded Duo (user, 2026-12-24: *"N1 passes."*). N6 could not be done: a scene tapped in the Navigator opened at the wrong text.
+- 2026-12-24 — 🟠 [I-0439] filed and fixed here: that jump, a hang of about 7 s as the Duo unfolds, and a cursor sent to the start of the book by a fold soon after a tap. iOS 47/47, macOS app 511/511; tried in the Duo
+  simulator with a copy of dumas. N6 rewritten to cover it. Not committed. ⏳ N6; CI.

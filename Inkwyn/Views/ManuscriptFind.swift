@@ -267,7 +267,10 @@ final class ManuscriptTextSearcher: NSObject, @preconcurrency UITextSearching {
     func clearAllDecoratedFoundText() { textView?.clearAllDecoratedFoundText() }
 
     func scrollRangeToVisible(_ range: UITextRange, inDocument document: AnyHashable??) {
-        textView?.scrollRangeToVisible(range, inDocument: document)
+        guard let tv = textView else { return }
+        let start = tv.offset(from: tv.beginningOfDocument, to: range.start)
+        guard tv.isLaidOut(start) else { return tv.centre(start) }   // [I-0439]: a match far away
+        tv.scrollRangeToVisible(range, inDocument: document)
     }
 
     // MARK: Replace

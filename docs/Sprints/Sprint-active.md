@@ -776,3 +776,4 @@
 - 2026-12-24 — [SP-306] ⚠️ P1–P4 passed on the iPad only, not the iPhone (user). [I-0434] ✅ Verified. [I-0435], [I-0436], [I-0437] fixed, 🟠. ⏳ N1–N5 on the iPhone (N1 also on the iPad and the Duo), CI.
 - 2026-12-24 — [SP-306] live pass passes but for N1 on the folded Duo (user); [I-0435] fixed again. [I-0438] filed (backlog). ⏳ N1 on the folded Duo, CI.
 - 2026-12-24 — [SP-306]: 🟠 [I-0438] fixed (user, 2026-12-24: *"Fix it now"*). ⏳ N1 and N6 on the Duo, CI.
+- 2026-12-24 — [SP-306]: ✅ N1 passes (user). 🟠 [I-0439] fixed: a jump or a fold in a long manuscript showed the wrong text (iOS). ⏳ N6 on the Duo, CI.

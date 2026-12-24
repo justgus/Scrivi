@@ -208,6 +208,74 @@ struct IOSManuscriptStorageTests {
         #expect(abs(hit - target) < 1500, "within the screen: target \(target), hit \(hit), length \(f.text.utf16.count), offsetY \(f.tv.contentOffset.y), contentH \(f.tv.contentSize.height)")
     }
 
+    /// ~2.5 MB in scenes of uneven length, so TextKit's estimated heights keep changing.
+    private func fillLong(_ f: IOSManuscriptFixture) {
+        let body = ManuscriptTypography.default.bodyAttributes, all = NSMutableAttributedString()
+        for i in 0..<1175 {
+            var scene = "## Heading of scene \(i)\n\n"
+            for k in 0..<(2 + i % 7) { scene += String(repeating: "Some words in a paragraph that wraps. ", count: 3 + (i * 7 + k * 5) % 19) + "\n\n" }
+            all.append(NSAttributedString(string: scene, attributes: body))
+            all.append(SceneDivider.string(DividerTextAttachment.make(.sceneBreak), state: .sceneBreak, newlineAttributes: body))
+        }
+        f.tv.textStorage.setAttributedString(all)
+    }
+
+    @Test("[I-0439] a new width far into a long manuscript keeps the text that showed, at once (⛔ seconds of layout as the Duo unfolded)",
+          arguments: [true, false])
+    func newWidthKeepsThePlace(_ caretShows: Bool) async throws {
+        let f = IOSManuscriptFixture()
+        fillLong(f)
+        f.window.makeKeyAndVisible()
+        f.tv.frame = CGRect(x: 0, y: 0, width: 951, height: 706)
+        f.tv.layoutIfNeeded()
+        let place = Int(Double(f.text.utf16.count) * 0.93)
+        f.caret(caretShows ? place : 10)
+        f.tv.centre(place)
+        try await Task.sleep(for: .milliseconds(100))
+        let began = ContinuousClock.now
+        for size in [CGSize(width: 867, height: 340), CGSize(width: 382, height: 542), CGSize(width: 951, height: 706)] {
+            f.tv.frame.size = size
+            f.tv.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(100))
+            let pos = try #require(f.tv.closestPosition(to: CGPoint(x: f.tv.bounds.midX, y: f.tv.bounds.midY)))
+            let shown = f.tv.offset(from: f.tv.beginningOfDocument, to: pos)
+            #expect(abs(shown - place) < 3000, "\(size.width): \(shown - place) characters away")
+        }
+        let took = ContinuousClock.now - began
+        #expect(took < .seconds(5), "took \(took)")   // 14 to 20 s before
+    }
+
+    @Test("[I-0439] several jumps through a long, uneven manuscript each show the text jumped to (⛔ was 48,107 characters away)")
+    func everyJumpShowsItsText() async throws {
+        let f = IOSManuscriptFixture()
+        fillLong(f)
+        f.window.makeKeyAndVisible()
+        f.tv.frame = CGRect(x: 0, y: 0, width: 382, height: 287)
+        f.tv.layoutIfNeeded()
+        for part in [0.04, 0.1, 0.027, 0.5, 0.9, 0.1] {
+            let target = Int(Double(f.text.utf16.count) * part)
+            f.caret(target)
+            f.tv.centre(target)
+            try await Task.sleep(for: .milliseconds(100))
+            let pos = try #require(f.tv.closestPosition(to: CGPoint(x: f.tv.bounds.midX, y: f.tv.bounds.midY)))
+            let shown = f.tv.offset(from: f.tv.beginningOfDocument, to: pos)
+            #expect(abs(shown - target) < 200, "at \(part): \(shown - target) characters away")
+            #expect(f.tv.isLaidOut(target))
+        }
+        #expect(!f.tv.isLaidOut(0))
+    }
+
+    @Test("[I-0439] a caret UIKit moves while the view gives up the keyboard is put back and not recorded")
+    func resigningKeepsTheCaret() {
+        let f = IOSManuscriptFixture("Some words.")
+        f.caret(5)
+        let before = f.tv.lastSelection
+        #expect(f.tv.keepingSelection { f.tv.selectedRange = NSRange(location: 0, length: 0); return true })
+        #expect(f.tv.selectedRange.location == 5)
+        #expect(f.tv.lastSelection == before)
+        #expect(!f.tv.isResigning)
+    }
+
     @Test("[SP-198] undo is Scrivi's: the view registers nothing for the system to undo")
     func noSystemUndo() {
         let f = IOSManuscriptFixture()

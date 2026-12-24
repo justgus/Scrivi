@@ -247,7 +247,7 @@ struct ManuscriptTextView: UIViewRepresentable {
             }
             caretDiag(line)
             lastDiagCaret = loc
-            guard !sync.isRebuilding else { return }
+            guard !sync.isRebuilding, (textView as? ManuscriptUITextView)?.isResigning != true else { return }
             // ✅ [SP-163] Q1: the caret LEFT an empty pending pair — remove it (nothing was recorded, nothing to undo).
             if let tv = textView as? ManuscriptUITextView {
                 if tv.leavePendingPairIfMoved() || tv.snapSelectionOutOfStopRun() { return }   // the re-set selection comes back here
@@ -484,6 +484,8 @@ extension ManuscriptTextView.Coordinator: ManuscriptStructureHost {
         tv.selectedRange = range
         _ = tv.snapSelectionOutOfStopRun()   // [I-0436]: a caret already at `loc` is no change to UIKit, so the delegate never snaps it
         if reveal {
+            // [I-0439]: a place outside the laid-out text (an undo far away) needs `centre`'s jump.
+            guard tv.isLaidOut(range.location) else { return tv.centre(range.location) }
             tv.scrollRangeToVisible(range)
             tv.textLayoutManager?.textViewportLayoutController.layoutViewport()
         }
@@ -765,10 +767,15 @@ final class ManuscriptUITextView: UITextView {
     /// Scrolls storage offset `loc` to the middle of the view — the Mac's `centerStorageOffset`. ⛔ `scrollRangeToVisible`
     /// alone moved the least distance (the scene at an edge), and after a long jump TextKit 2's viewport was left on
     /// estimated positions: a tap then hit-tested tens of thousands of characters away (SP-198 live pass: typing at the end).
+    /// ✅ [I-0439]: TextKit 2 is moved to `loc` first. Scrolling there by `scrollRangeToVisible` left other text drawn at the place it
+    /// reported for the caret (48,000 characters away in a manuscript the size of dumas), so the loop below stopped at the wrong text.
     func centre(_ loc: Int) {
         let loc = min(loc, textStorage.length)
-        scrollRangeToVisible(NSRange(location: loc, length: 0))
-        textLayoutManager?.textViewportLayoutController.layoutViewport()
+        shownPlace = loc
+        guard let tlm = textLayoutManager, let target = tlm.location(tlm.documentRange.location, offsetBy: loc) else { return }
+        let top = tlm.textViewportLayoutController.relocateViewport(to: target) + textContainerInset.top
+        setContentOffset(CGPoint(x: contentOffset.x, y: max(top - bounds.height / 2, -adjustedContentInset.top)), animated: false)
+        tlm.textViewportLayoutController.layoutViewport()
         guard let pos = position(from: beginningOfDocument, offset: loc) else { return }
         // Each layout replaces estimated heights near the viewport with real ones, which moves the target: re-measure until it
         // stays put (the Mac re-centres a restore the same way, `applyPendingRestoreCentre`).
@@ -780,6 +787,47 @@ final class ManuscriptUITextView: UITextView {
             setContentOffset(CGPoint(x: contentOffset.x, y: y), animated: false)
             textLayoutManager?.textViewportLayoutController.layoutViewport()
         }
+    }
+
+    private var laidWidth: CGFloat = 0
+    /// What showed at the last layout: the caret if it did, else the first text.
+    private var shownPlace = 0
+    private var isSettlingWidth = false
+
+    /// ✅ [I-0439] A new width (the Duo unfolding, its side bar arriving) far into the book: go straight to the text that showed.
+    /// UIKit kept the old scroll position, which no longer matched the text, and laid out over and over for 5 s — long enough for
+    /// iOS to drop the keyboard — then stopped at another scene.
+    override func layoutSubviews() {
+        if bounds.width != laidWidth, laidWidth > 0, bounds.width > 0 {
+            let place = shownPlace
+            isSettlingWidth = true
+            centre(place)
+            // Again after this pass, until a pass leaves the place showing: each one may replace TextKit's estimated heights
+            // (dumas at a first new width: 60,000 pt, then 700,000).
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                for _ in 1...5 {
+                    centre(place)
+                    layoutIfNeeded()
+                    if isLaidOut(place) { break }
+                }
+                isSettlingWidth = false
+            }
+        }
+        super.layoutSubviews()
+        laidWidth = bounds.width
+        if !isSettlingWidth, bounds.height > 0, let tlm = textLayoutManager,
+           let shown = tlm.textViewportLayoutController.viewportRange {
+            let caret = selectedRange.location
+            shownPlace = isLaidOut(caret) ? caret : tlm.offset(from: tlm.documentRange.location, to: shown.location)
+        }
+    }
+
+    /// Is `loc` in the text TextKit 2 has laid out around the visible part?
+    func isLaidOut(_ loc: Int) -> Bool {
+        guard let tlm = textLayoutManager, let place = tlm.location(tlm.documentRange.location, offsetBy: loc),
+              let range = tlm.textViewportLayoutController.viewportRange else { return false }
+        return range.contains(place) || range.endLocation.compare(place) == .orderedSame
     }
 
     // MARK: The rules
@@ -839,6 +887,22 @@ final class ManuscriptUITextView: UITextView {
     /// `deleteBackward`, so these overrides pass the rules themselves before handing an edit to `super`.
     /// ⚠️ [SP-198 C] DIAGNOSTIC: true while a keystroke is applied, so its caret move is not reported as a jump.
     private(set) var diagTyping = false
+
+    private(set) var isResigning = false
+
+    /// ⛔ [I-0439] Not the writer's move: giving up the keyboard soon after a tap (the Duo folding), UIKit ends its tap recogniser,
+    /// which taps again at a meaningless point and put the caret at 0 — the remade view then opened at another scene.
+    func keepingSelection(_ resign: () -> Bool) -> Bool {
+        let kept = selectedRange, length = textStorage.length
+        isResigning = true
+        let resigned = resign()
+        if textStorage.length == length, selectedRange != kept { selectedRange = kept }
+        isResigning = false
+        if selectedRange != kept { delegate?.textViewDidChangeSelection?(self) }   // a correction accepted on the way out
+        return resigned
+    }
+
+    override func resignFirstResponder() -> Bool { keepingSelection { super.resignFirstResponder() } }
 
     override func insertText(_ text: String) {
         caretDiag("[SCRIVI-CARET] insertText \(text.debugDescription) at \(selectedRange.location) len=\(selectedRange.length) "

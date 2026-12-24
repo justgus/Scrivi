@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-24 — **I-0439 filed → 🟠 Resolved - Not Verified** ([SP-306]): a jump or a fold in a long manuscript showed the wrong text (iOS).*
 *Last Updated: 2026-12-24 — **I-0438 → 🟠 Resolved - Not Verified**, from the backlog ([SP-306]) (user, 2026-12-24: *"Fix it now"*): folding the Duo moved the cursor.*
 *Last Updated: 2026-12-24 — **I-0435 fixed again** for the folded Duo ([SP-306]); I-0438 filed in the backlog.*
 *Last Updated: 2026-12-24 — **I-0434 ✅ Verified** and archived; **I-0435, I-0436, I-0437 filed → 🟠 Resolved - Not Verified** ([SP-306]): the iPhone's Undo and Redo, a heading typed over, a freeze.*
@@ -101,6 +102,24 @@ Close should always be last."* They are now the first items on the bar at every 
 Redo at the end of ⋯, after Close; reproduced in the Duo simulator. Undo and Redo are now ONE toolbar item, which the system keeps whole and puts at the top left. Checked in the simulators with the
 keyboard up: Duo folded and unfolded, iPhone 18 Pro, iPad Pro 11-inch.
 **Severity:** Medium.
+**Sprint:** [SP-306].
+**Status:** 🟠 Resolved - Not Verified.
+
+---
+
+## I-0439: `[iOS]` In a long manuscript, a jump or a fold can show the wrong text
+
+**Found:** 2026-12-24, the user, on the folded iPhone Duo in [SP-306]'s N6: *"I can't get to where I want to type the word for N6! Every time I go back to the Navigator and tap on iRaoul is not a poser, while folded,
+the app takes me only partway there."* Reproduced in the Duo simulator with a copy of the user's 2.9-million-character dumas project. Three faults, all in `Inkwyn/Views/ManuscriptUITextView.swift`:
+1. **The jump.** The cursor went to the right scene, but the page showed another. TextKit 2 works with estimated heights, and scrolling by them left other text drawn at the place it reported for the cursor (up to 48,000 characters
+   away). **Fix:** `centre` moves TextKit to the text first (`relocateViewport`). An undo or a Find match far away takes the same jump (`ManuscriptFind.swift`).
+2. **A new width.** As the Duo unfolds, the text's width changes; UIKit then laid out over and over for about 7 s, the app not responding, and could stop at another scene. **Fix:** `layoutSubviews` goes straight to the text that showed.
+3. **The cursor at 0 (a hole in [I-0438]'s fix).** If the fold came soon after a tap, UIKit moved the cursor to the start of the book while the old view gave up the keyboard, and that was recorded: the next words went to another
+   scene. **Fix:** the view keeps its cursor while it gives up the keyboard (`keepingSelection`).
+**Tests:** `everyJumpShowsItsText` and `newWidthKeepsThePlace` (both fail without their fix; the second took 14 to 20 s), and `resigningKeepsTheCaret`. In the Duo simulator, with the dumas copy: jumps forward and back land on the scene;
+words typed folded and unfolded stand side by side; the unfold no longer hangs.
+⚠️ **Limit:** as in [I-0438], iOS sometimes takes the keyboard back as the Duo folds and does not return it (seen in the simulator, folding within 2 s of typing); a tap in the text brings it back. The Mac has its own jump code, not changed.
+**Severity:** High — words could be typed into the wrong scene.
 **Sprint:** [SP-306].
 **Status:** 🟠 Resolved - Not Verified.
 

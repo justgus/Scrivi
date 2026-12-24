@@ -1,4 +1,5 @@
 # Issues (I) — Index
+*Last Updated: 2026-12-24 — I-0439 filed → 🟠 Resolved - Not Verified, in [SP-306].*
 *Last Updated: 2026-12-24 — I-0438 → 🟠 Resolved - Not Verified, in [SP-306].*
 *Last Updated: 2026-12-24 — I-0438 filed (backlog): folding the Duo moves the cursor.*
 *Last Updated: 2026-12-24 — I-0434 ✅ Verified and archived; I-0435, I-0436, I-0437 filed → 🟠 Resolved - Not Verified, in [SP-306].*
