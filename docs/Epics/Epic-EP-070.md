@@ -1,6 +1,6 @@
 # EP-070: `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story
 
-**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-304.md`](../Sprints/Closed/Sprint-SP-304.md); S2 = [SP-305] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-305.md`](../Sprints/Closed/Sprint-SP-305.md). Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
+**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-304.md`](../Sprints/Closed/Sprint-SP-304.md); S2 = [SP-305] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-305.md`](../Sprints/Closed/Sprint-SP-305.md); [SP-306] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-306.md`](../Sprints/Closed/Sprint-SP-306.md); S3 is next. Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
 **Goal:** On Linux, as on the Mac, the writer can set work aside without losing it and find it again: search everything she has ever
 written, read any work as it once stood, gather what she finds into Mosaics, and Begin a Story from one. Today the Trunk is a
 placeholder on Linux.
@@ -81,7 +81,7 @@ LT1–LT10 mirror EP-065's TR1–TR10, on Linux (Ubuntu 26.04, Qt 6.4+). LT11 is
 |---|---|---|
 | **S1** = [SP-304] ✅ | The 27 bindings and their test; whole works set aside and resumed (the Keep, Shelf and Hall learning of it); the Trunk's surface, Ground and camera | LT1, LT5 |
 | **S2** = [SP-305] ✅ | Passages, scenes and chapters to the Trunk from the manuscript and Navigator, following undo and redo | LT2 |
-| [SP-306] 🟡 | Extra, before S3 (its Q8): heading marks, a later undo, and the Apple Trunk faults | from S2's live pass |
+| [SP-306] ✅ | Extra, before S3 (its Q8): heading marks, a later undo, and the Apple Trunk faults | from S2's live pass |
 | **S3** | Search and its results; discovery, World criteria, Organization; Settings ▸ Trunk | LT3, LT4, LT6 |
 | **S4** | The Spyglass | LT7 |
 | **S5** | Mosaics as tabs: layout, notes, connections, order, Undo and Earlier States | LT8, LT11 in part |
@@ -118,3 +118,5 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-24 — [SP-306]: ✅ N1 passes (user). 🟠 [I-0439] fixed: a jump or a fold in a long manuscript showed the wrong text (iOS). ⏳ N6 on the Duo, CI.
 - 2026-12-24 — [SP-306]: 🟠 [I-0440] fixed (a launch screen: the empty Keep) and 🟠 [T-0951] done (the new app icon), both asked for by the user. ⏳ N6–N8, CI.
 - 2026-12-24 — [SP-306]: 🟠 [I-0441] fixed: parchment and forest green behind the iOS places, a Ground and Weave on the launch screen. ⏳ N6–N9, CI.
+- 2026-12-24 — [SP-306]: ✅ N6–N9 pass (user, 2026-12-24: *"N6-N9 pass."*); the live pass is complete. ⏳ CI, the user's approval to close.
+- 2026-12-24 — [SP-306] ✅ Closed (user, 2026-12-24: *"Verify and close"*); T-0947–T-0951 ✅ Verified. S3 is next.

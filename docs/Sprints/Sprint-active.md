@@ -1,10 +1,11 @@
+*Last Updated: 2026-12-24 (**SP-306 (EP-070) ✅ Closed** (user, 2026-12-24: *"Verify and close"*); live pass complete.)*
 *Last Updated: 2026-12-23 (**[SP-306]: T-0947–T-0950 🟠 implemented**; the live passes and CI are left.)*
 *Last Updated: 2026-12-23 (**SP-306 (EP-070) → 🟡 ACTIVE** (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*).)*
 *Last Updated: 2026-12-23 (**SP-305 (EP-070 S2) ✅ Closed** (user, 2026-12-23: *"Verify and close"*); live pass complete.)*
 *Last Updated: 2026-12-23 (**SP-306: Q1–Q9 ruled as recommended** (user, 2026-12-23: *"As recommended"*); 🔵 Planning until [SP-305] closes.)*
 *Last Updated: 2026-12-23 (**SP-305**: live pass complete; the freeze it found, I-0431 and I-0432, fixed, F1 and F2 pass; CI and the verification are left.)*
 *Last Updated: 2026-12-23 (**SP-305: live pass complete** (user); ⏳ the ScriviCore CI rerun, then the user's verification.)*
-*Last Updated: 2026-12-23 (**SP-306 (EP-070) created in 🔵 Planning** → [`Sprint-SP-306.md`](Sprint-SP-306.md) — heading marks, a later undo and the Apple Trunk faults (T-0947–T-0950) (user, 2026-12-23: *"Yes, plan it"*); Q1–Q9 to rule.)*
+*Last Updated: 2026-12-23 (**SP-306 (EP-070) created in 🔵 Planning** → [`Sprint-SP-306.md`](Closed/Sprint-SP-306.md) — heading marks, a later undo and the Apple Trunk faults (T-0947–T-0950) (user, 2026-12-23: *"Yes, plan it"*); Q1–Q9 to rule.)*
 *Last Updated: 2026-12-23 (**SP-305 live pass**: step 9 failed → I-0428, fixed; steps 8 and R1–R3 and CI are left.)*
 *Last Updated: 2026-12-23 (**SP-305 → 🟠 Implemented - Not Verified**; the live pass and CI are left.)*
 *Last Updated: 2026-12-23 (**SP-305 (EP-070 S2) → 🟡 ACTIVE** (user, 2026-12-23: *"Activate and implement"*))*
@@ -779,3 +780,5 @@
 - 2026-12-24 — [SP-306]: ✅ N1 passes (user). 🟠 [I-0439] fixed: a jump or a fold in a long manuscript showed the wrong text (iOS). ⏳ N6 on the Duo, CI.
 - 2026-12-24 — [SP-306]: 🟠 [I-0440] fixed (a launch screen: the empty Keep) and 🟠 [T-0951] done (the new app icon), both asked for by the user. ⏳ N6–N8, CI.
 - 2026-12-24 — [SP-306]: 🟠 [I-0441] fixed: parchment and forest green behind the iOS places, a Ground and Weave on the launch screen. ⏳ N6–N9, CI.
+- 2026-12-24 — [SP-306]: ✅ N6–N9 pass (user, 2026-12-24: *"N6-N9 pass."*); the live pass is complete. ⏳ CI, the user's approval to close.
+- 2026-12-24 — [SP-306] ✅ Closed (user, 2026-12-24: *"Verify and close"*); T-0947–T-0951 and I-0425, I-0426, I-0429, I-0430, I-0435–I-0441 ✅ Verified.

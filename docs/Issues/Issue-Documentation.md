@@ -1,4 +1,5 @@
 # Issues (I) — Index
+*Last Updated: 2026-12-24 — I-0425, I-0426, I-0429, I-0430, I-0435–I-0441 ✅ Verified and archived with [SP-306].*
 *Last Updated: 2026-12-24 — I-0441 filed → 🟠 Resolved - Not Verified, in [SP-306].*
 *Last Updated: 2026-12-24 — I-0440 filed → 🟠 Resolved - Not Verified, in [SP-306].*
 *Last Updated: 2026-12-24 — I-0439 filed → 🟠 Resolved - Not Verified, in [SP-306].*
@@ -168,8 +169,9 @@ never used). **This is not a filing defect** — do not re-open it as one.
 | 40 | I-0391 – I-0400 | [`Issue-verified-0391-0400.md`](Verified/Issue-verified-0391-0400.md) | 10 |
 | 41 | I-0401 – I-0410 | [`Issue-verified-0401-0410.md`](Verified/Issue-verified-0401-0410.md) | 10 |
 | 42 | I-0411 – I-0420 | [`Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) | 9 |
-| 43 | I-0421 – I-0430 | [`Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md) | 5 |
-| 44 | I-0431 – I-0440 | [`Issue-verified-0431-0440.md`](Verified/Issue-verified-0431-0440.md) | 2 |
+| 43 | I-0421 – I-0430 | [`Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md) | 10 |
+| 44 | I-0431 – I-0440 | [`Issue-verified-0431-0440.md`](Verified/Issue-verified-0431-0440.md) | 9 |
+| 45 | I-0441 – I-0450 | [`Issue-verified-0441-0450.md`](Verified/Issue-verified-0441-0450.md) | 1 |
 
 ⚠️ **Rows 15 onward added 2026-09-30 ([SP-148] Audit Check A6)** — the table had stopped at batch 14. ✅ Each count is re-derived from the file (distinct IDs in its table rows ∪ `## I-0` sections), ⛔ never copied.
 

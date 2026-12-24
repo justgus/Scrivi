@@ -1,8 +1,37 @@
 # Verified Issues — I-0421 – I-0430
 
+*Last Updated: 2026-12-24 — I-0425, I-0426, I-0429, I-0430 archived with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*).*
 *Last Updated: 2026-12-23 — I-0427, I-0428 archived with [SP-305]'s close (user, 2026-12-23: *"Verify and close"*).*
 *Last Updated: 2026-12-17 — I-0424 archived with [SP-295]'s close (user, 2026-12-17: *"Verify and close"*).*
 *Last Updated: 2026-12-16 — batch opened: I-0421, I-0422, I-0423 archived with [SP-291]'s close (user, 2026-12-16: *"Verify and close SP-291 when CI passes"*).*
+
+---
+
+## I-0430: `[Linux]` `[Apple]` Cutting a whole heading leaves its hidden `##` behind
+
+**Found:** 2026-12-23, in [SP-305]'s live pass (step 7), by the user, on Linux.
+**What:** a selection that starts at a heading's first visible letter starts after its hidden `## `. A cut, a copy or Set Aside of the whole heading then takes the
+words and leaves the mark, so what follows it can turn into a heading, and the kept text is no longer one. The same for a list item's `- ` or `1. ` (checked in the
+core with `- `). Bold and italic marks are not affected: the core removes the whole span. ⚠️ The Mac shares the core's rule and the caret's; not tried there.
+**Fix direction:** needs a ruling. When a selection takes the whole of a heading's or list item's text, its mark goes with it, in every cut, copy and Set Aside,
+on every platform. Typing over it keeps the mark.
+**Severity:** Medium.
+**Sprint:** [SP-306] → [`../../Sprints/Closed/Sprint-SP-306.md`](../../Sprints/Closed/Sprint-SP-306.md).
+**Status:** ✅ **Verified** 2026-12-24, with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*). Resolved 2026-12-23: the mark goes with its text, on every platform (`Editing.cpp:575`), as ruled in [SP-306] Q1 and Q2.
+
+---
+
+## I-0429: `[Apple]` Cutting a whole chapter gives its title to the chapter after it; the Trunk's card counts a scene too many
+
+**Found:** 2026-12-23, by reading the Mac's code after [I-0428]. ⚠️ Not reproduced.
+**What:** (a) `ManuscriptStructure.cutAcrossScenes` (`Inkwyn/Views/ManuscriptStructure.swift:784`) builds the same Range Linux did, without
+`dropsChapter`, so the core keeps the cut chapter's title for the next chapter: Cut, Delete, the buffers and Set Aside, on the Mac, iPad and iPhone.
+(b) `TrunkModel.swift:24` counts the zero-length scene beside a whole scene's or chapter's cut: "and 17 more scenes" for a chapter of 17.
+**Fix direction:** as [I-0428]: set `dropsChapter` when the run starts at its first chapter's first character and ends in a later chapter; count only spans
+with length.
+**Severity:** High.
+**Sprint:** [SP-306] → [`../../Sprints/Closed/Sprint-SP-306.md`](../../Sprints/Closed/Sprint-SP-306.md).
+**Status:** ✅ **Verified** 2026-12-24, with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*). Resolved 2026-12-23: `dropsChapter` (`ManuscriptStructure.swift:875`) and the count (`TrunkModel.swift:23`); reproduced first by `trunkWholeChapter`.
 
 ---
 
@@ -43,6 +72,34 @@ commands ([SP-305] Q3, [T-0946]). *Delete* is no longer in the menu; the key sti
 ---
 
 
+
+## I-0426: `[Apple]` Send a Copy to the Trunk is refused for a manuscript's only scene or only chapter
+
+**Found:** 2026-12-23, by reading the Mac's code to plan [SP-305]. ⚠️ Not reproduced.
+**What:** from the Navigator, `ManuscriptStructure.sendScenesToTrunk` (`Inkwyn/Views/ManuscriptStructure.swift:1049`) needs a scene outside the chosen
+ones to survive the cut, and refuses when there is none (`:1065`). The rule is right for Set Aside, but Send a Copy removes nothing and is refused too.
+**Way round:** select the text in the manuscript and send that.
+**Fix direction:** [SP-305] Q5: refuse only Set Aside.
+**Severity:** Low.
+**Sprint:** [SP-306] → [`../../Sprints/Closed/Sprint-SP-306.md`](../../Sprints/Closed/Sprint-SP-306.md).
+**Status:** ✅ **Verified** 2026-12-24, with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*). Resolved 2026-12-23: only Set Aside is refused, with a message (`ManuscriptStructure.swift:1122`); test `trunkOnlyScene`.
+
+---
+
+## I-0425: `[Apple]` A refused undo of Set Aside to the Trunk leaves the passage in neither place
+
+**Found:** 2026-12-23, by reading the Mac's code to plan [SP-305]. ⚠️ Not reproduced.
+**What:** `ManuscriptStructure.apply(step:)` moves the Trunk entry (`followTrunkCuts`, `Inkwyn/Views/ManuscriptStructure.swift:159`) before the
+structural undo runs. If the core refuses that undo, `stepBack` (`:255`) steps the history forward again without moving the entry back. The
+passage is then still cut from the manuscript, and its entry is out of the Trunk. A refused redo is the reverse: the passage is in both.
+Only a cut across scenes or chapters is affected; the Mac, iPad and iPhone share this code.
+**Nothing is lost for good:** the entry waits in the Trunk World's `removed/`, but the app has no command that returns it.
+**Fix direction:** [SP-305] Q4's rule: move the entry once the undo has landed, or have `stepBack` follow its own step.
+**Severity:** Medium — needs a refused undo, which is rare, but the writer's text disappears from view.
+**Sprint:** [SP-306] → [`../../Sprints/Closed/Sprint-SP-306.md`](../../Sprints/Closed/Sprint-SP-306.md).
+**Status:** ✅ **Verified** 2026-12-24, with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*). Resolved 2026-12-23: the entry moves only once the undo or redo has landed (`ManuscriptStructure.swift:108`); reproduced first by `trunkRefusedUndo`.
+
+---
 
 ## I-0424: `[ScriviCore]` `scrivi_history_text_at` can be wrong at an archived (evicted) event: its diff does not match its parent's text
 

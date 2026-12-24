@@ -1,10 +1,11 @@
+*Last Updated: 2026-12-24 (**SP-306 (EP-070) ✅ Closed** (user, 2026-12-24: *"Verify and close"*); live pass complete.)*
 *Last Updated: 2026-12-23 (**[SP-306]: T-0947–T-0950 🟠 implemented**; the live passes and CI are left.)*
 *Last Updated: 2026-12-23 (**SP-306 (EP-070) → 🟡 ACTIVE** (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*).)*
 *Last Updated: 2026-12-23 (**SP-305 (EP-070 S2) ✅ Closed** (user, 2026-12-23: *"Verify and close"*); live pass complete.)*
 *Last Updated: 2026-12-23 (**SP-306: Q1–Q9 ruled as recommended** (user, 2026-12-23: *"As recommended"*); 🔵 Planning until [SP-305] closes.)*
 *Last Updated: 2026-12-23 (**SP-305**: live pass complete; the freeze it found, I-0431 and I-0432, fixed, F1 and F2 pass; CI and the verification are left.)*
 *Last Updated: 2026-12-23 (**SP-305: live pass complete** (user); ⏳ the ScriviCore CI rerun, then the user's verification.)*
-*Last Updated: 2026-12-23 (**SP-306 (EP-070) created in 🔵 Planning** → [`Sprint-SP-306.md`](Sprint-SP-306.md) — heading marks, a later undo and the Apple Trunk faults (T-0947–T-0950) (user, 2026-12-23: *"Yes, plan it"*); Q1–Q9 to rule.)*
+*Last Updated: 2026-12-23 (**SP-306 (EP-070) created in 🔵 Planning** → [`Sprint-SP-306.md`](Closed/Sprint-SP-306.md) — heading marks, a later undo and the Apple Trunk faults (T-0947–T-0950) (user, 2026-12-23: *"Yes, plan it"*); Q1–Q9 to rule.)*
 *Last Updated: 2026-12-23 (**SP-305 live pass**: step 9 failed → I-0428, fixed; steps 8 and R1–R3 and CI are left.)*
 *Last Updated: 2026-12-23 (**SP-305 → 🟠 Implemented - Not Verified**; the live pass and CI are left.)*
 *Last Updated: 2026-12-23 (**SP-305 (EP-070 S2) → 🟡 ACTIVE** (user, 2026-12-23: *"Activate and implement"*))*
@@ -637,7 +638,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-303** | `[Apple]` **[EP-065]** S9 — the inscriptions, and Mosaics as tabs (T-0935–T-0938) | EP-065 | 2026-12-22 | 2026-12-22 | ✅ Closed → [record](Closed/Sprint-SP-303.md) |
 | **SP-304** | `[Linux]` **[EP-070]** S1 — the Trunk on Linux: the bindings, Set Aside and Resume Production, the surface and its Ground (T-0939–T-0942) | EP-070 | 2026-12-22 | 2026-12-23 | ✅ Closed → [record](Closed/Sprint-SP-304.md) |
 | **SP-305** | `[Linux]` **[EP-070]** S2 — passages, scenes and chapters to the Trunk from the manuscript and Navigator (T-0943–T-0946) | EP-070 | 2026-12-23 | 2026-12-23 | ✅ Closed → [record](Closed/Sprint-SP-305.md) |
-| **SP-306** | `[ScriviCore]` `[Linux]` `[Apple]` **[EP-070]** — heading marks, a later undo, and the Apple Trunk faults (T-0947–T-0950) | EP-070 | 2026-12-23 | — | 🟡 ACTIVE → [record](Sprint-SP-306.md) |
+| **SP-306** | `[ScriviCore]` `[Linux]` `[Apple]` **[EP-070]** — heading marks, a later undo, and the Apple Trunk faults (T-0947–T-0950) | EP-070 | 2026-12-23 | 2026-12-24 | ✅ Closed → [record](Closed/Sprint-SP-306.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |

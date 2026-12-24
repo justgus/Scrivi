@@ -1,7 +1,105 @@
 # Verified Issues — I-0431 – I-0440
 
+*Last Updated: 2026-12-24 — I-0435–I-0440 archived with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*).*
 *Last Updated: 2026-12-24 — I-0434 archived (user, 2026-12-24: *"I-0304 is verified fixed."*, taken as I-0434).*
 *Last Updated: 2026-12-23 — batch opened: I-0431, I-0432 archived with [SP-305]'s close (user, 2026-12-23: *"Verify and close"*).*
+
+---
+
+## I-0440: `[iOS]` The screen is black while the app loads
+
+**Found:** 2026-12-24, the user, on the iPhone and iPad: *"while the app is loading, the screen is black. I thought we had addressed that with a launch image."*
+**Cause:** there never was a launch image. The iOS target's launch screen was generated empty, so iOS showed its plain background: black in dark mode, white in light.
+**Fix:** `Inkwyn/App/LaunchScreen.storyboard` draws the empty Keep: its name and glyph, the collapsed Shelf and *Begin a Story*, light and dark. Laid out, not one screenshot, which would be stretched on every size but
+its own. The lettering is `InscriptionArt`'s own drawing (`Inkwyn/Assets.xcassets/Launch/`). `INFOPLIST_KEY_UIStatusBarHidden` ([SP-046], no reason recorded) is removed: it only hid the clock during the launch, and
+that gave the launch screen the wrong margins.
+**Checked** in recordings of the launch: iPhone 18 Pro, light and dark, and iPad Pro 11-inch, both ways up — launch screen and Keep lie at the same points.
+⚠️ **Limits:** on the iPhone Duo, folded or not, the picture shifts as the Keep takes over: iOS gives the launch screen no margin for the Duo's side strip, and a launch screen cannot tell a Duo. A Shelf set to the left shows on
+the right until the Keep appears. A change to those parts of the Keep has to be made in the storyboard too. An iPhone sideways was not looked at.
+**Severity:** Medium.
+**Sprint:** [SP-306] → [`../../Sprints/Closed/Sprint-SP-306.md`](../../Sprints/Closed/Sprint-SP-306.md).
+**Status:** ✅ **Verified** 2026-12-24, with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*).
+
+---
+
+## I-0439: `[iOS]` In a long manuscript, a jump or a fold can show the wrong text
+
+**Found:** 2026-12-24, the user, on the folded iPhone Duo in [SP-306]'s N6: *"I can't get to where I want to type the word for N6! Every time I go back to the Navigator and tap on iRaoul is not a poser, while folded,
+the app takes me only partway there."* Reproduced in the Duo simulator with a copy of the user's 2.9-million-character dumas project. Three faults, all in `Inkwyn/Views/ManuscriptUITextView.swift`:
+1. **The jump.** The cursor went to the right scene, but the page showed another. TextKit 2 works with estimated heights, and scrolling by them left other text drawn at the place it reported for the cursor (up to 48,000 characters
+   away). **Fix:** `centre` moves TextKit to the text first (`relocateViewport`). An undo or a Find match far away takes the same jump (`ManuscriptFind.swift`).
+2. **A new width.** As the Duo unfolds, the text's width changes; UIKit then laid out over and over for about 7 s, the app not responding, and could stop at another scene. **Fix:** `layoutSubviews` goes straight to the text that showed.
+3. **The cursor at 0 (a hole in [I-0438]'s fix).** If the fold came soon after a tap, UIKit moved the cursor to the start of the book while the old view gave up the keyboard, and that was recorded: the next words went to another
+   scene. **Fix:** the view keeps its cursor while it gives up the keyboard (`keepingSelection`).
+**Tests:** `everyJumpShowsItsText` and `newWidthKeepsThePlace` (both fail without their fix; the second took 14 to 20 s), and `resigningKeepsTheCaret`. In the Duo simulator, with the dumas copy: jumps forward and back land on the scene;
+words typed folded and unfolded stand side by side; the unfold no longer hangs.
+⚠️ **Limit:** as in [I-0438], iOS sometimes takes the keyboard back as the Duo folds and does not return it (seen in the simulator, folding within 2 s of typing); a tap in the text brings it back. The Mac has its own jump code, not changed.
+**Severity:** High — words could be typed into the wrong scene.
+**Sprint:** [SP-306] → [`../../Sprints/Closed/Sprint-SP-306.md`](../../Sprints/Closed/Sprint-SP-306.md).
+**Status:** ✅ **Verified** 2026-12-24, with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*).
+
+---
+
+## I-0438: `[iOS]` Folding or unfolding the Duo moves the cursor to the start of the scene
+
+**Found:** 2026-12-24, in the iPhone Duo simulator (27.1), both ways, while fixing [I-0435]. The next words typed went to the wrong place.
+**Cause:** width compact and width regular have different layouts (`Inkwyn/Views/EditorView.swift`), so the manuscript's view is made anew. It resumes through `restoreWritingSurface`, but the
+saved place it reads is used up when the project opens, so it fell back to the scene's start.
+**Fix:** a view made anew takes the caret's scene and place from the loader, which hears every caret move. `Inkwyn/Views/ManuscriptUITextView.swift` (`restoreWritingSurface`); iOS only.
+**Test:** `remadeViewKeepsTheCaret` (fails without the fix). In the Duo simulator, a 12-paragraph scene with the cursor in the middle: unfolding and folding both keep it, and typing goes on there.
+⚠️ **Limits:** a selection becomes a cursor at its start; the page returns to the cursor, even if the writer had scrolled away. A key that arrives in the instant of the fold is lost and leaves the keyboard
+down until a tap: iOS's keyboard service drops and restores the keyboard as the Duo folds (seen in the simulator's log). A narrowed iPad window takes the same code; not tried.
+**Severity:** Medium.
+**Sprint:** [SP-306] → [`../../Sprints/Closed/Sprint-SP-306.md`](../../Sprints/Closed/Sprint-SP-306.md).
+**Status:** ✅ **Verified** 2026-12-24, with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*).
+
+---
+
+## I-0437: `[iOS]` Sliding a word over some selections freezes the app
+
+**Found:** 2026-12-24, in the simulator, while fixing [I-0436]; a sample of the stuck app names the line.
+**What:** a slid word (or a keyboard suggestion) that replaces a selection the rules must rewrite locks the app for good; it has to be force quit. With [I-0436]'s fix a whole heading is such a selection.
+⚠️ By the code, bold or italic text cut through by the selection was one already; that case was not tried.
+**Cause:** the keyboard asks `textView(_:shouldChangeTextIn:replacementText:)` from inside its own queue. The rules' edit was made, and the caret moved, before the answer, and the keyboard then waited for
+itself.
+**Fix:** the edit goes in right after the answer, if the text has not changed since (`ManuscriptUITextView.shouldChange`).
+**Test:** `typingOverWholeLineKeepsMark` (nothing changes before the answer); the slide itself was repeated in the simulator.
+**Severity:** High.
+**Sprint:** [SP-306] → [`../../Sprints/Closed/Sprint-SP-306.md`](../../Sprints/Closed/Sprint-SP-306.md).
+**Status:** ✅ **Verified** 2026-12-24, with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*).
+
+---
+
+## I-0436: `[Core]` Typing over a heading selected with a triple tap turns it into body text
+
+**Found:** 2026-12-24, the user, on the iPhone in [SP-306]'s live pass: *"L3 failed outright."*
+**Cause:** a triple tap (or a triple click, or Select All in a one-line scene) takes the heading's hidden `## ` into the selection, and typing then replaced it. A double tap starts after the mark,
+so it passed. The rule is the core's, so every platform had it; list items too.
+**Fix:** typing or pasting over a selection that took in the mark keeps the mark, as [SP-306] Q1 ruled (`balancedEdit`, `ScriviCore/src/markdown/Editing.cpp`). A delete, a Return, and Inkwyn's own
+copy with its own mark still replace it.
+**Also fixed (iOS):** an undo that brought a heading back could leave the caret inside the hidden mark, where typing would break the heading (`structurePlaceCaret`).
+**Tests:** a core test, `blockMarkGoesWithItsText` (Mac), `typingOverWholeLineKeepsMark` and `undoneCaretLeavesHiddenMark` (iOS), `trunk_passages_smoke` §8 (Linux). ⚠️ 17 of the 5,661 answers recorded
+from Apple's old code (`markdown_editing_parity.jsonl`) were re-recorded, the old answer kept beside each: all 17 start inside a hidden mark, and each now equals the same edit made from just after it.
+**Severity:** Medium.
+**Sprint:** [SP-306] → [`../../Sprints/Closed/Sprint-SP-306.md`](../../Sprints/Closed/Sprint-SP-306.md).
+**Status:** ✅ **Verified** 2026-12-24, with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*).
+
+---
+
+## I-0435: `[iOS]` The iPhone has no Undo or Redo to tap
+
+**Found:** 2026-12-24, the user, on the iPhone in [SP-306]'s live pass: *"in compact layout, how do I undo/redo? I can't find those controls anywhere."*
+**Cause:** Undo and Redo were only on ⌘Z, the iPad's menu bar and iOS's own gestures (three-finger swipe, shake). At width compact nothing on screen offered them. Older than [SP-306].
+**Fix:** two buttons on the manuscript's bar, dimmed when there is nothing to do (`HistoryCapture.Offer`). They run the same undo as ⌘Z. `Inkwyn/Views/ProjectToolbar.swift`.
+**Changed the same day (user):** they first sat at the end, after Close, and only at width compact, so the iPad and the unfolded Duo had none: *"Undo/redo should be first, (i.e. "left or before" View).
+Close should always be last."* They are now the first items on the bar at every width, on the leading side; the iOS toolbar only, the Mac's is unchanged.
+**Test:** `systemUndoRunsHistory` checks what enables them; the bar was looked at in the iPhone 18 Pro (upright and sideways) and iPad Pro 11-inch simulators.
+**The folded Duo (user, 2026-12-24: *"N1 Fails on iPhone Duo when folded. Buttons still appear below the Close Button. All other tests, including N1 on other devices and N2-N4 and F1 and F2 pass."*):** its bar runs down the side, and with the keyboard up there is room for one button only. The system split the pair and put
+Redo at the end of ⋯, after Close; reproduced in the Duo simulator. Undo and Redo are now ONE toolbar item, which the system keeps whole and puts at the top left. Checked in the simulators with the
+keyboard up: Duo folded and unfolded, iPhone 18 Pro, iPad Pro 11-inch.
+**Severity:** Medium.
+**Sprint:** [SP-306] → [`../../Sprints/Closed/Sprint-SP-306.md`](../../Sprints/Closed/Sprint-SP-306.md).
+**Status:** ✅ **Verified** 2026-12-24, with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*).
 
 ---
 

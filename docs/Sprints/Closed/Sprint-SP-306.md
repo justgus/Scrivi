@@ -1,15 +1,15 @@
 ---
 sprint: SP-306
 epic: EP-070
-status: Active
+status: Closed
 platform: All
 created: 2026-12-23
 ---
 
 # SP-306 — `[ScriviCore]` `[Linux]` `[Apple]` What a cut takes with it: heading marks, a later undo, and the Mac's Trunk faults
 
-**Status:** 🟡 **ACTIVE** 2026-12-23 (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*). Planned 2026-12-23 (user: *"Yes, plan it"*). 🟠 **Built 2026-12-23**; the live passes and CI are left. Q1–Q9 ✅ ruled as recommended (user, 2026-12-23: *"As recommended"*).
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — an extra Sprint between S2 and S3; S3–S8 keep their numbers (Q8).
+**Status:** ✅ **CLOSED** 2026-12-24 (user, 2026-12-24: *"Verify and close"*); live pass complete on Linux, Mac, iPad, iPhone and Duo. CI: Apple CI ✅ at `6d0cf2b9`; Linux App CI ✅ at `540cf390`; ScriviCore CI at `6b38a24b` (no core change since): both ubuntu jobs and `macos-latest (sanitizers)` ✅, ⚠️ `macos-latest` got no machine and was cancelled. On the user's Mac: iOS 47/47; macOS app 511/511, with T-0740's timing-sensitive Awakening test failing in some runs. T-0947–T-0951 and I-0425, I-0426, I-0429, I-0430, I-0435–I-0441 ✅ Verified ([I-0434] earlier). 🟡 Activated 2026-12-23 (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*). Planned 2026-12-23 (user: *"Yes, plan it"*). Built 2026-12-23. Q1–Q9 ✅ ruled as recommended (user, 2026-12-23: *"As recommended"*).
+**Epic:** [EP-070] → [`../../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — an extra Sprint between S2 and S3; S3–S8 keep their numbers (Q8).
 **Carries:** [T-0947] a heading's and list item's mark goes with it ([I-0430]) · [T-0948] a Trunk entry remembers its cut · [T-0949] the entry follows an undo after the
 project is reopened, and only one that landed ([I-0425]) · [T-0950] the Apple chapter title, count, Send a Copy and focus ([I-0429], [I-0426]).
 **Reference:** [SP-305]'s live pass (steps 5, 7, 9) and its fix of [I-0428]; [SP-296] Q8; [SP-298]; [SP-162] Q1.
@@ -59,14 +59,14 @@ whether it is made at once or after the project has been closed and opened again
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0947] a whole heading or list item cut, copied, deleted, put in a buffer or sent to the Trunk takes its mark, within a scene and across scenes; part of one does not; typing over it keeps the mark.
-- [ ] **AC2** — [T-0947] pasted at the start of a paragraph it is a heading or list item again; pasted inside a line, no mark shows. One Undo restores the text exactly.
-- [ ] **AC3** — [T-0948], [T-0949] set aside, close, reopen, Undo: the text returns and the entry leaves the Trunk; Redo reverses both. Within one scene, across scenes, and for a chapter.
-- [ ] **AC4** — [T-0949] an undo in a copy, or in a moved work, never takes an entry out; nor does it touch a Send a Copy entry or a Mosaic's passage.
-- [ ] **AC5** — [T-0949] on Apple, a refused undo or redo moves neither the text nor the entry ([I-0425]).
-- [ ] **AC6** — [T-0950] on Apple, a whole chapter's cut leaves the next chapter its own title, one Undo restores both, and the card counts only scenes with text ([I-0429]).
-- [ ] **AC7** — [T-0950] on Apple, the only scene or chapter: Send a Copy works, Set Aside says why not ([I-0426]); Undo straight after a Navigator command goes to the manuscript.
-- [ ] **AC8** — ctest and every Linux smoke on `scrivi-vm`; the macOS and iOS suites, finding 11's test included; the live passes; CI green.
+- [x] **AC1** — [T-0947] a whole heading or list item cut, copied, deleted, put in a buffer or sent to the Trunk takes its mark, within a scene and across scenes; part of one does not; typing over it keeps the mark.
+- [x] **AC2** — [T-0947] pasted at the start of a paragraph it is a heading or list item again; pasted inside a line, no mark shows. One Undo restores the text exactly.
+- [x] **AC3** — [T-0948], [T-0949] set aside, close, reopen, Undo: the text returns and the entry leaves the Trunk; Redo reverses both. Within one scene, across scenes, and for a chapter.
+- [x] **AC4** — [T-0949] an undo in a copy, or in a moved work, never takes an entry out; nor does it touch a Send a Copy entry or a Mosaic's passage.
+- [x] **AC5** — [T-0949] on Apple, a refused undo or redo moves neither the text nor the entry ([I-0425]).
+- [x] **AC6** — [T-0950] on Apple, a whole chapter's cut leaves the next chapter its own title, one Undo restores both, and the card counts only scenes with text ([I-0429]).
+- [x] **AC7** — [T-0950] on Apple, the only scene or chapter: Send a Copy works, Set Aside says why not ([I-0426]); Undo straight after a Navigator command goes to the manuscript.
+- [x] **AC8** — ctest and every Linux smoke on `scrivi-vm`; the macOS and iOS suites, finding 11's test included; the live passes; CI green.
 
 ## Build order
 
@@ -212,3 +212,6 @@ AC5, a refused undo, is covered by tests alone (`trunkRefusedUndo`; `trunk_passa
   recorded on the iPhone, iPad and Duo simulators. Not committed. ⏳ N6–N8; CI.
 - 2026-12-24 — 🟠 [I-0441] filed and fixed here (user, 2026-12-24: *"the background in Dark mode appears black instead of dark green. Also, the empty Keep should have a ground and a weave"*; *"I had thought Light Mode … would show the background
   more "parchment like" like it does on Linux"*): parchment and forest green behind the four places on iOS, and a Ground and Weave on the launch screen. iOS 47/47 and the six source checks; macOS app 511/511 in two of four full runs, the other two failing only the timing-sensitive T-0740 Awakening test (`ScriviInteropTests.swift:11796`), which this change does not touch. Launches recorded on the iPhone, iPad and folded Duo simulators. Not committed. ⏳ N6–N9; CI.
+- 2026-12-24 — ✅ N6–N9 pass (user, 2026-12-24: *"N6-N9 pass."*): the live pass is complete on every platform. ⏳ CI; the user's approval to close.
+- 2026-12-24 — ✅ Ruled: the manuscript views keep the system's plain background; parchment and forest green are for the Keep, Hall and Trunk only (user, 2026-12-24: *"Leave it plain"*).
+- 2026-12-24 — ✅ **Closed** (user, 2026-12-24: *"Verify and close"*). CI: Apple CI ✅ at `6d0cf2b9`; Linux App CI ✅ at `540cf390`; ScriviCore CI at `6b38a24b` (no core change since): both ubuntu jobs and `macos-latest (sanitizers)` ✅, ⚠️ `macos-latest` got no machine and was cancelled. On the user's Mac: iOS 47/47; macOS app 511/511, with T-0740's timing-sensitive Awakening test failing in some runs.

@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-24 (**T-0947–T-0951 ✅ Verified** and archived with [SP-306].)*
 *Last Updated: 2026-12-24 (**T-0951 filed → 🟠 Implemented - Not Verified** ([SP-306]): the new app icon.)*
 *Last Updated: 2026-12-23 (**T-0947–T-0950 → 🟠 Implemented - Not Verified** ([SP-306]).)*
 *Last Updated: 2026-12-23 (**T-0943–T-0946 ✅ Verified** and archived with [SP-305].)*
@@ -1221,11 +1222,11 @@ archive files reconstructed after the fact from secondary sources.
 | T-0944 | `[Linux]` a Trunk entry follows Undo and Redo | ✅ SP-305 | **EP-070** | ✅ Verified | [`Task-verified-0943.md`](Verified/Task-verified-0943.md) |
 | T-0945 | `[Linux]` whole scenes and chapters to the Trunk from the Navigator | ✅ SP-305 | **EP-070** | ✅ Verified | [`Task-verified-0943.md`](Verified/Task-verified-0943.md) |
 | T-0946 | `[Linux]` the manuscript's right-click menu | ✅ SP-305 | **EP-070** | ✅ Verified | [`Task-verified-0943.md`](Verified/Task-verified-0943.md) |
-| T-0947 | `[ScriviCore]` `[Linux]` `[Apple]` a heading's or list item's mark goes with its text | SP-306 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0948 | `[ScriviCore]` a Trunk entry remembers its cut | SP-306 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0949 | `[Linux]` `[Apple]` a Trunk entry follows an undo after the project is reopened | SP-306 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0950 | `[Apple]` the Trunk's chapter title, scene count, Send a Copy and focus | SP-306 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0951 | `[Apple]` `[Linux]` the new app icon, light and dark | SP-306 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0947 | `[ScriviCore]` `[Linux]` `[Apple]` a heading's or list item's mark goes with its text | ✅ SP-306 | **EP-070** | ✅ Verified | [`Task-verified-0947.md`](Verified/Task-verified-0947.md) |
+| T-0948 | `[ScriviCore]` a Trunk entry remembers its cut | ✅ SP-306 | **EP-070** | ✅ Verified | [`Task-verified-0947.md`](Verified/Task-verified-0947.md) |
+| T-0949 | `[Linux]` `[Apple]` a Trunk entry follows an undo after the project is reopened | ✅ SP-306 | **EP-070** | ✅ Verified | [`Task-verified-0947.md`](Verified/Task-verified-0947.md) |
+| T-0950 | `[Apple]` the Trunk's chapter title, scene count, Send a Copy and focus | ✅ SP-306 | **EP-070** | ✅ Verified | [`Task-verified-0947.md`](Verified/Task-verified-0947.md) |
+| T-0951 | `[Apple]` `[Linux]` the new app icon, light and dark | ✅ SP-306 | **EP-070** | ✅ Verified | [`Task-verified-0947.md`](Verified/Task-verified-0947.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |
