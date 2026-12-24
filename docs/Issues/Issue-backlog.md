@@ -1,5 +1,7 @@
 # Issue Backlog
 
+*Last Updated: 2026-12-24 — **I-0438 → `Issue-active.md`**, fixed in [SP-306] (user, 2026-12-24: *"Fix it now"*).*
+*Last Updated: 2026-12-24 — **I-0438 filed here** (found in the Duo simulator while fixing [I-0435]); not assigned.*
 *Last Updated: 2026-12-23 — **I-0425, I-0426, I-0429, I-0430 → `Issue-active.md`** with [SP-306] (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*).*
 *Last Updated: 2026-12-23 — I-0431 and I-0432 → Issue-active.md, fixed in [SP-305].*
 *Last Updated: 2026-12-23 — **I-0431, I-0432, I-0433 filed here** (the user's freeze opening Dumas from the Linux Keep); not assigned.*

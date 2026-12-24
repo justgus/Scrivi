@@ -75,6 +75,7 @@ Each host is a `ManuscriptStructureHost`: the caret, the scroll, the render, ale
 - **Undo** (Q3): the view's `undoManager` runs the history, so ⌘Z / ⇧⌘Z, the Edit menu, the keyboard's undo key, the
   three-finger swipe and shake all reach it; what UITextView registers there is never used. ✅ [I-0435]: Undo and Redo buttons on the
   manuscript's bar call it too, at every width. They come first, before View; Close is always last (user, 2026-12-24).
+  ⛔ They are ONE toolbar item: the folded Duo's side bar splits a group when the keyboard is up.
 - **The cue** (SP-191 Q5): the view holds its input (`inputHeld`). ⛔ Not `isEditable = false`: on iOS that resigns first
   responder and the keyboard goes.
 - **Structural edits** (Q3): the Mac's keys as key commands with priority over the system's ⌘⌫; the text's edit menu at the

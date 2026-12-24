@@ -153,6 +153,8 @@ unless a step says otherwise.
 - **N3. Sliding.** Select the same heading with three taps and slide a word across the keyboard instead: the word replaces the heading, it is still a heading, and the app keeps responding.
 - **N4. Pasting over.** Copy a word from the body text. Select the heading with three taps ▸ **Paste**: it is still a heading.
 - **N5. P1–P3 on the iPhone,** with the new **Undo** and **Redo** buttons wherever a step says Ctrl+Z, ⌘Z or Redo. The Trunk is on the Landing Page: close the project first.
+- **N6. Folding keeps the cursor ([I-0438]),** on the iPhone Duo, in a copy of a project. In the manuscript, tap in the middle of a long scene and type a word. Unfold the Duo, wait for the keyboard, and type
+  another word; fold it, wait for the keyboard, and type a third. The three words stand side by side where you tapped.
 
 ### Mac, after the fix of [I-0434]
 
@@ -189,3 +191,7 @@ AC5, a refused undo, is covered by tests alone (`trunkRefusedUndo`; `trunk_passa
   four times; all 59 Linux smokes pass. Not committed. ⏳ N1–N5 on the iPhone; L3 with a triple click on Linux and the Mac; CI.
 - 2026-12-24 — 🟠 [I-0435] changed (user: *"Undo/redo should be first, (i.e. "left or before" View). Close should always be last."*; missing on the iPad and the unfolded Duo): Undo and Redo lead the bar at
   every width on iOS. iOS 43/43, macOS app 511/511. ⏳ N1–N5; N1 on the iPad and the Duo as well.
+- 2026-12-24 — ✅ Live pass on `de5564ba`: everything passes but N1 on the folded Duo (user, 2026-12-24: *"N1 Fails on iPhone Duo when folded. Buttons still appear below the Close Button. All other tests, including N1 on other devices and N2-N4 and F1 and F2 pass."*).
+- 2026-12-24 — 🟠 [I-0435] fixed again: Undo and Redo are one toolbar item, so the folded Duo's side bar cannot split them. iOS 43/43; the Mac app builds, its tests not run again (Inkwyn was open; the change is
+  iOS only). [I-0438] found and filed: folding moves the cursor. ⏳ N1 on the folded Duo, and a look at the iPhone, iPad and unfolded Duo; CI.
+- 2026-12-24 — 🟠 [I-0438] fixed here (user, 2026-12-24: *"Fix it now"*): folding or unfolding the Duo keeps the cursor. iOS 44/44, macOS app 511/511; tried in the Duo simulator. Not committed. ⏳ N1 on the folded Duo, N6; CI.

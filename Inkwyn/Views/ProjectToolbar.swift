@@ -47,14 +47,18 @@ struct ProjectToolbar: ToolbarContent {
     // The style goes on the content, never on the Menu: there it would put titles on the toolbar buttons.
     var body: some ToolbarContent {
         #if os(iOS)
-        // ✅ [I-0435]: Undo and Redo come first, before View, and Close stays last (user, 2026-12-24), at every width. Leading, so they
-        // are on the bar even where the rest is in ⋯. ⛔ Not `.primaryAction`: where the bar has room it put them after Close.
-        ToolbarItemGroup(placement: .topBarLeading) {
-            Button("Undo", systemImage: "arrow.uturn.backward") { session.undoAction?() }
-                .disabled(session.historyCapture?.offer.undo != true)
-            Button("Redo", systemImage: "arrow.uturn.forward") { session.redoAction?() }
-                .disabled(session.historyCapture?.offer.redo != true)
+        // ✅ [I-0435]: Undo and Redo come first, before View, and Close stays last (user, 2026-12-24), at every width.
+        // ⛔ One item holding both, not a ToolbarItemGroup: on the folded Duo's side bar a group is split when the keyboard is up, and
+        // Redo went to the end of ⋯, after Close. ⛔ Not `.primaryAction`: where the bar has room it put them after Close.
+        ToolbarItem(placement: .topBarLeading) {
+            HStack {
+                Button("Undo", systemImage: "arrow.uturn.backward") { session.undoAction?() }
+                    .disabled(session.historyCapture?.offer.undo != true)
+                Button("Redo", systemImage: "arrow.uturn.forward") { session.redoAction?() }
+                    .disabled(session.historyCapture?.offer.redo != true)
+            }
         }
+        .visibilityPriority(.high)
         #endif
         // ✅ View▾ is LEADING and holds the panels (user, 2026-11-24): Scene Navigator, Scene Inspector, Timeline, then the overlays.
         // Width compact (iPhone) has pages, not panels, so the first two go to the page instead of toggling a column.

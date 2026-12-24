@@ -396,6 +396,28 @@ struct IOSManuscriptStructureTests {
         h.storageMatches("after redo")
     }
 
+    @Test("[I-0438] the view made anew (the Duo folds or unfolds) keeps the caret in its scene, and typing goes there")
+    func remadeViewKeepsTheCaret() async throws {
+        let h = try await Harness(["One.", "Two is longer."])
+        h.c.restoreWritingSurface(in: h.tv)                       // the open: it uses up the saved place
+        #expect(h.loader.restoredSelectionOffset == nil)
+        h.loader.setViewportScene(h.loader.segments[0].sceneID)   // scrolled back to the first scene: the caret's still wins
+        h.caret(scene: 1, at: 6)
+        h.tv.insertText("n")
+        let expected = h.tv.selectedRange
+
+        let c = h.c.parent.makeCoordinator(), tv = ManuscriptUITextView()
+        tv.textStorage.delegate = c.sync.presenter
+        c.sync.boundaryTable.observe(tv.textStorage)
+        tv.delegate = c
+        c.textView = tv
+        c.rebuildStorage(tv)
+        c.restoreWritingSurface(in: tv)
+        #expect(tv.selectedRange == expected)
+        tv.insertText("t")
+        #expect(h.texts == ["One.", "Two isnt longer."])
+    }
+
     @Test("[I-0436] an undo that brings a heading back never leaves the caret inside its hidden mark")
     func undoneCaretLeavesHiddenMark() async throws {
         let h = try await Harness(["## The Inn\n\nBody"])

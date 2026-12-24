@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-24 — **I-0438 → 🟠 Resolved - Not Verified**, from the backlog ([SP-306]) (user, 2026-12-24: *"Fix it now"*): folding the Duo moved the cursor.*
+*Last Updated: 2026-12-24 — **I-0435 fixed again** for the folded Duo ([SP-306]); I-0438 filed in the backlog.*
 *Last Updated: 2026-12-24 — **I-0434 ✅ Verified** and archived; **I-0435, I-0436, I-0437 filed → 🟠 Resolved - Not Verified** ([SP-306]): the iPhone's Undo and Redo, a heading typed over, a freeze.*
 *Last Updated: 2026-12-24 — **I-0434 filed → 🟠 Resolved - Not Verified** ([SP-306]): a double-click that launches the Mac app did not open the project.*
 *Last Updated: 2026-12-23 — **I-0425, I-0426, I-0429, I-0430 → 🟠 Resolved - Not Verified** ([SP-306]).*
@@ -94,7 +96,25 @@
 **Fix:** two buttons on the manuscript's bar, dimmed when there is nothing to do (`HistoryCapture.Offer`). They run the same undo as ⌘Z. `Inkwyn/Views/ProjectToolbar.swift`.
 **Changed the same day (user):** they first sat at the end, after Close, and only at width compact, so the iPad and the unfolded Duo had none: *"Undo/redo should be first, (i.e. "left or before" View).
 Close should always be last."* They are now the first items on the bar at every width, on the leading side; the iOS toolbar only, the Mac's is unchanged.
-**Test:** `systemUndoRunsHistory` checks what enables them; the bar was looked at in the iPhone 18 Pro (upright and sideways) and iPad Pro 11-inch simulators. ⚠️ Not on a Duo.
+**Test:** `systemUndoRunsHistory` checks what enables them; the bar was looked at in the iPhone 18 Pro (upright and sideways) and iPad Pro 11-inch simulators.
+**The folded Duo (user, 2026-12-24: *"N1 Fails on iPhone Duo when folded. Buttons still appear below the Close Button. All other tests, including N1 on other devices and N2-N4 and F1 and F2 pass."*):** its bar runs down the side, and with the keyboard up there is room for one button only. The system split the pair and put
+Redo at the end of ⋯, after Close; reproduced in the Duo simulator. Undo and Redo are now ONE toolbar item, which the system keeps whole and puts at the top left. Checked in the simulators with the
+keyboard up: Duo folded and unfolded, iPhone 18 Pro, iPad Pro 11-inch.
+**Severity:** Medium.
+**Sprint:** [SP-306].
+**Status:** 🟠 Resolved - Not Verified.
+
+---
+
+## I-0438: `[iOS]` Folding or unfolding the Duo moves the cursor to the start of the scene
+
+**Found:** 2026-12-24, in the iPhone Duo simulator (27.1), both ways, while fixing [I-0435]. The next words typed went to the wrong place.
+**Cause:** width compact and width regular have different layouts (`Inkwyn/Views/EditorView.swift`), so the manuscript's view is made anew. It resumes through `restoreWritingSurface`, but the
+saved place it reads is used up when the project opens, so it fell back to the scene's start.
+**Fix:** a view made anew takes the caret's scene and place from the loader, which hears every caret move. `Inkwyn/Views/ManuscriptUITextView.swift` (`restoreWritingSurface`); iOS only.
+**Test:** `remadeViewKeepsTheCaret` (fails without the fix). In the Duo simulator, a 12-paragraph scene with the cursor in the middle: unfolding and folding both keep it, and typing goes on there.
+⚠️ **Limits:** a selection becomes a cursor at its start; the page returns to the cursor, even if the writer had scrolled away. A key that arrives in the instant of the fold is lost and leaves the keyboard
+down until a tap: iOS's keyboard service drops and restores the keyboard as the Duo folds (seen in the simulator's log). A narrowed iPad window takes the same code; not tried.
 **Severity:** Medium.
 **Sprint:** [SP-306].
 **Status:** 🟠 Resolved - Not Verified.

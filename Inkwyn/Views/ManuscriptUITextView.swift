@@ -176,13 +176,14 @@ struct ManuscriptTextView: UIViewRepresentable {
 
         // MARK: Place
 
-        /// Resume where the writer left off (I-0058): the restored scene and its scene-local caret.
+        /// Resume where the writer left off (I-0058): the caret's scene (at open, the restored one) and its scene-local place.
+        /// ✅ [I-0438] Also when a change of width class (the Duo folds) makes this view anew: the loader still knows the caret.
         func restoreWritingSurface(in tv: ManuscriptUITextView) {
             let loader = parent.loader
-            guard let sceneID = loader.viewportSceneID,
+            guard loader.viewportSceneID != nil, let sceneID = loader.cursorSceneID,
                   let start = sceneStart(sceneID, in: tv) else { return }
             let sceneLen = loader.segments.first(where: { $0.sceneID == sceneID })?.text.utf16.count ?? 0
-            let target = start + min(max(0, loader.restoredSelectionOffset ?? 0), sceneLen)
+            let target = start + min(max(0, loader.restoredSelectionOffset ?? loader.currentSceneCursorOffset), sceneLen)
             loader.restoredSelectionOffset = nil
             place(target, in: tv)
             loader.setViewportScene(sceneID)
