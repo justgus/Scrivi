@@ -1,4 +1,5 @@
 # Issues (I) — Index
+*Last Updated: 2026-12-24 — I-0442 ✅ Verified and archived (user, 2026-12-24: *"I-0442 passes, verify and close"*); batch 45 now 2.*
 *Last Updated: 2026-12-24 — I-0443 filed (backlog): the core makes a folder where a missing work was, found building [SP-307].*
 *Last Updated: 2026-12-24 — I-0442 → 🟠 Resolved - Not Verified, from the backlog (user, 2026-12-24: *"Fix I-0442"*): a retained passage showed no text on the Mac, iPad and iPhone.*
 *Last Updated: 2026-12-24 — I-0442 filed (backlog): a retained passage shows no text on the Mac, found planning [SP-307] (user, 2026-12-24: *"As recommended"*).*
@@ -174,7 +175,7 @@ never used). **This is not a filing defect** — do not re-open it as one.
 | 42 | I-0411 – I-0420 | [`Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) | 9 |
 | 43 | I-0421 – I-0430 | [`Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md) | 10 |
 | 44 | I-0431 – I-0440 | [`Issue-verified-0431-0440.md`](Verified/Issue-verified-0431-0440.md) | 9 |
-| 45 | I-0441 – I-0450 | [`Issue-verified-0441-0450.md`](Verified/Issue-verified-0441-0450.md) | 1 |
+| 45 | I-0441 – I-0450 | [`Issue-verified-0441-0450.md`](Verified/Issue-verified-0441-0450.md) | 2 |
 
 ⚠️ **Rows 15 onward added 2026-09-30 ([SP-148] Audit Check A6)** — the table had stopped at batch 14. ✅ Each count is re-derived from the file (distinct IDs in its table rows ∪ `## I-0` sections), ⛔ never copied.
 

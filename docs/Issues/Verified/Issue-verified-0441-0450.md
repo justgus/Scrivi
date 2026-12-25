@@ -1,5 +1,6 @@
 # Verified Issues — I-0441 – I-0450
 
+*Last Updated: 2026-12-24 — I-0442 archived (user, 2026-12-24: *"I-0442 passes, verify and close"*).*
 *Last Updated: 2026-12-24 — batch opened: I-0441 archived with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*).*
 
 ---
@@ -20,3 +21,27 @@ window's background, and Linux's dark backdrop is a warm grey-brown, not green.
 **Severity:** Medium.
 **Sprint:** [SP-306] → [`../../Sprints/Closed/Sprint-SP-306.md`](../../Sprints/Closed/Sprint-SP-306.md).
 **Status:** ✅ **Verified** 2026-12-24, with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*).
+
+---
+
+## I-0442: `[Apple]` A passage retained in the Trunk shows no text
+
+**Found:** 2026-12-24, by reading the Mac's code to plan [SP-307]. Reproduced 2026-12-24 by a test: the card's text was empty just after Retain and in a later launch.
+**What:** *Retain in the Trunk* stores where the passage is, not its words (`TrunkModel.retain`, `Inkwyn/App/TrunkModel.swift:446`), as [SP-294] Q4 ruled: they are to be
+read from the work's history *"when shown"*. Nothing in the Trunk reads them, and the card is made with empty text (`:280`). So it has the work's title and
+the date only, and two passages retained from one work look alike. The Mac, iPad and iPhone share this code.
+**Nothing is lost:** the words are still in the work's history.
+**Fix 2026-12-24** ([SP-307] Q7's rule, as Linux does): `TrunkModel.readWords` reads each retained passage with `historyTextAt` off the main thread, when the Trunk is shown and after Retain;
+`around` adds up to 80 characters each side, on its own line. A passage whose work cannot be read says *"Its words could not be read from the work."* (VoiceOver too), and is tried again when
+the Trunk is next shown. Nothing new is stored. `Inkwyn/App/TrunkModel.swift`, `Inkwyn/Views/TrunkView.swift`.
+**Tests:** two new (`retainedWords`, `wordsAround`); macOS 513/513, iOS 47/47. In a first macOS run beside the iOS build, T-0740's timing-sensitive Awakening test failed; it passed in the run alone.
+**Live pass — Mac, iPad and iPhone** (✅ passed 2026-12-24):
+1. **In the Keep,** make a new work. In its manuscript write two paragraphs: `The lantern stood in the garden all night.` and `Nobody came for it.` Then delete both, write `The end.`, and close the project.
+   (The Trunk's search shows a work in the Keep only for words it no longer holds.)
+2. **In the Trunk,** type `lantern` in the Search field and press Return. Choose the work found, and in its list of passages Control-click (iPad and iPhone: touch and hold) the passage ▸ **Retain in the Trunk**.
+3. **In the Trunk,** clear the search. The passage's card reads *Retained*, with the date and *The lantern stood in the garden all night.* Zoom in if the card shows only its title.
+4. **In the Trunk,** search for `nobody` and retain that passage the same way. The two cards can be told apart by their words.
+5. Quit Inkwyn, open it again and go to **the Trunk**. Both cards still show their words.
+**Severity:** Medium.
+**Sprint:** None; fixed after [SP-307] (its Q7) → [`../../Sprints/Closed/Sprint-SP-307.md`](../../Sprints/Closed/Sprint-SP-307.md) (user, 2026-12-24: *"Fix I-0442"*).
+**Status:** ✅ **Verified** 2026-12-24 (user, 2026-12-24: *"I-0442 passes, verify and close"*).
