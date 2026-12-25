@@ -8056,6 +8056,38 @@ static WholeHistoryCache& wholeHistoryFor(const std::string& root, bool reread) 
 extern "C++" {
 namespace {
 
+// [SP-308]: the manuscript's order, kept between the Trunk's reads. Reading it opens every sidecar twice: 16 s for 1,180 scenes over a
+// share, for every revision looked at. Every save of ours puts a new file in its chapter's folder, so the folders' names and times tell.
+// shortcut: a sidecar edited in place by another program is not seen until its folder changes; stamp the sidecars too if that matters.
+scrivi::Result<std::vector<scrivi::manuscript::ResolvedScene>> keptOrder(const std::string& root) {
+    struct Kept { std::string stamp; std::vector<scrivi::manuscript::ResolvedScene> scenes; };
+    static std::mutex mutex;
+    static std::map<std::string, Kept> kept;
+    std::error_code ec;
+    std::vector<std::string> folders;
+    for (auto it = std::filesystem::directory_iterator(scrivi::util::join(root, "manuscript"), ec); !ec && it != std::filesystem::directory_iterator(); it.increment(ec)) {
+        std::error_code timeError;
+        const auto at = std::filesystem::last_write_time(it->path(), timeError).time_since_epoch().count();
+        if (timeError) { ec = timeError; break; }
+        folders.push_back(it->path().filename().string() + "|" + std::to_string(static_cast<long long>(at)) + "\n");
+    }
+    std::ranges::sort(folders);
+    std::string stamp;   // taken before the read: a change during it is read again next time
+    if (!ec) for (const auto& f : folders) stamp += f;
+    if (!stamp.empty()) {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (const auto k = kept.find(root); k != kept.end() && k->second.stamp == stamp)
+            return scrivi::Result<std::vector<scrivi::manuscript::ResolvedScene>>::success(k->second.scenes);
+    }
+    auto services = abiServices();
+    services.sceneLocator = nullptr;
+    auto scenes = scrivi::manuscript::ManuscriptOrderResolver{services}.resolve(root);
+    std::lock_guard<std::mutex> lock(mutex);
+    if (scenes.ok() && !stamp.empty()) kept[root] = {std::move(stamp), scenes.value()};
+    else kept.erase(root);
+    return scenes;
+}
+
 // Seeds a scene's floor (scrivi_history_seed_scene; SP-177's capture sink). Persisted once, when the scene enters history.
 void seedSceneOn(scrivi::history::HistoryStore& store, const std::string& sid, const std::string& text) {
     auto& svc = store.service();
@@ -10498,12 +10530,8 @@ const char* scrivi_trunk_search_work(const char* projectRootPath, const char* qu
     if (!req) return refused;
     const std::string root = S(projectRootPath);
     std::map<std::string, scrivi::trunk::SceneInfo> manuscript;
-    {
-        auto services = abiServices();
-        services.sceneLocator = nullptr;
-        if (auto scenes = scrivi::manuscript::ManuscriptOrderResolver{services}.resolve(root); scenes.ok()) {
-            for (const auto& sc : scenes.value()) manuscript[sc.sceneID.value] = {sc.title, sc.chapterTitle};
-        }
+    if (const auto scenes = keptOrder(root); scenes.ok()) {
+        for (const auto& sc : scenes.value()) manuscript[sc.sceneID.value] = {sc.title, sc.chapterTitle};
     }
     auto& reg = historyRegistry();
     std::unique_lock<std::mutex> regLock(reg.mutex);
@@ -10733,9 +10761,7 @@ const char* scrivi_trunk_work_at(const char* projectRootPath, const char* eventI
     SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
     const std::string root = S(projectRootPath), id = S(eventID);
     if (id.empty()) return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "eventID is required"));
-    auto services = abiServices();
-    services.sceneLocator = nullptr;
-    auto scenes = scrivi::manuscript::ManuscriptOrderResolver{services}.resolve(root);
+    const auto scenes = keptOrder(root);
     if (!scenes.ok()) return heap(errorEnvelope(scenes.error()));   // Q2: a work that cannot be read says so
     std::lock_guard<std::mutex> lock(wholeHistoryMutex());
     WholeHistoryCache* whole = &wholeHistoryFor(root, false);

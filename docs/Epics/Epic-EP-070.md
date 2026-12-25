@@ -130,3 +130,4 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-24 — [SP-308] Q1–Q8 ruled as recommended (user, 2026-12-24: *"As recommended"*).
 - 2026-12-24 — [SP-308] 🟡 Activated (user, 2026-12-24: *"Activate and build"*).
 - 2026-12-24 — [SP-308] 🟠 T-0956–T-0958 built; Q1 measured; I-0444–I-0446 filed. ⏳ Live pass, CI.
+- 2026-12-24 — [SP-308] live pass (user): 1–3 pass, 4–8 fail; fixed (17 s a revision over the share; the page not at what changed). ⏳ 4–15, CI.

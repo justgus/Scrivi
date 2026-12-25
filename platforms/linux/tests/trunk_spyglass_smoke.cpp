@@ -29,6 +29,7 @@
 #include <QMenu>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QScrollBar>
 #include <QSettings>
 #include <QTest>
 #include <QToolButton>
@@ -228,9 +229,17 @@ int main(int argc, char** argv)
     check(ready(event(1)) && marked() == lost && inView(s->page(), lost), QStringLiteral("§2 Return to the Start: the passage, marked"));
     button(QStringLiteral("Later"))->click();
     check(ready(event(2)) && text(s->page()).contains(QStringLiteral("juniper")) && !button(QStringLiteral("Later"))->isEnabled(), QStringLiteral("§2 Later, to the end"));
-    check(marked().isEmpty() && s->page()->place() > 1000, QStringLiteral("§2 at the same place in the scene, nothing marked"));
+    // Live pass, steps 4–7: a revision opens where its words changed, wherever the writer was; and it says when it is reading.
+    const auto toTop = [&] { s->page()->view()->verticalScrollBar()->setValue(0); QTest::qWait(20); };
+    check(marked().contains(QStringLiteral("juniper")) && inView(s->page(), QStringLiteral("juniper")), QStringLiteral("§2 at what it changed, marked (%1)").arg(marked()));
+    toTop();
     s->earlier();
-    ready(event(1));
+    check(heading->text() == QStringLiteral("Reading…"), QStringLiteral("§2 it says it is reading (%1)").arg(heading->text()));
+    check(ready(event(1)) && inView(s->page(), lost) && marked().contains(QStringLiteral("marigold")), QStringLiteral("§2 from the top of the work, at what that one changed (%1)").arg(marked()));
+    check(heading->text().contains(QStringLiteral("2 scenes changed")), QStringLiteral("§2 and how many scenes it changed (%1)").arg(heading->text()));
+    s->earlier();
+    s->returnToStart();
+    check(ready(event(1)) && marked() == lost, QStringLiteral("§2 chosen while another is being read: the last one chosen"));
     s->earlier();
     check(ready(event(0)) && !text(s->page()).contains(QStringLiteral("marigold")) && !button(QStringLiteral("Earlier"))->isEnabled() && button(QStringLiteral("Later"))->isEnabled(),
           QStringLiteral("§2 Earlier, to the beginning"));
@@ -253,12 +262,21 @@ int main(int argc, char** argv)
     // ── §3 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
     s->returnToStart();
     ready(event(1));
+    toTop();
     s->showCompare();
     check(pick(QStringLiteral("Compare"), 0) == 3 && soon([&] { return s->compared() != nullptr && !s->compared()->isLoading() && !s->compared()->eventID().isEmpty(); }),
           QStringLiteral("§3 Compare With… lists the sessions"));
     QTest::qWait(50);
     check(s->compared()->eventID() == event(2) && s->compared()->isVisible() && s->page()->eventID() == event(1) && inView(s->compared(), QStringLiteral("A juniper burned")),
           QStringLiteral("§3 the second revision beside the first, at the same scene"));
+    check(inView(s->page(), lost) && s->page()->view()->extraSelections().isEmpty() == false && s->compared()->view()->extraSelections().isEmpty(),
+          QStringLiteral("§3 both where they differ, from the top of the work; the difference is not marked (Q6)"));
+    s->compareWith(event(1));
+    soon([&] { return !s->compared()->isLoading(); });
+    QTest::qWait(50);
+    check(s->findChild<QLabel*>(QStringLiteral("spyglassComparedHeading"))->text().contains(QStringLiteral("the same words")), QStringLiteral("§3 the same revision says so"));
+    s->compareWith(event(2));
+    soon([&] { return !s->compared()->isLoading(); });
     check(std::abs(s->compared()->width() - s->page()->width()) < 20, QStringLiteral("§3 half the window each (%1, %2)").arg(s->page()->width()).arg(s->compared()->width()));
     check(!s->findChild<QLabel*>(QStringLiteral("spyglassComparedHeading"))->text().isEmpty(), QStringLiteral("§3 with its date"));
     if (const QString dir = qEnvironmentVariable("TRUNK_RENDER_DIR"); !dir.isEmpty()) { QDir().mkpath(dir); s->grab().save(dir + QStringLiteral("/compare.png")); }

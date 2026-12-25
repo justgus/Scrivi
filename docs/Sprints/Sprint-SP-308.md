@@ -88,6 +88,8 @@ The history records no scene's creation, so a scene made after a revision and ne
 | Find, through the whole work | under 10 ms |
 | The list of 479 branches | 13 ms |
 
+⚠️ **Measured on the VM's own disk, not on the share the live pass uses.** There each revision took about 17 s: see the live pass's result, which corrects this table.
+
 Under Q1's one second, so the whole work is one page and there is no choice to bring.
 
 **Different from the Mac, beyond Q3:**
@@ -108,12 +110,16 @@ Under Q1's one second, so the whole work is one page and there is no choice to b
    whole work around the word, *saffron* marked yellow. The Trunk stays as it was.
 3. **From a card, in the Trunk.** Right-click that passage ▸ **Retain in the Trunk**, press **Clear**, and double-click the new card. The same Spyglass window comes forward at the passage.
    Close it, choose the card with the arrows and press **Return**: it opens again.
-4. **Earlier and Later, in the Spyglass.** Press **Earlier** several times, then **Later**. The date at the top changes, and the page keeps to the same scene. **Later** cannot be pressed at
-   the newest revision.
-5. **Revisions, in the Spyglass.** Press **Revisions**, choose the last line (the oldest) and **Read**. **Earlier** cannot be pressed there.
-6. **Branches, in the Spyglass.** Press **Branches**, choose one that is not *the work's own*, and **Read**. The top says *another branch*. **Earlier** and **Later** move along it.
-7. **Return to the Start, in the Spyglass.** It goes back to the passage, marked.
-8. **Compare, in the Spyglass.** Press **Compare With…**, choose a date and **Compare**: two pages side by side, half the window each, at the same scene. Scroll each. **Close Comparison**.
+4. **Earlier and Later, in the Spyglass.** Press **Earlier**. The top says *Reading…*, then the revision's date, within about a second. The page goes to the words that revision changed,
+   marked yellow. Where it only took words out, the paragraph they were in is marked and the top says *words taken out here*; where it changed nothing, *no words changed*, and the page
+   stays. Press **Earlier** several times, then **Later**. **Later** cannot be pressed at the newest revision.
+5. **Revisions, in the Spyglass.** Press **Revisions** and double-click a date: it opens where that revision changed the text. Choose the last line (the oldest): **Earlier** cannot be
+   pressed there.
+6. **Branches, in the Spyglass.** Press **Branches** and double-click one that is not *the work's own*. The top says *another branch*, and the page is where its last session changed the
+   text. **Earlier** and **Later** move along it.
+7. **Return to the Start, in the Spyglass.** It goes back to the date and passage this window opened at, the passage marked.
+8. **Compare, in the Spyglass.** Press **Compare With…**, choose a date and **Compare**: two pages side by side, both at the first place where they differ (in the scene you were in, if it
+   differs), with no marks. If nothing differs, the right one says *the same words*. **Close Comparison**.
 9. **Find, in the Spyglass.** Press **Ctrl+F**, type `the saffron lantern`, press **Return**: found, though one word is italic. Type `zzzz` and press **Return**: *Not found*.
 10. **Read-only, in the Spyglass.** Click in the text and type: nothing changes.
 11. **A Folio, in the Trunk.** In **the Keep**, put the copy in the Trunk (its menu ▸ **Set Aside…**). In **the Trunk**, right-click its Folio ▸ **Look Back Through the Spyglass**. It opens
@@ -123,6 +129,26 @@ Under Q1's one second, so the whole work is one page and there is no choice to b
 14. **How it looks and feels.** The work's own typeface and indents; Light and Dark; whether the short stop when a revision appears bothers you.
 15. **By ear, if Orca is on.** The buttons, the date, the text, the lists and *Not found* are read out.
 
+### Result — 2026-12-24 (user), at `c2849c3c`
+
+**Passed:** 1–3. **Failed:** 4–8 (4 *"these buttons do not seem to work"*; 5 and 6 *"not at the place that revision happened"*; 7 *"has no effect"*; 8 *"no different than the one on
+the left"*). Stopped there; 9–15 not run. Two causes, both fixed here:
+
+- **Each revision took about 17 s, and nothing said so.** `scrivi.log`: `scrivi_trunk_work_at` 16–17 s, 2,464 file operations, every time: it read the whole manuscript's order again over
+  the share. Meanwhile the page looked idle and dropped every click. ✅ The core keeps the order between reads while the chapter folders are unchanged (`keptOrder`, `scrivi_c_api.cpp`;
+  the Trunk's search uses it too). The top says *Reading…*, and a revision, a branch or Return to the Start chosen meanwhile takes over.
+- **The page stayed where it was,** as the plan and the Mac have it (Q4 of [SP-299]), on words the revision had not touched. One change was 2.6 million characters away. ✅ A revision now
+  opens at the words it changed; a comparison, where the two differ. ⚠️ **Different from the Mac,** which stays at the same scene.
+
+**Measured again, on the share, on the same copy, in the real window:** the first read 22 s (*Reading…* shows); each revision after it 0.8–0.9 s; a comparison 1.0 s; the window never stops for
+more than 0.24 s. After a search in the Trunk the first read has less to do, as the order is already known (not timed).
+
+**Known limits:** a revision that changed several scenes says how many (*"2 scenes changed"*) but goes to one of them. Several changes in one scene are marked as one run, from the first to the last.
+
+**CI at `c2849c3c` failed:** `Spyglass.cpp` did not compile on Qt 6.4 (`QString + QStringView`, which Qt 6.10 allows). Fixed; the next push proves it.
+
+**To run again:** 4–8 as rewritten above, then 9–15.
+
 ## Progress log
 
 - 2026-12-24 — 🔵 Planned (user, 2026-12-24: *"Plan S4"*): findings 1–9, Q1–Q8, T-0956–T-0958 filed. Nothing is built or measured yet.
@@ -130,3 +156,5 @@ Under Q1's one second, so the whole work is one page and there is no choice to b
 - 2026-12-24 — 🟡 Activated (user, 2026-12-24: *"Activate and build"*).
 - 2026-12-24 — 🟠 T-0956–T-0958 built. On `scrivi-vm`: `trunk_spyglass_smoke` new and in CI; all 62 Linux smoke steps in CI's list pass; ctest 1092/1092; no build warnings; the six
   `scripts/check-*.sh` pass. No core or Apple code changed, so the Mac's and iOS's tests were not run. I-0444–I-0446 filed. ⏳ The live pass and CI (its Qt 6.4) are left.
+- 2026-12-24 — Live pass (user): 1–3 pass, 4–8 fail; both causes and CI's compile error fixed. On `scrivi-vm`: 61 of 62 smoke steps pass, the other (Accessibility) on 4 of 5 more runs: its
+  sub-millisecond timing check ([I-0346]) also fails 1 run in 12 on the build before this fix. ctest 1092/1092; macOS 513/513; iOS 47/47. ⏳ Steps 4–15 and CI.

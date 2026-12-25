@@ -36,6 +36,8 @@ struct SpyglassTarget {
     QString through;      // the tip of the branch being read; none: the one `eventID` is on
     int     place = -1;   // a character of the text, instead of a scene
     bool    mark = false; // the passage is marked
+    bool    change = false;   // go to the words this revision changed: in `sceneID` if it changed there, else the first
+    QString against;          // with `change`: the revision to compare with; none: the writing session before it
 };
 
 // One revision's page.
@@ -61,6 +63,9 @@ public:
     [[nodiscard]] QString heading() const;             // “As it was …”, and another branch when it is not the work's own
     [[nodiscard]] int place() const;                   // the character at the top of the page
     [[nodiscard]] SpyglassTarget here() const;         // the scene at the top of the page
+    [[nodiscard]] QString changedScene() const { return changedScene_; }   // where the last `change` went, and its place there
+    [[nodiscard]] qint64 changedAt() const { return changedAt_; }
+    void goToScene(const QString& sceneID, qint64 offsetUtf8);
     [[nodiscard]] QPlainTextEdit* view() const { return view_; }
     [[nodiscard]] const ScriviBridge::ReaderText& drawn() const { return drawn_; }
     bool find(const QString& query, bool forward);     // in what is drawn, round to the other end
@@ -76,7 +81,8 @@ private:
     void scrollTo(int at);
     [[nodiscard]] int positionOf(const Scene& s, qint64 utf8) const;
 
-    QString                  path_, title_, eventID_, at_, text_, failure_;
+    QString                  path_, title_, eventID_, at_, text_, failure_, change_, changedScene_;
+    qint64                   changedAt_ = 0;
     QVariantMap              revisions_;
     QList<Scene>             scenes_;
     QByteArray               utf8_;
@@ -102,7 +108,7 @@ public:
     [[nodiscard]] SpyglassPage* page() const { return page_; }
     [[nodiscard]] SpyglassPage* compared() const { return compared_; }   // while two are side by side
 
-    void goTo(const QString& eventID, const QString& through);   // at the same scene, where it has it
+    void goTo(const QString& eventID, const QString& through);   // at the words that revision changed
     void earlier();
     void later();
     void returnToStart();

@@ -74,7 +74,8 @@ void dropEscapes(ScriviBridge::ReaderText& r)
     text.reserve(r.text.size());
     int from = 0;
     for (const int i : gone) { text += QStringView(r.text).mid(from, i - from); from = i + 1; }
-    r.text = text + QStringView(r.text).mid(from);
+    text += QStringView(r.text).mid(from);
+    r.text = text;
 }
 
 QHash<QString, QPointer<Spyglass>>& windows()
@@ -97,7 +98,70 @@ struct SpyglassPage::Loaded {
     QList<Scene>             scenes;
     ScriviBridge::ReaderText drawn;
     SpyglassTarget           target;
+    QString                  change;   // what the heading says of it
 };
+
+namespace {
+
+struct Text { QString id; QByteArray words; };
+
+QList<Text> textsOf(const QVariantMap& work)
+{
+    const QByteArray all = str(work, "text").toUtf8();
+    QList<Text> out;
+    for (const QVariant& v : work.value(QStringLiteral("scenes")).toList()) {
+        const QVariantMap s = v.toMap();
+        out.append({str(s, "sceneID"), all.mid(s.value(QStringLiteral("startUtf8")).toLongLong(), s.value(QStringLiteral("lengthUtf8")).toLongLong())});
+    }
+    return out;
+}
+
+// `t` moved to the words of `now` that `then` does not have; what the heading says of it. Two revisions side by side: only a scene both have,
+// and no mark (Q6).
+QString toChange(SpyglassTarget& t, const QList<Text>& now, const QList<Text>& then)
+{
+    const bool beside = !t.against.isEmpty();
+    QHash<QString, QByteArray> before;
+    for (const Text& s : then) { before.insert(s.id, s.words); }
+    const Text* to = nullptr;
+    int changed = 0, both = 0;
+    for (const Text& s : now) {
+        const auto old = before.constFind(s.id);
+        if (old != before.constEnd()) { ++both; if (*old == s.words) { continue; } }
+        ++changed;
+        if ((!beside || old != before.constEnd()) && (to == nullptr || s.id == t.sceneID)) { to = &s; }
+    }
+    if (to == nullptr) { return changed == 0 && both == then.size() ? (beside ? QObject::tr("the same words") : QObject::tr("no words changed")) : QString(); }
+    const QByteArray old = before.value(to->id), &words = to->words;
+    const qsizetype least = std::min(old.size(), words.size());
+    const auto inside = [](const QByteArray& b, qsizetype i) { return i > 0 && i < b.size() && (uchar(b.at(i)) & 0xC0) == 0x80; };   // within a character
+    qsizetype from = 0, tail = 0;
+    while (from < least && old.at(from) == words.at(from)) { ++from; }
+    while (inside(words, from) || inside(old, from)) { --from; }
+    while (tail < least - from && old.at(old.size() - 1 - tail) == words.at(words.size() - 1 - tail)) { ++tail; }
+    while (tail > 0 && inside(words, words.size() - tail)) { --tail; }
+    t.sceneID = to->id;
+    t.offsetUtf8 = from;
+    t.lengthUtf8 = words.size() - tail - from;
+    t.mark = !beside;
+    if (beside) { return {}; }
+    QStringList said;
+    if (t.lengthUtf8 == 0) {   // only taken out: the paragraph it was in, or the one after
+        said.append(QObject::tr("words taken out here"));
+        qsizetype start = from, end = from;
+        while (start < words.size() && words.at(start) == '\n') { ++start; }
+        if (start >= words.size()) { start = from; }
+        while (start > 0 && words.at(start - 1) != '\n') { --start; }
+        end = std::max(from, start);
+        while (end < words.size() && words.at(end) != '\n') { ++end; }
+        t.offsetUtf8 = start;
+        t.lengthUtf8 = end - start;
+    }
+    if (changed > 1) { said.append(QObject::tr("%1 scenes changed").arg(changed)); }
+    return said.join(QStringLiteral(" · "));
+}
+
+} // namespace
 
 SpyglassPage::SpyglassPage(QWidget* parent) : QWidget(parent)
 {
@@ -156,6 +220,7 @@ void SpyglassPage::load(const SpyglassTarget& t, const std::optional<SpyglassTar
             return {};
         }
         ScriviBridge b(ScriviBridge::Identity{.ready = true, .identityID = {}, .personaID = {}, .displayName = {}});   // it only reads
+        QVariantMap work;
         const auto read = [&](const SpyglassTarget& at) {
             const QString through = at.through.isEmpty() ? at.eventID : at.through;
             l->target = at;
@@ -165,6 +230,7 @@ void SpyglassPage::load(const SpyglassTarget& t, const std::optional<SpyglassTar
             const QVariantMap w = b.trunkWorkAt(path, l->event);
             if (!w.contains(QStringLiteral("text"))) { l->error = str(w, "errorMessage"); return false; }
             l->error.clear();
+            work = w;
             l->text = str(w, "text");
             l->at = str(w, "at");
             l->utf8 = l->text.toUtf8();
@@ -182,6 +248,19 @@ void SpyglassPage::load(const SpyglassTarget& t, const std::optional<SpyglassTar
         if (!read(t) && !(otherwise && read(*otherwise))) { return {}; }
         l->drawn = ScriviBridge::readerText(l->text);
         dropEscapes(l->drawn);
+        if (l->target.change) {
+            QString before = l->target.against;
+            if (before.isEmpty()) {
+                const QVariantList all = l->revisions.value(QStringLiteral("sessions")).toList();
+                for (int i = 0; i < all.size(); ++i) {
+                    if (str(all.at(i).toMap(), "lastEventID") == l->event) { before = i > 0 ? str(all.at(i - 1).toMap(), "lastEventID") : str(all.at(i).toMap(), "firstEventID"); }
+                }
+            }
+            if (!before.isEmpty() && (before != l->event || !l->target.against.isEmpty())) {
+                const QVariantMap then = b.trunkWorkAt(path, before);
+                if (then.contains(QStringLiteral("text"))) { l->change = toChange(l->target, textsOf(work), textsOf(then)); }
+            }
+        }
         l->settings = b.getProjectSettings(path).value(QStringLiteral("document")).toMap();
         return {};
     }, [this, l, generation](const QVariantMap&) {
@@ -201,6 +280,9 @@ void SpyglassPage::show(Loaded& l)
     presenter_->attach(nullptr);
     eventID_ = l.event;
     at_ = l.at;
+    change_ = l.change;
+    changedScene_ = l.target.change ? l.target.sceneID : QString();
+    changedAt_ = l.target.offsetUtf8;
     revisions_ = std::move(l.revisions);
     scenes_ = std::move(l.scenes);
     utf8_ = std::move(l.utf8);
@@ -241,6 +323,12 @@ void SpyglassPage::show(Loaded& l)
 int SpyglassPage::positionOf(const Scene& s, qint64 utf8) const
 {
     return s.start + int(QString::fromUtf8(utf8_.mid(s.startUtf8, std::clamp<qint64>(utf8, 0, s.lengthUtf8))).size());
+}
+
+void SpyglassPage::goToScene(const QString& sceneID, qint64 offsetUtf8)
+{
+    const auto s = std::ranges::find(scenes_, sceneID, &Scene::id);
+    if (s != scenes_.end()) { scrollTo(positionOf(*s, offsetUtf8)); }
 }
 
 void SpyglassPage::scrollTo(int at)
@@ -295,6 +383,7 @@ QString SpyglassPage::heading() const
     for (const QVariant& b : branches()) {
         if (b.toMap().value(QStringLiteral("current")).toBool() && str(b.toMap(), "tipEventID") != tip()) { parts.append(tr("another branch")); }
     }
+    if (!change_.isEmpty()) { parts.append(change_); }
     return parts.join(QStringLiteral(" · "));
 }
 
@@ -468,31 +557,36 @@ void Spyglass::start(const SpyglassTarget& target)
 void Spyglass::refresh()
 {
     const bool ready = !page_->eventID().isEmpty() && page_->failure().isEmpty();
-    heading_->setText(ready ? page_->heading() : QString());
+    heading_->setText(page_->isLoading() ? tr("Reading…") : ready ? page_->heading() : QString());   // a slow drive: it takes seconds
     earlier_->setEnabled(ready && !page_->step(-1).isEmpty());
     later_->setEnabled(ready && !page_->step(1).isEmpty());
     for (QPushButton* p : std::as_const(more_)) { p->setEnabled(ready); }
     more_.last()->setEnabled(start_.has_value());   // the way back from a revision that could not be read
     folded_->setEnabled(ready || start_);
-    if (compared_ != nullptr) { sideHeading_->setText(compared_->heading()); }
+    if (compared_ != nullptr) { sideHeading_->setText(compared_->isLoading() ? tr("Reading…") : compared_->heading()); }
 }
 
 void Spyglass::goTo(const QString& eventID, const QString& through)
 {
-    if (eventID.isEmpty() || page_->isLoading()) { return; }
+    if (eventID.isEmpty()) { return; }
     SpyglassTarget t = page_->here();
     t.eventID = eventID;
     t.through = through;
+    t.change = true;
     page_->load(t);
+    refresh();
 }
 
 // ⚠️ Along the branch being read: from a revision two branches share, Later must not cross to the other one.
-void Spyglass::earlier() { goTo(page_->step(-1), page_->tip()); }
-void Spyglass::later() { goTo(page_->step(1), page_->tip()); }
+// While one is being read there is no knowing what is earlier than it.
+void Spyglass::earlier() { if (!page_->isLoading()) { goTo(page_->step(-1), page_->tip()); } }
+void Spyglass::later() { if (!page_->isLoading()) { goTo(page_->step(1), page_->tip()); } }
 
 void Spyglass::returnToStart()
 {
-    if (start_ && !page_->isLoading()) { page_->load(*start_); }
+    if (!start_) { return; }
+    page_->load(*start_);
+    refresh();
 }
 
 // ---- Revisions, branches, comparison (T-0957) -------------------------------------------------------------------------------------
@@ -565,10 +659,15 @@ void Spyglass::compareWith(const QString& eventID)
     SpyglassTarget t = page_->here();
     t.eventID = eventID;
     t.through = page_->tip();
+    t.change = true;
+    t.against = page_->eventID();
     if (compared_ == nullptr) {
         compared_ = new SpyglassPage(side_);
         side_->layout()->addWidget(compared_);
-        connect(compared_, &SpyglassPage::loaded, this, &Spyglass::refresh);
+        connect(compared_, &SpyglassPage::loaded, this, [this] {
+            if (compared_->failure().isEmpty()) { page_->goToScene(compared_->changedScene(), compared_->changedAt()); }
+            refresh();
+        });
     }
     compared_->setWork(path_, title_);
     if (side_->isHidden()) {
@@ -576,6 +675,7 @@ void Spyglass::compareWith(const QString& eventID)
         split_->setSizes({width() / 2, width() / 2});
     }
     compared_->load(t);
+    refresh();
 }
 
 void Spyglass::closeComparison()

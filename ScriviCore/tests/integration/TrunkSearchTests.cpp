@@ -626,6 +626,23 @@ TEST_CASE("[SP-299] the work at an event: today's order, the text then, a scene 
     CHECK(okResult(scrivi_trunk_work_at(root.c(), e4.c_str())).getString("text").find("One again.") != std::string::npos);
     CHECK(!okResult(scrivi_trunk_work_at(root.c(), e4.c_str())).getString("at").empty());
 
+    // [SP-308]: the manuscript's order is kept between reads, and read again once it changes.
+    const auto order = [&] {
+        std::vector<std::string> out;
+        const auto w = okResult(scrivi_trunk_work_at(root.c(), e4.c_str()));
+        for (std::size_t i = 0; i < w.arraySize("scenes"); ++i) out.push_back(w.arrayItem("scenes", i).getString("sceneID"));
+        return out;
+    };
+    CHECK(order() == std::vector<std::string>{s1, s2, s3});
+    const char* again = scrivi_trunk_work_at(root.c(), e4.c_str());
+    const auto env = parseJson(again);
+    scrivi_free(again);
+    CHECK(env.value().getSubDoc("trace").getInt64("fileOps", -1) == 0);
+    const std::string between = make(s1);   // never written in: as it is on disk
+    CHECK(order() == std::vector<std::string>{s1, between, s2, s3});
+    okResult(scrivi_delete_scene(root.c(), between.c_str()));
+    CHECK(order() == std::vector<std::string>{s1, s2, s3});
+
     // A second session, and a branch: undo to e3's state, then write.
     scrivi_free(scrivi_history_open(root.c()));
     scrivi_free(scrivi_history_undo(root.c()));
