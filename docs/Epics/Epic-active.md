@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-25 (**EP-070: S5 = [SP-309] ✅ Closed** (user, 2026-12-25: *"R1 passes, verify and close on green"*); S6 is next.)*
 *Last Updated: 2026-12-25 (**EP-070: SP-309: live pass, all 16 steps but 8 pass; 8 fixed**; ⏳ R1, CI.)*
 
 *Last Updated: 2026-12-25 (**EP-070: SP-309: T-0959–T-0963 → 🟠 Implemented - Not Verified**; ⏳ the live pass, CI.)*
@@ -515,7 +516,7 @@
 
 ## EP-070: `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story
 
-**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — S1 = [SP-304] ✅ Closed; S2 = [SP-305] ✅ Closed; [SP-306] ✅ Closed; S3 = [SP-307] ✅ Closed; S4 = [SP-308] ✅ Closed; S5 = [SP-309] 🟡 Active.
+**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — S1 = [SP-304] ✅ Closed; S2 = [SP-305] ✅ Closed; [SP-306] ✅ Closed; S3 = [SP-307] ✅ Closed; S4 = [SP-308] ✅ Closed; S5 = [SP-309] ✅ Closed; S6 is next.
 **Record:** [`Epic-EP-070.md`](Epic-EP-070.md) · **Before:** [EP-056] (the `.deb`), [SP-228] (TestFlight).
 
 ---

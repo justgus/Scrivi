@@ -1,15 +1,15 @@
 ---
 sprint: SP-309
 epic: EP-070
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-25
 ---
 
 # SP-309 — `[Linux]` [EP-070] S5: Mosaics
 
-**Status:** 🟡 **ACTIVE** 2026-12-25 (user, 2026-12-25: *"Activate and build"*). Was 🔵 Planning 2026-12-25 (user, 2026-12-25: *"Plan S5"*) — Q1–Q9 ✅ ruled as recommended (user, 2026-12-25: *"As recommended"*).
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — S5 of eight. Meets **LT8** in part (S6 finishes it) and **LT11** in part (S8 finishes it).
+**Status:** ✅ **CLOSED** 2026-12-25 (user, 2026-12-25: *"R1 passes, verify and close on green"*); live pass complete on Linux. Linux App CI ✅ green at `aeebe458`, both jobs, `trunk_mosaic_smoke` included. Active 2026-12-25 (user, 2026-12-25: *"Activate and build"*). Was 🔵 Planning 2026-12-25 (user, 2026-12-25: *"Plan S5"*) — Q1–Q9 ✅ ruled as recommended (user, 2026-12-25: *"As recommended"*).
+**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — S5 of eight. Meets **LT8** in part (S6 finishes it) and **LT11** in part (S8 finishes it).
 **Carries:** [T-0959] the tabs: making, naming and deleting · [T-0960] the surface: tiles, the camera, moving, Undo, the Ground · [T-0961] Add to Mosaic ·
 [T-0962] notes and connections · [T-0963] the order and Earlier States.
 **Reference:** the finished Mac (`Inkwyn/App/MosaicModel.swift`, `Inkwyn/Views/MosaicView.swift`), with [SP-300]'s rulings as [SP-303] amended them.
@@ -59,16 +59,16 @@ tab's Ground to another's (S8).
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0959] tabs as Q2; make, rename, delete and Undo of a deletion, by mouse and keyboard; the open tab kept after a restart.
-- [ ] **AC2** — [T-0960] tiles stay where put; several move together as one act; each Mosaic's zoom and place kept; Undo and Redo as Q4, after a restart too.
-- [ ] **AC3** — [T-0960] each Mosaic has a Ground of its own, made from what it holds, gliding when a tile joins or leaves and at no other time; Q5's figures recorded and its limit kept, or
+- [x] **AC1** — [T-0959] tabs as Q2; make, rename, delete and Undo of a deletion, by mouse and keyboard; the open tab kept after a restart.
+- [x] **AC2** — [T-0960] tiles stay where put; several move together as one act; each Mosaic's zoom and place kept; Undo and Redo as Q4, after a restart too.
+- [x] **AC3** — [T-0960] each Mosaic has a Ground of its own, made from what it holds, gliding when a tile joins or leaves and at no other time; Q5's figures recorded and its limit kept, or
       your choice built.
-- [ ] **AC4** — [T-0961] every way in of Q6; a tile holds exactly the passage's words and where they came from; the same passage in two Mosaics; a work that cannot be read says so.
-- [ ] **AC5** — [T-0962] notes edited in place, one act each, nothing lost by quitting; connections with a direction, name and note; no command edits a passage's words.
-- [ ] **AC6** — [T-0963] In Order in rows with threads, reordered by dragging and by menu; neither arrangement moves the other.
-- [ ] **AC7** — [T-0963] Earlier States lists every state on every branch; going back and changing something keeps what came later.
-- [ ] **AC8** — every gesture a command by name; tiles, connections and tabs named to AT-SPI; Reduce Motion; nothing drawn while hidden; no source file changed.
-- [ ] **AC9** — the smoke in CI; every Linux smoke and ctest green on `scrivi-vm`; the live pass; CI green.
+- [x] **AC4** — [T-0961] every way in of Q6; a tile holds exactly the passage's words and where they came from; the same passage in two Mosaics; a work that cannot be read says so.
+- [x] **AC5** — [T-0962] notes edited in place, one act each, nothing lost by quitting; connections with a direction, name and note; no command edits a passage's words.
+- [x] **AC6** — [T-0963] In Order in rows with threads, reordered by dragging and by menu; neither arrangement moves the other.
+- [x] **AC7** — [T-0963] Earlier States lists every state on every branch; going back and changing something keeps what came later.
+- [x] **AC8** — every gesture a command by name; tiles, connections and tabs named to AT-SPI; Reduce Motion; nothing drawn while hidden; no source file changed.
+- [x] **AC9** — the smoke in CI; every Linux smoke and ctest green on `scrivi-vm`; the live pass; CI green.
 
 ## Build order
 
@@ -132,7 +132,7 @@ tab's Ground to another's (S8).
   app did not yet know about. Forcing that moment gave CI's three failures exactly; waiting for both passes. Nothing of this Sprint is in it.
   Repeating it showed a second early read, in §4 (3 runs in 16): the test compared the Keep's file while its own earlier click was still being saved. It waits for that now.
 
-**To re-check, on `scrivi-vm`** (commit, push, then pull and build `~/Dev/Scrivi`):
+**Re-checked** at `aeebe458`: ✅ R1 passes (user, 2026-12-25: *"R1 passes, verify and close on green"*).
 
 - **R1. In Order, in *The Lantern*, in the Trunk.** Press **Free**. Click one passage, Ctrl-click a second, right-click either ▸ **Add to the Order**, then press **In Order**: both are numbered and joined by a
   thread. (If they are in the order already, choose both and use **Remove from the Order** first: both leave.) Drag one before the other: they change places. Press **Free**: every tile is where you left it.
@@ -145,3 +145,4 @@ tab's Ground to another's (S8).
 - 2026-12-25 — 🟠 T-0959–T-0963 built; Q5 measured first and within its limit. On `scrivi-vm`: all 63 smoke steps of CI pass on the final code, the new `trunk_mosaic_smoke` among them (and 16 of 16 on its own). In an earlier run Accessibility ([I-0346], its timing check) and the Keep failed under load and passed when run again; ctest 1093/1093. The four Trunk smokes also pass on Qt 6.4 (arm64; CI is x86), before the last small change (*Reading the passage…*). No core or Apple code changed, so
   the macOS and iOS tests were not run. ⏳ The live pass and CI.
 - 2026-12-25 — Live pass (user): all but 8 pass; 8 fixed, and CI's Keep smoke (a fault in the test). On `scrivi-vm`: all 63 smoke steps pass; the Keep smoke, corrected once more after that run, then passed 24 of 24, and the Mosaic smoke 8 of 8; ctest 1093/1093. No core or Apple code changed. ⏳ R1, CI.
+- 2026-12-25 — ✅ **Closed** (user, 2026-12-25: *"R1 passes, verify and close on green"*). Linux App CI ✅ green at `aeebe458`, both jobs, `trunk_mosaic_smoke` included.
