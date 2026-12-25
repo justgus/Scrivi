@@ -17,6 +17,7 @@
 #include "KeepShelf.hpp"
 #include "KeepSurface.hpp"
 #include "ScriviWindow.hpp"
+#include "TrunkPage.hpp"
 #include "TrunkSurface.hpp"
 
 #include <QPointer>
@@ -57,7 +58,7 @@ constexpr DestinationInfo kDestinations[] = {
     {"keep", "The Keep", "Begin a Story"},
     {"hall", "The Hall", "Tell this story"},
     {"arcade", "The Arcade", "Add a Story"},
-    {"trunk", "The Trunk", "Discover a Story"},
+    {"trunk", "The Trunk", "Build a Mosaic"},
 };
 
 const DestinationInfo& info(LandingWindow::Destination d) { return kDestinations[static_cast<int>(d)]; }
@@ -188,14 +189,19 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     stack_->addWidget(arcade_);
 
     // EP-070 S1 (SP-304): the Trunk — page 4; empty, it says so itself.
-    trunk_ = new TrunkSurface(appSupport, keep_, stack_);
+    trunkPage_ = new TrunkPage(appSupport, keep_, stack_);
+    trunk_ = trunkPage_->trunk();
     connect(trunk_, &TrunkSurface::loaded, this, &LandingWindow::showDestinationPage);
-    connect(trunk_, &TrunkSurface::errorRaised, this, &LandingWindow::showError);
-    connect(trunk_, &TrunkSurface::surfaceMenuRequested, this, [this](const QPoint& at) {
+    connect(trunkPage_, &TrunkPage::errorRaised, this, &LandingWindow::showError);
+    connect(trunkPage_, &TrunkPage::shownRequested, this, [this] {
+        setDestination(Destination::Trunk);
+        raiseToFront();
+    });
+    connect(trunkPage_, &TrunkPage::surfaceMenuRequested, this, [this](const QPoint& at) {
         buildDestinationMenu();
         destinationMenu_->exec(at);
     });
-    stack_->addWidget(trunk_);
+    stack_->addWidget(trunkPage_);
 
     // SP-246 Q2/Q12: the current destination's glyph IS the menu — top-left, 32 px, its name beside it.
     destinationButton_ = new QToolButton(page_);
@@ -339,7 +345,7 @@ void LandingWindow::setDestination(Destination d)
     if (d == Destination::Arcade) { arcade_->load(); }
     // As the Mac's `.task`: a work moved or returned meanwhile shows it. Before the window is up, showEvent does this.
     if (isVisible() && (keep || d == Destination::Trunk)) { keep_->load(); }
-    if (d == Destination::Trunk) { trunk_->load(); }
+    if (d == Destination::Trunk) { trunkPage_->load(); }
     layoutOverlays();
 }
 
@@ -348,7 +354,19 @@ QUndoStack* LandingWindow::shownUndoStack() const
     if (destination_ == Destination::Keep) { return keep_->undoStack(); }
     if (destination_ == Destination::Hall) { return hall_->undoStack(); }
     if (destination_ == Destination::Arcade) { return arcade_->undoStack(); }   // SP-285 Q1: the Arcade's own
-    return nullptr;   // the Trunk's Undo comes with its first undoable act (SP-304 Q3)
+    return nullptr;   // a Mosaic's Undo is its own History's: `undoCommands`
+}
+
+UndoCommands LandingWindow::undoCommands() const
+{
+    if (destination_ == Destination::Trunk) { return trunkPage_->undoCommands(); }
+    UndoCommands c;
+    QUndoStack* s = shownUndoStack();
+    c.undoText = s->undoText();
+    c.redoText = s->redoText();
+    if (s->canUndo()) { c.undo = [s] { s->undo(); }; }
+    if (s->canRedo()) { c.redo = [s] { s->redo(); }; }
+    return c;
 }
 
 void LandingWindow::showDestinationPage()
@@ -406,7 +424,7 @@ void LandingWindow::buildDestinationMenu()
         m->addSeparator();
     }
     if (destination_ == Destination::Trunk) {   // SP-304 Q5
-        trunk_->addDestinationCommands(m);
+        trunkPage_->addDestinationCommands(m);
         m->addSeparator();
     }
     m->addAction(tr("Inkwyn Settings…"), this, [this] {
@@ -694,7 +712,7 @@ void LandingWindow::showEvent(QShowEvent* event)
     QMainWindow::showEvent(event);
     keep_->load();   // each time the Keep appears: what the writer wrote while it was away grows here (SP-247 Q7)
     if (destination_ == Destination::Hall) { hall_->load(); }
-    if (destination_ == Destination::Trunk) { trunk_->load(); }
+    if (destination_ == Destination::Trunk) { trunkPage_->load(); }
 }
 
 void LandingWindow::showRestored()

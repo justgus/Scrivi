@@ -1,0 +1,1303 @@
+#include "MosaicSurface.hpp"
+
+#include "FlowLayout.hpp"
+#include "KeepSurface.hpp"
+#include "Spyglass.hpp"
+
+#include <QAccessible>
+#include <QAccessibleWidget>
+#include <QApplication>
+#include <QComboBox>
+#include <QContextMenuEvent>
+#include <QDateTime>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QInputDialog>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QLocale>
+#include <QMenu>
+#include <QMessageBox>
+#include <QMouseEvent>
+#include <QNativeGestureEvent>
+#include <QPainter>
+#include <QPlainTextEdit>
+#include <QPointer>
+#include <QPushButton>
+#include <QToolButton>
+#include <QVBoxLayout>
+#include <QWindow>
+
+#include <algorithm>
+#include <cmath>
+
+using Tile = MosaicModel::Tile;
+using Link = MosaicModel::Link;
+using Camera = TrunkSurface::Camera;
+using Detail = TrunkSurface::Detail;
+
+namespace {
+
+constexpr int kMenuWidth = 180, kPanelWidth = 300, kFoot = 72, kCameraSaveMs = 500;   // clear of the destination menu, as the search
+constexpr double kStep = 80, kWheelNotch = 60;
+
+bool is(const Tile& t, const char* kind) { return t.kind == QLatin1String(kind); }
+
+// Where the line from `r`'s centre to `other`'s leaves `r`.
+QPointF edgeOf(const QRectF& r, const QRectF& other)
+{
+    const QPointF d = other.center() - r.center();
+    if (d.isNull()) { return r.center(); }
+    const double k = std::min({d.x() == 0 ? HUGE_VAL : r.width() / 2 / std::abs(d.x()), d.y() == 0 ? HUGE_VAL : r.height() / 2 / std::abs(d.y()), 1.0});
+    return r.center() + d * k;
+}
+
+void arrow(QPainterPath& p, const QPointF& tip, const QPointF& from)
+{
+    const double turn = std::atan2(tip.y() - from.y(), tip.x() - from.x());
+    for (const double side : {-0.5, 0.5}) {
+        p.moveTo(tip);
+        p.lineTo(tip - 11 * QPointF(std::cos(turn + side), std::sin(turn + side)));
+    }
+}
+
+// ---- AT-SPI: each tile and connection a child of the surface, after them its bars -------------------------------------------------
+
+QStringList itemsOf(const MosaicSurface* s, const MosaicModel* m)
+{
+    QStringList out;
+    for (const MosaicSurface::Placed& p : s->placed()) { out.append(p.id); }
+    if (m->mosaic()) { for (const Link& l : m->mosaic()->links) { out.append(l.id); } }
+    return out;
+}
+
+class ItemAccessible : public QAccessibleInterface, public QAccessibleActionInterface
+{
+public:
+    ItemAccessible(MosaicSurface* s, const MosaicModel* m, QString id) : surface_(s), model_(m), id_(std::move(id)) {}
+    bool isValid() const override { return surface_ && model_ && itemsOf(surface_, model_).contains(id_); }
+    QObject* object() const override { return nullptr; }
+    QWindow* window() const override { return surface_ ? surface_->window()->windowHandle() : nullptr; }
+    QAccessibleInterface* parent() const override { return QAccessible::queryAccessibleInterface(surface_.data()); }
+    QAccessibleInterface* child(int) const override { return nullptr; }
+    QAccessibleInterface* childAt(int, int) const override { return nullptr; }
+    int childCount() const override { return 0; }
+    int indexOfChild(const QAccessibleInterface*) const override { return -1; }
+    QString text(QAccessible::Text t) const override
+    {
+        return !isValid() ? QString() : t == QAccessible::Name ? surface_->nameOf(id_) : t == QAccessible::Description ? surface_->stateOf(id_) : QString();
+    }
+    void setText(QAccessible::Text, const QString&) override {}
+    QRect rect() const override
+    {
+        if (!isValid()) { return {}; }
+        const QRect r = surface_->rectOf(id_).toAlignedRect();
+        return {surface_->mapToGlobal(r.topLeft()), r.size()};
+    }
+    QAccessible::Role role() const override { return QAccessible::Button; }
+    QAccessible::State state() const override
+    {
+        QAccessible::State s;
+        s.focusable = s.selectable = true;
+        s.selected = surface_ && surface_->selection().contains(id_);
+        s.focused = surface_ && surface_->hasFocus() && surface_->current() == id_;
+        return s;
+    }
+    void* interface_cast(QAccessible::InterfaceType t) override
+    {
+        return t == QAccessible::ActionInterface ? static_cast<QAccessibleActionInterface*>(this) : nullptr;
+    }
+    QStringList actionNames() const override { return {pressAction(), showMenuAction()}; }
+    void doAction(const QString& name) override
+    {
+        if (!isValid()) { return; }
+        if (name == showMenuAction()) { surface_->showMenuFor(id_, rect().center()); return; }
+        if (model_->tile(id_) == nullptr) { surface_->open(id_); } else { surface_->select({id_}); }
+    }
+    QStringList keyBindingsForAction(const QString&) const override { return {}; }
+    [[nodiscard]] QString id() const { return id_; }
+
+private:
+    QPointer<MosaicSurface>     surface_;
+    QPointer<const MosaicModel> model_;
+    QString                     id_;
+};
+
+class SurfaceAccessible : public QAccessibleWidget
+{
+public:
+    SurfaceAccessible(MosaicSurface* s, const MosaicModel* m) : QAccessibleWidget(s, QAccessible::Client, MosaicSurface::tr("The Mosaic")), model_(m) {}
+    ~SurfaceAccessible() override { for (const QAccessible::Id id : std::as_const(children_)) { QAccessible::deleteAccessibleInterface(id); } }
+    [[nodiscard]] MosaicSurface* surface() const { return static_cast<MosaicSurface*>(widget()); }
+    [[nodiscard]] QStringList items() const { return model_ ? itemsOf(surface(), model_) : QStringList(); }
+    int childCount() const override { return int(items().size()) + QAccessibleWidget::childCount(); }
+    QAccessibleInterface* child(int i) const override
+    {
+        const QStringList ids = items();
+        return i < 0 ? nullptr : i < ids.size() ? item(ids.at(i)) : QAccessibleWidget::child(i - int(ids.size()));
+    }
+    int indexOfChild(const QAccessibleInterface* c) const override
+    {
+        const QStringList ids = items();
+        if (const auto* o = dynamic_cast<const ItemAccessible*>(c)) { return int(ids.indexOf(o->id())); }
+        const int i = QAccessibleWidget::indexOfChild(c);
+        return i < 0 ? i : i + int(ids.size());
+    }
+    QAccessibleInterface* childAt(int x, int y) const override
+    {
+        if (QAccessibleInterface* w = QAccessibleWidget::childAt(x, y)) { return w; }
+        const QPointF p = surface()->mapFromGlobal(QPoint(x, y));
+        const QString link = surface()->linkAt(p), id = link.isEmpty() ? surface()->tileAt(p) : link;
+        return id.isEmpty() ? nullptr : item(id);
+    }
+    QAccessibleInterface* focusChild() const override
+    {
+        if (!surface()->hasFocus()) { return QAccessibleWidget::focusChild(); }
+        return surface()->current().isEmpty() ? nullptr : item(surface()->current());
+    }
+
+private:
+    QAccessibleInterface* item(const QString& id) const
+    {
+        if (!children_.contains(id)) { children_.insert(id, QAccessible::registerAccessibleInterface(new ItemAccessible(surface(), model_, id))); }
+        return QAccessible::accessibleInterface(children_.value(id));
+    }
+    QPointer<const MosaicModel> model_;
+    mutable QHash<QString, QAccessible::Id> children_;
+};
+
+QAccessibleInterface* factory(const QString& className, QObject* object)
+{
+    if (className != QLatin1String("MosaicSurface") || object == nullptr || !object->isWidgetType()) { return nullptr; }
+    return new SurfaceAccessible(static_cast<MosaicSurface*>(object), object->property("mosaics").value<MosaicModel*>());
+}
+
+} // namespace
+
+MosaicSurface::MosaicSurface(MosaicModel* model, int top, QWidget* parent)
+    : QWidget(parent), model_(model), top_(top), ground_(new TrunkGroundLayer(model->keep(), this))
+{
+    static const bool installed = [] { QAccessible::installFactory(factory); return true; }();
+    (void)installed;
+    setProperty("mosaics", QVariant::fromValue(model));
+    setFocusPolicy(Qt::StrongFocus);
+    cameraSave_.setSingleShot(true);
+    cameraSave_.setInterval(kCameraSaveMs);
+    connect(&cameraSave_, &QTimer::timeout, this, &MosaicSurface::saveCamera);
+    buildBars();
+    buildStates();
+    connect(model_, &MosaicModel::changed, this, &MosaicSurface::modelChanged);
+    connect(model_->keep(), &KeepModel::changed, this, [this] { place(); ground_->refresh(); update(); });   // a work's card, a setting
+    modelChanged();
+}
+
+// ---- The bars ---------------------------------------------------------------------------------------------------------------------
+
+namespace {
+QFrame* overlay(QWidget* on, const char* name)
+{
+    auto* w = new QFrame(on);
+    w->setObjectName(QString::fromLatin1(name));
+    w->setAutoFillBackground(true);
+    w->setFrameShape(QFrame::StyledPanel);
+    w->setAttribute(Qt::WA_NoMousePropagation);   // a click or a wheel on it is not the surface's
+    return w;
+}
+
+// A row of buttons that wraps where it must, in an overlay with a margin.
+QWidget* flowIn(QFrame* w)
+{
+    auto* rows = new QVBoxLayout(w);
+    rows->setContentsMargins(8, 6, 8, 6);
+    auto* flow = new QWidget(w);
+    new FlowLayout(flow);
+    rows->addWidget(flow);
+    return flow;
+}
+
+int oneRow(const QWidget* flow)
+{
+    int w = 0;
+    for (int i = 0; i < flow->layout()->count(); ++i) { w += flow->layout()->itemAt(i)->sizeHint().width() + 6; }
+    return w + 18;
+}
+} // namespace
+
+void MosaicSurface::buildBars()
+{
+    const auto button = [](QWidget* on, const QString& text) {
+        auto* b = new QToolButton(on);
+        b->setText(text);
+        b->setFocusPolicy(Qt::StrongFocus);
+        on->layout()->addWidget(b);
+        return b;
+    };
+    auto* bar = overlay(this, "mosaicBar");
+    bar_ = bar;
+    QWidget* row = flowIn(bar);
+    connect(button(row, tr("Add Note")), &QToolButton::clicked, this, &MosaicSurface::addNote);
+    undo_ = button(row, tr("Undo"));
+    connect(undo_, &QToolButton::clicked, model_, &MosaicModel::undo);
+    redo_ = button(row, tr("Redo"));
+    connect(redo_, &QToolButton::clicked, model_, &MosaicModel::redo);
+    statesButton_ = button(row, tr("Earlier States…"));
+    statesButton_->setCheckable(true);
+    connect(statesButton_, &QToolButton::clicked, this, &MosaicSurface::showStates);
+    free_ = button(row, tr("Free"));
+    inOrder_ = button(row, tr("In Order"));
+    for (QToolButton* b : {free_, inOrder_}) {
+        b->setCheckable(true);
+        connect(b, &QToolButton::clicked, this, [this, b] { setInOrder(b == inOrder_); });
+    }
+    severalButton_ = button(row, tr("Select Several"));
+    severalButton_->setCheckable(true);
+    connect(severalButton_, &QToolButton::toggled, this, [this](bool on) {
+        several_ = on;
+        if (!on && selection_.size() > 1) { select({}); }
+    });
+    QToolButton* more = button(row, tr("More"));
+    more->setPopupMode(QToolButton::InstantPopup);
+    auto* menu = new QMenu(more);
+    more->setMenu(menu);
+    menu->addAction(tr("Fit All"), this, &MosaicSurface::fitAll);
+    menu->addAction(tr("Actual Size"), this, &MosaicSurface::actualSize);
+    menu->addSeparator();
+    menu->addAction(tr("Rename…"), this, &MosaicSurface::askRename);
+    menu->addAction(tr("Delete…"), this, &MosaicSurface::askDelete);
+
+    auto* foot = overlay(this, "mosaicSelection");
+    foot_ = foot;
+    row = flowIn(foot);
+    count_ = new QLabel(row);
+    row->layout()->addWidget(count_);
+    connect_ = button(row, tr("Connect"));
+    connect_->setToolTip(tr("Select two tiles to connect them"));
+    connect(connect_, &QToolButton::clicked, this, &MosaicSurface::connectSelection);
+    toOrder_ = button(row, tr("Add to the Order"));
+    connect(toOrder_, &QToolButton::clicked, this, &MosaicSurface::addSelectionToOrder);
+    connect(button(row, tr("Remove")), &QToolButton::clicked, this, &MosaicSurface::removeSelection);
+    foot_->hide();
+
+    auto* note = overlay(this, "mosaicNote");
+    note_ = note;
+    auto* rows = new QVBoxLayout(note);
+    rows->setContentsMargins(4, 4, 4, 4);
+    words_ = new QPlainTextEdit(note);
+    words_->setObjectName(QStringLiteral("mosaicNoteText"));
+    words_->setAccessibleName(tr("Note"));
+    words_->setTabChangesFocus(true);
+    words_->setFrameShape(QFrame::NoFrame);
+    words_->installEventFilter(this);
+    connect(words_, &QPlainTextEdit::textChanged, this, [this] { model_->type(words_->toPlainText()); });
+    auto* done = new QPushButton(tr("Done"), note);
+    done->setAutoDefault(false);
+    connect(done, &QPushButton::clicked, model_, &MosaicModel::endNote);
+    rows->addWidget(words_, 1);
+    rows->addWidget(done, 0, Qt::AlignRight);
+    note_->hide();
+}
+
+void MosaicSurface::placeOverlays()
+{
+    const int room = std::max(200, width() - kMenuWidth - 16);
+    const auto size = [](QWidget* w, int most) {
+        const int wide = std::min(most, oneRow(w->layout()->itemAt(0)->widget()));
+        w->layout()->invalidate();
+        w->layout()->activate();
+        return QSize(wide, w->layout()->totalHeightForWidth(wide));
+    };
+    const QSize bar = size(bar_, room);
+    bar_->setGeometry(QRect(QPoint(std::max(kMenuWidth, (width() - bar.width()) / 2), top_), bar));
+    const int below = bar_->geometry().bottom() + 6;
+    panel_->setGeometry(width() - kPanelWidth, below, kPanelWidth, std::max(1, height() - below));
+    const QSize foot = size(foot_, std::max(200, int(view().width()) - 16));
+    foot_->setGeometry(QRect(QPoint(int(view().center().x()) - foot.width() / 2, height() - foot.height() - 12), foot));
+    if (!note_->isHidden()) {
+        const QRectF r = rectOf(model_->editingNote());
+        const QSize s = QSizeF(std::max(r.width(), 240.0), std::max(r.height(), 170.0)).toSize();
+        const int x = int(r.center().x()) - s.width() / 2, y = int(r.center().y()) - s.height() / 2;
+        note_->setGeometry(std::clamp(x, 0, std::max(0, int(view().right()) - s.width())), std::clamp(y, below, std::max(below, height() - s.height())), s.width(), s.height());
+        note_->raise();
+    }
+}
+
+QRectF MosaicSurface::view() const
+{
+    const double top = bar_->geometry().bottom() + 6, right = panel_->isHidden() ? 0 : kPanelWidth;
+    return {0, top, std::max(1.0, width() - right), std::max(1.0, height() - top)};
+}
+
+// ---- What the model holds, laid out --------------------------------------------------------------------------------------------------
+
+void MosaicSurface::modelChanged()
+{
+    const QString id = model_->openID();
+    if (id != shown_) {
+        if (cameraSave_.isActive()) { saveCamera(); }
+        stop();
+        shown_ = id;
+        const MosaicModel::Kept k = MosaicModel::kept(id);
+        ordered_ = k.ordered;
+        const std::optional<Camera> c = ordered_ ? k.inOrder : k.free;
+        looked_ = c.has_value();
+        camera_ = c.value_or(Camera{});
+        selection_.clear();
+        current_.clear();
+        statesOf_.clear();
+        states_->clear();
+        severalButton_->setChecked(false);
+        setAccessibleName(model_->openName());
+        if (!panel_->isHidden()) { showStates(false); }
+    }
+    place();
+    if (!looked_) { firstLook(); }
+    const QString note = model_->editingNote();
+    if (note.isEmpty() && !note_->isHidden()) {
+        const bool had = note_->isAncestorOf(QApplication::focusWidget());
+        note_->hide();
+        if (had) { setFocus(); }
+    } else if (!note.isEmpty() && note_->isHidden()) {
+        words_->setPlainText(model_->tile(note)->text);
+        words_->moveCursor(QTextCursor::End);
+        note_->show();
+        placeOverlays();   // over its tile
+        words_->setFocus();
+    }
+    if (model_->mosaic()) {
+        QStringList holding;
+        for (const Tile& t : model_->mosaic()->tiles) { holding.append(t.id); }
+        ground_->show(id, holding);
+    }
+    const QString u = model_->undoTitle(), r = model_->redoTitle();
+    undo_->setEnabled(!u.isEmpty());
+    undo_->setToolTip(u.isEmpty() ? tr("Undo") : tr("Undo %1").arg(u));
+    redo_->setEnabled(!r.isEmpty());
+    redo_->setToolTip(r.isEmpty() ? tr("Redo") : tr("Redo %1").arg(r));
+    if (!panel_->isHidden()) { readStates(); }
+    update();
+}
+
+double MosaicSurface::orderWidth() const { return std::clamp(double(width()), 480.0, TrunkSurface::kRowWidth); }
+
+// In Order: the ordered ones in rows, the rest in rows below them. Neither arrangement moves the other.
+void MosaicSurface::place()
+{
+    placed_.clear();
+    if (const auto& m = model_->mosaic()) {
+        QHash<QString, int> number;
+        for (int i = 0; i < m->order.size(); ++i) { number.insert(m->order.at(i), i + 1); }
+        for (qsizetype i = 0; i < m->tiles.size(); ++i) {
+            const Tile& t = m->tiles.at(i);
+            placed_.append({t.id, QRectF(t.at, model_->sizeOf(t)), number.value(t.id), i});
+        }
+        if (ordered_) {
+            std::ranges::stable_sort(placed_, {}, [](const Placed& p) { return p.number == 0 ? INT_MAX : p.number; });
+            double x = 0, y = 0, row = 0, bottom = 0;
+            for (qsizetype i = 0; i < placed_.size(); ++i) {
+                Placed& p = placed_[i];
+                if (i > 0 && p.number == 0 && placed_.at(i - 1).number != 0) { x = 0; y = bottom + 120; row = 0; }
+                if (x > 0 && x + p.frame.width() > orderWidth()) { x = 0; y += row + MosaicModel::kOrderGap; row = 0; }
+                p.frame.moveTo(x, y);
+                x += p.frame.width() + MosaicModel::kOrderGap;
+                row = std::max(row, p.frame.height());
+                bottom = std::max(bottom, p.frame.bottom());
+            }
+        }
+    }
+    selection_.removeIf([this](const QString& id) { return model_->tile(id) == nullptr; });
+    if (!current_.isEmpty() && model_->tile(current_) == nullptr) { current_.clear(); }
+    free_->setChecked(!ordered_);
+    inOrder_->setChecked(ordered_);
+    count_->setText(selection_.size() == 1 ? tr("1 selected") : tr("%1 selected").arg(selection_.size()));
+    connect_->setEnabled(selection_.size() == 2);
+    toOrder_->setEnabled(std::ranges::any_of(placed_, [this](const Placed& p) {
+        return selection_.contains(p.id) && p.number == 0 && !is(model_->mosaic()->tiles.at(p.tile), "object");
+    }));
+    const bool had = foot_->isAncestorOf(QApplication::focusWidget());
+    foot_->setVisible(!selection_.isEmpty() && model_->editingNote().isEmpty());
+    if (had && foot_->isHidden()) { setFocus(); }
+    placeOverlays();
+}
+
+QRectF MosaicSurface::rectOf(const QString& id) const
+{
+    if (const auto p = std::ranges::find(placed_, id, &Placed::id); p != placed_.end()) {
+        return onScreen(p->frame).translated(moving_.contains(id) ? now_ - pressAt_ : QPointF());
+    }
+    if (!model_->mosaic()) { return {}; }
+    const auto l = std::ranges::find(model_->mosaic()->links, id, &Link::id);
+    if (l == model_->mosaic()->links.end()) { return {}; }
+    const QFontMetricsF fm(font());
+    const QSizeF s = l->name.isEmpty() ? QSizeF(20, 20) : QSizeF(std::min(160.0, fm.horizontalAdvance(l->name)) + 14, fm.height() + 8);
+    const QPointF at = (rectOf(l->from).center() + rectOf(l->to).center()) / 2;
+    return {at - QPointF(s.width(), s.height()) / 2, s};
+}
+
+QString MosaicSurface::tileAt(const QPointF& p) const
+{
+    for (auto it = placed_.crbegin(); it != placed_.crend(); ++it) { if (onScreen(it->frame).contains(p)) { return it->id; } }
+    return {};
+}
+
+QString MosaicSurface::linkAt(const QPointF& p) const
+{
+    if (!model_->mosaic()) { return {}; }
+    for (const Link& l : model_->mosaic()->links) { if (rectOf(l.id).adjusted(-6, -6, 6, 6).contains(p)) { return l.id; } }
+    return {};
+}
+
+QRectF MosaicSurface::handle() const
+{
+    if (selection_.size() != 1 || doing_ == Doing::Moving) { return {}; }
+    const QRectF r = rectOf(*selection_.cbegin());
+    return {r.right() - 7, r.center().y() - 7, 14, 14};
+}
+
+bool MosaicSurface::available(const Tile& t) const
+{
+    const KeepModel* k = model_->keep();
+    return !k->work(t.projectID).projectID.isEmpty() && k->card(t.projectID).state != KeepModel::CardState::Unavailable;
+}
+
+QString MosaicSurface::nameOf(const QString& id) const
+{
+    if (const Tile* t = model_->tile(id)) {
+        if (is(*t, "note")) { return tr("Your note: %1").arg(t->text.isEmpty() ? tr("empty") : t->text.left(500)); }
+        if (is(*t, "work")) { return tr("The work %1").arg(available(*t) ? TrunkSurface::titleOf(*model_->keep(), t->projectID) : t->title); }
+        return is(*t, "passage") ? TrunkSurface::passageName(t->card) : t->title;
+    }
+    if (!model_->mosaic()) { return {}; }
+    const auto l = std::ranges::find(model_->mosaic()->links, id, &Link::id);
+    if (l == model_->mosaic()->links.end()) { return {}; }
+    const QString a = nameOf(l->from).left(120), b = nameOf(l->to).left(120);
+    return l->name.isEmpty() ? tr("Connection between %1 and %2").arg(a, b) : tr("Connection, %1, between %2 and %3").arg(l->name, a, b);
+}
+
+QString MosaicSurface::stateOf(const QString& id) const
+{
+    QStringList s;
+    if (const auto p = std::ranges::find(placed_, id, &Placed::id); p != placed_.end() && p->number > 0) { s.append(tr("Number %1 in the order").arg(p->number)); }
+    if (const Tile* t = model_->tile(id); t != nullptr && is(*t, "work") && !available(*t)) { s.append(tr("Not available")); }
+    if (model_->mosaic()) {
+        const auto l = std::ranges::find(model_->mosaic()->links, id, &Link::id);
+        if (l != model_->mosaic()->links.end() && !l->note.isEmpty()) { s.append(l->note); }
+    }
+    return s.join(QStringLiteral(", "));
+}
+
+// ---- Choosing ----------------------------------------------------------------------------------------------------------------------
+
+void MosaicSurface::select(const QSet<QString>& ids)
+{
+    selection_ = ids;
+    if (ids.size() == 1) { current_ = *ids.cbegin(); }
+    place();
+    update();
+    announceFocus();
+}
+
+QStringList MosaicSurface::chosen() const
+{
+    QStringList out;
+    if (model_->mosaic()) { for (const Tile& t : model_->mosaic()->tiles) { if (selection_.contains(t.id)) { out.append(t.id); } } }
+    return out;
+}
+
+// The nearest tile that way: along it first, across it counting double.
+void MosaicSurface::step(int key, Qt::KeyboardModifiers m)
+{
+    if (placed_.isEmpty()) { return; }
+    const auto from = std::ranges::find(placed_, current_, &Placed::id);
+    QString to;
+    if (from == placed_.end()) {
+        to = placed_.first().id;
+    } else {
+        const bool across = key == Qt::Key_Left || key == Qt::Key_Right;
+        const double way = key == Qt::Key_Right || key == Qt::Key_Down ? 1 : -1;
+        double least = HUGE_VAL;
+        for (const Placed& p : std::as_const(placed_)) {
+            const QPointF d = p.frame.center() - from->frame.center();
+            const double along = way * (across ? d.x() : d.y()), off = std::abs(across ? d.y() : d.x());
+            if (along > 0 && along + 2 * off < least) { least = along + 2 * off; to = p.id; }
+        }
+        if (to.isEmpty()) { return; }
+    }
+    current_ = to;
+    if (m & Qt::ShiftModifier) { select(QSet<QString>(selection_) << to); }
+    else if (!several_ && !(m & Qt::ControlModifier)) { select({to}); }
+    intoView(to);
+    update();
+    announceFocus();
+}
+
+void MosaicSurface::intoView(const QString& id)
+{
+    const QRectF r = rectOf(id).adjusted(-16, -16, 16, 16);
+    const QRectF v = view().adjusted(0, 0, 0, -kFoot);
+    const auto shift = [](double lo, double hi, double from, double to) {
+        if (hi - lo > to - from) { return (from + to - lo - hi) / 2; }   // larger than the view: its middle
+        return lo < from ? from - lo : hi > to ? to - hi : 0.0;
+    };
+    const QPointF by(shift(r.left(), r.right(), v.left(), v.right()), shift(r.top(), r.bottom(), v.top(), v.bottom()));
+    if (!by.isNull()) { setCamera({camera_.zoom, camera_.x - by.x() / camera_.zoom, camera_.y - by.y() / camera_.zoom}); }
+}
+
+void MosaicSurface::announceFocus()
+{
+    if (!hasFocus() || current_.isEmpty()) { return; }
+    if (QAccessibleInterface* me = QAccessible::queryAccessibleInterface(this)) {
+        if (QAccessibleInterface* child = me->focusChild()) {
+            QAccessibleEvent ev(child, QAccessible::Focus);
+            QAccessible::updateAccessibility(&ev);
+        }
+    }
+}
+
+// ---- The camera: a logical point p is drawn at p × zoom + origin --------------------------------------------------------------------
+
+QPointF MosaicSurface::origin() const { return view().center() - QPointF(camera_.x, camera_.y) * camera_.zoom; }
+QRectF MosaicSurface::onScreen(const QRectF& r) const { return {origin() + r.topLeft() * camera_.zoom, r.size() * camera_.zoom}; }
+
+void MosaicSurface::setCamera(Camera c)
+{
+    c.zoom = std::clamp(c.zoom, TrunkSurface::kMinZoom, TrunkSurface::kMaxZoom);
+    camera_ = c;
+    looked_ = true;
+    cameraSave_.start();
+    if (!note_->isHidden()) { placeOverlays(); }
+    update();
+}
+
+void MosaicSurface::saveCamera()
+{
+    cameraSave_.stop();
+    if (shown_.isEmpty() || !looked_) { return; }
+    MosaicModel::Kept k = MosaicModel::kept(shown_);
+    k.ordered = ordered_;
+    (ordered_ ? k.inOrder : k.free) = camera_;
+    MosaicModel::keep(shown_, k);
+}
+
+void MosaicSurface::zoomBy(double factor, std::optional<QPointF> about)
+{
+    const QPointF centre = view().center(), from = about.value_or(centre) - centre;
+    const double z = std::clamp(camera_.zoom * factor, TrunkSurface::kMinZoom, TrunkSurface::kMaxZoom);
+    const QPointF at = QPointF(camera_.x, camera_.y) + from / camera_.zoom - from / z;
+    setCamera({z, at.x(), at.y()});
+}
+
+void MosaicSurface::fit(const QList<QRectF>& frames, double fill, double atMost)
+{
+    if (frames.isEmpty()) { return; }
+    QRectF box;
+    for (const QRectF& f : frames) { box |= f; }
+    const QRectF v = view();
+    const double high = std::max(80.0, v.height() - kFoot);
+    const double z = std::clamp(std::min({v.width() * fill / box.width(), high * fill / box.height(), atMost}), TrunkSurface::kMinZoom, TrunkSurface::kMaxZoom);
+    setCamera({z, box.center().x(), box.center().y() + (v.height() - high) / 2 / z});
+}
+
+void MosaicSurface::fitAll()
+{
+    QList<QRectF> all;
+    for (const Placed& p : std::as_const(placed_)) { all.append(p.frame); }
+    fit(all, 0.9, 1);
+}
+
+void MosaicSurface::focusSelection()
+{
+    QList<QRectF> some;
+    for (const Placed& p : std::as_const(placed_)) { if (selection_.contains(p.id)) { some.append(p.frame); } }
+    fit(some, 0.6, TrunkSurface::kMaxZoom);
+}
+
+void MosaicSurface::actualSize() { setCamera({1, camera_.x, camera_.y}); }
+
+// The first time an arrangement is shown: everything in Free; In Order, the full width from its first row.
+void MosaicSurface::firstLook()
+{
+    if (looked_ || !isVisible() || placed_.isEmpty()) { return; }
+    fitAll();
+    const double z = std::min(view().width() * 0.9 / orderWidth(), 1.0);
+    if (ordered_ && z > camera_.zoom) { setCamera({z, orderWidth() / 2, (view().height() / 2 - 16) / z}); }
+}
+
+void MosaicSurface::setInOrder(bool on)
+{
+    if (on != ordered_) {
+        saveCamera();
+        ordered_ = on;
+        MosaicModel::Kept k = MosaicModel::kept(shown_);
+        k.ordered = on;
+        MosaicModel::keep(shown_, k);
+        const std::optional<Camera> c = on ? k.inOrder : k.free;
+        looked_ = c.has_value();
+        camera_ = c.value_or(Camera{});
+    }
+    place();
+    firstLook();
+    update();
+}
+
+// ---- Drawing -------------------------------------------------------------------------------------------------------------------------
+
+void MosaicSurface::paintEvent(QPaintEvent*)
+{
+    QPainter g(this);
+    g.setRenderHint(QPainter::Antialiasing);
+    ground_->paint(g);
+    if (!model_->mosaic()) { return; }
+    if (placed_.isEmpty()) {
+        QColor quiet = palette().color(QPalette::WindowText);
+        quiet.setAlphaF(0.6f);
+        g.setPen(quiet);
+        g.drawText(view().adjusted(40, 0, -40, 0), Qt::AlignCenter | Qt::TextWordWrap,
+                   tr("An empty Mosaic. Add a note here, or choose Add to Mosaic on anything in the Trunk or the Spyglass."));
+        return;
+    }
+    paintLines(g);
+    for (const bool above : {false, true}) {   // what is dragged lies above the rest
+        for (const Placed& p : std::as_const(placed_)) {
+            if (moving_.contains(p.id) != above) { continue; }
+            const QRectF r = rectOf(p.id);
+            if (r.adjusted(-4, -4, 4, 4).intersects(rect())) { paintTile(g, model_->mosaic()->tiles.at(p.tile), p, r); }
+        }
+    }
+    const QColor ink = palette().color(QPalette::WindowText), base = palette().color(QPalette::Window), accent = palette().color(QPalette::Highlight);
+    for (const Link& l : model_->mosaic()->links) {   // its name, or a dot: what is clicked to change it
+        const QRectF r = rectOf(l.id);
+        QColor edge = ink;
+        edge.setAlphaF(0.4f);
+        g.setPen(QPen(edge, 1));
+        g.setBrush(base);
+        g.drawRoundedRect(r, r.height() / 2, r.height() / 2);
+        g.setPen(ink);
+        if (!l.name.isEmpty()) {
+            g.setFont(font());
+            g.drawText(r, Qt::AlignCenter, QFontMetricsF(font()).elidedText(l.name, Qt::ElideRight, r.width() - 14));
+        } else {
+            g.setBrush(ink);
+            g.drawEllipse(r.center(), 3.5, 3.5);
+        }
+    }
+    if (doing_ == Doing::Pulling) {
+        g.setPen(QPen(accent, 2, Qt::SolidLine, Qt::RoundCap));
+        g.drawLine(handle().center(), now_);
+    }
+    if (const QRectF h = handle(); !h.isNull() && note_->isHidden()) {
+        g.setPen(QPen(base, 1.5));
+        g.setBrush(accent);
+        g.drawEllipse(h);
+    }
+}
+
+// Connections: solid, an arrowhead where they point. The order's threads, In Order only: fine and dashed.
+void MosaicSurface::paintLines(QPainter& g) const
+{
+    QColor ink = palette().color(QPalette::WindowText);
+    g.setBrush(Qt::NoBrush);
+    if (ordered_) {
+        ink.setAlphaF(0.6f);
+        g.setPen(QPen(ink, 1, Qt::CustomDashLine));
+        QPen pen(ink, 1);
+        pen.setDashPattern({3, 4});
+        g.setPen(pen);
+        for (qsizetype i = 1; i < placed_.size() && placed_.at(i).number != 0; ++i) { g.drawLine(rectOf(placed_.at(i - 1).id).center(), rectOf(placed_.at(i).id).center()); }
+    }
+    ink.setAlphaF(0.7f);
+    g.setPen(QPen(ink, 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    for (const Link& l : model_->mosaic()->links) {
+        const QRectF a = rectOf(l.from), b = rectOf(l.to);
+        const QPointF start = edgeOf(a, b), end = edgeOf(b, a);
+        QPainterPath p(start);
+        p.lineTo(end);
+        if (l.direction != QLatin1String("none")) { arrow(p, end, start); }
+        if (l.direction == QLatin1String("both")) { arrow(p, start, end); }
+        g.drawPath(p);
+    }
+}
+
+void MosaicSurface::paintTile(QPainter& g, const Tile& t, const Placed& p, const QRectF& r) const
+{
+    const bool selected = selection_.contains(t.id);
+    const QPalette& pal = palette();
+    const double k = camera_.zoom;
+    if (is(t, "passage")) {
+        TrunkSurface::paintPassage(g, t.card, r, selected, t.text.isEmpty(), font(), pal);
+    } else if (is(t, "work") && available(t)) {
+        KeepSurface::paintFolio(g, *model_->keep(), model_->keep()->work(t.projectID), r, k, selected, pal);
+        if (TrunkSurface::detailAt(r.width()) != Detail::Mark) {
+            TrunkSurface::paintFoot(g, TrunkSurface::titleOf(*model_->keep(), t.projectID), {}, r, p.frame.size(), font(), pal);
+        }
+    } else {   // a note, a work that is not here, a World object (S6)
+        const bool note = is(t, "note");
+        QColor edge = pal.color(QPalette::Text);
+        edge.setAlphaF(0.45f);
+        g.setPen(selected ? QPen(pal.color(QPalette::Highlight), 2.5) : QPen(edge, 1));
+        g.setBrush(pal.color(QPalette::Base));
+        g.drawRect(r);
+        if (note) {
+            g.fillRect(r, QColor(255, 204, 0, 71));
+            g.fillRect(QRectF(r.topLeft(), QSizeF(r.width(), 6 * k)), QColor(255, 204, 0, 178));
+        }
+        if (TrunkSurface::detailAt(r.width() * 1.1) != Detail::Mark) {   // a note is narrower than a card: its words show as soon
+            QFont f = font();
+            f.setPixelSize(13);
+            f.setItalic(note && t.text.isEmpty());
+            g.save();
+            g.translate(r.topLeft());
+            g.scale(k, k);
+            const QString says = note ? (t.text.isEmpty() ? tr("Empty note") : t.text) : is(t, "work") ? tr("%1\nNot available").arg(t.title) : t.title;
+            TrunkSurface::drawText(&g, says, f, pal.color(QPalette::Text), QRectF(QPointF(), p.frame.size()).adjusted(12, 14, -12, -10), 20);
+            g.restore();
+        }
+    }
+    if (p.number > 0) {
+        g.save();
+        g.translate(r.topRight());
+        g.scale(k, k);
+        QFont f = font();
+        f.setPixelSize(17);
+        f.setBold(true);
+        g.setFont(f);
+        const QString n = QString::number(p.number);
+        const double w = QFontMetricsF(f).horizontalAdvance(n) + 18;
+        const QRectF badge(-6 - w, 6, w, 26);
+        g.setPen(QPen(pal.color(QPalette::Mid), 1));
+        g.setBrush(pal.color(QPalette::Window));
+        g.drawRoundedRect(badge, 13, 13);
+        g.setPen(pal.color(QPalette::WindowText));
+        g.drawText(badge, Qt::AlignCenter, n);
+        g.restore();
+    }
+    if (hasFocus() && t.id == current_ && !selected) {   // Ctrl with the arrows: where the keys are
+        g.setPen(QPen(pal.color(QPalette::Highlight), 1, Qt::DotLine));
+        g.setBrush(Qt::NoBrush);
+        g.drawRect(r.adjusted(-3, -3, 3, 3));
+    }
+}
+
+// ---- The mouse -------------------------------------------------------------------------------------------------------------------------
+
+void MosaicSurface::mousePressEvent(QMouseEvent* e)
+{
+    setFocus(Qt::MouseFocusReason);   // a note being typed is finished
+    stop();
+    pressAt_ = now_ = e->position();
+    if (e->button() != Qt::LeftButton) {   // its menu may connect it to the tile chosen: the choice stays
+        if (const QString id = tileAt(pressAt_); !id.isEmpty()) { current_ = id; }
+        return;
+    }
+    if (!handle().isNull() && handle().adjusted(-8, -8, 8, 8).contains(pressAt_)) {
+        doing_ = Doing::Pulling;
+        ground_->hold();
+        return;
+    }
+    if (const QString link = linkAt(pressAt_); !link.isEmpty()) { editLink(link); return; }
+    pressed_ = tileAt(pressAt_);
+    doing_ = Doing::Pressed;
+    panFrom_ = camera_;
+    if (pressed_.isEmpty()) {
+        if (!several_) { select({}); }
+        return;
+    }
+    current_ = pressed_;
+    if (several_ || (e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier))) {
+        QSet<QString> s = selection_;
+        if (!s.remove(pressed_)) { s.insert(pressed_); }
+        select(s);
+    } else if (selection_.contains(pressed_)) {
+        alone_ = selection_.size() > 1;
+    } else {
+        select({pressed_});
+    }
+    announceFocus();
+}
+
+void MosaicSurface::mouseMoveEvent(QMouseEvent* e)
+{
+    if (!(e->buttons() & Qt::LeftButton) || doing_ == Doing::Nothing) { return; }
+    now_ = e->position();
+    if (doing_ == Doing::Pressed) {
+        if ((now_ - pressAt_).manhattanLength() < QApplication::startDragDistance()) { return; }
+        alone_ = false;
+        doing_ = pressed_.isEmpty() ? Doing::Panning : Doing::Moving;
+        if (doing_ == Doing::Moving) { moving_ = !ordered_ && selection_.contains(pressed_) ? selection_ : QSet<QString>{pressed_}; }
+        ground_->hold();
+    }
+    if (doing_ == Doing::Panning) {
+        const QPointF by = (now_ - pressAt_) / camera_.zoom;
+        setCamera({camera_.zoom, panFrom_.x - by.x(), panFrom_.y - by.y()});
+    }
+    update();
+}
+
+void MosaicSurface::mouseReleaseEvent(QMouseEvent* e)
+{
+    if (e->button() != Qt::LeftButton) { return; }
+    now_ = e->position();
+    const Doing was = doing_;
+    const QSet<QString> moved = moving_;
+    const QString id = pressed_, from = was == Doing::Pulling && selection_.size() == 1 ? *selection_.cbegin() : QString();
+    if (alone_) { select({pressed_}); }
+    stop();
+    if (was == Doing::Moving) {
+        if (ordered_) { drop(id, (now_ - origin()) / camera_.zoom); } else { model_->move(moved, (now_ - pressAt_) / camera_.zoom); }
+    } else if (was == Doing::Pulling) {
+        if (const QString to = tileAt(now_); !to.isEmpty()) { model_->connectTiles(from, to); }
+    }
+}
+
+void MosaicSurface::stop()
+{
+    doing_ = Doing::Nothing;
+    pressed_.clear();
+    moving_.clear();
+    alone_ = false;
+    ground_->release();
+    update();
+}
+
+// In Order: dropped before the first ordered tile that reads after that point.
+void MosaicSurface::drop(const QString& id, const QPointF& at)
+{
+    const Tile* t = model_->tile(id);
+    if (t == nullptr || is(*t, "object")) { return; }
+    QList<Placed> rest;
+    double bottom = 0;
+    bool joined = false;
+    for (const Placed& p : std::as_const(placed_)) {
+        if (p.number == 0) { continue; }
+        bottom = std::max(bottom, p.frame.bottom());
+        if (p.id == id) { joined = true; } else { rest.append(p); }
+    }
+    if (!joined && at.y() > bottom + 60) { return; }   // still among the rest
+    QStringList order;
+    bool in = false;
+    for (const Placed& p : std::as_const(rest)) {
+        double row = 0;   // a row's height is its tallest tile's
+        for (const Placed& q : std::as_const(rest)) { if (q.frame.top() == p.frame.top()) { row = std::max(row, q.frame.bottom()); } }
+        if (!in && (at.y() < p.frame.top() || (at.y() <= row + 24 && at.x() < p.frame.center().x()))) { order.append(id); in = true; }
+        order.append(p.id);
+    }
+    if (!in) { order.append(id); }
+    model_->setOrder(order);
+}
+
+void MosaicSurface::mouseDoubleClickEvent(QMouseEvent* e)
+{
+    const QString id = e->button() == Qt::LeftButton ? tileAt(e->position()) : QString();
+    if (id.isEmpty()) { mousePressEvent(e); } else { open(id); }
+}
+
+void MosaicSurface::wheelEvent(QWheelEvent* e)
+{
+    e->accept();
+    if (e->modifiers() & Qt::ControlModifier) { zoomBy(std::pow(KeepModel::kSizeStep, e->angleDelta().y() / 120.0), e->position()); return; }
+    QPointF by = e->pixelDelta().isNull() ? QPointF(e->angleDelta()) / 120.0 * kWheelNotch : QPointF(e->pixelDelta());
+    if ((e->modifiers() & Qt::ShiftModifier) && by.x() == 0) { by = {by.y(), 0}; }
+    setCamera({camera_.zoom, camera_.x - by.x() / camera_.zoom, camera_.y - by.y() / camera_.zoom});
+}
+
+bool MosaicSurface::event(QEvent* e)
+{
+    if (e->type() == QEvent::NativeGesture) {   // a pinch where Qt delivers one — never the only way
+        auto* g = static_cast<QNativeGestureEvent*>(e);
+        if (g->gestureType() == Qt::ZoomNativeGesture) { zoomBy(1 + g->value(), g->position()); return true; }
+    }
+    return QWidget::event(e);
+}
+
+// ---- The keyboard ------------------------------------------------------------------------------------------------------------------------
+
+void MosaicSurface::keyPressEvent(QKeyEvent* e)
+{
+    const bool ctrl = e->modifiers() & Qt::ControlModifier;
+    switch (e->key()) {
+    case Qt::Key_Plus: case Qt::Key_Equal: if (ctrl) { zoomBy(KeepModel::kSizeStep); return; } break;
+    case Qt::Key_Minus: if (ctrl) { zoomBy(1 / KeepModel::kSizeStep); return; } break;
+    case Qt::Key_0: if (ctrl) { actualSize(); return; } break;
+    default: break;
+    }
+    if (!hasFocus()) {   // a bar's button, or the list's: only Escape comes back from it
+        if (e->key() == Qt::Key_Escape) { if (panel_->isAncestorOf(QApplication::focusWidget())) { showStates(false); } setFocus(); return; }
+        QWidget::keyPressEvent(e);
+        return;
+    }
+    switch (e->key()) {
+    case Qt::Key_Left: case Qt::Key_Right: case Qt::Key_Up: case Qt::Key_Down: step(e->key(), e->modifiers()); return;
+    case Qt::Key_Space:
+        if (!current_.isEmpty()) {
+            QSet<QString> s = selection_;
+            if (!s.remove(current_)) { s.insert(current_); }
+            select(s);
+        }
+        return;
+    case Qt::Key_Return: case Qt::Key_Enter: if (!current_.isEmpty()) { open(current_); } return;
+    case Qt::Key_Delete: removeSelection(); return;
+    case Qt::Key_Escape: if (doing_ != Doing::Nothing) { stop(); } else { select({}); } return;
+    case Qt::Key_F10:
+        if (e->modifiers() & Qt::ShiftModifier) {   // the keyboard's menu key, as Qt's Key_Menu
+            QContextMenuEvent menu(QContextMenuEvent::Keyboard, QPoint(), mapToGlobal(rect().center()));
+            contextMenuEvent(&menu);
+            return;
+        }
+        break;
+    default: break;
+    }
+    QWidget::keyPressEvent(e);
+}
+
+bool MosaicSurface::eventFilter(QObject* watched, QEvent* e)
+{
+    if (watched == words_ && e->type() == QEvent::KeyPress && static_cast<QKeyEvent*>(e)->key() == Qt::Key_Escape) { model_->endNote(); return true; }
+    if (watched == words_ && e->type() == QEvent::FocusOut) {   // a menu or another window: the typing goes on after it
+        const Qt::FocusReason why = static_cast<QFocusEvent*>(e)->reason();
+        if (why != Qt::PopupFocusReason && why != Qt::MenuBarFocusReason && why != Qt::ActiveWindowFocusReason) { QTimer::singleShot(0, model_, &MosaicModel::endNote); }
+    }
+    return QWidget::eventFilter(watched, e);
+}
+
+void MosaicSurface::focusInEvent(QFocusEvent* e)
+{
+    QWidget::focusInEvent(e);
+    if (current_.isEmpty() && !placed_.isEmpty() && (e->reason() == Qt::TabFocusReason || e->reason() == Qt::BacktabFocusReason)) { select({placed_.first().id}); }
+    QTimer::singleShot(0, this, &MosaicSurface::announceFocus);   // after Qt's own focus event for the surface (KeepSurface says why)
+    update();
+}
+
+void MosaicSurface::showEvent(QShowEvent* e)
+{
+    QWidget::showEvent(e);
+    placeOverlays();
+    firstLook();
+    ground_->refresh();
+}
+
+void MosaicSurface::hideEvent(QHideEvent* e)
+{
+    QWidget::hideEvent(e);
+    stop();
+    model_->endNote();
+    if (cameraSave_.isActive()) { saveCamera(); }
+    ground_->refresh();
+}
+
+void MosaicSurface::resizeEvent(QResizeEvent* e)
+{
+    QWidget::resizeEvent(e);
+    place();   // In Order's rows are as wide as the view
+    firstLook();
+}
+
+// ---- Commands -------------------------------------------------------------------------------------------------------------------------------
+
+void MosaicSurface::addNote()
+{
+    setInOrder(false);
+    QList<QRectF> frames;
+    for (const Placed& p : std::as_const(placed_)) { frames.append(p.frame); }
+    const QRectF at(camera_.x - 100, camera_.y - 70, 200, 140);
+    model_->addHere({{QStringLiteral("kind"), QStringLiteral("note")}, {QStringLiteral("text"), QString()}}, at, frames, [this](const QString& id) {
+        if (model_->tile(id) == nullptr) { return; }
+        select({id});
+        intoView(id);
+        model_->beginNote(id);
+    });
+}
+
+void MosaicSurface::open(const QString& id)
+{
+    const Tile* t = model_->tile(id);
+    if (t == nullptr) { editLink(id); return; }
+    if (is(*t, "note")) { select({id}); intoView(id); model_->beginNote(id); } else { look(*t); }
+}
+
+void MosaicSurface::look(const Tile& t)
+{
+    SpyglassTarget at;
+    QString project = t.projectID;
+    if (is(t, "passage")) {
+        project = t.from.value(QStringLiteral("projectID")).toString();
+        at.eventID = t.from.value(QStringLiteral("eventID")).toString();
+        at.sceneID = t.from.value(QStringLiteral("sceneID")).toString();
+        at.offsetUtf8 = t.from.value(QStringLiteral("offsetUtf8")).toLongLong();
+        at.lengthUtf8 = t.from.value(QStringLiteral("length")).toLongLong();
+    }
+    const QString path = model_->keep()->work(project).lastPath;
+    if (path.isEmpty()) { emit errorRaised(tr("Its work is not in the Keep or the Trunk, so it cannot be read.")); return; }
+    Spyglass::open(project, TrunkSurface::titleOf(*model_->keep(), project), path, at);
+}
+
+void MosaicSurface::removeSelection() { model_->removeItems(chosen()); }
+void MosaicSurface::addSelectionToOrder() { model_->addToOrder(selection_); }
+void MosaicSurface::connectSelection()
+{
+    if (const QStringList two = chosen(); two.size() == 2) { model_->connectTiles(two[0], two[1]); }
+}
+
+void MosaicSurface::askRename()
+{
+    if (!model_->mosaic()) { return; }
+    auto* d = new QInputDialog(this);
+    d->setObjectName(QStringLiteral("mosaicRename"));
+    d->setAttribute(Qt::WA_DeleteOnClose);
+    d->setWindowTitle(tr("Rename Mosaic"));
+    d->setLabelText(tr("Name"));
+    d->setTextValue(model_->mosaic()->name);
+    d->setOkButtonText(tr("Rename"));
+    connect(d, &QInputDialog::textValueSelected, model_, [this, id = model_->openID()](const QString& name) { if (model_->openID() == id) { model_->rename(name.trimmed()); } });
+    d->open();
+}
+
+void MosaicSurface::askDelete()
+{
+    if (!model_->mosaic()) { return; }
+    auto* box = new QMessageBox(QMessageBox::Question, tr("Delete Mosaic"), tr("Delete “%1”?").arg(model_->openName()), QMessageBox::Cancel, this);
+    box->setInformativeText(tr("Its passages and works stay where they came from. Undo brings the Mosaic back."));
+    box->setObjectName(QStringLiteral("mosaicDelete"));
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    QPushButton* yes = box->addButton(tr("Delete"), QMessageBox::DestructiveRole);
+    connect(yes, &QPushButton::clicked, model_, [this, id = model_->openID()] { if (model_->openID() == id) { model_->remove(); } });
+    box->open();
+}
+
+// Q9 of the Mac's: a connection's direction, name and note; one act.
+void MosaicSurface::editLink(const QString& id)
+{
+    if (!model_->mosaic()) { return; }
+    const auto it = std::ranges::find(model_->mosaic()->links, id, &Link::id);
+    if (it == model_->mosaic()->links.end()) { return; }
+    const Link was = *it;
+    auto* d = new QDialog(this);
+    d->setObjectName(QStringLiteral("mosaicLink"));
+    d->setAttribute(Qt::WA_DeleteOnClose);
+    d->setWindowTitle(tr("Connection"));
+    auto* form = new QFormLayout(d);
+    auto* ends = new QLabel(d);
+    ends->setTextFormat(Qt::PlainText);
+    ends->setWordWrap(true);
+    auto* way = new QComboBox(d);
+    way->addItem(tr("None"), QStringLiteral("none"));
+    way->addItem(tr("One Way"), QStringLiteral("forward"));
+    way->addItem(tr("Both"), QStringLiteral("both"));
+    way->setCurrentIndex(std::max(0, way->findData(was.direction)));
+    auto* turn = new QPushButton(tr("Reverse"), d);
+    turn->setCheckable(true);
+    turn->setAutoDefault(false);
+    auto* name = new QLineEdit(was.name, d);
+    name->setPlaceholderText(tr("Optional"));
+    auto* note = new QPlainTextEdit(was.note, d);
+    note->setTabChangesFocus(true);
+    note->setMaximumHeight(90);
+    form->addRow(ends);
+    form->addRow(tr("Direction:"), way);
+    form->addRow(QString(), turn);
+    form->addRow(tr("Name:"), name);
+    form->addRow(tr("Note:"), note);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, d);
+    QPushButton* remove = buttons->addButton(tr("Remove"), QDialogButtonBox::DestructiveRole);
+    buttons->addButton(tr("Done"), QDialogButtonBox::AcceptRole)->setDefault(true);
+    form->addRow(buttons);
+    const auto say = [=, a = nameOf(was.from).left(120), b = nameOf(was.to).left(120)] {
+        const QString w = way->currentData().toString();
+        turn->setEnabled(w == QLatin1String("forward"));
+        const QString mark = w == QLatin1String("none") ? QStringLiteral("—") : w == QLatin1String("both") ? QStringLiteral("↕") : QStringLiteral("↓");
+        ends->setText((turn->isChecked() ? QStringList{b, mark, a} : QStringList{a, mark, b}).join(u'\n'));
+    };
+    say();
+    connect(way, &QComboBox::currentIndexChanged, d, say);
+    connect(turn, &QPushButton::toggled, d, say);
+    connect(remove, &QPushButton::clicked, d, [this, d, id] { d->reject(); model_->removeItems({id}); });
+    connect(buttons, &QDialogButtonBox::rejected, d, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::accepted, d, [this, d, was, way, turn, name, note] {
+        d->accept();
+        Link l = was;
+        l.direction = way->currentData().toString();
+        l.name = name->text().trimmed();
+        l.note = note->toPlainText().trimmed();
+        const bool reverse = turn->isChecked() && l.direction == QLatin1String("forward");
+        if (reverse || l.direction != was.direction || l.name != was.name || l.note != was.note) { model_->editLink(l, reverse); }
+    });
+    d->open();
+    name->setFocus();
+}
+
+void MosaicSurface::contextMenuEvent(QContextMenuEvent* e)
+{
+    const bool mouse = e->reason() == QContextMenuEvent::Mouse;
+    QString id = current_;
+    if (mouse) { id = linkAt(e->pos()).isEmpty() ? tileAt(e->pos()) : linkAt(e->pos()); }
+    if (id.isEmpty()) { emit surfaceMenuRequested(e->globalPos()); return; }
+    showMenuFor(id, mouse ? e->globalPos() : mapToGlobal(rectOf(id).center().toPoint()));
+}
+
+void MosaicSurface::showMenuFor(const QString& id, const QPoint& at)
+{
+    QMenu menu(this);
+    addCommands(&menu, id);
+    if (!menu.isEmpty()) { menu.exec(at); }
+}
+
+void MosaicSurface::addCommands(QMenu* menu, const QString& id)
+{
+    if (!model_->mosaic()) { return; }
+    const Tile* t = model_->tile(id);
+    if (t == nullptr) {
+        menu->addAction(tr("Edit Connection…"), this, [this, id] { editLink(id); });
+        menu->addAction(tr("Remove the Connection"), this, [this, id] { model_->removeItems({id}); });
+        return;
+    }
+    const auto& m = *model_->mosaic();
+    if (is(*t, "note")) { menu->addAction(tr("Edit Note"), this, [this, id] { open(id); }); }
+    if (is(*t, "passage")) { menu->addAction(tr("See It in the Spyglass"), this, [this, id] { open(id); }); }
+    if (is(*t, "work")) { menu->addAction(tr("Look Back Through the Spyglass"), this, [this, id] { open(id); }); }
+    menu->addSeparator();
+    if (!is(*t, "object")) {
+        const qsizetype i = m.order.indexOf(id);
+        if (i >= 0) {
+            menu->addAction(tr("Move Earlier"), this, [this, id] { model_->shift(id, -1); })->setEnabled(i > 0);
+            menu->addAction(tr("Move Later"), this, [this, id] { model_->shift(id, 1); })->setEnabled(i + 1 < m.order.size());
+            menu->addAction(tr("Remove from the Order"), this, [this, id] {
+                QStringList o = model_->mosaic() ? model_->mosaic()->order : QStringList();
+                o.removeAll(id);
+                model_->setOrder(o);
+            });
+        } else {
+            menu->addAction(tr("Add to the Order"), this, [this, id] { model_->addToOrder({id}); });
+        }
+    }
+    if (!ordered_) {   // everything a drag does, without one
+        QMenu* move = menu->addMenu(tr("Move"));
+        const QSet<QString> ids = selection_.contains(id) ? selection_ : QSet<QString>{id};
+        for (const auto& [name, by] : {std::pair{tr("Left"), QPointF(-kStep, 0)}, std::pair{tr("Right"), QPointF(kStep, 0)},
+                                       std::pair{tr("Up"), QPointF(0, -kStep)}, std::pair{tr("Down"), QPointF(0, kStep)}}) {
+            move->addAction(name, this, [this, ids, by = by] { model_->move(ids, by); });
+        }
+    }
+    if (selection_.size() == 1 && !selection_.contains(id)) {
+        menu->addAction(tr("Connect to the Selected Tile"), this, [this, other = *selection_.cbegin(), id] { model_->connectTiles(other, id); });
+    }
+    QMenu* links = nullptr;
+    for (const Link& l : m.links) {   // the dot or name on the line, for the keyboard
+        if (l.from != id && l.to != id) { continue; }
+        if (links == nullptr) { links = menu->addMenu(tr("Edit Connection")); }
+        QString says = nameOf(l.from == id ? l.to : l.from).simplified().left(60);
+        if (!l.name.isEmpty()) { says.prepend(l.name + QStringLiteral(" · ")); }
+        links->addAction(says.replace(u'&', QStringLiteral("&&")), this, [this, l = l.id] { editLink(l); });
+    }
+    menu->addAction(selection_.contains(id) ? tr("Deselect") : tr("Select with the Others"), this, [this, id] {
+        QSet<QString> s = selection_;
+        if (!s.remove(id)) { s.insert(id); }
+        select(s);
+    });
+    menu->addSeparator();
+    menu->addAction(tr("Remove from the Mosaic"), this, [this, id] { model_->removeItems({id}); });
+}
+
+void MosaicSurface::addDestinationCommands(QMenu* menu)
+{
+    if (!current_.isEmpty()) {
+        addCommands(menu->addMenu(tr("The Chosen Tile")), current_);
+        menu->addSeparator();
+    }
+    menu->addAction(tr("Add Note"), this, &MosaicSurface::addNote);
+    if (!selection_.isEmpty()) {
+        menu->addAction(tr("Connect"), this, &MosaicSurface::connectSelection)->setEnabled(selection_.size() == 2);
+        menu->addAction(tr("Add to the Order"), this, &MosaicSurface::addSelectionToOrder)->setEnabled(toOrder_->isEnabled());
+        menu->addAction(tr("Remove"), QKeySequence(Qt::Key_Delete), this, &MosaicSurface::removeSelection);
+    }
+    for (const bool on : {false, true}) {
+        QAction* a = menu->addAction(on ? tr("In Order") : tr("Free"), this, [this, on] { setInOrder(on); });
+        a->setCheckable(true);
+        a->setChecked(ordered_ == on);
+    }
+    QAction* several = menu->addAction(tr("Select Several"), severalButton_, &QToolButton::toggle);
+    several->setCheckable(true);
+    several->setChecked(several_);
+    menu->addAction(tr("Earlier States…"), this, [this] { showStates(true); });
+    menu->addSeparator();
+    menu->addAction(tr("Rename…"), this, &MosaicSurface::askRename);
+    menu->addAction(tr("Delete…"), this, &MosaicSurface::askDelete);
+    menu->addSeparator();
+    menu->addAction(tr("Fit All"), this, &MosaicSurface::fitAll)->setEnabled(!placed_.isEmpty());
+    menu->addAction(tr("Focus Selection"), this, &MosaicSurface::focusSelection)->setEnabled(!selection_.isEmpty());
+    menu->addAction(tr("Actual Size"), QKeySequence(Qt::CTRL | Qt::Key_0), this, &MosaicSurface::actualSize);
+    menu->addAction(tr("Zoom In"), QKeySequence(Qt::CTRL | Qt::Key_Plus), this, [this] { zoomBy(KeepModel::kSizeStep); });
+    menu->addAction(tr("Zoom Out"), QKeySequence(Qt::CTRL | Qt::Key_Minus), this, [this] { zoomBy(1 / KeepModel::kSizeStep); });
+}
+
+// ---- Earlier States (T-0963, Q8): at the right, open while she steps through them ------------------------------------------------------------
+
+void MosaicSurface::buildStates()
+{
+    auto* panel = overlay(this, "mosaicStates");
+    panel_ = panel;
+    auto* rows = new QVBoxLayout(panel);
+    auto* title = new QLabel(tr("Earlier States"), panel);
+    QFont bold = title->font();
+    bold.setBold(true);
+    title->setFont(bold);
+    auto* says = new QLabel(tr("Choose one to see it. Nothing later is lost."), panel);
+    says->setWordWrap(true);
+    states_ = new QListWidget(panel);
+    states_->setObjectName(QStringLiteral("mosaicStatesList"));
+    states_->setAccessibleName(tr("Earlier States"));
+    states_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    states_->setWordWrap(true);
+    connect(states_, &QListWidget::currentItemChanged, this, [this](QListWidgetItem* i) {
+        if (i != nullptr) { model_->goTo(i->data(Qt::UserRole).toString()); }
+    });
+    auto* done = new QPushButton(tr("Done"), panel);
+    done->setAutoDefault(false);
+    connect(done, &QPushButton::clicked, this, [this] { showStates(false); });
+    rows->addWidget(title);
+    rows->addWidget(says);
+    rows->addWidget(states_, 1);
+    rows->addWidget(done, 0, Qt::AlignRight);
+    panel_->hide();
+}
+
+void MosaicSurface::showStates(bool on)
+{
+    statesButton_->setChecked(on);
+    if (on != panel_->isHidden()) { if (on) { states_->setFocus(); } return; }
+    if (on) { model_->endNote(); }
+    const bool had = panel_->isAncestorOf(QApplication::focusWidget());
+    const QPointF was = origin();
+    panel_->setVisible(on);
+    const QPointF at = (view().center() - was) / camera_.zoom;   // what is seen stays where it is on the screen
+    camera_.x = at.x();
+    camera_.y = at.y();
+    statesOf_.clear();
+    placeOverlays();
+    if (on) { readStates(); states_->setFocus(); } else if (had) { setFocus(); }
+    update();
+}
+
+void MosaicSurface::readStates()
+{
+    if (!model_->mosaic() || statesOf_ == model_->mosaic()->eventID) { return; }
+    statesOf_ = model_->mosaic()->eventID;
+    model_->states([this](const QVariantList& all) {
+        if (panel_->isHidden()) { return; }
+        if (!model_->settled()) { statesOf_.clear(); return; }   // she has stepped on: read again when that is answered
+        const QSignalBlocker quiet(states_);
+        QStringList ids, had;
+        for (const QVariant& v : all) { ids.append(v.toMap().value(QStringLiteral("eventID")).toString()); }
+        for (int i = 0; i < states_->count(); ++i) { had.append(states_->item(i)->data(Qt::UserRole).toString()); }
+        if (ids != had) { states_->clear(); }
+        for (int i = 0; i < all.size(); ++i) {
+            const QVariantMap s = all.at(i).toMap();
+            const QDateTime t = QDateTime::fromString(s.value(QStringLiteral("at")).toString(), Qt::ISODate);
+            QString line = MosaicModel::titleOf(s.value(QStringLiteral("act")).toString()) + u'\n' + QLocale().toString(t.toLocalTime(), QLocale::ShortFormat);
+            if (s.value(QStringLiteral("otherBranch")).toBool()) { line += tr(" · another branch"); }
+            QListWidgetItem* item = ids == had ? states_->item(i) : new QListWidgetItem(states_);
+            item->setText(line);
+            item->setData(Qt::UserRole, ids.at(i));
+            if (s.value(QStringLiteral("current")).toBool()) { states_->setCurrentItem(item); }
+        }
+    });
+}

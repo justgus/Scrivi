@@ -21,6 +21,7 @@
 #include "KeepSurface.hpp"
 #include "LandingWindow.hpp"
 #include "ScriviBridge.hpp"
+#include "TrunkPage.hpp"
 #include "TrunkSurface.hpp"
 
 #include <QAccessible>
@@ -122,7 +123,7 @@ int main(int argc, char** argv)
 
     // ── §1 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
     w->setDestination(LandingWindow::Destination::Trunk);
-    check(soon([&] { return trunk->isLoaded() && stack->currentWidget() == trunk; }) && trunk->objects().isEmpty(),
+    check(soon([&] { return trunk->isLoaded() && stack->currentWidget() == w->trunkPage() && trunk->isVisible(); }) && trunk->objects().isEmpty(),
           QStringLiteral("§1 the Trunk is its own page, empty"));
     check(w->shownUndoStack() == nullptr, QStringLiteral("§1 no Undo of the Trunk's own (Q3)"));
     w->setDestination(LandingWindow::Destination::Keep);

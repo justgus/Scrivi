@@ -1,3 +1,8 @@
+*Last Updated: 2026-12-25 (**SP-309: T-0959–T-0963 → 🟠 Implemented - Not Verified**; ⏳ the live pass, CI.)*
+
+*Last Updated: 2026-12-25 (**SP-309 (EP-070 S5) → 🟡 ACTIVE** (user, 2026-12-25: *"Activate and build"*).)*
+*Last Updated: 2026-12-25 (**SP-309: Q1–Q9 ruled as recommended** (user, 2026-12-25: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-25 (**SP-309 (EP-070 S5) created in 🔵 Planning** → [`Sprint-SP-309.md`](Sprint-SP-309.md) — Mosaics on Linux (T-0959–T-0963) (user, 2026-12-25: *"Plan S5"*); Q1–Q9 to rule.)*
 *Last Updated: 2026-12-25 (**SP-308 (EP-070 S4) ✅ Closed** (user, 2026-12-25: *"all pass, verify and close on green"*); live pass complete.)*
 *Last Updated: 2026-12-25 (**SP-308: live pass 5–13 pass; 4 and a passage found twice, fixed**; ⏳ 4, 14, 15, CI.)*
 *Last Updated: 2026-12-24 (**SP-308: live pass 1–3 pass, 4–8 failed and fixed**; ⏳ 4–15, CI.)*
@@ -807,3 +812,7 @@
 - 2026-12-24 — [SP-308] live pass (user): 1–3 pass, 4–8 fail; fixed (17 s a revision over the share; the page not at what changed). ⏳ 4–15, CI.
 - 2026-12-25 — [SP-308] live pass (user): 5–13 pass; 4 fails and a passage is found twice; both fixed, and CI's smoke. ⏳ 4, 14, 15, CI.
 - 2026-12-25 — [SP-308] ✅ Closed (user, 2026-12-25: *"all pass, verify and close on green"*); T-0956–T-0958 ✅ Verified.
+- 2026-12-25 — [SP-309] created in 🔵 Planning (user, 2026-12-25: *"Plan S5"*); T-0959–T-0963 filed.
+- 2026-12-25 — [SP-309] Q1–Q9 ruled as recommended (user, 2026-12-25: *"As recommended"*).
+- 2026-12-25 — [SP-309] 🟡 Activated (user, 2026-12-25: *"Activate and build"*).
+- 2026-12-25 — [SP-309] T-0959–T-0963 → 🟠 Implemented - Not Verified. ⏳ The live pass, CI.

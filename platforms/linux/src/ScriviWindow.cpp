@@ -9,6 +9,7 @@
 #include "HallSurface.hpp"
 #include "TrunkSurface.hpp"
 #include "LandingWindow.hpp"
+#include "TrunkPage.hpp"
 #include <QTabWidget>
 #include <QUndoStack>
 
@@ -571,14 +572,14 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
     if (landingHost != nullptr) {
         undo->setObjectName(QStringLiteral("keepUndoAction"));
         redo->setObjectName(QStringLiteral("keepRedoAction"));
-        connect(undo, &QAction::triggered, host, [=]() { if (QUndoStack* s = landingHost->shownUndoStack()) { s->undo(); } });
-        connect(redo, &QAction::triggered, host, [=]() { if (QUndoStack* s = landingHost->shownUndoStack()) { s->redo(); } });
+        connect(undo, &QAction::triggered, host, [=]() { if (const UndoCommands c = landingHost->undoCommands(); c.undo) { c.undo(); } });
+        connect(redo, &QAction::triggered, host, [=]() { if (const UndoCommands c = landingHost->undoCommands(); c.redo) { c.redo(); } });
         connect(edit, &QMenu::aboutToShow, host, [=]() {
-            QUndoStack* s = landingHost->shownUndoStack();
-            undo->setEnabled(s != nullptr && s->canUndo());
-            undo->setText(s != nullptr && s->canUndo() ? tr("Undo %1").arg(s->undoText()) : tr("Undo"));
-            redo->setEnabled(s != nullptr && s->canRedo());
-            redo->setText(s != nullptr && s->canRedo() ? tr("Redo %1").arg(s->redoText()) : tr("Redo"));
+            const UndoCommands c = landingHost->undoCommands();
+            undo->setEnabled(bool(c.undo));
+            undo->setText(c.undo ? tr("Undo %1").arg(c.undoText) : tr("Undo"));
+            redo->setEnabled(bool(c.redo));
+            redo->setText(c.redo ? tr("Redo %1").arg(c.redoText) : tr("Redo"));
         });
         connect(edit, &QMenu::aboutToHide, host, [=]() { undo->setEnabled(true); redo->setEnabled(true); });   // the keys
     } else {
@@ -663,7 +664,7 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
             if (landingHost->destination() == LandingWindow::Destination::Hall) { run(landingHost->hall()); }
             else if (landingHost->destination() == LandingWindow::Destination::Arcade) { run(landingHost->arcade()); }
             else if (landingHost->destination() == LandingWindow::Destination::Trunk && command == FindCommand::ShowFind) {
-                landingHost->trunk()->focusSearch();   // SP-307 Q2
+                landingHost->trunkPage()->focusSearch();   // SP-307 Q2
             }
             return;
         }

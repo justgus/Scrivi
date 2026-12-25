@@ -1,10 +1,10 @@
 #include "TrunkSurface.hpp"
 
+#include "MosaicModel.hpp"
 #include "AsyncCall.hpp"
 #include "KeepSettings.hpp"
 #include "KeepSurface.hpp"
 #include "ScriviBridge.hpp"
-#include "TrunkGround.hpp"
 
 #include <QAccessible>
 #include <QAccessibleWidget>
@@ -64,36 +64,6 @@ QString openingOf(const QString& text)
         if (!t.isEmpty() && !t.startsWith(u'#')) { return t; }
     }
     return {};
-}
-
-// Text from the box's top left, wrapped to at most `maxLines`, the last one elided. Returns its height.
-double drawText(QPainter* g, const QString& text, const QFont& font, const QColor& colour, const QRectF& box, int maxLines)
-{
-    // What fits is a few hundred characters; a whole chapter would be shaped each frame.
-    QTextLayout layout(text.left(2000).replace(u'\n', QChar::LineSeparator), font);
-    layout.beginLayout();
-    const QFontMetricsF fm(font);
-    double y = 0;
-    for (int i = 0; i < maxLines && y + fm.height() <= box.height() + 0.5; ++i) {
-        QTextLine line = layout.createLine();
-        if (!line.isValid()) { break; }
-        line.setLineWidth(box.width());
-        const bool last = i + 1 == maxLines || y + fm.height() * 2 > box.height() + 0.5;
-        if (g != nullptr) {
-            g->setPen(colour);
-            const QPointF at = box.topLeft() + QPointF(0, y);
-            if (last && line.textStart() + line.textLength() < layout.text().size()) {
-                g->setFont(font);
-                g->drawText(at + QPointF(0, fm.ascent()), fm.elidedText(layout.text().mid(line.textStart()).replace(QChar::LineSeparator, u' '),
-                                                                        Qt::ElideRight, box.width()));
-            } else {
-                line.draw(g, at);
-            }
-        }
-        y += fm.height();
-    }
-    layout.endLayout();
-    return y;
 }
 
 QFont sized(QFont f, double px, QFont::Weight weight = QFont::Normal)
@@ -222,14 +192,52 @@ QAccessibleInterface* trunkFactory(const QString& className, QObject* object)
 
 } // namespace
 
+// Text from the box's top left, wrapped to at most `maxLines`, the last one elided. Returns its height.
+double TrunkSurface::drawText(QPainter* g, const QString& text, const QFont& font, const QColor& colour, const QRectF& box, int maxLines)
+{
+    // What fits is a few hundred characters; a whole chapter would be shaped each frame.
+    QTextLayout layout(text.left(2000).replace(u'\n', QChar::LineSeparator), font);
+    layout.beginLayout();
+    const QFontMetricsF fm(font);
+    double y = 0;
+    for (int i = 0; i < maxLines && y + fm.height() <= box.height() + 0.5; ++i) {
+        QTextLine line = layout.createLine();
+        if (!line.isValid()) { break; }
+        line.setLineWidth(box.width());
+        const bool last = i + 1 == maxLines || y + fm.height() * 2 > box.height() + 0.5;
+        if (g != nullptr) {
+            g->setPen(colour);
+            const QPointF at = box.topLeft() + QPointF(0, y);
+            if (last && line.textStart() + line.textLength() < layout.text().size()) {
+                g->setFont(font);
+                g->drawText(at + QPointF(0, fm.ascent()), fm.elidedText(layout.text().mid(line.textStart()).replace(QChar::LineSeparator, u' '),
+                                                                        Qt::ElideRight, box.width()));
+            } else {
+                line.draw(g, at);
+            }
+        }
+        y += fm.height();
+    }
+    layout.endLayout();
+    return y;
+}
+
 QString TrunkSurface::day(const QString& iso)
 {
     const QDateTime t = QDateTime::fromString(iso, Qt::ISODateWithMs);
     return t.isValid() ? QLocale().toString(t.toLocalTime().date(), QLocale::ShortFormat) : QString();
 }
 
+Object TrunkSurface::passage(const QString& id, const QString& text, const QVariantMap& from)
+{
+    const Object::Kind kind = entryKind(text);
+    return {id, kind, from.value(QStringLiteral("workTitle")).toString(), {}, text, placeOf(from), {}, QRectF(QPointF(), passageSize(kind)), from};
+}
+
+QSizeF TrunkSurface::passageSize(Object::Kind kind) { return kind == Object::Kind::Gathering ? QSizeF(220, 260) : QSizeF(200, 130); }
+
 TrunkSurface::TrunkSurface(QString appSupportRoot, KeepModel* keep, QWidget* parent)
-    : QWidget(parent), root_(std::move(appSupportRoot)), keep_(keep)
+    : QWidget(parent), root_(std::move(appSupportRoot)), keep_(keep), layer_(new TrunkGroundLayer(keep, this))
 {
     static const bool installed = [] { QAccessible::installFactory(trunkFactory); return true; }();
     (void)installed;
@@ -245,12 +253,6 @@ TrunkSurface::TrunkSurface(QString appSupportRoot, KeepModel* keep, QWidget* par
     connect(&cameraSave_, &QTimer::timeout, this, &TrunkSurface::saveCamera);
     buildSearch();
     connect(keep_, &KeepModel::changed, this, &TrunkSurface::arrange);   // a work set aside or resumed, its Folio, a setting
-    frames_.setInterval(KeepModel::kGroundFrameMs);
-    connect(&frames_, &QTimer::timeout, this, [this] {
-        update();
-        updateGround();   // a change ends by itself
-    });
-    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, &TrunkSurface::updateGround);
 }
 
 void TrunkSurface::load()
@@ -279,9 +281,10 @@ void TrunkSurface::readEntries()
         entries_.clear();
         for (const QVariant& v : r.value(QStringLiteral("entries")).toList()) {
             const QVariantMap e = v.toMap(), from = e.value(QStringLiteral("provenance")).toMap();
-            const QString id = e.value(QStringLiteral("entryID")).toString(), text = e.value(QStringLiteral("text")).toString();
-            entries_.append({id, entryKind(text), from.value(QStringLiteral("workTitle")).toString(),
-                             e.value(QStringLiteral("createdAt")).toString(), text, placeOf(from), e.value(QStringLiteral("mode")).toString(), {}, from});
+            Object o = passage(e.value(QStringLiteral("entryID")).toString(), e.value(QStringLiteral("text")).toString(), from);
+            o.date = e.value(QStringLiteral("createdAt")).toString();
+            o.mode = e.value(QStringLiteral("mode")).toString();
+            entries_.append(o);
         }
         loaded_ = true;
         arrange();
@@ -311,7 +314,7 @@ void TrunkSurface::arrange()
             e.text = words_.value(e.id);
             e.kind = entryKind(e.text);
         }
-        e.frame = e.kind == Object::Kind::Gathering ? QRectF(0, 0, 220, 260) : QRectF(0, 0, 200, 130);
+        e.frame = QRectF(QPointF(), passageSize(e.kind));
         next.append(e);
     }
     std::ranges::sort(next, [](const Object& a, const Object& b) { return a.date != b.date ? a.date > b.date : a.id < b.id; });
@@ -359,6 +362,11 @@ QString TrunkSurface::nameOf(const Object& o) const
 {
     if (o.kind == Object::Kind::Folio) { return tr("%1, set aside").arg(o.title); }
     if (o.kind == Object::Kind::Found) { return o.occurrences == 1 ? tr("%1, 1 passage").arg(o.title) : tr("%1, %2 passages").arg(o.title).arg(o.occurrences); }
+    return passageName(o);
+}
+
+QString TrunkSurface::passageName(const Object& o)
+{
     return (o.kind == Object::Kind::Gathering ? tr("A gathering from %1") : tr("A fragment from %1")).arg(o.title)
            + (o.place.isEmpty() ? QString() : QStringLiteral(", ") + o.place) + QStringLiteral(": ") + openingOf(o.text);
 }
@@ -373,9 +381,10 @@ QRectF TrunkSurface::rectOf(const Object& o) const
     return {origin() + o.frame.topLeft() * camera_.zoom, o.frame.size() * camera_.zoom};
 }
 
-TrunkSurface::Detail TrunkSurface::detailOf(const Object& o) const
+TrunkSurface::Detail TrunkSurface::detailOf(const Object& o) const { return detailAt(o.frame.width() * camera_.zoom); }
+
+TrunkSurface::Detail TrunkSurface::detailAt(double w)
 {
-    const double w = o.frame.width() * camera_.zoom;
     return w < 90 ? Detail::Mark : w < 220 ? Detail::Title : Detail::Full;
 }
 
@@ -457,14 +466,7 @@ void TrunkSurface::paintEvent(QPaintEvent*)
 {
     QPainter g(this);
     g.setRenderHint(QPainter::Antialiasing);
-    const bool dark = palette().color(QPalette::Window).lightness() < 128;
-    KeepSurface::paintBackdrop(g, rect(), dark);
-    if (!ground_.isEmpty()) {   // the surface's own size, whatever the camera: it stays while the objects move (AC5)
-        const KeepGround::Style style{KeepGround::prominenceOpacity(pref(KeepSettings::kTrunkProminence, QStringLiteral("normal"))), dark,
-                                      still() ? 0.0 : KeepGround::activityScale(pref(KeepSettings::kTrunkActivity, QStringLiteral("calm")))};
-        const std::optional<double> p = groundChange();
-        TrunkGround::draw(g, ground_, KeepGround::clockNow(), style, size(), p ? previousGround_ : QVariantMap{}, p.value_or(1));
-    }
+    layer_->paint(g);   // the surface's own size, whatever the camera: it stays while the objects move (AC5)
     if (objects_.isEmpty() && loaded_) {
         QColor quiet = palette().color(QPalette::WindowText);
         quiet.setAlphaF(0.6f);
@@ -487,7 +489,7 @@ void TrunkSurface::paintEvent(QPaintEvent*)
             KeepSurface::paintFolio(g, *keep_, w, r, camera_.zoom * o.growth, o.id == selected_, palette());
             paintLabel(g, o, r);
         } else {
-            paintCard(g, o, r);
+            paintPassage(g, o, r, o.id == selected_, o.text.isEmpty() && words_.contains(o.id), font(), palette());
         }
     }
 }
@@ -502,58 +504,61 @@ void TrunkSurface::paintLabel(QPainter& g, const Object& o, const QRectF& r) con
     const QString count = o.occurrences == 1 ? tr("1 passage") : tr("%1 passages").arg(o.occurrences);
     const QString second = found ? (d == Detail::Full ? count + QStringLiteral(" · ") + placeNow(o.id) : count) : d != Detail::Full ? QString() : !why.isEmpty() ? tr("Not available. %1").arg(why)
                          : when.isEmpty() ? QString() : tr("Set aside %1").arg(when);
-    const QFont title = sized(font(), 13, QFont::DemiBold), small = sized(font(), 11);
+    paintFoot(g, o.title, second, r, o.frame.size(), font(), palette());
+}
+
+void TrunkSurface::paintFoot(QPainter& g, const QString& name, const QString& second, const QRectF& r, const QSizeF& s, const QFont& font, const QPalette& palette)
+{
+    const QFont title = sized(font, 13, QFont::DemiBold), small = sized(font, 11);
     g.save();
     g.translate(r.topLeft());
-    g.scale(camera_.zoom, camera_.zoom);
-    const QSizeF s = o.frame.size();
+    g.scale(r.width() / s.width(), r.width() / s.width());
     const double width = s.width() - 28;
     const QRectF room(0, 0, width, 1000);
-    const double h1 = drawText(nullptr, o.title, title, {}, room, 2), h2 = second.isEmpty() ? 0 : 2 + drawText(nullptr, second, small, {}, room, 3);
+    const double h1 = drawText(nullptr, name, title, {}, room, 2), h2 = second.isEmpty() ? 0 : 2 + drawText(nullptr, second, small, {}, room, 3);
     const QRectF label(6, s.height() - 6 - (h1 + h2 + 16), s.width() - 12, h1 + h2 + 16);
-    QColor back = palette().color(QPalette::Window);
+    QColor back = palette.color(QPalette::Window);
     back.setAlphaF(0.86f);
     g.setPen(Qt::NoPen);
     g.setBrush(back);
     g.drawRoundedRect(label, 6, 6);
-    const QColor ink = palette().color(QPalette::WindowText);
-    drawText(&g, o.title, title, ink, {label.x() + 8, label.y() + 8, width, h1 + 1}, 2);
+    const QColor ink = palette.color(QPalette::WindowText);
+    drawText(&g, name, title, ink, {label.x() + 8, label.y() + 8, width, h1 + 1}, 2);
     if (!second.isEmpty()) { drawText(&g, second, small, ink, {label.x() + 8, label.y() + 10 + h1, width, h2}, 3); }
     g.restore();
 }
 
 // A passage: where in its work, the work, and — by its size on screen — its opening, or when it came and its text.
-void TrunkSurface::paintCard(QPainter& g, const Object& o, const QRectF& r) const
+void TrunkSurface::paintPassage(QPainter& g, const Object& o, const QRectF& r, bool selected, bool unread, const QFont& font, const QPalette& palette)
 {
-    const bool gathering = o.kind == Object::Kind::Gathering, selected = o.id == selected_;
+    const bool gathering = o.kind == Object::Kind::Gathering;
     g.save();
     g.translate(r.topLeft());
-    g.scale(camera_.zoom, camera_.zoom);
+    g.scale(r.width() / o.frame.width(), r.width() / o.frame.width());
     const QRectF card(QPointF(), o.frame.size());
-    const QColor ink = palette().color(QPalette::Text);
+    const QColor ink = palette.color(QPalette::Text);
     QColor quiet = ink, edge = ink;
     quiet.setAlphaF(0.6f);
     edge.setAlphaF(0.45f);
-    g.setPen(selected ? QPen(palette().color(QPalette::Highlight), 2.5) : QPen(edge, 1));
-    g.setBrush(palette().color(QPalette::Base));
+    g.setPen(selected ? QPen(palette.color(QPalette::Highlight), 2.5) : QPen(edge, 1));
+    g.setBrush(palette.color(QPalette::Base));
     g.drawRoundedRect(card, gathering ? 4 : 10, gathering ? 4 : 10);
-    if (const Detail d = detailOf(o); d != Detail::Mark) {
+    if (const Detail d = detailAt(r.width()); d != Detail::Mark) {
         QRectF box = card.adjusted(10, 10, -10, -10);
         const auto line = [&](const QString& text, const QFont& f, const QColor& c, int lines) {
             if (!text.isEmpty()) { box.setTop(box.top() + drawText(&g, text, f, c, box, lines) + 6); }
         };
         const QString work = o.title.isEmpty() ? tr("A passage") : o.title;
-        line(o.place.isEmpty() ? work : o.place, sized(font(), 11, QFont::DemiBold), ink, 2);
-        if (!o.place.isEmpty()) { line(work, sized(font(), 10), quiet, 1); }
+        line(o.place.isEmpty() ? work : o.place, sized(font, 11, QFont::DemiBold), ink, 2);
+        if (!o.place.isEmpty()) { line(work, sized(font, 10), quiet, 1); }
         if (d == Detail::Full) {
             if (const QString when = day(o.date); !when.isEmpty()) {
                 line((o.mode == QLatin1String("copy") ? tr("Copied %1") : o.mode == QLatin1String("retained") ? tr("Retained %1") : tr("Set aside %1")).arg(when),
-                     sized(font(), 10), quiet, 1);
+                     sized(font, 10), quiet, 1);
             }
-            const bool unread = o.text.isEmpty() && words_.contains(o.id);
-            line(unread ? tr("Its words could not be read from the work.") : o.text, sized(font(), 12), unread ? quiet : ink, gathering ? 14 : 5);
+            line(unread ? tr("Its words could not be read from the work.") : o.text, sized(font, 12), unread ? quiet : ink, gathering ? 14 : 5);
         } else {
-            line(openingOf(o.text), sized(font(), 11), ink, 2);
+            line(openingOf(o.text), sized(font, 11), ink, 2);
         }
     }
     g.restore();
@@ -561,62 +566,14 @@ void TrunkSurface::paintCard(QPainter& g, const Object& o, const QRectF& r) cons
 
 // ---- The Ground ------------------------------------------------------------------------------------------------------------
 
-QString TrunkSurface::pref(const char* key, const QString& fallback) const
-{
-    const QString v = keep_->preference(QString::fromLatin1(key)).toString();
-    return v.isEmpty() ? fallback : v;
-}
-
-bool TrunkSurface::still() const
-{
-    return keep_->reduceMotion() || keep_->preference(QString::fromLatin1(KeepSettings::kTrunkRest)).toBool()
-           || pref(KeepSettings::kTrunkActivity, QStringLiteral("calm")) == QLatin1String("still");
-}
-
-std::optional<double> TrunkSurface::groundChange() const
-{
-    if (previousGround_.isEmpty() || !groundChanged_.isValid() || keep_->reduceMotion()) { return std::nullopt; }
-    const double p = groundChanged_.elapsed() / double(KeepModel::kGroundRecomposeMs);
-    return p < 1 ? std::optional(p) : std::nullopt;
-}
-
 void TrunkSurface::updateGround()
 {
-    const QWindow* win = window()->windowHandle();
-    const bool seen = isVisible() && win != nullptr && win->isExposed() && win->visibility() != QWindow::Minimized
-                      && QGuiApplication::applicationState() == Qt::ApplicationActive;
-    // The Mac's TrunkGrounds: made from what rests here, so the same things give the same Ground; a change waits until it can be seen.
-    if (loaded_ && (seen || ground_.isEmpty())) {
-        QStringList holding = held_;   // what rests here, never what a search shows
-        holding.sort();
-        const QString seed = (QStringList{QStringLiteral("the Trunk")} + holding).join(u'\n');
-        const QString complexity = pref(KeepSettings::kTrunkComplexity, pref("groundComplexity", QStringLiteral("balanced")));
-        if (const QString key = complexity + u'|' + seed; key != groundKey_) {
-            groundKey_ = key;
-            ScriviBridge b;   // pure, no I/O: on the UI thread, as the Mac
-            if (const QVariantMap next = b.trunkGround({{"seed", seed}, {"complexity", complexity}}); next.contains(QStringLiteral("primitives"))) {
-                previousGround_ = ground_;
-                if (!ground_.isEmpty()) { groundChanged_.start(); }
-                ground_ = next;
-                update();
-            }
-        }
-    }
-    const bool run = seen && !ground_.isEmpty() && (!still() || groundChange().has_value());
-    if (run && !frames_.isActive()) { frames_.start(); }
-    if (!run && frames_.isActive()) {
-        frames_.stop();
-        update();   // the last state, drawn still
-    }
+    if (loaded_) { layer_->show(QStringLiteral("the Trunk"), held_); } else { layer_->refresh(); }   // what rests here, never what a search shows
 }
 
 void TrunkSurface::showEvent(QShowEvent* e)
 {
     QWidget::showEvent(e);
-    if (!watchingWindow_ && window()->windowHandle() != nullptr) {
-        watchingWindow_ = true;
-        connect(window()->windowHandle(), &QWindow::visibilityChanged, this, &TrunkSurface::updateGround);
-    }
     if (begin_) { arrange(); }
     updateGround();
 }
@@ -813,11 +770,28 @@ void TrunkSurface::addCommands(QMenu* menu, const QString& id)
         menu->addAction(tr("Resume Production"), this, [this, id] { keep_->resume(id); });
         menu->addAction(tr("Look Back Through the Spyglass"), this, [this, id] { look(id); });
         related();
+        addToMosaicMenu(menu, [this, id](const QString& mosaic) {
+            mosaics_->add({{QStringLiteral("kind"), QStringLiteral("work")}, {QStringLiteral("projectID"), id}, {QStringLiteral("title"), titleOf(id)}}, mosaic,
+                          [this](const MosaicModel::Head& h) { emit addedToMosaic(h.id, MosaicModel::nameOf(h)); });
+        });
     } else {
         menu->addAction(tr("See It in the Spyglass"), this, [this, id] { look(id); });
         related();
+        addToMosaicMenu(menu, [this, id](const QString& mosaic) {
+            const Object* o = find(id);
+            if (o == nullptr) { return; }
+            const auto added = [this](const MosaicModel::Head& h) { emit addedToMosaic(h.id, MosaicModel::nameOf(h)); };
+            // A retained one keeps no words of its own, and its card shows more than it: they are read again.
+            if (o->mode == QLatin1String("retained")) { mosaics_->addPassage(o->from, mosaic, added); }
+            else { mosaics_->add(MosaicModel::passageTile(o->text, o->from), mosaic, added); }
+        });
         menu->addAction(tr("Remove from the Trunk"), this, [this, id] { removeEntry(id); });   // it waits in the Trunk World's `removed/`
     }
+}
+
+void TrunkSurface::addToMosaicMenu(QMenu* menu, const std::function<void(const QString&)>& chosen)
+{
+    if (mosaics_ != nullptr) { mosaics_->fillMenu(menu->addMenu(tr("Add to Mosaic")), chosen); }
 }
 
 void TrunkSurface::addDestinationCommands(QMenu* menu)

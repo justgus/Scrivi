@@ -22,6 +22,7 @@ class QPlainTextEdit;
 class QPushButton;
 class QSplitter;
 class QToolButton;
+class TrunkPage;
 
 // EP-070 S4 (SP-308, T-0956–T-0958) — THE SPYGLASS on Linux: a whole work read as it stood at any revision and branch, in its own window
 // (the Mac's `PalimpsestView.swift`; ⛔ writers never see that word). Read-only: nothing here writes the work, its history or its branch.
@@ -74,6 +75,7 @@ public:
     void goToScene(const QString& sceneID, qint64 offsetUtf8);
     [[nodiscard]] QPlainTextEdit* view() const { return view_; }
     [[nodiscard]] const ScriviBridge::ReaderText& drawn() const { return drawn_; }
+    [[nodiscard]] QVariantMap passage(const QString& projectID) const;   // SP-309 Q6: what is selected, as a Mosaic's tile; empty: no words of a scene
     bool find(const QString& query, bool forward);     // in what is drawn, round to the other end
 
 signals:
@@ -115,6 +117,8 @@ public:
     [[nodiscard]] SpyglassPage* page() const { return page_; }
     [[nodiscard]] SpyglassPage* compared() const { return compared_; }   // while two are side by side
 
+    static void setMosaics(TrunkPage* page);           // whose Mosaics a selection can join (T-0961)
+
     // At the words that revision changed since `against` (none: since the writing session before it).
     void goTo(const QString& eventID, const QString& through, const QString& against = {});
     void earlier();
@@ -138,6 +142,10 @@ private:
     void refresh();
     void fold();
     void keep();
+    void watch(SpyglassPage* page);                    // its selection, and its menu
+    [[nodiscard]] SpyglassPage* selecting() const;     // the page whose selection Add to Mosaic… takes
+    void fillAdd(QMenu* menu, SpyglassPage* from);
+    void say(const QString& message, const QString& mosaicID = {});
     void choose(const QString& title, const QString& verb, const QVariantList& rows, const char* idKey, const QString& current,
                 const std::function<void(const QVariantMap&)>& chosen);
 
@@ -157,5 +165,12 @@ private:
     QPushButton*   later_ = nullptr;
     QList<QPushButton*> more_;       // Revisions, Branches, Compare With…, Return to the Start
     QToolButton*   folded_ = nullptr;   // the same four, where they do not fit
-    QTimer         remember_;
+    QPushButton*   add_ = nullptr;
+    QPointer<SpyglassPage> selectedLast_;
+    bool           adding_ = false;
+    QWidget*       notice_ = nullptr;
+    QLabel*        noticeText_ = nullptr;
+    QPushButton*   noticeOpen_ = nullptr;
+    QString        noticeID_;
+    QTimer         remember_, noticeFor_;
 };

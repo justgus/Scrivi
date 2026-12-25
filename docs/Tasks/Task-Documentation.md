@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-25 (**SP-309: T-0959–T-0963 → 🟠 Implemented - Not Verified**; ⏳ the live pass, CI.)*
+
+*Last Updated: 2026-12-25 (**T-0959–T-0963 → 🟡 Active, SP-309** (user, 2026-12-25: *"Activate and build"*).)*
+*Last Updated: 2026-12-25 (**T-0959–T-0963 filed** for [SP-309] (user, 2026-12-25: *"Plan S5"*).)*
 *Last Updated: 2026-12-25 (**T-0956–T-0958 ✅ Verified** and archived with [SP-308].)*
 *Last Updated: 2026-12-24 (**T-0956–T-0958 → 🟠 Implemented - Not Verified, SP-308** (user, 2026-12-24: *"Activate and build"*); live pass and CI left.)*
 *Last Updated: 2026-12-24 (**T-0956–T-0958 → 🟡 Active, SP-308** (user, 2026-12-24: *"Activate and build"*).)*
@@ -1242,6 +1246,11 @@ archive files reconstructed after the fact from secondary sources.
 | T-0956 | `[Linux]` the Spyglass: reading a work as it stood | ✅ SP-308 | **EP-070** | ✅ Verified | [`Task-verified-0956.md`](Verified/Task-verified-0956.md) |
 | T-0957 | `[Linux]` the Spyglass: revisions, branches and comparison | ✅ SP-308 | **EP-070** | ✅ Verified | [`Task-verified-0956.md`](Verified/Task-verified-0956.md) |
 | T-0958 | `[Linux]` the Spyglass: opening it and coming back | ✅ SP-308 | **EP-070** | ✅ Verified | [`Task-verified-0956.md`](Verified/Task-verified-0956.md) |
+| T-0959 | `[Linux]` the tabs: making, naming and deleting Mosaics | SP-309 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0960 | `[Linux]` the Mosaic surface: tiles, camera, moving, Undo and its Ground | SP-309 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0961 | `[Linux]` Add to Mosaic | SP-309 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0962 | `[Linux]` notes and connections | SP-309 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0963 | `[Linux]` the order and Earlier States | SP-309 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

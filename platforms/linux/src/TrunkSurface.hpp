@@ -1,6 +1,5 @@
 #pragma once
 
-#include <QElapsedTimer>
 #include <QHash>
 #include <QRectF>
 #include <QSet>
@@ -12,7 +11,9 @@
 #include <optional>
 
 #include "KeepModel.hpp"
+#include "TrunkGround.hpp"
 
+class MosaicModel;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -36,6 +37,9 @@ class TrunkSurface : public QWidget
 public:
     TrunkSurface(QString appSupportRoot, KeepModel* keep, QWidget* parent = nullptr);
 
+    static constexpr int kTabs = 40;                          // the tabs above it (SP-309 Q2)
+    void setMosaics(MosaicModel* mosaics) { mosaics_ = mosaics; }
+
     void load();   // the entries, off the UI thread; the works are the Keep's. Then the query left here, and what Discovery needs
     [[nodiscard]] bool isLoaded() const { return loaded_; }
 
@@ -56,6 +60,15 @@ public:
     [[nodiscard]] QString reasonFor(const Object& o) const;       // why a work is not available; empty when it is
     enum class Detail { Mark, Title, Full };
     [[nodiscard]] Detail detailOf(const Object& o) const;         // by its width on screen
+    // A Mosaic's tiles are the same cards (SP-309 finding 8).
+    [[nodiscard]] static Detail detailAt(double width);
+    [[nodiscard]] static Object passage(const QString& id, const QString& text, const QVariantMap& from);
+    [[nodiscard]] static QSizeF passageSize(Object::Kind kind);
+    [[nodiscard]] static QString passageName(const Object& o);
+    static void paintPassage(QPainter& g, const Object& o, const QRectF& r, bool selected, bool unread, const QFont& font, const QPalette& palette);
+    static double drawText(QPainter* g, const QString& text, const QFont& font, const QColor& colour, const QRectF& box, int maxLines);   // its height
+    [[nodiscard]] static QString titleOf(const KeepModel& keep, const QString& projectID);
+    static void paintFoot(QPainter& g, const QString& name, const QString& second, const QRectF& r, const QSizeF& size, const QFont& font, const QPalette& palette);
 
     [[nodiscard]] QString selectedID() const { return selected_; }
     void select(const QString& id);   // brings it into view
@@ -107,15 +120,16 @@ public:
     [[nodiscard]] QRectF view() const;  // the part of the surface the search field and the passages leave clear
 
     // ---- The Ground (T-0941) ------------------------------------------------------------------------------------------------
-    [[nodiscard]] bool groundRunning() const { return frames_.isActive(); }
-    [[nodiscard]] QVariantMap ground() const { return ground_; }
-    [[nodiscard]] std::optional<double> groundChange() const;   // how far the old has turned into the new
+    [[nodiscard]] bool groundRunning() const { return layer_->isRunning(); }
+    [[nodiscard]] QVariantMap ground() const { return layer_->ground(); }
+    [[nodiscard]] std::optional<double> groundChange() const { return layer_->change(); }   // how far the old has turned into the new
 
 signals:
     void loaded();
     void arrangedAgain();   // what rests here, or what it is tied to, may have changed
     void errorRaised(const QString& message);
     void surfaceMenuRequested(const QPoint& globalPos);
+    void addedToMosaic(const QString& mosaicID, const QString& name);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -141,11 +155,10 @@ private:
     void move(int key);
     void removeEntry(const QString& entryID);
     void announceFocus();
-    void paintCard(QPainter& g, const Object& o, const QRectF& r) const;
+    void addToMosaicMenu(QMenu* menu, const std::function<void(const QString& mosaicID)>& chosen);
+    [[nodiscard]] QVariantMap passageAt(int row) const;           // of the panel: where it stands in its work's history; empty: none
     void paintLabel(QPainter& g, const Object& o, const QRectF& r) const;
     void updateGround();   // asks for the Ground of what rests here; starts or stops its frames
-    [[nodiscard]] QString pref(const char* key, const QString& fallback) const;
-    [[nodiscard]] bool still() const;
 
     // TrunkSearch.cpp
     void buildSearch();
@@ -212,6 +225,7 @@ private:
 
     QString       root_;
     KeepModel*    keep_;
+    MosaicModel*  mosaics_ = nullptr;
     QList<Object> entries_;    // the passages, their frames not yet placed
     QList<Object> objects_;
     bool          loaded_ = false, loading_ = false, again_ = false;
@@ -220,9 +234,5 @@ private:
     QTimer        cameraSave_;
     QPointF       pressAt_;
     std::optional<Camera> panFrom_;
-    QTimer        frames_;
-    QVariantMap   ground_, previousGround_;
-    QString       groundKey_;
-    QElapsedTimer groundChanged_;
-    bool          watchingWindow_ = false;
+    TrunkGroundLayer* layer_;
 };

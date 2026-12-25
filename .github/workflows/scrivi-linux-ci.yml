@@ -464,6 +464,11 @@ jobs:
           platforms/linux/tests/trunk_spyglass_smoke.sh \
             ./build/platforms/linux/scrivi_linux_trunk_spyglass_smoke
 
+      - name: Trunk Mosaic smoke test
+        run: |
+          platforms/linux/tests/trunk_mosaic_smoke.sh \
+            ./build/platforms/linux/scrivi_linux_trunk_mosaic_smoke
+
       - name: Trunk passages smoke test
         run: |
           platforms/linux/tests/trunk_passages_smoke.sh \

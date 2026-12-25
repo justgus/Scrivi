@@ -2,6 +2,7 @@
 // HallArrange.cpp is HallSurface's. The Mac's `TrunkModel.search`, `arrange` and `resting`, and `TrunkSearchField` / `TrunkOccurrences`.
 #include "TrunkSurface.hpp"
 
+#include "MosaicModel.hpp"
 #include "AsyncCall.hpp"
 #include "FlowLayout.hpp"
 #include "HistoryGate.hpp"
@@ -42,7 +43,7 @@ const QString kQueryKey = QStringLiteral("scrivi.trunk.query.v1"), kOrganization
               kSeedKey = QStringLiteral("scrivi.trunk.seed.v1"), kCriteriaKey = QStringLiteral("scrivi.trunk.criteria.v1"),
               kRelatedKey = QStringLiteral("scrivi.trunk.related.v1");
 constexpr const char* kOrganizations[] = {"discovery", "chronological", "origin"};   // TrunkSurface::Organization's order
-constexpr int kTop = 64, kPanelWidth = 340, kLimit = 500;
+constexpr int kTop = 64 + TrunkSurface::kTabs, kFoot = 72, kPanelWidth = 340, kLimit = 500;
 
 QString str(const QVariantMap& m, const char* key) { return m.value(QLatin1String(key)).toString(); }
 QVariantMap map(const QVariantMap& m, const char* key) { return m.value(QLatin1String(key)).toMap(); }
@@ -213,6 +214,9 @@ void TrunkSurface::buildSearch()
         QMenu menu(this);
         menu.addAction(tr("Retain in the Trunk"), this, [this, i] { retain(i); });
         menu.addAction(tr("See It in the Spyglass"), this, [this, i] { lookAt(i); });
+        addToMosaicMenu(&menu, [this, from = passageAt(i)](const QString& mosaic) {
+            mosaics_->addPassage(from, mosaic, [this](const MosaicModel::Head& h) { emit addedToMosaic(h.id, MosaicModel::nameOf(h)); });
+        });
         menu.exec(passages_->viewport()->mapToGlobal(under != nullptr ? at : passages_->visualItemRect(passages_->item(i)).center()));
     });
     connect(passages_, &QListWidget::itemActivated, this, [this](QListWidgetItem* i) { lookAt(passages_->row(i)); });
@@ -235,7 +239,7 @@ void TrunkSurface::buildSearch()
 QRectF TrunkSurface::view() const
 {
     const double right = panel_ != nullptr && !panel_->isHidden() ? kPanelWidth : 0;
-    return {0, double(kTop), std::max(1.0, width() - right), std::max(1.0, double(height() - kTop))};
+    return {0, double(kTop), std::max(1.0, width() - right), std::max(1.0, double(height() - kTop - kFoot))};   // the foot: Build a Mosaic
 }
 
 void TrunkSurface::placeOverlays()
@@ -245,7 +249,7 @@ void TrunkSurface::placeOverlays()
     const int w = std::clamp(width() - kButton - 16, 200, 560);
     bar_->layout()->activate();   // its inner rows keep the height of the text before, else (SP-307 live pass, step 5)
     const int h = bar_->layout()->hasHeightForWidth() ? bar_->layout()->totalHeightForWidth(w) : bar_->sizeHint().height();
-    bar_->setGeometry(std::max(kButton, (width() - w) / 2), 10, w, h);
+    bar_->setGeometry(std::max(kButton, (width() - w) / 2), 10 + kTabs, w, h);
     const int left = width() - kPanelWidth, top = bar_->geometry().right() >= left ? std::max(kTop, bar_->geometry().bottom() + 6) : kTop;
     panel_->setGeometry(left, top, kPanelWidth, std::max(1, height() - top));
 }
@@ -369,11 +373,13 @@ void TrunkSurface::showPassages(const QString& projectID)
     passages_->setFocus();
 }
 
-QString TrunkSurface::titleOf(const QString& projectID) const
+QString TrunkSurface::titleOf(const QString& projectID) const { return titleOf(*keep_, projectID); }
+
+QString TrunkSurface::titleOf(const KeepModel& keep, const QString& projectID)
 {
-    const KeepModel::Card card = keep_->card(projectID);
+    const KeepModel::Card card = keep.card(projectID);
     const QString title = card.state == KeepModel::CardState::Ready ? str(card.summary, "title")
-                                                                    : QFileInfo(keep_->work(projectID).lastPath).completeBaseName();
+                                                                    : QFileInfo(keep.work(projectID).lastPath).completeBaseName();
     return title.isEmpty() ? tr("Untitled") : title;
 }
 
@@ -616,19 +622,27 @@ void TrunkSurface::look(const QString& id)
     Spyglass::open(project, titleOf(project), path, t);
 }
 
-void TrunkSurface::retain(int row)
+QVariantMap TrunkSurface::passageAt(int row) const
 {
     const auto f = std::ranges::find(finds_, selected_, &Finds::projectID);
-    if (f == finds_.end() || row < 0 || row >= f->results.size()) { return; }
+    if (f == finds_.end() || row < 0 || row >= f->results.size()) { return {}; }
     const QVariantMap r = f->results.at(row).toMap(), m = map(r, "match");
     const qint64 from = m.value(QStringLiteral("startUtf8")).toLongLong();
-    QVariantMap entry{{QStringLiteral("mode"), QStringLiteral("retained")}, {QStringLiteral("projectID"), f->projectID},   // no text: it stays its work's
+    QVariantMap entry{{QStringLiteral("projectID"), f->projectID},
                       {QStringLiteral("workTitle"), titleOf(f->projectID)}, {QStringLiteral("eventID"), str(m, "eventID")},
                       {QStringLiteral("sceneID"), str(r, "sceneID")}, {QStringLiteral("offsetUtf8"), from},
                       {QStringLiteral("length"), m.value(QStringLiteral("endUtf8")).toLongLong() - from}};
     for (const char* k : {"chapterTitle", "sceneTitle"}) {
         if (const QString t = str(r, k); !t.isEmpty()) { entry.insert(QString::fromLatin1(k), t); }
     }
+    return entry;
+}
+
+void TrunkSurface::retain(int row)
+{
+    QVariantMap entry = passageAt(row);
+    if (entry.isEmpty()) { return; }
+    entry.insert(QStringLiteral("mode"), QStringLiteral("retained"));   // no text: it stays its work's
     // No time limit: a write already on its way is not stopped by giving up on it, and "failed" would be untrue.
     AsyncCall::run<QVariantMap>(this, [root = root_, entry] {
         ScriviBridge b;

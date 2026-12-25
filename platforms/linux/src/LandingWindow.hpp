@@ -23,7 +23,9 @@ class QStackedWidget;
 class QToolButton;
 class QWidget;
 class ShellController;
+class TrunkPage;
 class TrunkSurface;
+struct UndoCommands;
 
 // LandingWindow — THE KEEP's window (EP-066 S1, SP-254): the launch window, its four destinations, and the one open flow
 // every way of opening a project reaches. ⚠️ Still named for what it replaced; ⛔ `Landing.qml` is retired (Epic Q1) and
@@ -81,6 +83,8 @@ public:
     void arcadeInfo(const QString& collectedID);
     // SP-281 Q2: Edit ▸ Undo / Redo act on the destination shown — the Keep's stack or the Hall's; none elsewhere.
     [[nodiscard]] QUndoStack* shownUndoStack() const;
+    [[nodiscard]] UndoCommands undoCommands() const;   // the Edit menu's: that stack's, or the Trunk's Mosaics' (SP-309 Q4)
+    [[nodiscard]] TrunkPage* trunkPage() const { return trunkPage_; }
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -120,6 +124,7 @@ private:
     QPushButton*     tellButton_ = nullptr;
     HallSurface*     hall_ = nullptr;
     ArcadeSurface*   arcade_ = nullptr;
+    TrunkPage*       trunkPage_ = nullptr;   // the Trunk and its Mosaics, a tab each
     TrunkSurface*    trunk_ = nullptr;
     QPushButton*     addWorkButton_ = nullptr;
     QWidget*         opening_ = nullptr;

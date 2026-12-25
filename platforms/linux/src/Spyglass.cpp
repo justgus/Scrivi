@@ -7,6 +7,7 @@
 #include "ManuscriptTypography.hpp"
 #include "ProjectPreferences.hpp"
 #include "ReaderLinks.hpp"
+#include "TrunkPage.hpp"
 
 #include <QCloseEvent>
 #include <QDateTime>
@@ -76,6 +77,12 @@ void dropEscapes(ScriviBridge::ReaderText& r)
     for (const int i : gone) { text += QStringView(r.text).mid(from, i - from); from = i + 1; }
     text += QStringView(r.text).mid(from);
     r.text = text;
+}
+
+QPointer<TrunkPage>& mosaicsPage()
+{
+    static QPointer<TrunkPage> page;
+    return page;
 }
 
 QHash<QString, QPointer<Spyglass>>& windows()
@@ -355,6 +362,34 @@ SpyglassTarget SpyglassPage::here() const
     return t;
 }
 
+// The work's own text there, and each scene it touches (the Mac's `passage`).
+QVariantMap SpyglassPage::passage(const QString& projectID) const
+{
+    const QTextCursor c = view_->textCursor();
+    if (!c.hasSelection() || view_->isHidden()) { return {}; }
+    const int start = drawn_.sourceAt(drawn_.drawnAt(c.selectionStart(), false), false), end = drawn_.sourceAt(drawn_.drawnAt(c.selectionEnd(), true), true);
+    if (end <= start) { return {}; }
+    const qint64 from = QStringView(text_).left(start).toUtf8().size(), to = from + QStringView(text_).mid(start, end - start).toUtf8().size();
+    QVariantList spans;
+    const Scene* first = nullptr;
+    for (const Scene& s : scenes_) {
+        const qint64 a = std::max(from, s.startUtf8), b = std::min(to, s.startUtf8 + s.lengthUtf8);
+        if (a >= b) { continue; }
+        if (first == nullptr) { first = &s; }
+        spans.append(QVariantMap{{QStringLiteral("sceneID"), s.id}, {QStringLiteral("offsetUtf8"), a - s.startUtf8}, {QStringLiteral("length"), b - a}});
+    }
+    if (first == nullptr) { return {}; }   // a heading alone
+    QVariantMap at = spans.first().toMap();
+    at.insert({{QStringLiteral("projectID"), projectID}, {QStringLiteral("workTitle"), title_}, {QStringLiteral("eventID"), eventID_}});
+    if (spans.size() > 1) { at.insert(QStringLiteral("scenes"), spans); }
+    const QByteArray before = utf8_.left(first->startUtf8);
+    if (const qsizetype h = before.lastIndexOf("\n# ") + 1; before.mid(h).startsWith("# ")) {
+        const qsizetype line = before.indexOf('\n', h);
+        at.insert(QStringLiteral("chapterTitle"), QString::fromUtf8(before.mid(h + 2, line < 0 ? -1 : line - h - 2)));
+    }
+    return MosaicModel::passageTile(QString::fromUtf8(utf8_.mid(from, to - from)), at);
+}
+
 int SpyglassPage::sessionIndex() const
 {
     const QVariantList all = sessions();
@@ -475,6 +510,14 @@ Spyglass::Spyglass(QString projectID, const QString& title) : QWidget(nullptr, Q
     later_ = button(tr("Later"), &Spyglass::later);
     more_ = {button(tr("Revisions"), &Spyglass::showRevisions), button(tr("Branches"), &Spyglass::showBranches),
              button(tr("Compare With…"), &Spyglass::showCompare), button(tr("Return to the Start"), &Spyglass::returnToStart)};
+    add_ = new QPushButton(tr("Add to Mosaic…"), bar_);   // as it was selected, a comparison's other side too
+    add_->setObjectName(QStringLiteral("spyglassAdd"));
+    add_->setAutoDefault(false);
+    add_->setMenu(new QMenu(add_));
+    connect(add_->menu(), &QMenu::aboutToShow, this, [this] {
+        add_->menu()->clear();
+        if (SpyglassPage* p = selecting()) { fillAdd(add_->menu(), p); }
+    });
     folded_ = new QToolButton(bar_);
     folded_->setObjectName(QStringLiteral("spyglassMore"));
     folded_->setText(tr("Revisions"));
@@ -484,6 +527,7 @@ Spyglass::Spyglass(QString projectID, const QString& title) : QWidget(nullptr, Q
     for (QPushButton* p : std::as_const(more_)) { menu->addAction(p->text(), p, &QPushButton::click); }
     folded_->setMenu(menu);
     bar->addWidget(folded_);
+    bar->addWidget(add_);
     bar->addStretch();
     bar_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);   // it folds; it never holds the window wide
     rows->addWidget(bar_);
@@ -546,6 +590,31 @@ Spyglass::Spyglass(QString projectID, const QString& title) : QWidget(nullptr, Q
         keep();
         if (focusWidget() == nullptr) { page_->view()->setFocus(); }
     });
+    watch(page_);
+
+    auto* notice = new QFrame(this);
+    notice_ = notice;
+    notice_->setObjectName(QStringLiteral("spyglassNotice"));
+    notice_->setAutoFillBackground(true);
+    notice->setFrameShape(QFrame::StyledPanel);
+    auto* nl = new QHBoxLayout(notice_);
+    noticeText_ = new QLabel(notice_);
+    noticeText_->setTextFormat(Qt::PlainText);
+    noticeOpen_ = new QPushButton(tr("Open"), notice_);
+    noticeOpen_->setAutoDefault(false);
+    connect(noticeOpen_, &QPushButton::clicked, this, [this] {
+        notice_->hide();
+        if (mosaicsPage()) { mosaicsPage()->showMosaic(noticeID_); }
+    });
+    nl->addWidget(noticeText_);
+    nl->addWidget(noticeOpen_);
+    notice_->hide();
+    noticeFor_.setSingleShot(true);
+    noticeFor_.setInterval(6000);
+    connect(&noticeFor_, &QTimer::timeout, this, [this] { if (noticeOpen_->hasFocus()) { noticeFor_.start(); } else { notice_->hide(); } });
+    if (mosaicsPage()) {   // the Landing Page may not be up to say it
+        connect(mosaicsPage()->mosaics(), &MosaicModel::errorRaised, this, [this](const QString& e) { if (std::exchange(adding_, false)) { say(e); } });
+    }
     remember_.setSingleShot(true);
     remember_.setInterval(400);
     connect(&remember_, &QTimer::timeout, this, &Spyglass::keep);
@@ -587,6 +656,7 @@ void Spyglass::refresh()
     for (QPushButton* p : std::as_const(more_)) { p->setEnabled(ready); }
     more_.last()->setEnabled(start_.has_value());   // the way back from a revision that could not be read
     folded_->setEnabled(ready || start_);
+    add_->setEnabled(mosaicsPage() && selecting() != nullptr);
     if (compared_ != nullptr) { sideHeading_->setText(compared_->isLoading() ? tr("Reading…") : compared_->heading()); }
 }
 
@@ -697,6 +767,7 @@ void Spyglass::compareWith(const QString& eventID)
     t.beside = true;
     if (compared_ == nullptr) {
         compared_ = new SpyglassPage(side_);
+        watch(compared_);
         side_->layout()->addWidget(compared_);
         connect(compared_, &SpyglassPage::loaded, this, [this] {
             if (compared_->failure().isEmpty()) { page_->goToScene(compared_->changedScene(), compared_->changedAt()); }
@@ -717,6 +788,7 @@ void Spyglass::closeComparison()
     if (compared_ == nullptr) { return; }
     side_->hide();
     delete std::exchange(compared_, nullptr);
+    refresh();
     sideHeading_->clear();
     page_->view()->setFocus();
 }
@@ -736,9 +808,67 @@ void Spyglass::keep()
                                                           {QStringLiteral("place"), page_->place()}});
 }
 
+// ---- Add to Mosaic… (SP-309 Q6, T-0961) -------------------------------------------------------------------------------------------
+
+void Spyglass::setMosaics(TrunkPage* page) { mosaicsPage() = page; }
+
+void Spyglass::watch(SpyglassPage* page)
+{
+    connect(page->view(), &QPlainTextEdit::selectionChanged, this, [this, page] {
+        selectedLast_ = page;
+        add_->setEnabled(mosaicsPage() && selecting() != nullptr);
+    });
+    page->view()->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(page->view(), &QWidget::customContextMenuRequested, this, [this, page](const QPoint& at) {
+        const std::unique_ptr<QMenu> menu(page->view()->createStandardContextMenu(at));
+        if (mosaicsPage() && page->view()->textCursor().hasSelection()) {
+            menu->addSeparator();
+            fillAdd(menu->addMenu(tr("Add to Mosaic")), page);
+        }
+        menu->exec(page->view()->viewport()->mapToGlobal(at));
+    });
+}
+
+SpyglassPage* Spyglass::selecting() const
+{
+    for (SpyglassPage* p : {selectedLast_.data(), page_, compared_}) {
+        if (p != nullptr && p->view()->textCursor().hasSelection()) { return p; }
+    }
+    return nullptr;
+}
+
+void Spyglass::fillAdd(QMenu* menu, SpyglassPage* from)
+{
+    if (!mosaicsPage()) { return; }
+    MosaicModel* m = mosaicsPage()->mosaics();
+    m->fillMenu(menu, [this, m, from = QPointer(from)](const QString& mosaic) {
+        const QVariantMap tile = from ? from->passage(projectID_) : QVariantMap();
+        if (tile.isEmpty()) { say(tr("Only words of the work can be added; a chapter's title alone is not.")); return; }
+        adding_ = true;
+        m->add(tile, mosaic, [me = QPointer(this)](const MosaicModel::Head& h) {
+            if (!me) { return; }
+            me->adding_ = false;
+            me->say(tr("Added to %1").arg(MosaicModel::nameOf(h)), h.id);
+        });
+    });
+}
+
+void Spyglass::say(const QString& message, const QString& mosaicID)
+{
+    noticeID_ = mosaicID;
+    noticeText_->setText(message);
+    noticeOpen_->setVisible(!mosaicID.isEmpty() && mosaicsPage() && mosaicsPage()->window()->isVisible());   // ⛔ never up beside a project window
+    notice_->layout()->activate();
+    notice_->adjustSize();
+    notice_->move((width() - notice_->width()) / 2, height() - notice_->height() - 24);
+    notice_->show();
+    notice_->raise();
+    noticeFor_.start();
+}
+
 void Spyglass::fold()
 {
-    int wide = earlier_->sizeHint().width() + later_->sizeHint().width() + 24 + 7 * bar_->layout()->spacing();
+    int wide = earlier_->sizeHint().width() + later_->sizeHint().width() + add_->sizeHint().width() + 24 + 8 * bar_->layout()->spacing();
     for (const QPushButton* p : std::as_const(more_)) { wide += p->sizeHint().width(); }
     const bool all = wide <= width();
     for (QPushButton* p : std::as_const(more_)) { p->setVisible(all); }
@@ -749,6 +879,7 @@ void Spyglass::resizeEvent(QResizeEvent* event)
 {
     QWidget::resizeEvent(event);
     fold();
+    notice_->move((width() - notice_->width()) / 2, height() - notice_->height() - 24);
 }
 
 void Spyglass::closeEvent(QCloseEvent* event)

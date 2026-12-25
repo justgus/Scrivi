@@ -1,8 +1,16 @@
 #include "TrunkGround.hpp"
 
+#include "KeepModel.hpp"
+#include "KeepSettings.hpp"
+#include "KeepSurface.hpp"
+#include "ScriviBridge.hpp"
+
+#include <QGuiApplication>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPolygonF>
+#include <QWidget>
+#include <QWindow>
 
 #include <algorithm>
 #include <cmath>
@@ -112,3 +120,113 @@ void draw(QPainter& g, const QVariantMap& ground, double t, const KeepGround::St
 }
 
 }   // namespace TrunkGround
+
+TrunkGroundLayer::TrunkGroundLayer(KeepModel* keep, QWidget* on) : QObject(on), keep_(keep), on_(on)
+{
+    frames_.setInterval(KeepModel::kGroundFrameMs);
+    connect(&frames_, &QTimer::timeout, this, [this] {
+        on_->update();
+        refresh();   // a change ends by itself
+    });
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, &TrunkGroundLayer::refresh);
+}
+
+QString TrunkGroundLayer::pref(const char* key, const QString& fallback) const
+{
+    const QString v = keep_->preference(QString::fromLatin1(key)).toString();
+    return v.isEmpty() ? fallback : v;
+}
+
+bool TrunkGroundLayer::still() const
+{
+    return keep_->reduceMotion() || keep_->preference(QString::fromLatin1(KeepSettings::kTrunkRest)).toBool()
+           || pref(KeepSettings::kTrunkActivity, QStringLiteral("calm")) == QLatin1String("still");
+}
+
+std::optional<double> TrunkGroundLayer::change() const
+{
+    if (previous_.isEmpty() || !changed_.isValid() || keep_->reduceMotion()) { return std::nullopt; }
+    const double p = changed_.elapsed() / double(KeepModel::kGroundRecomposeMs);
+    return p < 1 ? std::optional(p) : std::nullopt;
+}
+
+void TrunkGroundLayer::show(const QString& id, QStringList holding)
+{
+    holding.sort();
+    id_ = id;
+    holding_ = std::move(holding);
+    refresh();
+}
+
+void TrunkGroundLayer::refresh()
+{
+    const QWindow* win = on_->window()->windowHandle();
+    if (!watching_ && win != nullptr) {
+        watching_ = true;
+        connect(win, &QWindow::visibilityChanged, this, &TrunkGroundLayer::refresh);
+    }
+    const bool seen = on_->isVisible() && win != nullptr && win->isExposed() && win->visibility() != QWindow::Minimized
+                      && QGuiApplication::applicationState() == Qt::ApplicationActive;
+    if (!id_.isEmpty() && !isHeld() && (seen || ground_.isEmpty())) {   // a change waits until it can be seen
+        const QString seed = (QStringList{id_} + holding_).join(u'\n');
+        const QString complexity = pref(KeepSettings::kTrunkComplexity, pref("groundComplexity", QStringLiteral("balanced")));
+        if (const QString key = complexity + u'|' + seed; key != key_) {
+            key_ = key;
+            ScriviBridge b;   // pure, no I/O: on the UI thread, as the Mac
+            if (const QVariantMap next = b.trunkGround({{"seed", seed}, {"complexity", complexity}}); next.contains(QStringLiteral("primitives"))) {
+                previous_ = madeFor_ == id_ ? ground_ : QVariantMap{};
+                if (!previous_.isEmpty()) { changed_.start(); }
+                madeFor_ = id_;
+                ground_ = next;
+                on_->update();
+            }
+        }
+    }
+    const bool run = seen && !isHeld() && !ground_.isEmpty() && (!still() || change().has_value());
+    if (run && !frames_.isActive()) { frames_.start(); }
+    if (!run && frames_.isActive()) {
+        frames_.stop();
+        on_->update();   // the last state, drawn still
+    }
+}
+
+void TrunkGroundLayer::draw(QPainter& g)
+{
+    const bool dark = on_->palette().color(QPalette::Window).lightness() < 128;
+    KeepSurface::paintBackdrop(g, on_->rect(), dark);
+    if (ground_.isEmpty()) { return; }
+    const KeepGround::Style style{KeepGround::prominenceOpacity(pref(KeepSettings::kTrunkProminence, QStringLiteral("normal"))), dark,
+                                  still() ? 0.0 : KeepGround::activityScale(pref(KeepSettings::kTrunkActivity, QStringLiteral("calm")))};
+    const std::optional<double> p = change();
+    TrunkGround::draw(g, ground_, KeepGround::clockNow() - behind_, style, on_->size(), p ? previous_ : QVariantMap{}, p.value_or(1));
+}
+
+void TrunkGroundLayer::paint(QPainter& g)
+{
+    if (isHeld() && held_.deviceIndependentSize().toSize() == on_->size()) { g.drawPixmap(0, 0, held_); return; }
+    draw(g);
+}
+
+void TrunkGroundLayer::hold()
+{
+    if (isHeld() || on_->size().isEmpty()) { return; }
+    QPixmap picture(on_->size() * on_->devicePixelRatioF());
+    picture.setDevicePixelRatio(on_->devicePixelRatioF());
+    {
+        QPainter g(&picture);
+        g.setRenderHint(QPainter::Antialiasing);
+        draw(g);
+    }
+    heldAt_ = KeepGround::clockNow();
+    held_ = picture;
+    refresh();
+}
+
+void TrunkGroundLayer::release()
+{
+    if (!isHeld()) { return; }
+    behind_ += KeepGround::clockNow() - heldAt_;
+    held_ = {};
+    on_->update();
+    refresh();
+}

@@ -118,7 +118,13 @@ qt_add_executable(scrivi_linux
     src/TrunkSearch.cpp
     src/HistoryGate.hpp
     src/Spyglass.cpp
+    src/MosaicModel.cpp
+    src/MosaicSurface.cpp
     src/Spyglass.hpp
+    src/MosaicModel.hpp
+    src/MosaicSurface.hpp
+    src/TrunkPage.cpp
+    src/TrunkPage.hpp
     src/TrunkSurface.cpp
     src/TrunkSurface.hpp
     src/KeepSurface.cpp
@@ -4400,7 +4406,12 @@ target_link_libraries(scrivi_linux_trunk_search_smoke PRIVATE scrivi_linux_app Q
 qt_add_executable(scrivi_linux_trunk_spyglass_smoke tests/trunk_spyglass_smoke.cpp)
 target_link_libraries(scrivi_linux_trunk_spyglass_smoke PRIVATE scrivi_linux_app Qt6::Test)
 
+# --- trunk_mosaic_smoke (EP-070 S5 / SP-309, T-0959–T-0963) — the writer's Mosaics: tabs, tiles, notes, connections, order, Undo ---
+qt_add_executable(scrivi_linux_trunk_mosaic_smoke tests/trunk_mosaic_smoke.cpp)
+target_link_libraries(scrivi_linux_trunk_mosaic_smoke PRIVATE scrivi_linux_app Qt6::Test)
+
 # SP-288 Q3: every target with the Arcade's Reader carries its script.
+scrivi_add_reader_script(scrivi_linux_trunk_mosaic_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_spyglass_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_search_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_passages_smoke)
