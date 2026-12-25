@@ -498,6 +498,7 @@ struct TrunkObjectView: View {
     let onScreen: Double   // its width on screen, in points: the level of detail (Q6)
     let selected: Bool
 
+    private static let unread = "Its words could not be read from the work."   // [I-0442]
     private enum Detail { case mark, title, full }
     private var detail: Detail { onScreen < 90 ? .mark : onScreen < 220 ? .title : .full }
 
@@ -536,7 +537,8 @@ struct TrunkObjectView: View {
                         if let d = Self.day(object.date) {
                             Text("\(object.mode == "copy" ? "Copied" : object.mode == "retained" ? "Retained" : "Set aside") \(d)").font(.caption2).foregroundStyle(.secondary)
                         }
-                        Text(object.text).font(.callout).lineLimit(object.kind == .gathering ? 14 : 5)
+                        Text(object.unread ? Self.unread : object.text).font(.callout).lineLimit(object.kind == .gathering ? 14 : 5)
+                            .foregroundStyle(object.unread ? .secondary : .primary)
                     } else {
                         Text(object.opening).font(.caption).lineLimit(2)
                     }
@@ -552,7 +554,7 @@ struct TrunkObjectView: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel("\(object.kind == .gathering ? "A gathering" : "A fragment") from \(object.title)"
-                                + (object.place.isEmpty ? "" : ", \(object.place)") + ": \(object.opening)")
+                                + (object.place.isEmpty ? "" : ", \(object.place)") + ": \(object.unread ? Self.unread : object.opening)")
         }
     }
 

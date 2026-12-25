@@ -10482,6 +10482,54 @@ struct KeepShellTests {
         #expect(!trunk.isQuerying && trunk.query.isEmpty)
     }
 
+    @Test("I-0442: a retained passage shows its words, read from its work's history with those around them")
+    func retainedWords() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let (id, path) = try #require(try projects(1, in: dir, engine: engine).first)
+        _ = try engine.historyOpen(projectRootPath: path)
+        _ = try engine.historySeedScene(projectRootPath: path, sceneID: "scene_a", sceneText: "")
+        _ = try engine.historyRecordEvent(projectRootPath: path, sceneID: "scene_a", newSceneText: "Élan.\nThe garden at night.\nMore.")
+        _ = try engine.historyRecordEvent(projectRootPath: path, sceneID: "scene_a", newSceneText: "Nothing.")
+        try engine.historyClose(projectRootPath: path)
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path)
+        await keep.admit(projectID: id, path: path)
+        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        let trunk = TrunkModel(engine: engine, appSupportRoot: dir.path, keep: keep, defaults: defaults)
+        trunk.query = "garden"
+        trunk.search()
+        await trunk.searchTask?.value
+        let found = try #require(trunk.finds(of: id))
+        await trunk.retain(try #require(found.results.first), of: found)
+        trunk.clear()
+        await trunk.arrangeTask?.value
+        #expect(trunk.objects.map(\.text) == ["The garden at night."], "just retained")
+
+        let again = TrunkModel(engine: engine, appSupportRoot: dir.path, keep: keep, defaults: defaults)
+        await again.load()
+        await again.arrangeTask?.value
+        #expect(again.objects.map(\.text) == ["The garden at night."], "in a later launch")
+        #expect(again.entries.first?.text == nil, "still not stored (SP-294 Q4)")
+
+        let away = path + ".away"
+        try FileManager.default.moveItem(atPath: path, toPath: away)
+        let without = TrunkModel(engine: engine, appSupportRoot: dir.path, keep: keep, defaults: defaults)
+        await without.load()
+        #expect(without.objects.map(\.unread) == [true], "the work is not there: the card says so")
+        #expect(!FileManager.default.fileExists(atPath: path), "and nothing is made in its place (I-0443)")
+        try FileManager.default.moveItem(atPath: away, toPath: path)
+        await without.load()
+        #expect(without.objects.map(\.text) == ["The garden at night."] && without.objects.map(\.unread) == [false], "back: read again")
+    }
+
+    @Test("I-0442: the words around a retained passage — cut at a word, on its line, and never past the text")
+    func wordsAround() {
+        let text = String(repeating: "é word ", count: 30) + "HERE" + String(repeating: " wörd", count: 30) + "\nnext"
+        let s = TrunkModel.around(text, offsetUtf8: 30 * 8, length: 4)
+        #expect(s.hasPrefix("…") && s.hasSuffix("wörd…") && s.contains("word HERE wörd") && s.count < 170)
+        #expect(TrunkModel.around("one\r\ntwo three\r\nfour", offsetUtf8: 5, length: 3) == "two three")
+        #expect(TrunkModel.around("short", offsetUtf8: 3, length: 9).isEmpty)
+    }
+
     // MARK: — Mosaics (EP-065 S6, SP-300)
 
     private func mosaics(_ dir: Dir, _ engine: ScriviEngine, _ defaults: UserDefaults) -> (KeepModel, MosaicModel) {

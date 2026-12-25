@@ -1,5 +1,6 @@
 # Issue Backlog
 
+*Last Updated: 2026-12-24 — **I-0442 → `Issue-active.md`**, fixed (user, 2026-12-24: *"Fix I-0442"*).*
 *Last Updated: 2026-12-24 — **I-0443 filed here** (found building [SP-307]); not assigned.*
 *Last Updated: 2026-12-24 — **I-0442 filed here** (found planning [SP-307], its Q7) (user, 2026-12-24: *"As recommended"*); not assigned.*
 *Last Updated: 2026-12-24 — **I-0438 → `Issue-active.md`**, fixed in [SP-306] (user, 2026-12-24: *"Fix it now"*).*
@@ -112,20 +113,6 @@ away between the check and the call could still meet it.
 **Fix direction:** both endpoints answer with an error when the package is not there; `saveIndex` never creates the package's own folder.
 **Severity:** Low.
 **Sprint:** Not assigned.
-**Status:** 🔵 Open.
-
----
-
-## I-0442: `[Apple]` A passage retained in the Trunk shows no text
-
-**Found:** 2026-12-24, by reading the Mac's code to plan [SP-307]. ⚠️ Not reproduced.
-**What:** *Retain in the Trunk* stores where the passage is, not its words (`TrunkModel.retain`, `Inkwyn/App/TrunkModel.swift:446`), as [SP-294] Q4 ruled: they are to be
-read from the work's history *"when shown"*. Nothing in the Trunk reads them, and the card is made with empty text (`:280`). So it has the work's title and
-the date only, and two passages retained from one work look alike. The Mac, iPad and iPhone share this code.
-**Nothing is lost:** the words are still in the work's history.
-**Fix direction:** [SP-307] Q7's rule: read them with `historyTextAt`, with the words around them, off the main thread; say so on the card if the work cannot be read.
-**Severity:** Medium.
-**Sprint:** Not assigned; after [SP-307] (its Q7) (user, 2026-12-24: *"As recommended"*).
 **Status:** 🔵 Open.
 
 ---

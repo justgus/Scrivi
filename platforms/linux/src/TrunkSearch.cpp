@@ -613,7 +613,7 @@ void TrunkSurface::retain(int row)
     }, {}, 0);
 }
 
-// A retained passage's words are its work's: read from the history there, never kept here (I-0442 is the Mac's lack of it).
+// A retained passage's words are its work's: read from the history there, never kept here.
 void TrunkSurface::readWords()
 {
     for (const Object& e : std::as_const(entries_)) {

@@ -1,5 +1,6 @@
 # Issues (I) — Index
 *Last Updated: 2026-12-24 — I-0443 filed (backlog): the core makes a folder where a missing work was, found building [SP-307].*
+*Last Updated: 2026-12-24 — I-0442 → 🟠 Resolved - Not Verified, from the backlog (user, 2026-12-24: *"Fix I-0442"*): a retained passage showed no text on the Mac, iPad and iPhone.*
 *Last Updated: 2026-12-24 — I-0442 filed (backlog): a retained passage shows no text on the Mac, found planning [SP-307] (user, 2026-12-24: *"As recommended"*).*
 *Last Updated: 2026-12-24 — I-0425, I-0426, I-0429, I-0430, I-0435–I-0441 ✅ Verified and archived with [SP-306].*
 *Last Updated: 2026-12-24 — I-0441 filed → 🟠 Resolved - Not Verified, in [SP-306].*

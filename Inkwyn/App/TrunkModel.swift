@@ -16,6 +16,7 @@ struct TrunkObject: Identifiable, Equatable {
     var text = ""           // fragment, gathering: the entry's text
     var place = ""          // fragment, gathering: where in its work (SP-298 finding 1); empty for an older entry
     var mode = ""           // fragment, gathering: setAside | copy | retained
+    var unread = false      // retained: its words could not be read from its work [I-0442]
 
     /// SP-298 finding 1: "Chapter · Scene", and how many more scenes it crosses.
     static func place(_ p: TrunkEntry.Provenance) -> String {
@@ -67,6 +68,8 @@ struct TrunkWorkFinds: Identifiable, Equatable {
     unowned let keep: KeepModel
 
     private(set) var entries: [TrunkEntry] = [] { didSet { arrange() } }
+    /// [I-0442]: a retained entry's words, read from its work (entryID →); empty: they could not be.
+    private var words: [String: String] = [:] { didSet { arrange() } }
     /// The Trunk's Ground and each Mosaic's (SP-303 Q11, Q13).
     let grounds: TrunkGrounds
     /// What rests in the Trunk; nil until it has been read.
@@ -173,7 +176,39 @@ struct TrunkWorkFinds: Identifiable, Equatable {
         }
         loaded = true
         if !query.trimmingCharacters(in: .whitespaces).isEmpty && shownQuery != query { search() }
+        await readWords()
         await loadProfiles()
+    }
+
+    // MARK: — A retained passage's words [I-0442]
+
+    /// They are its work's: read from the history there, never kept here (SP-294 Q4). One that could not be read is tried again.
+    private func readWords() async {
+        let engine = engine
+        for e in entries where e.mode == "retained" && words[e.entryID, default: ""].isEmpty {
+            let p = e.provenance, work = keep.works.first { $0.projectID == p.projectID }
+            words[e.entryID] = await Task.detached {
+                guard let work, let texts = try? KeepModel.withProjectPath(of: work, {
+                    try engine.historyTextAt(projectRootPath: $0, eventID: p.eventID, sceneID: p.sceneID)
+                }) else { return "" }
+                return Self.around(texts[p.sceneID] ?? "", offsetUtf8: p.offsetUtf8, length: p.length)
+            }.value
+        }
+    }
+
+    /// The passage with a little of what stands around it, on its own line of the text (as Linux's `around`).
+    nonisolated static func around(_ text: String, offsetUtf8: Int, length: Int, margin: Int = 80) -> String {
+        let bytes = Array(text.utf8)
+        guard offsetUtf8 >= 0, length > 0, offsetUtf8 + length <= bytes.count else { return "" }
+        func string(_ r: Range<Int>) -> String { String(decoding: bytes[r], as: UTF8.self) }
+        var before = String(string(0..<offsetUtf8).reversed().prefix { !$0.isNewline }.reversed())
+        var after = String(string(offsetUtf8 + length..<bytes.count).prefix { !$0.isNewline })
+        if before.count > margin { before = "…" + before.suffix(margin).drop { $0 != " " }.dropFirst() }
+        if after.count > margin {
+            let cut = after.prefix(margin)
+            after = cut[..<(cut.lastIndex(of: " ") ?? cut.endIndex)] + "…"
+        }
+        return before + string(offsetUtf8..<offsetUtf8 + length) + after
     }
 
     // MARK: — Discovery (SP-297)
@@ -276,8 +311,10 @@ struct TrunkWorkFinds: Identifiable, Equatable {
             TrunkObject(id: w.projectID, kind: .folio, title: title(of: w.projectID), date: w.setAsideAt ?? "")
         }
         let held = entries.map { e in
-            TrunkObject(id: e.entryID, kind: TrunkObject.entryKind(e.text ?? ""), title: e.provenance.workTitle ?? "",
-                        date: e.createdAt, text: e.text ?? "", place: TrunkObject.place(e.provenance), mode: e.mode)
+            let text = e.text ?? words[e.entryID] ?? ""
+            return TrunkObject(id: e.entryID, kind: TrunkObject.entryKind(text), title: e.provenance.workTitle ?? "",
+                               date: e.createdAt, text: text, place: TrunkObject.place(e.provenance), mode: e.mode,
+                               unread: e.text == nil && words[e.entryID] == "")
         }
         return (works + held).sorted { $0.date != $1.date ? $0.date > $1.date : $0.id < $1.id }
     }
@@ -448,6 +485,7 @@ struct TrunkWorkFinds: Identifiable, Equatable {
             _ = try await admit(TrunkAdmission(mode: "retained", projectID: finds.projectID, workTitle: finds.title,
                                                eventID: r.match.eventID, sceneID: r.sceneID, offsetUtf8: r.match.startUtf8,
                                                length: r.match.endUtf8 - r.match.startUtf8, text: nil))
+            await readWords()
         } catch {
             self.error = "It could not be retained: \((error as? ScriviError)?.message ?? error.localizedDescription)"
         }
