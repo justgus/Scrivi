@@ -115,6 +115,10 @@ int main(int argc, char** argv)
             ScriviBridge::captureNoteEdit(path, second, secondText, int(secondText.size()), QString(), clock += 1000);
             ScriviBridge::captureFlush(path, QStringLiteral("test"));
         }
+        if (d == drafts.at(1)) {   // live pass 2: written, made italic and deleted in one sitting
+            write(filler + QStringLiteral("The saffron lantern went out\\."));
+            write(filler + QStringLiteral("The *saffron* lantern went out\\."));
+        }
         write(d);
         save();
         QTest::qWait(1100);   // the core's dates are to the second: each its own
@@ -259,6 +263,29 @@ int main(int argc, char** argv)
                 b.trunkRevisions(path, {{"through", event(1)}}).value(QStringLiteral("tip")).toString() == away ? "the branch read" : "the other branch's");
     check(b.trunkRevisions(path, {}).value(QStringLiteral("current")) == rev.value(QStringLiteral("current")), QStringLiteral("§2 the work's own branch has not moved"));
 
+    // Live pass 2, step 4: a passage deleted in the session that wrote it is found once, and Earlier and Later come back to it.
+    const QVariantList saffron = b.trunkSearchWork(path, {{"query", "saffron"}}).value(QStringLiteral("results")).toList();
+    check(saffron.size() == 1, QStringLiteral("§2 found once, though made italic (%1)").arg(saffron.size()));
+    const QVariantMap m = saffron.value(0).toMap().value(QStringLiteral("match")).toMap();
+    SpyglassTarget sat;
+    sat.eventID = m.value(QStringLiteral("eventID")).toString();
+    sat.sceneID = sceneID;
+    sat.offsetUtf8 = m.value(QStringLiteral("startUtf8")).toLongLong();
+    sat.lengthUtf8 = m.value(QStringLiteral("endUtf8")).toLongLong() - sat.offsetUtf8;
+    Spyglass::open(id, QStringLiteral("Zephyr"), path, sat);
+    const auto atSaffron = [&] { return ready(sat.eventID) && marked() == QStringLiteral("saffron") && inView(s->page(), QStringLiteral("saffron")); };
+    check(atSaffron(), QStringLiteral("§2 opened inside a session (%1)").arg(marked()));
+    s->later();
+    check(ready(event(1)) && !text(s->page()).contains(QStringLiteral("saffron")) && inView(s->page(), lost), QStringLiteral("§2 Later: the session's end, where the passage was"));
+    s->earlier();
+    check(atSaffron(), QStringLiteral("§2 Earlier: the passage again, marked (%1)").arg(marked()));
+    s->earlier();
+    check(ready(event(0)), QStringLiteral("§2 Earlier again: the session before"));
+    s->later();
+    check(atSaffron(), QStringLiteral("§2 and Later, back to it (%1)").arg(marked()));
+    trunk->look(entryID);
+    ready(event(1));
+
     // ── §3 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
     s->returnToStart();
     ready(event(1));
@@ -325,7 +352,8 @@ int main(int argc, char** argv)
     const int place = s->page()->place();
     closeIt();
     trunk->look(id);
-    check(ready(event(1)) && s->page()->place() == place && s->page()->tip() == away, QStringLiteral("§5 the revision, its branch and the place are kept (%1, %2)").arg(s->page()->place()).arg(place));
+    const bool back = ready(event(1));   // ⚠️ first: the message reads `s` too, and GCC on x86 works a call's last argument out first
+    check(back && s->page()->place() == place && s->page()->tip() == away, QStringLiteral("§5 the revision, its branch and the place are kept (%1, %2)").arg(s->page()->place()).arg(place));
     s->earlier();
     ready(event(0));
     s->returnToStart();

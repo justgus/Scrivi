@@ -8,6 +8,7 @@
 #include "ScriviBridge.hpp"
 
 class QPlainTextEdit;
+class QWidget;
 
 // ✅ SP-290 Q5 (T-0885): the links of a readable reader (the Arcade's Reader, the Hall's), as the Mac's (SP-273 Q11): the pointing
 // hand over one; a click without a drag follows it — outside (`http`, `https`, `mailto` only) to the default browser, inside
@@ -38,6 +39,7 @@ protected:
 
 private:
     QPlainTextEdit* view_;
+    QWidget* viewport_;
     const ScriviBridge::ReaderText* reader_;
     std::function<void(int)> scrollTo_;
     QPoint pressAt_;

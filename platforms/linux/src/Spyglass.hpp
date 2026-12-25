@@ -38,6 +38,7 @@ struct SpyglassTarget {
     bool    mark = false; // the passage is marked
     bool    change = false;   // go to the words this revision changed: in `sceneID` if it changed there, else the first
     QString against;          // with `change`: the revision to compare with; none: the writing session before it
+    bool    beside = false;   // with `change`: the two are side by side
 };
 
 // One revision's page.
@@ -59,7 +60,12 @@ public:
     [[nodiscard]] QVariantList sessions() const { return revisions_.value(QStringLiteral("sessions")).toList(); }
     [[nodiscard]] QVariantList branches() const { return revisions_.value(QStringLiteral("branches")).toList(); }
     [[nodiscard]] int sessionIndex() const;            // the writing session this revision falls in, or -1
-    [[nodiscard]] QString step(int by) const;          // Earlier (-1), Later (+1): that session's last revision; empty at the end
+    [[nodiscard]] QString step(int by) const;          // Earlier (-1), Later (+1): that stop; empty at the end
+    [[nodiscard]] QString before(const QString& eventID) const;   // the stop before it, or empty
+    // The revision the window opened at is a stop too, when it is inside a writing session: words written and deleted in one sitting are at
+    // no session's end.
+    void setStop(const QString& eventID);
+    [[nodiscard]] QString stop() const { return stop_; }
     [[nodiscard]] QString heading() const;             // “As it was …”, and another branch when it is not the work's own
     [[nodiscard]] int place() const;                   // the character at the top of the page
     [[nodiscard]] SpyglassTarget here() const;         // the scene at the top of the page
@@ -79,9 +85,10 @@ private:
     struct Loaded;
     void show(Loaded& l);
     void scrollTo(int at);
+    [[nodiscard]] QStringList stops() const;           // along the branch being read: each session's last revision, and `stop_`
     [[nodiscard]] int positionOf(const Scene& s, qint64 utf8) const;
 
-    QString                  path_, title_, eventID_, at_, text_, failure_, change_, changedScene_;
+    QString                  path_, title_, eventID_, at_, text_, failure_, change_, changedScene_, stop_, stopSession_, stopTip_;
     qint64                   changedAt_ = 0;
     QVariantMap              revisions_;
     QList<Scene>             scenes_;
@@ -108,7 +115,8 @@ public:
     [[nodiscard]] SpyglassPage* page() const { return page_; }
     [[nodiscard]] SpyglassPage* compared() const { return compared_; }   // while two are side by side
 
-    void goTo(const QString& eventID, const QString& through);   // at the words that revision changed
+    // At the words that revision changed since `against` (none: since the writing session before it).
+    void goTo(const QString& eventID, const QString& through, const QString& against = {});
     void earlier();
     void later();
     void returnToStart();
@@ -126,6 +134,7 @@ protected:
 private:
     Spyglass(QString projectID, const QString& title);
     void start(const SpyglassTarget& target);
+    void step(int by);
     void refresh();
     void fold();
     void keep();

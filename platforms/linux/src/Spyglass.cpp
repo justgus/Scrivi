@@ -120,7 +120,7 @@ QList<Text> textsOf(const QVariantMap& work)
 // and no mark (Q6).
 QString toChange(SpyglassTarget& t, const QList<Text>& now, const QList<Text>& then)
 {
-    const bool beside = !t.against.isEmpty();
+    const bool beside = t.beside;
     QHash<QString, QByteArray> before;
     for (const Text& s : then) { before.insert(s.id, s.words); }
     const Text* to = nullptr;
@@ -256,7 +256,7 @@ void SpyglassPage::load(const SpyglassTarget& t, const std::optional<SpyglassTar
                     if (str(all.at(i).toMap(), "lastEventID") == l->event) { before = i > 0 ? str(all.at(i - 1).toMap(), "lastEventID") : str(all.at(i).toMap(), "firstEventID"); }
                 }
             }
-            if (!before.isEmpty() && (before != l->event || !l->target.against.isEmpty())) {
+            if (!before.isEmpty() && (before != l->event || l->target.beside)) {
                 const QVariantMap then = b.trunkWorkAt(path, before);
                 if (then.contains(QStringLiteral("text"))) { l->change = toChange(l->target, textsOf(work), textsOf(then)); }
             }
@@ -367,13 +367,36 @@ int SpyglassPage::sessionIndex() const
     return last;
 }
 
+void SpyglassPage::setStop(const QString& eventID)
+{
+    const QVariantMap session = sessions().value(sessionIndex()).toMap();
+    const bool inside = !session.isEmpty() && str(session, "lastEventID") != eventID;
+    stop_ = inside ? eventID : QString();
+    stopSession_ = str(session, "sessionID");
+    stopTip_ = tip();
+}
+
+QStringList SpyglassPage::stops() const
+{
+    QStringList out;
+    for (const QVariant& v : sessions()) {
+        const QVariantMap s = v.toMap();
+        if (!stop_.isEmpty() && stopTip_ == tip() && str(s, "sessionID") == stopSession_) { out.append(stop_); }
+        out.append(str(s, "lastEventID"));
+    }
+    return out;
+}
+
+QString SpyglassPage::before(const QString& eventID) const { return stops().value(stops().indexOf(eventID) - 1); }
+
 QString SpyglassPage::step(int by) const
 {
-    const QVariantList all = sessions();
+    const QStringList all = stops();
+    if (const qsizetype here = all.indexOf(eventID_); here >= 0) { return all.value(here + by); }
+    // Inside a session: Later is its end. Before the first edit: the first.
     const int i = sessionIndex();
-    if (i < 0) { return by > 0 && !all.isEmpty() ? str(all.first().toMap(), "lastEventID") : QString(); }   // before the first edit
-    const int j = by < 0 ? i - 1 : str(all.at(i).toMap(), "lastEventID") == eventID_ ? i + 1 : i;
-    return j >= 0 && j < all.size() ? str(all.at(j).toMap(), "lastEventID") : QString();
+    const qsizetype end = i < 0 ? 0 : all.indexOf(str(sessions().at(i).toMap(), "lastEventID"));
+    return all.value(by > 0 ? end : end - 1);
 }
 
 QString SpyglassPage::heading() const
@@ -517,6 +540,7 @@ Spyglass::Spyglass(QString projectID, const QString& title) : QWidget(nullptr, Q
                 start_->place = page_->place();
             }
             start_->through = page_->tip();
+            page_->setStop(start_->eventID);
         }
         refresh();
         keep();
@@ -566,21 +590,30 @@ void Spyglass::refresh()
     if (compared_ != nullptr) { sideHeading_->setText(compared_->isLoading() ? tr("Reading…") : compared_->heading()); }
 }
 
-void Spyglass::goTo(const QString& eventID, const QString& through)
+void Spyglass::goTo(const QString& eventID, const QString& through, const QString& against)
 {
     if (eventID.isEmpty()) { return; }
     SpyglassTarget t = page_->here();
     t.eventID = eventID;
     t.through = through;
     t.change = true;
+    t.against = against;
     page_->load(t);
     refresh();
 }
 
 // ⚠️ Along the branch being read: from a revision two branches share, Later must not cross to the other one.
 // While one is being read there is no knowing what is earlier than it.
-void Spyglass::earlier() { if (!page_->isLoading()) { goTo(page_->step(-1), page_->tip()); } }
-void Spyglass::later() { if (!page_->isLoading()) { goTo(page_->step(1), page_->tip()); } }
+void Spyglass::earlier() { step(-1); }
+void Spyglass::later() { step(1); }
+
+void Spyglass::step(int by)
+{
+    if (page_->isLoading()) { return; }
+    const QString to = page_->step(by);
+    if (!to.isEmpty() && to == page_->stop()) { returnToStart(); return; }   // at its passage, marked, as it opened
+    goTo(to, page_->tip(), page_->before(to));
+}
 
 void Spyglass::returnToStart()
 {
@@ -648,7 +681,7 @@ void Spyglass::showBranches()
 void Spyglass::showCompare()
 {
     QVariantList rows = page_->sessions();
-    const QString earlier = page_->step(-1);
+    const QString earlier = str(rows.value(page_->sessionIndex() - 1).toMap(), "lastEventID");
     std::ranges::reverse(rows);
     choose(tr("Compare With…"), tr("Compare"), rows, "lastEventID", earlier, [this](const QVariantMap& m) { compareWith(str(m, "lastEventID")); });
 }
@@ -661,6 +694,7 @@ void Spyglass::compareWith(const QString& eventID)
     t.through = page_->tip();
     t.change = true;
     t.against = page_->eventID();
+    t.beside = true;
     if (compared_ == nullptr) {
         compared_ = new SpyglassPage(side_);
         side_->layout()->addWidget(compared_);

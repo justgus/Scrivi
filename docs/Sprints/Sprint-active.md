@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-25 (**SP-308: live pass 5–13 pass; 4 and a passage found twice, fixed**; ⏳ 4, 14, 15, CI.)*
 *Last Updated: 2026-12-24 (**SP-308: live pass 1–3 pass, 4–8 failed and fixed**; ⏳ 4–15, CI.)*
 *Last Updated: 2026-12-24 (**SP-308: T-0956–T-0958 → 🟠 built** (user, 2026-12-24: *"Activate and build"*); I-0444–I-0446 filed; ⏳ live pass, CI.)*
 *Last Updated: 2026-12-24 (**SP-308 (EP-070 S4) → 🟡 ACTIVE** (user, 2026-12-24: *"Activate and build"*).)*
@@ -803,3 +804,4 @@
 - 2026-12-24 — [SP-308] 🟡 Activated (user, 2026-12-24: *"Activate and build"*).
 - 2026-12-24 — [SP-308] 🟠 T-0956–T-0958 built; Q1 measured; I-0444–I-0446 filed. ⏳ Live pass, CI.
 - 2026-12-24 — [SP-308] live pass (user): 1–3 pass, 4–8 fail; fixed (17 s a revision over the share; the page not at what changed). ⏳ 4–15, CI.
+- 2026-12-25 — [SP-308] live pass (user): 5–13 pass; 4 fails and a passage is found twice; both fixed, and CI's smoke. ⏳ 4, 14, 15, CI.

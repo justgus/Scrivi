@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <map>
+#include <string_view>
 
 namespace scrivi::trunk {
 namespace {
@@ -10,11 +11,45 @@ namespace {
 // A change can join or split a word, or move a phrase's edge, from up to one character away (a joiner is 3 bytes).
 constexpr std::size_t kMargin = 4;
 
-struct Change { std::size_t o, r; const std::string* ins; const std::string* rem; };
+struct Change { std::size_t o, r; std::string_view ins, rem; };
 
 std::vector<Change> changesOf(const history::Diff& d) {
-    std::vector<Change> cs{{d.offsetUtf8, d.removed.size(), &d.inserted, &d.removed}};
-    for (const auto& h : d.more) cs.push_back({h.offsetUtf8, h.removed.size(), &h.inserted, &h.removed});
+    std::vector<Change> cs;
+    // [SP-308] Italic or bold put on words, or taken off, is recorded as the words written over ("Saffron …" → "*Saffron* …"), often with what
+    // was typed beside them. Both are walked from each end, only marks skipped: the words that match stay the passage they were.
+    struct Part { std::size_t r0, r1, i0, i1; };   // removed [r0, r1), inserted [i0, i1)
+    const auto mark = [](char c) { return c == '*' || c == '_'; };
+    const auto inside = [](std::string_view t, std::size_t at) { return at < t.size() && (static_cast<unsigned char>(t[at]) & 0xC0) == 0x80; };   // a character
+    const auto add = [&](std::size_t o, std::string_view rem, std::string_view ins) {
+        std::vector<Part> front, back;
+        std::size_t r = 0, i = 0, rEnd = rem.size(), iEnd = ins.size();
+        const auto next = [&](std::string_view t, std::size_t at) { do { ++at; } while (inside(t, at)); return at; };
+        const auto last = [&](std::string_view t, std::size_t at) { do { --at; } while (at > 0 && inside(t, at)); return at; };
+        while (true) {
+            if (r < rEnd && i < iEnd && rem.substr(r, next(rem, r) - r) == ins.substr(i, next(ins, i) - i)) { r = next(rem, r); i = next(ins, i); }
+            else if (i < iEnd && mark(ins[i])) { front.push_back({r, r, i, i + 1}); ++i; }
+            else if (r < rEnd && mark(rem[r])) { front.push_back({r, r + 1, i, i}); ++r; }
+            else break;
+        }
+        while (true) {
+            if (r < rEnd && i < iEnd && rem.substr(last(rem, rEnd), rEnd - last(rem, rEnd)) == ins.substr(last(ins, iEnd), iEnd - last(ins, iEnd))) {
+                rEnd = last(rem, rEnd); iEnd = last(ins, iEnd);
+            }
+            else if (i < iEnd && mark(ins[iEnd - 1])) { back.push_back({rEnd, rEnd, iEnd - 1, iEnd}); --iEnd; }
+            else if (r < rEnd && mark(rem[rEnd - 1])) { back.push_back({rEnd - 1, rEnd, iEnd, iEnd}); --rEnd; }
+            else break;
+        }
+        if (r < rEnd || i < iEnd) front.push_back({r, rEnd, i, iEnd});
+        front.insert(front.end(), back.rbegin(), back.rend());
+        std::vector<Part> parts;
+        for (const auto& p : front) {
+            if (!parts.empty() && parts.back().r1 == p.r0 && parts.back().i1 == p.i0) { parts.back().r1 = p.r1; parts.back().i1 = p.i1; }
+            else parts.push_back(p);
+        }
+        for (const auto& p : parts) cs.push_back({o + p.r0, p.r1 - p.r0, ins.substr(p.i0, p.i1 - p.i0), rem.substr(p.r0, p.r1 - p.r0)});
+    };
+    add(d.offsetUtf8, d.removed, d.inserted);
+    for (const auto& h : d.more) add(h.offsetUtf8, h.removed, h.inserted);
     return cs;
 }
 
@@ -25,7 +60,7 @@ std::string applyText(const std::string& old, const std::vector<Change>& cs) {
     for (const auto& c : cs) {
         const std::size_t off = std::min(std::max(c.o, pos), old.size());
         out.append(old, pos, off - pos);
-        out.append(*c.ins);
+        out.append(c.ins);
         pos = std::min(off + c.r, old.size());
     }
     out.append(old, pos, std::string::npos);
@@ -207,7 +242,7 @@ void Replay::visit(std::uint32_t event, ReplayState& state) {
     ReplayScene& s = state.scenes[num];
     const auto cs = changesOf(n.diff);
     for (const auto& c : cs) {
-        if (c.o + c.r > s.text.size() || s.text.compare(c.o, c.r, *c.rem) != 0) {
+        if (c.o + c.r > s.text.size() || s.text.compare(c.o, c.r, c.rem) != 0) {
             ++badDiffs;
             rewrite(num, s, applyText(s.text, cs));
             return;
@@ -217,7 +252,7 @@ void Replay::visit(std::uint32_t event, ReplayState& state) {
         std::ptrdiff_t d = 0;
         for (const auto& c : cs) {
             if (c.o + c.r > upTo) break;
-            d += static_cast<std::ptrdiff_t>(c.ins->size()) - static_cast<std::ptrdiff_t>(c.r);
+            d += static_cast<std::ptrdiff_t>(c.ins.size()) - static_cast<std::ptrdiff_t>(c.r);
         }
         return d;
     };
@@ -242,7 +277,7 @@ void Replay::visit(std::uint32_t event, ReplayState& state) {
             std::ptrdiff_t d = 0;
             for (const auto& c : cs) {
                 if (!(c.o < p && c.o + c.r <= p)) break;
-                d += static_cast<std::ptrdiff_t>(c.ins->size()) - static_cast<std::ptrdiff_t>(c.r);
+                d += static_cast<std::ptrdiff_t>(c.ins.size()) - static_cast<std::ptrdiff_t>(c.r);
             }
             return moved(p, d);
         };
@@ -253,8 +288,8 @@ void Replay::visit(std::uint32_t event, ReplayState& state) {
         for (std::uint32_t k = 0; k < cs.size(); ++k) {
             const auto& c = cs[k];
             const std::size_t at = moved(c.o, d);
-            if (!c.ins->empty()) out.push_back({event, k, 0, at, at + c.ins->size()});
-            d += static_cast<std::ptrdiff_t>(c.ins->size()) - static_cast<std::ptrdiff_t>(c.r);
+            if (!c.ins.empty()) out.push_back({event, k, 0, at, at + c.ins.size()});
+            d += static_cast<std::ptrdiff_t>(c.ins.size()) - static_cast<std::ptrdiff_t>(c.r);
         }
         std::ranges::sort(out, {}, &ReplaySegment::start);
         s.segs = std::move(out);

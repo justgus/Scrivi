@@ -8,7 +8,7 @@
 
 ReaderLinks::ReaderLinks(QPlainTextEdit* view, const ScriviBridge::ReaderText* reader, std::function<void(int)> scrollTo,
                          QObject* parent)
-    : QObject(parent), view_(view), reader_(reader), scrollTo_(std::move(scrollTo))
+    : QObject(parent), view_(view), viewport_(view->viewport()), reader_(reader), scrollTo_(std::move(scrollTo))
 {
     view_->viewport()->setMouseTracking(true);
     view_->viewport()->installEventFilter(this);
@@ -58,7 +58,9 @@ bool ReaderLinks::openOutside(const QUrl& url)
 
 bool ReaderLinks::eventFilter(QObject* o, QEvent* e)
 {
-    if (o != view_->viewport()) { return QObject::eventFilter(o, e); }
+    if (o != viewport_) {   // never through `view_`: the viewport still sends events while its view is being destroyed
+        return QObject::eventFilter(o, e);
+    }
     if (e->type() == QEvent::MouseMove) {
         const auto* m = static_cast<QMouseEvent*>(e);
         if (m->buttons() == Qt::NoButton) {

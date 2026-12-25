@@ -112,7 +112,8 @@ Under Q1's one second, so the whole work is one page and there is no choice to b
    Close it, choose the card with the arrows and press **Return**: it opens again.
 4. **Earlier and Later, in the Spyglass.** Press **Earlier**. The top says *Reading…*, then the revision's date, within about a second. The page goes to the words that revision changed,
    marked yellow. Where it only took words out, the paragraph they were in is marked and the top says *words taken out here*; where it changed nothing, *no words changed*, and the page
-   stays. Press **Earlier** several times, then **Later**. **Later** cannot be pressed at the newest revision.
+   stays. Press **Earlier** several times, then **Later** as many: you come back to the passage,
+   marked. Press **Later** once more: the end of that sitting, where the sentence was deleted; **Earlier** is the passage again. **Later** cannot be pressed at the newest revision.
 5. **Revisions, in the Spyglass.** Press **Revisions** and double-click a date: it opens where that revision changed the text. Choose the last line (the oldest): **Earlier** cannot be
    pressed there.
 6. **Branches, in the Spyglass.** Press **Branches** and double-click one that is not *the work's own*. The top says *another branch*, and the page is where its last session changed the
@@ -147,7 +148,23 @@ more than 0.24 s. After a search in the Trunk the first read has less to do, as 
 
 **CI at `c2849c3c` failed:** `Spyglass.cpp` did not compile on Qt 6.4 (`QString + QStringView`, which Qt 6.10 allows). Fixed; the next push proves it.
 
-**To run again:** 4–8 as rewritten above, then 9–15.
+### Result — 2026-12-25 (user), at `94f25f92`
+
+**Passed:** 5–13. **Failed:** 4 (*"No sequence of Earlier or Later takes me to the original passage"*), and the search found the passage *"twice (should be once)"*. **Not reported:** 14 and 15.
+Both reproduced on a scratch copy of that history, and fixed:
+
+- **Found twice.** Making *Saffron* italic, with a new paragraph begun, is recorded as one change: `Saffron lantern went out\.` written over with `*Saffron* lantern went out\.` and two
+  line breaks. The search took it for a second passage. ✅ In the core (`changesOf`, `Replay.cpp`), where words are written over with the same words and only `*` or `_` differ, the
+  words stay the passage they were. The Mac, iPad and iPhone search the same way, so they change too. ⚠️ The search index's version is now 2: **the first search of each work rebuilds
+  its index once** (about 7 s for Dumas on the VM's own disk; not timed on the share).
+- **Earlier and Later passed the passage by.** They stop at the end of each writing session, and this sentence was written and deleted within one. ✅ The revision the window opened at
+  is now a stop too, on its own branch, marked as when it opened. ⚠️ **Different from the Mac,** whose Earlier and Later stop only at session ends (from reading its code).
+
+**CI at `94f25f92` failed** in `trunk_spyglass_smoke`. ✅ The fault was in the smoke, not the app: one check read the reopened window while building its message, before the window had been
+found again; GCC on x86 works that argument out first. Reproduced in an x86 container with Qt 6.4 (the committed version crashed every time), then 24 of 24 runs pass.
+**Found on the way:** `ReaderLinks` read a page's view while that view was being destroyed (the sanitizer; all three readers on Linux). No crash was seen from it. Fixed.
+
+**To run again:** in the Trunk, search for `saffron`: one passage. Then 4 as rewritten above, and 14–15.
 
 ## Progress log
 
@@ -158,3 +175,6 @@ more than 0.24 s. After a search in the Trunk the first read has less to do, as 
   `scripts/check-*.sh` pass. No core or Apple code changed, so the Mac's and iOS's tests were not run. I-0444–I-0446 filed. ⏳ The live pass and CI (its Qt 6.4) are left.
 - 2026-12-24 — Live pass (user): 1–3 pass, 4–8 fail; both causes and CI's compile error fixed. On `scrivi-vm`: 61 of 62 smoke steps pass, the other (Accessibility) on 4 of 5 more runs: its
   sub-millisecond timing check ([I-0346]) also fails 1 run in 12 on the build before this fix. ctest 1092/1092; macOS 513/513; iOS 47/47. ⏳ Steps 4–15 and CI.
+- 2026-12-25 — Live pass (user): 5–13 pass; 4 fails, and *saffron* is found twice; both fixed, and CI's crash (in the smoke). On `scrivi-vm`, four smokes at a time: 60 of 62 steps pass
+  on the final code; the Arcade Reader and the Keep failed, then passed 5 of 5 run again. Under heavier load the Arcade Reader fails 2 of 20 with the `ReaderLinks` change and 2 of 20
+  without it (waits for a web page run out). ctest 1093/1093 (one new); macOS 513/513; iOS 47/47; the six `scripts/check-*.sh` pass. ⏳ The search, 4, 14 and 15; CI.

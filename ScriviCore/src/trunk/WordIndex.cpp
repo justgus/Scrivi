@@ -10,7 +10,7 @@ namespace scrivi::trunk {
 namespace {
 
 constexpr char kMagic[] = "INKWYN-TRUNK-INDEX";
-constexpr std::uint32_t kVersion = 1;
+constexpr std::uint32_t kVersion = 2;   // 2: words made italic or bold stay the passage they were [SP-308]
 constexpr char kTrailer[] = "END-OF-INDEX";
 
 struct Writer {

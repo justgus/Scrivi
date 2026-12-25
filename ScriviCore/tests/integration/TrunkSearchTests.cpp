@@ -87,7 +87,14 @@ TEST_CASE("[SP-295] the index holds exactly the words of the text at every event
         if (rng() % 3 == 0 && !t.empty()) {
             std::size_t end = std::min(t.size(), pos + 1 + rng() % 6);
             while (end < t.size() && (static_cast<unsigned char>(t[end]) & 0xC0) == 0x80) ++end;
+            const std::string was = t.substr(pos, end - pos);
             t.erase(pos, end - pos);
+            if (rng() % 3 == 0) {   // [SP-308] made italic or bold, or plain, with or without a word beside it
+                std::string now;
+                if (was.find('*') == std::string::npos) now = rng() % 2 ? "*" + was + "*" : "**" + was + "**";
+                else for (const char c : was) if (c != '*') now += c;
+                t.insert(pos, rng() % 2 ? now : now + pieces[rng() % std::size(pieces)]);
+            }
         } else {
             t.insert(pos, pieces[rng() % std::size(pieces)]);
         }
@@ -172,6 +179,28 @@ TEST_CASE("[SP-295] a caught-up index equals a rebuild; a torn one is rebuilt", 
     scrivi_free(scrivi_history_open(root.c()));
     REQUIRE(search(root.c(), "garden").getSubDoc("index").getBool("rebuilt"));
     REQUIRE(okResult(scrivi_trunk_index_status(root.c())).getString("state") == "built");
+    scrivi_free(scrivi_history_close(root.c()));
+}
+
+TEST_CASE("[SP-308] words made italic or bold, or plain again, stay one passage", "[trunk][SP-308]") {
+    Root root;
+    scrivi_free(scrivi_history_open(root.c()));
+    for (const char* t : {"The saffron lantern went out.", "The *saffron* lantern went out.", "The **saffron** lantern went out.",
+                          "The **saffron lantern** went out.", "The saffron lantern went out.", "Gone."}) record(root.c(), "scene_a", t);
+    const auto r = search(root.c(), "saffron");
+    REQUIRE(r.getInt64("total") == 1);
+    const auto one = r.arrayItem("results", 0);
+    CHECK(one.getSubDoc("occurrences").getInt64("events") == 5);
+    CHECK(one.getSubDoc("passage").getInt64("offsetUtf8") == 4);   // where it was first written
+    CHECK(search(root.c(), "\"saffron lantern\"").getInt64("total") == 1);
+    // As it was found: made italic and a new paragraph begun, recorded as one change; accents beside it; then bold, and the paragraph typed.
+    record(root.c(), "scene_b", "Élan. The juniper lantern went out\\.");
+    record(root.c(), "scene_b", "Élan. The *juniper* lantern went out\\.\n\n");
+    record(root.c(), "scene_b", "Élan. The **juniper** lantern went out\\.\n\nÈve.");
+    CHECK(search(root.c(), "juniper").getInt64("total") == 1);
+    // Other words in their place are another passage.
+    record(root.c(), "scene_a", "The saffron lantern.");
+    CHECK(search(root.c(), "saffron").getInt64("total") == 2);
     scrivi_free(scrivi_history_close(root.c()));
 }
 
