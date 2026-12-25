@@ -1,5 +1,6 @@
 # Issue Backlog
 
+*Last Updated: 2026-12-24 — **I-0444, I-0445, I-0446 filed here** (found building [SP-308]); not assigned.*
 *Last Updated: 2026-12-24 — **I-0442 → `Issue-active.md`**, fixed (user, 2026-12-24: *"Fix I-0442"*).*
 *Last Updated: 2026-12-24 — **I-0443 filed here** (found building [SP-307]); not assigned.*
 *Last Updated: 2026-12-24 — **I-0442 filed here** (found planning [SP-307], its Q7) (user, 2026-12-24: *"As recommended"*); not assigned.*
@@ -102,6 +103,45 @@ Issues listed here are open and documented but not currently assigned to a Sprin
 | **I-0301** | `[Apple]` ⚠️ **At the beginning of the manuscript, scrolling down jitters and the view does not move — as if something keeps putting it back.** Reported by the user 2026-10-13 during [SP-180]'s live pass. ✅ Caught in the diagnostics 2026-10-17 (after a Show chapter titles toggle): the view snaps back about 35 pt mid-gesture, with no Scrivi scroll call logged. Cause not yet named. → [details](#i-0301) | **Medium** | — (detached from [SP-180] 2026-10-14) |
 | **I-0275** | `[Apple]` ⚠️ **Keystroke and caret-move cost grows LINEARLY with position in the manuscript — ~20–43 ms at the start, ~89–122 ms at the end of 1.85 MB.** ✅ **MEASURED 2026-10-04** ([SP-157] AC10c, user's run, `dumas-prose-timelines`, 1,855,917 chars): typing 20.0–42.6 ms (scene 0) · 37.1–66.2 ms (scene 291, ~460k) · 89.1–121.7 ms (scenes 1182–1184); Return and ⌫ the same as typing at each place; ⚠️ **arrow keys 0.6–1.7 ms at the start, 89–117 ms at the end — and arrows run NONE of Scrivi's per-keystroke work**, so the scaling is AppKit's (TextKit 2). Scrivi's own work (`[SCRIVI-KEY]`) is flat at 2.3–4.3 ms (→ [T-0583]). ---- ⚠️ **USER'S STANDING (quoted, not inflated):** *"I'm a little worried that we're scanning the whole document at each keystroke"* · *"I didn't say it bites. I said I was kind of concerned."* → *"Let's backlog the Issue for the real cost as well."* ⛔ **NOT ruled as biting.** ---- ✅ **Relation:** [I-0206] (closed not-a-defect) measured `setSel` linear in offset and typing "constant" — ⚠️ this shows typing and arrows are linear too ([I-0206] measured typing at one place). ⚠️ Consistent with [I-0267]'s unexplained fast/slow runs being a caret-POSITION difference — unproven. ---- ✅ **Next step: an Instruments time profile of ONE keystroke and ONE arrow at the end of the manuscript**, to name the AppKit call that grows with position. ⚠️ Only then a design decision; the structural option (not holding the whole manuscript in one text view, with a scene-position map) is Epic-sized. ---- ✅ **BACKGROUND — sync vs async (user asked 2026-10-04; added at the user's request):** ⚠️ **everything per keystroke is SYNCHRONOUS on the main thread, inside `keyDown`**: (1) AppKit's key dispatch → `insertText`; (2) our pre-edit guards in `shouldChangeText` (heading / divider refusal, escape-pair widening); (3) escaping in `insertText`; (4) the storage edit + `EscapeHidingStyler.restyle` (must finish before drawing, or a hidden backslash flashes); (5) **AppKit's own layout / selection / display**; (6) our `textDidChange` bookkeeping (boundary scan, scene lookup, text extract, history `noteEdit`, and on `.`/`!`/`?`/Return a C++ `historyRecordEvent`). ✅ **Already async (debounced `Task`s):** autosave 1 s, Navigator title 300 ms, viewport-scene-after-scroll 120 ms. ✅ **Split at the end of 1.85 MB:** `keyDown` 89–122 ms; Scrivi's (6) 2.3–2.8 ms (≈2.3 ms of it the scan → [T-0583]); (2)–(4) each < 0.5 ms; ⛔ **AppKit ≈ 85–115 ms.** ✅ Arrow keys run none of (2)–(6) and still cost ~90 ms at the end. ✅ **Can it be made async?** ⛔ AppKit's share: NO — `NSTextView`/TextKit are main-thread-only, inside the event; the lever is to find and avoid the offset-linear call, or give the view less text. ⛔ (2)–(4): NO — they decide or change what is stored or drawn. ⚠️ (6): possible, ✅ but after [T-0583] it is ~0.2 ms, and moving the history record off-main risks the EP-019 *"history commits before disk writes"* ordering (§4.d) — not worth it. | Low | Not Assigned |
 | **I-0147** | `[ScriviCore]` ⚠️ **KNOWN LIMITATION (user-ruled 2026-08-21, ACCEPTED — not to be fixed in SP-116).** ⚠️ **For up to `kStaleSeconds` (60 s) after an interrupted world write, the world is ENTIRELY UNWRITABLE and its abandoned `.partial` is unreclaimable.** When a volume vanishes mid-import the writer dies holding the lock, leaving `.lock` on disk with a **fresh** heartbeat. Reattach the drive quickly — the natural thing to do — and the next write is refused `worldLocked`; ⚠️ **T-0433's sweep runs only AFTER a successful acquire**, so the orphan survives until the lock ages out. **Observed on the real rig 2026-08-21**: drive pulled mid-import, reattached within ~60 s, next import refused and a **2.9 GB** `.partial` remained. ✅ **Both halves verified**: staged fresh lock + orphan → `worldLocked`, orphan stays; waited past 60 s → **acquired and swept**. ⚠️ **This is arguably CORRECT, which is why it is accepted:** `kStaleSeconds` exists precisely because the core cannot distinguish *"writer died"* from *"writer is briefly stalled"*, and guessing wrong means two processes writing a shared world at once. It **self-heals** within a minute and loses no data. **The stronger evidence available — the package's own VOLUME was unmounted, which is far better proof of a dead holder than a quiet heartbeat — is not currently used.** ⚠️ **Deferred to the network-worlds design**, which must revisit *"exactly one winner"* regardless; ruling that inside an asset sprint is how a locking model gets set by accident (the lesson of I-0144). ⚠️ **The eventual UI must not present the 60 s wait as an error** — it is a retryable state. | Low | ⚠️ **Deferred — network-worlds design.** 🟡 Accepted limitation (2026-08-21); moved to the backlog 2026-10-03 (user). 🟡 **Accepted limitation (2026-08-21)** — ⚠️ **found by the LIVE RIG PASS**; ⚠️ **my own earlier staged-orphan test PASSED because it created the orphan WITHOUT a matching fresh lock** — not the state a real crash leaves |
+
+## I-0444: `[Core]` `[Apple]` The readers show the backslashes that the manuscript hides
+
+**Found:** 2026-12-24, building [SP-308]: `trunk_spyglass_smoke` could not find *shut.* where the text holds `shut\.`.
+**What:** `scrivi_reader_text` keeps an escape as written (`ScriviCore/src/markdown/ReaderText.cpp:58`, *"an escape stays"*), so its `text` holds the backslash. ✅ Shown by the
+test on Linux. ⚠️ By reading, not seen in the app: the Mac, iPad and iPhone draw that text as it is (`EditionReaderText.attributed`, `Inkwyn/Views/HallView.swift`), so their
+Spyglass, the Hall's reader and the Arcade's readable reader would show `\.` where the manuscript shows a full stop. Dumas has few of them; a writer who types `1.`, `*` or `#` has more.
+**Linux:** its views hide the backslash. The Spyglass also drops it from what Find searches (`dropEscapes`, `Spyglass.cpp`).
+**Fix direction:** ⚠️ a readable mark's place counts in this text (`golden.json`), so dropping the backslash moves the marks already made after one. Either move them, or have the
+Apple readers hide the backslash as Linux does.
+**Severity:** Medium.
+**Sprint:** Not assigned.
+**Status:** 🔵 Open.
+
+---
+
+## I-0445: `[Linux]` The Arcade Reader's Find misses words across a hidden mark
+
+**Found:** 2026-12-24, by reading while planning [SP-308] (its finding 6); ✅ reproduced on `scrivi-vm` in `golden.md`: *in the* is found, but *very still* (`**very** still`), *stood
+very still* and *The Marsh Book* (`*Marsh*`) are not.
+**What:** `TextHost::find` (`platforms/linux/src/ArcadeReader.cpp`) searches the stored text, its marks included. The Mac searches what is drawn.
+**Fix direction:** as the Spyglass (`SpyglassPage::find`): search the drawn text, then map to the source with `ReaderText::sourceAt`.
+**Severity:** Medium.
+**Sprint:** Not assigned ([SP-308] Q4: filed, not fixed there).
+**Status:** 🔵 Open.
+
+---
+
+## I-0446: `[Apple]` In the Spyglass, Later can leave the branch being read
+
+**Found:** 2026-12-24, building [SP-308]. ⚠️ By reading; not reproduced in the app.
+**What:** `PalimpsestView.swift`'s `load` asks for the revisions `through` the revision shown. After choosing another branch and pressing **Earlier** back to a revision both branches
+share, the core answers for the work's own branch (✅ shown by `trunk_spyglass_smoke`), so **Later** goes on along that one. Linux keeps the branch chosen.
+**Fix direction:** keep the chosen branch's tip and pass it as `through`, as `SpyglassPage::tip` does.
+**Severity:** Low.
+**Sprint:** Not assigned.
+**Status:** 🔵 Open.
+
+---
 
 ## I-0443: `[Core]` The Trunk's search and work profile make a folder where a missing work was
 

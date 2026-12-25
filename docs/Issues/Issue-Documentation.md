@@ -1,4 +1,5 @@
 # Issues (I) — Index
+*Last Updated: 2026-12-24 — I-0444, I-0445, I-0446 filed (backlog), found building [SP-308]: escape marks shown in the Apple readers; the Linux Arcade Reader's Find misses words; the Mac Spyglass's Later can change branch.*
 *Last Updated: 2026-12-24 — I-0442 ✅ Verified and archived (user, 2026-12-24: *"I-0442 passes, verify and close"*); batch 45 now 2.*
 *Last Updated: 2026-12-24 — I-0443 filed (backlog): the core makes a folder where a missing work was, found building [SP-307].*
 *Last Updated: 2026-12-24 — I-0442 → 🟠 Resolved - Not Verified, from the backlog (user, 2026-12-24: *"Fix I-0442"*): a retained passage showed no text on the Mac, iPad and iPhone.*

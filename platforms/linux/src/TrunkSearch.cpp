@@ -4,8 +4,10 @@
 
 #include "AsyncCall.hpp"
 #include "FlowLayout.hpp"
+#include "HistoryGate.hpp"
 #include "KeepSettings.hpp"
 #include "ScriviBridge.hpp"
+#include "Spyglass.hpp"
 
 #include <QAbstractTextDocumentLayout>
 #include <QApplication>
@@ -58,14 +60,6 @@ QStringList scenesOf(const QVariantMap& provenance)
     QStringList out{str(provenance, "sceneID")};
     for (const QVariant& s : provenance.value(QStringLiteral("scenes")).toList()) { out.append(str(s.toMap(), "sceneID")); }
     return out;
-}
-
-// ⛔ Before every whole-history call, on the worker (the Mac's `withProjectPath`): for a path that is gone the core answers as for an
-// empty work and makes a folder THERE for its index, in the way of the work's return. Empty when the work can be read.
-QVariantMap missing(const QString& path)
-{
-    if (!path.isEmpty() && QFileInfo::exists(path)) { return {}; }
-    return {{QStringLiteral("errorMessage"), TrunkSurface::tr("Inkwyn cannot find it")}};
 }
 
 // A retained passage's words with a little of what stands around them, on its own line of the text.
@@ -218,8 +212,10 @@ void TrunkSurface::buildSearch()
         if (i < 0) { return; }
         QMenu menu(this);
         menu.addAction(tr("Retain in the Trunk"), this, [this, i] { retain(i); });
+        menu.addAction(tr("See It in the Spyglass"), this, [this, i] { lookAt(i); });
         menu.exec(passages_->viewport()->mapToGlobal(under != nullptr ? at : passages_->visualItemRect(passages_->item(i)).center()));
     });
+    connect(passages_, &QListWidget::itemActivated, this, [this](QListWidgetItem* i) { lookAt(passages_->row(i)); });
     panelMore_ = new QLabel(panel_);
     pl->addWidget(panelTitle_);
     pl->addWidget(passages_, 1);
@@ -405,11 +401,11 @@ void TrunkSurface::runNext()
         searching_ = c.projectID.isEmpty() ? QString() : titleOf(c.projectID);
         showStatus();
     }
-    AsyncCall::run<QVariantMap>(this, c.work, [this, done = c.done](const QVariantMap& r) {
+    HistoryGate::ask(this, false, c.work, [this, done = c.done](const QVariantMap& r) {
         asking_ = false;
         done(r);
         runNext();
-    }, {}, 0);
+    });
 }
 
 // ---- The search (T-0952) ----------------------------------------------------------------------------------------------------
@@ -472,7 +468,7 @@ void TrunkSurface::search()
         QVariantMap ask = base;
         ask.insert(QStringLiteral("goneOnly"), w.setAsideAt.isEmpty());   // Q3: what the others still hold is not what is looked for here
         calls.append({w.projectID, [path = w.lastPath, ask, chosen, unread = tr("its World objects could not be read")]() mutable {
-            if (const QVariantMap gone = missing(path); !gone.isEmpty()) { return gone; }
+            if (const QVariantMap gone = HistoryGate::missing(path); !gone.isEmpty()) { return gone; }
             ScriviBridge b;
             QVariantList scenes;
             if (!chosen.isEmpty()) {
@@ -586,6 +582,40 @@ QList<Object> TrunkSurface::foundIn(const QList<Object>& resting) const
 
 // ---- A passage retained (T-0953) ----------------------------------------------------------------------------------------------
 
+void TrunkSurface::lookAt(int row)
+{
+    const auto f = std::ranges::find(finds_, selected_, &Finds::projectID);
+    if (f == finds_.end() || row < 0 || row >= f->results.size()) { return; }
+    const QVariantMap r = f->results.at(row).toMap(), m = map(r, "match");
+    SpyglassTarget t;
+    t.eventID = str(m, "eventID");
+    t.sceneID = str(r, "sceneID");
+    t.offsetUtf8 = m.value(QStringLiteral("startUtf8")).toLongLong();
+    t.lengthUtf8 = m.value(QStringLiteral("endUtf8")).toLongLong() - t.offsetUtf8;
+    Spyglass::open(f->projectID, titleOf(f->projectID), keep_->work(f->projectID).lastPath, t);
+}
+
+void TrunkSurface::look(const QString& id)
+{
+    const Object* o = find(id);
+    if (o == nullptr) { return; }
+    SpyglassTarget t;
+    QString project = o->id;
+    if (o->kind == Object::Kind::Fragment || o->kind == Object::Kind::Gathering) {
+        project = str(o->from, "projectID");
+        t.eventID = str(o->from, "eventID");
+        t.sceneID = str(o->from, "sceneID");
+        t.offsetUtf8 = o->from.value(QStringLiteral("offsetUtf8")).toLongLong();
+        t.lengthUtf8 = o->from.value(QStringLiteral("length")).toLongLong();
+    }
+    const QString path = keep_->work(project).lastPath;
+    if (path.isEmpty()) {
+        emit errorRaised(tr("Its work is not in the Keep or the Trunk, so it cannot be read."));
+        return;
+    }
+    Spyglass::open(project, titleOf(project), path, t);
+}
+
 void TrunkSurface::retain(int row)
 {
     const auto f = std::ranges::find(finds_, selected_, &Finds::projectID);
@@ -621,7 +651,7 @@ void TrunkSurface::readWords()
         const QString project = str(e.from, "projectID"), path = keep_->work(project).lastPath, event = str(e.from, "eventID"), scene = str(e.from, "sceneID");
         const qint64 offset = e.from.value(QStringLiteral("offsetUtf8")).toLongLong(), length = e.from.value(QStringLiteral("length")).toLongLong();
         ask(false, {project, [path, event, scene] {
-            return missing(path).isEmpty() ? ScriviBridge::historyTextAt(path, event, scene) : QVariantMap{};
+            return HistoryGate::missing(path).isEmpty() ? ScriviBridge::historyTextAt(path, event, scene) : QVariantMap{};
         }, [this, id = e.id, scene, offset, length](const QVariantMap& r) {
             words_.insert(id, around(map(r, "texts").value(scene).toString(), offset, length));
             ++profilesVersion_;
@@ -662,7 +692,7 @@ void TrunkSurface::readProfiles()
     unprofiled_.clear();
     for (const KeepModel::Work& w : std::as_const(works)) {
         ask(false, {w.projectID, [path = w.lastPath] {
-            if (const QVariantMap gone = missing(path); !gone.isEmpty()) { return gone; }
+            if (const QVariantMap gone = HistoryGate::missing(path); !gone.isEmpty()) { return gone; }
             ScriviBridge b;
             return b.trunkWorkProfile(path);
         }, [this, id = w.projectID](QVariantMap r) {

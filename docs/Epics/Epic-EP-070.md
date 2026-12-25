@@ -1,6 +1,6 @@
 # EP-070: `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story
 
-**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-304.md`](../Sprints/Closed/Sprint-SP-304.md); S2 = [SP-305] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-305.md`](../Sprints/Closed/Sprint-SP-305.md); [SP-306] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-306.md`](../Sprints/Closed/Sprint-SP-306.md); S3 = [SP-307] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-307.md`](../Sprints/Closed/Sprint-SP-307.md). Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
+**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-304.md`](../Sprints/Closed/Sprint-SP-304.md); S2 = [SP-305] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-305.md`](../Sprints/Closed/Sprint-SP-305.md); [SP-306] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-306.md`](../Sprints/Closed/Sprint-SP-306.md); S3 = [SP-307] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-307.md`](../Sprints/Closed/Sprint-SP-307.md); S4 = [SP-308] 🟡 Active → [`../Sprints/Sprint-SP-308.md`](../Sprints/Sprint-SP-308.md). Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
 **Goal:** On Linux, as on the Mac, the writer can set work aside without losing it and find it again: search everything she has ever
 written, read any work as it once stood, gather what she finds into Mosaics, and Begin a Story from one. Today the Trunk is a
 placeholder on Linux.
@@ -83,7 +83,7 @@ LT1–LT10 mirror EP-065's TR1–TR10, on Linux (Ubuntu 26.04, Qt 6.4+). LT11 is
 | **S2** = [SP-305] ✅ | Passages, scenes and chapters to the Trunk from the manuscript and Navigator, following undo and redo | LT2 |
 | [SP-306] ✅ | Extra, before S3 (its Q8): heading marks, a later undo, and the Apple Trunk faults | from S2's live pass |
 | **S3** = [SP-307] ✅ | Search and its results; discovery, World criteria, Organization; Settings ▸ Trunk | LT3, LT4, LT6 |
-| **S4** | The Spyglass | LT7 |
+| **S4** = [SP-308] 🟡 | The Spyglass | LT7 |
 | **S5** | Mosaics as tabs: layout, notes, connections, order, Undo and Earlier States | LT8, LT11 in part |
 | **S6** | Passages that follow their work; World objects; tags and To Dos | LT8 |
 | **S7** | Begin a Story from a Mosaic, the scene's origin, the ceremony | LT9 |
@@ -126,3 +126,7 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-24 — [SP-307] 🟠 T-0952–T-0955 built; Q8 measured; I-0443 (core) filed. ⏳ Live pass, CI.
 - 2026-12-24 — [SP-307] live pass (user): 1–13 pass; step 5's cut-off list fixed, R1 passes; the jerky Ground → [I-0433].
 - 2026-12-24 — [SP-307] ✅ Closed (user, 2026-12-24: *"R1 passes, close on green."*); T-0952–T-0955 ✅ Verified. S4 is next.
+- 2026-12-24 — S4 = [SP-308] created in 🔵 Planning (user, 2026-12-24: *"Plan S4"*); Q1–Q8 to rule.
+- 2026-12-24 — [SP-308] Q1–Q8 ruled as recommended (user, 2026-12-24: *"As recommended"*).
+- 2026-12-24 — [SP-308] 🟡 Activated (user, 2026-12-24: *"Activate and build"*).
+- 2026-12-24 — [SP-308] 🟠 T-0956–T-0958 built; Q1 measured; I-0444–I-0446 filed. ⏳ Live pass, CI.

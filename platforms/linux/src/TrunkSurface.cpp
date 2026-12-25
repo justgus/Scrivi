@@ -670,6 +670,13 @@ void TrunkSurface::mouseMoveEvent(QMouseEvent* e)
 
 void TrunkSurface::mouseReleaseEvent(QMouseEvent*) { panFrom_.reset(); }
 
+void TrunkSurface::mouseDoubleClickEvent(QMouseEvent* e)
+{
+    const Object* o = e->button() == Qt::LeftButton ? find(objectAt(e->position())) : nullptr;
+    if (o == nullptr) { mousePressEvent(e); return; }
+    if (o->kind != Object::Kind::Found) { look(o->id); }   // a found work's passages are already shown
+}
+
 void TrunkSurface::wheelEvent(QWheelEvent* e)
 {
     e->accept();
@@ -731,7 +738,10 @@ void TrunkSurface::keyPressEvent(QKeyEvent* e)
     case Qt::Key_0: if (ctrl) { actualSize(); return; } break;
     case Qt::Key_F: if (ctrl) { focusSearch(); return; } break;
     case Qt::Key_Return: case Qt::Key_Enter:
-        if (const Object* o = find(selected_); !typing && o != nullptr && o->kind == Object::Kind::Found) { showPassages(o->id); return; }
+        if (const Object* o = find(selected_); !typing && o != nullptr) {
+            if (o->kind == Object::Kind::Found) { showPassages(o->id); } else { look(o->id); }
+            return;
+        }
         break;
     case Qt::Key_Escape:   // from the field, or the passages: neither takes it
         if (bar_->isAncestorOf(focus)) { clear(); return; }
@@ -801,8 +811,10 @@ void TrunkSurface::addCommands(QMenu* menu, const QString& id)
         menu->addAction(tr("Show Passages"), this, [this, id] { showPassages(id); });
     } else if (o->kind == Object::Kind::Folio) {
         menu->addAction(tr("Resume Production"), this, [this, id] { keep_->resume(id); });
+        menu->addAction(tr("Look Back Through the Spyglass"), this, [this, id] { look(id); });
         related();
     } else {
+        menu->addAction(tr("See It in the Spyglass"), this, [this, id] { look(id); });
         related();
         menu->addAction(tr("Remove from the Trunk"), this, [this, id] { removeEntry(id); });   // it waits in the Trunk World's `removed/`
     }

@@ -86,6 +86,7 @@ public:
     [[nodiscard]] QString placeNow(const QString& projectID) const;   // in the Trunk, on the Shelf, in the Keep
     void showPassages(const QString& projectID);                      // chooses the found work; its passages take the keys
     void retain(int row);               // a passage in the panel, kept in the Trunk
+    void lookAt(int row);               // the same, in the Spyglass: its work as it stood there
 
     // ---- Discovery (T-0954, T-0955) -------------------------------------------------------------------------------------------
     enum class Organization { Discovery, Chronological, Origin };
@@ -100,6 +101,8 @@ public:
     [[nodiscard]] QString relatedTo() const { return related_; }
     void showRelated(const QString& id);   // Discover Related Material…; empty: Show All
     [[nodiscard]] bool settled() const { return !asking_ && searches_.isEmpty() && reads_.isEmpty() && !discovering_; }   // for the smoke
+
+    void look(const QString& id);       // EP-070 S4 (SP-308 Q2): an object's work in the Spyglass — at its passage, or where the writer last was
 
     [[nodiscard]] QRectF view() const;  // the part of the surface the search field and the passages leave clear
 
@@ -119,6 +122,7 @@ protected:
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
+    void mouseDoubleClickEvent(QMouseEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
     void contextMenuEvent(QContextMenuEvent* event) override;
@@ -161,8 +165,8 @@ private:
     [[nodiscard]] QList<Object> ordered(const QList<Object>& resting) const;
     [[nodiscard]] QVariantList worldObjects(const Object& o) const;
     [[nodiscard]] static QString day(const QString& iso);
-    // ⛔ Every whole-history read goes through here, ONE AT A TIME (Q4): two at once make the second hold the history registry while
-    // it waits, and opening a project needs it. No time limit: a first index takes seconds. Searches go before the rest.
+    // ⛔ Every whole-history read goes through here, one at a time, to the gate the Spyglass shares (`HistoryGate`). Searches go before
+    // the rest; what waits here can still be dropped.
     struct Call { QString projectID; std::function<QVariantMap()> work; std::function<void(const QVariantMap&)> done; };
     void ask(bool search, Call call);
     void runNext();

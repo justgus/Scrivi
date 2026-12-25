@@ -116,6 +116,9 @@ qt_add_executable(scrivi_linux
     src/TrunkGround.cpp
     src/TrunkGround.hpp
     src/TrunkSearch.cpp
+    src/HistoryGate.hpp
+    src/Spyglass.cpp
+    src/Spyglass.hpp
     src/TrunkSurface.cpp
     src/TrunkSurface.hpp
     src/KeepSurface.cpp
@@ -4393,7 +4396,12 @@ target_link_libraries(scrivi_linux_trunk_passages_smoke PRIVATE scrivi_linux_app
 qt_add_executable(scrivi_linux_trunk_search_smoke tests/trunk_search_smoke.cpp)
 target_link_libraries(scrivi_linux_trunk_search_smoke PRIVATE scrivi_linux_app Qt6::Test)
 
+# --- trunk_spyglass_smoke (EP-070 S4 / SP-308, T-0956–T-0958) — a work read as it stood, its revisions and branches, and coming back ---
+qt_add_executable(scrivi_linux_trunk_spyglass_smoke tests/trunk_spyglass_smoke.cpp)
+target_link_libraries(scrivi_linux_trunk_spyglass_smoke PRIVATE scrivi_linux_app Qt6::Test)
+
 # SP-288 Q3: every target with the Arcade's Reader carries its script.
+scrivi_add_reader_script(scrivi_linux_trunk_spyglass_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_search_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_passages_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_smoke)

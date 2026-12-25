@@ -1,0 +1,626 @@
+#include "Spyglass.hpp"
+
+#include "HistoryGate.hpp"
+#include "ManuscriptEscapes.hpp"
+#include "ManuscriptLayout.hpp"
+#include "ManuscriptPresenter.hpp"
+#include "ManuscriptTypography.hpp"
+#include "ProjectPreferences.hpp"
+#include "ReaderLinks.hpp"
+
+#include <QCloseEvent>
+#include <QDateTime>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QHBoxLayout>
+#include <QHash>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QLocale>
+#include <QMenu>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QScrollBar>
+#include <QSettings>
+#include <QShortcut>
+#include <QSplitter>
+#include <QToolButton>
+#include <QVBoxLayout>
+
+#include <algorithm>
+
+namespace {
+
+QString str(const QVariantMap& m, const char* key) { return m.value(QLatin1String(key)).toString(); }
+
+QString when(const QString& iso)
+{
+    const QDateTime d = QDateTime::fromString(iso, Qt::ISODate);
+    return d.isValid() ? QLocale().toString(d.toLocalTime(), QLocale::ShortFormat) : iso;
+}
+
+ManuscriptTypography typographyOf(const QVariantMap& settings)
+{
+    const ManuscriptTypography d;
+    const auto value = [&](const char* key, const QVariant& fallback) { return settings.value(QLatin1String(key), fallback); };
+    return {value(ProjectPreferences::kTypefaceKey, d.faceName).toString(), value(ProjectPreferences::kTextSizeKey, d.size).toDouble(),
+            settings.contains(QLatin1String(ProjectPreferences::kParagraphIndentKey))
+                ? ManuscriptTypography::indentFromName(str(settings, ProjectPreferences::kParagraphIndentKey)) : d.indent,
+            value(ProjectPreferences::kIndentEmKey, d.indentEm).toDouble()};
+}
+
+// The core's reader keeps the backslashes that the manuscript hides [I-0444], where readable marks count them; no mark counts in this one.
+void dropEscapes(ScriviBridge::ReaderText& r)
+{
+    const QVector<int> gone = ManuscriptEscapes::hiddenBackslashes(r.text, false);
+    if (gone.isEmpty()) { return; }
+    const auto now = [&](int drawn) { return drawn - int(std::ranges::lower_bound(gone, drawn) - gone.begin()); };
+    QList<ScriviBridge::ReaderSegment> kept;
+    for (const auto& g : std::as_const(r.segments)) {
+        const int end = g.drawn + g.length;
+        int from = g.drawn;
+        const auto take = [&](int to) {
+            if (to > from) { auto part = g; part.source += from - g.drawn; part.drawn = now(from); part.length = to - from; kept.append(part); }
+        };
+        for (auto i = std::ranges::lower_bound(gone, from); i != gone.end() && *i < end; ++i) { take(*i); from = *i + 1; }
+        take(end);
+    }
+    r.segments = kept;
+    for (auto& l : r.links) { const int end = now(l.drawn + l.length); l.drawn = now(l.drawn); l.length = end - l.drawn; }
+    for (auto& s : r.styles) { const int end = now(s.drawn + s.length); s.drawn = now(s.drawn); s.length = end - s.drawn; }
+    for (auto& t : r.targets) { t.drawn = now(t.drawn); }
+    QString text;
+    text.reserve(r.text.size());
+    int from = 0;
+    for (const int i : gone) { text += QStringView(r.text).mid(from, i - from); from = i + 1; }
+    r.text = text + QStringView(r.text).mid(from);
+}
+
+QHash<QString, QPointer<Spyglass>>& windows()
+{
+    static QHash<QString, QPointer<Spyglass>> open;
+    return open;
+}
+
+// Q7: per work, on this device — the revision, the branch it was read on, and the character at the top of the page.
+QString keptKey(const QString& projectID) { return QStringLiteral("trunk/spyglass/") + projectID; }
+
+} // namespace
+
+// ---- A page (T-0956) ----------------------------------------------------------------------------------------------------------
+
+struct SpyglassPage::Loaded {
+    QString                  error, event, at, text;
+    QVariantMap              revisions, settings;
+    QByteArray               utf8;
+    QList<Scene>             scenes;
+    ScriviBridge::ReaderText drawn;
+    SpyglassTarget           target;
+};
+
+SpyglassPage::SpyglassPage(QWidget* parent) : QWidget(parent)
+{
+    auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    said_ = new QLabel(this);
+    said_->setObjectName(QStringLiteral("spyglassSaid"));
+    said_->setTextFormat(Qt::PlainText);
+    said_->setWordWrap(true);
+    said_->setAlignment(Qt::AlignCenter);
+    said_->setMargin(24);
+    layout->addWidget(said_, 1);
+
+    // As HallReader: the work's own text laid out by `ManuscriptLayout`, drawn by the presenter, every marker hidden.
+    doc_.setDocumentLayout(new ManuscriptLayout(&doc_));
+    doc_.setUndoRedoEnabled(false);
+    doc_.setDocumentMargin(40);
+    view_ = new QPlainTextEdit(this);
+    view_->setObjectName(QStringLiteral("spyglassText"));
+    view_->setDocument(&doc_);
+    view_->setReadOnly(true);
+    view_->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+    view_->setFrameShape(QFrame::NoFrame);
+    view_->hide();
+    layout->addWidget(view_, 1);
+    presenter_ = new ManuscriptPresenter(&ScriviBridge::analyzeMarkdown, this);
+    presenter_->setHintsEnabled(false, 0, 0);
+    links_ = new ReaderLinks(view_, &drawn_, [this](int at) { scrollTo(at); }, this);
+    connect(view_->verticalScrollBar(), &QScrollBar::valueChanged, this, &SpyglassPage::moved);
+}
+
+// ⚠️ `doc_` is a member, destroyed BEFORE the child widgets: the presenter (which detaches from it) and the view go first.
+SpyglassPage::~SpyglassPage()
+{
+    delete presenter_;
+    delete view_;
+}
+
+void SpyglassPage::setWork(const QString& path, const QString& title)
+{
+    path_ = path;
+    title_ = title;
+    view_->setAccessibleName(tr("%1, the text").arg(title));
+}
+
+void SpyglassPage::load(const SpyglassTarget& t, const std::optional<SpyglassTarget>& otherwise)
+{
+    loading_ = true;
+    said_->setText(tr("Reading…"));
+    said_->setVisible(view_->isHidden());   // the page being left stays until the next is ready
+    const auto l = std::make_shared<Loaded>();
+    const int generation = ++generation_;
+    HistoryGate::ask(this, true, [l, t, otherwise, path = path_]() -> QVariantMap {
+        if (const QVariantMap gone = HistoryGate::missing(path); !gone.isEmpty()) {
+            l->error = str(gone, "errorMessage");
+            return {};
+        }
+        ScriviBridge b(ScriviBridge::Identity{.ready = true, .identityID = {}, .personaID = {}, .displayName = {}});   // it only reads
+        const auto read = [&](const SpyglassTarget& at) {
+            const QString through = at.through.isEmpty() ? at.eventID : at.through;
+            l->target = at;
+            l->revisions = b.trunkRevisions(path, through.isEmpty() ? QVariantMap{} : QVariantMap{{QStringLiteral("through"), through}});
+            if (!l->revisions.contains(QStringLiteral("sessions"))) { l->error = str(l->revisions, "errorMessage"); return false; }
+            l->event = at.eventID.isEmpty() ? str(l->revisions, "current") : at.eventID;
+            const QVariantMap w = b.trunkWorkAt(path, l->event);
+            if (!w.contains(QStringLiteral("text"))) { l->error = str(w, "errorMessage"); return false; }
+            l->error.clear();
+            l->text = str(w, "text");
+            l->at = str(w, "at");
+            l->utf8 = l->text.toUtf8();
+            qint64 byte = 0;
+            int position = 0;
+            for (const QVariant& v : w.value(QStringLiteral("scenes")).toList()) {   // in the text's order
+                const QVariantMap s = v.toMap();
+                const qint64 start = s.value(QStringLiteral("startUtf8")).toLongLong();
+                position += int(QString::fromUtf8(l->utf8.mid(byte, start - byte)).size());
+                byte = start;
+                l->scenes.append({str(s, "sceneID"), start, s.value(QStringLiteral("lengthUtf8")).toLongLong(), position});
+            }
+            return true;
+        };
+        if (!read(t) && !(otherwise && read(*otherwise))) { return {}; }
+        l->drawn = ScriviBridge::readerText(l->text);
+        dropEscapes(l->drawn);
+        l->settings = b.getProjectSettings(path).value(QStringLiteral("document")).toMap();
+        return {};
+    }, [this, l, generation](const QVariantMap&) {
+        if (generation == generation_) { show(*l); }
+    });
+}
+
+void SpyglassPage::show(Loaded& l)
+{
+    loading_ = false;
+    failure_ = l.error.isEmpty() ? QString() : tr("This work cannot be read now: %1").arg(l.error);
+    view_->setVisible(failure_.isEmpty());
+    said_->setVisible(!failure_.isEmpty());
+    said_->setText(failure_);
+    if (!failure_.isEmpty()) { emit loaded(); return; }
+
+    presenter_->attach(nullptr);
+    eventID_ = l.event;
+    at_ = l.at;
+    revisions_ = std::move(l.revisions);
+    scenes_ = std::move(l.scenes);
+    utf8_ = std::move(l.utf8);
+    drawn_ = std::move(l.drawn);
+    const ManuscriptTypography type = typographyOf(l.settings);
+    view_->setExtraSelections({});
+    view_->setFont(type.bodyFont());
+    doc_.setDefaultFont(type.bodyFont());
+    text_ = std::move(l.text);
+    doc_.setPlainText(text_);
+    presenter_->setParagraphs(type.indent, type.indentEm);
+    presenter_->setReaderText(&drawn_);
+    presenter_->attach(&doc_);
+
+    int at = std::max(l.target.place, 0);
+    const auto scene = std::ranges::find(scenes_, l.target.sceneID, &Scene::id);
+    if (scene != scenes_.end()) {
+        at = positionOf(*scene, l.target.offsetUtf8);
+        const int to = positionOf(*scene, l.target.offsetUtf8 + l.target.lengthUtf8);
+        if (l.target.mark && to > at) {
+            QTextEdit::ExtraSelection passage;
+            passage.cursor = QTextCursor(&doc_);
+            passage.cursor.setPosition(at);
+            passage.cursor.setPosition(to, QTextCursor::KeepAnchor);
+            passage.format.setBackground(QColor(255, 204, 0, 90));
+            view_->setExtraSelections({passage});
+        }
+    }
+    view_->setAccessibleDescription(heading());
+    // ⚠️ After the presenter's first highlight (the next turn of the event loop), which changes every line's height.
+    QTimer::singleShot(0, this, [this, at, generation = generation_] {
+        if (generation != generation_) { return; }
+        scrollTo(at);
+        emit loaded();
+    });
+}
+
+int SpyglassPage::positionOf(const Scene& s, qint64 utf8) const
+{
+    return s.start + int(QString::fromUtf8(utf8_.mid(s.startUtf8, std::clamp<qint64>(utf8, 0, s.lengthUtf8))).size());
+}
+
+void SpyglassPage::scrollTo(int at)
+{
+    // Scrolled to the end, then back until the place is visible: the place's line comes to rest at the top.
+    view_->verticalScrollBar()->setValue(at <= 0 ? 0 : view_->verticalScrollBar()->maximum());
+    QTextCursor c(&doc_);
+    c.setPosition(std::clamp(at, 0, std::max(doc_.characterCount() - 1, 0)));
+    view_->setTextCursor(c);
+    view_->ensureCursorVisible();
+}
+
+int SpyglassPage::place() const { return view_->cursorForPosition(QPoint(0, 0)).position(); }
+
+SpyglassTarget SpyglassPage::here() const
+{
+    if (scenes_.isEmpty()) { return {}; }
+    const int at = place();
+    const Scene* scene = &scenes_.first();
+    for (const Scene& s : scenes_) { if (s.start <= at) { scene = &s; } }
+    SpyglassTarget t;
+    t.sceneID = scene->id;
+    t.offsetUtf8 = std::min<qint64>(text_.mid(scene->start, std::max(at - scene->start, 0)).toUtf8().size(), scene->lengthUtf8);
+    return t;
+}
+
+int SpyglassPage::sessionIndex() const
+{
+    const QVariantList all = sessions();
+    int last = -1;
+    for (int i = 0; i < all.size(); ++i) {
+        const QVariantMap s = all.at(i).toMap();
+        if (str(s, "lastEventID") == eventID_) { return i; }
+        if (str(s, "firstAt") <= at_) { last = i; }
+    }
+    return last;
+}
+
+QString SpyglassPage::step(int by) const
+{
+    const QVariantList all = sessions();
+    const int i = sessionIndex();
+    if (i < 0) { return by > 0 && !all.isEmpty() ? str(all.first().toMap(), "lastEventID") : QString(); }   // before the first edit
+    const int j = by < 0 ? i - 1 : str(all.at(i).toMap(), "lastEventID") == eventID_ ? i + 1 : i;
+    return j >= 0 && j < all.size() ? str(all.at(j).toMap(), "lastEventID") : QString();
+}
+
+QString SpyglassPage::heading() const
+{
+    QStringList parts;
+    if (!at_.isEmpty()) { parts.append(tr("As it was %1").arg(when(at_))); }
+    for (const QVariant& b : branches()) {
+        if (b.toMap().value(QStringLiteral("current")).toBool() && str(b.toMap(), "tipEventID") != tip()) { parts.append(tr("another branch")); }
+    }
+    return parts.join(QStringLiteral(" · "));
+}
+
+bool SpyglassPage::find(const QString& query, bool forward)
+{
+    if (query.isEmpty() || view_->isHidden()) { return false; }
+    const QTextCursor c = view_->textCursor();
+    const QString& text = drawn_.text;
+    const int from = c.hasSelection() ? drawn_.drawnAt(forward ? c.selectionEnd() : c.selectionStart(), forward) : drawn_.drawnAt(place(), false);
+    qsizetype hit = forward ? text.indexOf(query, from, Qt::CaseInsensitive) : from > 0 ? text.lastIndexOf(query, from - 1, Qt::CaseInsensitive) : -1;
+    if (!forward && hit >= 0 && hit + query.size() > from) { hit = hit > 0 ? text.lastIndexOf(query, hit - 1, Qt::CaseInsensitive) : -1; }
+    if (hit < 0) { hit = forward ? text.indexOf(query, 0, Qt::CaseInsensitive) : text.lastIndexOf(query, -1, Qt::CaseInsensitive); }
+    if (hit < 0) { return false; }
+    QTextCursor found(&doc_);
+    found.setPosition(drawn_.sourceAt(int(hit), false));
+    found.setPosition(drawn_.sourceAt(int(hit + query.size()), true), QTextCursor::KeepAnchor);
+    view_->setTextCursor(found);
+    view_->ensureCursorVisible();
+    return true;
+}
+
+// ---- The window ----------------------------------------------------------------------------------------------------------------
+
+Spyglass* Spyglass::open(const QString& projectID, const QString& title, const QString& path, const SpyglassTarget& target)
+{
+    Spyglass* w = find(projectID);
+    const bool already = w != nullptr;
+    if (!already) {
+        w = new Spyglass(projectID, title);
+        windows().insert(projectID, w);
+    }
+    w->path_ = path;
+    w->page_->setWork(path, title);
+    w->show();
+    w->raise();
+    w->activateWindow();
+    // A Folio opened again while its window is there: it is already where the writer last was.
+    if (!already || !target.eventID.isEmpty() || !w->page_->failure().isEmpty()) { w->start(target); }
+    return w;
+}
+
+Spyglass* Spyglass::find(const QString& projectID) { return windows().value(projectID).data(); }
+
+Spyglass::Spyglass(QString projectID, const QString& title) : QWidget(nullptr, Qt::Window), projectID_(std::move(projectID)), title_(title)
+{
+    setAttribute(Qt::WA_DeleteOnClose);
+    setWindowTitle(tr("%1 — Spyglass").arg(title));
+    resize(820, 860);
+    auto* rows = new QVBoxLayout(this);
+    rows->setContentsMargins(0, 0, 0, 0);
+    rows->setSpacing(0);
+
+    // SP-299 finding 1: in plain sight above the page, each by name.
+    bar_ = new QWidget(this);
+    auto* bar = new QHBoxLayout(bar_);
+    bar->setContentsMargins(12, 8, 12, 8);
+    const auto button = [&](const QString& name, void (Spyglass::*run)()) {
+        auto* p = new QPushButton(name, bar_);
+        p->setAutoDefault(false);
+        connect(p, &QPushButton::clicked, this, run);
+        bar->addWidget(p);
+        return p;
+    };
+    bar->addStretch();
+    earlier_ = button(tr("Earlier"), &Spyglass::earlier);
+    later_ = button(tr("Later"), &Spyglass::later);
+    more_ = {button(tr("Revisions"), &Spyglass::showRevisions), button(tr("Branches"), &Spyglass::showBranches),
+             button(tr("Compare With…"), &Spyglass::showCompare), button(tr("Return to the Start"), &Spyglass::returnToStart)};
+    folded_ = new QToolButton(bar_);
+    folded_->setObjectName(QStringLiteral("spyglassMore"));
+    folded_->setText(tr("Revisions"));
+    folded_->setPopupMode(QToolButton::InstantPopup);
+    folded_->setFocusPolicy(Qt::StrongFocus);
+    auto* menu = new QMenu(folded_);
+    for (QPushButton* p : std::as_const(more_)) { menu->addAction(p->text(), p, &QPushButton::click); }
+    folded_->setMenu(menu);
+    bar->addWidget(folded_);
+    bar->addStretch();
+    bar_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);   // it folds; it never holds the window wide
+    rows->addWidget(bar_);
+
+    auto* head = new QHBoxLayout;
+    head->setContentsMargins(12, 0, 12, 8);
+    heading_ = new QLabel(this);
+    heading_->setObjectName(QStringLiteral("spyglassHeading"));
+    heading_->setTextFormat(Qt::PlainText);
+    heading_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    find_ = new QLineEdit(this);
+    find_->setPlaceholderText(tr("Find"));
+    find_->setAccessibleName(tr("Find in this revision"));
+    find_->setClearButtonEnabled(true);
+    find_->setMaximumWidth(220);
+    notFound_ = new QLabel(tr("Not found"), this);
+    notFound_->hide();
+    head->addWidget(heading_, 1);
+    head->addWidget(notFound_);
+    head->addWidget(find_);
+    rows->addLayout(head);
+    connect(find_, &QLineEdit::returnPressed, this, [this] { findNext(); });
+    connect(find_, &QLineEdit::textEdited, notFound_, &QWidget::hide);
+
+    split_ = new QSplitter(Qt::Horizontal, this);
+    split_->setChildrenCollapsible(false);
+    page_ = new SpyglassPage(split_);
+    side_ = new QWidget(split_);
+    auto* sl = new QVBoxLayout(side_);
+    sl->setContentsMargins(0, 0, 0, 0);
+    auto* sh = new QHBoxLayout;
+    sh->setContentsMargins(12, 0, 12, 4);
+    sideHeading_ = new QLabel(side_);
+    sideHeading_->setObjectName(QStringLiteral("spyglassComparedHeading"));
+    sideHeading_->setTextFormat(Qt::PlainText);
+    sideHeading_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    auto* close = new QPushButton(tr("Close Comparison"), side_);
+    close->setAutoDefault(false);
+    connect(close, &QPushButton::clicked, this, &Spyglass::closeComparison);
+    sh->addWidget(sideHeading_, 1);
+    sh->addWidget(close);
+    sl->addLayout(sh);
+    side_->hide();
+    split_->addWidget(page_);
+    split_->addWidget(side_);
+    rows->addWidget(split_, 1);
+    setMinimumSize(520, 420);
+
+    connect(page_, &SpyglassPage::loaded, this, [this] {
+        if (page_->failure().isEmpty() && !start_) {   // where a Folio opened is known only now
+            start_ = asked_;
+            if (asked_.eventID.isEmpty()) {
+                start_->eventID = page_->eventID();
+                start_->place = page_->place();
+            }
+            start_->through = page_->tip();
+        }
+        refresh();
+        keep();
+        if (focusWidget() == nullptr) { page_->view()->setFocus(); }
+    });
+    remember_.setSingleShot(true);
+    remember_.setInterval(400);
+    connect(&remember_, &QTimer::timeout, this, &Spyglass::keep);
+    connect(page_, &SpyglassPage::moved, &remember_, qOverload<>(&QTimer::start));
+
+    const auto key = [this](const QKeySequence& k, auto fn) { connect(new QShortcut(k, this), &QShortcut::activated, this, fn); };
+    key(QKeySequence::Find, [this] { find_->setFocus(Qt::ShortcutFocusReason); find_->selectAll(); });
+    key(QKeySequence(Qt::CTRL | Qt::Key_G), [this] { findNext(true); });
+    key(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_G), [this] { findNext(false); });
+    key(QKeySequence::Close, [this] { this->close(); });
+    refresh();
+    fold();
+}
+
+void Spyglass::start(const SpyglassTarget& target)
+{
+    closeComparison();
+    notFound_->hide();
+    start_.reset();
+    asked_ = target;
+    asked_.mark = target.lengthUtf8 > 0;
+    SpyglassTarget t = asked_;
+    if (t.eventID.isEmpty()) {
+        const QVariantMap k = QSettings().value(keptKey(projectID_)).toMap();
+        t.eventID = str(k, "eventID");
+        t.through = str(k, "through");
+        t.place = k.value(QStringLiteral("place"), 0).toInt();
+    }
+    page_->load(t, asked_);
+    refresh();
+}
+
+void Spyglass::refresh()
+{
+    const bool ready = !page_->eventID().isEmpty() && page_->failure().isEmpty();
+    heading_->setText(ready ? page_->heading() : QString());
+    earlier_->setEnabled(ready && !page_->step(-1).isEmpty());
+    later_->setEnabled(ready && !page_->step(1).isEmpty());
+    for (QPushButton* p : std::as_const(more_)) { p->setEnabled(ready); }
+    more_.last()->setEnabled(start_.has_value());   // the way back from a revision that could not be read
+    folded_->setEnabled(ready || start_);
+    if (compared_ != nullptr) { sideHeading_->setText(compared_->heading()); }
+}
+
+void Spyglass::goTo(const QString& eventID, const QString& through)
+{
+    if (eventID.isEmpty() || page_->isLoading()) { return; }
+    SpyglassTarget t = page_->here();
+    t.eventID = eventID;
+    t.through = through;
+    page_->load(t);
+}
+
+// ⚠️ Along the branch being read: from a revision two branches share, Later must not cross to the other one.
+void Spyglass::earlier() { goTo(page_->step(-1), page_->tip()); }
+void Spyglass::later() { goTo(page_->step(1), page_->tip()); }
+
+void Spyglass::returnToStart()
+{
+    if (start_ && !page_->isLoading()) { page_->load(*start_); }
+}
+
+// ---- Revisions, branches, comparison (T-0957) -------------------------------------------------------------------------------------
+
+// Q3: a scrolling list of dates, newest first — a menu of 458 runs off the screen.
+void Spyglass::choose(const QString& title, const QString& verb, const QVariantList& rows, const char* idKey, const QString& current,
+                      const std::function<void(const QVariantMap&)>& chosen)
+{
+    auto* d = new QDialog(this);
+    d->setObjectName(QStringLiteral("spyglassList"));
+    d->setAttribute(Qt::WA_DeleteOnClose);
+    d->setWindowTitle(title);
+    d->resize(320, 440);
+    auto* layout = new QVBoxLayout(d);
+    auto* list = new QListWidget(d);
+    list->setAccessibleName(title);
+    for (const QVariant& v : rows) {
+        const QVariantMap m = v.toMap();
+        const bool own = m.value(QStringLiteral("current")).toBool();
+        auto* i = new QListWidgetItem(own ? tr("%1 — the work's own").arg(when(str(m, "lastAt"))) : when(str(m, "lastAt")), list);
+        i->setData(Qt::UserRole, m);
+        if (str(m, idKey) == current) { list->setCurrentItem(i); }
+    }
+    if (list->currentRow() < 0) { list->setCurrentRow(0); }
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, d);
+    QPushButton* go = buttons->addButton(verb, QDialogButtonBox::AcceptRole);
+    go->setDefault(true);
+    layout->addWidget(list, 1);
+    layout->addWidget(buttons);
+    const auto take = [d, list, chosen] {
+        const QListWidgetItem* i = list->currentItem();
+        if (i == nullptr) { return; }
+        const QVariantMap m = i->data(Qt::UserRole).toMap();
+        d->accept();
+        chosen(m);
+    };
+    connect(list, &QListWidget::itemDoubleClicked, d, take);
+    connect(buttons, &QDialogButtonBox::accepted, d, take);   // Return too: the default button's
+    connect(buttons, &QDialogButtonBox::rejected, d, &QDialog::reject);
+    d->open();
+    list->setFocus();
+    if (list->currentItem() != nullptr) { list->scrollToItem(list->currentItem(), QAbstractItemView::PositionAtCenter); }
+}
+
+void Spyglass::showRevisions()
+{
+    QVariantList rows = page_->sessions();
+    const QString at = str(rows.value(page_->sessionIndex()).toMap(), "lastEventID");
+    std::ranges::reverse(rows);
+    choose(tr("Revisions"), tr("Read"), rows, "lastEventID", at, [this](const QVariantMap& m) { goTo(str(m, "lastEventID"), page_->tip()); });
+}
+
+void Spyglass::showBranches()
+{
+    choose(tr("Branches"), tr("Read"), page_->branches(), "tipEventID", page_->tip(),
+           [this](const QVariantMap& m) { goTo(str(m, "tipEventID"), str(m, "tipEventID")); });
+}
+
+void Spyglass::showCompare()
+{
+    QVariantList rows = page_->sessions();
+    const QString earlier = page_->step(-1);
+    std::ranges::reverse(rows);
+    choose(tr("Compare With…"), tr("Compare"), rows, "lastEventID", earlier, [this](const QVariantMap& m) { compareWith(str(m, "lastEventID")); });
+}
+
+void Spyglass::compareWith(const QString& eventID)
+{
+    if (eventID.isEmpty() || page_->isLoading()) { return; }
+    SpyglassTarget t = page_->here();
+    t.eventID = eventID;
+    t.through = page_->tip();
+    if (compared_ == nullptr) {
+        compared_ = new SpyglassPage(side_);
+        side_->layout()->addWidget(compared_);
+        connect(compared_, &SpyglassPage::loaded, this, &Spyglass::refresh);
+    }
+    compared_->setWork(path_, title_);
+    if (side_->isHidden()) {
+        side_->show();
+        split_->setSizes({width() / 2, width() / 2});
+    }
+    compared_->load(t);
+}
+
+void Spyglass::closeComparison()
+{
+    if (compared_ == nullptr) { return; }
+    side_->hide();
+    delete std::exchange(compared_, nullptr);
+    sideHeading_->clear();
+    page_->view()->setFocus();
+}
+
+void Spyglass::findNext(bool forward)
+{
+    if (find_->text().isEmpty()) { find_->setFocus(Qt::ShortcutFocusReason); return; }
+    notFound_->setVisible(!page_->find(find_->text(), forward));
+}
+
+// ---- The place kept (T-0958), the bar folded --------------------------------------------------------------------------------------
+
+void Spyglass::keep()
+{
+    if (page_->isLoading() || page_->eventID().isEmpty() || !page_->failure().isEmpty()) { return; }
+    QSettings().setValue(keptKey(projectID_), QVariantMap{{QStringLiteral("eventID"), page_->eventID()}, {QStringLiteral("through"), page_->tip()},
+                                                          {QStringLiteral("place"), page_->place()}});
+}
+
+void Spyglass::fold()
+{
+    int wide = earlier_->sizeHint().width() + later_->sizeHint().width() + 24 + 7 * bar_->layout()->spacing();
+    for (const QPushButton* p : std::as_const(more_)) { wide += p->sizeHint().width(); }
+    const bool all = wide <= width();
+    for (QPushButton* p : std::as_const(more_)) { p->setVisible(all); }
+    folded_->setVisible(!all);
+}
+
+void Spyglass::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    fold();
+}
+
+void Spyglass::closeEvent(QCloseEvent* event)
+{
+    remember_.stop();
+    keep();
+    windows().remove(projectID_);   // closing: a reopen now makes a new window, never this dying one
+    QWidget::closeEvent(event);
+}

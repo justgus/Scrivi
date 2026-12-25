@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-24 (**SP-308: T-0956–T-0958 → 🟠 built** (user, 2026-12-24: *"Activate and build"*); I-0444–I-0446 filed; ⏳ live pass, CI.)*
+*Last Updated: 2026-12-24 (**SP-308 (EP-070 S4) → 🟡 ACTIVE** (user, 2026-12-24: *"Activate and build"*).)*
+*Last Updated: 2026-12-24 (**SP-308: Q1–Q8 ruled as recommended** (user, 2026-12-24: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-24 (**SP-308 (EP-070 S4) created in 🔵 Planning** → [`Sprint-SP-308.md`](Sprint-SP-308.md) — the Spyglass on Linux (T-0956–T-0958) (user, 2026-12-24: *"Plan S4"*); Q1–Q8 to rule.)*
 *Last Updated: 2026-12-24 (**SP-307 (EP-070 S3) ✅ Closed** (user, 2026-12-24: *"R1 passes, close on green."*); live pass complete.)*
 *Last Updated: 2026-12-24 (**SP-307 built: T-0952–T-0955 → 🟠 Implemented - Not Verified** (user, 2026-12-24: *"Activate and build"*); the live pass and CI are left.)*
 *Last Updated: 2026-12-24 (**SP-307 (EP-070 S3) → 🟡 ACTIVE** (user, 2026-12-24: *"Activate and build"*).)*
@@ -793,3 +797,7 @@
 - 2026-12-24 — [SP-307] 🟠 T-0952–T-0955 built; I-0443 (core) filed. ⏳ Live pass, CI.
 - 2026-12-24 — [SP-307] live pass (user): 1–13 pass; step 5's cut-off list fixed, to look at again (R1); the jerky Ground → [I-0433]. ⏳ CI.
 - 2026-12-24 — [SP-307] ✅ Closed (user, 2026-12-24: *"R1 passes, close on green."*); T-0952–T-0955 ✅ Verified.
+- 2026-12-24 — [SP-308] created in 🔵 Planning (user, 2026-12-24: *"Plan S4"*); T-0956–T-0958 filed.
+- 2026-12-24 — [SP-308] Q1–Q8 ruled as recommended (user, 2026-12-24: *"As recommended"*).
+- 2026-12-24 — [SP-308] 🟡 Activated (user, 2026-12-24: *"Activate and build"*).
+- 2026-12-24 — [SP-308] 🟠 T-0956–T-0958 built; Q1 measured; I-0444–I-0446 filed. ⏳ Live pass, CI.
