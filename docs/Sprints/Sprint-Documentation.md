@@ -1,9 +1,10 @@
+*Last Updated: 2026-12-25 (**SP-308 (EP-070 S4) ✅ Closed** (user, 2026-12-25: *"all pass, verify and close on green"*); live pass complete.)*
 *Last Updated: 2026-12-25 (**SP-308: live pass 5–13 pass; 4 and a passage found twice, fixed**; ⏳ 4, 14, 15, CI.)*
 *Last Updated: 2026-12-24 (**SP-308: live pass 1–3 pass, 4–8 failed and fixed**; ⏳ 4–15, CI.)*
 *Last Updated: 2026-12-24 (**SP-308: T-0956–T-0958 → 🟠 built** (user, 2026-12-24: *"Activate and build"*); I-0444–I-0446 filed; ⏳ live pass, CI.)*
 *Last Updated: 2026-12-24 (**SP-308 (EP-070 S4) → 🟡 ACTIVE** (user, 2026-12-24: *"Activate and build"*).)*
 *Last Updated: 2026-12-24 (**SP-308: Q1–Q8 ruled as recommended** (user, 2026-12-24: *"As recommended"*); still 🔵 Planning.)*
-*Last Updated: 2026-12-24 (**SP-308 (EP-070 S4) created in 🔵 Planning** → [`Sprint-SP-308.md`](Sprint-SP-308.md) — the Spyglass on Linux (T-0956–T-0958) (user, 2026-12-24: *"Plan S4"*); Q1–Q8 to rule.)*
+*Last Updated: 2026-12-24 (**SP-308 (EP-070 S4) created in 🔵 Planning** → [`Sprint-SP-308.md`](Closed/Sprint-SP-308.md) — the Spyglass on Linux (T-0956–T-0958) (user, 2026-12-24: *"Plan S4"*); Q1–Q8 to rule.)*
 *Last Updated: 2026-12-24 (**SP-307 (EP-070 S3) ✅ Closed** (user, 2026-12-24: *"R1 passes, close on green."*); live pass complete.)*
 *Last Updated: 2026-12-24 (**SP-307 built: T-0952–T-0955 → 🟠 Implemented - Not Verified** (user, 2026-12-24: *"Activate and build"*); the live pass and CI are left.)*
 *Last Updated: 2026-12-24 (**SP-307 (EP-070 S3) → 🟡 ACTIVE** (user, 2026-12-24: *"Activate and build"*).)*
@@ -651,7 +652,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-305** | `[Linux]` **[EP-070]** S2 — passages, scenes and chapters to the Trunk from the manuscript and Navigator (T-0943–T-0946) | EP-070 | 2026-12-23 | 2026-12-23 | ✅ Closed → [record](Closed/Sprint-SP-305.md) |
 | **SP-306** | `[ScriviCore]` `[Linux]` `[Apple]` **[EP-070]** — heading marks, a later undo, and the Apple Trunk faults (T-0947–T-0950) | EP-070 | 2026-12-23 | 2026-12-24 | ✅ Closed → [record](Closed/Sprint-SP-306.md) |
 | **SP-307** | `[Linux]` **[EP-070]** S3 — search everything written, and Discovery (T-0952–T-0955) | EP-070 | 2026-12-24 | 2026-12-24 | ✅ Closed → [record](Closed/Sprint-SP-307.md) |
-| **SP-308** | `[Linux]` **[EP-070]** S4 — the Spyglass (T-0956–T-0958) | EP-070 | 2026-12-24 | — | 🟡 Active → [record](Sprint-SP-308.md) |
+| **SP-308** | `[Linux]` **[EP-070]** S4 — the Spyglass (T-0956–T-0958) | EP-070 | 2026-12-24 | 2026-12-25 | ✅ Closed → [record](Closed/Sprint-SP-308.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |

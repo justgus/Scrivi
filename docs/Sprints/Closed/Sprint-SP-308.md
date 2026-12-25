@@ -1,15 +1,15 @@
 ---
 sprint: SP-308
 epic: EP-070
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-24
 ---
 
 # SP-308 — `[Linux]` [EP-070] S4: the Spyglass
 
-**Status:** 🟡 **ACTIVE** 2026-12-24 (user, 2026-12-24: *"Activate and build"*). Was 🔵 Planning 2026-12-24 (user, 2026-12-24: *"Plan S4"*) — Q1–Q8 ✅ ruled as recommended (user, 2026-12-24: *"As recommended"*).
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — S4 of eight. Closes **LT7**.
+**Status:** ✅ **CLOSED** 2026-12-25 (user, 2026-12-25: *"all pass, verify and close on green"*); live pass complete on Linux. Linux App CI and ScriviCore CI ✅ green at `8d2c7733`. Active 2026-12-24 (user, 2026-12-24: *"Activate and build"*). Was 🔵 Planning 2026-12-24 (user, 2026-12-24: *"Plan S4"*) — Q1–Q8 ✅ ruled as recommended (user, 2026-12-24: *"As recommended"*).
+**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — S4 of eight. Closes **LT7**.
 **Carries:** [T-0956] reading a work as it stood · [T-0957] revisions, branches and comparison · [T-0958] opening it and coming back.
 **Reference:** the finished Mac (`Inkwyn/Views/PalimpsestView.swift`), with [SP-299]'s rulings and its two live-pass findings.
 **Size:** M — no core change planned; one new window and its ways in.
@@ -54,15 +54,15 @@ work or its branch.
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0956] the whole work as it stood at a revision, in its own typography; scenes since removed under *No longer in the manuscript*; the revision's date and time shown, and
+- [x] **AC1** — [T-0956] the whole work as it stood at a revision, in its own typography; scenes since removed under *No longer in the manuscript*; the revision's date and time shown, and
       *another branch* when it is not the work's own.
-- [ ] **AC2** — [T-0956] Find finds what is drawn; a work that cannot be read says so; no folder is made where a missing work was.
-- [ ] **AC3** — [T-0956] every read goes through the one queue; Q1's figures are recorded and its limit kept, or the user's choice built.
-- [ ] **AC4** — [T-0957] Earlier and Later by writing session, unavailable at each end; Revisions and Branches list every one; the work's own branch does not move.
-- [ ] **AC5** — [T-0957] Compare With… sets two revisions side by side at the same scene, and closes.
-- [ ] **AC6** — [T-0958] each way in of Q2 opens at its place, marked; Return to the Start; the place kept after a restart; the Trunk as it was on closing.
-- [ ] **AC7** — nothing in it can be edited; every command by name, in plain sight and by keyboard; the page, bar and lists named to AT-SPI.
-- [ ] **AC8** — the smoke in CI; every Linux smoke and ctest green on `scrivi-vm`; the live pass; CI green.
+- [x] **AC2** — [T-0956] Find finds what is drawn; a work that cannot be read says so; no folder is made where a missing work was.
+- [x] **AC3** — [T-0956] every read goes through the one queue; Q1's figures are recorded and its limit kept, or the user's choice built.
+- [x] **AC4** — [T-0957] Earlier and Later by writing session, unavailable at each end; Revisions and Branches list every one; the work's own branch does not move.
+- [x] **AC5** — [T-0957] Compare With… sets two revisions side by side at the same scene, and closes.
+- [x] **AC6** — [T-0958] each way in of Q2 opens at its place, marked; Return to the Start; the place kept after a restart; the Trunk as it was on closing.
+- [x] **AC7** — nothing in it can be edited; every command by name, in plain sight and by keyboard; the page, bar and lists named to AT-SPI.
+- [x] **AC8** — the smoke in CI; every Linux smoke and ctest green on `scrivi-vm`; the live pass; CI green.
 
 ## Build order
 
@@ -164,7 +164,7 @@ Both reproduced on a scratch copy of that history, and fixed:
 found again; GCC on x86 works that argument out first. Reproduced in an x86 container with Qt 6.4 (the committed version crashed every time), then 24 of 24 runs pass.
 **Found on the way:** `ReaderLinks` read a page's view while that view was being destroyed (the sanitizer; all three readers on Linux). No crash was seen from it. Fixed.
 
-**To run again:** in the Trunk, search for `saffron`: one passage. Then 4 as rewritten above, and 14–15.
+**Run again** at `8d2c7733`: ✅ the search (one passage), 4, 14 and 15 pass (user, 2026-12-25: *"all pass, verify and close on green"*).
 
 ## Progress log
 
@@ -178,3 +178,4 @@ found again; GCC on x86 works that argument out first. Reproduced in an x86 cont
 - 2026-12-25 — Live pass (user): 5–13 pass; 4 fails, and *saffron* is found twice; both fixed, and CI's crash (in the smoke). On `scrivi-vm`, four smokes at a time: 60 of 62 steps pass
   on the final code; the Arcade Reader and the Keep failed, then passed 5 of 5 run again. Under heavier load the Arcade Reader fails 2 of 20 with the `ReaderLinks` change and 2 of 20
   without it (waits for a web page run out). ctest 1093/1093 (one new); macOS 513/513; iOS 47/47; the six `scripts/check-*.sh` pass. ⏳ The search, 4, 14 and 15; CI.
+- 2026-12-25 — ✅ **Closed** (user, 2026-12-25: *"all pass, verify and close on green"*). Linux App CI and ScriviCore CI ✅ green at `8d2c7733`.

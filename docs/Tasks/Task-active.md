@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-25 (**T-0956–T-0958 ✅ Verified** and archived → [`Task-verified-0956.md`](Verified/Task-verified-0956.md) with [SP-308]'s close.)*
 *Last Updated: 2026-12-24 (**T-0956–T-0958 → 🟠 Implemented - Not Verified, SP-308** (user, 2026-12-24: *"Activate and build"*); live pass and CI left.)*
 *Last Updated: 2026-12-24 (**T-0956–T-0958 → 🟡 Active, SP-308** (user, 2026-12-24: *"Activate and build"*).)*
 *Last Updated: 2026-12-24 (**T-0956–T-0958 filed** for [SP-308] (user, 2026-12-24: *"Plan S4"*).)*
@@ -419,35 +420,5 @@
 
 
 ---
-
----
-
-## 🟠 T-0956 — `[Linux]` EP-070 S4: the Spyglass: reading a work as it stood
-
-**Epic:** [EP-070] · **Sprint:** [SP-308] (🟡 Active) → [`../Sprints/Sprint-SP-308.md`](../Sprints/Sprint-SP-308.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-24
-
-**Scope:** The window and its page, drawn as `HallReader` draws, from `trunkWorkAt` in the work's own typography; the header with the revision and Find over what is drawn; the Trunk's queue shared; a missing work refused; Q1's measurement first (Q1, Q4–Q6).
-
-**Built:** `platforms/linux/src/Spyglass.cpp` (`SpyglassPage`), `HistoryGate.hpp` (the one queue, and the missing-work guard), used by `TrunkSearch.cpp` too.
-
----
-
-## 🟠 T-0957 — `[Linux]` EP-070 S4: the Spyglass: revisions, branches and comparison
-
-**Epic:** [EP-070] · **Sprint:** [SP-308] (🟡 Active) → [`../Sprints/Sprint-SP-308.md`](../Sprints/Sprint-SP-308.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-24
-
-**Scope:** The named bar; Earlier and Later by writing session; the lists of Revisions and Branches; Compare With… side by side at the same scene (Q3, Q6).
-
-**Built:** `platforms/linux/src/Spyglass.cpp` (`Spyglass`: the bar, `choose`, `compareWith`).
-
----
-
-## 🟠 T-0958 — `[Linux]` EP-070 S4: the Spyglass: opening it and coming back
-
-**Epic:** [EP-070] · **Sprint:** [SP-308] (🟡 Active) → [`../Sprints/Sprint-SP-308.md`](../Sprints/Sprint-SP-308.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-24
-
-**Scope:** Double-click, Return and the menus from a passage, Gathering, Folio and a search's passage; the passage marked; Return to the Start; the revision and place kept per work on this device (Q2, Q7).
-
-**Built:** `TrunkSurface::look` and `lookAt` (`TrunkSearch.cpp`), the menus and keys (`TrunkSurface.cpp`), `Spyglass::open` and `keep`.
 
 ---
