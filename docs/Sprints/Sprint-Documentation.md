@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-25 (**SP-309: live pass, all 16 steps but 8 pass; 8 fixed**; ⏳ R1, CI.)*
+
 *Last Updated: 2026-12-25 (**SP-309: T-0959–T-0963 → 🟠 Implemented - Not Verified**; ⏳ the live pass, CI.)*
 
 *Last Updated: 2026-12-25 (**SP-309 (EP-070 S5) → 🟡 ACTIVE** (user, 2026-12-25: *"Activate and build"*).)*

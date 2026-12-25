@@ -373,9 +373,32 @@ int main(int argc, char** argv)
     m->undo();
     check(settle() && at(pa) == a0 && at(work) == w0, QStringLiteral("§3 undone together"));
     // In Order
-    s->select({});
-    m->addToOrder({pa, pb});
+    // A tile's own menu, on one of several chosen, does it to them all (SP-309's live pass: only the last clicked joined).
+    const auto menuDo = [&](const QString& on, const char* what) {
+        QMenu menu;
+        s->addCommands(&menu, on);
+        QAction* act = named(&menu, QString::fromLatin1(what));
+        if (act != nullptr) { act->trigger(); }
+        return act != nullptr && settle();
+    };
+    s->select({pa, pb});
+    check(menuDo(pb, "Add to the Order") && m->mosaic()->order.size() == 2, QStringLiteral("§3 both chosen join the order (%1)").arg(m->mosaic()->order.size()));
+    check(menuDo(pb, "Remove from the Order") && m->mosaic()->order.isEmpty(), QStringLiteral("§3 both leave it (%1)").arg(m->mosaic()->order.size()));
+    m->undo();
+    check(settle() && m->mosaic()->order.size() == 2, QStringLiteral("§3 one act: undone together"));
+    s->select({pa, pb});
+    check(menuDo(pb, "Remove from the Mosaic") && m->tile(pa) == nullptr && m->tile(pb) == nullptr, QStringLiteral("§3 both are removed"));
+    m->undo();
+    check(settle() && m->tile(pa) != nullptr && m->tile(pb) != nullptr && m->mosaic()->order.size() == 2, QStringLiteral("§3 and both come back, in the order"));
+    s->select({pa, work});
+    check(menuDo(pa, "Add to the Order") && m->mosaic()->order.size() == 3, QStringLiteral("§3 one of the chosen is in it already: the other joins"));
+    m->undo();
     settle();
+    s->select({pa});
+    check(menuDo(work, "Add to the Order") && m->mosaic()->order.last() == work && m->mosaic()->order.size() == 3, QStringLiteral("§3 a tile not chosen: itself alone"));
+    m->undo();
+    settle();
+    s->select({});
     const auto camera = s->camera();
     s->setInOrder(true);
     const auto numbers = [&] {

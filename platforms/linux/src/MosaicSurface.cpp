@@ -1151,6 +1151,7 @@ void MosaicSurface::addCommands(QMenu* menu, const QString& id)
         return;
     }
     const auto& m = *model_->mosaic();
+    const QStringList ids = selection_.contains(id) ? chosen() : QStringList{id};   // on one of several chosen: them all
     if (is(*t, "note")) { menu->addAction(tr("Edit Note"), this, [this, id] { open(id); }); }
     if (is(*t, "passage")) { menu->addAction(tr("See It in the Spyglass"), this, [this, id] { open(id); }); }
     if (is(*t, "work")) { menu->addAction(tr("Look Back Through the Spyglass"), this, [this, id] { open(id); }); }
@@ -1160,21 +1161,21 @@ void MosaicSurface::addCommands(QMenu* menu, const QString& id)
         if (i >= 0) {
             menu->addAction(tr("Move Earlier"), this, [this, id] { model_->shift(id, -1); })->setEnabled(i > 0);
             menu->addAction(tr("Move Later"), this, [this, id] { model_->shift(id, 1); })->setEnabled(i + 1 < m.order.size());
-            menu->addAction(tr("Remove from the Order"), this, [this, id] {
+            menu->addAction(tr("Remove from the Order"), this, [this, ids] {
                 QStringList o = model_->mosaic() ? model_->mosaic()->order : QStringList();
-                o.removeAll(id);
+                o.removeIf([&](const QString& one) { return ids.contains(one); });
                 model_->setOrder(o);
             });
-        } else {
-            menu->addAction(tr("Add to the Order"), this, [this, id] { model_->addToOrder({id}); });
+        }
+        if (std::ranges::any_of(ids, [&](const QString& one) { return !m.order.contains(one) && !is(*model_->tile(one), "object"); })) {
+            menu->addAction(tr("Add to the Order"), this, [this, ids] { model_->addToOrder(QSet<QString>(ids.begin(), ids.end())); });
         }
     }
     if (!ordered_) {   // everything a drag does, without one
         QMenu* move = menu->addMenu(tr("Move"));
-        const QSet<QString> ids = selection_.contains(id) ? selection_ : QSet<QString>{id};
         for (const auto& [name, by] : {std::pair{tr("Left"), QPointF(-kStep, 0)}, std::pair{tr("Right"), QPointF(kStep, 0)},
                                        std::pair{tr("Up"), QPointF(0, -kStep)}, std::pair{tr("Down"), QPointF(0, kStep)}}) {
-            move->addAction(name, this, [this, ids, by = by] { model_->move(ids, by); });
+            move->addAction(name, this, [this, ids, by = by] { model_->move(QSet<QString>(ids.begin(), ids.end()), by); });
         }
     }
     if (selection_.size() == 1 && !selection_.contains(id)) {
@@ -1194,13 +1195,13 @@ void MosaicSurface::addCommands(QMenu* menu, const QString& id)
         select(s);
     });
     menu->addSeparator();
-    menu->addAction(tr("Remove from the Mosaic"), this, [this, id] { model_->removeItems({id}); });
+    menu->addAction(tr("Remove from the Mosaic"), this, [this, ids] { model_->removeItems(ids); });
 }
 
 void MosaicSurface::addDestinationCommands(QMenu* menu)
 {
     if (!current_.isEmpty()) {
-        addCommands(menu->addMenu(tr("The Chosen Tile")), current_);
+        addCommands(menu->addMenu(selection_.size() > 1 && selection_.contains(current_) ? tr("The Chosen Tiles") : tr("The Chosen Tile")), current_);
         menu->addSeparator();
     }
     menu->addAction(tr("Add Note"), this, &MosaicSurface::addNote);

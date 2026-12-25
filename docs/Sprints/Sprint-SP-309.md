@@ -122,6 +122,21 @@ tab's Ground to another's (S8).
 15. **By ear, if Orca is on.** Tabs, tiles, connections and the buttons are read out.
 16. **The work is untouched.** From **the Trunk**, right-click the Dumas Folio ▸ **Resume Production** and open it from **the Keep**: its text is as it was.
 
+### Result — 2026-12-25 (user), at `b9bd3365`
+
+**Passed:** 1–7, 9–16. **Failed:** 8 (*"If I Ctrl-Click more than one tile, only the last tile clicked is actually added to the order."*).
+
+- **A tile's own menu did it to that tile alone.** With several chosen, **Add to the Order**, **Remove from the Order** and **Remove from the Mosaic** now act on them all, as **Move** and the
+  bar's buttons did already. A tile that is not among those chosen still acts alone. Reproduced in `trunk_mosaic_smoke` first. The Mac, iPad and iPhone have the same lines: [I-0447], not fixed here.
+- **CI failed at `b9bd3365`, in the Keep smoke's §9.** The test's fault, not the app's: it waited for the core's Shelf and not the app's, which follows a moment later, then asked for a return the
+  app did not yet know about. Forcing that moment gave CI's three failures exactly; waiting for both passes. Nothing of this Sprint is in it.
+  Repeating it showed a second early read, in §4 (3 runs in 16): the test compared the Keep's file while its own earlier click was still being saved. It waits for that now.
+
+**To re-check, on `scrivi-vm`** (commit, push, then pull and build `~/Dev/Scrivi`):
+
+- **R1. In Order, in *The Lantern*, in the Trunk.** Press **Free**. Click one passage, Ctrl-click a second, right-click either ▸ **Add to the Order**, then press **In Order**: both are numbered and joined by a
+  thread. (If they are in the order already, choose both and use **Remove from the Order** first: both leave.) Drag one before the other: they change places. Press **Free**: every tile is where you left it.
+
 ## Progress log
 
 - 2026-12-25 — 🔵 Planned (user, 2026-12-25: *"Plan S5"*): findings 1–9, Q1–Q9, T-0959–T-0963 filed. Nothing is built or measured yet.
@@ -129,3 +144,4 @@ tab's Ground to another's (S8).
 - 2026-12-25 — 🟡 Activated (user, 2026-12-25: *"Activate and build"*).
 - 2026-12-25 — 🟠 T-0959–T-0963 built; Q5 measured first and within its limit. On `scrivi-vm`: all 63 smoke steps of CI pass on the final code, the new `trunk_mosaic_smoke` among them (and 16 of 16 on its own). In an earlier run Accessibility ([I-0346], its timing check) and the Keep failed under load and passed when run again; ctest 1093/1093. The four Trunk smokes also pass on Qt 6.4 (arm64; CI is x86), before the last small change (*Reading the passage…*). No core or Apple code changed, so
   the macOS and iOS tests were not run. ⏳ The live pass and CI.
+- 2026-12-25 — Live pass (user): all but 8 pass; 8 fixed, and CI's Keep smoke (a fault in the test). On `scrivi-vm`: all 63 smoke steps pass; the Keep smoke, corrected once more after that run, then passed 24 of 24, and the Mosaic smoke 8 of 8; ctest 1093/1093. No core or Apple code changed. ⏳ R1, CI.

@@ -189,6 +189,13 @@ int main(int argc, char** argv)
     const QString second = scratch + QStringLiteral("/second.inkwyn");
     const QString secondID = bridge.createProject(second, appSupport, QStringLiteral("Second"), QStringLiteral("second"))
                                  .value(QStringLiteral("projectID")).toString();
+    // §2's choice brings its Folio to the front, saved in the background: let that land before the file is compared.
+    check(QTest::qWaitFor([&] {
+        for (const QVariant& v : bridge.keepGet(appSupport).value("keep").toMap().value("works").toList()) {
+            if (const QVariantMap w = v.toMap(); w.value("projectID").toString() == firstID) { return w.value("z").toDouble() == workFor(keep, firstID).z; }
+        }
+        return false;
+    }, 5000), QStringLiteral("§4 the choice is saved"));
     QByteArray before = readAll(keepPath);
     const qint64 guiCalls = ScriviBridge::guiThreadCallCount();
     keepWindow.openPath(second, false);   // File ▸ Open: opens, never admits (Q3)
@@ -441,7 +448,8 @@ int main(int argc, char** argv)
             return QList<double>{};
         };
         const auto waitShelf = [&](const QStringList& want) {
-            return QTest::qWaitFor([&] { return coreShelf() == want; }, 5000);
+            // the core's, and the model's: that comes back a moment after the write, and until then it refuses the next act (CI, 2026-12-25)
+            return QTest::qWaitFor([&] { return coreShelf() == want && keep->shelf() == want; }, 5000);
         };
 
         // Place on Shelf (the menu's): the front; off the Keep; one entry; undo puts it back exactly.

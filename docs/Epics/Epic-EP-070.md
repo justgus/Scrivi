@@ -137,3 +137,4 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-25 — [SP-309] Q1–Q9 ruled as recommended (user, 2026-12-25: *"As recommended"*).
 - 2026-12-25 — [SP-309] 🟡 Activated (user, 2026-12-25: *"Activate and build"*).
 - 2026-12-25 — [SP-309] T-0959–T-0963 → 🟠 Implemented - Not Verified. ⏳ The live pass, CI.
+- 2026-12-25 — [SP-309] live pass (user): all 16 steps but 8 pass; 8 fixed (a tile's menu acted on that tile alone). ⏳ R1, CI.
