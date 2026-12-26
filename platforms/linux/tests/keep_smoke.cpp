@@ -470,6 +470,7 @@ int main(int argc, char** argv)
         // By drag: a Folio dragged onto the Shelf lands there; a drag that only passes over it changes nothing.
         surface->activateWindow();
         const auto dragTo = [&](const QString& id, const QPoint& global, bool back) {
+            keep->select(id);   // in front: where the other Folio lies is chance, and it may cover this one (CI, 2026-12-25)
             const QPoint from = surface->rectOf(workFor(keep, id)).center().toPoint();
             QTest::mousePress(surface, Qt::LeftButton, {}, from);
             QTest::mouseMove(surface, from + QPoint(20, 0));

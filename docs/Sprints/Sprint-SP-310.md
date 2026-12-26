@@ -87,6 +87,7 @@ time changed, side by side; `scrivi_trunk_follow` uses it. Before, it opened all
 
 ⚠️ **After a real edit it is over the 2 s of Q3**, and over the "about 1 s" I gave with the choice: that figure left out the undo history, which is read again whole. It happens once per edit, off the window, with
 *Looking for newer words…* at the foot. Reading both at once might save about a second (an estimate); it is not done, because the history would then be opened before the work is known to be there ([I-0443]).
+✅ **Accepted as it is** (user, 2026-12-25: *"Accept it"*).
 Two things said with the choice were wrong: the first look is not 19 s any more, and later Spyglass pages were quick already ([SP-308]).
 
 ## What was built (2026-12-25)
@@ -143,3 +144,7 @@ the original's too. The Landing Page (the Keep, the Trunk) is never up beside a 
 - 2026-12-25 — ✅ Choice (a) (user, 2026-12-25: *"Fix it in the core"*): built and measured, figures under *Q3* above. ⚠️ A look after a real edit is 2.5–3.4 s, over Q3's 2 s.
 - 2026-12-25 — T-0964–T-0967 → 🟠 Implemented - Not Verified. Tests: all 64 Linux smokes and 1,093 core tests on `scrivi-vm`; on the Mac 1,088 core, 513 macOS and
   47 iOS tests; the app compiles on Qt 6.4 and its follow, Mosaic and search smokes pass there. Pictures looked at in Light and Dark at two sizes. ⏳ The live pass, CI.
+- 2026-12-25 — ✅ Q3: 2.5–3.4 s for the look right after an edit, over the share, is accepted (user, 2026-12-25: *"Accept it"*); no further change.
+- 2026-12-25 — ❌ Linux CI failed at `4921bfac`, in the Keep smoke's §9 (ScriviCore CI passed); the steps after it, `trunk_follow_smoke` among them, did not run. The test's fault, not the app's, and not
+  this Sprint's: the first Folio lands at a random place, in front, and there it covered the middle of the second, so the drag took the first. Forcing that overlap gives CI's two failures exactly (3 of 3);
+  with the second brought to the front first, the same overlap passes (3 of 3). ⏳ CI on the next push.
