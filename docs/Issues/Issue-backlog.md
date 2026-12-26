@@ -1,5 +1,6 @@
 # Issue Backlog
 
+*Last Updated: 2026-12-25 — **I-0447: Follow Its Work and Stop Following added** ([SP-310] Q4) (user, 2026-12-25: *"As recommended"*).*
 *Last Updated: 2026-12-25 — **I-0447 filed here** (from [SP-309]'s live pass); not assigned.*
 *Last Updated: 2026-12-24 — **I-0444, I-0445, I-0446 filed here** (found building [SP-308]); not assigned.*
 *Last Updated: 2026-12-24 — **I-0442 → `Issue-active.md`**, fixed (user, 2026-12-24: *"Fix I-0442"*).*
@@ -137,7 +138,8 @@ very still* and *The Marsh Book* (`*Marsh*`) are not.
 **Found:** 2026-12-25, in [SP-309]'s live pass, on Linux (step 8). ⚠️ On the Mac, iPad and iPhone by reading; not reproduced in the app.
 **What:** with several tiles chosen, the menu on one of them ▸ **Add to the Order**, **Remove from the Order** or **Remove from the Mosaic** acts on that tile only (`menu(_:)`,
 `MosaicView.swift`), while **Move** there, and the buttons in the selection's bar, act on them all. Linux had the same fault, fixed in [SP-309].
-**Fix direction:** `menu(_:)` already works out the tiles for **Move**; use them for the other three, as `MosaicSurface::addCommands` does.
+**Follow Its Work** and **Stop Following** there do the same (`followCommands`), and the selection's bar offers them for one passage only; Linux will act on every chosen passage ([SP-310] Q4).
+**Fix direction:** `menu(_:)` already works out the tiles for **Move**; use them for the others, as `MosaicSurface::addCommands` does.
 **Severity:** Low: the selection's bar does it.
 **Sprint:** Not assigned.
 **Status:** 🔵 Open.

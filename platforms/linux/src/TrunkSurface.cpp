@@ -529,7 +529,7 @@ void TrunkSurface::paintFoot(QPainter& g, const QString& name, const QString& se
 }
 
 // A passage: where in its work, the work, and — by its size on screen — its opening, or when it came and its text.
-void TrunkSurface::paintPassage(QPainter& g, const Object& o, const QRectF& r, bool selected, bool unread, const QFont& font, const QPalette& palette)
+void TrunkSurface::paintPassage(QPainter& g, const Object& o, const QRectF& r, bool selected, bool unread, const QFont& font, const QPalette& palette, double foot)
 {
     const bool gathering = o.kind == Object::Kind::Gathering;
     g.save();
@@ -544,7 +544,7 @@ void TrunkSurface::paintPassage(QPainter& g, const Object& o, const QRectF& r, b
     g.setBrush(palette.color(QPalette::Base));
     g.drawRoundedRect(card, gathering ? 4 : 10, gathering ? 4 : 10);
     if (const Detail d = detailAt(r.width()); d != Detail::Mark) {
-        QRectF box = card.adjusted(10, 10, -10, -10);
+        QRectF box = card.adjusted(10, 10, -10, -10 - foot);
         const auto line = [&](const QString& text, const QFont& f, const QColor& c, int lines) {
             if (!text.isEmpty()) { box.setTop(box.top() + drawText(&g, text, f, c, box, lines) + 6); }
         };

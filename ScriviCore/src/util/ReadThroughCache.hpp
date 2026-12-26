@@ -94,6 +94,12 @@ public:
         }
     }
 
+    // [SP-310] A text the caller already holds and has checked is still the file's: served as if read here.
+    void remember(const AbsolutePath& path, Utf8Text text) {
+        textCache_.emplace(path, std::move(text));
+        existsCache_[path] = true;
+    }
+
     // --- cached: reads and existence probes --------------------------------
 
     Result<Utf8Text> readTextFile(const AbsolutePath& path) override {

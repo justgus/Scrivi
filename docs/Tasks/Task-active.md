@@ -1,3 +1,6 @@
+*Last Updated: 2026-12-25 (**SP-310: T-0964–T-0967 → 🟠 Implemented - Not Verified**; ⏳ the live pass, CI.)*
+*Last Updated: 2026-12-25 (**T-0964–T-0967 → 🟡 Active, SP-310** (user, 2026-12-25: *"Activate and build"*).)*
+*Last Updated: 2026-12-25 (**T-0964–T-0967 filed** for [SP-310] (user, 2026-12-25: *"Plan S6"*).)*
 *Last Updated: 2026-12-25 (**T-0959–T-0963 ✅ Verified** and archived → [`Task-verified-0959.md`](Verified/Task-verified-0959.md) with [SP-309]'s close.)*
 *Last Updated: 2026-12-25 (**SP-309: T-0959–T-0963 → 🟠 Implemented - Not Verified**; ⏳ the live pass, CI.)*
 
@@ -422,5 +425,37 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
+
+---
+
+## 🟠 T-0964 — `[Linux]` EP-070 S6: following a passage
+
+**Epic:** [EP-070] · **Sprint:** [SP-310] (🟡 Active) → [`../Sprints/Sprint-SP-310.md`](../Sprints/Sprint-SP-310.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-25
+
+**Scope:** Follow Its Work and Stop Following, on one tile or several; where each followed passage stands in its work, asked through the one queue; the marks at the tile's foot; Q3's measurement first (Q2–Q4).
+
+---
+
+## 🟠 T-0965 — `[Linux]` EP-070 S6: Review, Adopt and Keep Mine
+
+**Epic:** [EP-070] · **Sprint:** [SP-310] (🟡 Active) → [`../Sprints/Sprint-SP-310.md`](../Sprints/Sprint-SP-310.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-25
+
+**Scope:** Her words and the newer ones side by side, dated; Adopt, Keep Mine, See It in the Spyglass (Q5).
+
+---
+
+## 🟠 T-0966 — `[Linux]` EP-070 S6: World objects on a Mosaic
+
+**Epic:** [EP-070] · **Sprint:** [SP-310] (🟡 Active) → [`../Sprints/Sprint-SP-310.md`](../Sprints/Sprint-SP-310.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-25
+
+**Scope:** Add World Object…; the plaque, its name read from its World; Look, read-only; never in the order (Q6, Q7).
+
+---
+
+## 🟠 T-0967 — `[Linux]` EP-070 S6: tags and To Dos
+
+**Epic:** [EP-070] · **Sprint:** [SP-310] (🟡 Active) → [`../Sprints/Sprint-SP-310.md`](../Sprints/Sprint-SP-310.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-25
+
+**Scope:** Tags and To Dos… on a passage or a note: chips, the source scene's tags offered, a checklist; the marks at the tile's foot (Q8).
 
 ---

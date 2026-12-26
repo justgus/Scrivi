@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-25 (**SP-310: T-0964–T-0967 → 🟠 Implemented - Not Verified**; ⏳ the live pass, CI.)*
+*Last Updated: 2026-12-25 (**SP-310 (EP-070 S6) → 🟡 ACTIVE** (user, 2026-12-25: *"Activate and build"*).)*
+*Last Updated: 2026-12-25 (**SP-310: Q1–Q9 ruled as recommended** (user, 2026-12-25: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-25 (**SP-310 (EP-070 S6) created in 🔵 Planning** → [`Sprint-SP-310.md`](Sprint-SP-310.md) — following passages, World objects, tags and To Dos on Linux (T-0964–T-0967) (user, 2026-12-25: *"Plan S6"*); Q1–Q9 to rule.)*
 *Last Updated: 2026-12-25 (**SP-309 (EP-070 S5) ✅ Closed** (user, 2026-12-25: *"R1 passes, verify and close on green"*); live pass complete.)*
 *Last Updated: 2026-12-25 (**SP-309: live pass, all 16 steps but 8 pass; 8 fixed**; ⏳ R1, CI.)*
 
@@ -821,3 +825,7 @@
 - 2026-12-25 — [SP-309] T-0959–T-0963 → 🟠 Implemented - Not Verified. ⏳ The live pass, CI.
 - 2026-12-25 — [SP-309] live pass (user): all 16 steps but 8 pass; 8 fixed (a tile's menu acted on that tile alone). ⏳ R1, CI.
 - 2026-12-25 — [SP-309] ✅ Closed (user, 2026-12-25: *"R1 passes, verify and close on green"*); T-0959–T-0963 ✅ Verified.
+- 2026-12-25 — [SP-310] created in 🔵 Planning (user, 2026-12-25: *"Plan S6"*); T-0964–T-0967 filed.
+- 2026-12-25 — [SP-310] Q1–Q9 ruled as recommended (user, 2026-12-25: *"As recommended"*).
+- 2026-12-25 — [SP-310] 🟡 Activated (user, 2026-12-25: *"Activate and build"*).
+- 2026-12-25 — [SP-310] T-0964–T-0967 → 🟠 Implemented - Not Verified. The core changed too (user: *"Fix it in the core"*). ⏳ The live pass, CI.

@@ -1,7 +1,10 @@
 #include "MosaicSurface.hpp"
 
 #include "FlowLayout.hpp"
+#include "GlyphIcon.hpp"
 #include "KeepSurface.hpp"
+#include "ObjectKindScope.hpp"
+#include "ScriviBridge.hpp"
 #include "Spyglass.hpp"
 
 #include <QAccessible>
@@ -26,6 +29,7 @@
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QWindow>
@@ -44,6 +48,18 @@ constexpr int kMenuWidth = 180, kPanelWidth = 300, kFoot = 72, kCameraSaveMs = 5
 constexpr double kStep = 80, kWheelNotch = 60;
 
 bool is(const Tile& t, const char* kind) { return t.kind == QLatin1String(kind); }
+
+// As the Inspector's cards: `inkwyn.<kind>`, else `inkwyn.<subdir>`, from the core's kinds and never a list of them here.
+QIcon kindGlyph(const QString& kind)
+{
+    static QHash<QString, QIcon> known;
+    if (const auto it = known.constFind(kind); it != known.cend()) { return *it; }
+    ScriviBridge b;
+    QStringList names{QStringLiteral("inkwyn.") + kind};
+    for (const auto& k : ObjectKindScope::kinds(&b)) { if (k.kind == kind) { names.append(QStringLiteral("inkwyn.") + k.subdir); } }
+    const auto n = std::ranges::find_if(names, GlyphIcon::exists);
+    return *known.insert(kind, n == names.end() ? QIcon() : GlyphIcon::icon(*n));
+}
 
 // Where the line from `r`'s centre to `other`'s leaves `r`.
 QPointF edgeOf(const QRectF& r, const QRectF& other)
@@ -189,6 +205,12 @@ MosaicSurface::MosaicSurface(MosaicModel* model, int top, QWidget* parent)
     buildBars();
     buildStates();
     connect(model_, &MosaicModel::changed, this, &MosaicSurface::modelChanged);
+    lookingSoon_.setSingleShot(true);
+    lookingSoon_.setInterval(400);   // a look that is over at once says nothing
+    connect(&lookingSoon_, &QTimer::timeout, this, &MosaicSurface::placeOverlays);
+    connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState s) {
+        if (s == Qt::ApplicationActive && isVisible()) { model_->lookAgain(); }   // the works may have moved on meanwhile (SP-310 Q3)
+    });
     connect(model_->keep(), &KeepModel::changed, this, [this] { place(); ground_->refresh(); update(); });   // a work's card, a setting
     modelChanged();
 }
@@ -238,6 +260,7 @@ void MosaicSurface::buildBars()
     bar_ = bar;
     QWidget* row = flowIn(bar);
     connect(button(row, tr("Add Note")), &QToolButton::clicked, this, &MosaicSurface::addNote);
+    connect(button(row, tr("Add World Object…")), &QToolButton::clicked, this, &MosaicSurface::addObject);
     undo_ = button(row, tr("Undo"));
     connect(undo_, &QToolButton::clicked, model_, &MosaicModel::undo);
     redo_ = button(row, tr("Redo"));
@@ -277,8 +300,27 @@ void MosaicSurface::buildBars()
     connect(connect_, &QToolButton::clicked, this, &MosaicSurface::connectSelection);
     toOrder_ = button(row, tr("Add to the Order"));
     connect(toOrder_, &QToolButton::clicked, this, &MosaicSurface::addSelectionToOrder);
+    follow_ = button(row, tr("Follow Its Work"));
+    connect(follow_, &QToolButton::clicked, this, [this] {
+        const QStringList off = passagesOf(chosen(), false);
+        model_->follow(off.isEmpty() ? chosen() : off, !off.isEmpty());
+    });
+    const auto forOne = [this](void (MosaicSurface::*what)(const QString&)) { return [this, what] { if (selection_.size() == 1) { (this->*what)(*selection_.cbegin()); } }; };
+    review_ = button(row, tr("Review…"));
+    connect(review_, &QToolButton::clicked, this, forOne(&MosaicSurface::review));
+    annotate_ = button(row, tr("Tags and To Dos…"));
+    connect(annotate_, &QToolButton::clicked, this, forOne(&MosaicSurface::annotate));
+    lookAt_ = button(row, tr("Look"));
+    connect(lookAt_, &QToolButton::clicked, this, forOne(&MosaicSurface::lookAtObject));
     connect(button(row, tr("Remove")), &QToolButton::clicked, this, &MosaicSurface::removeSelection);
     foot_->hide();
+
+    looking_ = new QLabel(tr("Looking for newer words…"), this);
+    looking_->setObjectName(QStringLiteral("mosaicLooking"));
+    looking_->setAutoFillBackground(true);
+    looking_->setFrameShape(QFrame::StyledPanel);
+    looking_->setMargin(5);
+    looking_->hide();
 
     auto* note = overlay(this, "mosaicNote");
     note_ = note;
@@ -314,6 +356,9 @@ void MosaicSurface::placeOverlays()
     panel_->setGeometry(width() - kPanelWidth, below, kPanelWidth, std::max(1, height() - below));
     const QSize foot = size(foot_, std::max(200, int(view().width()) - 16));
     foot_->setGeometry(QRect(QPoint(int(view().center().x()) - foot.width() / 2, height() - foot.height() - 12), foot));
+    looking_->setVisible(model_->isLooking() && !lookingSoon_.isActive());
+    looking_->adjustSize();
+    looking_->move(12, (foot_->isHidden() || foot_->x() > looking_->width() + 18 ? height() - 12 : foot_->y() - 6) - looking_->height());
     if (!note_->isHidden()) {
         const QRectF r = rectOf(model_->editingNote());
         const QSize s = QSizeF(std::max(r.width(), 240.0), std::max(r.height(), 170.0)).toSize();
@@ -351,6 +396,7 @@ void MosaicSurface::modelChanged()
         setAccessibleName(model_->openName());
         if (!panel_->isHidden()) { showStates(false); }
     }
+    if (!model_->isLooking()) { lookingSoon_.stop(); } else if (looking_->isHidden() && !lookingSoon_.isActive()) { lookingSoon_.start(); }
     place();
     if (!looked_) { firstLook(); }
     const QString note = model_->editingNote();
@@ -415,6 +461,13 @@ void MosaicSurface::place()
     toOrder_->setEnabled(std::ranges::any_of(placed_, [this](const Placed& p) {
         return selection_.contains(p.id) && p.number == 0 && !is(model_->mosaic()->tiles.at(p.tile), "object");
     }));
+    const QStringList some = chosen(), off = passagesOf(some, false);
+    follow_->setVisible(!off.isEmpty() || !passagesOf(some, true).isEmpty());
+    follow_->setText(off.isEmpty() ? tr("Stop Following") : tr("Follow Its Work"));
+    const Tile* one = some.size() == 1 ? model_->tile(some.first()) : nullptr;
+    review_->setVisible(one != nullptr && !model_->newer(*one).isEmpty());
+    annotate_->setVisible(one != nullptr && (is(*one, "passage") || is(*one, "note")));
+    lookAt_->setVisible(one != nullptr && is(*one, "object"));
     const bool had = foot_->isAncestorOf(QApplication::focusWidget());
     foot_->setVisible(!selection_.isEmpty() && model_->editingNote().isEmpty());
     if (had && foot_->isHidden()) { setFocus(); }
@@ -466,7 +519,7 @@ QString MosaicSurface::nameOf(const QString& id) const
     if (const Tile* t = model_->tile(id)) {
         if (is(*t, "note")) { return tr("Your note: %1").arg(t->text.isEmpty() ? tr("empty") : t->text.left(500)); }
         if (is(*t, "work")) { return tr("The work %1").arg(available(*t) ? TrunkSurface::titleOf(*model_->keep(), t->projectID) : t->title); }
-        return is(*t, "passage") ? TrunkSurface::passageName(t->card) : t->title;
+        return is(*t, "passage") ? TrunkSurface::passageName(t->card) : tr("The %1 %2").arg(t->objectKind, model_->objectName(*t));
     }
     if (!model_->mosaic()) { return {}; }
     const auto l = std::ranges::find(model_->mosaic()->links, id, &Link::id);
@@ -479,12 +532,58 @@ QString MosaicSurface::stateOf(const QString& id) const
 {
     QStringList s;
     if (const auto p = std::ranges::find(placed_, id, &Placed::id); p != placed_.end() && p->number > 0) { s.append(tr("Number %1 in the order").arg(p->number)); }
-    if (const Tile* t = model_->tile(id); t != nullptr && is(*t, "work") && !available(*t)) { s.append(tr("Not available")); }
+    if (const Tile* t = model_->tile(id)) {
+        if (model_->objectAway(*t) || (is(*t, "work") && !available(*t))) { s.append(tr("Not available")); }
+        if (t->follows) { s.append(model_->mark(*t)); }
+        if (!t->tags.isEmpty()) { s.append(tr("Tags: %1").arg(t->tags.join(QStringLiteral(", ")))); }
+        if (!t->todo.isEmpty()) { s.append(MosaicModel::todoSays(*t)); }
+    }
     if (model_->mosaic()) {
         const auto l = std::ranges::find(model_->mosaic()->links, id, &Link::id);
         if (l != model_->mosaic()->links.end() && !l->note.isEmpty()) { s.append(l->note); }
     }
     return s.join(QStringLiteral(", "));
+}
+
+// At a tile's foot, in one row or two: its tags and To Dos, and what it says of its work. Its words end above it (SP-310 Q8).
+MosaicSurface::Foot MosaicSurface::footOf(const Tile& t, const QSizeF& size) const
+{
+    Foot f;
+    f.markSays = model_->mark(t);
+    f.newer = !model_->newer(t).isEmpty();
+    QString tags = t.tags.join(QStringLiteral(", "));
+    const QString todo = MosaicModel::todoSays(t);
+    if (f.markSays.isEmpty() && tags.isEmpty() && todo.isEmpty()) { return f; }
+    QFont small = font();
+    small.setPixelSize(11);
+    QFont strong = small;
+    strong.setBold(f.newer);
+    const QFontMetricsF fm(small), bold(strong);
+    constexpr double pad = 7, gap = 4;
+    const double room = size.width() - 12, high = fm.height() + 5, mark = f.markSays.isEmpty() ? 0 : std::min(room, bold.horizontalAdvance(f.markSays) + 2 * pad + 1);
+    const auto both = [&] { return QStringList{tags, todo}.filter(QRegularExpression(QStringLiteral("."))).join(QStringLiteral(" · ")); };
+    double notes = both().isEmpty() ? 0 : fm.horizontalAdvance(both()) + 2 * pad + 1;
+    const bool two = mark > 0 && notes > 0 && mark + gap + (tags.isEmpty() ? notes : std::min(notes, fm.horizontalAdvance(todo) + 80)) > room;
+    if (const double most = two || mark == 0 ? room : room - mark - gap; notes > most) {   // the tags give way, never what is to do
+        tags = fm.elidedText(tags, Qt::ElideRight, most - 2 * pad - 1 - (todo.isEmpty() ? 0 : fm.horizontalAdvance(QStringLiteral(" · ") + todo)));
+        notes = most;
+    }
+    const double y = size.height() - 6 - high;
+    f.notesSay = both();
+    f.markSays = bold.elidedText(f.markSays, Qt::ElideRight, room - 2 * pad);
+    if (notes > 0) { f.notes = QRectF(6, y, notes, high); }
+    if (mark > 0) { f.mark = QRectF(size.width() - 6 - mark, two ? y - gap - high : y, mark, high); }
+    f.height = high + (two ? high + gap : 0) + 2;
+    return f;
+}
+
+QRectF MosaicSurface::newerMark(const QString& id) const
+{
+    const Tile* t = model_->tile(id);
+    const auto p = std::ranges::find(placed_, id, &Placed::id);
+    if (t == nullptr || p == placed_.end() || model_->newer(*t).isEmpty()) { return {}; }
+    const QRectF r = rectOf(id), m = footOf(*t, p->frame.size()).mark;
+    return TrunkSurface::detailAt(r.width() * 1.1) == Detail::Mark ? QRectF() : QRectF(r.topLeft() + m.topLeft() * camera_.zoom, m.size() * camera_.zoom);
 }
 
 // ---- Choosing ----------------------------------------------------------------------------------------------------------------------
@@ -724,14 +823,44 @@ void MosaicSurface::paintTile(QPainter& g, const Tile& t, const Placed& p, const
     const bool selected = selection_.contains(t.id);
     const QPalette& pal = palette();
     const double k = camera_.zoom;
+    const bool near = TrunkSurface::detailAt(r.width() * 1.1) != Detail::Mark;   // a note is narrower than a card: its words show as soon
+    const Foot foot = near ? footOf(t, p.frame.size()) : Foot{};
     if (is(t, "passage")) {
-        TrunkSurface::paintPassage(g, t.card, r, selected, t.text.isEmpty(), font(), pal);
+        TrunkSurface::paintPassage(g, t.card, r, selected, t.text.isEmpty(), font(), pal, foot.height);
     } else if (is(t, "work") && available(t)) {
         KeepSurface::paintFolio(g, *model_->keep(), model_->keep()->work(t.projectID), r, k, selected, pal);
         if (TrunkSurface::detailAt(r.width()) != Detail::Mark) {
             TrunkSurface::paintFoot(g, TrunkSurface::titleOf(*model_->keep(), t.projectID), {}, r, p.frame.size(), font(), pal);
         }
-    } else {   // a note, a work that is not here, a World object (S6)
+    } else if (is(t, "object")) {   // a plaque, unlike a passage's paper or a note
+        const bool away = model_->objectAway(t);
+        g.save();
+        g.translate(r.topLeft());
+        g.scale(k, k);
+        const QRectF all(QPointF(), p.frame.size());
+        QColor tint = pal.color(QPalette::Highlight), quiet = pal.color(QPalette::Text);
+        tint.setAlphaF(0.14f);
+        quiet.setAlphaF(0.65f);
+        g.setPen(Qt::NoPen);
+        g.setBrush(pal.color(QPalette::Base));
+        g.drawRoundedRect(all, all.height() / 2, all.height() / 2);
+        g.setPen(selected ? QPen(pal.color(QPalette::Highlight), 2.5) : QPen(quiet, 1));
+        g.setBrush(tint);
+        g.drawRoundedRect(all, all.height() / 2, all.height() / 2);
+        kindGlyph(t.objectKind).paint(&g, QRect(18, int(all.height()) / 2 - 13, 26, 26));
+        if (near) {
+            QFont name = font(), small = font();
+            name.setPixelSize(13);
+            name.setWeight(QFont::DemiBold);
+            small.setPixelSize(11);
+            const QString says = MosaicModel::kindName(t.objectKind) + (away ? u'\n' + tr("Not available") : QString());
+            const double wide = all.width() - 54 - 22, h = TrunkSurface::drawText(nullptr, model_->objectName(t), name, {}, {0, 0, wide, 100}, 2);
+            const double y = (all.height() - h - (away ? 2 : 1) * QFontMetricsF(small).height() - 2) / 2;
+            TrunkSurface::drawText(&g, model_->objectName(t), name, pal.color(QPalette::Text), {54, y, wide, h + 1}, 2);
+            TrunkSurface::drawText(&g, says, small, quiet, {54, y + h + 2, wide, 40}, 2);
+        }
+        g.restore();
+    } else {   // a note, or a work that is not here
         const bool note = is(t, "note");
         QColor edge = pal.color(QPalette::Text);
         edge.setAlphaF(0.45f);
@@ -742,7 +871,7 @@ void MosaicSurface::paintTile(QPainter& g, const Tile& t, const Placed& p, const
             g.fillRect(r, QColor(255, 204, 0, 71));
             g.fillRect(QRectF(r.topLeft(), QSizeF(r.width(), 6 * k)), QColor(255, 204, 0, 178));
         }
-        if (TrunkSurface::detailAt(r.width() * 1.1) != Detail::Mark) {   // a note is narrower than a card: its words show as soon
+        if (near) {
             QFont f = font();
             f.setPixelSize(13);
             f.setItalic(note && t.text.isEmpty());
@@ -750,9 +879,29 @@ void MosaicSurface::paintTile(QPainter& g, const Tile& t, const Placed& p, const
             g.translate(r.topLeft());
             g.scale(k, k);
             const QString says = note ? (t.text.isEmpty() ? tr("Empty note") : t.text) : is(t, "work") ? tr("%1\nNot available").arg(t.title) : t.title;
-            TrunkSurface::drawText(&g, says, f, pal.color(QPalette::Text), QRectF(QPointF(), p.frame.size()).adjusted(12, 14, -12, -10), 20);
+            TrunkSurface::drawText(&g, says, f, pal.color(QPalette::Text), QRectF(QPointF(), p.frame.size()).adjusted(12, 14, -12, -10 - foot.height), 20);
             g.restore();
         }
+    }
+    if (foot.height > 0) {
+        g.save();
+        g.translate(r.topLeft());
+        g.scale(k, k);
+        QFont small = font();
+        small.setPixelSize(11);
+        const auto pill = [&](const QRectF& box, const QString& says, const QColor& back, const QColor& ink) {
+            if (box.isNull()) { return; }
+            g.setFont(small);
+            g.setPen(QPen(pal.color(QPalette::Mid), 1));
+            g.setBrush(back);
+            g.drawRoundedRect(box, box.height() / 2, box.height() / 2);
+            g.setPen(ink);
+            g.drawText(box, Qt::AlignCenter, says);
+        };
+        pill(foot.notes, foot.notesSay, pal.color(QPalette::Window), pal.color(QPalette::WindowText));
+        small.setBold(foot.newer);
+        pill(foot.mark, foot.markSays, pal.color(foot.newer ? QPalette::Highlight : QPalette::Window), pal.color(foot.newer ? QPalette::HighlightedText : QPalette::WindowText));
+        g.restore();
     }
     if (p.number > 0) {
         g.save();
@@ -797,6 +946,7 @@ void MosaicSurface::mousePressEvent(QMouseEvent* e)
     }
     if (const QString link = linkAt(pressAt_); !link.isEmpty()) { editLink(link); return; }
     pressed_ = tileAt(pressAt_);
+    if (newerMark(pressed_).contains(pressAt_)) { review(std::exchange(pressed_, {})); return; }
     doing_ = Doing::Pressed;
     panFrom_ = camera_;
     if (pressed_.isEmpty()) {
@@ -996,15 +1146,20 @@ void MosaicSurface::resizeEvent(QResizeEvent* e)
 
 void MosaicSurface::addNote()
 {
+    addTile({{QStringLiteral("kind"), QStringLiteral("note")}, {QStringLiteral("text"), QString()}}, {200, 140}, [this](const QString& id) { model_->beginNote(id); });
+}
+
+void MosaicSurface::addTile(const QVariantMap& tile, const QSizeF& size, std::function<void(const QString&)> made)
+{
     setInOrder(false);
     QList<QRectF> frames;
     for (const Placed& p : std::as_const(placed_)) { frames.append(p.frame); }
-    const QRectF at(camera_.x - 100, camera_.y - 70, 200, 140);
-    model_->addHere({{QStringLiteral("kind"), QStringLiteral("note")}, {QStringLiteral("text"), QString()}}, at, frames, [this](const QString& id) {
+    const QRectF at(QPointF(camera_.x - size.width() / 2, camera_.y - size.height() / 2), size);
+    model_->addHere(tile, at, frames, [this, made = std::move(made)](const QString& id) {
         if (model_->tile(id) == nullptr) { return; }
         select({id});
         intoView(id);
-        model_->beginNote(id);
+        if (made) { made(id); }
     });
 }
 
@@ -1012,23 +1167,28 @@ void MosaicSurface::open(const QString& id)
 {
     const Tile* t = model_->tile(id);
     if (t == nullptr) { editLink(id); return; }
-    if (is(*t, "note")) { select({id}); intoView(id); model_->beginNote(id); } else { look(*t); }
+    if (is(*t, "note")) { select({id}); intoView(id); model_->beginNote(id); } else if (is(*t, "object")) { lookAtObject(id); } else { look(*t); }
 }
 
-void MosaicSurface::look(const Tile& t)
+void MosaicSurface::look(const Tile& t) { look(is(t, "passage") ? t.from.value(QStringLiteral("projectID")).toString() : t.projectID, t.from); }
+
+void MosaicSurface::look(const QString& project, const QVariantMap& from)
 {
     SpyglassTarget at;
-    QString project = t.projectID;
-    if (is(t, "passage")) {
-        project = t.from.value(QStringLiteral("projectID")).toString();
-        at.eventID = t.from.value(QStringLiteral("eventID")).toString();
-        at.sceneID = t.from.value(QStringLiteral("sceneID")).toString();
-        at.offsetUtf8 = t.from.value(QStringLiteral("offsetUtf8")).toLongLong();
-        at.lengthUtf8 = t.from.value(QStringLiteral("length")).toLongLong();
-    }
+    at.eventID = from.value(QStringLiteral("eventID")).toString();
+    at.sceneID = from.value(QStringLiteral("sceneID")).toString();
+    at.offsetUtf8 = from.value(QStringLiteral("offsetUtf8")).toLongLong();
+    at.lengthUtf8 = from.value(QStringLiteral("length")).toLongLong();
     const QString path = model_->keep()->work(project).lastPath;
     if (path.isEmpty()) { emit errorRaised(tr("Its work is not in the Keep or the Trunk, so it cannot be read.")); return; }
     Spyglass::open(project, TrunkSurface::titleOf(*model_->keep(), project), path, at);
+}
+
+QStringList MosaicSurface::passagesOf(const QStringList& ids, bool following) const
+{
+    QStringList out;
+    for (const QString& id : ids) { if (const Tile* t = model_->tile(id); t != nullptr && is(*t, "passage") && t->follows == following) { out.append(id); } }
+    return out;
 }
 
 void MosaicSurface::removeSelection() { model_->removeItems(chosen()); }
@@ -1155,6 +1315,11 @@ void MosaicSurface::addCommands(QMenu* menu, const QString& id)
     if (is(*t, "note")) { menu->addAction(tr("Edit Note"), this, [this, id] { open(id); }); }
     if (is(*t, "passage")) { menu->addAction(tr("See It in the Spyglass"), this, [this, id] { open(id); }); }
     if (is(*t, "work")) { menu->addAction(tr("Look Back Through the Spyglass"), this, [this, id] { open(id); }); }
+    if (is(*t, "object")) { menu->addAction(tr("Look"), this, [this, id] { open(id); }); }
+    if (!model_->newer(*t).isEmpty()) { menu->addAction(tr("Review…"), this, [this, id] { review(id); }); }
+    if (const QStringList off = passagesOf(ids, false); !off.isEmpty()) { menu->addAction(tr("Follow Its Work"), this, [this, off] { model_->follow(off, true); }); }
+    if (const QStringList on = passagesOf(ids, true); !on.isEmpty()) { menu->addAction(tr("Stop Following"), this, [this, on] { model_->follow(on, false); }); }
+    if (is(*t, "passage") || is(*t, "note")) { menu->addAction(tr("Tags and To Dos…"), this, [this, id] { annotate(id); }); }
     menu->addSeparator();
     if (!is(*t, "object")) {
         const qsizetype i = m.order.indexOf(id);
@@ -1205,6 +1370,7 @@ void MosaicSurface::addDestinationCommands(QMenu* menu)
         menu->addSeparator();
     }
     menu->addAction(tr("Add Note"), this, &MosaicSurface::addNote);
+    menu->addAction(tr("Add World Object…"), this, &MosaicSurface::addObject);
     if (!selection_.isEmpty()) {
         menu->addAction(tr("Connect"), this, &MosaicSurface::connectSelection)->setEnabled(selection_.size() == 2);
         menu->addAction(tr("Add to the Order"), this, &MosaicSurface::addSelectionToOrder)->setEnabled(toOrder_->isEnabled());

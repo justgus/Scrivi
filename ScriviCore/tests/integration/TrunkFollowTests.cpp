@@ -5,6 +5,8 @@
 #include "util/Json.hpp"
 #include <atomic>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 #include <unistd.h>
@@ -152,6 +154,53 @@ TEST_CASE("[SP-301] follow: removed, undone, and put back elsewhere (AC3)", "[tr
     CHECK(w.follow(lost).getString("state") == "unresolved");
     CHECK(failed(scrivi_trunk_follow((w.root + "-away").c_str(), R"({"passages":[]})")));
     CHECK(failed(scrivi_trunk_follow(w.root.c_str(), "[]")));
+}
+
+// [SP-310] The look after an edit reads only the chapters that changed: over a share, all of Dumas's cost 19 s each time.
+TEST_CASE("[SP-310] the manuscript's order is read again only where its folders changed", "[trunk][SP-310]") {
+    Work w;
+    const auto event = w.write(0, kText);
+    const auto made = ok(scrivi_create_chapter(w.root.c_str(), w.support.c_str(), w.projectID.c_str(), "identity-001", "persona-001", "A", w.chapter.c_str()));
+    const std::string other = made.getString("chapterID");
+    const auto addScene = [&](const std::string& chapter) {   // changes the chapter's folder, as every save does
+        return ok(scrivi_create_scene(w.root.c_str(), w.support.c_str(), w.projectID.c_str(), chapter.c_str(), "", "", "identity-001", "persona-001", "A")).getString("sceneID");
+    };
+    w.scene.push_back(addScene(other));
+    scrivi_free(scrivi_history_seed_scene(w.root.c_str(), w.scene[3].c_str(), ""));
+    w.write(3, "Two lights burned.");
+    const auto inManuscript = [&](int s) {
+        const auto at = ok(scrivi_trunk_work_at(w.root.c_str(), w.now().c_str()));
+        for (std::size_t i = 0; i < at.arraySize("scenes"); ++i)
+            if (at.arrayItem("scenes", i).getString("sceneID") == w.scene[s]) return at.arrayItem("scenes", i).getBool("current");
+        return false;
+    };
+    CHECK(inManuscript(0));
+    CHECK(inManuscript(3));
+    // Another ID put in the second chapter's sidecar, its folder untouched: seen only if the file is opened again.
+    fs::path sidecar;
+    std::string text;
+    for (const auto& e : fs::recursive_directory_iterator(fs::path(w.root) / "manuscript")) {
+        const auto name = e.path().filename().string();
+        if (!name.ends_with(".meta.json") || name == "chapter.meta.json" || name == "manuscript.meta.json") continue;
+        std::ifstream in(e.path(), std::ios::binary);
+        const std::string t{std::istreambuf_iterator<char>(in), {}};
+        if (t.find(w.scene[3]) != std::string::npos) { sidecar = e.path(); text = t; }
+    }
+    REQUIRE_FALSE(sidecar.empty());
+    auto& last = text[text.find(w.scene[3]) + w.scene[3].size() - 1];
+    last = last == '0' ? '1' : '0';
+    std::ofstream(sidecar, std::ios::binary) << text;
+    (void)addScene(w.chapter);
+    CHECK(inManuscript(0));
+    CHECK(inManuscript(3));         // its chapter did not change: not opened
+    (void)addScene(other);
+    CHECK_FALSE(inManuscript(3));   // it did: read again
+    // The look goes by the same order: a scene deleted is gone at once.
+    const auto p = w.taken(event, 0, kText, kWords);
+    CHECK(w.follow(p).getString("state") == "same");
+    scrivi_free(scrivi_history_close(w.root.c_str()));
+    (void)ok(scrivi_delete_scene(w.root.c_str(), w.scene[0].c_str()));
+    CHECK(w.follow(p).getString("state") == "gone");
 }
 
 TEST_CASE("[SP-301] follow: through a split and a merge; a split through it cannot be told (AC3)", "[trunk][SP-301]") {

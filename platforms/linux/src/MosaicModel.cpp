@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
+#include <tuple>
 
 namespace {
 
@@ -35,6 +37,13 @@ MosaicModel::Tile tileOf(const QVariantMap& m)
     t.projectID = str(m, "projectID");
     t.title = t.kind == QLatin1String("object") ? str(m, "displayName") : str(m, "title");
     t.from = m.value(QStringLiteral("provenance")).toMap();
+    t.follows = m.value(QStringLiteral("follow")).toBool();
+    t.seen = str(m, "seen");
+    t.tags = m.value(QStringLiteral("tags")).toStringList();
+    for (const QVariant& v : m.value(QStringLiteral("todo")).toList()) { t.todo.append({str(v.toMap(), "text"), v.toMap().value(QStringLiteral("done")).toBool()}); }
+    t.objectID = str(m, "objectID");
+    t.objectKind = str(m, "objectKind");
+    t.worldID = str(m, "worldID");
     if (t.kind == QLatin1String("passage")) {
         t.card = TrunkSurface::passage(t.id, t.text, t.from);
         t.card.text = t.card.text.left(1500);   // a whole chapter is never laid out
@@ -74,6 +83,8 @@ QVariantMap placedAt(QVariantMap tile, const QPointF& p)
 QVariantMap adding(const QVariantMap& tile) { return {{QStringLiteral("op"), QStringLiteral("add")}, {QStringLiteral("tiles"), QVariantList{tile}}}; }
 QVariantMap ops(const QVariantMap& op) { return {{QStringLiteral("ops"), QVariantList{op}}}; }
 
+ScriviBridge ready() { return ScriviBridge(ScriviBridge::Identity{.ready = true, .identityID = {}, .personaID = {}, .displayName = {}}); }   // only to read
+
 QVariant cameraMap(const std::optional<TrunkSurface::Camera>& c) { return c ? QVariant(QVariantList{c->zoom, c->x, c->y}) : QVariant(); }
 std::optional<TrunkSurface::Camera> cameraOf(const QVariant& v)
 {
@@ -88,6 +99,9 @@ MosaicModel::MosaicModel(QString appSupportRoot, KeepModel* keep, QObject* paren
 {
     pool_.setMaxThreadCount(1);
     pool_.setExpiryTimeout(-1);
+    connect(keep_, &KeepModel::changed, this, [this] {   // a Mosaic can open before the Keep has read where its works are
+        for (auto it = askedAt_.cbegin(); it != askedAt_.cend(); ++it) { if (keep_->work(it.key()).lastPath != it.value()) { lookAgain(); return; } }
+    });
 }
 
 MosaicModel::~MosaicModel()
@@ -132,7 +146,13 @@ void MosaicModel::ask(const QString& failing, std::function<QVariantMap(ScriviBr
 
 void MosaicModel::change(const QString& failing, const QVariantMap& op, std::function<void(bool, const QStringList&)> done)
 {
-    ask(failing, [op](ScriviBridge& b, const QString& root, const QString& id) { return b.mosaicApply(root, id, ops(op)); }, std::move(done));
+    changeAll(failing, {op}, std::move(done));
+}
+
+void MosaicModel::changeAll(const QString& failing, const QVariantList& all, std::function<void(bool, const QStringList&)> done)
+{
+    if (all.isEmpty()) { return; }
+    ask(failing, [all](ScriviBridge& b, const QString& root, const QString& id) { return b.mosaicApply(root, id, {{QStringLiteral("ops"), all}}); }, std::move(done));
 }
 
 void MosaicModel::show(const QVariantMap& m)
@@ -156,6 +176,9 @@ void MosaicModel::show(const QVariantMap& m)
         if (h->name != mosaic_->name) { h->name = mosaic_->name; emit listChanged(); }
     }
     emit changed();
+    // What is not known yet: a Mosaic just opened, a passage that follows now or holds other words, an object just added.
+    if (std::ranges::any_of(mosaic_->tiles, [this](const Tile& t) { return t.follows && standing(t).isEmpty(); })) { checkFollowed(); }
+    if (std::ranges::any_of(mosaic_->tiles, [this](const Tile& t) { return !t.objectID.isEmpty() && object(t).isEmpty() && !objectAway(t); })) { refreshObjects(); }
 }
 
 void MosaicModel::setList(const QVariantMap& r)
@@ -229,6 +252,10 @@ void MosaicModel::leave()
 {
     mosaic_.reset();
     editing_.clear();
+    standings_.clear();
+    objects_.clear();
+    objectsAsked_.clear();
+    askedAt_.clear();
 }
 
 void MosaicModel::close()
@@ -496,6 +523,199 @@ void MosaicModel::write(const QString& note, const QString& text)
     t->text = text;
     change(tr("The note could not be saved"), {{QStringLiteral("op"), QStringLiteral("note")}, {QStringLiteral("id"), note}, {QStringLiteral("text"), text}},
            [forget](bool ok, const QStringList&) { if (ok) { forget(); } });   // refused: kept, and tried again when it is next opened
+}
+
+// ---- Following -------------------------------------------------------------------------------------------------------------------------------
+
+void MosaicModel::lookAgain()
+{
+    if (!mosaic_) { return; }
+    checkFollowed();
+    refreshObjects();
+}
+
+// Each work once, through the gate every whole-history read shares, before the searches still waiting.
+void MosaicModel::checkFollowed()
+{
+    if (looking_ > 0) { lookAgain_ = true; return; }
+    if (!mosaic_) { return; }
+    QHash<QString, QList<Tile>> byWork;
+    for (const Tile& t : std::as_const(mosaic_->tiles)) { if (t.follows) { byWork[str(t.from, "projectID")].append(t); } }
+    looking_ = int(byWork.size());
+    for (auto it = byWork.cbegin(); it != byWork.cend(); ++it) {
+        QVariantList passages;
+        for (const Tile& t : it.value()) { passages.append(t.from); }
+        askedAt_[it.key()] = keep_->work(it.key()).lastPath;
+        HistoryGate::ask(this, true, [path = keep_->work(it.key()).lastPath, passages] {
+            const QVariantMap gone = HistoryGate::missing(path);
+            ScriviBridge b;
+            return gone.isEmpty() ? b.trunkFollow(path, {{QStringLiteral("passages"), passages}}) : gone;
+        }, [this, mosaic = mosaic_->id, asked = it.value()](const QVariantMap& r) {
+            --looking_;
+            const QVariantList now = r.value(QStringLiteral("passages")).toList();
+            for (qsizetype i = 0; i < asked.size() && openID() == mosaic; ++i) {
+                standings_.insert(asked.at(i).id, {asked.at(i).from, now.size() == asked.size() ? now.at(i).toMap() : QVariantMap{{QStringLiteral("state"), QStringLiteral("away")}}});
+            }
+            if (looking_ == 0 && std::exchange(lookAgain_, false)) { checkFollowed(); }
+            emit changed();
+        });
+    }
+    if (looking_ > 0) { emit changed(); }
+}
+
+QVariantMap MosaicModel::standing(const Tile& t) const
+{
+    const Standing s = standings_.value(t.id);
+    return t.follows && s.from == t.from ? s.now : QVariantMap();
+}
+
+QVariantMap MosaicModel::newer(const Tile& t) const
+{
+    const QVariantMap s = standing(t);
+    return str(s, "state") == QLatin1String("newer") && str(s.value(QStringLiteral("provenance")).toMap(), "eventID") != t.seen ? s : QVariantMap();
+}
+
+QString MosaicModel::mark(const Tile& t) const
+{
+    if (!t.follows) { return {}; }
+    const QVariantMap s = standing(t);
+    const QString state = str(s, "state");
+    const QString says = !newer(t).isEmpty() ? tr("Newer revision") : state == QLatin1String("gone") ? tr("No longer in the work")
+                         : state == QLatin1String("unresolved") ? tr("Could not be traced") : state == QLatin1String("away") ? tr("Work not available") : tr("Following");
+    return s.value(QStringLiteral("otherBranch")).toBool() ? tr("%1 · another branch").arg(says) : says;
+}
+
+void MosaicModel::follow(const QStringList& ids, bool on)
+{
+    QVariantList all;
+    for (const QString& id : ids) {
+        const Tile* t = tile(id);
+        if (t == nullptr || t->kind != QLatin1String("passage") || t->follows == on) { continue; }
+        all.append(QVariantMap{{QStringLiteral("op"), QStringLiteral("follow")}, {QStringLiteral("id"), id}, {QStringLiteral("on"), on}});
+    }
+    changeAll(tr("That could not be changed"), all);
+}
+
+void MosaicModel::adopt(const QString& id, const QVariantMap& n)
+{
+    change(tr("The newer words could not be adopted"), {{QStringLiteral("op"), QStringLiteral("adopt")}, {QStringLiteral("id"), id},
+                                                        {QStringLiteral("text"), str(n, "text")}, {QStringLiteral("provenance"), n.value(QStringLiteral("provenance"))}});
+}
+
+// This revision is not said again; a later one is.
+void MosaicModel::keepMine(const QString& id, const QVariantMap& n)
+{
+    change(tr("That could not be changed"), {{QStringLiteral("op"), QStringLiteral("follow")}, {QStringLiteral("id"), id}, {QStringLiteral("on"), true},
+                                             {QStringLiteral("seen"), str(n.value(QStringLiteral("provenance")).toMap(), "eventID")}});
+}
+
+// ---- World objects ---------------------------------------------------------------------------------------------------------------------------
+
+void MosaicModel::refreshObjects()
+{
+    if (!mosaic_) { return; }
+    QSet<QString> works;
+    for (const Tile& t : std::as_const(mosaic_->tiles)) { if (!t.objectID.isEmpty()) { works.insert(t.projectID); } }
+    for (const QString& id : std::as_const(works)) {
+        const int asking = ++objectsAsked_[id];
+        askedAt_[id] = keep_->work(id).lastPath;
+        AsyncCall::run<QVariantMap>(this, [path = keep_->work(id).lastPath] {
+            const QVariantMap gone = HistoryGate::missing(path);
+            return gone.isEmpty() ? ready().listObjects(path, QString()) : gone;
+        }, [this, id, asking](const QVariantMap& r) {
+            if (objectsAsked_.value(id) != asking) { return; }
+            QHash<QString, QVariantMap>& now = objects_[id];
+            now.clear();
+            for (const QVariant& v : r.value(QStringLiteral("objects")).toList()) { now.insert(str(v.toMap(), "objectID"), v.toMap()); }
+            emit changed();
+        }, {}, 0);
+    }
+}
+
+QVariantMap MosaicModel::object(const Tile& t) const { return objects_.value(t.projectID).value(t.objectID); }
+bool MosaicModel::objectAway(const Tile& t) const { return !t.objectID.isEmpty() && objects_.contains(t.projectID) && object(t).isEmpty(); }
+QString MosaicModel::kindName(const QString& kind) { return kind.left(1).toUpper() + kind.mid(1); }
+
+QString MosaicModel::objectName(const Tile& t) const
+{
+    const QString now = str(object(t), "displayName");
+    return !now.isEmpty() ? now : t.title.isEmpty() ? tr("Unnamed") : t.title;
+}
+
+void MosaicModel::objectChoices(QObject* context, QSet<QString> works, std::function<void(const QVariantList&, int, const QStringList&)> each) const
+{
+    if (mosaic_) { for (const Tile& t : mosaic_->tiles) { works.insert(t.from.isEmpty() ? t.projectID : str(t.from, "projectID")); } }
+    struct Found { QMap<std::tuple<QString, QString, QString>, QVariantMap> all; int left = 0; QStringList unread; };
+    const auto found = std::make_shared<Found>();
+    QList<KeepModel::Work> some = keep_->works();
+    some.removeIf([&](const KeepModel::Work& w) { return !works.contains(w.projectID); });
+    found->left = int(some.size());
+    if (some.isEmpty()) { each({}, 0, {}); return; }
+    for (const KeepModel::Work& w : std::as_const(some)) {
+        HistoryGate::ask(context, true, [path = w.lastPath] {
+            const QVariantMap gone = HistoryGate::missing(path);
+            ScriviBridge b;
+            return gone.isEmpty() ? b.trunkWorkProfile(path) : gone;
+        }, [found, each, id = w.projectID, title = TrunkSurface::titleOf(*keep_, w.projectID)](const QVariantMap& r) {
+            --found->left;
+            if (!r.contains(QStringLiteral("objects"))) { found->unread.append(title); }
+            for (const QVariant& v : r.value(QStringLiteral("objects")).toList()) {
+                QVariantMap o = v.toMap();
+                o.insert(QStringLiteral("projectID"), id);   // the first work that has it: it is read through that one
+                const auto key = std::tuple(str(o, "kind"), str(o, "displayName").toCaseFolded(), str(o, "objectID"));
+                if (!found->all.contains(key)) { found->all.insert(key, o); }
+            }
+            QVariantList out;
+            for (const QVariantMap& o : std::as_const(found->all)) { out.append(o); }
+            each(out, found->left, found->unread);
+        });
+    }
+}
+
+// ---- Tags and To Dos ---------------------------------------------------------------------------------------------------------------------------
+
+void MosaicModel::setTags(const QString& id, const QStringList& tags)
+{
+    if (!mosaic_) { return; }
+    const auto t = std::ranges::find(mosaic_->tiles, id, &Tile::id);
+    if (t == mosaic_->tiles.end() || t->tags == tags) { return; }
+    t->tags = tags;
+    change(tr("The tags could not be changed"), {{QStringLiteral("op"), QStringLiteral("annotate")}, {QStringLiteral("id"), id}, {QStringLiteral("tags"), tags}});
+    emit changed();
+}
+
+void MosaicModel::setTodo(const QString& id, const QList<Todo>& todo)
+{
+    if (!mosaic_) { return; }
+    const auto t = std::ranges::find(mosaic_->tiles, id, &Tile::id);
+    if (t == mosaic_->tiles.end() || t->todo == todo) { return; }
+    t->todo = todo;
+    QVariantList items;
+    for (const Todo& i : todo) { items.append(QVariantMap{{QStringLiteral("text"), i.text}, {QStringLiteral("done"), i.done}}); }
+    change(tr("The To Dos could not be changed"), {{QStringLiteral("op"), QStringLiteral("annotate")}, {QStringLiteral("id"), id}, {QStringLiteral("todo"), items}});
+    emit changed();
+}
+
+void MosaicModel::sourceTags(QObject* context, const Tile& t, std::function<void(const QStringList&)> done) const
+{
+    QStringList scenes;
+    for (const QVariant& v : t.from.value(QStringLiteral("scenes")).toList()) { scenes.append(str(v.toMap(), "sceneID")); }
+    if (scenes.isEmpty()) { scenes.append(str(t.from, "sceneID")); }
+    AsyncCall::run<QStringList>(context, [path = keep_->work(str(t.from, "projectID")).lastPath, scenes] {
+        QStringList tags;
+        if (HistoryGate::missing(path).isEmpty()) {
+            ScriviBridge b = ready();
+            for (const QString& s : scenes) { tags += b.getSceneNotes(path, s).value(QStringLiteral("tags")).toStringList(); }
+        }
+        tags.removeDuplicates();
+        return tags;
+    }, [done = std::move(done)](const QStringList& tags) { done(tags); }, {}, 0);
+}
+
+QString MosaicModel::todoSays(const Tile& t)
+{
+    const auto left = std::ranges::count(t.todo, false, &Todo::done);
+    return t.todo.isEmpty() ? QString() : left == 0 ? tr("All done") : tr("%1 to do").arg(left);
 }
 
 // ---- Undo and earlier states -----------------------------------------------------------------------------------------------------------

@@ -8060,30 +8060,55 @@ namespace {
 // share, for every revision looked at. Every save of ours puts a new file in its chapter's folder, so the folders' names and times tell.
 // shortcut: a sidecar edited in place by another program is not seen until its folder changes; stamp the sidecars too if that matters.
 scrivi::Result<std::vector<scrivi::manuscript::ResolvedScene>> keptOrder(const std::string& root) {
-    struct Kept { std::string stamp; std::vector<scrivi::manuscript::ResolvedScene> scenes; };
+    struct Folder { long long at = 0; std::map<std::string, std::string> sidecars; };   // each sidecar's text, by its path
+    struct Kept { std::map<std::string, Folder> folders; std::vector<scrivi::manuscript::ResolvedScene> scenes; };
     static std::mutex mutex;
     static std::map<std::string, Kept> kept;
     std::error_code ec;
-    std::vector<std::string> folders;
+    std::map<std::string, Folder> folders;   // timed before the read: a change during it is read again next time
     for (auto it = std::filesystem::directory_iterator(scrivi::util::join(root, "manuscript"), ec); !ec && it != std::filesystem::directory_iterator(); it.increment(ec)) {
         std::error_code timeError;
-        const auto at = std::filesystem::last_write_time(it->path(), timeError).time_since_epoch().count();
+        folders[it->path().string()].at = static_cast<long long>(std::filesystem::last_write_time(it->path(), timeError).time_since_epoch().count());
         if (timeError) { ec = timeError; break; }
-        folders.push_back(it->path().filename().string() + "|" + std::to_string(static_cast<long long>(at)) + "\n");
     }
-    std::ranges::sort(folders);
-    std::string stamp;   // taken before the read: a change during it is read again next time
-    if (!ec) for (const auto& f : folders) stamp += f;
-    if (!stamp.empty()) {
+    const bool timed = !ec && !folders.empty();
+    // [SP-310] Only a folder that changed is read again, its sidecars side by side: all of Dumas's 1,206, one after another, took 19 s
+    // on a share after every edit.
+    scrivi::util::ReadThroughCache cache{singleton().fileSystem};
+    std::vector<scrivi::AbsolutePath> changed;
+    if (timed) {
         std::lock_guard<std::mutex> lock(mutex);
-        if (const auto k = kept.find(root); k != kept.end() && k->second.stamp == stamp)
+        const auto k = kept.find(root);
+        for (auto& [path, folder] : folders) {
+            if (k == kept.end() || !k->second.folders.contains(path) || k->second.folders[path].at != folder.at) { changed.push_back(path); continue; }
+            folder.sidecars = k->second.folders[path].sidecars;
+            for (const auto& [file, text] : folder.sidecars) cache.remember(file, text);
+        }
+        if (k != kept.end() && changed.empty() && folders.size() == k->second.folders.size())
             return scrivi::Result<std::vector<scrivi::manuscript::ResolvedScene>>::success(k->second.scenes);
     }
+    std::vector<scrivi::AbsolutePath> toRead;
+    for (const auto& folder : changed) {
+        const auto files = cache.listDirectory(folder);
+        if (!files.ok()) continue;   // a file beside the chapters
+        for (const auto& file : files.value()) {
+            if (file.ends_with(".meta.json")) { toRead.push_back(file); folders[folder].sidecars[file]; }
+        }
+    }
+    cache.prefetch(toRead, singleton().fileSystem, kParallelReaders);
     auto services = abiServices();
+    services.fileSystem = &cache;
     services.sceneLocator = nullptr;
     auto scenes = scrivi::manuscript::ManuscriptOrderResolver{services}.resolve(root);
+    for (const auto& folder : changed) {
+        std::erase_if(folders[folder].sidecars, [&](auto& f) {
+            auto text = cache.readTextFile(f.first);
+            if (text.ok()) f.second = std::move(text.value());
+            return !text.ok();
+        });
+    }
     std::lock_guard<std::mutex> lock(mutex);
-    if (scenes.ok() && !stamp.empty()) kept[root] = {std::move(stamp), scenes.value()};
+    if (scenes.ok() && timed) kept[root] = {std::move(folders), scenes.value()};
     else kept.erase(root);
     return scenes;
 }
@@ -10827,9 +10852,7 @@ const char* scrivi_trunk_follow(const char* projectRootPath, const char* passage
     const std::string root = S(projectRootPath);
     const auto in = scrivi::util::parseJson(S(passagesJSON));
     if (!in.ok() || !in.value().isObject()) return parsedObjectError("passagesJSON");
-    auto services = abiServices();
-    services.sceneLocator = nullptr;
-    auto scenes = scrivi::manuscript::ManuscriptOrderResolver{services}.resolve(root);
+    auto scenes = keptOrder(root);
     if (!scenes.ok()) return heap(errorEnvelope(scenes.error()));   // a work that cannot be read says so
     std::set<std::string> present;
     for (const auto& s : scenes.value()) present.insert(s.sceneID.value);

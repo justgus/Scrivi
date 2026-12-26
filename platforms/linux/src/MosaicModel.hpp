@@ -26,12 +26,18 @@ class MosaicModel : public QObject
 
 public:
     struct Head { QString id, name, createdAt; int tiles = 0; };
+    struct Todo { QString text; bool done = false; bool operator==(const Todo&) const = default; };
     struct Tile {
         QString              id, kind;        // the core's word: passage | work | note | object
         QPointF              at;              // its top left, whole points
         QString              text, projectID, title;
         QVariantMap          from;            // a passage's provenance
         TrunkSurface::Object card;            // a passage's, its text cut to what a card can show
+        bool                 follows = false; // its work (SP-310)
+        QString              seen;            // the newer revision she kept hers over
+        QStringList          tags;
+        QList<Todo>          todo;
+        QString              objectID, objectKind, worldID;   // a World object's; `title` is its name as last seen
     };
     struct Link { QString id, from, to, direction, name, note; };
     struct Mosaic {
@@ -98,6 +104,32 @@ public:
     void type(const QString& text);
     void endNote();
 
+    // ---- Following (SP-310, T-0964, T-0965): where each following passage stands in its work, asked when a Mosaic opens, when the Landing
+    // Page comes back and when Inkwyn comes to the front. Never recorded; no tile's words change unless adopted. ------------------------------
+    void lookAgain();                                    // the works' newer words, and the World objects as they are now
+    [[nodiscard]] bool isLooking() const { return looking_ > 0; }
+    [[nodiscard]] QVariantMap standing(const Tile& t) const;   // the core's answer, `away` when the work cannot be read; empty: not known
+    [[nodiscard]] QVariantMap newer(const Tile& t) const;      // a newer wording she has not kept hers over; empty: none
+    [[nodiscard]] QString mark(const Tile& t) const;           // what the tile says of it; empty: it does not follow
+    void follow(const QStringList& ids, bool on);        // every passage of them, as one act
+    void adopt(const QString& id, const QVariantMap& newer);
+    void keepMine(const QString& id, const QVariantMap& newer);
+
+    // ---- World objects (T-0966): references; what they are called is read through the work, and nothing of a World is written --------------
+    [[nodiscard]] QVariantMap object(const Tile& t) const;     // as its World has it now
+    [[nodiscard]] QString objectName(const Tile& t) const;
+    [[nodiscard]] bool objectAway(const Tile& t) const;        // read, and not there
+    [[nodiscard]] static QString kindName(const QString& kind);   // the core's word for it: a list of kinds here would go stale
+    // Every World object tied to a scene of `works` or of a work this Mosaic uses. `each` runs as each work is read: those so far, by kind and
+    // then name; how many works are left; the titles of those that could not be read.
+    void objectChoices(QObject* context, QSet<QString> works, std::function<void(const QVariantList&, int, const QStringList&)> each) const;
+
+    // ---- Tags and To Dos (T-0967): each change one act --------------------------------------------------------------------------------------
+    void setTags(const QString& id, const QStringList& tags);
+    void setTodo(const QString& id, const QList<Todo>& todo);
+    void sourceTags(QObject* context, const Tile& t, std::function<void(const QStringList&)> done) const;   // its scenes', offered and never added by themselves
+    [[nodiscard]] static QString todoSays(const Tile& t);      // “2 to do”, “All done”, or empty
+
     // ---- Undo and earlier states (T-0960, T-0963) ---------------------------------------------------------------------------------------
     [[nodiscard]] static QString titleOf(const QString& act);
     [[nodiscard]] QString undoTitle() const;             // empty: nothing to undo
@@ -116,6 +148,9 @@ private:
     using Work = std::function<QVariantMap(ScriviBridge&, const QString& root)>;
     void inTurn(Work work, std::function<void(const QVariantMap&)> done);
     void change(const QString& failing, const QVariantMap& op, std::function<void(bool, const QStringList&)> done = {});
+    void changeAll(const QString& failing, const QVariantList& ops, std::function<void(bool, const QStringList&)> done = {});   // one act
+    void checkFollowed();
+    void refreshObjects();
     void ask(const QString& failing, std::function<QVariantMap(ScriviBridge&, const QString& root, const QString& id)> work,
              std::function<void(bool, const QStringList&)> done = {});
     void show(const QVariantMap& m);
@@ -133,4 +168,11 @@ private:
     bool                  sayingDeleted_ = false, restored_ = false;
     QString               wanted_;                       // the one last asked for: an earlier answer is not shown
     QString               editing_, draft_;
+    struct Standing { QVariantMap from, now; };              // the place asked about, and the answer
+    QHash<QString, Standing> standings_;                     // by tile
+    int                   looking_ = 0;                      // works being asked
+    bool                  lookAgain_ = false;                // asked for meanwhile
+    QHash<QString, QHash<QString, QVariantMap>> objects_;    // by work, then object; a work that is here has been read
+    QHash<QString, QString> askedAt_;                        // by work: where it was when last asked
+    QHash<QString, int>   objectsAsked_;                     // by work: only the last asking is shown
 };

@@ -65,7 +65,8 @@ public:
     [[nodiscard]] static Object passage(const QString& id, const QString& text, const QVariantMap& from);
     [[nodiscard]] static QSizeF passageSize(Object::Kind kind);
     [[nodiscard]] static QString passageName(const Object& o);
-    static void paintPassage(QPainter& g, const Object& o, const QRectF& r, bool selected, bool unread, const QFont& font, const QPalette& palette);
+    static void paintPassage(QPainter& g, const Object& o, const QRectF& r, bool selected, bool unread, const QFont& font, const QPalette& palette,
+                             double foot = 0);   // `foot`: left clear below its words
     static double drawText(QPainter* g, const QString& text, const QFont& font, const QColor& colour, const QRectF& box, int maxLines);   // its height
     [[nodiscard]] static QString titleOf(const KeepModel& keep, const QString& projectID);
     static void paintFoot(QPainter& g, const QString& name, const QString& second, const QRectF& r, const QSizeF& size, const QFont& font, const QPalette& palette);
@@ -110,6 +111,7 @@ public:
     [[nodiscard]] QVariantList criteriaChoices() const;   // the World objects what rests here is tied to, by kind, then name
     [[nodiscard]] QVariantList criteria() const { return criteria_; }
     void setCriterion(const QVariantMap& object, bool on);
+    [[nodiscard]] QSet<QString> worksHere() const;   // set aside, or a passage's
     void showCriteria();                // the list to choose them from
     [[nodiscard]] QString relatedTo() const { return related_; }
     void showRelated(const QString& id);   // Discover Related Material…; empty: Show All

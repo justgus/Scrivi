@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-25 (**SP-310: T-0964–T-0967 → 🟠 Implemented - Not Verified**; ⏳ the live pass, CI.)*
+*Last Updated: 2026-12-25 (**SP-310 (EP-070 S6) → 🟡 ACTIVE** (user, 2026-12-25: *"Activate and build"*).)*
+*Last Updated: 2026-12-25 (**SP-310: Q1–Q9 ruled as recommended** (user, 2026-12-25: *"As recommended"*); still 🔵 Planning.)*
+*Last Updated: 2026-12-25 (**SP-310 (EP-070 S6) created in 🔵 Planning** → [`Sprint-SP-310.md`](Sprint-SP-310.md) — following passages, World objects, tags and To Dos on Linux (T-0964–T-0967) (user, 2026-12-25: *"Plan S6"*); Q1–Q9 to rule.)*
 *Last Updated: 2026-12-25 (**SP-309 (EP-070 S5) ✅ Closed** (user, 2026-12-25: *"R1 passes, verify and close on green"*); live pass complete.)*
 *Last Updated: 2026-12-25 (**SP-309: live pass, all 16 steps but 8 pass; 8 fixed**; ⏳ R1, CI.)*
 
@@ -662,6 +666,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-307** | `[Linux]` **[EP-070]** S3 — search everything written, and Discovery (T-0952–T-0955) | EP-070 | 2026-12-24 | 2026-12-24 | ✅ Closed → [record](Closed/Sprint-SP-307.md) |
 | **SP-308** | `[Linux]` **[EP-070]** S4 — the Spyglass (T-0956–T-0958) | EP-070 | 2026-12-24 | 2026-12-25 | ✅ Closed → [record](Closed/Sprint-SP-308.md) |
 | **SP-309** | `[Linux]` **[EP-070]** S5 — Mosaics (T-0959–T-0963) | EP-070 | 2026-12-25 | 2026-12-25 | ✅ Closed → [record](Closed/Sprint-SP-309.md) |
+| **SP-310** | `[Linux]` **[EP-070]** S6 — following passages, World objects, tags and To Dos (T-0964–T-0967) | EP-070 | 2026-12-25 | — | 🟡 Active → [record](Sprint-SP-310.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |

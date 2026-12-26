@@ -469,6 +469,11 @@ jobs:
           platforms/linux/tests/trunk_mosaic_smoke.sh \
             ./build/platforms/linux/scrivi_linux_trunk_mosaic_smoke
 
+      - name: Trunk following smoke test
+        run: |
+          platforms/linux/tests/trunk_follow_smoke.sh \
+            ./build/platforms/linux/scrivi_linux_trunk_follow_smoke
+
       - name: Trunk passages smoke test
         run: |
           platforms/linux/tests/trunk_passages_smoke.sh \

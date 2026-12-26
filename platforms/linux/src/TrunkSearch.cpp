@@ -692,11 +692,17 @@ void TrunkSurface::recompose()
 }
 
 // The works Discovery needs: those set aside, and those the passages came from. The core answers an unchanged one from memory.
+QSet<QString> TrunkSurface::worksHere() const
+{
+    QSet<QString> works;
+    for (const KeepModel::Work& w : keep_->setAsideWorks()) { works.insert(w.projectID); }
+    for (const Object& e : entries_) { works.insert(str(e.from, "projectID")); }
+    return works;
+}
+
 void TrunkSurface::readProfiles()
 {
-    QSet<QString> needed;
-    for (const KeepModel::Work& w : keep_->setAsideWorks()) { needed.insert(w.projectID); }
-    for (const Object& e : std::as_const(entries_)) { needed.insert(str(e.from, "projectID")); }
+    const QSet<QString> needed = worksHere();
     QList<KeepModel::Work> works = keep_->works();
     works.removeIf([&](const KeepModel::Work& w) { return !needed.contains(w.projectID); });
     QStringList ids;

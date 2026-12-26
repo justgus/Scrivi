@@ -5,6 +5,7 @@
 #include <QTimer>
 #include <QWidget>
 
+#include <functional>
 #include <optional>
 
 #include "MosaicModel.hpp"
@@ -46,11 +47,18 @@ public:
 
     // ---- The commands ----------------------------------------------------------------------------------------------------------
     void addNote();
-    void open(const QString& id);                    // a note to type in; a passage or a work in the Spyglass; a connection to change
+    void open(const QString& id);                    // a note to type in; a passage or a work in the Spyglass; an object to look at; a connection to change
     void removeSelection();
     void connectSelection();
     void addSelectionToOrder();
     void showStates(bool on);
+    // SP-310, in MosaicPanels.cpp:
+    void review(const QString& id);                  // her words and the work's newer ones, side by side
+    void addObject();
+    void lookAtObject(const QString& id);
+    void annotate(const QString& id);                // tags and To Dos
+    void setTrunkWorks(std::function<QSet<QString>()> works) { trunkWorks_ = std::move(works); }
+    [[nodiscard]] QRectF newerMark(const QString& id) const;   // on screen; null unless the tile says there are newer words
     void askRename();
     void askDelete();
     void fitAll();
@@ -100,6 +108,11 @@ private:
     void step(int key, Qt::KeyboardModifiers m);
     void editLink(const QString& id);
     void look(const MosaicModel::Tile& t);
+    void look(const QString& projectID, const QVariantMap& from);
+    void addTile(const QVariantMap& tile, const QSizeF& size, std::function<void(const QString&)> made = {});   // to the middle of the view, and chosen
+    struct Foot { QRectF notes, mark; QString notesSay, markSays; bool newer = false; double height = 0; };     // in the tile, unscaled
+    [[nodiscard]] Foot footOf(const MosaicModel::Tile& t, const QSizeF& size) const;
+    [[nodiscard]] QStringList passagesOf(const QStringList& ids, bool following) const;
     void announceFocus();
     void setCamera(TrunkSurface::Camera c);
     void saveCamera();
@@ -124,7 +137,8 @@ private:
     TrunkSurface::Camera   camera_;
     bool                   looked_ = false;          // this arrangement has a camera of its own
     QString                statesOf_;                // the state the list at the right was read at
-    QTimer                 cameraSave_;
+    QTimer                 cameraSave_, lookingSoon_;
+    std::function<QSet<QString>()> trunkWorks_;
     TrunkGroundLayer*      ground_;
 
     Doing                  doing_ = Doing::Nothing;
@@ -148,5 +162,10 @@ private:
     QToolButton*           severalButton_ = nullptr;
     QToolButton*           connect_ = nullptr;
     QToolButton*           toOrder_ = nullptr;
+    QToolButton*           follow_ = nullptr;
+    QToolButton*           review_ = nullptr;
+    QToolButton*           annotate_ = nullptr;
+    QToolButton*           lookAt_ = nullptr;
     QLabel*                count_ = nullptr;
+    QLabel*                looking_ = nullptr;
 };

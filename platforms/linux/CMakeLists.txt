@@ -120,6 +120,7 @@ qt_add_executable(scrivi_linux
     src/Spyglass.cpp
     src/MosaicModel.cpp
     src/MosaicSurface.cpp
+    src/MosaicPanels.cpp
     src/Spyglass.hpp
     src/MosaicModel.hpp
     src/MosaicSurface.hpp
@@ -4410,7 +4411,12 @@ target_link_libraries(scrivi_linux_trunk_spyglass_smoke PRIVATE scrivi_linux_app
 qt_add_executable(scrivi_linux_trunk_mosaic_smoke tests/trunk_mosaic_smoke.cpp)
 target_link_libraries(scrivi_linux_trunk_mosaic_smoke PRIVATE scrivi_linux_app Qt6::Test)
 
+# --- trunk_follow_smoke (EP-070 S6 / SP-310, T-0964–T-0967) — a passage follows its work; World objects; tags and To Dos ---
+qt_add_executable(scrivi_linux_trunk_follow_smoke tests/trunk_follow_smoke.cpp)
+target_link_libraries(scrivi_linux_trunk_follow_smoke PRIVATE scrivi_linux_app Qt6::Test)
+
 # SP-288 Q3: every target with the Arcade's Reader carries its script.
+scrivi_add_reader_script(scrivi_linux_trunk_follow_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_mosaic_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_spyglass_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_search_smoke)

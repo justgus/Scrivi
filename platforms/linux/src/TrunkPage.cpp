@@ -32,6 +32,7 @@ TrunkPage::TrunkPage(const QString& appSupportRoot, KeepModel* keep, QWidget* pa
     trunk_ = new TrunkSurface(appSupportRoot, keep, stack_);
     trunk_->setMosaics(model_);
     surface_ = new MosaicSurface(model_, TrunkSurface::kTabs + 10, stack_);
+    surface_->setTrunkWorks([this] { return trunk_->worksHere(); });
     stack_->addWidget(trunk_);
     stack_->addWidget(surface_);
     connect(trunk_, &TrunkSurface::errorRaised, this, &TrunkPage::errorRaised);
@@ -115,6 +116,7 @@ void TrunkPage::load()
 {
     trunk_->load();
     model_->load();
+    model_->lookAgain();   // back from a project, where a followed work may have changed
 }
 
 void TrunkPage::focusSearch()
