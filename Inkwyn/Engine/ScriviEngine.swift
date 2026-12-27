@@ -3991,7 +3991,7 @@ public struct MosaicBegun: Decodable, Sendable, Equatable {
     }
     public let chapterCount: Int, sceneCount: Int, planned: Int, words: Int
     public let leftOut: LeftOut
-    public let projectID: String?, links: Int?, skipped: [Skipped]?
+    public let projectID: String?, links: Int?, linkedKinds: [String]?, skipped: [Skipped]?
 }
 
 /// SP-302 Q6: where a scene's first words came from.

@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-27 ([SP-312] created in 🔵 Planning (user, 2026-12-27: *"Plan it next"*): a Folio in a Mosaic's order becomes part of the begun work (T-0971–T-0973); Q1–Q10 to rule.)*
+*Last Updated: 2026-12-27 ([SP-311] live pass 18 of 18 on Linux (user); [T-0971] filed: Folios in the order join the begun work. ⏳ [I-0448] on the Mac, iPad and iPhone, CI, approval to close.)*
 *Last Updated: 2026-12-27 (**SP-311: T-0968–T-0970 → 🟠 Implemented - Not Verified** (user, 2026-12-27: *"Activate and build"*); the checks on `scrivi-vm`, the live pass and CI are left.)*
 *Last Updated: 2026-12-25 (**SP-310 (EP-070 S6) ✅ Closed** (user, 2026-12-25: *"all steps pass, verify and close on green"*); live pass complete.)*
 *Last Updated: 2026-12-27 (**SP-311 (EP-070 S7) → 🟡 ACTIVE** (user, 2026-12-27: *"Activate and build"*).)*
@@ -841,3 +843,5 @@
 - 2026-12-27 — [SP-311] every smoke and core test passes on `scrivi-vm`; ⏸️ Q5 over its limit on the share (about 80 s, limit 30 s): the user's choice.
 - 2026-12-27 — [SP-311] Q5 fixed in the core (user, 2026-12-27: *"Fix it in the core"*): 71 s → 14–15 s on the share. The live pass and CI are left.
 - 2026-12-25 — [SP-310] ✅ Closed (user, 2026-12-25: *"all steps pass, verify and close on green"*); T-0964–T-0967 ✅ Verified.
+- 2026-12-27 — [SP-311] live pass 18 of 18 on Linux (user); [T-0971] filed: Folios in the order join the begun work. ⏳ [I-0448] on the Mac, iPad and iPhone, CI, approval to close.
+- 2026-12-27 — [SP-312] created in 🔵 Planning (user, 2026-12-27: *"Plan it next"*): a Folio in a Mosaic's order becomes part of the begun work (T-0971–T-0973); Q1–Q10 to rule.

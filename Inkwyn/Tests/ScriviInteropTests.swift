@@ -10859,6 +10859,10 @@ struct KeepShellTests {
         let dir = try Dir(), engine = ScriviEngine()
         let w = try written(["Night fell. The cat sat."], in: dir, engine)
         _ = try engine.setSceneTags(projectRootPath: w.path, sceneID: w.scene, tags: ["night"])
+        let world = try engine.createWorld(projectRootPath: w.path, packagePath: dir.path + "/W.inkwynworld", displayName: "W").worldID
+        let ref = AuthorshipRef(identityID: "identity-001", personaID: "persona-001", displayName: "T")
+        let athos = try engine.createObject(projectRootPath: w.path, objectKind: "character", displayName: "Athos", authorshipRef: ref, worldID: world).objectID
+        _ = try engine.createEdge(projectRootPath: w.path, fromID: athos, toID: w.scene, relationTypeCode: "appears-in")
         let at = try engine.trunkRevisions(projectRootPath: w.path).current
         try engine.historyClose(projectRootPath: w.path)
         let (keep, m) = mosaics(dir, engine, try #require(UserDefaults(suiteName: UUID().uuidString)))
@@ -10893,6 +10897,9 @@ struct KeepShellTests {
         guard case .ready(let s) = keep.cards[b.projectID ?? ""] else { Issue.record("not in the Keep"); return }
         #expect(s.title == "Cats" && s.wordCount == 3 && s.sceneCount == 2 && s.form == "novella" && s.penName == "Ann")
         let first = try #require(try engine.openProject(projectRootPath: path, appSupportRoot: dir.path).activeScene?.sceneID)
+        let layout = InspectorLayoutStore(engine: engine, projectRootPath: path)
+        #expect(layout.rawEntries(sceneID: first, stack: .worldbuilding).map(\.type) == ["objects.characters"], "I-0448: what it brought is shown")
+        #expect(layout.rawEntries(sceneID: first, stack: .writing).map(\.type) == ["tags", "outline", "todo"] && layout.loadError == nil)
         let notes = try engine.getSceneNotes(projectRootPath: path, sceneID: first)
         #expect(notes.tags == ["cat"] && notes.todo.map(\.done) == [false, true])
         let origin = try #require(notes.origin)

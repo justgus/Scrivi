@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-27 ([SP-312] created in 🔵 Planning (user, 2026-12-27: *"Plan it next"*): a Folio in a Mosaic's order becomes part of the begun work (T-0971–T-0973); Q1–Q10 to rule.)*
+*Last Updated: 2026-12-27 ([SP-311] live pass 18 of 18 on Linux (user); [T-0971] filed: Folios in the order join the begun work. ⏳ [I-0448] on the Mac, iPad and iPhone, CI, approval to close.)*
 *Last Updated: 2026-12-27 (**SP-311: T-0968–T-0970 → 🟠 Implemented - Not Verified** (user, 2026-12-27: *"Activate and build"*); the checks on `scrivi-vm`, the live pass and CI are left.)*
 *Last Updated: 2026-12-25 (**EP-070: S6 = [SP-310] ✅ Closed** (user, 2026-12-25: *"all steps pass, verify and close on green"*).)*
 *Last Updated: 2026-12-27 (**EP-070: S7 = [SP-311] → 🟡 ACTIVE** (user, 2026-12-27: *"Activate and build"*).)*
@@ -523,7 +525,7 @@
 
 ## EP-070: `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story
 
-**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — S1 = [SP-304] ✅ Closed; S2 = [SP-305] ✅ Closed; [SP-306] ✅ Closed; S3 = [SP-307] ✅ Closed; S4 = [SP-308] ✅ Closed; S5 = [SP-309] ✅ Closed; S6 = [SP-310] ✅ Closed; S7 = [SP-311] 🟡 Active.
+**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — S1 = [SP-304] ✅ Closed; S2 = [SP-305] ✅ Closed; [SP-306] ✅ Closed; S3 = [SP-307] ✅ Closed; S4 = [SP-308] ✅ Closed; S5 = [SP-309] ✅ Closed; S6 = [SP-310] ✅ Closed; S7 = [SP-311] 🟡 Active; [SP-312] 🔵 Planning.
 **Record:** [`Epic-EP-070.md`](Epic-EP-070.md) · **Before:** [EP-056] (the `.deb`), [SP-228] (TestFlight).
 
 ---

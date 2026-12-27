@@ -619,7 +619,17 @@ import SwiftUI
             let held = works.map { ($0, ProjectBookmarkStore.resolve(projectID: $0.projectID)) }
             defer { for (_, r) in held { if let r, r.didStartAccess { r.url.stopAccessingSecurityScopedResource() } } }
             let sources = Dictionary(held.map { ($0.projectID, $1?.url.path(percentEncoded: false) ?? $0.lastPath) }, uniquingKeysWith: { a, _ in a })
-            return try engine.mosaicBegin(appSupportRoot: root, mosaicID: id, sources: sources, newProject: new)
+            let made = try engine.mosaicBegin(appSupportRoot: root, mosaicID: id, sources: sources, newProject: new)
+            // [I-0448] What came with the scenes is shown: without its card a character linked to a scene is nowhere to be seen.
+            // Without the cards the work is still whole, so a failure here is not one of the work's.
+            if let kinds = made.linkedKinds {
+                var layout = InspectorLayoutDocument.makeDefault()
+                layout.defaultStacks[InspectorStack.worldbuilding.rawValue] = ObjectCardKind.all.filter { kinds.contains($0.kind) }.map { InspectorCardEntry(type: $0.typeID) }
+                if let json = try? JSONEncoder().encode(layout) {
+                    _ = try? engine.putInspectorLayout(projectRootPath: new.projectRootPath, documentJson: String(decoding: json, as: UTF8.self))
+                }
+            }
+            return made
         }
     }
 

@@ -87,6 +87,7 @@ LT1–LT10 mirror EP-065's TR1–TR10, on Linux (Ubuntu 26.04, Qt 6.4+). LT11 is
 | **S5** = [SP-309] ✅ | Mosaics as tabs: layout, notes, connections, order, Undo and Earlier States | LT8, LT11 in part |
 | **S6** = [SP-310] ✅ | Passages that follow their work; World objects; tags and To Dos | LT8 |
 | **S7** = [SP-311] 🟡 | Begin a Story from a Mosaic, the scene's origin, the ceremony | LT9 |
+| [SP-312] 🔵 | Extra, before S8: a Folio in a Mosaic's order joins the begun work, on every platform | from S7's live pass |
 | **S8** | The inscriptions in all four places, the gliding Grounds, the LT10 sweep | LT10, LT11 |
 
 ## Out of scope
@@ -150,3 +151,5 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-27 — [SP-311] every smoke and core test passes on `scrivi-vm`; ⏸️ Q5 over its limit on the share (about 80 s, limit 30 s): the user's choice.
 - 2026-12-27 — [SP-311] Q5 fixed in the core (user, 2026-12-27: *"Fix it in the core"*): 71 s → 14–15 s on the share. The live pass and CI are left.
 - 2026-12-25 — [SP-310] ✅ Closed (user, 2026-12-25: *"all steps pass, verify and close on green"*); T-0964–T-0967 ✅ Verified. **LT8** ✅.
+- 2026-12-27 — [SP-311] live pass 18 of 18 on Linux (user); [T-0971] filed: Folios in the order join the begun work. ⏳ [I-0448] on the Mac, iPad and iPhone, CI, approval to close.
+- 2026-12-27 — [SP-312] created in 🔵 Planning (user, 2026-12-27: *"Plan it next"*): a Folio in a Mosaic's order becomes part of the begun work (T-0971–T-0973); Q1–Q10 to rule.

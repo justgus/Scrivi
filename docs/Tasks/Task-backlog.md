@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-27 (**T-0971 → [SP-312]**, moved to `Task-active.md` (user, 2026-12-27: *"Plan it next"*).)*
+*Last Updated: 2026-12-27 (**T-0971 filed** — a Folio in a Mosaic's order becomes part of the work begun from it, on every platform; from [SP-311]'s live pass (user, 2026-12-27: *"If I can add a folio to a mosaic, and add it to the mosaic order, then it should become part of the newly begun work.  If there is some objection to that, then we should disallow Folios from being added to Mosaics."*).)*
 *Last Updated: 2026-12-21 (**T-0915 → [SP-298]**, moved to Task-active.md (user, 2026-12-21: *"Plan S4b"*).)*
 # Task Backlog
 

@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-27 ([SP-312] created in 🔵 Planning (user, 2026-12-27: *"Plan it next"*): a Folio in a Mosaic's order becomes part of the begun work (T-0971–T-0973); Q1–Q10 to rule.)*
+*Last Updated: 2026-12-27 ([SP-311] live pass 18 of 18 on Linux (user); [T-0971] filed: Folios in the order join the begun work. ⏳ [I-0448] on the Mac, iPad and iPhone, CI, approval to close.)*
 *Last Updated: 2026-12-27 (**SP-311: T-0968–T-0970 → 🟠 Implemented - Not Verified** (user, 2026-12-27: *"Activate and build"*); the checks on `scrivi-vm`, the live pass and CI are left.)*
 *Last Updated: 2026-12-25 (**SP-310 (EP-070 S6) ✅ Closed** (user, 2026-12-25: *"all steps pass, verify and close on green"*); live pass complete.)*
 *Last Updated: 2026-12-27 (**SP-311 (EP-070 S7) → 🟡 ACTIVE** (user, 2026-12-27: *"Activate and build"*).)*
@@ -673,6 +675,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-309** | `[Linux]` **[EP-070]** S5 — Mosaics (T-0959–T-0963) | EP-070 | 2026-12-25 | 2026-12-25 | ✅ Closed → [record](Closed/Sprint-SP-309.md) |
 | **SP-310** | `[Linux]` **[EP-070]** S6 — following passages, World objects, tags and To Dos (T-0964–T-0967) | EP-070 | 2026-12-25 | 2026-12-25 | ✅ Closed → [record](Closed/Sprint-SP-310.md) |
 | **SP-311** | `[Linux]` **[EP-070]** S7 — Begin a Story from a Mosaic, its ceremony, a scene's origin (T-0968–T-0970) | EP-070 | 2026-12-25 | — | 🟡 Active → [record](Sprint-SP-311.md) |
+| **SP-312** | `[Cross]` **[EP-070]** extra, before S8 — a Folio in a Mosaic's order joins the begun work (T-0971–T-0973) | EP-070 | 2026-12-27 | — | 🔵 Planning → [record](Sprint-SP-312.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |
