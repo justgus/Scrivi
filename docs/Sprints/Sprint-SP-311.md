@@ -1,18 +1,18 @@
 ---
 sprint: SP-311
 epic: EP-070
-status: Planning
+status: Active
 platform: Linux
 created: 2026-12-25
 ---
 
 # SP-311 — `[Linux]` [EP-070] S7: Begin a Story from a Mosaic, its ceremony, and where a scene came from
 
-**Status:** 🔵 **PLANNING** 2026-12-25 (user, 2026-12-25: *"Plan S7"*) — Q1–Q9 to rule.
+**Status:** 🟡 **ACTIVE** 2026-12-27 (user, 2026-12-27: *"Activate and build"*); T-0968–T-0970 🟠 Implemented - Not Verified. ✅ Q5 within its limit after a fix in the core. ⏳ The live pass and CI. Was 🔵 Planning 2026-12-25 (user, 2026-12-25: *"Plan S7"*) — Q1–Q9 ✅ ruled as recommended (user, 2026-12-27: *"Please rule all open Questions as recommended"*).
 **Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — S7 of eight. Finishes **LT9**.
 **Carries:** [T-0968] Begin a Story… and its dialog · [T-0969] the ceremony · [T-0970] where a scene came from.
 **Reference:** the finished Mac ([SP-302]; `Inkwyn/Views/NewProjectSheet.swift`, `BeginCeremony.swift`, `ScenePropertiesView.swift`), with its rulings Q1–Q15.
-**Size:** S–M — no core or Mac change planned; one dialog extended, one animation, one row in the Inspector.
+**Size:** S–M — no core or Mac change planned (⚠️ one core function changed after Q5's measurement, for the Mac too); one dialog extended, one animation, one row in the Inspector.
 
 ## Goal
 
@@ -35,7 +35,7 @@ and To Dos she gave them. Each scene remembers where it came from and can show i
 7. **The Inspector already receives the origin** with the scene's notes and does not show it. [SP-308] left the Spyglass's opening from that line to this Sprint.
 8. **The tags panel leaves one sentence out,** *They go with it when you Begin a Story.*, because it was not yet true on Linux. It is added here.
 
-## Questions — for the user to rule
+## Questions — ✅ ruled as recommended (user, 2026-12-27: *"Please rule all open Questions as recommended"*)
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -65,6 +65,68 @@ and To Dos she gave them. Each scene remembers where it came from and can show i
 1. Q5's measurement, with a small tool that asks the core alone. 2. T-0968. 3. T-0970. 4. T-0969, its frames measured first as a bare animation.
 5. Pictures at two sizes, Light and Dark. 6. Every Linux smoke, repeated under load, then the live pass, its steps written against what was built, each naming its place.
 
+## Measured on `scrivi-vm` (2026-12-27)
+
+⚠️ Q5's order (measure first) was not kept: the VM was off, so the share was measured after building.
+
+**Q5 — a story from 100 passages of the Dumas copy** (1,180 scenes; 100 scenes and 590 links made, none lost), the core alone (`platforms/linux/tools/sp311_begin_cost_probe.cpp`):
+
+| The source | The new work | Before | Now |
+|---|---|---|---|
+| on the share | on the VM's disk | 8.1–8.8 s | 10.4 s |
+| on the share | **on the share** | ⚠️ 71 s | **14.4–15.1 s** |
+
+✅ **Fixed in the core** (user, 2026-12-27: *"Fix it in the core"*): `scrivi_mosaic_begin` makes the work on this machine's disk (the core's own `Scratch`), then copies it where it goes; each World's relative path is written for the new place before the copy. The new folder is
+made first, so a place that cannot be written is refused at once. The Mac gets it too. Before, it wrote the scenes and links one small file at a time over the share. On one's own disk it costs 1–2 s more.
+⚠️ The figure given with the choice was 79–82 s: the probe also kept the app's own support folder on the share, which the app does not. Corrected; 71 s is the core of `4921bfac` measured the same way.
+No writing in the Dumas copy changed; its two World bindings and its summary cache were written again, the bindings with the same content as in its other copies.
+
+**Q6 — the longest frame of the ceremony**, 3 passages, offscreen: 29–31 ms at 1200×800, 33 ms at 1920×1200, 38 ms at 2560×1440; its drawing 4–13 ms. Within 50 ms. ⏳ Not measured on the VM's real screen; the log has a line for each ceremony
+(*ceremony: … the longest … ms*).
+
+## Live pass — Linux, on a COPY (I-0150)
+
+**Setup.** On the Mac, commit and push. On `scrivi-vm`, quit Inkwyn, then pull and build `~/Dev/Scrivi`. Steps 1–14 use two small works, *Lamplight* (from [SP-310]'s live pass, with *Abelard* and its World
+*Westmarch*) and a new one. ⛔ Rename nothing in a work begun from the Dumas copy: its World is the original's too. The Landing Page (the Keep, the Trunk) is never up beside a project: close the project's window to come back to it.
+
+1. **A second small work, from the Keep.** In the Keep, choose **Begin a Story…**, title `Quill`. In its manuscript write `A lamp burned.`, wait a few seconds, close its window. In the Keep, on *Quill*'s Folio, **Set Aside…**; if *Lamplight*
+   is not in the Trunk, do the same with it.
+2. **The command, dimmed, in the Trunk.** In the Trunk press **Build a Mosaic**. At the foot of the new Mosaic, in the middle, is **Begin a Story…**, dimmed; rest the pointer on it: it says why. The Trunk's menu has it too, dimmed, with the reason.
+3. **Passages, in the Trunk.** On *The Trunk*'s tab, right-click *Lamplight* ▸ **Look Back Through the Spyglass**; add two of its sentences to this Mosaic, one from a scene *Abelard* is in. From *Quill* add `A lamp burned.` In the Mosaic, put
+   the three in the order, *Quill*'s first. **Begin a Story…** can now be pressed. Click a tile: its bar is above the button and covers nothing.
+4. **Notes and tags, in the Mosaic.** Add a note `She opens the door.` and put it in the order. Add another, `Whose cat?`, and connect it to a passage. Add a third, `Later`, and leave it alone. Give a passage a tag and a To Do. At the end of
+   the tags' panel for a tile it says *They go with it when you Begin a Story.*
+5. **The dialog, from the Mosaic.** Press **Begin a Story…**. The title is the Mosaic's name. Above it: how many scenes, chapters and words; *1 scene planned from your notes, not yet written*; *Not included: 1 note not in the order or
+   connected to it*. Press **Cancel**: nothing has changed, in the Mosaic or in the Keep.
+6. **A name in use.** Press **Begin a Story…** again and change the file name to `quill` (in the folder where you made *Quill* in step 1). Press **Begin**: it says something with that name is already there, and the dialog stays.
+7. **The ceremony.** Change the file name to `lantern-light` and press **Begin**. The tiles drift apart, the Keep comes into view, the passages gather into a page, and the new Folio takes its place. It takes about three seconds and does
+   not stutter. The new Folio is in view and chosen; its manuscript is not open.
+8. **The new work.** In the Keep, open it. *Quill*'s words are its first scene; the note's scene is empty, with the note in its outline; the connected note is in its scene's outline; the tag and the To Do are there; *Abelard* is in the
+   Inspector's **Worldbuilding** tab for *Lamplight*'s scene.
+9. **Where a scene came from, in the new work's window.** In the Inspector's **Properties** tab: *Begun from*, then *From Lamplight · …* and a date. Press **See It in the Spyglass**: it opens at those words. The empty scene has no such line.
+10. **Kept.** Change that scene's words, then split it. The first part still says where it came from. Close the project's window.
+11. **Its work away.** Quit Inkwyn. In the file manager, rename `Lamplight.inkwyn` (where you made it) to `Away.inkwyn`. Start Inkwyn, open the new work from the Keep, and in that scene's **Properties** press **See It in the Spyglass**: it says
+    *Not available…*. Quit, rename the folder back, start.
+12. **Again, and stopped.** In the Trunk, begin another from the same Mosaic, as `lantern-two`. During the ceremony press **Space**: the Keep is there at once, with the new Folio, and nothing opens. Once more as `lantern-three`: click instead.
+13. **A World away.** Quit Inkwyn. Rename `Westmarch.inkwynworld` (in your home folder) to `Gone.inkwynworld`, start, and begin `lantern-four` from the Mosaic: before the ceremony a list says what could not be linked. Press **Done**. Quit, rename it back.
+14. **Reduce Motion.** Turn on **Reduce Motion** in the Keep's settings and begin `lantern-five` from the Mosaic in the Trunk: the Keep is there at once, with the Folio. Turn it off again.
+15. **Over the share, with the Dumas copy.** The copy is `/mnt/scrivi-net/projects/Scrivi-Dumas-Fixture/dumas-prose-timelines-history copy.inkwyn` (⛔ not the one without "copy" in its name). In the Trunk's *The Lantern* (from [SP-309]), with Dumas
+    passages in the order, **Begin a Story…**, in a folder on the VM's own disk. *Making the work…* shows for a while; the window is not frozen. The ceremony is as smooth as in step 7.
+    Once more, with **Choose…** set to `/mnt/scrivi-net/projects`: with 100 passages it takes about 15 s. Open that work from the Keep: its characters are in the Inspector's **Worldbuilding** tab.
+16. **By keyboard only, in the Trunk.** Tab to **Begin a Story…** and press **Space**; fill in the dialog and press **Return**. After the ceremony, **Return** on the Keep opens the new work.
+17. **How it looks.** Light and Dark, and the Landing Page made narrow: nothing at the Mosaic's foot covers anything else, and nothing in the dialog is cut off.
+18. **By ear, if Orca is on.** The dimmed button says why; the dialog's counts, the list of what could not be linked, and *Begun from* are read.
+
 ## Progress log
 
 - 2026-12-25 — 🔵 Planned (user, 2026-12-25: *"Plan S7"*): findings 1–8, Q1–Q9, T-0968–T-0970 filed. Nothing is built or measured yet.
+- 2026-12-27 — ✅ Q1–Q9 ruled as recommended (user, 2026-12-27: *"Please rule all open Questions as recommended"*). Still 🔵 Planning.
+- 2026-12-27 — 🟡 Activated (user, 2026-12-27: *"Activate and build"*).
+- 2026-12-27 — T-0968–T-0970 → 🟠 Implemented - Not Verified. `scrivi-vm` was off, so all of this ran in a container on the Mac (Qt 6.4): it compiles; all 64 smoke steps of CI pass, eight at a time, the new
+  `trunk_begin_smoke` among them (and 12 of 12 side by side); the core's tests 1094/1094; `scripts/check-*.sh` pass. No core or Apple code changed, so the Mac's and iOS's tests were not run. Pictures looked at in Light and Dark at two
+  sizes: they found the dialog cutting off three of its four lines about what goes in (fixed, and now tested). The smoke found the new work not chosen when the ceremony was ended early (fixed).
+  ⏳ On `scrivi-vm`: the two figures above and every smoke; then the live pass and CI.
+- 2026-12-27 — On `scrivi-vm` (user: *"It's running"*): all 64 smoke steps of CI and 1094/1094 core tests pass on Qt 6.10.2; the ceremony's frames are within Q6's limit. ⏸️ **Q5 is over its limit when the new work is made on the share** (about 80 s);
+  figures above, for the user's choice. `platforms/linux/deploy-to-rig.sh` fixed: this Mac's `tar` no longer found the files, and the build number it sent was the number of files.
+- 2026-12-27 — ✅ **Q5: fixed in the core** (user, 2026-12-27: *"Fix it in the core"*): 71 s → 14–15 s on the share. Tests: the World path after the copy, nothing left in the temporary folder, a place that cannot be written. Core 1094/1094 on `scrivi-vm` and 1089/1089 on the Mac;
+  all 64 Linux smokes again on `scrivi-vm`; 513 macOS tests. ⚠️ **The iOS tests did not run:** the app builds, but the simulator would not start (`SimAudioProcessorServices failed to create an audio route descriptor`, twice), a fault of this Mac and not of the change.

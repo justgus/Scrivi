@@ -42,6 +42,17 @@ struct SpyglassTarget {
     bool    beside = false;   // with `change`: the two are side by side
 };
 
+// The passage a provenance or a scene's origin names (scrivi.h).
+inline SpyglassTarget spyglassTargetOf(const QVariantMap& from)
+{
+    SpyglassTarget at;
+    at.eventID = from.value(QStringLiteral("eventID")).toString();
+    at.sceneID = from.value(QStringLiteral("sceneID")).toString();
+    at.offsetUtf8 = from.value(QStringLiteral("offsetUtf8")).toLongLong();
+    at.lengthUtf8 = from.value(QStringLiteral("length")).toLongLong();
+    return at;
+}
+
 // One revision's page.
 class SpyglassPage : public QWidget
 {

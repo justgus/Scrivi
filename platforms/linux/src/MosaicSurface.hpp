@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QPainterPath>
+#include <QPixmap>
 #include <QSet>
 #include <QTimer>
 #include <QWidget>
@@ -15,6 +16,7 @@ class QLabel;
 class QListWidget;
 class QMenu;
 class QPlainTextEdit;
+class QPushButton;
 class QToolButton;
 
 // MosaicSurface — a MOSAIC on Linux (EP-070 S5, SP-309, T-0960, T-0962, T-0963): what the writer gathers, laid out freely, connected and
@@ -59,6 +61,13 @@ public:
     void annotate(const QString& id);                // tags and To Dos
     void setTrunkWorks(std::function<QSet<QString>()> works) { trunkWorks_ = std::move(works); }
     [[nodiscard]] QRectF newerMark(const QString& id) const;   // on screen; null unless the tile says there are newer words
+    // SP-311 (T-0969): Begin a Story's ceremony takes the Mosaic apart. Each tile seen, as it is drawn, and how far it drifts; where each ordered
+    // passage leaves from, and its share of the words. `setBare`: draw everything but the tiles.
+    struct Part { QPixmap drawn; QPointF at, drift; };
+    struct Piece { QPointF from; double weight = 0; };
+    [[nodiscard]] QList<Part> parts() const;
+    [[nodiscard]] QList<Piece> pieces() const;
+    void setBare(bool on) { bare_ = on; }
     void askRename();
     void askDelete();
     void fitAll();
@@ -75,6 +84,7 @@ public:
     [[nodiscard]] QRectF view() const;               // what the bar and the earlier states leave clear
 
 signals:
+    void beginRequested();   // SP-311: Begin a Story…
     void errorRaised(const QString& message);
     void surfaceMenuRequested(const QPoint& globalPos);
 
@@ -144,6 +154,7 @@ private:
     Doing                  doing_ = Doing::Nothing;
     QPointF                pressAt_, now_;
     QString                pressed_;
+    bool                   bare_ = false;
     bool                   alone_ = false;           // a click on one of several chosen: on release it is the only one
     QSet<QString>          moving_;
     TrunkSurface::Camera   panFrom_;
@@ -151,6 +162,7 @@ private:
     QWidget*               bar_ = nullptr;
     QWidget*               foot_ = nullptr;
     QWidget*               note_ = nullptr;
+    QPushButton*           begin_ = nullptr;
     QWidget*               panel_ = nullptr;
     QPlainTextEdit*        words_ = nullptr;
     QListWidget*           states_ = nullptr;

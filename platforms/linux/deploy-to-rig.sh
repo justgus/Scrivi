@@ -63,10 +63,13 @@ echo "==> Version: ${EXPECTED}"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 { git ls-files; git ls-files --others --exclude-standard; } | sort -u > "$STAGE/filelist"
-COUNT=$(wc -l < "$STAGE/filelist" | tr -d ' ')
-echo "==> Packaging ${COUNT} files (tracked + untracked, excluding .gitignore'd)…"
+FILES=$(wc -l < "$STAGE/filelist" | tr -d ' ')
+echo "==> Packaging ${FILES} files (tracked + untracked, excluding .gitignore'd)…"
 printf '%s %s\n' "$COUNT" "$HASH" > "$STAGE/.scrivi-version-override"
-tar -czf "$STAGE/src.tgz" -T "$STAGE/filelist" -C "$STAGE" .scrivi-version-override
+# Two steps: a macOS tar may apply -C before it reads the list, and then finds none of the files (2026-12-27).
+tar -cf "$STAGE/src.tar" -T "$STAGE/filelist"
+tar -rf "$STAGE/src.tar" -C "$STAGE" .scrivi-version-override
+gzip -c "$STAGE/src.tar" > "$STAGE/src.tgz"
 
 # --- ship + unpack ----------------------------------------------------------
 echo "==> Copying to ${RIG}…"

@@ -44,6 +44,7 @@ public:
     void showMosaic(const QString& mosaicID);        // from the Spyglass: the Landing Page comes to it
 
 signals:
+    void beginRequested();   // SP-311: the open Mosaic's Begin a Story…
     void errorRaised(const QString& message);
     void surfaceMenuRequested(const QPoint& globalPos);
     void shownRequested();

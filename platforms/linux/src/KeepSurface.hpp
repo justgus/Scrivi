@@ -45,6 +45,8 @@ public:
     void changeBar(const QString& projectID);   // also the Shelf's (a shelved work's menu)
     // SP-256: the Shelf over this surface's edge — a Folio dragged onto it goes onto the Shelf (Q2).
     void setShelf(KeepShelf* shelf) { shelf_ = shelf; }
+    // SP-311 (T-0969): this Folio is not drawn until it arrives; empty: every one is.
+    void withhold(const QString& projectID) { withheld_ = projectID; }
     // One work's Folio, `shift` from its place on the Keep.
     void paintWork(QPainter& g, KeepModel::Work w, QPointF shift) const;
     // SP-304: the Folio itself, without its writing — the Trunk draws the same one at a place of its own. `r`: its whole extent;
@@ -96,7 +98,7 @@ private:
     KeepShelf* shelf_ = nullptr;
     // A Folio in hand is drawn above the Shelf, on its own layer in the window (the Mac: never under the Shelf).
     QWidget*   floating_ = nullptr;
-    QString    dragged_;
+    QString    dragged_, withheld_;
     void floatFolio(const QString& projectID);
 
     // A press on a Folio: a click (selects on release) or, past the drag distance, a drag (SP-255 AC2).

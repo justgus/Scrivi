@@ -5,6 +5,7 @@
 #include "util/Json.hpp"
 #include <atomic>
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -303,6 +304,10 @@ TEST_CASE("Begin a Story: World links are carried by reference; what cannot be r
     CHECK(why == std::map<std::string, std::string>{{"Milady", "world"}, {"Gone", "work"}});
     CHECK(files(near) == worldBefore);
     const auto root = p.at("Tied.inkwyn");
+    // SP-311 Q5: made elsewhere and copied, it says nothing of where it was made, and finds its World when both are moved together.
+    for (const auto& [name, text] : files(root)) { INFO(name); CHECK(text.find("inkwyn-scratch") == std::string::npos); }
+    const auto bound = files(root).at("worlds/" + nearID + "/binding.json");
+    CHECK(parseJson(bound).value().getSubDoc("reference").getString("lastKnownPath") == "../Near.inkwynworld");
     const auto s = p.read("Tied.inkwyn");
     REQUIRE(s.size() == 3);
     CHECK(s[2].text == "Lost.");
@@ -316,6 +321,12 @@ TEST_CASE("Begin a Story: World links are carried by reference; what cannot be r
 
 TEST_CASE("Begin a Story: refused or failed, it leaves nothing and touches nothing already there (SP-302 AC5)", "[trunk][mosaic][capi][SP-302]") {
     Place p;
+    const auto temp = p.at("temp");   // this test's own, so that what is left in it can be told
+    fs::create_directories(temp);
+    const char* had = std::getenv("TMPDIR");
+    const std::string before = had != nullptr ? had : "";
+    setenv("TMPDIR", temp.c_str(), 1);
+    struct Back { const std::string& to; ~Back() { if (to.empty()) unsetenv("TMPDIR"); else setenv("TMPDIR", to.c_str(), 1); } } back{before};
     const auto fail = [&](const JsonDoc& options) {
         const auto e = envelope(scrivi_mosaic_begin(p.support.c_str(), p.mosaic.c_str(), options.dump().c_str()));
         CHECK_FALSE(e.getBool("ok"));
@@ -330,9 +341,14 @@ TEST_CASE("Begin a Story: refused or failed, it leaves nothing and touches nothi
     (void)fail(p.options("Bad.inkwyn", "epic"));   // the form is refused after the project was made
     CHECK_FALSE(fs::exists(p.at("Bad.inkwyn")));
     CHECK_FALSE(fs::exists(p.at("None.inkwyn")));
-    const auto before = ok(scrivi_mosaic_get(p.support.c_str(), p.mosaic.c_str())).dump();
+    std::ofstream(p.at("file")) << "x";
+    (void)fail(p.options("file/Under.inkwyn"));   // SP-311: a place that cannot be written
+    CHECK(files(p.base).at("file") == "x");
+    (void)p.begin("Good.inkwyn");
+    CHECK(fs::is_empty(temp));
+    const auto mosaicBefore = ok(scrivi_mosaic_get(p.support.c_str(), p.mosaic.c_str())).dump();
     (void)p.preview();
-    CHECK(ok(scrivi_mosaic_get(p.support.c_str(), p.mosaic.c_str())).dump() == before);
+    CHECK(ok(scrivi_mosaic_get(p.support.c_str(), p.mosaic.c_str())).dump() == mosaicBefore);
 }
 
 TEST_CASE("Mosaic: tags and To Dos are one act each, undone, and only a passage's or a note's (SP-302 Q14, Q15)", "[trunk][mosaic][capi][SP-302]") {

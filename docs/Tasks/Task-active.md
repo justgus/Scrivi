@@ -1,4 +1,6 @@
+*Last Updated: 2026-12-27 (**SP-311: T-0968–T-0970 → 🟠 Implemented - Not Verified** (user, 2026-12-27: *"Activate and build"*); the checks on `scrivi-vm`, the live pass and CI are left.)*
 *Last Updated: 2026-12-25 (**T-0964–T-0967 ✅ Verified** and archived → [`Task-verified-0964.md`](Verified/Task-verified-0964.md) with [SP-310]'s close.)*
+*Last Updated: 2026-12-27 (**T-0968–T-0970 → 🟡 Active, SP-311** (user, 2026-12-27: *"Activate and build"*).)*
 *Last Updated: 2026-12-25 (**T-0968–T-0970 filed** for [SP-311] (user, 2026-12-25: *"Plan S7"*).)*
 *Last Updated: 2026-12-25 (**SP-310: T-0964–T-0967 → 🟠 Implemented - Not Verified**; ⏳ the live pass, CI.)*
 *Last Updated: 2026-12-25 (**T-0964–T-0967 → 🟡 Active, SP-310** (user, 2026-12-25: *"Activate and build"*).)*
@@ -429,24 +431,24 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
 
 ---
-## 🔵 T-0968 — `[Linux]` EP-070 S7: Begin a Story… and its dialog
+## 🟠 T-0968 — `[Linux]` EP-070 S7: Begin a Story… and its dialog
 
-**Epic:** [EP-070] · **Sprint:** [SP-311] (🔵 Planning) → [`../Sprints/Sprint-SP-311.md`](../Sprints/Sprint-SP-311.md) · **Status:** 🔵 Planning · **Date Requested:** 2026-12-25
+**Epic:** [EP-070] · **Sprint:** [SP-311] (🟡 Active) → [`../Sprints/Sprint-SP-311.md`](../Sprints/Sprint-SP-311.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-27) · **Date Requested:** 2026-12-25
 
 **Scope:** The command at the Mosaic's foot and in the menu; the counts and what is left out; the work made off the window and admitted to the Keep unopened; what could not be linked; nothing left on failure; Q5's measurement first (Q2–Q5, Q7).
 
 ---
 
-## 🔵 T-0969 — `[Linux]` EP-070 S7: the ceremony of a story begun
+## 🟠 T-0969 — `[Linux]` EP-070 S7: the ceremony of a story begun
 
-**Epic:** [EP-070] · **Sprint:** [SP-311] (🔵 Planning) → [`../Sprints/Sprint-SP-311.md`](../Sprints/Sprint-SP-311.md) · **Status:** 🔵 Planning · **Date Requested:** 2026-12-25
+**Epic:** [EP-070] · **Sprint:** [SP-311] (🟡 Active) → [`../Sprints/Sprint-SP-311.md`](../Sprints/Sprint-SP-311.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-27) · **Date Requested:** 2026-12-25
 
 **Scope:** The tiles part, gather at the new Folio's place and become it; ended by a click or a key; Reduce Motion (Q6).
 
 ---
 
-## 🔵 T-0970 — `[Linux]` EP-070 S7: where a scene came from
+## 🟠 T-0970 — `[Linux]` EP-070 S7: where a scene came from
 
-**Epic:** [EP-070] · **Sprint:** [SP-311] (🔵 Planning) → [`../Sprints/Sprint-SP-311.md`](../Sprints/Sprint-SP-311.md) · **Status:** 🔵 Planning · **Date Requested:** 2026-12-25
+**Epic:** [EP-070] · **Sprint:** [SP-311] (🟡 Active) → [`../Sprints/Sprint-SP-311.md`](../Sprints/Sprint-SP-311.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-27) · **Date Requested:** 2026-12-25
 
 **Scope:** *Begun from* in the Inspector's Properties, with See It in the Spyglass (Q8).

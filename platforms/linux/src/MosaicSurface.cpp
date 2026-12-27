@@ -315,6 +315,14 @@ void MosaicSurface::buildBars()
     connect(button(row, tr("Remove")), &QToolButton::clicked, this, &MosaicSurface::removeSelection);
     foot_->hide();
 
+    begin_ = new QPushButton(tr("Begin a Story…"), this);   // SP-311 Q2: as Build a Mosaic, until S8 carves the words here
+    begin_->setObjectName(QStringLiteral("mosaicBegin"));
+    QFont large = begin_->font();
+    large.setPointSizeF(large.pointSizeF() * 1.2);
+    begin_->setFont(large);
+    begin_->setAutoDefault(false);
+    connect(begin_, &QPushButton::clicked, this, &MosaicSurface::beginRequested);
+
     looking_ = new QLabel(tr("Looking for newer words…"), this);
     looking_->setObjectName(QStringLiteral("mosaicLooking"));
     looking_->setAutoFillBackground(true);
@@ -355,10 +363,13 @@ void MosaicSurface::placeOverlays()
     const int below = bar_->geometry().bottom() + 6;
     panel_->setGeometry(width() - kPanelWidth, below, kPanelWidth, std::max(1, height() - below));
     const QSize foot = size(foot_, std::max(200, int(view().width()) - 16));
-    foot_->setGeometry(QRect(QPoint(int(view().center().x()) - foot.width() / 2, height() - foot.height() - 12), foot));
+    begin_->adjustSize();
+    begin_->move(int(view().center().x()) - begin_->width() / 2, height() - begin_->height() - 24);
+    foot_->setGeometry(QRect(QPoint(int(view().center().x()) - foot.width() / 2, begin_->y() - foot.height() - 8), foot));
     looking_->setVisible(model_->isLooking() && !lookingSoon_.isActive());
     looking_->adjustSize();
-    looking_->move(12, (foot_->isHidden() || foot_->x() > looking_->width() + 18 ? height() - 12 : foot_->y() - 6) - looking_->height());
+    const auto clear = [this](const QWidget* w) { return w->isHidden() || w->x() > looking_->width() + 18; };
+    looking_->move(12, (!clear(foot_) ? foot_->y() - 6 : !clear(begin_) ? begin_->y() - 6 : height() - 12) - looking_->height());
     if (!note_->isHidden()) {
         const QRectF r = rectOf(model_->editingNote());
         const QSize s = QSizeF(std::max(r.width(), 240.0), std::max(r.height(), 170.0)).toSize();
@@ -371,7 +382,7 @@ void MosaicSurface::placeOverlays()
 QRectF MosaicSurface::view() const
 {
     const double top = bar_->geometry().bottom() + 6, right = panel_->isHidden() ? 0 : kPanelWidth;
-    return {0, top, std::max(1.0, width() - right), std::max(1.0, height() - top)};
+    return {0, top, std::max(1.0, width() - right), std::max(1.0, height() - top - kFoot)};
 }
 
 // ---- What the model holds, laid out --------------------------------------------------------------------------------------------------
@@ -421,8 +432,44 @@ void MosaicSurface::modelChanged()
     undo_->setToolTip(u.isEmpty() ? tr("Undo") : tr("Undo %1").arg(u));
     redo_->setEnabled(!r.isEmpty());
     redo_->setToolTip(r.isEmpty() ? tr("Redo") : tr("Redo %1").arg(r));
+    begin_->setEnabled(model_->canBegin());
+    begin_->setToolTip(model_->canBegin() ? QString() : tr("Put passages or notes in the order first"));
+    begin_->setAccessibleDescription(begin_->toolTip());
     if (!panel_->isHidden()) { readStates(); }
     update();
+}
+
+QList<MosaicSurface::Part> MosaicSurface::parts() const
+{
+    QList<Part> out;
+    if (!model_->mosaic()) { return out; }
+    const qreal dpr = devicePixelRatioF();
+    for (const Placed& p : placed_) {
+        const QRectF r = rectOf(p.id), all = r.adjusted(-4, -4, 4, 4);   // the edge of a chosen one
+        if (!all.intersects(rect())) { continue; }
+        Part part{QPixmap((all.size() * dpr).toSize().expandedTo({1, 1})), all.topLeft(), (r.center() - QRectF(rect()).center()) * 0.35};
+        part.drawn.setDevicePixelRatio(dpr);
+        part.drawn.fill(Qt::transparent);
+        QPainter g(&part.drawn);
+        g.setRenderHint(QPainter::Antialiasing);
+        paintTile(g, model_->mosaic()->tiles.at(p.tile), p, r.translated(-all.topLeft()));
+        out.append(part);
+    }
+    return out;
+}
+
+QList<MosaicSurface::Piece> MosaicSurface::pieces() const
+{
+    QList<Piece> out;
+    if (!model_->mosaic()) { return out; }
+    const QPointF middle = QRectF(rect()).center();
+    for (const QString& id : model_->mosaic()->order) {
+        const Tile* t = model_->tile(id);
+        if (t == nullptr || !is(*t, "passage")) { continue; }   // a note's scene is empty: it builds nothing
+        const QPointF at = middle + (rectOf(id).center() - middle) * 1.35;
+        out.append({{std::clamp(at.x(), width() * 0.06, width() * 0.94), std::clamp(at.y(), height() * 0.06, height() * 0.94)}, double(t->text.toUtf8().size())});
+    }
+    return out;
 }
 
 double MosaicSurface::orderWidth() const { return std::clamp(double(width()), 480.0, TrunkSurface::kRowWidth); }
@@ -747,7 +794,7 @@ void MosaicSurface::paintEvent(QPaintEvent*)
     QPainter g(this);
     g.setRenderHint(QPainter::Antialiasing);
     ground_->paint(g);
-    if (!model_->mosaic()) { return; }
+    if (!model_->mosaic() || bare_) { return; }
     if (placed_.isEmpty()) {
         QColor quiet = palette().color(QPalette::WindowText);
         quiet.setAlphaF(0.6f);
@@ -1174,14 +1221,9 @@ void MosaicSurface::look(const Tile& t) { look(is(t, "passage") ? t.from.value(Q
 
 void MosaicSurface::look(const QString& project, const QVariantMap& from)
 {
-    SpyglassTarget at;
-    at.eventID = from.value(QStringLiteral("eventID")).toString();
-    at.sceneID = from.value(QStringLiteral("sceneID")).toString();
-    at.offsetUtf8 = from.value(QStringLiteral("offsetUtf8")).toLongLong();
-    at.lengthUtf8 = from.value(QStringLiteral("length")).toLongLong();
     const QString path = model_->keep()->work(project).lastPath;
     if (path.isEmpty()) { emit errorRaised(tr("Its work is not in the Keep or the Trunk, so it cannot be read.")); return; }
-    Spyglass::open(project, TrunkSurface::titleOf(*model_->keep(), project), path, at);
+    Spyglass::open(project, TrunkSurface::titleOf(*model_->keep(), project), path, spyglassTargetOf(from));
 }
 
 QStringList MosaicSurface::passagesOf(const QStringList& ids, bool following) const
@@ -1385,6 +1427,9 @@ void MosaicSurface::addDestinationCommands(QMenu* menu)
     several->setCheckable(true);
     several->setChecked(several_);
     menu->addAction(tr("Earlier States…"), this, [this] { showStates(true); });
+    menu->addSeparator();
+    menu->addAction(model_->canBegin() ? tr("Begin a Story…") : tr("Begin a Story… (put passages or notes in the order first)"), this, &MosaicSurface::beginRequested)
+        ->setEnabled(model_->canBegin());
     menu->addSeparator();
     menu->addAction(tr("Rename…"), this, &MosaicSurface::askRename);
     menu->addAction(tr("Delete…"), this, &MosaicSurface::askDelete);

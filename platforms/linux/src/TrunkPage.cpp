@@ -38,6 +38,7 @@ TrunkPage::TrunkPage(const QString& appSupportRoot, KeepModel* keep, QWidget* pa
     connect(trunk_, &TrunkSurface::errorRaised, this, &TrunkPage::errorRaised);
     connect(trunk_, &TrunkSurface::surfaceMenuRequested, this, &TrunkPage::surfaceMenuRequested);
     connect(trunk_, &TrunkSurface::addedToMosaic, this, &TrunkPage::say);
+    connect(surface_, &MosaicSurface::beginRequested, this, &TrunkPage::beginRequested);
     connect(surface_, &MosaicSurface::errorRaised, this, &TrunkPage::errorRaised);
     connect(surface_, &MosaicSurface::surfaceMenuRequested, this, &TrunkPage::surfaceMenuRequested);
     connect(model_, &MosaicModel::errorRaised, this, &TrunkPage::errorRaised);

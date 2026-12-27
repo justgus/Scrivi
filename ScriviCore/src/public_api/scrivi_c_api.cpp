@@ -11444,12 +11444,18 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
         bool done = false;
         ~Undo() { std::error_code e; if (!done) std::filesystem::remove_all(root, e); }
     } undo{root};
+    std::filesystem::create_directories(root, ec);   // the place is taken, or refused, before anything is made
+    if (ec) return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::ioError, "the new work's folder could not be made: " + ec.message(), root, {}}));
+
+    // Made on this machine's disk and then copied: written a file at a time where it goes, 100 passages took 80 s on a share (SP-311 Q5).
+    const Scratch scratch;
+    const std::string& build = scratch.root;
 
     auto svc = abiServices();
     const scrivi::AuthorshipRef author{scrivi::IdentityID{np.getString("identityID")}, scrivi::PersonaID{np.getString("personaID")},
                                        np.getString("displayName")};
     scrivi::CreateProjectRequest req;
-    req.projectRootPath = root;
+    req.projectRootPath = build;
     req.appSupportRoot  = S(appSupportRoot);
     req.title           = title;
     req.slug            = np.getString("slug").empty() ? scrivi::util::makeSlug(title) : np.getString("slug");
@@ -11460,16 +11466,16 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
     if (const auto form = np.getString("form"); !form.empty() && form != "novel") {   // SP-247 Q5: no form reads as a Novel
         JsonDoc patch;
         patch.setString("form", form);
-        if (auto r = scrivi::keep::setLiterary(*svc.fileSystem, root, patch); !r.ok()) return heap(errorEnvelope(r.error()));
+        if (auto r = scrivi::keep::setLiterary(*svc.fileSystem, build, patch); !r.ok()) return heap(errorEnvelope(r.error()));
     }
     if (!scenes[0].chapterTitle.empty()) {
         scrivi::manuscript::ChapterRenamer renamer{svc};
-        auto path = renamer.findChapterMetadataPath(root, c.firstChapterID);
+        auto path = renamer.findChapterMetadataPath(build, c.firstChapterID);
         if (!path.ok()) return heap(errorEnvelope(path.error()));
-        if (auto r = renamer.rename({root, path.value(), scenes[0].chapterTitle}); !r.ok()) return heap(errorEnvelope(r.error()));
+        if (auto r = renamer.rename({build, path.value(), scenes[0].chapterTitle}); !r.ok()) return heap(errorEnvelope(r.error()));
     }
     scrivi::manuscript::PasteFragmentRequest paste;
-    paste.projectRootPath = root;
+    paste.projectRootPath = build;
     paste.appSupportRoot  = req.appSupportRoot;
     paste.projectID       = c.project.projectID;
     paste.author          = author;
@@ -11512,7 +11518,7 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
     for (const auto& s : pasted.value().createdSceneIDs) made.push_back(s.value);
     if (made.size() != scenes.size()) return heap(errorEnvelope(scrivi::ErrorCode::internalError, "the new work has not every scene"));
     scrivi::OpenSceneRequest first;   // it opens at its beginning: the paste left the writing place at its last scene
-    first.projectRootPath = root;
+    first.projectRootPath = build;
     first.appSupportRoot  = req.appSupportRoot;
     first.projectID       = c.project.projectID;
     first.sceneID         = c.firstSceneID;
@@ -11524,7 +11530,7 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
     const auto addWorld = [&](const std::string& worldID) {
         if (const auto it = added.find(worldID); it != added.end()) return it->second;
         const auto w = worlds.find(worldID);
-        return added[worldID] = w != worlds.end() && !w->second.second.empty() && worldStore.addWorld(root, w->second.second).ok();
+        return added[worldID] = w != worlds.end() && !w->second.second.empty() && worldStore.addWorld(build, w->second.second).ok();
     };
     for (const auto& [worldID, name] : wanted)
         if (!addWorld(worldID)) skipped[name] = "world";
@@ -11538,16 +11544,16 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
         if (ties == source->second.ties.end()) continue;
         for (const auto& t : ties->second) {
             if (t.pending || !addWorld(t.worldID)) { skipped[t.name] = "world"; continue; }
-            if (!types.find(root, t.type.code).ok()) (void)types.upsert(root, t.type);   // the writer's own relation type
+            if (!types.find(build, t.type.code).ok()) (void)types.upsert(build, t.type);   // the writer's own relation type
             // `create` puts the ends the way the type wants them.
-            if (graph.create(root, t.objectID, made[i], t.type.code, t.note).ok()) ++links;
+            if (graph.create(build, t.objectID, made[i], t.type.code, t.note).ok()) ++links;
             else skipped[t.name] = "link";
         }
     }
 
     {   // Q6: its History begins here.
         auto& s = singleton();
-        scrivi::history::HistoryStore history(historyDirFor(root), &s.fileSystem, &s.clock);
+        scrivi::history::HistoryStore history(historyDirFor(build), &s.fileSystem, &s.clock);
         bool loaded = false;
         if (!history.openOrCreate(mintHistoryID("ses"), nowTimestamp(), loaded))
             return heap(errorEnvelope(scrivi::ErrorCode::ioError, "the new work's History could not be begun"));
@@ -11560,6 +11566,16 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
         history.recordClose();
         history.checkpoint();
     }
+    for (const auto& [worldID, there] : added) {   // each World's path is kept relative to the work: from where it is going, not from here
+        if (!there) continue;
+        auto binding = worldStore.loadBinding(build, worldID);
+        if (!binding.ok()) return heap(errorEnvelope(binding.error()));
+        const auto rel = std::filesystem::relative(worlds.at(worldID).second, root, ec);
+        binding.value().reference.lastKnownPath = ec ? std::string{} : rel.string();
+        if (auto r = worldStore.saveBinding(build, binding.value()); !r.ok()) return heap(errorEnvelope(r.error()));
+    }
+    std::filesystem::copy(build, root, std::filesystem::copy_options::recursive | std::filesystem::copy_options::overwrite_existing, ec);
+    if (ec) return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::ioError, "the new work could not be written: " + ec.message(), root, {}}));
     undo.done = true;
     out.setString("projectRoot", root);
     out.setString("projectID", c.project.projectID.value);

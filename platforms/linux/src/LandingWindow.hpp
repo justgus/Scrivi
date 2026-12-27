@@ -65,6 +65,8 @@ public:
 
     // Begin a Story… — create, admit, open.
     void beginStory();
+    // SP-311: the open Mosaic's order as a new work, in the Keep and not opened (T-0968), and its ceremony (T-0969).
+    void beginFromMosaic();
     // Add a Work ▸ Inkwyn Project… (admit = true) and File ▸ Open (admit = false): pick a package, then open it.
     void openExisting(bool admit);
     // The one open flow (was Landing.qml's `openPath`): asynchronous; ready → (admit) → the editor; repair → the dialog.
@@ -94,6 +96,7 @@ protected:
 private:
     void recordGeometry();
     void buildDestinationMenu();
+    void playBegun(const QString& projectID);
     void openWork(const QString& projectID);
     void tellWork(const QString& projectID);
     void setAsideWork(const QString& projectID);

@@ -4415,7 +4415,12 @@ target_link_libraries(scrivi_linux_trunk_mosaic_smoke PRIVATE scrivi_linux_app Q
 qt_add_executable(scrivi_linux_trunk_follow_smoke tests/trunk_follow_smoke.cpp)
 target_link_libraries(scrivi_linux_trunk_follow_smoke PRIVATE scrivi_linux_app Qt6::Test)
 
+# --- trunk_begin_smoke (EP-070 S7 / SP-311, T-0968–T-0970) — a story begun from a Mosaic, its ceremony, where a scene came from ---
+qt_add_executable(scrivi_linux_trunk_begin_smoke tests/trunk_begin_smoke.cpp)
+target_link_libraries(scrivi_linux_trunk_begin_smoke PRIVATE scrivi_linux_app Qt6::Test)
+
 # SP-288 Q3: every target with the Arcade's Reader carries its script.
+scrivi_add_reader_script(scrivi_linux_trunk_begin_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_follow_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_mosaic_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_spyglass_smoke)

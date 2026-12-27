@@ -1,4 +1,6 @@
+*Last Updated: 2026-12-27 (**SP-311: T-0968–T-0970 → 🟠 Implemented - Not Verified** (user, 2026-12-27: *"Activate and build"*); the checks on `scrivi-vm`, the live pass and CI are left.)*
 *Last Updated: 2026-12-25 (**T-0964–T-0967 ✅ Verified** and archived with [SP-310].)*
+*Last Updated: 2026-12-27 (**T-0968–T-0970 → 🟡 Active, SP-311** (user, 2026-12-27: *"Activate and build"*).)*
 *Last Updated: 2026-12-25 (**T-0968–T-0970 filed** for [SP-311] (user, 2026-12-25: *"Plan S7"*).)*
 *Last Updated: 2026-12-25 (**SP-310: T-0964–T-0967 → 🟠 Implemented - Not Verified**; ⏳ the live pass, CI.)*
 *Last Updated: 2026-12-25 (**T-0964–T-0967 → 🟡 Active, SP-310** (user, 2026-12-25: *"Activate and build"*).)*
@@ -1261,9 +1263,9 @@ archive files reconstructed after the fact from secondary sources.
 | T-0965 | `[Linux]` Review, Adopt and Keep Mine | ✅ SP-310 | **EP-070** | ✅ Verified | [`Task-verified-0964.md`](Verified/Task-verified-0964.md) |
 | T-0966 | `[Linux]` World objects on a Mosaic | ✅ SP-310 | **EP-070** | ✅ Verified | [`Task-verified-0964.md`](Verified/Task-verified-0964.md) |
 | T-0967 | `[Linux]` tags and To Dos | ✅ SP-310 | **EP-070** | ✅ Verified | [`Task-verified-0964.md`](Verified/Task-verified-0964.md) |
-| T-0968 | `[Linux]` Begin a Story… and its dialog | SP-311 | **EP-070** | 🔵 Planning | [`Task-active.md`](Task-active.md) |
-| T-0969 | `[Linux]` the ceremony of a story begun | SP-311 | **EP-070** | 🔵 Planning | [`Task-active.md`](Task-active.md) |
-| T-0970 | `[Linux]` where a scene came from | SP-311 | **EP-070** | 🔵 Planning | [`Task-active.md`](Task-active.md) |
+| T-0968 | `[Linux]` Begin a Story… and its dialog | SP-311 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0969 | `[Linux]` the ceremony of a story begun | SP-311 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0970 | `[Linux]` where a scene came from | SP-311 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

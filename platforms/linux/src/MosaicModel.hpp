@@ -130,6 +130,13 @@ public:
     void sourceTags(QObject* context, const Tile& t, std::function<void(const QStringList&)> done) const;   // its scenes', offered and never added by themselves
     [[nodiscard]] static QString todoSays(const Tile& t);      // “2 to do”, “All done”, or empty
 
+    // ---- Begin a Story (SP-311, T-0968): a new work from the order. The Mosaic and its sources are only read --------------------------------
+    [[nodiscard]] bool canBegin() const;                 // a passage or a note is in the order
+    [[nodiscard]] int newerInOrder() const;              // passages whose work has newer words than the tile shows
+    void previewBegin(QObject* context, std::function<void(const QVariantMap&)> done);   // what will be made, and what is left out
+    // `newProject` as scrivi_mosaic_begin takes it. After every change already made, and one whole-history read at a time (HistoryGate).
+    void begin(const QVariantMap& newProject, QObject* context, std::function<void(const QVariantMap&)> done);
+
     // ---- Undo and earlier states (T-0960, T-0963) ---------------------------------------------------------------------------------------
     [[nodiscard]] static QString titleOf(const QString& act);
     [[nodiscard]] QString undoTitle() const;             // empty: nothing to undo

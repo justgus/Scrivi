@@ -542,7 +542,7 @@ void KeepSurface::paintEvent(QPaintEvent*)
 
     const QString floating = floating_ != nullptr && floating_->isVisible() ? dragged_ : QString();
     for (const KeepModel::Work& w : model_->surfaceWorks()) {
-        if (w.projectID == floating) { continue; }   // a Folio in hand is drawn above the Shelf instead
+        if (w.projectID == floating || w.projectID == withheld_) { continue; }   // a Folio in hand is drawn above the Shelf instead
         const double a = model_->arrival(w.projectID);
         if (a >= 1) {
             paintWork(g, w, {});

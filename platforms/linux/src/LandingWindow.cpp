@@ -3,6 +3,7 @@
 #include "AppEnvironment.hpp"
 #include "AsyncCall.hpp"
 #include "BeginStoryDialog.hpp"
+#include "DiagnosticLog.hpp"
 #include "GlyphIcon.hpp"
 #include "HallReader.hpp"
 #include "HallGround.hpp"
@@ -16,7 +17,10 @@
 #include "KeepModel.hpp"
 #include "KeepShelf.hpp"
 #include "KeepSurface.hpp"
+#include "MosaicSurface.hpp"
+#include "SceneInspector.hpp"
 #include "ScriviWindow.hpp"
+#include "Spyglass.hpp"
 #include "TrunkPage.hpp"
 #include "TrunkSurface.hpp"
 
@@ -26,7 +30,10 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QDir>
+#include <QElapsedTimer>
 #include <QFormLayout>
+#include <QKeyEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QRadioButton>
@@ -193,6 +200,16 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     trunk_ = trunkPage_->trunk();
     connect(trunk_, &TrunkSurface::loaded, this, &LandingWindow::showDestinationPage);
     connect(trunkPage_, &TrunkPage::errorRaised, this, &LandingWindow::showError);
+    connect(trunkPage_, &TrunkPage::beginRequested, this, &LandingWindow::beginFromMosaic);
+    SceneInspector::lookAtOrigin() = [self](const QVariantMap& origin, QObject* context, std::function<void(bool)> done) {   // SP-311 Q8
+        const QString id = origin.value(QStringLiteral("projectID")).toString();
+        const QString path = self.isNull() ? QString() : self->keep_->work(id).lastPath;
+        if (path.isEmpty()) { done(false); return; }
+        AsyncCall::run<bool>(context, [path] { return QFileInfo::exists(QDir(path).filePath(QStringLiteral("project.json"))); }, [=](bool there) {
+            if (there && !self.isNull()) { Spyglass::open(id, TrunkSurface::titleOf(*self->keep_, id), path, spyglassTargetOf(origin)); }
+            done(there);
+        }, [done] { done(false); });
+    };
     connect(trunkPage_, &TrunkPage::shownRequested, this, [this] {
         setDestination(Destination::Trunk);
         raiseToFront();
@@ -589,6 +606,197 @@ void LandingWindow::morph(const QString& id, bool toShelf)
         }
         new Morph(page_, from, to);
     });
+}
+
+namespace {
+// SP-311 (T-0969; the Mac's BeginCeremony.swift): the Mosaic comes apart, the Keep comes into view, the ordered passages gather at the new
+// Folio's place, and the real Folio takes theirs. It starts only once the work is made. It covers the page and draws pictures of it, so
+// both Grounds stand still and nothing under it is painted. A click or a key ends it at the finished Keep.
+class BeginCeremony : public QWidget
+{
+public:
+    static constexpr int kPart = 800, kGather = 1600, kDissolve = 600, kEach = 900, kFade = 300, kPatience = 5000;   // ms
+
+    BeginCeremony(QWidget* window, QWidget* page, MosaicSurface* from, KeepSurface* keep, const QString& id, std::function<void()> toKeep)
+        : QWidget(window), page_(page), keep_(keep), id_(id), toKeep_(std::move(toKeep)), parts_(from->parts()), pieces_(from->pieces())
+    {
+        setObjectName(QStringLiteral("beginCeremony"));
+        setAttribute(Qt::WA_OpaquePaintEvent);
+        setGeometry(QRect(page->mapTo(window, QPoint()), page->size()));
+        from->setBare(true);
+        before_ = page->grab();
+        from->setBare(false);
+        for (MosaicSurface::Piece& p : pieces_) { p.from = from->mapTo(page, p.from.toPoint()); }
+        for (MosaicSurface::Part& p : parts_) { p.at += QPointF(from->mapTo(page, QPoint())); }
+        connect(&frames_, &QTimer::timeout, this, &BeginCeremony::step);
+        frames_.setTimerType(Qt::PreciseTimer);
+        qApp->installEventFilter(this);
+        show();
+        raise();
+        clock_.start();
+        frames_.start(16);
+    }
+
+    void end()
+    {
+        if (stage_ == Stage::Over) { return; }
+        if (stage_ == Stage::Part) { toKeep_(); }
+        stage_ = Stage::Over;
+        frames_.stop();
+        qApp->removeEventFilter(this);
+        keep_->withhold({});
+        keep_->update();
+        DiagnosticLog::note(QStringLiteral("ceremony: %1 pieces, %2 frames, the longest %3 ms, its drawing %4 ms").arg(pieces_.size()).arg(drawn_).arg(longest_).arg(drawing_));
+        hide();
+        deleteLater();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QElapsedTimer cost;
+        cost.start();
+        const double ms = double(clock_.elapsed());
+        QPainter g(this);
+        g.setRenderHint(QPainter::Antialiasing);
+        if (stage_ == Stage::Part) {
+            const double t = std::min(ms / kPart, 1.0), k = t * t;   // ease in
+            g.drawPixmap(0, 0, before_);
+            g.setOpacity(1 - k);
+            for (const MosaicSurface::Part& p : std::as_const(parts_)) { g.drawPixmap(p.at + p.drift * k, p.drawn); }
+        } else {
+            const double e = stage_ == Stage::Gather ? ms : kGather, q = stage_ == Stage::Dissolve ? std::min(ms / kDissolve, 1.0) : 0;
+            g.drawPixmap(0, 0, without_);
+            if (e < kFade) {
+                g.setOpacity(1 - e / kFade);
+                g.drawPixmap(0, 0, before_);
+            }
+            if (q > 0) {
+                g.setOpacity(q);
+                g.drawPixmap(0, 0, with_);
+            }
+            g.setOpacity(std::min(e / kFade, 1.0) * (1 - q));
+            gather(g, e);
+        }
+        if (last_.isValid()) { longest_ = std::max(longest_, last_.elapsed()); }
+        last_.start();
+        drawing_ = std::max(drawing_, cost.elapsed());
+        ++drawn_;
+    }
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        const QEvent::Type t = event->type();
+        if ((watched == page_ && t == QEvent::Resize) || (watched == window() && t == QEvent::Hide)) { end(); return false; }
+        if (!watched->isWidgetType() || static_cast<QWidget*>(watched)->window() != window()) { return false; }
+        if (t == QEvent::MouseButtonPress) { end(); return watched == this; }
+        if (t != QEvent::KeyPress && t != QEvent::ShortcutOverride) { return false; }
+        const int key = static_cast<QKeyEvent*>(event)->key();
+        if (key == Qt::Key_Control || key == Qt::Key_Shift || key == Qt::Key_Alt || key == Qt::Key_AltGr || key == Qt::Key_Meta || key == Qt::Key_CapsLock) { return false; }
+        event->accept();   // the key ends it and does nothing else: Return would open the new work
+        if (t == QEvent::KeyPress) { end(); }
+        return true;
+    }
+
+private:
+    enum class Stage { Part, Gather, Dissolve, Over };
+
+    void step()
+    {
+        const qint64 ms = clock_.elapsed();
+        if (stage_ == Stage::Part && ms >= kPart) {
+            if (keep_->model()->work(id_).projectID.isEmpty()) {   // its place in the Keep is still being written
+                if (ms > kPatience) { end(); }
+                return;
+            }
+            toKeep_();
+            keep_->withhold(id_);
+            without_ = page_->grab();
+            next(Stage::Gather);
+        } else if (stage_ == Stage::Gather && ms >= kGather) {
+            keep_->withhold({});
+            with_ = page_->grab();
+            next(Stage::Dissolve);
+        } else if (stage_ == Stage::Dissolve && ms >= kDissolve) {
+            end();
+            return;
+        }
+        update();
+    }
+
+    void next(Stage s)   // nothing moves while its picture is made: the time that took is not the animation's
+    {
+        stage_ = s;
+        clock_.start();
+        last_.invalidate();
+    }
+
+    // One after another, in their order, all there by kGather: each a strip of the page, as tall as its share of the words.
+    void gather(QPainter& g, double ms) const
+    {
+        const QRectF folio = keep_->rectOf(keep_->model()->work(id_)), page(keep_->mapTo(page_, folio.topLeft().toPoint()), folio.size());
+        double total = 0, y = page.top();
+        for (const MosaicSurface::Piece& p : pieces_) { total += std::max(p.weight, 1.0); }
+        const bool dark = palette().color(QPalette::Window).lightness() < 128;
+        QColor edge = palette().color(QPalette::WindowText);
+        edge.setAlphaF(0.5f);
+        g.setBrush(dark ? QColor::fromRgbF(0.32f, 0.32f, 0.32f) : QColor::fromRgbF(0.985f, 0.972f, 0.945f));
+        for (qsizetype i = 0; i < pieces_.size(); ++i) {
+            const double h = page.height() * std::max(pieces_[i].weight, 1.0) / total;
+            const double start = pieces_.size() > 1 ? double(kGather - kEach) * double(i) / double(pieces_.size() - 1) : 0;
+            const double t = std::clamp((ms - start) / kEach, 0.0, 1.0), k = t * t * (3 - 2 * t);
+            const QRectF a(pieces_[i].from - QPointF(45, 30), QSizeF(90, 60)), b(page.left(), y, page.width(), h * 0.9);
+            const QRectF r(a.topLeft() + (b.topLeft() - a.topLeft()) * k, a.size() + (b.size() - a.size()) * k);
+            g.setPen(QPen(edge, std::min(1.0, r.height() / 4)));
+            g.drawRoundedRect(r, 2, 2);
+            y += h;
+        }
+    }
+
+    QWidget*                    page_;
+    KeepSurface*                keep_;
+    QString                     id_;
+    std::function<void()>       toKeep_;
+    QList<MosaicSurface::Part>  parts_;
+    QList<MosaicSurface::Piece> pieces_;
+    QPixmap                     before_, without_, with_;   // the Mosaic's page without its tiles; the Keep's without the new Folio, and with it
+    Stage                       stage_ = Stage::Part;
+    QTimer                      frames_;
+    QElapsedTimer               clock_, last_;
+    qint64                      longest_ = 0, drawing_ = 0;
+    int                         drawn_ = 0;
+};
+} // namespace
+
+void LandingWindow::beginFromMosaic()
+{
+    MosaicModel* mosaics = trunkPage_->mosaics();
+    if (!mosaics->canBegin()) { return; }
+    showError({});
+    BeginStoryDialog dlg(&bridge_, env_ != nullptr ? env_->appSupportRoot() : QString(), defaultProjectsFolder_, this, mosaics);
+    if (dlg.exec() == QDialog::Accepted) { playBegun(dlg.projectID()); }
+}
+
+void LandingWindow::playBegun(const QString& id)
+{
+    keep_->setShelfExpanded(false);
+    const auto toKeep = [this, id] {
+        setDestination(Destination::Keep);
+        keep_->awaken();   // its first sight in this launch: not on top of this
+        keep_->endAwakening();
+        if (!keep_->work(id).projectID.isEmpty()) { keep_->select(id); } else {   // its place is still being written: chosen when it is there
+            auto* until = new QObject(this);
+            connect(keep_, &KeepModel::changed, until, [this, id, until] {
+                if (keep_->work(id).projectID.isEmpty()) { return; }
+                keep_->disconnect(until);
+                until->deleteLater();
+                keep_->select(id);
+            });
+        }
+        surface_->setFocus();
+    };
+    if (keep_->reduceMotion()) { toKeep(); return; }
+    new BeginCeremony(this, page_, trunkPage_->surface(), surface_, id, toKeep);
 }
 
 void LandingWindow::showError(const QString& message)

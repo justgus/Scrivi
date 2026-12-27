@@ -4,8 +4,10 @@
 #include "ScriviBridge.hpp"
 
 #include <QDateTime>
+#include <QFileInfo>
 #include <QLocale>
 #include <QMenu>
+#include <QPointer>
 #include <QSettings>
 
 #include <algorithm>
@@ -719,6 +721,48 @@ QString MosaicModel::todoSays(const Tile& t)
 }
 
 // ---- Undo and earlier states -----------------------------------------------------------------------------------------------------------
+
+bool MosaicModel::canBegin() const
+{
+    return mosaic_ && std::ranges::any_of(mosaic_->order, [this](const QString& id) {
+        const Tile* t = tile(id);
+        return t != nullptr && (t->kind == QLatin1String("passage") || t->kind == QLatin1String("note"));
+    });
+}
+
+int MosaicModel::newerInOrder() const
+{
+    if (!mosaic_) { return 0; }
+    return int(std::ranges::count_if(mosaic_->order, [this](const QString& id) { const Tile* t = tile(id); return t != nullptr && !newer(*t).isEmpty(); }));
+}
+
+void MosaicModel::previewBegin(QObject* context, std::function<void(const QVariantMap&)> done)
+{
+    if (!mosaic_) { return; }
+    endNote();
+    inTurn([id = mosaic_->id](ScriviBridge& b, const QString& root) { return b.mosaicBegin(root, id, {{QStringLiteral("preview"), true}}); },
+           [context = QPointer(context), done = std::move(done)](const QVariantMap& r) { if (context) { done(r); } });
+}
+
+void MosaicModel::begin(const QVariantMap& newProject, QObject* context, std::function<void(const QVariantMap&)> done)
+{
+    if (!mosaic_) { return; }
+    QVariantMap sources;
+    for (const Tile& t : mosaic_->tiles) {
+        const QString id = t.kind == QLatin1String("passage") ? str(t.from, "projectID") : t.kind == QLatin1String("object") ? t.projectID : QString();
+        const QString path = keep_->work(id).lastPath;
+        if (!path.isEmpty()) { sources.insert(id, path); }   // one that is not here is said by the core
+    }
+    const QVariantMap options{{QStringLiteral("sources"), sources}, {QStringLiteral("newProject"), newProject}};
+    // The name first: the core looks only once it has read every source.
+    inTurn([path = str(newProject, "projectRootPath")](ScriviBridge&, const QString&) {
+        return QFileInfo::exists(path) ? QVariantMap{{QStringLiteral("errorDetail"), QStringLiteral("exists")}} : QVariantMap{};
+    }, [this, id = mosaic_->id, options, context = QPointer(context), done = std::move(done)](const QVariantMap& taken) {
+        if (!context) { return; }
+        if (!taken.isEmpty()) { done(taken); return; }
+        HistoryGate::ask(context, true, [root = root_, id, options] { ScriviBridge b; return b.mosaicBegin(root, id, options); }, done);
+    });
+}
 
 QString MosaicModel::titleOf(const QString& act)
 {

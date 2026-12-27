@@ -16,6 +16,7 @@
 class QLabel;
 class QLineEdit;
 class QListWidget;
+class QPushButton;
 class QTimer;
 class QTabWidget;
 class QToolButton;
@@ -141,6 +142,11 @@ public:
     void setScene(const QString& sceneID);
     // EP-026 S3 ([SP-204]): the Writing tab's History section (the shell hands it the history and the caret).
     [[nodiscard]] HistorySection* historySection() const { return historySection_; }
+
+    // SP-311 (T-0970): opens the Spyglass at a scene's origin; `done(false)`: its work is not in the Keep or the Trunk, or cannot be reached.
+    // The Landing Page's to give: it has the Keep. Without it the button is not shown.
+    using LookAtOrigin = std::function<void(const QVariantMap& origin, QObject* context, std::function<void(bool)> done)>;
+    static LookAtOrigin& lookAtOrigin();
 
     // [SP-233] Apply Layout to All Scenes… needs every scene's ID; the shell owns the manuscript.
     void setAllSceneIDsProvider(std::function<QStringList()> provider) { allSceneIDs_ = std::move(provider); }
@@ -399,6 +405,12 @@ private:
     QLabel* propLinks_    = nullptr;   // T-0647: the scene's links
     QLabel* propProject_  = nullptr;   // T-0647: the Project and World sections
     QLabel* propStatus_   = nullptr;
+    void showOrigin(const QVariantMap& origin);   // SP-311: where the scene's first words came from; empty: written here
+    QVariantMap  origin_;
+    QWidget*     originBox_  = nullptr;
+    QLabel*      originSays_ = nullptr;
+    QLabel*      originAway_ = nullptr;
+    QPushButton* originLook_ = nullptr;
 
     // Guards the programmatic population of the Writing tab, so filling the
     // widgets from disk does not immediately look like a writer edit and

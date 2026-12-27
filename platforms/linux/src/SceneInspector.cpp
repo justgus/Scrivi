@@ -610,6 +610,33 @@ QWidget* SceneInspector::buildPropertiesTab()
     form->addRow(tr("Links"),         propLinks_);
     outer->addLayout(form);
 
+    originBox_ = new QWidget(tab);   // SP-311 Q8
+    originBox_->setObjectName(QStringLiteral("sceneOrigin"));
+    auto* ol = new QVBoxLayout(originBox_);
+    ol->setContentsMargins(0, 8, 0, 8);
+    auto* begun = new QLabel(tr("Begun from"), originBox_);
+    QFont bold = begun->font();
+    bold.setBold(true);
+    begun->setFont(bold);
+    originSays_ = makeValue();
+    originAway_ = new QLabel(tr("Not available: the work is not in the Keep or the Trunk, or cannot be reached."), originBox_);
+    originAway_->setWordWrap(true);
+    originLook_ = new QPushButton(tr("See It in the Spyglass"), originBox_);
+    originLook_->setAutoDefault(false);
+    connect(originLook_, &QPushButton::clicked, this, [this] {
+        lookAtOrigin()(origin_, this, [this, asked = origin_](bool there) {
+            if (there || asked != origin_) { return; }
+            originLook_->hide();
+            originAway_->show();
+        });
+    });
+    ol->addWidget(begun);
+    ol->addWidget(originSays_);
+    ol->addWidget(originAway_);
+    ol->addWidget(originLook_, 0, Qt::AlignLeft);
+    outer->addWidget(originBox_);
+    showOrigin({});
+
     // T-0647: Project, then one section per bound world — the same sections as Apple's.
     propProject_ = makeValue();
     propProject_->setObjectName(QStringLiteral("propertiesProject"));
@@ -1822,6 +1849,7 @@ void SceneInspector::loadSceneNotes()
         for (QLabel* l : {propTitle_, propWords_, propChars_, propCreated_, propModified_}) {
             if (l) { l->clear(); }
         }
+        showOrigin({});
         // ⚠️ Never leave both tabs blank and silent — the same rule T-0483
         // applies to the object list applies here.
         if (writingStatus_) { writingStatus_->setText(why); }
@@ -1862,6 +1890,7 @@ void SceneInspector::applyNotes(const QVariantMap& notes, bool failed, const QSt
         for (QLabel* l : {propTitle_, propWords_, propChars_, propCreated_, propModified_}) {
             if (l) { l->clear(); }
         }
+        showOrigin({});
         const QString line = why.isEmpty() ? tr("This scene's notes could not be read.") : why;
         if (writingStatus_) { writingStatus_->setText(line); }
         if (propStatus_)    { propStatus_->setText(line); }
@@ -1914,8 +1943,36 @@ void SceneInspector::applyNotes(const QVariantMap& notes, bool failed, const QSt
         propModified_->setText(by.isEmpty() ? at : tr("%1 — %2").arg(at, by));
     }
     if (propStatus_) { propStatus_->clear(); }
+    showOrigin(notes.value(QStringLiteral("origin")).toMap());
 
     loadingNotes_ = false;
+}
+
+SceneInspector::LookAtOrigin& SceneInspector::lookAtOrigin()
+{
+    static LookAtOrigin look;
+    return look;
+}
+
+// "From The Road · Chapter 3, 4 Dec 2026"
+void SceneInspector::showOrigin(const QVariantMap& origin)
+{
+    if (originBox_ == nullptr || (origin == origin_ && !origin.isEmpty())) { return; }   // the same scene read again: what is said of it stands
+    origin_ = origin;
+    originBox_->setVisible(!origin.isEmpty());
+    originAway_->hide();
+    originLook_->setVisible(bool(lookAtOrigin()));
+    if (origin.isEmpty()) { return; }
+    const QString work = origin.value(QStringLiteral("workTitle")).toString();
+    QStringList place{work.isEmpty() ? tr("Untitled") : work};
+    for (const char* key : {"chapterTitle", "sceneTitle"}) {
+        if (const QString s = origin.value(QLatin1String(key)).toString(); !s.isEmpty()) { place += s; }
+    }
+    const QDateTime at = QDateTime::fromString(origin.value(QStringLiteral("takenAt")).toString(), Qt::ISODateWithMs);
+    const QString says = place.join(QStringLiteral(" · "));
+    originSays_->setTextFormat(Qt::PlainText);
+    originSays_->setText(at.isValid() ? tr("From %1, %2").arg(says, QLocale().toString(at.toLocalTime().date(), QStringLiteral("d MMM yyyy")))
+                                      : tr("From %1").arg(says));
 }
 
 void SceneInspector::applyMetrics(const ReloadPayload& p)

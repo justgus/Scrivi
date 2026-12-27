@@ -1,4 +1,7 @@
+*Last Updated: 2026-12-27 (**SP-311: T-0968–T-0970 → 🟠 Implemented - Not Verified** (user, 2026-12-27: *"Activate and build"*); the checks on `scrivi-vm`, the live pass and CI are left.)*
 *Last Updated: 2026-12-25 (**SP-310 (EP-070 S6) ✅ Closed** (user, 2026-12-25: *"all steps pass, verify and close on green"*); live pass complete.)*
+*Last Updated: 2026-12-27 (**SP-311 (EP-070 S7) → 🟡 ACTIVE** (user, 2026-12-27: *"Activate and build"*).)*
+*Last Updated: 2026-12-27 (**SP-311: Q1–Q9 ruled as recommended** (user, 2026-12-27: *"Please rule all open Questions as recommended"*); still 🔵 Planning.)*
 *Last Updated: 2026-12-25 (**SP-311 (EP-070 S7) created in 🔵 Planning** → [`Sprint-SP-311.md`](Sprint-SP-311.md) — Begin a Story from a Mosaic on Linux (T-0968–T-0970) (user, 2026-12-25: *"Plan S7"*); Q1–Q9 to rule.)*
 *Last Updated: 2026-12-25 (**SP-310: T-0964–T-0967 → 🟠 Implemented - Not Verified**; ⏳ the live pass, CI.)*
 *Last Updated: 2026-12-25 (**SP-310 (EP-070 S6) → 🟡 ACTIVE** (user, 2026-12-25: *"Activate and build"*).)*
@@ -832,4 +835,9 @@
 - 2026-12-25 — [SP-310] 🟡 Activated (user, 2026-12-25: *"Activate and build"*).
 - 2026-12-25 — [SP-310] T-0964–T-0967 → 🟠 Implemented - Not Verified. The core changed too (user: *"Fix it in the core"*). ⏳ The live pass, CI.
 - 2026-12-25 — [SP-311] created in 🔵 Planning (user, 2026-12-25: *"Plan S7"*); T-0968–T-0970 filed.
+- 2026-12-27 — [SP-311] Q1–Q9 ruled as recommended (user, 2026-12-27: *"Please rule all open Questions as recommended"*).
+- 2026-12-27 — [SP-311] 🟡 Activated (user, 2026-12-27: *"Activate and build"*).
+- 2026-12-27 — [SP-311] T-0968–T-0970 → 🟠 Implemented - Not Verified; the checks on `scrivi-vm`, the live pass and CI are left.
+- 2026-12-27 — [SP-311] every smoke and core test passes on `scrivi-vm`; ⏸️ Q5 over its limit on the share (about 80 s, limit 30 s): the user's choice.
+- 2026-12-27 — [SP-311] Q5 fixed in the core (user, 2026-12-27: *"Fix it in the core"*): 71 s → 14–15 s on the share. The live pass and CI are left.
 - 2026-12-25 — [SP-310] ✅ Closed (user, 2026-12-25: *"all steps pass, verify and close on green"*); T-0964–T-0967 ✅ Verified.

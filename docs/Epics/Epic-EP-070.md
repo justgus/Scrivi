@@ -86,7 +86,7 @@ LT1–LT10 mirror EP-065's TR1–TR10, on Linux (Ubuntu 26.04, Qt 6.4+). LT11 is
 | **S4** = [SP-308] ✅ | The Spyglass | LT7 |
 | **S5** = [SP-309] ✅ | Mosaics as tabs: layout, notes, connections, order, Undo and Earlier States | LT8, LT11 in part |
 | **S6** = [SP-310] ✅ | Passages that follow their work; World objects; tags and To Dos | LT8 |
-| **S7** = [SP-311] 🔵 | Begin a Story from a Mosaic, the scene's origin, the ceremony | LT9 |
+| **S7** = [SP-311] 🟡 | Begin a Story from a Mosaic, the scene's origin, the ceremony | LT9 |
 | **S8** | The inscriptions in all four places, the gliding Grounds, the LT10 sweep | LT10, LT11 |
 
 ## Out of scope
@@ -144,4 +144,9 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-25 — [SP-310] 🟡 Activated (user, 2026-12-25: *"Activate and build"*).
 - 2026-12-25 — [SP-310] T-0964–T-0967 → 🟠 Implemented - Not Verified. The core changed too (user: *"Fix it in the core"*). ⏳ The live pass, CI.
 - 2026-12-25 — S7 = [SP-311] created in 🔵 Planning (user, 2026-12-25: *"Plan S7"*); Q1–Q9 to rule.
+- 2026-12-27 — [SP-311] Q1–Q9 ruled as recommended (user, 2026-12-27: *"Please rule all open Questions as recommended"*).
+- 2026-12-27 — [SP-311] 🟡 Activated (user, 2026-12-27: *"Activate and build"*).
+- 2026-12-27 — [SP-311] T-0968–T-0970 → 🟠 Implemented - Not Verified; the checks on `scrivi-vm`, the live pass and CI are left.
+- 2026-12-27 — [SP-311] every smoke and core test passes on `scrivi-vm`; ⏸️ Q5 over its limit on the share (about 80 s, limit 30 s): the user's choice.
+- 2026-12-27 — [SP-311] Q5 fixed in the core (user, 2026-12-27: *"Fix it in the core"*): 71 s → 14–15 s on the share. The live pass and CI are left.
 - 2026-12-25 — [SP-310] ✅ Closed (user, 2026-12-25: *"all steps pass, verify and close on green"*); T-0964–T-0967 ✅ Verified. **LT8** ✅.

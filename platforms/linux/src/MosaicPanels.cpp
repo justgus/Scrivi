@@ -317,6 +317,8 @@ public:
         v->addWidget(words(MosaicSurface::tr("To Dos"), in, true));
         v->addLayout(list_);
         v->addWidget(newItem_);
+        v->addSpacing(12);
+        v->addWidget(words(MosaicSurface::tr("They go with it when you Begin a Story."), in));
         v->addStretch(1);
         scroll->setWidget(in);
         rows->addWidget(scroll, 1);
