@@ -1,15 +1,15 @@
 ---
 sprint: SP-310
 epic: EP-070
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-25
 ---
 
 # SP-310 — `[Linux]` [EP-070] S6: passages that follow their work, World objects, tags and To Dos
 
-**Status:** 🟡 **ACTIVE** 2026-12-25 (user, 2026-12-25: *"Activate and build"*). Was 🔵 Planning 2026-12-25 (user, 2026-12-25: *"Plan S6"*) — Q1–Q9 ✅ ruled as recommended (user, 2026-12-25: *"As recommended"*).
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — S6 of eight. Finishes **LT8**.
+**Status:** ✅ **CLOSED** 2026-12-25 (user, 2026-12-25: *"all steps pass, verify and close on green"*); live pass complete on Linux. Linux App CI ✅ green at `fffff023`, both jobs, `trunk_follow_smoke` among them; ScriviCore CI ✅ green at `4921bfac` (the core has not changed since). Active 2026-12-25 (user, 2026-12-25: *"Activate and build"*). Was 🔵 Planning 2026-12-25 (user, 2026-12-25: *"Plan S6"*) — Q1–Q9 ✅ ruled as recommended (user, 2026-12-25: *"As recommended"*).
+**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — S6 of eight. Finishes **LT8**.
 **Carries:** [T-0964] following a passage · [T-0965] Review, Adopt and Keep Mine · [T-0966] World objects · [T-0967] tags and To Dos.
 **Reference:** the finished Mac (`Inkwyn/App/MosaicModel.swift`, `Inkwyn/Views/MosaicView.swift`), with [SP-301]'s rulings and [SP-302]'s Q14 and Q15.
 **Size:** M — no core or Mac change planned (⚠️ the core did change: Q3, below); no new surface: marks on the tiles, three dialogs and one list.
@@ -57,14 +57,14 @@ will go with it when she begins a story from the Mosaic (S7).
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0964] following as Q2; a change inside the passage is said and one outside is not; no tile's words change unless adopted; an existing Mosaic opens unchanged.
-- [ ] **AC2** — [T-0964] it looks as Q3, never two histories at once, and the window answers meanwhile; Q3's figures recorded and its limit kept, or your choice built.
-- [ ] **AC3** — [T-0965] Review as Q5; Adopt is one act and Undo brings the old words back; Keep Mine quiets that revision and a later change is said again.
-- [ ] **AC4** — [T-0966] World objects as Q6 and Q7; a renamed one shows its new name; one out of reach keeps its last name; no World file changes; none in the order.
-- [ ] **AC5** — [T-0967] tags and To Dos as Q8, each change one act, kept after a restart; none covers a tile's words.
-- [ ] **AC6** — on several chosen tiles, every command that can apply to them all does (Q4).
-- [ ] **AC7** — every gesture a command by name; marks, World objects, tags and To Dos read out by AT-SPI; no command edits a passage's words; kinds only from the core.
-- [ ] **AC8** — the smoke in CI; every Linux smoke and ctest green on `scrivi-vm`; it compiles on Qt 6.4 before the first push; the live pass; CI green.
+- [x] **AC1** — [T-0964] following as Q2; a change inside the passage is said and one outside is not; no tile's words change unless adopted; an existing Mosaic opens unchanged.
+- [x] **AC2** — [T-0964] it looks as Q3, never two histories at once, and the window answers meanwhile; Q3's figures recorded and its limit kept, or your choice built.
+- [x] **AC3** — [T-0965] Review as Q5; Adopt is one act and Undo brings the old words back; Keep Mine quiets that revision and a later change is said again.
+- [x] **AC4** — [T-0966] World objects as Q6 and Q7; a renamed one shows its new name; one out of reach keeps its last name; no World file changes; none in the order.
+- [x] **AC5** — [T-0967] tags and To Dos as Q8, each change one act, kept after a restart; none covers a tile's words.
+- [x] **AC6** — on several chosen tiles, every command that can apply to them all does (Q4).
+- [x] **AC7** — every gesture a command by name; marks, World objects, tags and To Dos read out by AT-SPI; no command edits a passage's words; kinds only from the core.
+- [x] **AC8** — the smoke in CI; every Linux smoke and ctest green on `scrivi-vm`; it compiles on Qt 6.4 before the first push; the live pass; CI green.
 
 ## Build order
 
@@ -130,6 +130,10 @@ the original's too. The Landing Page (the Keep, the Trunk) is never up beside a 
 16. **How it looks.** Light and Dark, and the Landing Page made narrow: nothing at the foot of a tile, or in Review, is cut off.
 17. **By ear, if Orca is on.** Each tile is read with its mark, its tags and what is to do.
 
+### Result — 2026-12-25 (user)
+
+**Passed:** 1–17 (user, 2026-12-25: *"all steps pass, verify and close on green"*). The app is the same at `4921bfac` and `fffff023`; only a test changed between them.
+
 ## Progress log
 
 - 2026-12-25 — 🔵 Planned (user, 2026-12-25: *"Plan S6"*): findings 1–9, Q1–Q9, T-0964–T-0967 filed. Nothing is built or measured yet.
@@ -148,3 +152,4 @@ the original's too. The Landing Page (the Keep, the Trunk) is never up beside a 
 - 2026-12-25 — ❌ Linux CI failed at `4921bfac`, in the Keep smoke's §9 (ScriviCore CI passed); the steps after it, `trunk_follow_smoke` among them, did not run. The test's fault, not the app's, and not
   this Sprint's: the first Folio lands at a random place, in front, and there it covered the middle of the second, so the drag took the first. Forcing that overlap gives CI's two failures exactly (3 of 3);
   with the second brought to the front first, the same overlap passes (3 of 3). ⏳ CI on the next push.
+- 2026-12-25 — ✅ **Closed** (user, 2026-12-25: *"all steps pass, verify and close on green"*). Linux App CI ✅ green at `fffff023`, both jobs, `trunk_follow_smoke` among them; ScriviCore CI ✅ green at `4921bfac` (the core has not changed since).

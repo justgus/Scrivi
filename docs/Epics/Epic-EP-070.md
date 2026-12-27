@@ -1,6 +1,6 @@
 # EP-070: `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story
 
-**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-304.md`](../Sprints/Closed/Sprint-SP-304.md); S2 = [SP-305] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-305.md`](../Sprints/Closed/Sprint-SP-305.md); [SP-306] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-306.md`](../Sprints/Closed/Sprint-SP-306.md); S3 = [SP-307] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-307.md`](../Sprints/Closed/Sprint-SP-307.md); S4 = [SP-308] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-308.md`](../Sprints/Closed/Sprint-SP-308.md); S5 = [SP-309] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-309.md`](../Sprints/Closed/Sprint-SP-309.md); S6 = [SP-310] 🟡 Active → [`../Sprints/Sprint-SP-310.md`](../Sprints/Sprint-SP-310.md). Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
+**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-304.md`](../Sprints/Closed/Sprint-SP-304.md); S2 = [SP-305] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-305.md`](../Sprints/Closed/Sprint-SP-305.md); [SP-306] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-306.md`](../Sprints/Closed/Sprint-SP-306.md); S3 = [SP-307] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-307.md`](../Sprints/Closed/Sprint-SP-307.md); S4 = [SP-308] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-308.md`](../Sprints/Closed/Sprint-SP-308.md); S5 = [SP-309] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-309.md`](../Sprints/Closed/Sprint-SP-309.md); S6 = [SP-310] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-310.md`](../Sprints/Closed/Sprint-SP-310.md). Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
 **Goal:** On Linux, as on the Mac, the writer can set work aside without losing it and find it again: search everything she has ever
 written, read any work as it once stood, gather what she finds into Mosaics, and Begin a Story from one. Today the Trunk is a
 placeholder on Linux.
@@ -50,7 +50,7 @@ LT1–LT10 mirror EP-065's TR1–TR10, on Linux (Ubuntu 26.04, Qt 6.4+). LT11 is
 - [x] **LT6 — Discovery.** The three influences, World criteria, Organization, Recompose…, Discover Related Material…; Settings ▸ Trunk.
 - [x] **LT7 — The Spyglass.** A whole work at any revision and branch, navigated, searched and compared; its place remembered on this
       device; read-only; its commands named and in plain sight ([SP-299] finding 1).
-- [ ] **LT8 — Mosaics.** Many, kept; layout, notes, connections and order; Undo and Earlier States; passages that follow their work, with
+- [x] **LT8 — Mosaics.** Many, kept; layout, notes, connections and order; Undo and Earlier States; passages that follow their work, with
       Review and Adopt; World objects; tags and To Dos.
 - [ ] **LT9 — Begin a Story.** From a Mosaic's order, to a new work in the Keep: scenes, outlines, tags, To Dos, World links and each
       scene's origin; the Mosaic unchanged; the ceremony; nothing left behind on failure.
@@ -85,8 +85,8 @@ LT1–LT10 mirror EP-065's TR1–TR10, on Linux (Ubuntu 26.04, Qt 6.4+). LT11 is
 | **S3** = [SP-307] ✅ | Search and its results; discovery, World criteria, Organization; Settings ▸ Trunk | LT3, LT4, LT6 |
 | **S4** = [SP-308] ✅ | The Spyglass | LT7 |
 | **S5** = [SP-309] ✅ | Mosaics as tabs: layout, notes, connections, order, Undo and Earlier States | LT8, LT11 in part |
-| **S6** = [SP-310] 🟡 | Passages that follow their work; World objects; tags and To Dos | LT8 |
-| **S7** | Begin a Story from a Mosaic, the scene's origin, the ceremony | LT9 |
+| **S6** = [SP-310] ✅ | Passages that follow their work; World objects; tags and To Dos | LT8 |
+| **S7** = [SP-311] 🔵 | Begin a Story from a Mosaic, the scene's origin, the ceremony | LT9 |
 | **S8** | The inscriptions in all four places, the gliding Grounds, the LT10 sweep | LT10, LT11 |
 
 ## Out of scope
@@ -143,3 +143,5 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-25 — [SP-310] Q1–Q9 ruled as recommended (user, 2026-12-25: *"As recommended"*).
 - 2026-12-25 — [SP-310] 🟡 Activated (user, 2026-12-25: *"Activate and build"*).
 - 2026-12-25 — [SP-310] T-0964–T-0967 → 🟠 Implemented - Not Verified. The core changed too (user: *"Fix it in the core"*). ⏳ The live pass, CI.
+- 2026-12-25 — S7 = [SP-311] created in 🔵 Planning (user, 2026-12-25: *"Plan S7"*); Q1–Q9 to rule.
+- 2026-12-25 — [SP-310] ✅ Closed (user, 2026-12-25: *"all steps pass, verify and close on green"*); T-0964–T-0967 ✅ Verified. **LT8** ✅.

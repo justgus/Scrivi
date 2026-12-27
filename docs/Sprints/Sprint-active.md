@@ -1,7 +1,9 @@
+*Last Updated: 2026-12-25 (**SP-310 (EP-070 S6) ✅ Closed** (user, 2026-12-25: *"all steps pass, verify and close on green"*); live pass complete.)*
+*Last Updated: 2026-12-25 (**SP-311 (EP-070 S7) created in 🔵 Planning** → [`Sprint-SP-311.md`](Sprint-SP-311.md) — Begin a Story from a Mosaic on Linux (T-0968–T-0970) (user, 2026-12-25: *"Plan S7"*); Q1–Q9 to rule.)*
 *Last Updated: 2026-12-25 (**SP-310: T-0964–T-0967 → 🟠 Implemented - Not Verified**; ⏳ the live pass, CI.)*
 *Last Updated: 2026-12-25 (**SP-310 (EP-070 S6) → 🟡 ACTIVE** (user, 2026-12-25: *"Activate and build"*).)*
 *Last Updated: 2026-12-25 (**SP-310: Q1–Q9 ruled as recommended** (user, 2026-12-25: *"As recommended"*); still 🔵 Planning.)*
-*Last Updated: 2026-12-25 (**SP-310 (EP-070 S6) created in 🔵 Planning** → [`Sprint-SP-310.md`](Sprint-SP-310.md) — following passages, World objects, tags and To Dos on Linux (T-0964–T-0967) (user, 2026-12-25: *"Plan S6"*); Q1–Q9 to rule.)*
+*Last Updated: 2026-12-25 (**SP-310 (EP-070 S6) created in 🔵 Planning** → [`Sprint-SP-310.md`](Closed/Sprint-SP-310.md) — following passages, World objects, tags and To Dos on Linux (T-0964–T-0967) (user, 2026-12-25: *"Plan S6"*); Q1–Q9 to rule.)*
 *Last Updated: 2026-12-25 (**SP-309 (EP-070 S5) ✅ Closed** (user, 2026-12-25: *"R1 passes, verify and close on green"*); live pass complete.)*
 *Last Updated: 2026-12-25 (**SP-309: live pass, all 16 steps but 8 pass; 8 fixed**; ⏳ R1, CI.)*
 
@@ -829,3 +831,5 @@
 - 2026-12-25 — [SP-310] Q1–Q9 ruled as recommended (user, 2026-12-25: *"As recommended"*).
 - 2026-12-25 — [SP-310] 🟡 Activated (user, 2026-12-25: *"Activate and build"*).
 - 2026-12-25 — [SP-310] T-0964–T-0967 → 🟠 Implemented - Not Verified. The core changed too (user: *"Fix it in the core"*). ⏳ The live pass, CI.
+- 2026-12-25 — [SP-311] created in 🔵 Planning (user, 2026-12-25: *"Plan S7"*); T-0968–T-0970 filed.
+- 2026-12-25 — [SP-310] ✅ Closed (user, 2026-12-25: *"all steps pass, verify and close on green"*); T-0964–T-0967 ✅ Verified.
