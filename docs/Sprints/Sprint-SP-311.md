@@ -8,7 +8,7 @@ created: 2026-12-25
 
 # SP-311 — `[Linux]` [EP-070] S7: Begin a Story from a Mosaic, its ceremony, and where a scene came from
 
-**Status:** 🟡 **ACTIVE** 2026-12-27 (user, 2026-12-27: *"Activate and build"*); T-0968–T-0970 🟠 Implemented - Not Verified. ✅ Q5 within its limit after a fix in the core. ✅ Live pass 18 of 18 on Linux (2026-12-27). ⏳ [I-0448] on the Mac, iPad and iPhone; CI; approval to close. Was 🔵 Planning 2026-12-25 (user, 2026-12-25: *"Plan S7"*) — Q1–Q9 ✅ ruled as recommended (user, 2026-12-27: *"Please rule all open Questions as recommended"*).
+**Status:** 🟡 **ACTIVE** 2026-12-27 (user, 2026-12-27: *"Activate and build"*); T-0968–T-0970 🟠 Implemented - Not Verified. ✅ Q5 within its limit after a fix in the core. ✅ Live pass 18 of 18 on Linux (2026-12-27). ✅ R1–R7 on the Mac, iPad and iPhone (2026-12-27). ⏳ CI (one macOS job GitHub never ran); approval to close. Was 🔵 Planning 2026-12-25 (user, 2026-12-25: *"Plan S7"*) — Q1–Q9 ✅ ruled as recommended (user, 2026-12-27: *"Please rule all open Questions as recommended"*).
 **Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — S7 of eight. Finishes **LT9**.
 **Carries:** [T-0968] Begin a Story… and its dialog · [T-0969] the ceremony · [T-0970] where a scene came from.
 **Reference:** the finished Mac ([SP-302]; `Inkwyn/Views/NewProjectSheet.swift`, `BeginCeremony.swift`, `ScenePropertiesView.swift`), with its rulings Q1–Q15.
@@ -117,6 +117,21 @@ No writing in the Dumas copy changed; its two World bindings and its summary cac
 17. **How it looks.** Light and Dark, and the Landing Page made narrow: nothing at the Mosaic's foot covers anything else, and nothing in the dialog is cut off.
 18. **By ear, if Orca is on.** The dimmed button says why; the dialog's counts, the list of what could not be linked, and *Begun from* are read.
 
+## Regression — Mac, iPad and iPhone
+
+Two things this Sprint did reach them: the new work shows the characters it brought ([I-0448]), and the core makes it elsewhere and copies it into place (Q5). Small works only, no Dumas. Each step on all three. Build from `282a93dd` or later.
+
+**Setup, once on each device.** In the Keep, open a small work with a scene that has a character on the Inspector's **Characters** card. Select a sentence in that scene and choose **Send a Copy to the Trunk** from the selection's menu. Do the same with a scene
+that has no character. Close the work. In the Trunk, on the first card, **Add to Mosaic ▸ New Mosaic**, and add the second card to the same Mosaic. In the Mosaic, choose **Add to the Order** on each tile's menu.
+
+- **R1. Begin.** In the Mosaic, **Begin a Story**; **Choose…** a folder on the device; **Begin**. The tiles come apart and gather as the new Folio in the Keep, chosen and not opened.
+- **R2. Its characters.** In the Keep, open the new work and click in the first scene. The Inspector's **Worldbuilding** tab has a **Characters** card you did not add, with the character on it. The second scene has the card, with no one on it.
+- **R3. The rest of the Inspector.** **Writing** has Tags, Outline and To Do. **Properties** says *Begun from*, and **See It in the Spyglass** opens there. In **Worlds**, the character's World is available.
+- **R4. It lasts.** Remove the **Characters** card from the first scene, close the work and quit Inkwyn. Start it and open the work from the Keep: the words are all there, the card is still gone from the first scene and still on the second.
+- **R5. Another place.** From the same Mosaic, begin a second story in a folder in **iCloud Drive**. It arrives and opens as in R1 and R2.
+- **R6. A name in use.** Begin again with the first story's name and folder. It is refused and says why; the Mosaic is still open and the first story still opens.
+- **R7. Nothing brought.** Take the first tile out of the order and begin a third story. Its **Worldbuilding** tab says *No cards yet*, as a new work's does.
+
 ## Progress log
 
 - 2026-12-25 — 🔵 Planned (user, 2026-12-25: *"Plan S7"*): findings 1–8, Q1–Q9, T-0968–T-0970 filed. Nothing is built or measured yet.
@@ -134,3 +149,5 @@ No writing in the Dumas copy changed; its two World bindings and its summary cac
 - 2026-12-27 — [I-0448] fixed on the Mac, iPad and iPhone too (user, 2026-12-27: *"Fix it there too."*): 513 macOS and 47 iOS tests pass (the simulator starts again, so the iOS tests this Sprint still owed have run, on the core's Q5 fix too).
 - 2026-12-27 — ⏸️ Live pass, **conditional** (user, 2026-12-27: *"I notice that Folios added to a Mosaic are not added to the work from Begin a Story.  Is that something that will be added in a later Sprint?  If that is the case, then Steps 1-18 Pass."*). It is **not** in a later Sprint: [SP-302] Q2 and this Sprint's Q3 leave a work in the order out, and say so in the dialog, on every platform. The user's to rule; no step is marked passed until then.
 - 2026-12-27 — **Ruled:** a Folio in the order becomes part of the begun work (user, 2026-12-27: *"If I can add a folio to a mosaic, and add it to the mosaic order, then it should become part of the newly begun work.  If there is some objection to that, then we should disallow Folios from being added to Mosaics."*). Filed as [T-0971] for a later Sprint (now [SP-312]), which meets the condition above: ✅ **live pass steps 1–18 pass.** ⏳ [I-0448] on the Mac, iPad and iPhone; CI; the user's approval to close.
+- 2026-12-27 — Regression steps R1–R7 written for the Mac, iPad and iPhone (user, 2026-12-27: *"what are the Mac, iPad, and iPhone regression tests for SP-311."*).
+- 2026-12-27 — ✅ Regression R1–R7 pass on the Mac, iPad and iPhone (user, 2026-12-27: *"R1-R7 pass on Mac, iPad and iPhone."*). ⏳ CI: the plain macOS job of ScriviCore CI at `1229c242` never got a machine; approval to close.

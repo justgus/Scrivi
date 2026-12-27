@@ -382,7 +382,7 @@ scoped **together with I-0131 and I-0132**, which are the same underlying questi
 
 ## 🟠 I-0448: `[Linux]` `[Apple]` A work begun from a Mosaic does not show the characters it brought
 
-**Status:** 🟠 Resolved - Not Verified, on Linux and on the Mac, iPad and iPhone
+**Status:** 🟠 Resolved - Not Verified, on Linux and on the Mac, iPad and iPhone; ✅ passes on all four: step 8 and R2 (user, 2026-12-27: *"R1-R7 pass on Mac, iPad and iPhone."*), to be verified with [SP-311]'s close
 **Found:** 2026-12-27, [SP-311]'s live pass, step 8 (user, 2026-12-27: *"Abelard was not imported into the work.  I checked that he was attached to Night Fell Early and Rain came down the lane but was not added to thos scenes."*).
 **What:** the new work's scenes are linked to *Abelard* and its World is there, as read from the user's own `lamplight-and-quill.inkwyn`. The Inspector's Worldbuilding tab said *No cards yet*, so nothing showed him.
 **Cause:** an object is seen only on its kind's card, and a new work starts with no Worldbuilding cards. *Lamplight* has a Characters card because one was added there by hand.
