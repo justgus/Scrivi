@@ -11308,7 +11308,7 @@ namespace {
 
 // What a source work ties to its scenes, and where its Worlds are. Only read.
 struct BeginSource {
-    struct Tie { std::string objectID, name, worldID, note; scrivi::objects::RelationType type; bool pending = false; };
+    struct Tie { std::string objectID, name, worldID, note; scrivi::objects::RelationType type; std::string kind; bool pending = false; };
     std::map<std::string, std::vector<Tie>> ties;                      // sceneID → its World objects
     std::map<std::string, std::pair<std::string, std::string>> worlds;   // worldID → {name, package; "" when it cannot be reached}
 };
@@ -11335,7 +11335,7 @@ std::optional<BeginSource> beginSource(const std::string& root, const std::set<s
         if (r.isScene || !(r.found || r.pending()) || !scrivi::objectKindIsWorldScoped(r.kind)) continue;
         const auto type = std::ranges::find(types.value(), e.relationType, &scrivi::objects::RelationType::code);
         if (type == types.value().end()) continue;
-        out.ties[from ? e.fromID : e.toID].push_back({objectID, r.displayName, r.worldID, e.note, *type, r.pending()});
+        out.ties[from ? e.fromID : e.toID].push_back({objectID, r.displayName, r.worldID, e.note, *type, std::string(scrivi::objectKindName(r.kind)), r.pending()});
     }
     return out;
 }
@@ -11537,6 +11537,7 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
     scrivi::objects::RelationshipStore graph{svc};
     scrivi::objects::RelationTypeStore types{svc};
     std::size_t links = 0;
+    std::set<std::string> linkedKinds;
     for (std::size_t i = 0; i < scenes.size(); ++i) {
         const auto source = sources.find(scenes[i].projectID);
         if (source == sources.end()) continue;
@@ -11546,7 +11547,7 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
             if (t.pending || !addWorld(t.worldID)) { skipped[t.name] = "world"; continue; }
             if (!types.find(build, t.type.code).ok()) (void)types.upsert(build, t.type);   // the writer's own relation type
             // `create` puts the ends the way the type wants them.
-            if (graph.create(build, t.objectID, made[i], t.type.code, t.note).ok()) ++links;
+            if (graph.create(build, t.objectID, made[i], t.type.code, t.note).ok()) { ++links; linkedKinds.insert(t.kind); }
             else skipped[t.name] = "link";
         }
     }
@@ -11580,6 +11581,7 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
     out.setString("projectRoot", root);
     out.setString("projectID", c.project.projectID.value);
     out.setInt64("links", static_cast<int64_t>(links));
+    for (const auto& k : linkedKinds) out.appendStringToArray("linkedKinds", k);
     for (const auto& [name, why] : skipped) {
         JsonDoc e;
         e.setString("name", name);

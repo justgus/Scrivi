@@ -141,6 +141,9 @@ public:
     // Apple's "Apply Layout to All Scenes…": this scene's stack to every named scene AND the project default.
     void applyStackToAllScenes(const QString& sceneID, const QString& stack, const QStringList& allSceneIDs);
 
+    // SP-311: a work just made, which has no layout yet: every scene of it starts with these Worldbuilding cards.
+    void startWith(ScriviBridge* bridge, const QString& projectRootPath, const QStringList& worldbuilding);
+
     // ✅ [I-0334] (SP-201, Apple's shape): writes run in order OFF the GUI thread. Blocks until they have landed — a load
     // (a project switch or close) waits for them, and so does destruction.
     void waitForSaves() const;

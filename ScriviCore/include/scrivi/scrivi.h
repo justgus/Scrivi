@@ -1142,7 +1142,7 @@ const char* scrivi_trunk_follow(const char* projectRootPath, const char* passage
    mosaic_delete(id) → {} (it waits in `removed/`) · mosaic_restore(id) → {mosaic: as mosaic_list}.
    EP-065 S8 (SP-302, T-0930) — mosaic_begin(id, optionsJSON {preview?, sources?:{projectID: projectRootPath…}, newProject?:{projectRootPath,
      title, slug?, form?, identityID, personaID, displayName}}) → {chapterCount, sceneCount, planned, words, leftOut:{works, notes}} and,
-     unless preview, {projectRoot, projectID, links, skipped?:[{name, why: work | world | link}…]}. The Mosaic's order as a NEW work: each passage a
+     unless preview, {projectRoot, projectID, links, linkedKinds:[the kinds of object linked], skipped?:[{name, why: work | world | link}…]}. The Mosaic's order as a NEW work: each passage a
      scene (one taken from several scenes keeps them, and its chapter headings open chapters, when it divides exactly), each
      note in the order an empty scene (`planned`) with the note as its outline. A note connected to an ordered tile joins that scene's
      outline; tags and To Dos go with their tile. A work in the order, and any other note, is left out and counted. Each scene

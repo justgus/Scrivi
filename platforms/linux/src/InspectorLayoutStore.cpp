@@ -333,6 +333,17 @@ void InspectorLayoutStore::applyStackToAllScenes(const QString& sceneID, const Q
     save();
 }
 
+void InspectorLayoutStore::startWith(ScriviBridge* bridge, const QString& projectRootPath, const QStringList& worldbuilding)
+{
+    load(bridge, projectRootPath);
+    QJsonArray cards;
+    for (const QString& type : worldbuilding) { cards.append(QJsonObject{{QStringLiteral("type"), type}, {QStringLiteral("collapsed"), false}}); }
+    QJsonObject d = document_.value(QStringLiteral("defaultStacks")).toObject();
+    d.insert(QLatin1String(kTabWorldbuilding), cards);
+    document_.insert(QStringLiteral("defaultStacks"), d);
+    save();
+}
+
 bool InspectorLayoutStore::save() const
 {
     if (!bridge_ || projectRootPath_.isEmpty() || !loaded_) {

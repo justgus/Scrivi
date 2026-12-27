@@ -34,8 +34,10 @@
 #include <QMenu>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QTabWidget>
 #include <QTest>
 #include <QTimer>
+#include <QTreeWidget>
 
 #include <algorithm>
 #include <cstdio>
@@ -319,6 +321,9 @@ int main(int argc, char** argv)
     const auto line = [&] { QStringList out; for (const auto* l : box->findChildren<QLabel*>()) { if (!l->isHidden()) { out.append(l->text()); } } return out.join(u'|'); };
     check(soon([&] { return !box->isHidden(); }) && line().startsWith(QStringLiteral("Begun from|From Zephyr · Chapter 3")) && line().contains(QRegularExpression(QStringLiteral(", \\d+ \\S+ \\d{4}$"))),
           QStringLiteral("§5 said after an edit and a new scene after it (%1)").arg(line()));
+    inspector.findChild<QTabWidget*>()->setCurrentIndex(1);   // Worldbuilding
+    const auto shown = [&] { QStringList out; for (const auto* t : inspector.findChildren<QTreeWidget*>(QStringLiteral("objectRows"))) { for (int i = 0; i < t->topLevelItemCount(); ++i) { out.append(t->topLevelItem(i)->text(0)); } } return out.join(u'|'); };
+    check(soon([&] { return shown().startsWith(QStringLiteral("Abel")); }), QStringLiteral("§5 its character is on its card, with nothing added by hand (%1)").arg(shown()));
     auto* look = button<QPushButton>(box, QStringLiteral("See It in the Spyglass"));
     check(look != nullptr, QStringLiteral("§5 See It in the Spyglass"));
     if (look != nullptr) { look->click(); }

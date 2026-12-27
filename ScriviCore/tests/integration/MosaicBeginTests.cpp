@@ -298,6 +298,7 @@ TEST_CASE("Begin a Story: World links are carried by reference; what cannot be r
     const auto worldBefore = files(near);
 
     const auto r = p.begin("Tied.inkwyn");
+    CHECK(r.getStringArray("linkedKinds") == std::vector<std::string>{"character"});
     CHECK(r.getInt64("links") == 2);
     std::map<std::string, std::string> why;
     for (std::size_t i = 0; i < r.arraySize("skipped"); ++i) why[r.arrayItem("skipped", i).getString("name")] = r.arrayItem("skipped", i).getString("why");

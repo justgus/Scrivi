@@ -1,7 +1,9 @@
 #include "BeginStoryDialog.hpp"
 
+#include "InspectorLayoutStore.hpp"
 #include "KeepModel.hpp"
 #include "MosaicModel.hpp"
+#include "ObjectKindScope.hpp"
 #include "ScriviBridge.hpp"
 
 #include <QComboBox>
@@ -175,6 +177,11 @@ void BeginStoryDialog::beginFromMosaic()
         }
         projectPath_ = path;
         bridge_->rememberPenName(appSupportRoot_, author);
+        // What came with the scenes is shown: without its card a character linked to a scene is nowhere to be seen.
+        const QStringList linked = r.value(QStringLiteral("linkedKinds")).toStringList();
+        QStringList cards;
+        for (const auto& k : ObjectKindScope::kinds(bridge_)) { if (linked.contains(k.kind)) { cards.append(QStringLiteral("objects.") + k.subdir); } }
+        if (!cards.isEmpty()) { InspectorLayoutStore().startWith(bridge_, path, cards); }
         from_->keep()->admit(projectID_, path);
         if (const QVariantList skipped = r.value(QStringLiteral("skipped")).toList(); skipped.isEmpty()) { accept(); } else { showSkipped(skipped); }
     });
