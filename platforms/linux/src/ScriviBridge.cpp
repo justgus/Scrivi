@@ -2740,6 +2740,10 @@ QVariantMap ScriviBridge::mosaicBegin(const QString& root, const QString& mosaic
 {
     SCRIVI_HALL_CALL(scrivi_mosaic_begin(utf8(root).constData(), utf8(mosaicID).constData(), keepJson(options).constData()));
 }
+QVariantMap ScriviBridge::mosaicBeginProgress(const QString& projectRootPath)
+{
+    SCRIVI_HALL_CALL(scrivi_mosaic_begin_progress(utf8(projectRootPath).constData()));
+}
 #undef SCRIVI_HALL_CALL
 
 QVariantMap ScriviBridge::parseEnvelope(const QString& json)

@@ -249,7 +249,7 @@ struct ScriviApp: App {
         }
         // [I-0305] — Quit waits for every project's background writes, behind ONE panel.
         AppDelegate.onWaitBeforeTerminate = { then in
-            SavingUpdatesWait.waitFor(Array(env.openProjects.sessions.values), over: nil, then: then)
+            SavingUpdatesWait.waitFor(Array(env.openProjects.sessions.values), over: nil, story: env.storyTask, then: then)
         }
         #endif
         // Restore projects open at last quit (R4 / T-0195). On iOS this surfaces the

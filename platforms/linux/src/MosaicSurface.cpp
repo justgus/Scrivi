@@ -433,7 +433,7 @@ void MosaicSurface::modelChanged()
     redo_->setEnabled(!r.isEmpty());
     redo_->setToolTip(r.isEmpty() ? tr("Redo") : tr("Redo %1").arg(r));
     begin_->setEnabled(model_->canBegin());
-    begin_->setToolTip(model_->canBegin() ? QString() : tr("Put passages, notes or Folios in the order first"));
+    begin_->setToolTip(model_->whyNotBegin());
     begin_->setAccessibleDescription(begin_->toolTip());
     if (!panel_->isHidden()) { readStates(); }
     update();
@@ -1429,7 +1429,8 @@ void MosaicSurface::addDestinationCommands(QMenu* menu)
     several->setChecked(several_);
     menu->addAction(tr("Earlier States…"), this, [this] { showStates(true); });
     menu->addSeparator();
-    menu->addAction(model_->canBegin() ? tr("Begin a Story…") : tr("Begin a Story… (put passages, notes or Folios in the order first)"), this, &MosaicSurface::beginRequested)
+    const QString why = model_->whyNotBegin();
+    menu->addAction(why.isEmpty() ? tr("Begin a Story…") : tr("Begin a Story… (%1)").arg(why.left(1).toLower() + why.mid(1)), this, &MosaicSurface::beginRequested)
         ->setEnabled(model_->canBegin());
     menu->addSeparator();
     menu->addAction(tr("Rename…"), this, &MosaicSurface::askRename);

@@ -125,3 +125,77 @@ struct BeginCeremonyLayer: View {
         }
     }
 }
+
+/// [I-0450] A story made in the background: how far it has come, on every destination; then where it is, or why not.
+struct StoryNotice: View {
+    @Environment(AppEnvironment.self) private var env
+    @State private var showingSkipped = false
+
+    var body: some View {
+        if let s = env.story, s.making || s.told || s.error != nil {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(Self.words(s)).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                    if !s.making {
+                        Button("Dismiss", systemImage: "xmark") { env.story = nil }.labelStyle(.iconOnly).buttonStyle(.borderless)
+                    }
+                }
+                if s.making {
+                    Group { if let f = s.fraction { ProgressView(value: f) } else { ProgressView() } }
+                        .progressViewStyle(.linear)
+                        .accessibilityLabel("Making “\(s.title)”")
+                }
+                if let id = s.projectID {
+                    Button("Show in the Keep") {
+                        env.story = nil
+                        env.beginning.play(id, title: s.title, pieces: [], keep: env.keep, reduceMotion: true)
+                    }
+                    if !s.skipped.isEmpty { Button("What Was Not Linked…") { showingSkipped = true } }
+                }
+            }
+            .font(.callout)
+            .padding(12)
+            .frame(maxWidth: 300)
+            .background(.regularMaterial, in: .rect(cornerRadius: 12))
+            .overlay { RoundedRectangle(cornerRadius: 12).stroke(.separator) }
+            .accessibilityElement(children: .contain)
+            .onChange(of: s.making) { if let now = env.story, !now.making { AccessibilityNotification.Announcement(Self.words(now)).post() } }
+            .sheet(isPresented: $showingSkipped) { SkippedList(title: s.title, skipped: s.skipped) }
+        }
+    }
+
+    static func words(_ s: AppEnvironment.Story) -> String {
+        if let why = s.error { return "“\(s.title)” could not be begun: \(why)" }
+        if s.making { return "Making “\(s.title)”…" }
+        return "“\(s.title)” has begun. It is in the Keep." + (s.skipped.isEmpty ? "" : " Not everything could be linked.")
+    }
+}
+
+/// SP-302 Q5: what could not come with it.
+private struct SkippedList: View {
+    let title: String, skipped: [MosaicBegun.Skipped]
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("“\(title)” Has Begun").font(.title2).fontWeight(.semibold)
+            Text("Every word is in it. These could not be linked:")
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(skipped, id: \.self) { s in
+                        switch s.why {
+                        case .work: Text("\(s.name): the work is not available, so its characters and places could not be read.")
+                        case .world: Text("\(s.name): its World is not available.")
+                        case .link: Text("\(s.name): the link could not be made.")
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: 260)
+            HStack { Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }
+        }
+        .padding(24)
+        .frame(minWidth: 320, idealWidth: 420)
+    }
+}

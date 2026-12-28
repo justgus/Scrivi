@@ -4,15 +4,19 @@
 #include "ScriviBridge.hpp"
 
 #include <QDateTime>
+#include <QDir>
 #include <QFileInfo>
 #include <QLocale>
 #include <QMenu>
 #include <QPointer>
 #include <QSettings>
+#include <QThread>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <memory>
+#include <thread>
 #include <tuple>
 
 namespace {
@@ -722,12 +726,14 @@ QString MosaicModel::todoSays(const Tile& t)
 
 // ---- Undo and earlier states -----------------------------------------------------------------------------------------------------------
 
-bool MosaicModel::canBegin() const
+QString MosaicModel::whyNotBegin() const
 {
-    return mosaic_ && std::ranges::any_of(mosaic_->order, [this](const QString& id) {
+    if (making_) { return tr("Another story is being made"); }
+    const bool any = mosaic_ && std::ranges::any_of(mosaic_->order, [this](const QString& id) {
         const Tile* t = tile(id);
         return t != nullptr && (t->kind == QLatin1String("passage") || t->kind == QLatin1String("note") || t->kind == QLatin1String("work"));
     });
+    return any ? QString() : tr("Put passages, notes or Folios in the order first");
 }
 
 int MosaicModel::newerInOrder() const
@@ -759,14 +765,39 @@ void MosaicModel::begin(const QVariantMap& newProject, QObject* context, std::fu
 {
     if (!mosaic_) { return; }
     const QVariantMap options{{QStringLiteral("sources"), sources()}, {QStringLiteral("newProject"), newProject}};
-    // The name first: the core looks only once it has read every source.
-    inTurn([path = str(newProject, "projectRootPath")](ScriviBridge&, const QString&) {
-        return QFileInfo::exists(path) ? QVariantMap{{QStringLiteral("errorDetail"), QStringLiteral("exists")}} : QVariantMap{};
-    }, [this, id = mosaic_->id, options, context = QPointer(context), done = std::move(done)](const QVariantMap& taken) {
-        if (!context) { return; }
-        if (!taken.isEmpty()) { done(taken); return; }
-        HistoryGate::ask(context, true, [root = root_, id, options] { ScriviBridge b; return b.mosaicBegin(root, id, options); }, done);
+    making_ = true;
+    emit changed();
+    const auto finish = [self = QPointer(this), context = QPointer(context), done = std::move(done)](const QVariantMap& r) {
+        if (self) { self->making_ = false; emit self->changed(); }
+        if (context) { done(r); }
+    };
+    inTurn([](ScriviBridge&, const QString&) { return QVariantMap{}; }, [this, id = mosaic_->id, path = str(newProject, "projectRootPath"), options, finish](const QVariantMap&) {
+        // [I-0450] Its own thread, for as long as it takes; the gate is given back once the sources are read.
+        HistoryGate::ask(qApp, true, [root = root_, id, path, options, finish] {
+            const auto over = std::make_shared<std::atomic<bool>>(false);
+            std::thread([=] {
+                ScriviBridge b;
+                const QVariantMap r = b.mosaicBegin(root, id, options);
+                *over = true;
+                QMetaObject::invokeMethod(qApp, [finish, r] { finish(r); }, Qt::QueuedConnection);
+            }).detach();   // quitting waits for it (LandingWindow::whenStoryMade)
+            for (ScriviBridge b; !*over; QThread::msleep(20)) {
+                const QVariantMap p = b.mosaicBeginProgress(path);
+                if (p.contains(QStringLiteral("fraction")) && !p.contains(QStringLiteral("reading"))) { break; }
+            }
+            return QVariantMap{};
+        }, [](const QVariantMap&) {});
     });
+}
+
+void MosaicModel::checkPlace(const QString& path, QObject* context, std::function<void(const QString&)> done)
+{
+    inTurn([path](ScriviBridge&, const QString&) {   // off the UI thread: the place may be on a slow drive
+        if (QFileInfo::exists(path)) { return QVariantMap{{QStringLiteral("why"), tr("something with that name is already there. Choose another name or place.")}}; }
+        if (!QDir().mkdir(path)) { return QVariantMap{{QStringLiteral("why"), tr("Inkwyn cannot make a folder there. Choose another place.")}}; }
+        QDir().rmdir(path);
+        return QVariantMap{};
+    }, [context = QPointer(context), done = std::move(done)](const QVariantMap& r) { if (context) { done(r.value(QStringLiteral("why")).toString()); } });
 }
 
 QString MosaicModel::titleOf(const QString& act)

@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-27 ([SP-312] live pass 1–9 ✅ on every platform; [I-0450] 🟠 Resolved - Not Verified: a story is made in the background, with a bar; macOS 514 of 514; ⏳ the iOS tests, B1–B6, CI.)*
 *Last Updated: 2026-12-27 ([SP-312] built: Q9 fixed in the core (user, 2026-12-27: *"Fix it in the core."*), 50 s on the share against 60 s; T-0971–T-0973 🟠 Implemented - Not Verified; ⏳ the live pass, CI.)*
 *Last Updated: 2026-12-27 (**SP-312 → 🟡 ACTIVE** (user, 2026-12-27: *"Activate and build"*).)*
 *Last Updated: 2026-12-27 (**SP-311 (EP-070 S7) ✅ Closed** (user, 2026-12-27: *"Try again.  Close without it if necessary."*); live pass complete.)*

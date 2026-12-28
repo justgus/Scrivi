@@ -48,6 +48,7 @@ struct LandingView: View {
     var body: some View {
         DestinationShell(actions: actions)
             .overlay(alignment: .bottom) { status.padding(.bottom, 84) }
+            .overlay(alignment: .bottomLeading) { StoryNotice().padding(16).padding(.bottom, 90) }   // above the words at the foot
             #if os(macOS)
             .frame(minWidth: 640, minHeight: 420)
             #endif

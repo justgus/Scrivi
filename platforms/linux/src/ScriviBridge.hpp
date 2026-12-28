@@ -735,6 +735,7 @@ public:
     QVariantMap mosaicDelete(const QString& root, const QString& mosaicID);
     QVariantMap mosaicRestore(const QString& root, const QString& mosaicID);
     QVariantMap mosaicBegin(const QString& root, const QString& mosaicID, const QVariantMap& options);
+    QVariantMap mosaicBeginProgress(const QString& projectRootPath);   // from any thread, and it never waits
 
     // EP-048 L3 (SP-166) — `scrivi_analyze_markdown`: what one Markdown block is, in UTF-16 offsets.
     // ✅ STATIC: the endpoint is stateless (no project), and the manuscript presenter calls it per block

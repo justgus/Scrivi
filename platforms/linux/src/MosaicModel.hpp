@@ -131,10 +131,14 @@ public:
     [[nodiscard]] static QString todoSays(const Tile& t);      // “2 to do”, “All done”, or empty
 
     // ---- Begin a Story (SP-311, T-0968): a new work from the order. The Mosaic and its sources are only read --------------------------------
-    [[nodiscard]] bool canBegin() const;                 // a passage, a note or a work is in the order
+    [[nodiscard]] QString whyNotBegin() const;           // empty: a passage, a note or a work is in the order, and no story is being made
+    [[nodiscard]] bool canBegin() const { return whyNotBegin().isEmpty(); }
     [[nodiscard]] int newerInOrder() const;              // passages whose work has newer words than the tile shows
     void previewBegin(QObject* context, std::function<void(const QVariantMap&)> done);   // what will be made, and what is left out
-    // `newProject` as scrivi_mosaic_begin takes it. After every change already made, and one whole-history read at a time (HistoryGate).
+    // Can a new work be made at `path`? `done` with what is wrong, or empty.
+    void checkPlace(const QString& path, QObject* context, std::function<void(const QString&)> done);
+    // `newProject` as scrivi_mosaic_begin takes it. In the background, after every change already made; only while it reads the sources do
+    // the other whole-history reads wait for it (HistoryGate).
     void begin(const QVariantMap& newProject, QObject* context, std::function<void(const QVariantMap&)> done);
 
     // ---- Undo and earlier states (T-0960, T-0963) ---------------------------------------------------------------------------------------
@@ -178,6 +182,7 @@ private:
     QString               editing_, draft_;
     struct Standing { QVariantMap from, now; };              // the place asked about, and the answer
     QHash<QString, Standing> standings_;                     // by tile
+    bool                  making_ = false;                   // a story, in the background
     int                   looking_ = 0;                      // works being asked
     bool                  lookAgain_ = false;                // asked for meanwhile
     QHash<QString, QHash<QString, QVariantMap>> objects_;    // by work, then object; a work that is here has been read

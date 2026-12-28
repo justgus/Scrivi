@@ -2,6 +2,8 @@ import Foundation
 #if os(macOS)
 import AppKit
 import UniformTypeIdentifiers
+#elseif os(iOS)
+import UIKit
 #endif
 
 // AppEnvironment — app-global state and orchestration (EP-018 / T-0192, T-0194).
@@ -25,6 +27,8 @@ import UniformTypeIdentifiers
     /// EP-065 S3 (SP-296): the Trunk — what was set aside, and everything ever written, searched.
     let trunk: TrunkModel
     let beginning = BeginCeremony()   // SP-302 Q9
+    var story: Story?                                          // [I-0450]
+    private(set) var storyTask: Task<Void, Never>?             // while it is being made: quitting waits for it
 
     /// `keepRoot`: tests only — a folder for keep.json other than the app's own.
     init(keepRoot: String? = nil) {
@@ -812,30 +816,77 @@ import UniformTypeIdentifiers
         try? savePenNames(next)   // the menu is a convenience: a failed save never blocks crediting the work
     }
 
-    /// SP-302 (T-0931): a new work from the open Mosaic's order — in the Keep, never opened. nil: it failed, `projectError` says why,
-    /// and nothing of it is left. `scope`: the picked folder it is made in (iOS).
-    func beginStory(from mosaics: MosaicModel, at path: String, title: String, slug: String, author: String, form: LiteraryForm,
-                    scope: URL? = nil) async -> MosaicBegun? {
-        projectError = nil
-        guard let ref = authorshipRef else {
-            projectError = ScriviError(code: -1, message: "Identity not bootstrapped")
-            return nil
-        }
+    /// [I-0450] The story being made from a Mosaic, or last made: said on the Landing Page, whatever it shows, until dismissed.
+    struct Story {
+        let title: String, path: String
+        let mosaicID: String, state: String   // the Mosaic it is made from, as it was
+        var fraction: Double?                 // nil: its sources are still being read
+        var projectID: String?                // made, and in the Keep
+        var error: String?
+        var skipped: [MosaicBegun.Skipped] = []
+        /// Made: said in the notice. false: the Mosaic may still answer with the ceremony.
+        var told = false
+        var making: Bool { projectID == nil && error == nil }
+    }
+
+    /// Why nothing can be made at `path`; nil: it can. Asked before the sheet closes, so she can choose again.
+    nonisolated static func cannotMake(at path: String, scope: URL?) -> String? {
         let held = scope?.startAccessingSecurityScopedResource() ?? false
         defer { if held { scope?.stopAccessingSecurityScopedResource() } }
+        let files = FileManager.default
+        if files.fileExists(atPath: path) { return "Something with that name is already there. Choose another name or place." }
+        do { try files.createDirectory(atPath: path, withIntermediateDirectories: false) } catch { return "Inkwyn cannot make a folder there: \(error.localizedDescription)" }
+        try? files.removeItem(atPath: path)
+        return nil
+    }
+
+    /// SP-302 (T-0931): a new work from the open Mosaic's order — in the Keep, never opened. Made in the background, one at a time:
+    /// `story` says how far it has come and how it ended. `scope`: the picked folder it is made in (iOS).
+    func beginStory(from mosaics: MosaicModel, at path: String, title: String, slug: String, author: String, form: LiteraryForm, scope: URL? = nil) {
+        guard storyTask == nil, let m = mosaics.mosaic else { return }
+        story = Story(title: title, path: path, mosaicID: m.mosaicID, state: m.eventID)
+        guard let ref = authorshipRef else { story?.error = "Identity not bootstrapped"; return }
+        let held = scope?.startAccessingSecurityScopedResource() ?? false
         let author = author.trimmingCharacters(in: .whitespacesAndNewlines)
-        do {
-            let made = try await mosaics.begin(MosaicBegin(projectRootPath: path, title: title, slug: slug, form: form.rawValue,
-                                                           identityID: ref.identityID, personaID: ref.personaID, displayName: author))
-            guard let id = made.projectID else { return nil }
-            rememberPenName(author)
-            ProjectBookmarkStore.record(projectID: id, url: URL(fileURLWithPath: path))
-            if !keep.loaded { await keep.load() }
-            await keep.admit(projectID: id, path: path)
-            return made
-        } catch {
-            projectError = error as? ScriviError ?? ScriviError(code: -1, message: error.localizedDescription)
-            return nil
+        let asking = Task { [engine] in
+            while !Task.isCancelled {
+                if let p = try? engine.mosaicBeginProgress(projectRootPath: path) { story?.fraction = p.reading == true ? nil : p.fraction }
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+        }
+        #if os(iOS)
+        // Half a minute more when she leaves Inkwyn. Given back when it runs out, or iOS ends the app; the story then goes on when she returns.
+        var kept = UIBackgroundTaskIdentifier.invalid
+        let giveBack = { @MainActor in
+            if kept != .invalid { UIApplication.shared.endBackgroundTask(kept) }
+            kept = .invalid
+        }
+        kept = UIApplication.shared.beginBackgroundTask(withName: "Begin a Story") { MainActor.assumeIsolated { giveBack() } }
+        #endif
+        storyTask = Task {
+            do {
+                let made = try await mosaics.begin(MosaicBegin(projectRootPath: path, title: title, slug: slug, form: form.rawValue,
+                                                               identityID: ref.identityID, personaID: ref.personaID, displayName: author))
+                asking.cancel()
+                if let id = made.projectID {
+                    rememberPenName(author)
+                    ProjectBookmarkStore.record(projectID: id, url: URL(fileURLWithPath: path))
+                    if !keep.loaded { await keep.load() }
+                    await keep.admit(projectID: id, path: path)
+                    story?.skipped = made.skipped ?? []
+                    // The ceremony is for a writer still looking at the Mosaic as she left it. One who has gone on is told, and stays where she is.
+                    story?.told = !(keep.destination == .trunk && mosaics.mosaic?.mosaicID == m.mosaicID && mosaics.mosaic?.eventID == m.eventID)
+                    story?.projectID = id
+                }
+            } catch {
+                asking.cancel()
+                story?.error = (error as? ScriviError)?.message ?? error.localizedDescription
+            }
+            if held { scope?.stopAccessingSecurityScopedResource() }
+            storyTask = nil
+            #if os(iOS)
+            giveBack()
+            #endif
         }
     }
 

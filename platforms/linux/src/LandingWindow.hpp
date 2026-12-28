@@ -5,6 +5,7 @@
 
 #include <QColor>
 #include <QMainWindow>
+#include <QTimer>
 #include <QVariantMap>
 
 #include "ScriviBridge.hpp"
@@ -16,8 +17,10 @@ class QUndoStack;
 class KeepModel;
 class KeepShelf;
 class KeepSurface;
+class QFrame;
 class QLabel;
 class QMenu;
+class QProgressBar;
 class QPushButton;
 class QStackedWidget;
 class QToolButton;
@@ -67,6 +70,9 @@ public:
     void beginStory();
     // SP-311: the open Mosaic's order as a new work, in the Keep and not opened (T-0968), and its ceremony (T-0969).
     void beginFromMosaic();
+    // [I-0450] It is made in the background, one at a time, whatever is shown meanwhile. Runs `then` once none is: now, if so.
+    void whenStoryMade(std::function<void()> then);
+    [[nodiscard]] bool isMakingStory() const { return making_; }
     // Add a Work ▸ Inkwyn Project… (admit = true) and File ▸ Open (admit = false): pick a package, then open it.
     void openExisting(bool admit);
     // The one open flow (was Landing.qml's `openPath`): asynchronous; ready → (admit) → the editor; repair → the dialog.
@@ -96,7 +102,10 @@ protected:
 private:
     void recordGeometry();
     void buildDestinationMenu();
-    void playBegun(const QString& projectID);
+    void playBegun(const QString& projectID, bool ceremony);
+    void whenInKeep(const QString& projectID, std::function<void()> then);   // its place there is written a moment after it is admitted
+    void storyMade(const QVariantMap& result);
+    void sayStory(const QString& text);                      // the story's panel; empty: gone
     void openWork(const QString& projectID);
     void tellWork(const QString& projectID);
     void setAsideWork(const QString& projectID);
@@ -133,6 +142,19 @@ private:
     QWidget*         opening_ = nullptr;
     QLabel*          error_ = nullptr;
     Destination      destination_ = Destination::Keep;
+    // The story being made from a Mosaic, or last made ([I-0450]).
+    QFrame*          story_ = nullptr;
+    QLabel*          storyText_ = nullptr;
+    QProgressBar*    storyBar_ = nullptr;
+    QPushButton*     storyShow_ = nullptr;
+    QPushButton*     storySkipped_ = nullptr;
+    QToolButton*     storyClose_ = nullptr;
+    QTimer           storyAsks_;
+    bool             making_ = false;
+    QVariantMap      storyNew_;                              // what was asked for
+    QString          storyID_, storyMosaic_, storyState_;    // the work made; the Mosaic and its state when it was begun
+    QVariantList     storyMissing_;
+    QList<std::function<void()>> storyThen_;
     QString          openingPath_;
     bool             openingAdmits_ = false;
     QVariantMap      pendingLink_;   // SP-290 Q7: a mark's link being followed into the project opening

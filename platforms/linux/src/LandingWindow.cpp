@@ -14,10 +14,12 @@
 #include "ArcadeSurface.hpp"
 #include "HallSurface.hpp"
 #include "HallTell.hpp"
+#include "InspectorLayoutStore.hpp"
 #include "KeepModel.hpp"
 #include "KeepShelf.hpp"
 #include "KeepSurface.hpp"
 #include "MosaicSurface.hpp"
+#include "ObjectKindScope.hpp"
 #include "SceneInspector.hpp"
 #include "ScriviWindow.hpp"
 #include "Spyglass.hpp"
@@ -267,6 +269,46 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     error_->setStyleSheet(QStringLiteral("QLabel { color: #c0392b; background: palette(window); border-radius: 6px; padding: 4px 8px; }"));
     error_->hide();
 
+    // [I-0450] The story being made: how far it has come, on every destination; then where it is, or why not.
+    story_ = new QFrame(page_);
+    story_->setObjectName(QStringLiteral("storyPanel"));
+    story_->setAutoFillBackground(true);
+    story_->setFrameShape(QFrame::StyledPanel);
+    auto* stl = new QVBoxLayout(story_);
+    auto* top = new QHBoxLayout;
+    storyText_ = new QLabel(story_);
+    storyText_->setObjectName(QStringLiteral("storyText"));
+    storyText_->setWordWrap(true);
+    top->addWidget(storyText_, 1);
+    storyClose_ = new QToolButton(story_);
+    storyClose_->setText(QStringLiteral("×"));
+    storyClose_->setAutoRaise(true);
+    storyClose_->setAccessibleName(tr("Dismiss"));
+    storyClose_->setToolTip(tr("Dismiss"));
+    connect(storyClose_, &QToolButton::clicked, this, [this] { sayStory({}); });
+    top->addWidget(storyClose_, 0, Qt::AlignTop);
+    stl->addLayout(top);
+    storyBar_ = new QProgressBar(story_);
+    storyBar_->setTextVisible(false);
+    stl->addWidget(storyBar_);
+    auto* does = new QHBoxLayout;
+    storyShow_ = new QPushButton(tr("Show in the Keep"), story_);
+    connect(storyShow_, &QPushButton::clicked, this, [this] { sayStory({}); playBegun(storyID_, false); });
+    storySkipped_ = new QPushButton(tr("What Was Not Linked…"), story_);
+    connect(storySkipped_, &QPushButton::clicked, this, [this] { BeginStoryDialog::showSkipped(this, storyNew_.value(QStringLiteral("title")).toString(), storyMissing_); });
+    does->addWidget(storyShow_);
+    does->addWidget(storySkipped_);
+    does->addStretch();
+    stl->addLayout(does);
+    story_->hide();
+    storyAsks_.setInterval(150);
+    connect(&storyAsks_, &QTimer::timeout, this, [this] {
+        const QVariantMap p = bridge_.mosaicBeginProgress(storyNew_.value(QStringLiteral("projectRootPath")).toString());
+        const bool known = p.contains(QStringLiteral("fraction")) && !p.contains(QStringLiteral("reading"));   // how much there is to read is not
+        storyBar_->setRange(0, known ? 1000 : 0);
+        if (known) { storyBar_->setValue(int(p.value(QStringLiteral("fraction")).toDouble() * 1000)); }
+    });
+
     // SP-258 Q8 (the Mac's StartupBehavior): Resume and Return to previous destination open where the writer left off;
     // Always begin in the Keep, the Keep.
     Destination start = Destination::Keep;
@@ -493,6 +535,10 @@ void LandingWindow::layoutOverlays()
     opening_->raise();
     error_->setGeometry((s.width() - w) / 2, 64 + opening_->sizeHint().height(), w, error_->heightForWidth(w) + 8);
     error_->raise();
+    // At the foot, left: clear of the Shelf's edge and of the middle's buttons; above them where the window is narrow.
+    const int sw = std::min(s.width() - 32, 290), sh = story_->layout()->totalHeightForWidth(sw);
+    story_->setGeometry(16, s.height() - sh - (s.width() < 1200 ? 120 : 40), sw, sh);
+    story_->raise();
 }
 
 // SP-249 Q7 (the Mac's OrganizeSheet): order, direction, group, spacing — one undo entry; the choices remembered (SP-256 Q5).
@@ -774,28 +820,93 @@ void LandingWindow::beginFromMosaic()
     if (!mosaics->canBegin()) { return; }
     showError({});
     BeginStoryDialog dlg(&bridge_, env_ != nullptr ? env_->appSupportRoot() : QString(), defaultProjectsFolder_, this, mosaics);
-    if (dlg.exec() == QDialog::Accepted) { playBegun(dlg.projectID()); }
+    if (dlg.exec() != QDialog::Accepted || !mosaics->canBegin()) { return; }
+    storyNew_ = dlg.newProject();
+    storyID_.clear();
+    storyMissing_.clear();
+    storyMosaic_ = mosaics->openID();
+    storyState_ = mosaics->mosaic()->eventID;
+    making_ = true;
+    storyBar_->setRange(0, 0);
+    storyAsks_.start();
+    sayStory(tr("Making “%1”…").arg(storyNew_.value(QStringLiteral("title")).toString()));
+    mosaics->begin(storyNew_, this, [this](const QVariantMap& r) { storyMade(r); });
 }
 
-void LandingWindow::playBegun(const QString& id)
+void LandingWindow::storyMade(const QVariantMap& r)
+{
+    making_ = false;
+    storyAsks_.stop();
+    const QString title = storyNew_.value(QStringLiteral("title")).toString(), path = storyNew_.value(QStringLiteral("projectRootPath")).toString();
+    storyID_ = r.value(QStringLiteral("projectID")).toString();
+    if (storyID_.isEmpty()) {
+        sayStory(tr("“%1” could not be begun: %2").arg(title, r.value(QStringLiteral("errorMessage")).toString()));
+    } else {
+        bridge_.rememberPenName(env_ != nullptr ? env_->appSupportRoot() : QString(), storyNew_.value(QStringLiteral("displayName")).toString());
+        // What came with the scenes is shown: without its card a character linked to a scene is nowhere to be seen.
+        const QStringList linked = r.value(QStringLiteral("linkedKinds")).toStringList();
+        QStringList cards;
+        for (const auto& k : ObjectKindScope::kinds(&bridge_)) { if (linked.contains(k.kind)) { cards.append(QStringLiteral("objects.") + k.subdir); } }
+        if (!cards.isEmpty()) { InspectorLayoutStore().startWith(&bridge_, path, cards); }
+        keep_->admit(storyID_, path);
+        storyMissing_ = r.value(QStringLiteral("skipped")).toList();
+        // The ceremony is for a writer still looking at the Mosaic as she left it. One who has gone on is told, and stays where she is.
+        const MosaicModel* m = trunkPage_->mosaics();
+        const bool waiting = isVisible() && !isMinimized() && trunkPage_->surface()->isVisible() && m->openID() == storyMosaic_ && m->mosaic()
+                             && m->mosaic()->eventID == storyState_ && m->settled() && m->editingNote().isEmpty() && QApplication::activeModalWidget() == nullptr
+                             && QApplication::activePopupWidget() == nullptr && QApplication::mouseButtons() == Qt::NoButton
+                             && (QApplication::activeWindow() == nullptr || QApplication::activeWindow() == this);
+        const QString missing = storyMissing_.isEmpty() ? QString() : u' ' + tr("Not everything could be linked.");
+        if (waiting) { sayStory({}); playBegun(storyID_, true); }
+        if (!waiting || !missing.isEmpty()) { sayStory(tr("“%1” has begun. It is in the Keep.").arg(title) + missing); }
+    }
+    if (storyThen_.isEmpty()) { return; }
+    const auto then = [this] { for (const auto& t : std::exchange(storyThen_, {})) { t(); } };
+    if (storyID_.isEmpty()) { then(); return; }
+    whenInKeep(storyID_, then);   // quitting: not before the Keep has it
+    connect(keep_, &KeepModel::errorRaised, this, then, Qt::SingleShotConnection);   // or never will
+}
+
+void LandingWindow::whenInKeep(const QString& id, std::function<void()> then)
+{
+    if (!keep_->work(id).projectID.isEmpty()) { then(); return; }
+    auto* until = new QObject(this);
+    connect(keep_, &KeepModel::changed, until, [this, id, until, then = std::move(then)] {
+        if (keep_->work(id).projectID.isEmpty()) { return; }
+        keep_->disconnect(until);
+        until->deleteLater();
+        then();
+    });
+}
+
+void LandingWindow::sayStory(const QString& text)
+{
+    storyText_->setText(text);
+    storyBar_->setVisible(making_);
+    storyBar_->setAccessibleName(text);
+    storyClose_->setVisible(!making_);
+    storyShow_->setVisible(!storyID_.isEmpty());
+    storySkipped_->setVisible(!storyMissing_.isEmpty());
+    story_->setVisible(!text.isEmpty());
+    layoutOverlays();
+}
+
+void LandingWindow::whenStoryMade(std::function<void()> then)
+{
+    if (making_) { storyThen_.append(std::move(then)); } else { then(); }
+}
+
+void LandingWindow::playBegun(const QString& id, bool ceremony)
 {
     keep_->setShelfExpanded(false);
     const auto toKeep = [this, id] {
         setDestination(Destination::Keep);
         keep_->awaken();   // its first sight in this launch: not on top of this
         keep_->endAwakening();
-        if (!keep_->work(id).projectID.isEmpty()) { keep_->select(id); } else {   // its place is still being written: chosen when it is there
-            auto* until = new QObject(this);
-            connect(keep_, &KeepModel::changed, until, [this, id, until] {
-                if (keep_->work(id).projectID.isEmpty()) { return; }
-                keep_->disconnect(until);
-                until->deleteLater();
-                keep_->select(id);
-            });
-        }
+        whenInKeep(id, [this, id] { keep_->select(id); });
         surface_->setFocus();
     };
-    if (keep_->reduceMotion()) { toKeep(); return; }
+    if (!ceremony || keep_->reduceMotion()) { toKeep(); return; }
     new BeginCeremony(this, page_, trunkPage_->surface(), surface_, id, toKeep);
 }
 
@@ -969,6 +1080,11 @@ void LandingWindow::closeEvent(QCloseEvent* event)
     if (env_ != nullptr && !env_->isQuitting() && !env_->windows().isEmpty()) {
         hide();
         event->ignore();
+        return;
+    }
+    if (making_) {   // [I-0450] the last window: quitting waits for the story, or it would be made and never reach the Keep
+        event->ignore();
+        if (env_ != nullptr && !env_->isQuitting()) { env_->quitApplication(); }
         return;
     }
     QMainWindow::closeEvent(event);

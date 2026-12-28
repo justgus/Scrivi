@@ -115,6 +115,31 @@ Small works, except step 9. Steps 1–6 on Linux, the Mac, the iPad and the iPho
 
 ⚠️ Not in these steps: a work away on the iPad and iPhone. The dialog is the Mac's own, and an automatic test covers the refusal on the Mac.
 
+✅ **Steps 1–9 pass on Linux, the Mac, the iPad and the iPhone** (user, 2026-12-27: *"Steps 1-9 pass on all platforms.  My only complaint is that responsiveness fails for the large work when you click "Begin a Story".  The dialog does not go away and nothing is done to acknowledge that work is underway.  I would prefer the operation to go into the background and maybe even a progress bar appear."*). The complaint is [I-0450], below. Since it, step 4's dialog closes as soon as **Begin** is pressed, and step 9's *Making the work…* is the notice of B1.
+
+## I-0450 — the story is made in the background
+
+**What changed, on every platform.** **Begin** checks the place, closes the dialog and leaves the Mosaic usable. A notice at the bottom left of the Landing Page says *Making “…”…* with a bar, in the Keep, the Hall, the Arcade and the Trunk. One story is made at a time. The ceremony plays if the writer stayed on the unchanged Mosaic; otherwise the notice says the story is in the Keep, with **Show in the Keep**. A failure is said there too. Quitting (Linux, Mac) waits for the story.
+**In the core.** `scrivi_mosaic_begin_progress` (additive) says how far a begin has come, holding no project lock. Reading the sources no longer reads every scene's sidecar one after another.
+
+| The whole Dumas copy, on `scrivi-vm` | Before | Now |
+|---|---|---|
+| Made on the VM's own disk | 21 s | 2.4 s |
+| Made on the share | 50 s | 31 s |
+
+While it runs, a change to a Mosaic waited 0.00 s and a source's read 0.2 s at most.
+
+**Limits.** No bar in a project's own window, because the Landing Page is not up beside one. It cannot be cancelled. iOS allows about half a minute after the writer leaves Inkwyn; a longer story stops until they come back.
+
+**Live pass.** B1–B4 on Linux, the Mac, the iPad and the iPhone; B5 on Linux and the Mac; B6 on Linux. On Linux, first pull and build `~/Dev/Scrivi` from your own commit. B1–B3 are easiest with the largest work you have on that device; a small one is made in a moment.
+
+- **B1. The dialog goes at once.** In the Trunk, open a Mosaic whose order holds the large work's Folio. Press **Begin a Story…**, choose a folder, press **Begin**. The dialog closes at once. At the bottom left, *Making “…”…* shows with a bar that moves. **Begin a Story…** is dimmed and says *Another story is being made*.
+- **B2. Stay, and it gathers.** Leave the Mosaic alone until it is made. The ceremony plays, and the new Folio is in the Keep, chosen and not opened.
+- **B3. Go on working.** Begin another from the same Mosaic, and at once add a note to the Mosaic, then go to the Keep. The bar is there too. When it is made, no ceremony plays; the notice says *“…” has begun. It is in the Keep.* **Show in the Keep** chooses the new Folio. The note is in the Mosaic, not in the new work.
+- **B4. A name in use.** Begin with a name already in that folder. The dialog stays open and says so.
+- **B5. Quitting waits.** Begin a story and quit Inkwyn at once. It says *Please wait — finishing the story you began…*, then quits. Start it again: the story is in the Keep and opens.
+- **B6. Dumas, on Linux.** As step 9, on `/mnt/scrivi-net/projects/Scrivi-Dumas-Fixture/dumas-prose-timelines-history copy.inkwyn` (⛔ not the one without "copy"), begun in `/mnt/scrivi-net/projects`. The bar moves for about half a minute, and the Mosaic answers meanwhile.
+
 ## Progress log
 
 - 2026-12-27 — 🔵 Planned (user, 2026-12-27: *"Plan it next"*). Q1–Q10 to rule.
@@ -123,3 +148,6 @@ Small works, except step 9. Steps 1–6 on Linux, the Mac, the iPad and the iPho
 - 2026-12-27 — ⏸️ Q9 measured: 122 s on the disk and 158 s on the share, limit 60 s. The user's choice; nothing built.
 - 2026-12-27 — ✅ Q9 ruled (user, 2026-12-27: *"Fix it in the core."*): links together, files copied eight at a time. 158 s → 50 s on the share, 122 s → 21 s on the disk.
 - 2026-12-27 — T-0971–T-0973 → 🟠 Implemented - Not Verified. Core 1,092 on the Mac and 1,098 on `scrivi-vm`; 513 macOS and 47 iOS tests; every Linux smoke step on `scrivi-vm` but for one check that fails now and then, on the last commit's build too ([I-0449]). `scripts/check-*.sh` pass. ⏳ The live pass, CI.
+- 2026-12-27 — ✅ Live pass, steps 1–9, on every platform (user, 2026-12-27: *"Steps 1-9 pass on all platforms.  My only complaint is that responsiveness fails for the large work when you click "Begin a Story".  The dialog does not go away and nothing is done to acknowledge that work is underway.  I would prefer the operation to go into the background and maybe even a progress bar appear."*). CI green on `8d925c93`, all jobs. [I-0450] filed.
+- 2026-12-27 — [I-0450] → 🟠 Resolved - Not Verified. Core 1,093 on the Mac; ctest 1,099 and every Linux smoke on `scrivi-vm`; `scripts/check-*.sh` pass. ⚠️ **The macOS and iOS tests have not passed on this change**: the first macOS run found the wait panel aborting the app (since changed) and T-0740's Awakening test failing, and could not be repeated while Inkwyn was open; the iOS simulator does not start on this Mac (its audio service). Both build. ⏳ Those tests, B1–B6, CI.
+- 2026-12-27 — ✅ macOS 514 of 514, twice, once Inkwyn was quit (user, 2026-12-27: *"Quit Inkwyn"*). The wait panel no longer aborts the app. T-0740's Awakening test allowed 0.4 s and other suites hold the main thread for up to 1.5 s; it now waits for the end instead. While a story is made the main thread is held 48 ms at most. ⏳ The iOS tests (47 on the last commit; the simulator does not start on this Mac; the app and its tests build), B1–B6, CI.

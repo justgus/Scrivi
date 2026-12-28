@@ -1,9 +1,6 @@
 #include "BeginStoryDialog.hpp"
 
-#include "InspectorLayoutStore.hpp"
-#include "KeepModel.hpp"
 #include "MosaicModel.hpp"
-#include "ObjectKindScope.hpp"
 #include "ScriviBridge.hpp"
 
 #include <QComboBox>
@@ -146,56 +143,31 @@ void BeginStoryDialog::fit()
     resize(width(), std::max(height(), layout()->totalHeightForWidth(width())));
 }
 
-void BeginStoryDialog::reject()
-{
-    if (making_) { return; }   // Q5: it cannot be stopped half way
-    if (projectID_.isEmpty()) { QDialog::reject(); } else { accept(); }
-}
-
 void BeginStoryDialog::beginFromMosaic()
 {
-    if (making_) { return; }
-    const QString path = composedPath(), author = authorField_->currentText().trimmed();
-    making_ = true;
+    const QString path = composedPath();
     error_->hide();
-    fields_->setEnabled(false);
-    auto* buttons = findChild<QDialogButtonBox*>();
-    buttons->setEnabled(false);
-    const QString said = summary_->text();
-    summary_->setText(tr("Making the work…"));
-    from_->begin({{QStringLiteral("projectRootPath"), path}, {QStringLiteral("title"), titleField_->text()},
-                  {QStringLiteral("slug"), slugField_->text().trimmed()}, {QStringLiteral("form"), formField_->currentData()},
-                  {QStringLiteral("identityID"), bridge_->identityID()}, {QStringLiteral("personaID"), bridge_->personaID()},
-                  {QStringLiteral("displayName"), author}}, this, [=, this](const QVariantMap& r) {
-        making_ = false;
-        projectID_ = r.value(QStringLiteral("projectID")).toString();
-        if (projectID_.isEmpty()) {
-            fields_->setEnabled(true);
-            buttons->setEnabled(true);
-            summary_->setText(said);
-            fail(r.value(QStringLiteral("errorDetail")).toString() == QLatin1String("exists")
-                     ? tr("something with that name is already there. Choose another name or place.")
-                     : r.value(QStringLiteral("errorMessage")).toString());
-            return;
-        }
-        projectPath_ = path;
-        bridge_->rememberPenName(appSupportRoot_, author);
-        // What came with the scenes is shown: without its card a character linked to a scene is nowhere to be seen.
-        const QStringList linked = r.value(QStringLiteral("linkedKinds")).toStringList();
-        QStringList cards;
-        for (const auto& k : ObjectKindScope::kinds(bridge_)) { if (linked.contains(k.kind)) { cards.append(QStringLiteral("objects.") + k.subdir); } }
-        if (!cards.isEmpty()) { InspectorLayoutStore().startWith(bridge_, path, cards); }
-        from_->keep()->admit(projectID_, path);
-        if (const QVariantList skipped = r.value(QStringLiteral("skipped")).toList(); skipped.isEmpty()) { accept(); } else { showSkipped(skipped); }
+    createButton_->setEnabled(false);   // until the place has answered
+    from_->checkPlace(path, this, [this, path](const QString& why) {
+        refresh();
+        if (!why.isEmpty()) { fail(why); return; }
+        newProject_ = {{QStringLiteral("projectRootPath"), path}, {QStringLiteral("title"), titleField_->text()},
+                       {QStringLiteral("slug"), slugField_->text().trimmed()}, {QStringLiteral("form"), formField_->currentData()},
+                       {QStringLiteral("identityID"), bridge_->identityID()}, {QStringLiteral("personaID"), bridge_->personaID()},
+                       {QStringLiteral("displayName"), authorField_->currentText().trimmed()}};
+        accept();
     });
 }
 
-void BeginStoryDialog::showSkipped(const QVariantList& skipped)
+void BeginStoryDialog::showSkipped(QWidget* parent, const QString& title, const QVariantList& skipped)
 {
-    setWindowTitle(tr("“%1” Has Begun").arg(title()));
-    summary_->setText(tr("Every word is in it. These could not be linked:"));
-    fields_->hide();
-    auto* list = new QListWidget(this);
+    QDialog dlg(parent);
+    dlg.setObjectName(QStringLiteral("beginSkippedDialog"));
+    dlg.setWindowTitle(tr("“%1” Has Begun").arg(title));
+    dlg.resize(480, 320);
+    auto* layout = new QVBoxLayout(&dlg);
+    layout->addWidget(new QLabel(tr("Every word is in it. These could not be linked:"), &dlg));
+    auto* list = new QListWidget(&dlg);
     list->setObjectName(QStringLiteral("beginSkipped"));
     list->setWordWrap(true);
     for (const QVariant& v : skipped) {
@@ -205,16 +177,14 @@ void BeginStoryDialog::showSkipped(const QVariantList& skipped)
                        : why == QLatin1String("world") ? tr("%1: its World is not available.")
                                                        : tr("%1: the link could not be made.")).arg(s.value(QStringLiteral("name")).toString()));
     }
-    layout()->replaceWidget(fields_, list);
-    auto* buttons = findChild<QDialogButtonBox*>();
-    buttons->button(QDialogButtonBox::Cancel)->hide();
-    createButton_->setText(tr("Done"));
-    disconnect(buttons, &QDialogButtonBox::accepted, nullptr, nullptr);
-    connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
-    buttons->setEnabled(true);
-    fit();
+    layout->addWidget(list);
+    auto* buttons = new QDialogButtonBox(&dlg);
+    buttons->addButton(tr("Done"), QDialogButtonBox::AcceptRole)->setDefault(true);
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    layout->addWidget(buttons);
     list->setCurrentRow(0);
     list->setFocus();
+    dlg.exec();
 }
 
 QString BeginStoryDialog::title() const { return titleField_->text(); }

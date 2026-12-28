@@ -182,6 +182,7 @@ Result<PasteFragmentResult> FragmentPaster::paste(const PasteFragmentRequest& re
     // Subsequent pieces each create a scene or a chapter after the running insertion point.
     for (std::size_t i = 1; i < frag.pieces.size(); ++i) {
         const FragmentPiece& piece = frag.pieces[i];
+        if (request.onPiece) request.onPiece(i);
 
         if (piece.opensWith == OpensWith::Chapter) {
             // Flush the running scene body before moving on, so createChapter sees a coherent tree.

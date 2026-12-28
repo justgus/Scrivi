@@ -277,11 +277,18 @@ void AppEnvironment::finishQuit()
             busy.append(window->editorShell());
         }
     }
-    if (!busy.isEmpty()) {
+    const bool making = landing_ != nullptr && landing_->isMakingStory();   // [I-0450] half a work would be left behind
+    if (!busy.isEmpty() || making) {
         if (quitWaitDialog_ == nullptr) {
             quitWaitDialog_ = ScriviWindow::showSavingUpdates(nullptr);
         }
-        auto remaining = std::make_shared<int>(int(busy.size()));
+        quitWaitDialog_->setLabelText(making ? QObject::tr("Please wait — finishing the story you began…") : QObject::tr("Please wait — saving updates…"));
+        auto remaining = std::make_shared<int>(int(busy.size()) + (making ? 1 : 0));
+        if (making) {
+            landing_->whenStoryMade([this, remaining] {
+                if (--*remaining == 0) { QTimer::singleShot(0, qApp, [this] { finishQuit(); }); }
+            });
+        }
         for (EditorShell* shell : busy) {
             shell->whenBackgroundWorkDone([this, remaining] {
                 if (--*remaining == 0) {

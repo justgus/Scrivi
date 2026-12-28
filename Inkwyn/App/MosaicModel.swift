@@ -621,11 +621,13 @@ import SwiftUI
         return try body(Dictionary(held.map { ($0.projectID, $1?.url.path(percentEncoded: false) ?? $0.lastPath) }, uniquingKeysWith: { a, _ in a }))
     }
 
+    /// After every change already made, but not in turn: it can take a minute, and the Mosaic can be changed meanwhile ([I-0450]).
     func begin(_ new: MosaicBegin) async throws -> MosaicBegun {
         guard let m = mosaic else { throw ScriviError(code: -1, message: "No Mosaic is open.") }
         let works = await sourceWorks()
-        let engine = engine, root = appSupportRoot, id = m.mosaicID
-        return try await inTurn {
+        let engine = engine, root = appSupportRoot, id = m.mosaicID, before = tail
+        return try await Task.detached {
+            await before?.value
             WorldBookmarkStore.activateEverything()
             let made = try Self.withSources(works) { try engine.mosaicBegin(appSupportRoot: root, mosaicID: id, sources: $0, newProject: new) }
             // [I-0448] What came with the scenes is shown: without its card a character linked to a scene is nowhere to be seen.
@@ -638,7 +640,7 @@ import SwiftUI
                 }
             }
             return made
-        }
+        }.value
     }
 
     // MARK: — Undo and earlier states (Q4)

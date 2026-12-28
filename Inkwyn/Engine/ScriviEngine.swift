@@ -1271,6 +1271,11 @@ public final class ScriviEngine: @unchecked Sendable {
         return try decodeC(appSupportRoot.withCString { a in mosaicID.withCString { m in json.withCString { scrivi_mosaic_begin(a, m, $0) } } })
     }
 
+    /// [I-0450]: how far the work being begun at `projectRootPath` has come. It never waits.
+    public func mosaicBeginProgress(projectRootPath: String) throws -> MosaicBeginProgress {
+        try decodeC(projectRootPath.withCString { scrivi_mosaic_begin_progress($0) })
+    }
+
     public func mosaicUndo(appSupportRoot: String, mosaicID: String) throws -> Mosaic {
         try mosaicResult(appSupportRoot.withCString { a in mosaicID.withCString { scrivi_mosaic_undo(a, $0) } })
     }
@@ -2984,6 +2989,7 @@ public final class ScriviEngine: @unchecked Sendable {
     public func mosaicGet(appSupportRoot: String, mosaicID: String) throws -> Mosaic { try unavailable() }
     public func mosaicApply(appSupportRoot: String, mosaicID: String, _ ops: [MosaicOp]) throws -> (mosaic: Mosaic, made: [String]) { try unavailable() }
     public func mosaicBegin(appSupportRoot: String, mosaicID: String, sources: [String: String] = [:], newProject: MosaicBegin? = nil) throws -> MosaicBegun { try unavailable() }
+    public func mosaicBeginProgress(projectRootPath: String) throws -> MosaicBeginProgress { try unavailable() }
     public func mosaicUndo(appSupportRoot: String, mosaicID: String) throws -> Mosaic { try unavailable() }
     public func mosaicRedo(appSupportRoot: String, mosaicID: String) throws -> Mosaic { try unavailable() }
     public func mosaicStates(appSupportRoot: String, mosaicID: String) throws -> [MosaicState] { try unavailable() }
@@ -3994,6 +4000,9 @@ public struct MosaicBegun: Decodable, Sendable, Equatable {
     public let leftOut: LeftOut
     public let projectID: String?, links: Int?, linkedKinds: [String]?, skipped: [Skipped]?
 }
+
+/// [I-0450]: `fraction` is nil when nothing is being begun there; `reading`: its sources still are, and how much there is is not known.
+public struct MosaicBeginProgress: Decodable, Sendable, Equatable { public let fraction: Double?, reading: Bool? }
 
 /// SP-302 Q6: where a scene's first words came from.
 public struct SceneOrigin: Decodable, Sendable, Equatable {

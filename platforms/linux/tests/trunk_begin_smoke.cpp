@@ -6,6 +6,7 @@
 //   §4 again from the same Mosaic: a World out of reach is said; a key ends the ceremony and does nothing else; Reduce Motion has none
 //   §5 where a scene came from: said, kept through an edit and a new scene after it, seen in the Spyglass; its work away
 //   §7 a Folio in the order (SP-312): alone; among passages, in its own chapters; one that cannot be read
+//   §8 in the background (I-0450): the dialog gone at once, a bar, the Mosaic still hers; gone on, she is told and not moved; quitting waits
 //   §6 the Mosaic, every source and the World as they were
 // ⚠️ NOT covered (live pass only): a real pointer, Orca, how the ceremony looks and its speed, a slow share.
 //
@@ -29,15 +30,18 @@
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QDirIterator>
+#include <QFrame>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QTabWidget>
 #include <QTest>
 #include <QTimer>
+#include <QToolButton>
 #include <QTreeWidget>
 
 #include <algorithm>
@@ -212,7 +216,7 @@ int main(int argc, char** argv)
                 dialog()->findChild<QComboBox*>(QStringLiteral("authorField"))->setEditText(QStringLiteral("A. Writer"));
                 then();
             }
-            if (dialog() != nullptr && dialog()->isVisible()) { soon([&] { return dialog()->result() == QDialog::Accepted; }, 1); dialog()->reject(); }
+            if (dialog() != nullptr && dialog()->isVisible() && dialog()->result() != QDialog::Accepted) { dialog()->reject(); }
         });
         begin->click();
         return seen;
@@ -244,26 +248,30 @@ int main(int argc, char** argv)
         check(QDir(scratch + QStringLiteral("/taken.inkwyn")).isEmpty() && field(1)->isEnabled() && says() == said, QStringLiteral("§2 what was there is left, and she can choose again"));
         field(1)->setText(QStringLiteral("blocker/x"));
         press("Begin");
-        check(says() == QStringLiteral("Making the work…"), QStringLiteral("§2 it says it is being made"));
-        dialog()->reject();
-        dialog()->close();
-        check(dialog()->isVisible(), QStringLiteral("§2 and cannot be left half way"));
         check(soon([&] { return !failed().isEmpty() && field(1)->isEnabled(); }), QStringLiteral("§2 a place that cannot be written is said"));
         press("Cancel");
     });
     check(keep->works().size() == 2 && ceremony() == nullptr && m->mosaic().has_value(), QStringLiteral("§2 no Folio, and the Mosaic is still open"));
 
     // ── §3 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    const auto beginAs = [&](const QString& slug, std::function<void()> then = {}) {
-        QString id;
+    auto* panel = w->findChild<QFrame*>(QStringLiteral("storyPanel"));
+    const auto told = [&] { return panel->isVisible() ? panel->findChild<QLabel*>(QStringLiteral("storyText"))->text() : QString(); };
+    const auto start = [&](const QString& slug) {   // until the dialog has gone, and no longer
         during([&] {
             field(1)->setText(slug);
-            QObject::connect(dialog(), &QDialog::accepted, w.get(), [&, d = dialog()] { id = d->projectID(); });
             press("Begin");
-            soon([&] { return !id.isEmpty() || !failed().isEmpty() || (dialog() != nullptr && dialog()->findChild<QListWidget*>() != nullptr); }, 20000);
-            if (then) { then(); }
+            check(soon([&] { return dialog() == nullptr || !dialog()->isVisible(); }), QStringLiteral("%1: the dialog goes at once (%2)").arg(slug, dialog() != nullptr ? failed() : QString()));
         });
-        return id;
+        check(w->isMakingStory() && told() == QStringLiteral("Making “Lamplight”…") && panel->findChild<QProgressBar*>()->isVisible(), QStringLiteral("%1: a bar says it is being made (%2)").arg(slug, told()));
+    };
+    const auto idAt = [&](const QString& slug) {
+        for (const auto& k : keep->works()) { if (k.lastPath == scratch + u'/' + slug + QStringLiteral(".inkwyn")) { return k.projectID; } }
+        return QString();
+    };
+    const auto beginAs = [&](const QString& slug) {
+        start(slug);
+        check(soon([&] { return !w->isMakingStory() && !idAt(slug).isEmpty(); }, 20000), QStringLiteral("%1: made, and in the Keep (%2)").arg(slug, told()));
+        return idAt(slug);
     };
     const QString begun = scratch + QStringLiteral("/lamplight.inkwyn"), id = beginAs(QStringLiteral("lamplight"));
     check(!id.isEmpty() && ceremony() != nullptr && w->destination() == LandingWindow::Destination::Trunk, QStringLiteral("§3 begun; the ceremony starts in the Trunk"));
@@ -293,12 +301,8 @@ int main(int argc, char** argv)
     settle();
     check(QDir().rename(world, away), QStringLiteral("fixture: the World away"));
     QStringList lost;
-    const QString again = beginAs(QStringLiteral("again"), [&] {
-        if (const auto* l = dialog()->findChild<QListWidget*>()) { for (int i = 0; i < l->count(); ++i) { lost.append(l->item(i)->text()); } }
-        check(keep->work(QString()).projectID.isEmpty() && soon([&] { return keep->works().size() == 4; }), QStringLiteral("§4 it is in the Keep already"));
-        press("Done");
-    });
-    check(!lost.isEmpty() && lost.first().contains(QStringLiteral("its World is not available")), QStringLiteral("§4 what could not be linked is said (%1)").arg(lost.join(u'|')));
+    const QString again = beginAs(QStringLiteral("again"));
+    check(told().contains(QStringLiteral("Not everything could be linked")), QStringLiteral("§4 it says that not all came (%1)").arg(told()));
     check(!again.isEmpty() && again != id && ceremony() != nullptr, QStringLiteral("§4 the same Mosaic begins another"));
     QTest::keyClick(w.get(), Qt::Key_Shift);
     check(ceremony() != nullptr, QStringLiteral("§4 Shift alone is not a key pressed"));
@@ -306,6 +310,17 @@ int main(int argc, char** argv)
     check(ceremony() == nullptr && w->destination() == LandingWindow::Destination::Keep && soon([&] { return keep->selectedID() == again; }), QStringLiteral("§4 a key ends it at the Keep"));
     QTest::qWait(200);
     check(env.windows().isEmpty() && dialog() == nullptr, QStringLiteral("§4 and does nothing else"));
+    QTimer::singleShot(0, w.get(), [&] {
+        soon([&] { return QApplication::activeModalWidget() != nullptr; });
+        if (auto* d = QApplication::activeModalWidget()) {
+            if (const auto* l = d->findChild<QListWidget*>()) { for (int i = 0; i < l->count(); ++i) { lost.append(l->item(i)->text()); } }
+            d->close();
+        }
+    });
+    if (auto* p = button<QPushButton>(panel, QStringLiteral("What Was Not Linked…"))) { p->click(); }
+    check(!lost.isEmpty() && lost.first().contains(QStringLiteral("its World is not available")), QStringLiteral("§4 what could not be linked is said (%1)").arg(lost.join(u'|')));
+    if (auto* p = button<QToolButton>(panel, QStringLiteral("Dismiss"))) { p->click(); }
+    check(told().isEmpty(), QStringLiteral("§4 dismissed"));
     check(QDir().rename(away, world), QStringLiteral("fixture: the World back"));
     keep->setPreference(QStringLiteral("reduceMotion"), true);
     w->setDestination(LandingWindow::Destination::Trunk);
@@ -332,9 +347,12 @@ int main(int argc, char** argv)
         check(QDir().rename(other, otherAway), QStringLiteral("fixture: away while the dialog is open"));
         field(1)->setText(QStringLiteral("gone"));
         press("Begin");
-        check(soon([&] { return failed().contains(QStringLiteral("Quill")); }) && !QFileInfo::exists(scratch + QStringLiteral("/gone.inkwyn")), QStringLiteral("§7 refused, named, and nothing made (%1)").arg(failed()));
-        check(QDir().rename(otherAway, other), QStringLiteral("fixture: back"));
+        soon([&] { return dialog() == nullptr || !dialog()->isVisible(); });
     });
+    check(soon([&] { return !w->isMakingStory() && told().contains(QStringLiteral("could not be begun")) && told().contains(QStringLiteral("Quill")); }) && !QFileInfo::exists(scratch + QStringLiteral("/gone.inkwyn")),
+          QStringLiteral("§7 refused, named, and nothing made (%1)").arg(told()));
+    check(ceremony() == nullptr && begin->isEnabled(), QStringLiteral("§7 and she can begin again"));
+    check(QDir().rename(otherAway, other), QStringLiteral("fixture: back"));
 
     // ── §5 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
     const QVariantMap made = scenes[1].toMap();
@@ -372,6 +390,35 @@ int main(int argc, char** argv)
     const auto now = filesOf({path, other, world, root + QStringLiteral("/Trunk.inkwynworld")});
     for (auto it = now.cbegin(); it != now.cend(); ++it) { check(files.value(it.key()) == it.value(), QStringLiteral("§6 as it was: %1").arg(it.key())); }
     check(now.size() == files.size(), QStringLiteral("§6 no file more or fewer (%1, %2)").arg(files.size()).arg(now.size()));
+
+    // ── §8 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    keep->setPreference(QStringLiteral("reduceMotion"), false);
+    w->setDestination(LandingWindow::Destination::Trunk);
+    settle();
+    const QString chosen = keep->selectedID();
+    start(QStringLiteral("meanwhile"));
+    check(!begin->isEnabled() && begin->accessibleDescription() == QStringLiteral("Another story is being made") && !inMenu().first, QStringLiteral("§8 one at a time, and says why (%1)").arg(begin->accessibleDescription()));
+    m->rename(QStringLiteral("Lamplight II"));   // she goes on with the Mosaic
+    check(soon([&] { return !w->isMakingStory(); }, 20000) && told() == QStringLiteral("“Lamplight” has begun. It is in the Keep."), QStringLiteral("§8 she is told (%1)").arg(told()));
+    settle();
+    check(m->mosaic()->name == QStringLiteral("Lamplight II") && ceremony() == nullptr && w->destination() == LandingWindow::Destination::Trunk && keep->selectedID() == chosen, QStringLiteral("§8 and left where she is"));
+    check(begin->isEnabled() && !panel->findChild<QProgressBar*>()->isVisible() && soon([&] { return !idAt(QStringLiteral("meanwhile")).isEmpty(); }), QStringLiteral("§8 it can be begun from again"));
+    if (auto* p = button<QPushButton>(panel, QStringLiteral("Show in the Keep"))) { p->click(); }
+    check(told().isEmpty() && ceremony() == nullptr && w->destination() == LandingWindow::Destination::Keep && soon([&] { return keep->selectedID() == idAt(QStringLiteral("meanwhile")); }), QStringLiteral("§8 Show in the Keep"));
+    w->setDestination(LandingWindow::Destination::Trunk);
+    settle();
+    m->undo();
+    settle();
+    check(m->mosaic()->name == QStringLiteral("Lamplight"), QStringLiteral("fixture: the name back"));
+    // Quitting waits: the story is whole and in the Keep first.
+    w->setDestination(LandingWindow::Destination::Trunk);
+    settle();
+    start(QStringLiteral("quitting"));
+    bool there = false;
+    w->whenStoryMade([&] { there = !idAt(QStringLiteral("quitting")).isEmpty() && QFileInfo::exists(scratch + QStringLiteral("/quitting.inkwyn/project.json")); });
+    check(!there && soon([&] { return there; }, 20000), QStringLiteral("§8 quitting waits until the Keep has it"));
+    if (auto* c = ceremony()) { QTest::mouseClick(c, Qt::LeftButton); }
+
     check(errors.isEmpty(), QStringLiteral("no error was said (%1)").arg(errors.join(u'|')));
     env.setLandingWindow(nullptr);
     w.reset();

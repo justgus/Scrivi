@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-27 ([SP-312] live pass 1–9 ✅ on every platform; [I-0450] 🟠 Resolved - Not Verified: a story is made in the background, with a bar; macOS 514 of 514; ⏳ the iOS tests, B1–B6, CI.)*
 *Last Updated: 2026-12-27 (**SP-312: T-0971–T-0973 → 🟠 Implemented - Not Verified**; ⏳ the live pass, CI.)*
 *Last Updated: 2026-12-27 (**T-0971–T-0973 → 🟡 Active, SP-312** (user, 2026-12-27: *"Activate and build"*).)*
 *Last Updated: 2026-12-27 (**T-0968–T-0970 ✅ Verified** and archived → [`Task-verified-0968.md`](Verified/Task-verified-0968.md) with [SP-311]'s close.)*

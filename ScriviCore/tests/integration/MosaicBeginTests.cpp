@@ -3,6 +3,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include "scrivi/scrivi.h"
 #include "util/Json.hpp"
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
@@ -11,6 +12,7 @@
 #include <map>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 #include <unistd.h>
 
@@ -517,4 +519,45 @@ TEST_CASE("Begin a Story: a Folio that cannot be read is named, and nothing is m
     refused();
     fs::rename(p.at("words.md"), words);
     CHECK(p.begin("Yes.inkwyn").getInt64("sceneCount") == 4);
+}
+
+TEST_CASE("Begin a Story: how far it has come can be asked from another thread, and nothing else waits for it (I-0450)", "[trunk][mosaic][capi][SP-312]") {
+    Place p;
+    std::string many;   // 200 scenes, so that it can be seen on its way
+    std::vector<std::pair<std::string, int>> spans;
+    for (int i = 0; i < 200; ++i) { many += many.empty() ? "One." : "\n\nOne."; spans.emplace_back("s" + std::to_string(i), 4); }
+    p.order({p.passage(many, spans)});
+    const auto to = p.at("Slow.inkwyn");
+    const auto progress = [&] { return ok(scrivi_mosaic_begin_progress(to.c_str())); };
+    CHECK_FALSE(progress().contains("fraction"));
+    std::atomic<bool> over{false};
+    std::vector<double> seen;
+    bool renamed = false;
+    std::thread asking([&] {
+        while (!over) {
+            const auto now = parseJson([&] { const char* raw = scrivi_mosaic_begin_progress(to.c_str()); std::string t = raw; scrivi_free(raw); return t; }());
+            const auto r = now.value().getSubDoc("result");
+            if (r.contains("fraction")) {
+                seen.push_back(r.getDouble("fraction"));
+                if (!renamed && seen.back() > 0) {   // the writer goes on with the Mosaic
+                    scrivi_free(scrivi_mosaic_apply(p.support.c_str(), p.mosaic.c_str(), R"({"ops":[{"op":"rename","name":"Meanwhile"}]})"));
+                    renamed = true;
+                }
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+    });
+    const auto r = p.begin("Slow.inkwyn");
+    over = true;
+    asking.join();
+    CHECK(r.getInt64("sceneCount") == 200);
+    REQUIRE(seen.size() > 3);
+    CHECK(std::ranges::is_sorted(seen));
+    CHECK(seen.front() >= 0);
+    CHECK(seen.back() <= 1);
+    CHECK(seen.back() > seen.front());
+    CHECK(renamed);
+    CHECK_FALSE(progress().contains("fraction"));   // nothing is left behind, however it ends
+    CHECK_FALSE(envelope(scrivi_mosaic_begin(p.support.c_str(), p.mosaic.c_str(), ("{\"newProject\":{\"projectRootPath\":\"" + to + "\",\"title\":\"T\"}}").c_str())).getBool("ok"));
+    CHECK_FALSE(progress().contains("fraction"));
 }

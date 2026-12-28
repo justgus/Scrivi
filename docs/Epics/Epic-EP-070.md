@@ -159,3 +159,4 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-27 — [SP-312] 🟡 Activated (user, 2026-12-27: *"Activate and build"*).
 - 2026-12-27 — [SP-312] ⏸️ Q9 over its limit (122 s on the disk, 158 s on the share, limit 60 s): the user's choice; nothing built.
 - 2026-12-27 — [SP-312] built: Q9 fixed in the core (user, 2026-12-27: *"Fix it in the core."*), 50 s on the share against 60 s; T-0971–T-0973 🟠 Implemented - Not Verified; ⏳ the live pass, CI.
+- 2026-12-27 — [SP-312] live pass 1–9 ✅ on every platform; [I-0450] 🟠 Resolved - Not Verified: a story is made in the background, with a bar; macOS 514 of 514; ⏳ the iOS tests, B1–B6, CI.

@@ -6,10 +6,12 @@
 
 #include <nlohmann/json.hpp>
 
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <string>
+#include <thread>
 
 using nlohmann::json;
 
@@ -72,7 +74,28 @@ int main(int argc, char** argv)
     timed("preview", [&] { return scrivi_mosaic_begin(support.c_str(), mosaic.c_str(), asked.dump().c_str()); });
     const json options{{"sources", {{projectID, source}}},
                        {"newProject", {{"projectRootPath", made}, {"title", "Begun"}, {"slug", "begun"}, {"form", "novel"}, {"identityID", "identity-001"}, {"personaID", "persona-001"}, {"displayName", "Probe"}}}};
+    // [I-0450] While it runs: when the bar reaches each tenth, and how long a change to the Mosaic and a read of the source wait.
+    std::atomic<bool> over{false};
+    std::string bar;
+    double change = 0, read = 0;
+    std::thread watching([&] {
+        const auto t = std::chrono::steady_clock::now();
+        const auto since = [](auto from) { return std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count(); };
+        for (int tenth = 0; !over; std::this_thread::sleep_for(std::chrono::milliseconds(50))) {
+            const double f = take("progress", scrivi_mosaic_begin_progress(made.c_str())).value("fraction", 0.0);
+            for (; f * 10 >= tenth; ++tenth) { char at[32]; std::snprintf(at, sizeof at, " %d%%:%.1fs", tenth * 10, since(t)); bar += at; }
+            auto from = std::chrono::steady_clock::now();
+            take("a change", scrivi_mosaic_apply(support.c_str(), mosaic.c_str(), R"({"ops":[{"op":"rename","name":"Probe"}]})"));
+            change = std::max(change, since(from));
+            from = std::chrono::steady_clock::now();
+            take("a read", scrivi_trunk_revisions(source.c_str(), "{}"));
+            read = std::max(read, since(from));
+        }
+    });
     const json r = timed("begin the work", [&] { return scrivi_mosaic_begin(support.c_str(), mosaic.c_str(), options.dump().c_str()); });
+    over = true;
+    watching.join();
+    std::printf("the bar:%s\nthe longest wait meanwhile: a change to the Mosaic %.2f s, a read of the source %.2f s\n", bar.c_str(), change, read);
     std::printf("%zu tiles of %zu scenes -> %d scenes, %d words, %d links, %zu not linked\n", tiles.size(), scenes.size(), r.value("sceneCount", 0), r.value("words", 0), r.value("links", 0),
                 r.contains("skipped") ? r.at("skipped").size() : 0);
     return 0;

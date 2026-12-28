@@ -1153,7 +1153,10 @@ const char* scrivi_trunk_follow(const char* projectRootPath, const char* passage
      (scene_notes returns it). Its World objects are the source scene's, by the same edges, their Worlds added by reference, and the Worlds of
      the Mosaic's object tiles; what cannot be reached is `skipped`. Its History begins with the barrier "begin". The Mosaic and
      the sources are only read. All or nothing: a failure removes what it made; a projectRootPath already there is refused ("exists");
-     nothing in the order to begin from is refused ("nothingOrdered"). */
+     nothing in the order to begin from is refused ("nothingOrdered").
+     A large work takes a while: call it off the UI thread. It holds nothing the Mosaic, the Keep or an open project waits for.
+   mosaic_begin_progress(newProject's projectRootPath) → {fraction? (0…1, never back; OMITTED when none is being begun there), reading?:
+     true while the sources and their Histories are still being read}: from any thread, while mosaic_begin runs. */
 const char* scrivi_mosaic_list(const char* appSupportRoot);
 const char* scrivi_mosaic_create(const char* appSupportRoot, const char* name);
 const char* scrivi_mosaic_get(const char* appSupportRoot, const char* mosaicID);
@@ -1165,6 +1168,7 @@ const char* scrivi_mosaic_go_to(const char* appSupportRoot, const char* mosaicID
 const char* scrivi_mosaic_delete(const char* appSupportRoot, const char* mosaicID);
 const char* scrivi_mosaic_restore(const char* appSupportRoot, const char* mosaicID);
 const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID, const char* optionsJSON);
+const char* scrivi_mosaic_begin_progress(const char* projectRootPath);
 /* SP-277 (T-0841): the Hall's folder — where the editions (the Bibliography World), the pen names and the arrangement are kept,
    so devices pointed at one shared folder share one Hall. Every Bibliography, pen-name and Hall call goes through it.
    hall_folder_get → {folder ("" = this device's app-support folder), asked (the one-time choice was made), available}.

@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-27 — **I-0450 filed → 🟠 Resolved - Not Verified** ([SP-312] live pass): Begin a Story held its dialog open and showed no progress.*
 *Last Updated: 2026-12-27 — **I-0448 ✅ Verified** and archived → [`Issue-verified-0441-0450.md`](Verified/Issue-verified-0441-0450.md) with [SP-311]'s close.*
 *Last Updated: 2026-12-27 — **I-0448 → 🟠 Resolved - Not Verified on the Mac, iPad and iPhone too** (user, 2026-12-27: *"Fix it there too."*).*
 *Last Updated: 2026-12-27 — **I-0448 filed → 🟠 Resolved - Not Verified** on Linux ([SP-311] live pass, step 8): a work begun from a Mosaic did not show the characters it brought.*
@@ -380,6 +381,16 @@ scoped **together with I-0131 and I-0132**, which are the same underlying questi
 
 ---
 
+
+## I-0450: `[Cross]` Begin a Story holds its dialog open, and says nothing of how far it has come
+
+**Status:** 🟠 Resolved - Not Verified · **Platform:** Linux, macOS, iPadOS, iOS · **Severity:** Medium · **Sprint:** [SP-312] · **Date Identified:** 2026-12-27
+
+**Reported:** (user, 2026-12-27: *"Steps 1-9 pass on all platforms.  My only complaint is that responsiveness fails for the large work when you click "Begin a Story".  The dialog does not go away and nothing is done to acknowledge that work is underway.  I would prefer the operation to go into the background and maybe even a progress bar appear."*)
+**Cause:** the dialog waited for the whole begin, and the core could not say how far it had come.
+**Fix:** the dialog checks the place and closes; the story is made in the background and followed by a notice on the Landing Page (`LandingWindow.cpp` `storyPanel`; `BeginCeremony.swift` `StoryNotice`, `AppEnvironment.swift` `beginStory`). `scrivi_mosaic_begin_progress` reports it. Quitting waits. Behaviour, timings and limits: [`Sprint-SP-312.md`](../Sprints/Sprint-SP-312.md).
+**Tests:** `MosaicBeginTests.cpp`, `trunk_begin_smoke` §8, `KeepShellTests.storyInTheBackground`.
+**To verify:** B1–B6 in the Sprint's record.
 
 ## I-0359: `[Linux]` Heap corruption at exit in the indent smoke (CI, once)
 

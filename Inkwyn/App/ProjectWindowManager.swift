@@ -63,14 +63,17 @@ enum SavingUpdatesWait {
     static let identifier = NSUserInterfaceItemIdentifier("savingUpdates")
 
     /// When any of `sessions` is writing in the background: shows the wait, runs `then` once all have landed (the wait
-    /// gone first), and returns true. Otherwise returns false and runs nothing.
-    static func waitFor(_ sessions: [ProjectSession], over window: NSWindow?,
+    /// gone first), and returns true. Otherwise returns false and runs nothing. `story` ([I-0450]): a story being made is waited for too.
+    static func waitFor(_ sessions: [ProjectSession], over window: NSWindow?, story: Task<Void, Never>? = nil,
                         then: @escaping @MainActor () -> Void) -> Bool {
         let busy = sessions.filter(\.isWritingInBackground)
-        guard !busy.isEmpty else { return false }
-        let host = NSHostingController(rootView: SavingUpdatesView())
-        host.sizingOptions = .preferredContentSize   // the sheet takes the view's size, so the label is never cut
+        guard !busy.isEmpty || story != nil else { return false }
+        let host = NSHostingController(rootView: SavingUpdatesView(story: story != nil))
+        // The view's own size, once, so the label is never cut. Not `.preferredContentSize`: sizing the panel as it is laid out went round
+        // more often than AppKit allows, and it aborts the app for that ([I-0450]).
+        host.sizingOptions = []
         let panel = NSPanel(contentViewController: host)
+        panel.setContentSize(host.sizeThatFits(in: NSSize(width: 600, height: 300)))
         panel.styleMask = [.titled]
         panel.title = "Saving"
         panel.identifier = identifier
@@ -81,24 +84,25 @@ enum SavingUpdatesWait {
             panel.center()
             panel.makeKeyAndOrderFront(nil)
         }
-        var remaining = busy.count
-        for session in busy {
-            session.whenBackgroundWritesLand {
-                remaining -= 1
-                guard remaining == 0 else { return }
-                if let window { window.endSheet(panel) } else { panel.orderOut(nil) }
-                then()
-            }
+        var remaining = busy.count + (story == nil ? 0 : 1)
+        let landed = {
+            remaining -= 1
+            guard remaining == 0 else { return }
+            if let window { window.endSheet(panel) } else { panel.orderOut(nil) }
+            then()
         }
+        for session in busy { session.whenBackgroundWritesLand { landed() } }
+        if let story { Task { await story.value; landed() } }
         return true
     }
 }
 
 private struct SavingUpdatesView: View {
+    var story = false
     var body: some View {
         // The label ABOVE the spinner, at its full width (user, 2026-10-15: the sheet cut the text off).
         VStack(spacing: 12) {
-            Text("Please wait — saving updates…")
+            Text(story ? "Please wait — finishing the story you began…" : "Please wait — saving updates…")
                 .fixedSize()
             ProgressView().controlSize(.small)
         }

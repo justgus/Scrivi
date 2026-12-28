@@ -6,11 +6,9 @@ struct NewProjectSheet: View {
     @Environment(AppEnvironment.self) private var env
     @Environment(\.dismiss) private var dismiss
 
-    /// SP-302 Q7: the new work comes from this Mosaic's order. `began`: its projectID and title, once it is in the Keep.
+    /// SP-302 Q7: the new work comes from this Mosaic's order. Begin only checks the place and closes; `env.story` follows it ([I-0450]).
     var begin: MosaicModel? = nil
-    var began: (String, String) -> Void = { _, _ in }
     @State private var preview: MosaicBegun?
-    @State private var skipped: [MosaicBegun.Skipped] = []
     @State private var working = false
 
     @State private var title: String = ""
@@ -37,34 +35,6 @@ struct NewProjectSheet: View {
         #endif
     }
 
-    var body: some View {
-        if skipped.isEmpty { fields(titled: begin == nil ? "New Project" : "Begin a Story") } else { notCarried }
-    }
-
-    /// SP-302 Q5: the story has begun; what could not come with it is said.
-    private var notCarried: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("“\(title)” Has Begun").font(.title2).fontWeight(.semibold)
-            Text("Every word is in it. These could not be linked:")
-            ScrollView {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(skipped, id: \.self) { s in
-                        switch s.why {
-                        case .work: Text("\(s.name): the work is not available, so its characters and places could not be read.")
-                        case .world: Text("\(s.name): its World is not available.")
-                        case .link: Text("\(s.name): the link could not be made.")
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(maxHeight: 260)
-            HStack { Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }
-        }
-        .padding(24)
-        .frame(minWidth: 320, idealWidth: 420)
-    }
-
     /// Q2, Q4, Q7: what goes in, and what does not.
     @ViewBuilder private func contents(_ p: MosaicBegun, newer: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -81,9 +51,9 @@ struct NewProjectSheet: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func fields(titled heading: String) -> some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text(heading)
+            Text(begin == nil ? "New Project" : "Begin a Story")
                 .font(.title2)
                 .fontWeight(.semibold)
 
@@ -227,14 +197,14 @@ struct NewProjectSheet: View {
     #endif
 
     private func beginStory(from mosaics: MosaicModel, at path: String, slug: String, scope: URL? = nil) {
+        env.projectError = nil
         working = true
         Task {
-            let made = await env.beginStory(from: mosaics, at: path, title: title, slug: slug, author: trimmedAuthor, form: form, scope: scope)
+            let why = await Task.detached { AppEnvironment.cannotMake(at: path, scope: scope) }.value
             working = false
-            guard let made, let id = made.projectID else { return }
-            began(id, title)
-            skipped = made.skipped ?? []
-            if skipped.isEmpty { dismiss() }
+            if let why { env.projectError = ScriviError(code: -1, message: why); return }
+            env.beginStory(from: mosaics, at: path, title: title, slug: slug, author: trimmedAuthor, form: form, scope: scope)
+            dismiss()
         }
     }
 

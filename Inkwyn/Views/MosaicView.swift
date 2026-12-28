@@ -189,7 +189,6 @@ struct MosaicSurface: View {
     @State private var choosingObject = false     // SP-301 Q7
     @State private var annotating: MosaicTile?    // SP-302 Q14, Q15
     @State private var beginning = false          // SP-302 Q7
-    @State private var begun: (id: String, title: String)?
     @State private var afterReview: PalimpsestTarget?
     @State private var afterReviewWork: String?
 
@@ -270,7 +269,8 @@ struct MosaicSurface: View {
                 VStack(spacing: 0) {
                     if !mosaics.selection.isEmpty { selectionBar.padding(.horizontal, 16) }
                     Inscription(words: "Begin a Story", place: .trunk,   // SP-302 Q1, at the foot since SP-303
-                                reason: mosaics.canBegin ? nil : "Put passages, notes or Folios in the order first") { beginning = true }
+                                reason: env.story?.making == true ? "Another story is being made"
+                                    : mosaics.canBegin ? nil : "Put passages, notes or Folios in the order first") { beginning = true }
                         .onGeometryChange(for: Double.self) { $0.size.height } action: { foot = $0 }
                 }
             }
@@ -291,10 +291,8 @@ struct MosaicSurface: View {
             }
         }
         .sheet(item: $annotating) { t in TileNotes(mosaics: mosaics, tile: t) { annotating = nil } }
-        .sheet(isPresented: $beginning, onDismiss: {   // the ceremony once the sheet has gone
-            if let b = begun { env.beginning.play(b.id, title: b.title, pieces: pieces, keep: env.keep, reduceMotion: reduceMotion) }
-            begun = nil
-        }) { NewProjectSheet(begin: mosaics) { begun = ($0, $1) } }
+        .sheet(isPresented: $beginning, onDismiss: { storyMade() }) { NewProjectSheet(begin: mosaics) }   // the ceremony once the sheet has gone
+        .onChange(of: env.story?.projectID) { storyMade() }
         .sheet(item: $looking) { t in WorldObjectLook(mosaics: mosaics, tile: t) { looking = nil } }
         .sheet(isPresented: $choosingObject) {
             WorldObjectChooser(mosaics: mosaics, works: Set(env.keep.setAsideWorks.map(\.projectID) + env.trunk.entries.map(\.provenance.projectID))) { c in
@@ -310,6 +308,7 @@ struct MosaicSurface: View {
         .onChange(of: scenePhase) {
             if scenePhase == .active { mosaics.checkFollowed(); mosaics.refreshObjects() } else { Task { await mosaics.endNote() } }   // SP-301 Q4
         }
+        .onAppear { if env.story?.projectID != nil { env.story?.told = true } }   // made while this was not shown: told, not played
         .onAppear { mosaics.checkFollowed(); mosaics.refreshObjects() }   // back from the manuscript
     }
 
@@ -320,6 +319,18 @@ struct MosaicSurface: View {
     // MARK: Begin a Story (SP-302 Q9)
 
     private var parting: Bool { env.beginning.parting }
+
+    /// [I-0450] The story is made: its ceremony, if she is still only looking at the Mosaic it came from. Otherwise the notice says it.
+    private func storyMade() {
+        guard let s = env.story, let id = s.projectID, !s.told, !beginning else { return }
+        let looking = mosaics.mosaic?.mosaicID == s.mosaicID && mosaics.mosaic?.eventID == s.state && scenePhase == .active
+            && mosaics.editingNote == nil && editingLink == nil && !mosaics.renaming && !showingStates && !choosingObject
+            && annotating == nil && reviewing == nil && self.looking == nil && drag == nil && pull == nil
+        env.story?.told = true
+        guard looking else { return }
+        if s.skipped.isEmpty { env.story = nil }
+        env.beginning.play(id, title: s.title, pieces: pieces, keep: env.keep, reduceMotion: reduceMotion)
+    }
 
     /// Where a tile drifts as the Mosaic comes apart: outward.
     private func drift(_ f: CGRect) -> CGSize {

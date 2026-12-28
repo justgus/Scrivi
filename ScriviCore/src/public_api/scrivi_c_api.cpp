@@ -11313,8 +11313,33 @@ struct BeginSource {
     std::map<std::string, std::pair<std::string, std::string>> worlds;   // worldID → {name, package; "" when it cannot be reached}
 };
 
+// [I-0450]: how far each work being begun has come, by where it is going, for a progress bar to ask about from another thread.
+class BeginProgress {
+public:
+    explicit BeginProgress(std::string root) : root_(std::move(root)) { std::lock_guard l(mutex()); all()[root_] = 0; }
+    ~BeginProgress() { std::lock_guard l(mutex()); all().erase(root_); }
+    BeginProgress(const BeginProgress&) = delete;
+    BeginProgress& operator=(const BeginProgress&) = delete;
+    void at(double fraction) const {   // never back: several hands copy at once
+        std::lock_guard l(mutex());
+        auto& now = all()[root_];
+        now = std::max(now, fraction);
+    }
+    static std::optional<double> of(const std::string& root) {
+        std::lock_guard l(mutex());
+        const auto it = all().find(root);
+        return it == all().end() ? std::nullopt : std::optional(it->second);
+    }
+private:
+    static std::mutex& mutex() { static std::mutex m; return m; }
+    static std::map<std::string, double>& all() { static std::map<std::string, double> a; return a; }
+    std::string root_;
+};
+// Where each step ends, as a share of the whole: on a share the copy is nearly all of it, on this machine it is the least.
+constexpr double kBeginRead = 0.05, kBeginWritten = 0.15, kBeginLinked = 0.2;
+
 // SP-312 Q9: a tree of small files, several at once: over a share each one waits for the server, and one at a time a large work took 52 s.
-std::error_code copyTree(const std::filesystem::path& from, const std::filesystem::path& to) {
+std::error_code copyTree(const std::filesystem::path& from, const std::filesystem::path& to, const std::function<void(double)>& done) {
     namespace fs = std::filesystem;
     std::error_code ec;
     std::vector<fs::path> files;
@@ -11331,15 +11356,17 @@ std::error_code copyTree(const std::filesystem::path& from, const std::filesyste
         std::vector<std::jthread> hands;
         for (auto& f : failed)
             hands.emplace_back([&] {
-                for (std::size_t i; !f && (i = next++) < files.size();)
+                for (std::size_t i; !f && (i = next++) < files.size();) {
                     fs::copy_file(from / files[i], to / files[i], fs::copy_options::overwrite_existing, f);
+                    done(double(i + 1) / double(files.size()));
+                }
             });
     }
     for (const auto& f : failed) if (f) return f;
     return {};
 }
 
-std::optional<BeginSource> beginSource(const std::string& root, const std::set<std::string>& scenes) {
+std::optional<BeginSource> beginSource(const std::string& root, const std::set<std::string>& scenes, const std::function<void(double)>& done) {
     std::error_code ec;
     if (root.empty() || !std::filesystem::exists(join(root, "project.json"), ec)) return std::nullopt;
     scrivi::abi::ProjectCallGuard guard(root.c_str(), scrivi::abi::ProjectCallGuard::Kind::read, "scrivi_mosaic_begin");
@@ -11353,11 +11380,19 @@ std::optional<BeginSource> beginSource(const std::string& root, const std::set<s
     for (const auto& w : worlds.value()) out.worlds[w.worldID] = {w.displayName, w.packagePath};
     scrivi::objects::EndpointResolver resolver{svc};
     scrivi::worlds::WorldStore::BindingCache cache;
+    std::map<std::string, scrivi::objects::ResolvedEndpoint> found;   // each looked up once: a character is in many scenes
+    // [I-0450] Which ends are scenes, from the order read side by side: the locator reads every sidecar one after another (12 s on a share).
+    if (const auto order = keptOrder(root); order.ok()) for (const auto& s : order.value()) found[s.sceneID.value].isScene = true;
+    svc.sceneLocator = nullptr;
+    double at = 0;
     for (const auto& e : edges.value()) {
+        done(at++ / double(edges.value().size()));
         const bool from = scenes.contains(e.fromID);
         if (from == scenes.contains(e.toID)) continue;
         const auto& objectID = from ? e.toID : e.fromID;
-        const auto r = resolver.resolve(root, objectID, &cache);
+        auto known = found.find(objectID);
+        if (known == found.end()) known = found.emplace(objectID, resolver.resolve(root, objectID, &cache)).first;
+        const auto& r = known->second;
         if (r.isScene || !(r.found || r.pending()) || !scrivi::objectKindIsWorldScoped(r.kind)) continue;
         const auto type = std::ranges::find(types.value(), e.relationType, &scrivi::objects::RelationType::code);
         if (type == types.value().end()) continue;
@@ -11426,6 +11461,8 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
     const auto options = scrivi::util::parseJson(S(optionsJSON));
     if (!options.ok() || !options.value().isObject()) return parsedObjectError("optionsJSON");
     const auto& o = options.value();
+    std::optional<BeginProgress> progress;
+    if (!o.getBool("preview")) progress.emplace(o.getSubDoc("newProject").getString("projectRootPath"));
     JsonDoc state;
     std::string stateID;
     {
@@ -11489,9 +11526,12 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
     std::map<std::string, std::string> skipped;   // name → why
     std::map<std::string, BeginSource> sources;
     std::map<std::string, std::pair<std::string, std::string>> worlds;
+    progress->at(kBeginRead / 2);
+    double sourcesRead = 0;
     for (const auto& [projectID, used] : scenesOf) {
         const std::string root = paths.getString(projectID);
-        auto source = beginSource(root, used);
+        auto source = beginSource(root, used, [&](double f) { progress->at(kBeginRead / 2 * (1 + (sourcesRead + f) / double(scenesOf.size()))); });
+        ++sourcesRead;
         if (!source) {
             if (!used.empty()) skipped[titleOf[projectID]] = "work";
             continue;
@@ -11520,6 +11560,7 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
         for (std::size_t k = 0; k < which.size(); ++k) scenes[which[k]].takenAt = r.arrayItem("passages", k).getString("takenAt");
     }
 
+    progress->at(kBeginRead);
     const auto np = o.getSubDoc("newProject");
     const std::string root = np.getString("projectRootPath"), title = np.getString("title");
     if (root.empty() || title.empty())
@@ -11570,6 +11611,7 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
     paste.author          = author;
     paste.caretSceneID    = c.firstSceneID;
     paste.firstPieceNamesTarget = true;
+    paste.onPiece = [&](std::size_t i) { progress->at(kBeginRead + (kBeginWritten - kBeginRead) * double(i) / double(scenes.size())); };
     for (std::size_t i = 0; i < scenes.size(); ++i) {
         const auto& s = scenes[i];
         scrivi::manuscript::FragmentPiece piece;
@@ -11614,6 +11656,7 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
     first.sceneID         = c.firstSceneID;
     if (auto r = core().openScene(first); !r.ok()) return heap(errorEnvelope(r.error()));
 
+    progress->at(kBeginWritten);
     // Q5: the World objects its source scenes are tied to, by reference. Nothing here is fatal: what cannot be tied is said.
     scrivi::worlds::WorldStore worldStore{svc};
     std::map<std::string, bool> added;
@@ -11648,6 +11691,7 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
         else skipped[drafted[i]->name] = "link";
     }
 
+    progress->at(kBeginLinked);
     {   // Q6: its History begins here.
         auto& s = singleton();
         scrivi::history::HistoryStore history(historyDirFor(build), &s.fileSystem, &s.clock);
@@ -11671,7 +11715,7 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
         binding.value().reference.lastKnownPath = ec ? std::string{} : rel.string();
         if (auto r = worldStore.saveBinding(build, binding.value()); !r.ok()) return heap(errorEnvelope(r.error()));
     }
-    ec = copyTree(build, root);
+    ec = copyTree(build, root, [&](double f) { progress->at(kBeginLinked + (1 - kBeginLinked) * f); });
     if (ec) return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::ioError, "the new work could not be written: " + ec.message(), root, {}}));
     undo.done = true;
     out.setString("projectRoot", root);
@@ -11683,6 +11727,19 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
         e.setString("name", name);
         e.setString("why", why);
         out.appendToArray("skipped", std::move(e));
+    }
+    return heap(okEnvelope(std::move(out)));
+  });
+}
+
+// UNLOCKED: it never waits for the begin it asks about ([I-0450]).
+const char* scrivi_mosaic_begin_progress(const char* projectRootPath) {
+    SCRIVI_PROJECT_UNLOCKED(projectRootPath);
+  return guarded([&]() -> const char* {
+    JsonDoc out;
+    if (const auto f = BeginProgress::of(S(projectRootPath))) {
+        out.setDouble("fraction", *f);
+        if (*f < kBeginRead) out.setBool("reading", true);
     }
     return heap(okEnvelope(std::move(out)));
   });

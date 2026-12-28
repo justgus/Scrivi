@@ -10929,6 +10929,54 @@ struct KeepShellTests {
         #expect(!FileManager.default.fileExists(atPath: dir.path + "/No.inkwyn"))
     }
 
+    @Test("I-0450: a story is made in the background — how far it has come, the Mosaic changed meanwhile, one at a time, and quitting waits")
+    func storyInTheBackground() async throws {
+        let dir = try Dir(), env = AppEnvironment(keepRoot: dir.path)
+        env.authorshipRef = AuthorshipRef(identityID: "identity-001", personaID: "persona-001", displayName: "T")
+        env.penNames.penNames = ["Ann"]   // known already: this writes nothing to the writer's own menu
+        let shown = env.keep.destination
+        defer { env.keep.destination = shown }
+        env.keep.destination = .trunk
+        let m = env.trunk.mosaics
+        await m.open(try #require(await m.create()).mosaicID)
+        var notes: [String] = []
+        for i in 0..<120 { notes.append(try #require(await m.add(.note("Note \(i)"), at: .zero))) }
+        await m.setOrder(notes)
+        #expect(AppEnvironment.cannotMake(at: dir.path, scope: nil)?.contains("already there") == true)
+        #expect(AppEnvironment.cannotMake(at: dir.path + "/none/A.inkwyn", scope: nil) != nil)
+        let path = dir.path + "/Slow.inkwyn"
+        #expect(AppEnvironment.cannotMake(at: path, scope: nil) == nil && !FileManager.default.fileExists(atPath: path), "asked, and nothing left there")
+
+        env.beginStory(from: m, at: path, title: "Slow", slug: "slow", author: "Ann", form: .novel)
+        #expect(env.story?.making == true && StoryNotice.words(env.story!) == "Making “Slow”…")
+        env.beginStory(from: m, at: dir.path + "/Other.inkwyn", title: "Other", slug: "other", author: "Ann", form: .novel)
+        #expect(env.story?.title == "Slow", "one at a time")
+        #if os(macOS)
+        var quits = 0
+        #expect(SavingUpdatesWait.waitFor([], over: nil, story: env.storyTask) { quits += 1 } && quits == 0, "quitting waits")
+        #endif
+        await m.rename("Meanwhile")
+        await env.storyTask?.value
+        #expect(m.mosaic?.name == "Meanwhile")
+        let s = try #require(env.story)
+        #expect(!s.making && s.error == nil && s.told && env.keep.destination == .trunk, "she has gone on: told, and left where she is")
+        #expect(StoryNotice.words(s) == "“Slow” has begun. It is in the Keep.")
+        #expect(env.keep.works.contains { $0.projectID == s.projectID && $0.lastPath == path })
+        #expect(try env.engine.openProject(projectRootPath: path, appSupportRoot: dir.path).scenes.count == 120)
+        #expect(try env.engine.mosaicBeginProgress(projectRootPath: path).fraction == nil)
+        #if os(macOS)
+        for _ in 0..<100 where quits == 0 { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(quits == 1, "and goes on once it is made")
+        #endif
+
+        env.beginStory(from: m, at: path, title: "Again", slug: "again", author: "Ann", form: .novel)
+        await env.storyTask?.value
+        #expect(StoryNotice.words(try #require(env.story)).hasPrefix("“Again” could not be begun: "))
+        env.beginStory(from: m, at: dir.path + "/Still.inkwyn", title: "Still", slug: "still", author: "Ann", form: .novel)
+        await env.storyTask?.value
+        #expect(env.story?.told == false && env.story?.projectID != nil, "still looking: the Mosaic answers with the ceremony")
+    }
+
     @Test("SP-302 Q9, Q10: the ceremony ends in the Keep with the Folio shown and selected — played, ended early, or none under Reduce Motion")
     func beginCeremony() async throws {
         let dir = try Dir(), engine = ScriviEngine()
@@ -11870,7 +11918,9 @@ struct KeepShellTests {
         await keep.load()
         keep.refreshGround()
         keep.awaken(reduceMotion: false)
-        try await Task.sleep(for: .seconds(KeepModel.awakeningDuration + 0.4))
+        #expect(keep.awakeningStart != nil)
+        // Other suites can hold the main thread for over a second, so it is waited for, not timed.
+        for _ in 0..<500 where keep.awakeningStart != nil || !keep.arriving.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
         #expect(keep.awakeningStart == nil && keep.arriving.isEmpty)
         let (quiet, um2, _, dir2) = try await undoableKeep(2)
         defer { withExtendedLifetime((um2, dir2)) {} }
