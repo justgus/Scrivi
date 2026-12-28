@@ -131,7 +131,7 @@ public:
     [[nodiscard]] static QString todoSays(const Tile& t);      // “2 to do”, “All done”, or empty
 
     // ---- Begin a Story (SP-311, T-0968): a new work from the order. The Mosaic and its sources are only read --------------------------------
-    [[nodiscard]] bool canBegin() const;                 // a passage or a note is in the order
+    [[nodiscard]] bool canBegin() const;                 // a passage, a note or a work is in the order
     [[nodiscard]] int newerInOrder() const;              // passages whose work has newer words than the tile shows
     void previewBegin(QObject* context, std::function<void(const QVariantMap&)> done);   // what will be made, and what is left out
     // `newProject` as scrivi_mosaic_begin takes it. After every change already made, and one whole-history read at a time (HistoryGate).
@@ -153,6 +153,7 @@ signals:
 
 private:
     using Work = std::function<QVariantMap(ScriviBridge&, const QString& root)>;
+    [[nodiscard]] QVariantMap sources() const;   // projectID → where each work the Mosaic draws on is now
     void inTurn(Work work, std::function<void(const QVariantMap&)> done);
     void change(const QString& failing, const QVariantMap& op, std::function<void(bool, const QStringList&)> done = {});
     void changeAll(const QString& failing, const QVariantList& ops, std::function<void(bool, const QStringList&)> done = {});   // one act

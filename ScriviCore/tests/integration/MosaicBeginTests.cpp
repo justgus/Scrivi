@@ -67,6 +67,29 @@ struct Place {
         mosaic = ok(scrivi_mosaic_create(support.c_str(), "Cats")).getSubDoc("mosaic").getString("mosaicID");
     }
     ~Place() { std::error_code ec; fs::remove_all(base, ec); }
+    std::map<std::string, std::string> works;   // projectID → its path, sent as sources beside `source`
+
+    // [SP-312] A Folio of three scenes: "Dawn" (two, the first with everything a scene can have) and "Dusk".
+    std::string folio() {
+        order({passage("# Dawn\n\nOne lamp.\n\nTwo.\n\n# Dusk\n\nThree cats.", {{"s1", 9}, {"s2", 4}, {"s3", 11}})});
+        const auto id = begin("Folio.inkwyn").getString("projectID"), root = at("Folio.inkwyn");
+        const auto first = ok(scrivi_open_project(root.c_str(), support.c_str(), "identity-001")).arrayItem("scenes", 0);
+        const auto sceneID = first.getString("sceneID"), meta = first.getString("metadataPath");
+        (void)ok(scrivi_rename_scene(root.c_str(), meta.c_str(), "The Lamp"));
+        (void)ok(scrivi_set_scene_outline(root.c_str(), sceneID.c_str(), "Lit."));
+        (void)ok(scrivi_set_scene_tags(root.c_str(), sceneID.c_str(), R"(["light"])"));
+        (void)ok(scrivi_set_scene_todo(root.c_str(), sceneID.c_str(), R"([{"text":"Oil","done":true}])"));
+        (void)ok(scrivi_set_scene_story_time(root.c_str(), sceneID.c_str(), 5000, "manual", 0, 0, "manual"));
+        works[id] = root;
+        return id;
+    }
+    std::string work(const std::string& id, const std::string& title = "Folio") const {
+        JsonDoc t;
+        t.setString("kind", "work");
+        t.setString("projectID", id);
+        t.setString("title", title);
+        return add(std::move(t));
+    }
 
     JsonDoc apply(JsonDoc op) const {
         JsonDoc ops;
@@ -137,6 +160,7 @@ struct Place {
         if (!form.empty()) np.setString("form", form);
         JsonDoc src;
         src.setString(projectID, source);
+        for (const auto& [id, path] : works) src.setString(id, path);
         JsonDoc o;
         o.setSubDoc("newProject", std::move(np));
         o.setSubDoc("sources", std::move(src));
@@ -144,6 +168,11 @@ struct Place {
     }
     JsonDoc begin(const std::string& name) const { return ok(scrivi_mosaic_begin(support.c_str(), mosaic.c_str(), options(name).dump().c_str())); }
     JsonDoc preview() const { return ok(scrivi_mosaic_begin(support.c_str(), mosaic.c_str(), R"({"preview":true})")); }
+    JsonDoc previewWith() const {   // as the apps ask: with the works
+        auto o = options("Preview.inkwyn");
+        o.setBool("preview", true);
+        return ok(scrivi_mosaic_begin(support.c_str(), mosaic.c_str(), o.dump().c_str()));
+    }
 
     struct Scene { std::string id, chapter, chapterTitle, text; JsonDoc notes; };
     std::vector<Scene> read(const std::string& name) const {
@@ -379,4 +408,113 @@ TEST_CASE("Begin a Story: 100 passages (SP-302 Q12)", "[trunk][mosaic][capi][SP-
     const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t).count();
     WARN("SP-302 100 passages: " << ms << " ms");
     CHECK(p.read("Hundred.inkwyn").size() == 100);
+}
+
+TEST_CASE("Begin a Story: a Folio in the order becomes its scenes there, with all that goes with them (SP-312 AC1, AC2, AC6)", "[trunk][mosaic][capi][SP-312]") {
+    Place p;
+    const auto folio = p.folio(), root = p.at("Folio.inkwyn");
+    const auto near = p.at("Near.inkwynworld");
+    const auto world = ok(scrivi_create_world(root.c_str(), near.c_str(), "Near", "")).getString("worldID");
+    const auto athos = ok(scrivi_create_object(root.c_str(), "character", "Athos", "athos", "identity-001", "persona-001", "A", world.c_str())).getString("objectID");
+    const auto was = p.read("Folio.inkwyn");
+    REQUIRE(was.size() == 3);
+    (void)ok(scrivi_create_edge(root.c_str(), athos.c_str(), was[2].id.c_str(), "appears-in", "asleep"));
+
+    const auto before = p.passage("Night fell."), whole = p.work(folio), after = p.passage("The cat sat by the café door."), again = p.work(folio);
+    const auto high = p.note("Who lit it?", 0, 5);
+    p.connect(high, whole);
+    p.annotate(high, R"("tags":["ask"],"todo":[{"text":"Ask Ann"}])");
+    p.order({before, whole, after, again});
+    const auto sourceBefore = files(root), worldBefore = files(near);
+    const auto mosaicBefore = ok(scrivi_mosaic_get(p.support.c_str(), p.mosaic.c_str())).dump();
+
+    const auto seen = p.previewWith();
+    CHECK(seen.getInt64("sceneCount") == 8);
+    CHECK(seen.getInt64("chapterCount") == 6);   // before · Dawn · Dusk · after · Dawn · Dusk
+    CHECK(seen.getInt64("words") == 2 + 5 + 7 + 5);
+    CHECK(seen.getInt64("works") == 2);
+    CHECK_FALSE(seen.contains("unread"));
+    CHECK(seen.getSubDoc("leftOut").getInt64("notes") == 0);
+    CHECK_FALSE(fs::exists(p.at("Preview.inkwyn")));
+
+    const auto r = p.begin("Both.inkwyn");
+    CHECK_FALSE(r.contains("skipped"));
+    CHECK(r.getInt64("links") == 2);
+    CHECK(files(root) == sourceBefore);
+    CHECK(files(near) == worldBefore);
+    CHECK(ok(scrivi_mosaic_get(p.support.c_str(), p.mosaic.c_str())).dump() == mosaicBefore);
+
+    const auto s = p.read("Both.inkwyn");
+    std::vector<std::string> texts, chapters;
+    for (const auto& x : s) { texts.push_back(x.text); if (chapters.empty() || x.chapter != chapters.back()) chapters.push_back(x.chapter); }
+    REQUIRE(texts == std::vector<std::string>{"Night fell.", "One lamp.", "Two.", "Three cats.", "The cat sat by the café door.", "One lamp.", "Two.", "Three cats."});
+    CHECK(chapters.size() == 6);
+    CHECK(s[0].chapterTitle != "Dawn");
+    CHECK(s[1].chapterTitle == "Dawn");
+    CHECK(s[2].chapter == s[1].chapter);
+    CHECK(s[3].chapterTitle == "Dusk");
+    CHECK(s[4].chapterTitle != "Dusk");
+    CHECK(s[7].chapterTitle == "Dusk");
+    CHECK(s[1].notes.getString("outline") == "Lit.\n\nWho lit it?");
+    CHECK(s[1].notes.getStringArray("tags") == std::vector<std::string>{"light", "ask"});
+    REQUIRE(s[1].notes.arraySize("todo") == 2);
+    CHECK(s[1].notes.arrayItem("todo", 0).getBool("done"));
+    CHECK(s[2].notes.getString("outline").empty());
+    CHECK(s[5].notes.getString("outline") == "Lit.");   // the note is connected to the other tile
+    CHECK(ok(scrivi_list_edges_for(p.at("Both.inkwyn").c_str(), s[3].id.c_str())).arraySize("edges") == 1);
+
+    // Its title goes with it, its story time stays behind; each scene says where it came from, at the revision the Folio was at.
+    const auto opened = ok(scrivi_open_project(p.at("Both.inkwyn").c_str(), p.support.c_str(), "identity-001"));
+    CHECK(opened.arrayItem("scenes", 1).getString("title") == "The Lamp");
+    CHECK(files(p.at("Both.inkwyn")).at(opened.arrayItem("scenes", 1).getString("metadataPath")).find("5000") == std::string::npos);
+    const auto origin = s[1].notes.getSubDoc("origin");
+    CHECK(origin.getString("projectID") == folio);
+    CHECK(origin.getString("workTitle") == "Folio");
+    CHECK(origin.getString("sceneID") == was[0].id);
+    CHECK(origin.getString("sceneTitle") == "The Lamp");
+    CHECK(origin.getString("chapterTitle") == "Dawn");
+    CHECK(origin.getInt64("length") == 9);
+    CHECK_FALSE(origin.getString("takenAt").empty());
+    CHECK(ok(scrivi_trunk_work_at(root.c_str(), origin.getString("eventID").c_str())).getString("text").find("One lamp.") != std::string::npos);
+}
+
+TEST_CASE("Begin a Story: a Folio alone is enough; its words are those it has now (SP-312 AC1)", "[trunk][mosaic][capi][SP-312]") {
+    Place p;
+    const auto folio = p.folio(), root = p.at("Folio.inkwyn");
+    p.order({p.work(folio)});
+    CHECK(p.previewWith().getInt64("words") == 5);
+    const auto s0 = ok(scrivi_open_project(root.c_str(), p.support.c_str(), "identity-001")).arrayItem("scenes", 1);
+    (void)ok(scrivi_save_scene(folio.c_str(), root.c_str(), p.support.c_str(), s0.getString("sceneID").c_str(), s0.getString("metadataPath").c_str(),
+                               s0.getString("contentPath").c_str(), "Two more words.", 0, 0, 0, "identity-001", "persona-001", "A"));
+    CHECK(p.previewWith().getInt64("words") == 7);
+    (void)p.begin("Alone.inkwyn");
+    const auto s = p.read("Alone.inkwyn");
+    REQUIRE(s.size() == 3);
+    CHECK(s[0].chapterTitle == "Dawn");
+    CHECK(s[1].text == "Two more words.");
+}
+
+TEST_CASE("Begin a Story: a Folio that cannot be read is named, and nothing is made without it (SP-312 AC2)", "[trunk][mosaic][capi][SP-312]") {
+    Place p;
+    const auto folio = p.folio(), root = p.at("Folio.inkwyn");
+    p.order({p.passage("Night fell."), p.work(folio)});
+    const auto refused = [&] {
+        const auto seen = p.previewWith();
+        CHECK(seen.getStringArray("unread") == std::vector<std::string>{"Folio"});
+        CHECK(seen.getInt64("works") == 0);
+        CHECK(seen.getInt64("sceneCount") == 1);
+        const auto e = envelope(scrivi_mosaic_begin(p.support.c_str(), p.mosaic.c_str(), p.options("No.inkwyn").dump().c_str()));
+        CHECK(e.getSubDoc("error").getString("detail") == "workUnread");
+        CHECK(e.getSubDoc("error").getString("message").find("Folio") != std::string::npos);
+        CHECK_FALSE(fs::exists(p.at("No.inkwyn")));
+    };
+    fs::rename(root, p.at("Away.inkwyn"));
+    refused();
+    fs::rename(p.at("Away.inkwyn"), root);
+    (void)p.previewWith();   // its order is kept now: a scene's words gone since are still missed
+    const auto words = fs::path(root) / ok(scrivi_open_project(root.c_str(), p.support.c_str(), "identity-001")).arrayItem("scenes", 2).getString("contentPath");
+    fs::rename(words, p.at("words.md"));
+    refused();
+    fs::rename(p.at("words.md"), words);
+    CHECK(p.begin("Yes.inkwyn").getInt64("sceneCount") == 4);
 }

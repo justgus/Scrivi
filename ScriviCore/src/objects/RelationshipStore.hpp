@@ -108,6 +108,12 @@ public:
                                       const std::string& relationTypeCode,
                                       const std::string& note) const;
 
+    // SP-312 Q9: `create` for each, in order, the log read and written once — one at a time, a large work's thousands of
+    // edges took minutes. A result for each draft; one refused stops no other. The endpoints' Worlds and relation types
+    // must be there before the call. If the log cannot be written, every one fails.
+    struct Draft { std::string fromID, toID, relationType, note; };
+    [[nodiscard]] std::vector<Result<Edge>> createMany(const AbsolutePath& projectRoot, const std::vector<Draft>& drafts) const;
+
     // Appends a tombstone. Deleting an unknown edgeID is an error, not a no-op.
     //
     // Refuses (detail "worldPending") when EITHER endpoint's world is

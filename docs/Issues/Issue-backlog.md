@@ -1,5 +1,6 @@
 # Issue Backlog
 
+*Last Updated: 2026-12-27 — **I-0449 filed here** (found building [SP-312]); not assigned.*
 *Last Updated: 2026-12-25 — **I-0447: Follow Its Work and Stop Following added** ([SP-310] Q4) (user, 2026-12-25: *"As recommended"*).*
 *Last Updated: 2026-12-25 — **I-0447 filed here** (from [SP-309]'s live pass); not assigned.*
 *Last Updated: 2026-12-24 — **I-0444, I-0445, I-0446 filed here** (found building [SP-308]); not assigned.*
@@ -129,6 +130,17 @@ very still* and *The Marsh Book* (`*Marsh*`) are not.
 **Fix direction:** as the Spyglass (`SpyglassPage::find`): search the drawn text, then map to the source with `ReaderText::sourceAt`.
 **Severity:** Medium.
 **Sprint:** Not assigned ([SP-308] Q4: filed, not fixed there).
+**Status:** 🔵 Open.
+
+---
+
+## I-0449: `[Linux]` The accessibility smoke's timing check fails now and then
+
+**Found:** 2026-12-27, running every smoke for [SP-312].
+**What:** *a split costs under a quarter of a full build* (`platforms/linux/tests/accessibility_smoke.cpp:277`) compares two short timings from one run. On `scrivi-vm`, run alone, it failed 3 of 12 on the last commit's build (`3fef83bd`) and 2 of 12 on [SP-312]'s, at 329–476 µs against 1,180–1,302 µs.
+**Fix direction:** time each several times and compare the fastest, as one slow moment then fails nothing.
+**Severity:** Low: only the test. It can turn CI red for no fault.
+**Sprint:** Not assigned.
 **Status:** 🔵 Open.
 
 ---

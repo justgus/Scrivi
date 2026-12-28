@@ -3989,7 +3989,8 @@ public struct MosaicBegun: Decodable, Sendable, Equatable {
         public enum Why: String, Decodable, Sendable { case work, world, link }
         public let name: String, why: Why
     }
-    public let chapterCount: Int, sceneCount: Int, planned: Int, words: Int
+    public let chapterCount: Int, sceneCount: Int, planned: Int, words: Int, works: Int
+    public let unread: [String]?   // SP-312: works in the order that cannot be read now
     public let leftOut: LeftOut
     public let projectID: String?, links: Int?, linkedKinds: [String]?, skipped: [Skipped]?
 }

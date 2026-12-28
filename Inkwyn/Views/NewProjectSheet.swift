@@ -71,7 +71,8 @@ struct NewProjectSheet: View {
             Text("^[\(p.sceneCount) scene](inflect: true) in ^[\(p.chapterCount) chapter](inflect: true), ^[\(p.words) word](inflect: true)")
             Group {
                 if p.planned > 0 { Text("^[\(p.planned) scene](inflect: true) planned from your notes, not yet written") }
-                if p.leftOut.works > 0 { Text("Not included: ^[\(p.leftOut.works) work](inflect: true) in the order") }
+                if p.works > 0 { Text("Including all of ^[\(p.works) work](inflect: true)") }
+                ForEach(p.unread ?? [], id: \.self) { Text("“\($0)” cannot be read now. To begin, make it available or take it out of the order.") }   // SP-312 Q3
                 if p.leftOut.notes > 0 { Text("Not included: ^[\(p.leftOut.notes) note](inflect: true) not in the order or connected to it") }
                 if newer > 0 { Text("Newer revision not adopted: ^[\(newer) passage](inflect: true). The words the Mosaic shows go in.") }
             }
@@ -157,7 +158,7 @@ struct NewProjectSheet: View {
                 if working { ProgressView().controlSize(.small) }
                 Button(begin == nil ? "Create" : "Begin") { createProject() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(title.isEmpty || !hasLocation || trimmedAuthor.isEmpty)
+                    .disabled(title.isEmpty || !hasLocation || trimmedAuthor.isEmpty || (begin != nil && (preview == nil || preview?.unread != nil)))
             }
         }
         .padding(24)

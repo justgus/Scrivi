@@ -726,7 +726,7 @@ bool MosaicModel::canBegin() const
 {
     return mosaic_ && std::ranges::any_of(mosaic_->order, [this](const QString& id) {
         const Tile* t = tile(id);
-        return t != nullptr && (t->kind == QLatin1String("passage") || t->kind == QLatin1String("note"));
+        return t != nullptr && (t->kind == QLatin1String("passage") || t->kind == QLatin1String("note") || t->kind == QLatin1String("work"));
     });
 }
 
@@ -736,24 +736,29 @@ int MosaicModel::newerInOrder() const
     return int(std::ranges::count_if(mosaic_->order, [this](const QString& id) { const Tile* t = tile(id); return t != nullptr && !newer(*t).isEmpty(); }));
 }
 
+QVariantMap MosaicModel::sources() const
+{
+    QVariantMap out;
+    for (const Tile& t : mosaic_->tiles) {
+        const QString id = t.kind == QLatin1String("passage") ? str(t.from, "projectID") : t.projectID;
+        const QString path = id.isEmpty() ? QString() : keep_->work(id).lastPath;
+        if (!path.isEmpty()) { out.insert(id, path); }   // one that is not here is said by the core
+    }
+    return out;
+}
+
 void MosaicModel::previewBegin(QObject* context, std::function<void(const QVariantMap&)> done)
 {
     if (!mosaic_) { return; }
     endNote();
-    inTurn([id = mosaic_->id](ScriviBridge& b, const QString& root) { return b.mosaicBegin(root, id, {{QStringLiteral("preview"), true}}); },
+    inTurn([id = mosaic_->id, from = sources()](ScriviBridge& b, const QString& root) { return b.mosaicBegin(root, id, {{QStringLiteral("preview"), true}, {QStringLiteral("sources"), from}}); },
            [context = QPointer(context), done = std::move(done)](const QVariantMap& r) { if (context) { done(r); } });
 }
 
 void MosaicModel::begin(const QVariantMap& newProject, QObject* context, std::function<void(const QVariantMap&)> done)
 {
     if (!mosaic_) { return; }
-    QVariantMap sources;
-    for (const Tile& t : mosaic_->tiles) {
-        const QString id = t.kind == QLatin1String("passage") ? str(t.from, "projectID") : t.kind == QLatin1String("object") ? t.projectID : QString();
-        const QString path = keep_->work(id).lastPath;
-        if (!path.isEmpty()) { sources.insert(id, path); }   // one that is not here is said by the core
-    }
-    const QVariantMap options{{QStringLiteral("sources"), sources}, {QStringLiteral("newProject"), newProject}};
+    const QVariantMap options{{QStringLiteral("sources"), sources()}, {QStringLiteral("newProject"), newProject}};
     // The name first: the core looks only once it has read every source.
     inTurn([path = str(newProject, "projectRootPath")](ScriviBridge&, const QString&) {
         return QFileInfo::exists(path) ? QVariantMap{{QStringLiteral("errorDetail"), QStringLiteral("exists")}} : QVariantMap{};

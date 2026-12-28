@@ -270,7 +270,7 @@ struct MosaicSurface: View {
                 VStack(spacing: 0) {
                     if !mosaics.selection.isEmpty { selectionBar.padding(.horizontal, 16) }
                     Inscription(words: "Begin a Story", place: .trunk,   // SP-302 Q1, at the foot since SP-303
-                                reason: mosaics.canBegin ? nil : "Put passages or notes in the order first") { beginning = true }
+                                reason: mosaics.canBegin ? nil : "Put passages, notes or Folios in the order first") { beginning = true }
                         .onGeometryChange(for: Double.self) { $0.size.height } action: { foot = $0 }
                 }
             }
@@ -326,14 +326,16 @@ struct MosaicSurface: View {
         CGSize(width: (f.midX - viewSize.width / 2) * 0.35, height: (f.midY - viewSize.height / 2) * 0.35)
     }
 
-    /// The ordered passages where they come apart, kept inside the view. A note's scene is empty: it builds nothing.
+    /// The ordered passages and Folios where they come apart, kept inside the view. A note's scene is empty: it builds nothing.
     private var pieces: [BeginCeremony.Piece] {
         let at = Dictionary(uniqueKeysWithValues: mosaics.placed.map { ($0.id, $0.frame) }), c = mosaics.camera
         guard viewSize.width > 0, viewSize.height > 0 else { return [] }
         return (mosaics.mosaic?.order ?? []).compactMap { id in
-            guard let t = mosaics.tile(id), t.kind == .passage, let f = at[id] else { return nil }
+            guard let t = mosaics.tile(id), t.kind != .note, let f = at[id] else { return nil }
+            var weight = Double(t.text?.utf8.count ?? 0)
+            if t.kind == .work, case .ready(let s) = env.keep.cards[t.projectID ?? ""] { weight = Double(s.wordCount) * 6 }   // a word is about 6 bytes
             func unit(_ p: Double, _ camera: Double, _ side: Double) -> Double { min(max(0.5 + (p - camera) * c.zoom * 1.35 / side, 0.06), 0.94) }
-            return .init(from: CGPoint(x: unit(f.midX, c.x, viewSize.width), y: unit(f.midY, c.y, viewSize.height)), weight: Double(t.text?.utf8.count ?? 0))
+            return .init(from: CGPoint(x: unit(f.midX, c.x, viewSize.width), y: unit(f.midY, c.y, viewSize.height)), weight: weight)
         }
     }
 

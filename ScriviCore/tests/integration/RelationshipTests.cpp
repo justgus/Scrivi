@@ -1291,3 +1291,34 @@ TEST_CASE("[I-0324] an endpoint sweep reads each file once, however many scene l
     INFO("most reads of one file with the world away: " << away);
     CHECK(away <= 2);
 }
+
+TEST_CASE("edges created together are the ones created one at a time, refusals and all (SP-312 Q9)", "[integration][SP-312]") {
+    using Outcome = std::pair<std::string, std::vector<std::string>>;   // the log, and what became of each draft
+    const auto run = [](bool together) {
+        GraphFixture fix;
+        const auto a = fix.makeObject(ObjectKind::character, "Athos", "athos").value, m = fix.makeObject(ObjectKind::character, "Milady", "milady").value;
+        const auto inn = fix.makeObject(ObjectKind::location, "The Inn", "inn").value, scene = fix.firstSceneID.value;
+        RelationshipStore graph{fix.services};
+        REQUIRE(graph.create(fix.root(), a, scene, "appears-in", "already there").ok());
+        const std::vector<RelationshipStore::Draft> drafts{
+            {m, scene, "appears-in", "by the door"}, {scene, m, "appears-in", ""}, {scene, a, "appears-in", ""},   // the last two: there already, flipped
+            {inn, scene, "appears-in", ""}, {a, a, "sibling-of", ""}, {a, "nobody", "appears-in", ""}, {"", a, "appears-in", ""},
+            {a, scene, "no-such-type", ""}, {m, a, "sibling-of", "of old"}, {a, m, "sibling-of", ""}};
+        std::vector<Result<Edge>> made;
+        if (together) made = graph.createMany(fix.root(), drafts);
+        else for (const auto& d : drafts) made.push_back(graph.create(fix.root(), d.fromID, d.toID, d.relationType, d.note));
+        Outcome out{fix.readLog(), {}};
+        for (const auto& r : made) out.second.push_back(r.ok() ? "made " + r.value().edgeID + r.value().fromID + r.value().toID : r.error().message + r.error().detail);
+        CHECK(graph.createMany(fix.root(), {}).empty());
+        CHECK(fix.readLog() == out.first);
+        return out;
+    };
+    const auto one = run(false), many = run(true);
+    CHECK(many.second == one.second);
+    CHECK(many.first == one.first);
+    CHECK(one.second[0].starts_with("made "));
+    CHECK(one.second[1].ends_with("duplicateEdge"));
+    CHECK(one.second[2].ends_with("duplicateEdge"));
+    CHECK(one.second[8].starts_with("made "));
+    CHECK(one.second[9].ends_with("duplicateEdge"));   // a pair made in the same call
+}

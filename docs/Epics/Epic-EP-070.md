@@ -87,7 +87,7 @@ LT1–LT10 mirror EP-065's TR1–TR10, on Linux (Ubuntu 26.04, Qt 6.4+). LT11 is
 | **S5** = [SP-309] ✅ | Mosaics as tabs: layout, notes, connections, order, Undo and Earlier States | LT8, LT11 in part |
 | **S6** = [SP-310] ✅ | Passages that follow their work; World objects; tags and To Dos | LT8 |
 | **S7** = [SP-311] ✅ | Begin a Story from a Mosaic, the scene's origin, the ceremony | LT9 |
-| [SP-312] 🔵 | Extra, before S8: a Folio in a Mosaic's order joins the begun work, on every platform | from S7's live pass |
+| [SP-312] 🟡 | Extra, before S8: a Folio in a Mosaic's order joins the begun work, on every platform | from S7's live pass |
 | **S8** | The inscriptions in all four places, the gliding Grounds, the LT10 sweep | LT10, LT11 |
 
 ## Out of scope
@@ -156,3 +156,6 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-27 — [SP-311] regression R1–R7 pass on the Mac, iPad and iPhone (user, 2026-12-27: *"R1-R7 pass on Mac, iPad and iPhone."*). ⏳ CI (one macOS job), approval to close.
 - 2026-12-27 — [SP-312] Q1–Q10 ruled as recommended (user, 2026-12-27: *"Rule Q1-Q10 as recommended."*); still 🔵 Planning.
 - 2026-12-27 — [SP-311] ✅ Closed (user, 2026-12-27: *"Try again.  Close without it if necessary."*); T-0968–T-0970 and [I-0448] ✅ Verified. ⚠️ Closed without ScriviCore CI's plain macOS job at `1229c242`: GitHub gave it no machine in three tries, so it ran no test. Its other three jobs (macOS sanitizers, both Ubuntu) ✅, Linux App CI ✅ at `1229c242`, Apple CI ✅ at `282a93dd`; 1,089 core tests ✅ on the Mac. **LT9** ✅.
+- 2026-12-27 — [SP-312] 🟡 Activated (user, 2026-12-27: *"Activate and build"*).
+- 2026-12-27 — [SP-312] ⏸️ Q9 over its limit (122 s on the disk, 158 s on the share, limit 60 s): the user's choice; nothing built.
+- 2026-12-27 — [SP-312] built: Q9 fixed in the core (user, 2026-12-27: *"Fix it in the core."*), 50 s on the share against 60 s; T-0971–T-0973 🟠 Implemented - Not Verified; ⏳ the live pass, CI.

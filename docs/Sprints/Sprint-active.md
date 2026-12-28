@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-27 ([SP-312] built: Q9 fixed in the core (user, 2026-12-27: *"Fix it in the core."*), 50 s on the share against 60 s; T-0971–T-0973 🟠 Implemented - Not Verified; ⏳ the live pass, CI.)*
+*Last Updated: 2026-12-27 (**SP-312 → 🟡 ACTIVE** (user, 2026-12-27: *"Activate and build"*).)*
 *Last Updated: 2026-12-27 (**SP-311 (EP-070 S7) ✅ Closed** (user, 2026-12-27: *"Try again.  Close without it if necessary."*); live pass complete.)*
 *Last Updated: 2026-12-27 ([SP-312] Q1–Q10 ruled as recommended (user, 2026-12-27: *"Rule Q1-Q10 as recommended."*); still 🔵 Planning.)*
 *Last Updated: 2026-12-27 ([SP-311] regression R1–R7 pass on the Mac, iPad and iPhone (user, 2026-12-27: *"R1-R7 pass on Mac, iPad and iPhone."*). ⏳ CI (one macOS job), approval to close.)*
@@ -851,3 +853,6 @@
 - 2026-12-27 — [SP-311] regression R1–R7 pass on the Mac, iPad and iPhone (user, 2026-12-27: *"R1-R7 pass on Mac, iPad and iPhone."*). ⏳ CI (one macOS job), approval to close.
 - 2026-12-27 — [SP-312] Q1–Q10 ruled as recommended (user, 2026-12-27: *"Rule Q1-Q10 as recommended."*); still 🔵 Planning.
 - 2026-12-27 — [SP-311] ✅ Closed (user, 2026-12-27: *"Try again.  Close without it if necessary."*); T-0968–T-0970 and [I-0448] ✅ Verified. ⚠️ Closed without ScriviCore CI's plain macOS job at `1229c242`: GitHub gave it no machine in three tries, so it ran no test. Its other three jobs (macOS sanitizers, both Ubuntu) ✅, Linux App CI ✅ at `1229c242`, Apple CI ✅ at `282a93dd`; 1,089 core tests ✅ on the Mac.
+- 2026-12-27 — [SP-312] 🟡 Activated (user, 2026-12-27: *"Activate and build"*).
+- 2026-12-27 — [SP-312] ⏸️ Q9 over its limit (122 s on the disk, 158 s on the share, limit 60 s): the user's choice; nothing built.
+- 2026-12-27 — [SP-312] built: Q9 fixed in the core (user, 2026-12-27: *"Fix it in the core."*), 50 s on the share against 60 s; T-0971–T-0973 🟠 Implemented - Not Verified; ⏳ the live pass, CI.

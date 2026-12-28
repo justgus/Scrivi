@@ -10904,6 +10904,29 @@ struct KeepShellTests {
         #expect(notes.tags == ["cat"] && notes.todo.map(\.done) == [false, true])
         let origin = try #require(notes.origin)
         #expect(origin.sceneID == w.scene && SceneOriginRow.says(origin).hasPrefix("From The Road · Chapter 3, "))
+
+        // SP-312: a Folio in the order is all of its scenes, alone or among the rest; one that cannot be read is named.
+        let written = try #require(try engine.openProject(projectRootPath: w.path, appSupportRoot: dir.path).scenes.first)
+        try "Night fell. The cat sat.".write(toFile: w.path + "/" + written.contentPath, atomically: true, encoding: .utf8)
+        let folio = try #require(await m.add(.work(w.id, title: "The Road"), at: .zero))
+        await m.setOrder([folio])
+        #expect(m.canBegin, "a Folio alone is enough")
+        #expect(try await m.previewBegin().sceneCount == 1)
+        await m.setOrder([cat, folio, plan])
+        let all = try await m.previewBegin()
+        #expect(all.sceneCount == 3 && all.chapterCount == 3 && all.words == 3 + 5 && all.works == 1 && all.unread == nil)
+        let whole = dir.path + "/Whole.inkwyn"
+        func new2(_ path: String) -> MosaicBegin { .init(projectRootPath: path, title: "Whole", slug: "whole", form: "novel", identityID: "identity-001", personaID: "persona-001", displayName: "Ann") }
+        _ = try await m.begin(new2(whole))
+        let scenes = try engine.openProject(projectRootPath: whole, appSupportRoot: dir.path).scenes
+        #expect(scenes.count == 3)
+        let from = try #require(try engine.getSceneNotes(projectRootPath: whole, sceneID: scenes[1].sceneID).origin)
+        #expect(from.sceneID == w.scene && from.workTitle == "The Road" && from.eventID == at)
+        try FileManager.default.moveItem(atPath: w.path, toPath: w.path + ".away")
+        let missing = try await m.previewBegin()
+        #expect(missing.unread == ["The Road"] && missing.works == 0)
+        await #expect(throws: ScriviError.self) { _ = try await m.begin(new2(dir.path + "/No.inkwyn")) }
+        #expect(!FileManager.default.fileExists(atPath: dir.path + "/No.inkwyn"))
     }
 
     @Test("SP-302 Q9, Q10: the ceremony ends in the Keep with the Folio shown and selected — played, ended early, or none under Reduce Motion")

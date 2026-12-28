@@ -40,7 +40,7 @@ private:
     QString       appSupportRoot_;
     QString       folder_;
     QString       projectID_, projectPath_;
-    bool          slugEdited_ = false, making_ = false;
+    bool          slugEdited_ = false, making_ = false, ready_;   // all that goes in can be read
     MosaicModel*  from_;
     QWidget*      fields_;
     QLabel*       summary_;

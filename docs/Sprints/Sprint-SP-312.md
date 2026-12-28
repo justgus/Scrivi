@@ -1,14 +1,14 @@
 ---
 sprint: SP-312
 epic: EP-070
-status: Planning
+status: Active
 platform: Cross-platform
 created: 2026-12-27
 ---
 
 # SP-312 — `[Cross]` [EP-070] A Folio in a Mosaic's order becomes part of the work begun from it
 
-**Status:** 🔵 **PLANNING** 2026-12-27 (user, 2026-12-27: *"Plan it next"*). Q1–Q10 ✅ ruled as recommended (user, 2026-12-27: *"Rule Q1-Q10 as recommended."*); not activated. An extra Sprint between S7 ([SP-311]) and S8, as [SP-306] was.
+**Status:** 🟡 **ACTIVE** 2026-12-27 (user, 2026-12-27: *"Activate and build"*). Was 🔵 Planning 2026-12-27 (user, 2026-12-27: *"Plan it next"*). Q1–Q10 ✅ ruled as recommended (user, 2026-12-27: *"Rule Q1-Q10 as recommended."*). An extra Sprint between S7 ([SP-311]) and S8, as [SP-306] was.
 **Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md). ⚠️ It also changes the Mac, iPad and iPhone, which the Epic otherwise leaves alone.
 **Carries:** [T-0971] the core · [T-0972] the Linux app · [T-0973] the Mac, iPad and iPhone.
 **Ruled:** (user, 2026-12-27: *"If I can add a folio to a mosaic, and add it to the mosaic order, then it should become part of the newly begun work.  If there is some objection to that, then we should disallow Folios from being added to Mosaics."*) No objection was found. This replaces [SP-302] Q2 and [SP-311] Q3 where they leave a work in the order out.
@@ -49,21 +49,77 @@ their outlines, tags and To Dos, tied to the same characters and places. The Fol
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0971] a Folio in the order becomes its scenes at that place, as Q1, Q2 and Q4–Q6; a passage and a note as before.
-- [ ] **AC2** — [T-0971] a work that cannot be read is named and nothing is made (Q3); every source, World and the Mosaic as they were.
-- [ ] **AC3** — [T-0971] Q9's figures recorded, and its limit kept or your choice built.
-- [ ] **AC4** — [T-0972] on Linux: the counts, the button and its reason, the missing work said, the ceremony (Q3, Q8).
-- [ ] **AC5** — [T-0973] the same on the Mac, iPad and iPhone.
-- [ ] **AC6** — each of a Folio's scenes says where it came from, and the Spyglass opens there (Q7).
-- [ ] **AC7** — core, Linux, macOS and iOS tests green; the live pass; CI green.
+- [x] **AC1** — [T-0971] a Folio in the order becomes its scenes at that place, as Q1, Q2 and Q4–Q6; a passage and a note as before.
+- [x] **AC2** — [T-0971] a work that cannot be read is named and nothing is made (Q3); every source, World and the Mosaic as they were.
+- [x] **AC3** — [T-0971] Q9's figures recorded, and its limit kept or your choice built.
+- [x] **AC4** — [T-0972] on Linux: the counts, the button and its reason, the missing work said, the ceremony (Q3, Q8).
+- [x] **AC5** — [T-0973] the same on the Mac, iPad and iPhone.
+- [x] **AC6** — each of a Folio's scenes says where it came from, and the Spyglass opens there (Q7).
+- [ ] **AC7** — core, Linux, macOS and iOS tests green; the live pass; CI green. ✅ The tests; ⏳ the live pass, CI.
 
 ## Build order
 
 1. Q9's measurement, with [SP-311]'s small tool given every scene. 2. [T-0971]. 3. [T-0972]. 4. [T-0973]. 5. Every test, then the live pass, its steps written against what was built, each naming its place.
 
-⚠️ It starts from [SP-311]'s code with [I-0448]'s fix, which is not committed yet. [SP-311] stays open for its last checks.
+It starts from [SP-311]'s code with [I-0448]'s fix, committed; [SP-311] ✅ closed 2026-12-27.
+
+## Measured on `scrivi-vm` (2026-12-27) — Q9, before anything was built
+
+The whole Dumas copy, read from the share: 1,152 scenes (the other 28 of the 1,180 are only in its History: the work no longer has them), 506,042 words, 6,689 links, none lost. The core of [SP-311] alone, each scene given to it as a passage (`platforms/linux/tools/sp311_begin_cost_probe.cpp`).
+
+| The new work | With its links | Without links |
+|---|---|---|
+| on the VM's disk | ⚠️ **122 s** (82 s in an optimised build) | 1.5 s |
+| on the share | ⚠️ **158 s** | 54 s |
+
+⚠️ **Over the 60 s limit in both places.** The two disk figures with links were taken side by side; the others alone.
+- **The links are nearly all of it.** `RelationshipStore::create` reads the whole list of links again, and finds both ends again (in Worlds that are on the share), for each link it adds.
+- **On the share, the copy is the rest:** 2,366 small files, one after another, about 52 s. A test of 600 files of 5 KB: 16.2 s one at a time, 10.2 s with four at once, 8.0 s with eight.
+- **Expected, not measured,** with the links written together and eight files copied at once: 5–10 s on the disk, 35–45 s on the share.
+
+The probe wrote the Dumas copy's two World bindings and its summary cache again, as in [SP-311]; no writing changed.
+
+### After the fix — ✅ within the limit
+
+**Ruled:** fixed in the core (user, 2026-12-27: *"Fix it in the core."*): the links of a new work are written together (`RelationshipStore::createMany`, with the same checks one by one), and the finished work is copied eight files at a time.
+A test holds the links' file byte for byte the same as when each is added alone, refusals included.
+
+| A whole Dumas Folio, alone in the order | Preview | **Begin** |
+|---|---|---|
+| on the VM's disk | 0.6 s | **21 s** |
+| on the share | 1.7 s | **50 s** (limit 60 s) |
+
+1,152 scenes, 506,042 words, 6,689 links, none lost. A Debug build, as the app's is; the work itself is read from the share in both rows.
+
+## What was built
+
+- **Core:** `scrivi_mosaic_begin` reads each work in the order through `sources`, for a preview too, and puts its scenes at that place (Q1–Q7). New in the answer: `works` and `unread`. A work that cannot be read refuses the begin (`workUnread`) before anything is made. A preview does not read the work's History.
+- **Linux, Mac, iPad and iPhone:** the counts, *Including all of 1 work*, a work that cannot be read named with **Begin** dimmed, the button lit by a Folio alone, and the Folio in the ceremony, as tall as its share of the words (six bytes to a word).
+- **Begin** is now also dimmed until the dialog has read what goes in.
+
+## Live pass
+
+Small works, except step 9. Steps 1–6 on Linux, the Mac, the iPad and the iPhone; 7 on Linux and the Mac; 8 and 9 on Linux. On Linux, first pull and build `~/Dev/Scrivi` from your own commit.
+
+**Setup, once on each.** In the Keep, choose a small work of two chapters or more, with a character on one scene's **Characters** card, and an outline and a tag on its first scene. Close its window. On its Folio, **Set Aside…**, so that it is in the Trunk. Have one passage of another work in the Trunk too.
+
+1. **A Folio in the order, in the Trunk.** On *The Trunk*'s tab, on the Folio's menu, **Add to Mosaic ▸ New Mosaic**. In the new Mosaic **Begin a Story…** is dimmed and says *Put passages, notes or Folios in the order first*. On the Folio's menu, **Add to the Order**: it can now be pressed.
+2. **Among passages, in the Mosaic.** Add the passage to the same Mosaic, and a note. Put the passage in the order before the Folio, and the note after it. Add a second note, leave it out of the order, and connect it to the Folio.
+3. **The dialog, from the Mosaic.** Press **Begin a Story…**. It counts the Folio's scenes, chapters and words with the rest, and says *Including all of 1 work*. Nothing says a work is not included.
+4. **The ceremony.** Choose a folder and press **Begin**. The Folio's tile gathers into the page with the passage, and takes most of it. The new Folio is in the Keep, chosen and not opened.
+5. **The new work, from the Keep.** Open it. The passage is first. The Folio's scenes follow in their order, under their own chapter titles, with their scene titles. Its first scene has its outline, then the connected note, and its tag. The character is on the same scene, on a **Characters** card. The note's empty scene is last, in a new chapter.
+6. **Where they came from, in the new work's window.** In one of the Folio's scenes, the Inspector's **Properties** says *Begun from*, and **See It in the Spyglass** opens at it. Close the window. In the Trunk, the Folio and the Mosaic are as they were.
+7. **The work away.** On Linux: quit, rename the Folio's own folder in the file manager to `Away.inkwyn`, start. On the Mac: use a small work kept on a USB drive, and eject the drive (Inkwyn follows a work that is only renamed). Press **Begin a Story…** in the Mosaic: it names the work and **Begin** stays dimmed. Put it back, open the dialog again: **Begin** can be pressed.
+8. **A Folio alone, on Linux.** Take the passage and the note out of the order and begin a story. It has the Folio's chapters and nothing else.
+9. **Dumas, on Linux.** Use `/mnt/scrivi-net/projects/Scrivi-Dumas-Fixture/dumas-prose-timelines-history copy.inkwyn` (⛔ not the one without "copy" in its name). In the Trunk, put its Folio alone in a new Mosaic's order and begin a story in `/mnt/scrivi-net/projects`. *Making the work…* shows for about a minute and the window still answers. The new work opens from the Keep with all its chapters.
+
+⚠️ Not in these steps: a work away on the iPad and iPhone. The dialog is the Mac's own, and an automatic test covers the refusal on the Mac.
 
 ## Progress log
 
 - 2026-12-27 — 🔵 Planned (user, 2026-12-27: *"Plan it next"*). Q1–Q10 to rule.
 - 2026-12-27 — ✅ Q1–Q10 ruled as recommended (user, 2026-12-27: *"Rule Q1-Q10 as recommended."*). Still 🔵 Planning.
+- 2026-12-27 — 🟡 Activated (user, 2026-12-27: *"Activate and build"*).
+- 2026-12-27 — ⏸️ Q9 measured: 122 s on the disk and 158 s on the share, limit 60 s. The user's choice; nothing built.
+- 2026-12-27 — ✅ Q9 ruled (user, 2026-12-27: *"Fix it in the core."*): links together, files copied eight at a time. 158 s → 50 s on the share, 122 s → 21 s on the disk.
+- 2026-12-27 — T-0971–T-0973 → 🟠 Implemented - Not Verified. Core 1,092 on the Mac and 1,098 on `scrivi-vm`; 513 macOS and 47 iOS tests; every Linux smoke step on `scrivi-vm` but for one check that fails now and then, on the last commit's build too ([I-0449]). `scripts/check-*.sh` pass. ⏳ The live pass, CI.

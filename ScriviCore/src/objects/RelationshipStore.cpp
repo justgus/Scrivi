@@ -9,8 +9,10 @@
 
 #include <algorithm>
 #include <map>
+#include <optional>
 #include <set>
 #include <sstream>
+#include <tuple>
 
 namespace scrivi::objects {
 
@@ -159,12 +161,35 @@ Result<Edge> RelationshipStore::create(const AbsolutePath& projectRoot,
                                         const std::string& toID,
                                         const std::string& relationTypeCode,
                                         const std::string& note) const {
+    return std::move(createMany(projectRoot, {{fromID, toID, relationTypeCode, note}}).front());
+}
+
+std::vector<Result<Edge>> RelationshipStore::createMany(const AbsolutePath& projectRoot, const std::vector<Draft>& drafts) const {
     auto& fs   = *services_.fileSystem;
     auto& uuid = *services_.uuidProvider;
 
-    // 1. The relation type must exist — it supplies the canonical direction.
     RelationTypeStore typeStore{services_};
-    auto typeR = typeStore.find(projectRoot, relationTypeCode);
+    std::map<std::string, Result<RelationType>> typesFound;
+    EndpointResolver resolver{services_};
+    std::map<std::string, ResolvedEndpoint> endpoints;
+    const auto endpoint = [&](const std::string& id) -> const ResolvedEndpoint& {
+        auto it = endpoints.find(id);
+        if (it == endpoints.end()) { it = endpoints.emplace(id, resolver.resolve(projectRoot, id)).first; }
+        return it->second;
+    };
+    std::optional<Result<LoadResult>> replayed;
+    using Pair = std::tuple<std::string, std::string, std::string>;   // relation type, then the two ends, unordered
+    const auto pairOf = [](const std::string& type, const std::string& a, const std::string& b) { return Pair{type, std::min(a, b), std::max(a, b)}; };
+    std::map<Pair, std::string> existing;                              // → its edgeID
+    std::int64_t seq = 0;
+    std::string lines;
+
+    const auto one = [&](const Draft& draft) -> Result<Edge> {
+    const auto& [fromID, toID, relationTypeCode, note] = draft;
+    // 1. The relation type must exist — it supplies the canonical direction.
+    auto known = typesFound.find(relationTypeCode);
+    if (known == typesFound.end()) { known = typesFound.emplace(relationTypeCode, typeStore.find(projectRoot, relationTypeCode)).first; }
+    const auto& typeR = known->second;
     if (!typeR.ok()) { return Result<Edge>::failure(typeR.error()); }
     const auto& type = typeR.value();
 
@@ -186,8 +211,6 @@ Result<Edge> RelationshipStore::create(const AbsolutePath& projectRoot,
     //    unavailable world in both directions. Reporting "not found" here would
     //    tell the writer their object is gone when it is merely unreachable —
     //    the same conflation that makes cascade-prune dangerous.
-    EndpointResolver resolver{services_};
-
     auto refusePending = [](const ResolvedEndpoint& ep) {
         return Error{
             .code    = ErrorCode::invalidArgument,
@@ -198,13 +221,13 @@ Result<Edge> RelationshipStore::create(const AbsolutePath& projectRoot,
             .detail  = worlds::worldUnavailableDetail(ep.worldStatus)};
     };
 
-    auto fromEP = resolver.resolve(projectRoot, fromID);
+    const auto& fromEP = endpoint(fromID);
     if (fromEP.pending()) { return Result<Edge>::failure(refusePending(fromEP)); }
     if (!fromEP.found) {
         return Result<Edge>::failure(
             {.code = ErrorCode::invalidArgument, .message = "endpoint not found: " + fromID});
     }
-    auto toEP = resolver.resolve(projectRoot, toID);
+    const auto& toEP = endpoint(toID);
     if (toEP.pending()) { return Result<Edge>::failure(refusePending(toEP)); }
     if (!toEP.found) {
         return Result<Edge>::failure(
@@ -251,29 +274,29 @@ Result<Edge> RelationshipStore::create(const AbsolutePath& projectRoot,
     // 5. Duplicate rejection (§5.3). An edge is identified by the UNORDERED pair
     //    plus the relation type, so a direction-flipped create of an existing
     //    relationship is caught here rather than written as a second record.
-    auto replayed = replay(projectRoot);
-    if (!replayed.ok()) { return Result<Edge>::failure(replayed.error()); }
-
-    for (const auto& e : replayed.value().edges) {
-        if (e.relationType != relationTypeCode) { continue; }
-        const bool samePair =
-            (e.fromID == cFrom && e.toID == cTo) ||
-            (e.fromID == cTo   && e.toID == cFrom);
-        if (samePair) {
-            // Distinct from every other rejection so a caller can tell "already
-            // related" from "bad request" — §5.3 requires an error, not a silent
-            // no-op. `detail` carries the machine-readable marker; ErrorCode has
-            // no `conflict` member and adding one to the public enum for a
-            // single case is not worth the ABI churn.
-            return Result<Edge>::failure(
-                {.code    = ErrorCode::invalidArgument,
-                 .message = "this relationship already exists (edge " + e.edgeID + ")",
-                 .path    = {},
-                 .detail  = "duplicateEdge"});
+    if (!replayed) {
+        replayed = replay(projectRoot);
+        if (replayed->ok()) {
+            seq = replayed->value().maxSeq;
+            for (const auto& e : replayed->value().edges) { existing.emplace(pairOf(e.relationType, e.fromID, e.toID), e.edgeID); }
         }
     }
+    if (!replayed->ok()) { return Result<Edge>::failure(replayed->error()); }
 
-    // 6. Append exactly one line. seq is assigned HERE and only here, from the
+    if (const auto same = existing.find(pairOf(relationTypeCode, cFrom, cTo)); same != existing.end()) {
+        // Distinct from every other rejection so a caller can tell "already
+        // related" from "bad request" — §5.3 requires an error, not a silent
+        // no-op. `detail` carries the machine-readable marker; ErrorCode has
+        // no `conflict` member and adding one to the public enum for a
+        // single case is not worth the ABI churn.
+        return Result<Edge>::failure(
+            {.code    = ErrorCode::invalidArgument,
+             .message = "this relationship already exists (edge " + same->second + ")",
+             .path    = {},
+             .detail  = "duplicateEdge"});
+    }
+
+    // 6. Exactly one line each. seq is assigned HERE and only here, from the
     //    replayed maximum — never captured earlier (HistoryStore.cpp:194).
     Edge edge;
     edge.edgeID       = "edge_" + uuid.newObjectID().value;
@@ -283,18 +306,20 @@ Result<Edge> RelationshipStore::create(const AbsolutePath& projectRoot,
     edge.note         = note;
     edge.sortIndex    = 0.0;
 
-    auto objectsDir = util::join(projectRoot, "objects");
-    if (auto r = fs.createDirectories(objectsDir); !r.ok()) {
-        return Result<Edge>::failure(r.error());
-    }
-
-    const std::int64_t seq = replayed.value().maxSeq + 1;
-    if (auto r = fs.appendTextFile(logPath(projectRoot),
-                                   serializeEdgeRecord(edge, seq) + "\n"); !r.ok()) {
-        return Result<Edge>::failure(r.error());
-    }
-
+    lines += serializeEdgeRecord(edge, ++seq) + "\n";
+    existing.emplace(pairOf(edge.relationType, edge.fromID, edge.toID), edge.edgeID);
     return Result<Edge>::success(std::move(edge));
+    };
+
+    std::vector<Result<Edge>> out;
+    out.reserve(drafts.size());
+    for (const auto& d : drafts) { out.push_back(one(d)); }
+    if (lines.empty()) { return out; }
+
+    auto wrote = fs.createDirectories(util::join(projectRoot, "objects"));
+    if (wrote.ok()) { wrote = fs.appendTextFile(logPath(projectRoot), lines); }
+    if (!wrote.ok()) { for (auto& r : out) { if (r.ok()) { r = Result<Edge>::failure(wrote.error()); } } }
+    return out;
 }
 
 Result<void> RelationshipStore::remove(const AbsolutePath& projectRoot,

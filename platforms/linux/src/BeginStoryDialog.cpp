@@ -30,11 +30,14 @@ QString contents(const QVariantMap& p, int newer)
     const auto tr = [](const char* s) { return BeginStoryDialog::tr(s); };
     const auto n = [&p](const char* key) { return p.value(QLatin1String(key)).toLongLong(); };
     const QVariantMap left = p.value(QStringLiteral("leftOut")).toMap();
-    const qint64 works = left.value(QStringLiteral("works")).toLongLong(), notes = left.value(QStringLiteral("notes")).toLongLong();
+    const qint64 notes = left.value(QStringLiteral("notes")).toLongLong();
     QStringList out{tr("%1 in %2, %3").arg(count(n("sceneCount"), tr("%1 scene"), tr("%1 scenes")), count(n("chapterCount"), tr("%1 chapter"), tr("%1 chapters")),
                                            count(n("words"), tr("%1 word"), tr("%1 words")))};
     if (n("planned") > 0) { out += count(n("planned"), tr("%1 scene planned from your notes, not yet written"), tr("%1 scenes planned from your notes, not yet written")); }
-    if (works > 0) { out += count(works, tr("Not included: %1 work in the order"), tr("Not included: %1 works in the order")); }
+    if (n("works") > 0) { out += count(n("works"), tr("Including all of %1 work"), tr("Including all of %1 works")); }
+    for (const QString& t : p.value(QStringLiteral("unread")).toStringList()) {   // [SP-312] Q3
+        out += tr("“%1” cannot be read now. To begin, make it available or take it out of the order.").arg(t);
+    }
     if (notes > 0) { out += count(notes, tr("Not included: %1 note not in the order or connected to it"), tr("Not included: %1 notes not in the order or connected to it")); }
     if (newer > 0) {
         out += count(newer, tr("Newer revision not adopted: %1 passage. The words the Mosaic shows go in."),
@@ -45,7 +48,7 @@ QString contents(const QVariantMap& p, int newer)
 } // namespace
 
 BeginStoryDialog::BeginStoryDialog(ScriviBridge* bridge, QString appSupportRoot, QString startFolder, QWidget* parent, MosaicModel* from)
-    : QDialog(parent), bridge_(bridge), appSupportRoot_(std::move(appSupportRoot)), folder_(std::move(startFolder)), from_(from)
+    : QDialog(parent), bridge_(bridge), appSupportRoot_(std::move(appSupportRoot)), folder_(std::move(startFolder)), ready_(from == nullptr), from_(from)
 {
     setWindowTitle(tr("Begin a Story"));
     setMinimumWidth(480);
@@ -124,7 +127,7 @@ BeginStoryDialog::BeginStoryDialog(ScriviBridge* bridge, QString appSupportRoot,
         titleField_->setText(from_->mosaic() ? from_->mosaic()->name : QString());   // and its slug
         titleField_->setFocus();
         from_->previewBegin(this, [this](const QVariantMap& p) {
-            if (p.contains(QStringLiteral("sceneCount"))) { summary_->setText(contents(p, from_->newerInOrder())); fit(); } else { summary_->hide(); fail(p.value(QStringLiteral("errorMessage")).toString()); }
+            if (p.contains(QStringLiteral("sceneCount"))) { summary_->setText(contents(p, from_->newerInOrder())); fit(); ready_ = !p.contains(QStringLiteral("unread")); refresh(); } else { summary_->hide(); fail(p.value(QStringLiteral("errorMessage")).toString()); }
         });
     }
     refresh();
@@ -226,7 +229,7 @@ void BeginStoryDialog::refresh()
 {
     const QString path = composedPath();
     location_->setText(path.isEmpty() ? tr("Not chosen") : path);
-    createButton_->setEnabled(!titleField_->text().isEmpty() && !path.isEmpty()
+    createButton_->setEnabled(ready_ && !titleField_->text().isEmpty() && !path.isEmpty()
                               && !authorField_->currentText().trimmed().isEmpty());
 }
 

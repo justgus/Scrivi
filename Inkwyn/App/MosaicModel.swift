@@ -595,31 +595,39 @@ import SwiftUI
 
     // MARK: — Begin a Story (SP-302 Q1–Q8): the Mosaic is only read
 
-    /// Q1: a passage or a note in the order.
-    var canBegin: Bool { (mosaic?.order ?? []).contains { [.passage, .note].contains(tile($0)?.kind) } }
+    /// Q1, SP-312: a passage, a note or a work in the order.
+    var canBegin: Bool { (mosaic?.order ?? []).contains { [.passage, .note, .work].contains(tile($0)?.kind) } }
     /// Q4: ordered passages whose work has newer words than the tile shows.
     var newerInOrder: Int { (mosaic?.order ?? []).compactMap(tile).filter { newer($0) != nil }.count }
 
     func previewBegin() async throws -> MosaicBegun {
         await endNote()
         guard let id = mosaic?.mosaicID else { throw ScriviError(code: -1, message: "No Mosaic is open.") }
-        let engine = engine, root = appSupportRoot
-        return try await inTurn { try engine.mosaicBegin(appSupportRoot: root, mosaicID: id) }
+        let engine = engine, root = appSupportRoot, works = await sourceWorks()
+        return try await inTurn { try Self.withSources(works) { try engine.mosaicBegin(appSupportRoot: root, mosaicID: id, sources: $0) } }
+    }
+
+    /// The works the Mosaic draws on that the Keep knows.
+    private func sourceWorks() async -> [KeepWork] {
+        if !keep.loaded { await keep.load() }
+        let used = Set((mosaic?.tiles ?? []).compactMap { $0.provenance?.projectID ?? $0.projectID })
+        return keep.works.filter { used.contains($0.projectID) }
+    }
+
+    /// Where each is now, its grant held for `body`; one that cannot be found is reported by the core.
+    private nonisolated static func withSources<T>(_ works: [KeepWork], _ body: ([String: String]) throws -> T) rethrows -> T {
+        let held = works.map { ($0, ProjectBookmarkStore.resolve(projectID: $0.projectID)) }
+        defer { for (_, r) in held { if let r, r.didStartAccess { r.url.stopAccessingSecurityScopedResource() } } }
+        return try body(Dictionary(held.map { ($0.projectID, $1?.url.path(percentEncoded: false) ?? $0.lastPath) }, uniquingKeysWith: { a, _ in a }))
     }
 
     func begin(_ new: MosaicBegin) async throws -> MosaicBegun {
         guard let m = mosaic else { throw ScriviError(code: -1, message: "No Mosaic is open.") }
-        if !keep.loaded { await keep.load() }
-        let used = Set(m.tiles.compactMap { $0.kind == .work ? nil : $0.provenance?.projectID ?? $0.projectID })
-        let works = keep.works.filter { used.contains($0.projectID) }
+        let works = await sourceWorks()
         let engine = engine, root = appSupportRoot, id = m.mosaicID
         return try await inTurn {
             WorldBookmarkStore.activateEverything()
-            // Every source's grant is held until the work is made; one that cannot be found is reported by the core.
-            let held = works.map { ($0, ProjectBookmarkStore.resolve(projectID: $0.projectID)) }
-            defer { for (_, r) in held { if let r, r.didStartAccess { r.url.stopAccessingSecurityScopedResource() } } }
-            let sources = Dictionary(held.map { ($0.projectID, $1?.url.path(percentEncoded: false) ?? $0.lastPath) }, uniquingKeysWith: { a, _ in a })
-            let made = try engine.mosaicBegin(appSupportRoot: root, mosaicID: id, sources: sources, newProject: new)
+            let made = try Self.withSources(works) { try engine.mosaicBegin(appSupportRoot: root, mosaicID: id, sources: $0, newProject: new) }
             // [I-0448] What came with the scenes is shown: without its card a character linked to a scene is nowhere to be seen.
             // Without the cards the work is still whole, so a failure here is not one of the work's.
             if let kinds = made.linkedKinds {

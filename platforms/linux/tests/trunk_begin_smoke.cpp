@@ -1,10 +1,11 @@
 // trunk_begin_smoke — EP-070 S7 (SP-311, T-0968–T-0970): a story begun from a Mosaic's order, offscreen, on real works and a World.
 //
-//   §1 the command: at the foot and in the menu; dimmed, with its reason, until a passage or a note is in the order
+//   §1 the command: at the foot and in the menu; dimmed, with its reason, until something is in the order
 //   §2 the dialog: what goes in and what does not; Cancel; a name in use; a place that cannot be written
 //   §3 the new work: in the Keep, not opened; its scenes, outlines, tags, To Dos, ties and origins; the ceremony ends by itself
 //   §4 again from the same Mosaic: a World out of reach is said; a key ends the ceremony and does nothing else; Reduce Motion has none
 //   §5 where a scene came from: said, kept through an edit and a new scene after it, seen in the Spyglass; its work away
+//   §7 a Folio in the order (SP-312): alone; among passages, in its own chapters; one that cannot be read
 //   §6 the Mosaic, every source and the World as they were
 // ⚠️ NOT covered (live pass only): a real pointer, Orca, how the ceremony looks and its speed, a slow share.
 //
@@ -180,11 +181,12 @@ int main(int argc, char** argv)
         return std::pair{false, QString()};
     };
     if (begin == nullptr) { check(false, QStringLiteral("§1 the command")); return 1; }
-    check(begin->isVisible() && !begin->isEnabled() && begin->accessibleDescription() == QStringLiteral("Put passages or notes in the order first"), QStringLiteral("§1 dimmed, and says why"));
+    check(begin->isVisible() && !begin->isEnabled() && begin->accessibleDescription() == QStringLiteral("Put passages, notes or Folios in the order first"), QStringLiteral("§1 dimmed, and says why"));
     check(!inMenu().first && inMenu().second.contains(QStringLiteral("in the order first")), QStringLiteral("§1 and in the menu (%1)").arg(inMenu().second));
     m->setOrder({work});
     settle();
-    check(!begin->isEnabled(), QStringLiteral("§1 a work alone begins nothing"));
+    check(begin->isEnabled(), QStringLiteral("§1 a work alone is enough"));
+    check(s->pieces().size() == 1 && s->pieces().first().weight == 18, QStringLiteral("§1 it gathers, as tall as its words"));
     m->setOrder({pLamp, pCat, planned, work, pRain});
     settle();
     check(begin->isEnabled() && begin->toolTip().isEmpty() && inMenu() == std::pair{true, QStringLiteral("Begin a Story…")}, QStringLiteral("§1 with passages in the order"));
@@ -227,7 +229,7 @@ int main(int argc, char** argv)
         check(soon(whole), QStringLiteral("§2 all of it can be read"));
         press("Cancel");
     }), QStringLiteral("§2 the dialog"));
-    check(said == QStringLiteral("4 scenes in 1 chapter, 15 words\n1 scene planned from your notes, not yet written\nNot included: 1 work in the order\nNot included: 1 note not in the order or connected to it"),
+    check(said == QStringLiteral("5 scenes in 3 chapters, 18 words\n1 scene planned from your notes, not yet written\nIncluding all of 1 work\nNot included: 1 note not in the order or connected to it"),
           QStringLiteral("§2 what goes in (%1)").arg(said));
     check(ceremony() == nullptr && w->destination() == LandingWindow::Destination::Trunk && keep->works().size() == 2 && !QFileInfo::exists(scratch + QStringLiteral("/lamplight.inkwyn")),
           QStringLiteral("§2 Cancel changes nothing"));
@@ -273,14 +275,17 @@ int main(int argc, char** argv)
     for (const QVariant& v : scenes) { ids.append(v.toMap().value(QStringLiteral("sceneID")).toString()); }
     const auto texts = b.readSceneTexts(begun, ids);
     for (const QString& i : ids) { words.append(texts.value(i).trimmed()); }
-    check(words == QStringList({lamp, cat, QString(), rain}), QStringLiteral("§3 her passages, in her order (%1)").arg(words.join(u'|')));
-    if (ids.size() != 4) { return 1; }
+    check(words == QStringList({lamp, cat, QString(), lamp, rain}), QStringLiteral("§3 her passages, in her order (%1)").arg(words.join(u'|')));
+    if (ids.size() != 5) { return 1; }
+    const auto chapter = [&](int i) { return scenes[i].toMap().value(QStringLiteral("chapterID")).toString(); };
+    check(chapter(0) == chapter(2) && chapter(3) != chapter(2) && chapter(4) != chapter(3), QStringLiteral("§7 the Folio in its own chapter, and what follows it in another"));
+    check(b.getSceneNotes(begun, ids[3]).value(QStringLiteral("origin")).toMap().value(QStringLiteral("eventID")).toString() == two.event, QStringLiteral("§7 begun from the Folio as it is now"));
     const QVariantMap notes = b.getSceneNotes(begun, ids[1]);
     check(notes.value(QStringLiteral("outline")).toString().contains(QStringLiteral("Whose cat?")) && notes.value(QStringLiteral("tags")).toStringList() == QStringList{QStringLiteral("night")}
               && notes.value(QStringLiteral("todo")).toList().value(0).toMap().value(QStringLiteral("text")).toString() == QStringLiteral("Name the cat"), QStringLiteral("§3 a connected note, its tags and its To Dos"));
     check(b.getSceneNotes(begun, ids[2]).value(QStringLiteral("outline")).toString().contains(QStringLiteral("She opens the door.")), QStringLiteral("§3 a note in the order is a scene to write"));
     const auto ties = [&](const QString& at, const QString& scene) { return b.listEdgesFor(at, scene).value(QStringLiteral("edges")).toList().size(); };
-    check(ties(begun, ids[1]) == 1 && ties(begun, ids[3]) == 1 && ties(begun, ids[0]) == 0 && b.listWorlds(begun).value(QStringLiteral("worlds")).toList().size() == 1, QStringLiteral("§3 tied to the same character, in the same World"));
+    check(ties(begun, ids[1]) == 1 && ties(begun, ids[4]) == 1 && ties(begun, ids[0]) == 0 && b.listWorlds(begun).value(QStringLiteral("worlds")).toList().size() == 1, QStringLiteral("§3 tied to the same character, in the same World"));
     check(notes.value(QStringLiteral("origin")).toMap().value(QStringLiteral("projectID")).toString() == one.id && !b.getSceneNotes(begun, ids[2]).contains(QStringLiteral("origin")), QStringLiteral("§3 where it came from"));
 
     // ── §4 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -308,6 +313,28 @@ int main(int argc, char** argv)
     const QString still = beginAs(QStringLiteral("still"));
     check(!still.isEmpty() && ceremony() == nullptr && w->destination() == LandingWindow::Destination::Keep && soon([&] { return keep->selectedID() == still && !keep->work(still).projectID.isEmpty(); }),
           QStringLiteral("§4 Reduce Motion: straight to the Keep"));
+
+    // ── §7 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    w->setDestination(LandingWindow::Destination::Trunk);
+    settle();
+    const QString otherAway = scratch + QStringLiteral("/two-away");
+    check(QDir().rename(other, otherAway), QStringLiteral("fixture: the Folio away"));
+    during([&] {
+        check(says().contains(QStringLiteral("“Quill” cannot be read now")) && !says().contains(QStringLiteral("Including")), QStringLiteral("§7 named (%1)").arg(says()));
+        auto* p = button<QPushButton>(dialog(), QStringLiteral("Begin"));
+        field(0)->setText(QStringLiteral("Other"));
+        check(p != nullptr && !p->isEnabled(), QStringLiteral("§7 Begin is dimmed, whatever is typed"));
+    });
+    check(QDir().rename(otherAway, other), QStringLiteral("fixture: the Folio back"));
+    during([&] {
+        const auto* p = button<QPushButton>(dialog(), QStringLiteral("Begin"));
+        check(p != nullptr && p->isEnabled(), QStringLiteral("§7 and lit when it is back"));
+        check(QDir().rename(other, otherAway), QStringLiteral("fixture: away while the dialog is open"));
+        field(1)->setText(QStringLiteral("gone"));
+        press("Begin");
+        check(soon([&] { return failed().contains(QStringLiteral("Quill")); }) && !QFileInfo::exists(scratch + QStringLiteral("/gone.inkwyn")), QStringLiteral("§7 refused, named, and nothing made (%1)").arg(failed()));
+        check(QDir().rename(otherAway, other), QStringLiteral("fixture: back"));
+    });
 
     // ── §5 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
     const QVariantMap made = scenes[1].toMap();

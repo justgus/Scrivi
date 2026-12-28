@@ -11313,6 +11313,32 @@ struct BeginSource {
     std::map<std::string, std::pair<std::string, std::string>> worlds;   // worldID → {name, package; "" when it cannot be reached}
 };
 
+// SP-312 Q9: a tree of small files, several at once: over a share each one waits for the server, and one at a time a large work took 52 s.
+std::error_code copyTree(const std::filesystem::path& from, const std::filesystem::path& to) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    std::vector<fs::path> files;
+    for (fs::recursive_directory_iterator it(from, ec), end; !ec && it != end; it.increment(ec)) {
+        const auto rel = it->path().lexically_relative(from);
+        if (it->is_directory(ec)) fs::create_directories(to / rel, ec);
+        else files.push_back(rel);
+        if (ec) return ec;
+    }
+    if (ec) return ec;
+    std::atomic<std::size_t> next{0};
+    std::array<std::error_code, 8> failed;
+    {
+        std::vector<std::jthread> hands;
+        for (auto& f : failed)
+            hands.emplace_back([&] {
+                for (std::size_t i; !f && (i = next++) < files.size();)
+                    fs::copy_file(from / files[i], to / files[i], fs::copy_options::overwrite_existing, f);
+            });
+    }
+    for (const auto& f : failed) if (f) return f;
+    return {};
+}
+
 std::optional<BeginSource> beginSource(const std::string& root, const std::set<std::string>& scenes) {
     std::error_code ec;
     if (root.empty() || !std::filesystem::exists(join(root, "project.json"), ec)) return std::nullopt;
@@ -11340,6 +11366,55 @@ std::optional<BeginSource> beginSource(const std::string& root, const std::set<s
     return out;
 }
 
+// [SP-312] Q1, Q2: every scene of a work as it is now, with what goes with it. None when any of it cannot be read. Only read.
+// A preview only counts, so it does not wait for the work's History.
+std::vector<scrivi::trunk::BeginScene> wholeWork(const std::string& projectID, const std::string& root, bool preview) {
+    std::error_code ec;
+    if (root.empty() || !std::filesystem::exists(join(root, "project.json"), ec)) return {};
+    scrivi::abi::ProjectCallGuard guard(root.c_str(), scrivi::abi::ProjectCallGuard::Kind::unlocked, "scrivi_mosaic_begin");
+    const auto order = keptOrder(root);
+    if (!order.ok()) return {};
+    std::string event, at;   // Q7: the revision it is at
+    if (!preview) {
+        std::lock_guard<std::mutex> lock(wholeHistoryMutex());
+        const auto& svc = *wholeHistoryFor(root, true).history.service;
+        event = svc.currentNodeID();
+        if (const auto n = svc.nodes().find(event); n != svc.nodes().end()) at = n->second.timestamp;
+    }
+    scrivi::util::ReadThroughCache cache{singleton().fileSystem};
+    std::vector<scrivi::AbsolutePath> paths;
+    for (const auto& s : order.value()) { paths.push_back(join(root, s.metadataPath)); paths.push_back(join(root, s.contentPath)); }
+    cache.prefetch(paths, singleton().fileSystem, kParallelReaders);
+    std::vector<scrivi::trunk::BeginScene> out;
+    std::string chapter;
+    for (const auto& s : order.value()) {
+        const auto side = cache.readTextFile(join(root, s.metadataPath));
+        auto text = cache.readTextFile(join(root, s.contentPath));
+        if (!side.ok() || !text.ok()) return {};
+        auto meta = scrivi::schemas::parseSceneMeta(side.value());
+        if (!meta.ok()) return {};
+        auto& m = meta.value();
+        scrivi::trunk::BeginScene b;
+        b.opensChapter = out.empty() || s.chapterID.value != chapter;
+        chapter = s.chapterID.value;
+        if (b.opensChapter) b.chapterTitle = s.chapterTitle;
+        b.title = b.sceneFrom = m.title;
+        b.status = m.status;
+        b.text = std::move(text.value());
+        b.outline = std::move(m.outline);
+        b.tags = std::move(m.tags);
+        b.todo = std::move(m.todo);
+        b.projectID = projectID;
+        b.eventID = event;
+        b.takenAt = at;
+        b.sceneID = s.sceneID.value;
+        b.chapterFrom = s.chapterTitle;
+        b.length = b.text.size();
+        out.push_back(std::move(b));
+    }
+    return out;
+}
+
 }  // namespace
 }  // extern "C++"
 
@@ -11363,7 +11438,16 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
         state = std::move(now.value());
         stateID = store.value()->service().currentNodeID();
     }
-    auto plan = scrivi::trunk::planBegin(state);
+    const auto paths = o.getSubDoc("sources");
+    std::map<std::string, std::vector<scrivi::trunk::BeginScene>> works;
+    const auto ordered = state.getStringArray("order");
+    for (std::size_t i = 0; i < state.arraySize("tiles"); ++i) {
+        const auto t = state.arrayItem("tiles", i);
+        const auto project = t.getString("projectID");
+        if (t.getString("kind") != "work" || works.contains(project) || std::ranges::find(ordered, t.getString("id")) == ordered.end()) continue;
+        works[project] = wholeWork(project, paths.getString(project), o.getBool("preview"));
+    }
+    auto plan = scrivi::trunk::planBegin(state, works);
     auto& scenes = plan.scenes;
     JsonDoc out;
     std::size_t words = 0, chapters = scenes.empty() ? 0 : 1;
@@ -11376,15 +11460,21 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
     out.setInt64("planned", static_cast<int64_t>(plan.planned));
     out.setInt64("words", static_cast<int64_t>(words));
     JsonDoc left;
-    left.setInt64("works", static_cast<int64_t>(plan.worksLeft));
+    left.setInt64("works", static_cast<int64_t>(plan.unread.size()));
     left.setInt64("notes", static_cast<int64_t>(plan.notesLeft));
     out.setSubDoc("leftOut", std::move(left));
+    out.setInt64("works", static_cast<int64_t>(plan.works));
+    for (const auto& t : plan.unread) out.appendStringToArray("unread", t);
     if (o.getBool("preview")) return heap(okEnvelope(std::move(out)));
+    if (!plan.unread.empty()) {   // [SP-312] Q3: its words are not in the Mosaic, so nothing is begun without them
+        std::string names;
+        for (const auto& t : plan.unread) names += (names.empty() ? "" : ", ") + t;
+        return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::ioError, "a work in the order cannot be read: " + names, {}, "workUnread"}));
+    }
     if (scenes.empty())
         return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "nothing in the order to begin a story from", {}, "nothingOrdered"}));
 
     // The sources, before the new work is touched: their ties, their Worlds, and when each passage was written.
-    const auto paths = o.getSubDoc("sources");
     std::map<std::string, std::set<std::string>> scenesOf;   // projectID → its scenes used
     std::map<std::string, std::string> titleOf;
     for (const auto& s : scenes)
@@ -11399,7 +11489,6 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
     std::map<std::string, std::string> skipped;   // name → why
     std::map<std::string, BeginSource> sources;
     std::map<std::string, std::pair<std::string, std::string>> worlds;
-    std::vector<std::string> takenAt(scenes.size());
     for (const auto& [projectID, used] : scenesOf) {
         const std::string root = paths.getString(projectID);
         auto source = beginSource(root, used);
@@ -11413,7 +11502,7 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
         JsonDoc ask;
         std::vector<std::size_t> which;
         for (std::size_t i = 0; i < scenes.size(); ++i) {
-            if (scenes[i].projectID != projectID) continue;
+            if (scenes[i].projectID != projectID || !scenes[i].takenAt.empty()) continue;
             JsonDoc p;
             p.setString("eventID", scenes[i].eventID);
             p.setString("sceneID", scenes[i].sceneID);
@@ -11428,7 +11517,7 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
         scrivi_free(raw);
         if (!found.ok() || !found.value().getBool("ok")) continue;
         const auto r = found.value().getSubDoc("result");
-        for (std::size_t k = 0; k < which.size(); ++k) takenAt[which[k]] = r.arrayItem("passages", k).getString("takenAt");
+        for (std::size_t k = 0; k < which.size(); ++k) scenes[which[k]].takenAt = r.arrayItem("passages", k).getString("takenAt");
     }
 
     const auto np = o.getSubDoc("newProject");
@@ -11487,10 +11576,11 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
         piece.opensWith = i == 0 ? scrivi::manuscript::OpensWith::None
                         : s.opensChapter ? scrivi::manuscript::OpensWith::Chapter : scrivi::manuscript::OpensWith::Scene;
         piece.chapterTitle = s.chapterTitle;
+        piece.sceneTitle = s.title;
         piece.text = s.text;
         scrivi::schemas::SceneMetaData seed;
         seed.sceneID.value = "seed";
-        seed.status  = "draft";
+        seed.status  = s.status.empty() ? "draft" : s.status;
         seed.outline = s.outline;
         seed.tags    = s.tags;
         seed.todo    = s.todo;
@@ -11504,7 +11594,7 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
             from.setInt64("length", static_cast<int64_t>(s.length));
             if (!s.chapterFrom.empty()) from.setString("chapterTitle", s.chapterFrom);
             if (!s.sceneFrom.empty()) from.setString("sceneTitle", s.sceneFrom);
-            if (!takenAt[i].empty()) from.setString("takenAt", takenAt[i]);
+            if (!s.takenAt.empty()) from.setString("takenAt", s.takenAt);
             from.setString("mosaicID", id);
             from.setString("mosaicEventID", stateID);
             seed.origin = from.dump(-1);
@@ -11537,7 +11627,9 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
     scrivi::objects::RelationshipStore graph{svc};
     scrivi::objects::RelationTypeStore types{svc};
     std::size_t links = 0;
-    std::set<std::string> linkedKinds;
+    std::set<std::string> linkedKinds, typed;
+    std::vector<scrivi::objects::RelationshipStore::Draft> drafts;
+    std::vector<const BeginSource::Tie*> drafted;
     for (std::size_t i = 0; i < scenes.size(); ++i) {
         const auto source = sources.find(scenes[i].projectID);
         if (source == sources.end()) continue;
@@ -11545,11 +11637,15 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
         if (ties == source->second.ties.end()) continue;
         for (const auto& t : ties->second) {
             if (t.pending || !addWorld(t.worldID)) { skipped[t.name] = "world"; continue; }
-            if (!types.find(build, t.type.code).ok()) (void)types.upsert(build, t.type);   // the writer's own relation type
-            // `create` puts the ends the way the type wants them.
-            if (graph.create(build, t.objectID, made[i], t.type.code, t.note).ok()) { ++links; linkedKinds.insert(t.kind); }
-            else skipped[t.name] = "link";
+            if (typed.insert(t.type.code).second && !types.find(build, t.type.code).ok()) (void)types.upsert(build, t.type);   // the writer's own relation type
+            drafts.push_back({t.objectID, made[i], t.type.code, t.note});   // `createMany` puts the ends the way the type wants them
+            drafted.push_back(&t);
         }
+    }
+    const auto tied = graph.createMany(build, drafts);
+    for (std::size_t i = 0; i < tied.size(); ++i) {
+        if (tied[i].ok()) { ++links; linkedKinds.insert(drafted[i]->kind); }
+        else skipped[drafted[i]->name] = "link";
     }
 
     {   // Q6: its History begins here.
@@ -11575,7 +11671,7 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
         binding.value().reference.lastKnownPath = ec ? std::string{} : rel.string();
         if (auto r = worldStore.saveBinding(build, binding.value()); !r.ok()) return heap(errorEnvelope(r.error()));
     }
-    std::filesystem::copy(build, root, std::filesystem::copy_options::recursive | std::filesystem::copy_options::overwrite_existing, ec);
+    ec = copyTree(build, root);
     if (ec) return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::ioError, "the new work could not be written: " + ec.message(), root, {}}));
     undo.done = true;
     out.setString("projectRoot", root);

@@ -433,7 +433,7 @@ void MosaicSurface::modelChanged()
     redo_->setEnabled(!r.isEmpty());
     redo_->setToolTip(r.isEmpty() ? tr("Redo") : tr("Redo %1").arg(r));
     begin_->setEnabled(model_->canBegin());
-    begin_->setToolTip(model_->canBegin() ? QString() : tr("Put passages or notes in the order first"));
+    begin_->setToolTip(model_->canBegin() ? QString() : tr("Put passages, notes or Folios in the order first"));
     begin_->setAccessibleDescription(begin_->toolTip());
     if (!panel_->isHidden()) { readStates(); }
     update();
@@ -465,9 +465,10 @@ QList<MosaicSurface::Piece> MosaicSurface::pieces() const
     const QPointF middle = QRectF(rect()).center();
     for (const QString& id : model_->mosaic()->order) {
         const Tile* t = model_->tile(id);
-        if (t == nullptr || !is(*t, "passage")) { continue; }   // a note's scene is empty: it builds nothing
+        if (t == nullptr || is(*t, "note")) { continue; }   // a note's scene is empty: it builds nothing
         const QPointF at = middle + (rectOf(id).center() - middle) * 1.35;
-        out.append({{std::clamp(at.x(), width() * 0.06, width() * 0.94), std::clamp(at.y(), height() * 0.06, height() * 0.94)}, double(t->text.toUtf8().size())});
+        out.append({{std::clamp(at.x(), width() * 0.06, width() * 0.94), std::clamp(at.y(), height() * 0.06, height() * 0.94)}, is(*t, "work") ? double(model_->keep()->card(t->projectID).summary.value("wordCount").toLongLong()) * 6   // a word is about 6 bytes
+                                                                                                           : double(t->text.toUtf8().size())});
     }
     return out;
 }
@@ -1428,7 +1429,7 @@ void MosaicSurface::addDestinationCommands(QMenu* menu)
     several->setChecked(several_);
     menu->addAction(tr("Earlier States…"), this, [this] { showStates(true); });
     menu->addSeparator();
-    menu->addAction(model_->canBegin() ? tr("Begin a Story…") : tr("Begin a Story… (put passages or notes in the order first)"), this, &MosaicSurface::beginRequested)
+    menu->addAction(model_->canBegin() ? tr("Begin a Story…") : tr("Begin a Story… (put passages, notes or Folios in the order first)"), this, &MosaicSurface::beginRequested)
         ->setEnabled(model_->canBegin());
     menu->addSeparator();
     menu->addAction(tr("Rename…"), this, &MosaicSurface::askRename);

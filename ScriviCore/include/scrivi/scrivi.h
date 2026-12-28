@@ -1141,11 +1141,14 @@ const char* scrivi_trunk_follow(const char* projectRootPath, const char* passage
    mosaic_go_to(id, eventID) → {mosaic} at that state. Nothing is lost: an act made there starts a branch.
    mosaic_delete(id) → {} (it waits in `removed/`) · mosaic_restore(id) → {mosaic: as mosaic_list}.
    EP-065 S8 (SP-302, T-0930) — mosaic_begin(id, optionsJSON {preview?, sources?:{projectID: projectRootPath…}, newProject?:{projectRootPath,
-     title, slug?, form?, identityID, personaID, displayName}}) → {chapterCount, sceneCount, planned, words, leftOut:{works, notes}} and,
+     title, slug?, form?, identityID, personaID, displayName}}) → {chapterCount, sceneCount, planned, words, works, unread?:[title…], leftOut:{works, notes}} and,
      unless preview, {projectRoot, projectID, links, linkedKinds:[the kinds of object linked], skipped?:[{name, why: work | world | link}…]}. The Mosaic's order as a NEW work: each passage a
      scene (one taken from several scenes keeps them, and its chapter headings open chapters, when it divides exactly), each
      note in the order an empty scene (`planned`) with the note as its outline. A note connected to an ordered tile joins that scene's
-     outline; tags and To Dos go with their tile. A work in the order, and any other note, is left out and counted. Each scene
+     outline; tags and To Dos go with their tile. Any other note is left out and counted. A work in the order (SP-312) is EVERY scene it has
+     now, read through `sources` for a preview too, under its own chapters, with its titles, outlines, tags, To Dos and status; what follows
+     it opens a new chapter; `works` counts them. One that cannot be read is named in `unread`, counted in leftOut.works and not in the other
+     counts, and refuses the begin ("workUnread"). Each scene
      keeps its `origin` {projectID, workTitle, eventID, sceneID, offsetUtf8, length, chapterTitle?, sceneTitle?, takenAt?, mosaicID, mosaicEventID}
      (scene_notes returns it). Its World objects are the source scene's, by the same edges, their Worlds added by reference, and the Worlds of
      the Mosaic's object tiles; what cannot be reached is `skipped`. Its History begins with the barrier "begin". The Mosaic and

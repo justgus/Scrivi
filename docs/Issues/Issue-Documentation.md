@@ -1,4 +1,5 @@
 # Issues (I) — Index
+*Last Updated: 2026-12-27 — I-0449 filed (backlog), found building [SP-312]: one timing check of the Linux accessibility smoke fails now and then.*
 *Last Updated: 2026-12-27 — I-0448 ✅ Verified and archived with [SP-311]'s close; batch 45 now 3.*
 *Last Updated: 2026-12-27 — I-0448 → 🟠 Resolved - Not Verified on the Mac, iPad and iPhone too (user, 2026-12-27: *"Fix it there too."*).*
 *Last Updated: 2026-12-27 — I-0448 filed → 🟠 Resolved - Not Verified on Linux, in [SP-311]; the Mac, iPad and iPhone have it too and are not fixed.*

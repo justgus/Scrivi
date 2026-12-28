@@ -1,5 +1,6 @@
 // SP-311 Q5 — how long the core takes to begin a story from N passages of one work. Only the core: no window, no queue.
 // The source is only read; the Mosaic and the new work are made in <workDir>, which must not exist yet and is the caller's to remove.
+// Asked for as many passages as the work has scenes or more, it takes the whole work, as one Folio in the order (SP-312 Q9).
 //   sp311_begin_cost_probe <projectRoot> <workDir> [passages = 100]
 #include <scrivi/scrivi.h>
 
@@ -53,22 +54,26 @@ int main(int argc, char** argv)
     json tiles = json::array();
     const json& scenes = work.at("scenes");
     const size_t step = std::max<size_t>(1, scenes.size() / want);   // from the whole work, not its first chapters
-    for (size_t i = 0; i < scenes.size() && tiles.size() < want; i += step) {
+    const bool whole = want >= scenes.size();
+    if (whole) { tiles.push_back({{"kind", "work"}, {"x", 0}, {"y", 0}, {"projectID", projectID}, {"title", "Dumas"}}); }
+    for (size_t i = 0; !whole && i < scenes.size() && tiles.size() < want; i += step) {
         const json& s = scenes[i];
         const std::string words = text.substr(s.at("startUtf8"), s.at("lengthUtf8"));
         const std::string passage = words.substr(0, words.find('\n'));   // its first paragraph
+        const size_t length = passage.size();
         if (passage.empty() || !s.value("current", false)) { continue; }
         tiles.push_back({{"kind", "passage"}, {"x", 0}, {"y", 0}, {"text", passage},
-                         {"provenance", {{"projectID", projectID}, {"workTitle", "Dumas"}, {"eventID", event}, {"sceneID", s.at("sceneID")}, {"offsetUtf8", 0}, {"length", passage.size()}}}});
+                         {"provenance", {{"projectID", projectID}, {"workTitle", "Dumas"}, {"eventID", event}, {"sceneID", s.at("sceneID")}, {"offsetUtf8", 0}, {"length", length}}}});
     }
     const std::string mosaic = take("mosaic_create", scrivi_mosaic_create(support.c_str(), "Probe")).at("mosaic").at("mosaicID");
     const json added = take("add", scrivi_mosaic_apply(support.c_str(), mosaic.c_str(), json{{"ops", {{{"op", "add"}, {"tiles", tiles}}}}}.dump().c_str()));
     take("order", scrivi_mosaic_apply(support.c_str(), mosaic.c_str(), json{{"ops", {{{"op", "order"}, {"ids", added.at("made")}}}}}.dump().c_str()));
-    timed("preview", [&] { return scrivi_mosaic_begin(support.c_str(), mosaic.c_str(), R"({"preview":true})"); });
+    const json asked{{"preview", true}, {"sources", {{projectID, source}}}};
+    timed("preview", [&] { return scrivi_mosaic_begin(support.c_str(), mosaic.c_str(), asked.dump().c_str()); });
     const json options{{"sources", {{projectID, source}}},
                        {"newProject", {{"projectRootPath", made}, {"title", "Begun"}, {"slug", "begun"}, {"form", "novel"}, {"identityID", "identity-001"}, {"personaID", "persona-001"}, {"displayName", "Probe"}}}};
     const json r = timed("begin the work", [&] { return scrivi_mosaic_begin(support.c_str(), mosaic.c_str(), options.dump().c_str()); });
-    std::printf("%zu passages of %zu scenes -> %d scenes, %d words, %d links, %zu not linked\n", tiles.size(), scenes.size(), r.value("sceneCount", 0), r.value("words", 0), r.value("links", 0),
+    std::printf("%zu tiles of %zu scenes -> %d scenes, %d words, %d links, %zu not linked\n", tiles.size(), scenes.size(), r.value("sceneCount", 0), r.value("words", 0), r.value("links", 0),
                 r.contains("skipped") ? r.at("skipped").size() : 0);
     return 0;
 }

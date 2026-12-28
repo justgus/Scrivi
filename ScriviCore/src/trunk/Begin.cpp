@@ -109,7 +109,7 @@ std::vector<BeginScene> scenesOf(const JsonDoc& tile) {
 
 }  // namespace
 
-BeginPlan planBegin(const JsonDoc& mosaic) {
+BeginPlan planBegin(const JsonDoc& mosaic, const std::map<std::string, std::vector<BeginScene>>& works) {
     std::map<std::string, JsonDoc> tiles;
     for (std::size_t i = 0; i < mosaic.arraySize("tiles"); ++i) {
         auto t = mosaic.arrayItem("tiles", i);
@@ -118,7 +118,7 @@ BeginPlan planBegin(const JsonDoc& mosaic) {
     }
     const auto order = mosaic.getStringArray("order");
     const std::set<std::string> ordered(order.begin(), order.end());
-    // Q13: a note connected to an ordered passage or note, itself outside the order, belongs to that scene.
+    // Q13: a note connected to an ordered passage, note or work, itself outside the order, belongs to that scene.
     std::map<std::string, std::set<std::string>> notesOf;
     std::set<std::string> used;
     for (std::size_t i = 0; i < mosaic.arraySize("links"); ++i) {
@@ -127,12 +127,13 @@ BeginPlan planBegin(const JsonDoc& mosaic) {
         for (const auto& [note, of] : {std::pair{a, b}, std::pair{b, a}}) {
             const auto n = tiles.find(note), t = tiles.find(of);
             if (n == tiles.end() || t == tiles.end() || n->second.getString("kind") != "note" || ordered.contains(note) || !ordered.contains(of)) continue;
-            if (const auto k = t->second.getString("kind"); k != "passage" && k != "note") continue;
+            if (const auto k = t->second.getString("kind"); k != "passage" && k != "note" && k != "work") continue;
             notesOf[of].insert(note);
             used.insert(note);
         }
     }
     BeginPlan plan;
+    bool afterWork = false;
     for (const auto& id : order) {
         const auto it = tiles.find(id);
         if (it == tiles.end()) continue;
@@ -146,9 +147,15 @@ BeginPlan planBegin(const JsonDoc& mosaic) {
             addTags(made[0], tile);
             ++plan.planned;
         } else {
-            ++plan.worksLeft;
-            continue;
+            const auto work = works.find(tile.getString("projectID"));
+            if (work == works.end() || work->second.empty()) { plan.unread.push_back(tile.getString("title")); continue; }
+            made = work->second;
+            for (auto& s : made) s.workTitle = tile.getString("title");
+            ++plan.works;
         }
+        // [SP-312] Q4: what follows a whole work is not in its last chapter.
+        if (afterWork) made[0].opensChapter = true;
+        afterWork = tile.getString("kind") == "work";
         addTodo(made[0], tile);
         std::vector<const JsonDoc*> notes;
         for (const auto& n : notesOf[id]) notes.push_back(&tiles.at(n));
