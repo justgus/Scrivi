@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-28 — I-0450 ✅ Verified and archived with [SP-312]'s close; batch 45 now 4.*
 *Last Updated: 2026-12-27 — I-0450 filed → 🟠 Resolved - Not Verified, in [SP-312].*
 # Issues (I) — Index
 *Last Updated: 2026-12-27 — I-0449 filed (backlog), found building [SP-312]: one timing check of the Linux accessibility smoke fails now and then.*
@@ -182,7 +183,7 @@ never used). **This is not a filing defect** — do not re-open it as one.
 | 42 | I-0411 – I-0420 | [`Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) | 9 |
 | 43 | I-0421 – I-0430 | [`Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md) | 10 |
 | 44 | I-0431 – I-0440 | [`Issue-verified-0431-0440.md`](Verified/Issue-verified-0431-0440.md) | 9 |
-| 45 | I-0441 – I-0450 | [`Issue-verified-0441-0450.md`](Verified/Issue-verified-0441-0450.md) | 3 |
+| 45 | I-0441 – I-0450 | [`Issue-verified-0441-0450.md`](Verified/Issue-verified-0441-0450.md) | 4 |
 
 ⚠️ **Rows 15 onward added 2026-09-30 ([SP-148] Audit Check A6)** — the table had stopped at batch 14. ✅ Each count is re-derived from the file (distinct IDs in its table rows ∪ `## I-0` sections), ⛔ never copied.
 

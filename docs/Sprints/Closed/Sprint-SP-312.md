@@ -1,15 +1,15 @@
 ---
 sprint: SP-312
 epic: EP-070
-status: Active
+status: Closed
 platform: Cross-platform
 created: 2026-12-27
 ---
 
 # SP-312 — `[Cross]` [EP-070] A Folio in a Mosaic's order becomes part of the work begun from it
 
-**Status:** 🟡 **ACTIVE** 2026-12-27 (user, 2026-12-27: *"Activate and build"*). Was 🔵 Planning 2026-12-27 (user, 2026-12-27: *"Plan it next"*). Q1–Q10 ✅ ruled as recommended (user, 2026-12-27: *"Rule Q1-Q10 as recommended."*). An extra Sprint between S7 ([SP-311]) and S8, as [SP-306] was.
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md). ⚠️ It also changes the Mac, iPad and iPhone, which the Epic otherwise leaves alone.
+**Status:** ✅ **CLOSED** 2026-12-28 (user, 2026-12-28: *"Close SP-312"*); T-0971–T-0973 and [I-0450] ✅ Verified. Live pass 1–9 and B1–B6 ✅; CI ✅ on `253a3275`, all jobs. Active 2026-12-27 (user, 2026-12-27: *"Activate and build"*). Was 🔵 Planning 2026-12-27 (user, 2026-12-27: *"Plan it next"*). Q1–Q10 ✅ ruled as recommended (user, 2026-12-27: *"Rule Q1-Q10 as recommended."*). An extra Sprint between S7 ([SP-311]) and S8, as [SP-306] was.
+**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md). ⚠️ It also changes the Mac, iPad and iPhone, which the Epic otherwise leaves alone.
 **Carries:** [T-0971] the core · [T-0972] the Linux app · [T-0973] the Mac, iPad and iPhone.
 **Ruled:** (user, 2026-12-27: *"If I can add a folio to a mosaic, and add it to the mosaic order, then it should become part of the newly begun work.  If there is some objection to that, then we should disallow Folios from being added to Mosaics."*) No objection was found. This replaces [SP-302] Q2 and [SP-311] Q3 where they leave a work in the order out.
 **Size:** M — the core's part is most of it; each app changes its counts, one condition and one animation.
@@ -55,7 +55,7 @@ their outlines, tags and To Dos, tied to the same characters and places. The Fol
 - [x] **AC4** — [T-0972] on Linux: the counts, the button and its reason, the missing work said, the ceremony (Q3, Q8).
 - [x] **AC5** — [T-0973] the same on the Mac, iPad and iPhone.
 - [x] **AC6** — each of a Folio's scenes says where it came from, and the Spyglass opens there (Q7).
-- [ ] **AC7** — core, Linux, macOS and iOS tests green; the live pass; CI green. ✅ The tests; ⏳ the live pass, CI.
+- [x] **AC7** — core, Linux, macOS and iOS tests green; the live pass; CI green.
 
 ## Build order
 
@@ -140,6 +140,8 @@ While it runs, a change to a Mosaic waited 0.00 s and a source's read 0.2 s at m
 - **B5. Quitting waits.** Begin a story and quit Inkwyn at once. It says *Please wait — finishing the story you began…*, then quits. Start it again: the story is in the Keep and opens.
 - **B6. Dumas, on Linux.** As step 9, on `/mnt/scrivi-net/projects/Scrivi-Dumas-Fixture/dumas-prose-timelines-history copy.inkwyn` (⛔ not the one without "copy"), begun in `/mnt/scrivi-net/projects`. The bar moves for about half a minute, and the Mosaic answers meanwhile.
 
+✅ **B1–B6 pass on every platform they name** (user, 2026-12-28: *"B1-B6 pass on all platforms."*).
+
 ## Progress log
 
 - 2026-12-27 — 🔵 Planned (user, 2026-12-27: *"Plan it next"*). Q1–Q10 to rule.
@@ -151,3 +153,5 @@ While it runs, a change to a Mosaic waited 0.00 s and a source's read 0.2 s at m
 - 2026-12-27 — ✅ Live pass, steps 1–9, on every platform (user, 2026-12-27: *"Steps 1-9 pass on all platforms.  My only complaint is that responsiveness fails for the large work when you click "Begin a Story".  The dialog does not go away and nothing is done to acknowledge that work is underway.  I would prefer the operation to go into the background and maybe even a progress bar appear."*). CI green on `8d925c93`, all jobs. [I-0450] filed.
 - 2026-12-27 — [I-0450] → 🟠 Resolved - Not Verified. Core 1,093 on the Mac; ctest 1,099 and every Linux smoke on `scrivi-vm`; `scripts/check-*.sh` pass. ⚠️ **The macOS and iOS tests have not passed on this change**: the first macOS run found the wait panel aborting the app (since changed) and T-0740's Awakening test failing, and could not be repeated while Inkwyn was open; the iOS simulator does not start on this Mac (its audio service). Both build. ⏳ Those tests, B1–B6, CI.
 - 2026-12-27 — ✅ macOS 514 of 514, twice, once Inkwyn was quit (user, 2026-12-27: *"Quit Inkwyn"*). The wait panel no longer aborts the app. T-0740's Awakening test allowed 0.4 s and other suites hold the main thread for up to 1.5 s; it now waits for the end instead. While a story is made the main thread is held 48 ms at most. ⏳ The iOS tests (47 on the last commit; the simulator does not start on this Mac; the app and its tests build), B1–B6, CI.
+- 2026-12-28 — ✅ Live pass, B1–B6 (user, 2026-12-28: *"B1-B6 pass on all platforms."*). ✅ iOS 47 of 47: the simulator starts again. ✅ CI green on `253a3275`, all three workflows. ⏳ The user's approval to close.
+- 2026-12-28 — ✅ **Closed** (user, 2026-12-28: *"Close SP-312"*). T-0971–T-0973 and [I-0450] ✅ Verified. Live pass 1–9 and B1–B6 ✅; CI ✅ on `253a3275`, all jobs.

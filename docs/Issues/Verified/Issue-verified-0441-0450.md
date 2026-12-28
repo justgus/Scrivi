@@ -1,5 +1,6 @@
 # Verified Issues — I-0441 – I-0450
 
+*Last Updated: 2026-12-28 — I-0450 archived with [SP-312]'s close (user, 2026-12-28: *"Close SP-312"*).*
 *Last Updated: 2026-12-27 — I-0448 archived with [SP-311]'s close (user, 2026-12-27: *"Try again.  Close without it if necessary."*).*
 *Last Updated: 2026-12-24 — I-0442 archived (user, 2026-12-24: *"I-0442 passes, verify and close"*).*
 *Last Updated: 2026-12-24 — batch opened: I-0441 archived with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*).*
@@ -61,3 +62,15 @@ The Mac, iPad and iPhone the same, in `MosaicModel.begin` (user, 2026-12-27: *"F
 **Severity:** Medium.
 **Sprint:** [SP-311] → [`../../Sprints/Closed/Sprint-SP-311.md`](../../Sprints/Closed/Sprint-SP-311.md)
 **Status:** ✅ **Verified** 2026-12-27, with [SP-311]'s close (user, 2026-12-27: *"Try again.  Close without it if necessary."*): step 8 passes on Linux and R2 on the Mac, iPad and iPhone.
+
+---
+
+## I-0450: `[Cross]` Begin a Story holds its dialog open, and says nothing of how far it has come
+
+**Reported:** (user, 2026-12-27: *"Steps 1-9 pass on all platforms.  My only complaint is that responsiveness fails for the large work when you click "Begin a Story".  The dialog does not go away and nothing is done to acknowledge that work is underway.  I would prefer the operation to go into the background and maybe even a progress bar appear."*)
+**Cause:** the dialog waited for the whole begin, and the core could not say how far it had come.
+**Fix:** the dialog checks the place and closes; the story is made in the background and followed by a notice on the Landing Page (`LandingWindow.cpp` `storyPanel`; `BeginCeremony.swift` `StoryNotice`, `AppEnvironment.swift` `beginStory`). `scrivi_mosaic_begin_progress` reports it. Quitting waits. Behaviour, timings and limits: [`Sprint-SP-312.md`](../../Sprints/Closed/Sprint-SP-312.md).
+**Tests:** `MosaicBeginTests.cpp`, `trunk_begin_smoke` §8, `KeepShellTests.storyInTheBackground`.
+**Severity:** Medium.
+**Sprint:** [SP-312] → [`../../Sprints/Closed/Sprint-SP-312.md`](../../Sprints/Closed/Sprint-SP-312.md)
+**Status:** ✅ **Verified** 2026-12-28, with [SP-312]'s close (user, 2026-12-28: *"Close SP-312"*): B1–B6 pass on every platform they name.

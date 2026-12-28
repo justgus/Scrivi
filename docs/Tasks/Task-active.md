@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-28 (**T-0971–T-0973 ✅ Verified** and archived → [`Task-verified-0971.md`](Verified/Task-verified-0971.md) with [SP-312]'s close.)*
+*Last Updated: 2026-12-28 ([SP-312] live pass B1–B6 ✅ (user, 2026-12-28: *"B1-B6 pass on all platforms."*); 47 of 47 iOS tests; CI green on `253a3275`; ⏳ the user's approval to close.)*
 *Last Updated: 2026-12-27 ([SP-312] live pass 1–9 ✅ on every platform; [I-0450] 🟠 Resolved - Not Verified: a story is made in the background, with a bar; macOS 514 of 514; ⏳ the iOS tests, B1–B6, CI.)*
 *Last Updated: 2026-12-27 (**SP-312: T-0971–T-0973 → 🟠 Implemented - Not Verified**; ⏳ the live pass, CI.)*
 *Last Updated: 2026-12-27 (**T-0971–T-0973 → 🟡 Active, SP-312** (user, 2026-12-27: *"Activate and build"*).)*
@@ -436,24 +438,3 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
 
 ---
-## 🟠 T-0971 — `[Core]` A Folio in a Mosaic's order becomes part of the work begun from it
-
-**Epic:** [EP-070] · **Sprint:** [SP-312] (🟡 Active) → [`../Sprints/Sprint-SP-312.md`](../Sprints/Sprint-SP-312.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-27
-
-**Scope:** `scrivi_mosaic_begin` and its preview read each work in the order and put its scenes at that place, with their chapters, outlines, tags, To Dos, links and origins; a work that cannot be read refuses it; measured on Dumas first (Q1–Q7, Q9).
-
----
-
-## 🟠 T-0972 — `[Linux]` Begin a Story with a Folio: the dialog, the button and the ceremony
-
-**Epic:** [EP-070] · **Sprint:** [SP-312] (🟡 Active) → [`../Sprints/Sprint-SP-312.md`](../Sprints/Sprint-SP-312.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-27
-
-**Scope:** The counts, *Including all of 1 work*, a missing work said, the button enabled by a Folio, and the Folio gathering in the ceremony (Q3, Q8).
-
----
-
-## 🟠 T-0973 — `[Apple]` Begin a Story with a Folio: the dialog, the button and the ceremony
-
-**Epic:** [EP-070] · **Sprint:** [SP-312] (🟡 Active) → [`../Sprints/Sprint-SP-312.md`](../Sprints/Sprint-SP-312.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-27
-
-**Scope:** The same on the Mac, iPad and iPhone, with the permission for the Folio's folder (Q3, Q8).

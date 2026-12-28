@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-28 (**SP-312 (EP-070, extra before S8) ✅ Closed** (user, 2026-12-28: *"Close SP-312"*); live pass complete.)*
+*Last Updated: 2026-12-28 ([SP-312] live pass B1–B6 ✅ (user, 2026-12-28: *"B1-B6 pass on all platforms."*); 47 of 47 iOS tests; CI green on `253a3275`; ⏳ the user's approval to close.)*
 *Last Updated: 2026-12-27 ([SP-312] live pass 1–9 ✅ on every platform; [I-0450] 🟠 Resolved - Not Verified: a story is made in the background, with a bar; macOS 514 of 514; ⏳ the iOS tests, B1–B6, CI.)*
 *Last Updated: 2026-12-27 ([SP-312] built: Q9 fixed in the core (user, 2026-12-27: *"Fix it in the core."*), 50 s on the share against 60 s; T-0971–T-0973 🟠 Implemented - Not Verified; ⏳ the live pass, CI.)*
 *Last Updated: 2026-12-27 (**SP-312 → 🟡 ACTIVE** (user, 2026-12-27: *"Activate and build"*).)*
@@ -858,3 +860,5 @@
 - 2026-12-27 — [SP-312] ⏸️ Q9 over its limit (122 s on the disk, 158 s on the share, limit 60 s): the user's choice; nothing built.
 - 2026-12-27 — [SP-312] built: Q9 fixed in the core (user, 2026-12-27: *"Fix it in the core."*), 50 s on the share against 60 s; T-0971–T-0973 🟠 Implemented - Not Verified; ⏳ the live pass, CI.
 - 2026-12-27 — [SP-312] live pass 1–9 ✅ on every platform; [I-0450] 🟠 Resolved - Not Verified: a story is made in the background, with a bar; macOS 514 of 514; ⏳ the iOS tests, B1–B6, CI.
+- 2026-12-28 — [SP-312] live pass B1–B6 ✅ (user, 2026-12-28: *"B1-B6 pass on all platforms."*); 47 of 47 iOS tests; CI green on `253a3275`; ⏳ the user's approval to close.
+- 2026-12-28 — [SP-312] ✅ Closed (user, 2026-12-28: *"Close SP-312"*); T-0971–T-0973 and [I-0450] ✅ Verified. Live pass 1–9 and B1–B6 ✅; CI ✅ on `253a3275`, all jobs.

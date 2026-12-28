@@ -1,6 +1,6 @@
 # EP-070: `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story
 
-**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-304.md`](../Sprints/Closed/Sprint-SP-304.md); S2 = [SP-305] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-305.md`](../Sprints/Closed/Sprint-SP-305.md); [SP-306] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-306.md`](../Sprints/Closed/Sprint-SP-306.md); S3 = [SP-307] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-307.md`](../Sprints/Closed/Sprint-SP-307.md); S4 = [SP-308] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-308.md`](../Sprints/Closed/Sprint-SP-308.md); S5 = [SP-309] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-309.md`](../Sprints/Closed/Sprint-SP-309.md); S6 = [SP-310] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-310.md`](../Sprints/Closed/Sprint-SP-310.md); S7 = [SP-311] ✅ Closed 2026-12-27 → [`../Sprints/Closed/Sprint-SP-311.md`](../Sprints/Closed/Sprint-SP-311.md). Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
+**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-304.md`](../Sprints/Closed/Sprint-SP-304.md); S2 = [SP-305] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-305.md`](../Sprints/Closed/Sprint-SP-305.md); [SP-306] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-306.md`](../Sprints/Closed/Sprint-SP-306.md); S3 = [SP-307] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-307.md`](../Sprints/Closed/Sprint-SP-307.md); S4 = [SP-308] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-308.md`](../Sprints/Closed/Sprint-SP-308.md); S5 = [SP-309] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-309.md`](../Sprints/Closed/Sprint-SP-309.md); S6 = [SP-310] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-310.md`](../Sprints/Closed/Sprint-SP-310.md); S7 = [SP-311] ✅ Closed 2026-12-27 → [`../Sprints/Closed/Sprint-SP-311.md`](../Sprints/Closed/Sprint-SP-311.md); [SP-312] ✅ Closed 2026-12-28 → [`../Sprints/Closed/Sprint-SP-312.md`](../Sprints/Closed/Sprint-SP-312.md). Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
 **Goal:** On Linux, as on the Mac, the writer can set work aside without losing it and find it again: search everything she has ever
 written, read any work as it once stood, gather what she finds into Mosaics, and Begin a Story from one. Today the Trunk is a
 placeholder on Linux.
@@ -87,7 +87,7 @@ LT1–LT10 mirror EP-065's TR1–TR10, on Linux (Ubuntu 26.04, Qt 6.4+). LT11 is
 | **S5** = [SP-309] ✅ | Mosaics as tabs: layout, notes, connections, order, Undo and Earlier States | LT8, LT11 in part |
 | **S6** = [SP-310] ✅ | Passages that follow their work; World objects; tags and To Dos | LT8 |
 | **S7** = [SP-311] ✅ | Begin a Story from a Mosaic, the scene's origin, the ceremony | LT9 |
-| [SP-312] 🟡 | Extra, before S8: a Folio in a Mosaic's order joins the begun work, on every platform | from S7's live pass |
+| [SP-312] ✅ | Extra, before S8: a Folio in a Mosaic's order joins the begun work, on every platform | from S7's live pass |
 | **S8** | The inscriptions in all four places, the gliding Grounds, the LT10 sweep | LT10, LT11 |
 
 ## Out of scope
@@ -160,3 +160,5 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-27 — [SP-312] ⏸️ Q9 over its limit (122 s on the disk, 158 s on the share, limit 60 s): the user's choice; nothing built.
 - 2026-12-27 — [SP-312] built: Q9 fixed in the core (user, 2026-12-27: *"Fix it in the core."*), 50 s on the share against 60 s; T-0971–T-0973 🟠 Implemented - Not Verified; ⏳ the live pass, CI.
 - 2026-12-27 — [SP-312] live pass 1–9 ✅ on every platform; [I-0450] 🟠 Resolved - Not Verified: a story is made in the background, with a bar; macOS 514 of 514; ⏳ the iOS tests, B1–B6, CI.
+- 2026-12-28 — [SP-312] live pass B1–B6 ✅ (user, 2026-12-28: *"B1-B6 pass on all platforms."*); 47 of 47 iOS tests; CI green on `253a3275`; ⏳ the user's approval to close.
+- 2026-12-28 — [SP-312] ✅ Closed (user, 2026-12-28: *"Close SP-312"*); T-0971–T-0973 and [I-0450] ✅ Verified. Live pass 1–9 and B1–B6 ✅; CI ✅ on `253a3275`, all jobs.

@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-28 (**T-0971–T-0973 ✅ Verified** and archived with [SP-312].)*
 *Last Updated: 2026-12-27 (**T-0971–T-0973 → 🟠 Implemented - Not Verified** ([SP-312]).)*
 *Last Updated: 2026-12-27 (**T-0971–T-0973 → 🟡 Active, SP-312** (user, 2026-12-27: *"Activate and build"*).)*
 *Last Updated: 2026-12-27 (**T-0968–T-0970 ✅ Verified** and archived with [SP-311].)*
@@ -1271,9 +1272,9 @@ archive files reconstructed after the fact from secondary sources.
 | T-0968 | `[Linux]` Begin a Story… and its dialog | ✅ SP-311 | **EP-070** | ✅ Verified | [`Task-verified-0968.md`](Verified/Task-verified-0968.md) |
 | T-0969 | `[Linux]` the ceremony of a story begun | ✅ SP-311 | **EP-070** | ✅ Verified | [`Task-verified-0968.md`](Verified/Task-verified-0968.md) |
 | T-0970 | `[Linux]` where a scene came from | ✅ SP-311 | **EP-070** | ✅ Verified | [`Task-verified-0968.md`](Verified/Task-verified-0968.md) |
-| T-0971 | `[Core]` a Folio in a Mosaic's order becomes part of the work begun from it | SP-312 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0972 | `[Linux]` Begin a Story with a Folio: dialog, button, ceremony | SP-312 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0973 | `[Apple]` Begin a Story with a Folio: dialog, button, ceremony | SP-312 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0971 | `[Core]` a Folio in a Mosaic's order becomes part of the work begun from it | ✅ SP-312 | **EP-070** | ✅ Verified | [`Task-verified-0971.md`](Verified/Task-verified-0971.md) |
+| T-0972 | `[Linux]` Begin a Story with a Folio: dialog, button, ceremony | ✅ SP-312 | **EP-070** | ✅ Verified | [`Task-verified-0971.md`](Verified/Task-verified-0971.md) |
+| T-0973 | `[Apple]` Begin a Story with a Folio: dialog, button, ceremony | ✅ SP-312 | **EP-070** | ✅ Verified | [`Task-verified-0971.md`](Verified/Task-verified-0971.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |
