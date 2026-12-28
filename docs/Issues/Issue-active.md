@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-27 — **I-0448 ✅ Verified** and archived → [`Issue-verified-0441-0450.md`](Verified/Issue-verified-0441-0450.md) with [SP-311]'s close.*
 *Last Updated: 2026-12-27 — **I-0448 → 🟠 Resolved - Not Verified on the Mac, iPad and iPhone too** (user, 2026-12-27: *"Fix it there too."*).*
 *Last Updated: 2026-12-27 — **I-0448 filed → 🟠 Resolved - Not Verified** on Linux ([SP-311] live pass, step 8): a work begun from a Mosaic did not show the characters it brought.*
 *Last Updated: 2026-12-24 — **I-0442 ✅ Verified** and archived (user, 2026-12-24: *"I-0442 passes, verify and close"*).*
@@ -379,19 +380,6 @@ scoped **together with I-0131 and I-0132**, which are the same underlying questi
 
 ---
 
-
-## 🟠 I-0448: `[Linux]` `[Apple]` A work begun from a Mosaic does not show the characters it brought
-
-**Status:** 🟠 Resolved - Not Verified, on Linux and on the Mac, iPad and iPhone; ✅ passes on all four: step 8 and R2 (user, 2026-12-27: *"R1-R7 pass on Mac, iPad and iPhone."*), to be verified with [SP-311]'s close
-**Found:** 2026-12-27, [SP-311]'s live pass, step 8 (user, 2026-12-27: *"Abelard was not imported into the work.  I checked that he was attached to Night Fell Early and Rain came down the lane but was not added to thos scenes."*).
-**What:** the new work's scenes are linked to *Abelard* and its World is there, as read from the user's own `lamplight-and-quill.inkwyn`. The Inspector's Worldbuilding tab said *No cards yet*, so nothing showed him.
-**Cause:** an object is seen only on its kind's card, and a new work starts with no Worldbuilding cards. *Lamplight* has a Characters card because one was added there by hand.
-**Fix:** `scrivi_mosaic_begin` also returns `linkedKinds` (additive); `BeginStoryDialog` starts the new work with a card for each (`InspectorLayoutStore::startWith`). Every scene of it has those cards. A work that brought no object starts as before.
-The Mac, iPad and iPhone the same, in `MosaicModel.begin` (user, 2026-12-27: *"Fix it there too."*).
-**Checked:** `trunk_begin_smoke` §5 reads the name on the card with nothing added by hand; `MosaicBeginTests` reads `linkedKinds`; `beginAStory` reads the Mac's cards. 513 macOS and 47 iOS tests pass.
-⚠️ **Limits:** works begun before this keep their empty tab: **+**, then **Characters**, shows him.
-
----
 
 ## I-0359: `[Linux]` Heap corruption at exit in the indent smoke (CI, once)
 

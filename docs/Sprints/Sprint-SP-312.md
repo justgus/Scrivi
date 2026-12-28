@@ -8,7 +8,7 @@ created: 2026-12-27
 
 # SP-312 — `[Cross]` [EP-070] A Folio in a Mosaic's order becomes part of the work begun from it
 
-**Status:** 🔵 **PLANNING** 2026-12-27 (user, 2026-12-27: *"Plan it next"*). Q1–Q10 to rule. An extra Sprint between S7 ([SP-311]) and S8, as [SP-306] was.
+**Status:** 🔵 **PLANNING** 2026-12-27 (user, 2026-12-27: *"Plan it next"*). Q1–Q10 ✅ ruled as recommended (user, 2026-12-27: *"Rule Q1-Q10 as recommended."*); not activated. An extra Sprint between S7 ([SP-311]) and S8, as [SP-306] was.
 **Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md). ⚠️ It also changes the Mac, iPad and iPhone, which the Epic otherwise leaves alone.
 **Carries:** [T-0971] the core · [T-0972] the Linux app · [T-0973] the Mac, iPad and iPhone.
 **Ruled:** (user, 2026-12-27: *"If I can add a folio to a mosaic, and add it to the mosaic order, then it should become part of the newly begun work.  If there is some objection to that, then we should disallow Folios from being added to Mosaics."*) No objection was found. This replaces [SP-302] Q2 and [SP-311] Q3 where they leave a work in the order out.
@@ -32,7 +32,7 @@ their outlines, tags and To Dos, tied to the same characters and places. The Fol
 8. **⚠️ The ceremony gathers passages only,** so a Folio would drift off and never arrive in the new one. (Q8)
 9. **⚠️ Size.** 100 passages of Dumas with their 590 links take 14–15 s on the share and about 10 s on the VM's disk ([SP-311] Q5). The whole work has 1,180 scenes, and links are made one at a time. How it grows is not measured. (Q9)
 
-## Questions — to rule
+## Questions — ✅ ruled as recommended (user, 2026-12-27: *"Rule Q1-Q10 as recommended."*)
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -66,3 +66,4 @@ their outlines, tags and To Dos, tied to the same characters and places. The Fol
 ## Progress log
 
 - 2026-12-27 — 🔵 Planned (user, 2026-12-27: *"Plan it next"*). Q1–Q10 to rule.
+- 2026-12-27 — ✅ Q1–Q10 ruled as recommended (user, 2026-12-27: *"Rule Q1-Q10 as recommended."*). Still 🔵 Planning.

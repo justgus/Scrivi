@@ -1,11 +1,11 @@
 {
   "_comment": "Authoritative next-available tracking IDs. Claude assigns from here; the tracking documents no longer restate these figures. Inspect this file, or run `python3 docs/tools/next-id.py --peek`, to see what is next.",
-  "_updated": "2026-12-24",
+  "_updated": "2026-12-27",
   "next": {
     "epic": 71,
-    "sprint": 312,
-    "task": 971,
-    "issue": 448
+    "sprint": 313,
+    "task": 974,
+    "issue": 449
   },
   "format": {
     "epic": "EP-%03d",

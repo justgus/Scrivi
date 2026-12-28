@@ -1,6 +1,6 @@
 # EP-070: `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story
 
-**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-304.md`](../Sprints/Closed/Sprint-SP-304.md); S2 = [SP-305] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-305.md`](../Sprints/Closed/Sprint-SP-305.md); [SP-306] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-306.md`](../Sprints/Closed/Sprint-SP-306.md); S3 = [SP-307] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-307.md`](../Sprints/Closed/Sprint-SP-307.md); S4 = [SP-308] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-308.md`](../Sprints/Closed/Sprint-SP-308.md); S5 = [SP-309] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-309.md`](../Sprints/Closed/Sprint-SP-309.md); S6 = [SP-310] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-310.md`](../Sprints/Closed/Sprint-SP-310.md). Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
+**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-304.md`](../Sprints/Closed/Sprint-SP-304.md); S2 = [SP-305] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-305.md`](../Sprints/Closed/Sprint-SP-305.md); [SP-306] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-306.md`](../Sprints/Closed/Sprint-SP-306.md); S3 = [SP-307] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-307.md`](../Sprints/Closed/Sprint-SP-307.md); S4 = [SP-308] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-308.md`](../Sprints/Closed/Sprint-SP-308.md); S5 = [SP-309] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-309.md`](../Sprints/Closed/Sprint-SP-309.md); S6 = [SP-310] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-310.md`](../Sprints/Closed/Sprint-SP-310.md); S7 = [SP-311] ✅ Closed 2026-12-27 → [`../Sprints/Closed/Sprint-SP-311.md`](../Sprints/Closed/Sprint-SP-311.md). Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
 **Goal:** On Linux, as on the Mac, the writer can set work aside without losing it and find it again: search everything she has ever
 written, read any work as it once stood, gather what she finds into Mosaics, and Begin a Story from one. Today the Trunk is a
 placeholder on Linux.
@@ -52,7 +52,7 @@ LT1–LT10 mirror EP-065's TR1–TR10, on Linux (Ubuntu 26.04, Qt 6.4+). LT11 is
       device; read-only; its commands named and in plain sight ([SP-299] finding 1).
 - [x] **LT8 — Mosaics.** Many, kept; layout, notes, connections and order; Undo and Earlier States; passages that follow their work, with
       Review and Adopt; World objects; tags and To Dos.
-- [ ] **LT9 — Begin a Story.** From a Mosaic's order, to a new work in the Keep: scenes, outlines, tags, To Dos, World links and each
+- [x] **LT9 — Begin a Story.** From a Mosaic's order, to a new work in the Keep: scenes, outlines, tags, To Dos, World links and each
       scene's origin; the Mosaic unchanged; the ceremony; nothing left behind on failure.
 - [ ] **LT10 — Accessibility, motion, tests, CI.** Every gesture a command; keyboard reachable; objects and tiles named to AT-SPI; reduced
       motion; nothing drawn while hidden; a binding test for each of the 27 endpoints; a headless smoke per Sprint; live passes on
@@ -86,7 +86,7 @@ LT1–LT10 mirror EP-065's TR1–TR10, on Linux (Ubuntu 26.04, Qt 6.4+). LT11 is
 | **S4** = [SP-308] ✅ | The Spyglass | LT7 |
 | **S5** = [SP-309] ✅ | Mosaics as tabs: layout, notes, connections, order, Undo and Earlier States | LT8, LT11 in part |
 | **S6** = [SP-310] ✅ | Passages that follow their work; World objects; tags and To Dos | LT8 |
-| **S7** = [SP-311] 🟡 | Begin a Story from a Mosaic, the scene's origin, the ceremony | LT9 |
+| **S7** = [SP-311] ✅ | Begin a Story from a Mosaic, the scene's origin, the ceremony | LT9 |
 | [SP-312] 🔵 | Extra, before S8: a Folio in a Mosaic's order joins the begun work, on every platform | from S7's live pass |
 | **S8** | The inscriptions in all four places, the gliding Grounds, the LT10 sweep | LT10, LT11 |
 
@@ -154,3 +154,5 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-27 — [SP-311] live pass 18 of 18 on Linux (user); [T-0971] filed: Folios in the order join the begun work. ⏳ [I-0448] on the Mac, iPad and iPhone, CI, approval to close.
 - 2026-12-27 — [SP-312] created in 🔵 Planning (user, 2026-12-27: *"Plan it next"*): a Folio in a Mosaic's order becomes part of the begun work (T-0971–T-0973); Q1–Q10 to rule.
 - 2026-12-27 — [SP-311] regression R1–R7 pass on the Mac, iPad and iPhone (user, 2026-12-27: *"R1-R7 pass on Mac, iPad and iPhone."*). ⏳ CI (one macOS job), approval to close.
+- 2026-12-27 — [SP-312] Q1–Q10 ruled as recommended (user, 2026-12-27: *"Rule Q1-Q10 as recommended."*); still 🔵 Planning.
+- 2026-12-27 — [SP-311] ✅ Closed (user, 2026-12-27: *"Try again.  Close without it if necessary."*); T-0968–T-0970 and [I-0448] ✅ Verified. ⚠️ Closed without ScriviCore CI's plain macOS job at `1229c242`: GitHub gave it no machine in three tries, so it ran no test. Its other three jobs (macOS sanitizers, both Ubuntu) ✅, Linux App CI ✅ at `1229c242`, Apple CI ✅ at `282a93dd`; 1,089 core tests ✅ on the Mac. **LT9** ✅.

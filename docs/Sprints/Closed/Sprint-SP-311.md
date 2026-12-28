@@ -1,15 +1,15 @@
 ---
 sprint: SP-311
 epic: EP-070
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-25
 ---
 
 # SP-311 — `[Linux]` [EP-070] S7: Begin a Story from a Mosaic, its ceremony, and where a scene came from
 
-**Status:** 🟡 **ACTIVE** 2026-12-27 (user, 2026-12-27: *"Activate and build"*); T-0968–T-0970 🟠 Implemented - Not Verified. ✅ Q5 within its limit after a fix in the core. ✅ Live pass 18 of 18 on Linux (2026-12-27). ✅ R1–R7 on the Mac, iPad and iPhone (2026-12-27). ⏳ CI (one macOS job GitHub never ran); approval to close. Was 🔵 Planning 2026-12-25 (user, 2026-12-25: *"Plan S7"*) — Q1–Q9 ✅ ruled as recommended (user, 2026-12-27: *"Please rule all open Questions as recommended"*).
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — S7 of eight. Finishes **LT9**.
+**Status:** ✅ **CLOSED** 2026-12-27 (user, 2026-12-27: *"Try again.  Close without it if necessary."*); T-0968–T-0970 and [I-0448] ✅ Verified. ⚠️ Closed without ScriviCore CI's plain macOS job at `1229c242`: GitHub gave it no machine in three tries, so it ran no test. Its other three jobs (macOS sanitizers, both Ubuntu) ✅, Linux App CI ✅ at `1229c242`, Apple CI ✅ at `282a93dd`; 1,089 core tests ✅ on the Mac. Active 2026-12-27 (user, 2026-12-27: *"Activate and build"*). ✅ Q5 within its limit after a fix in the core. ✅ Live pass 18 of 18 on Linux (2026-12-27). ✅ R1–R7 on the Mac, iPad and iPhone (2026-12-27). Was 🔵 Planning 2026-12-25 (user, 2026-12-25: *"Plan S7"*) — Q1–Q9 ✅ ruled as recommended (user, 2026-12-27: *"Please rule all open Questions as recommended"*).
+**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — S7 of eight. Finishes **LT9**.
 **Carries:** [T-0968] Begin a Story… and its dialog · [T-0969] the ceremony · [T-0970] where a scene came from.
 **Reference:** the finished Mac ([SP-302]; `Inkwyn/Views/NewProjectSheet.swift`, `BeginCeremony.swift`, `ScenePropertiesView.swift`), with its rulings Q1–Q15.
 **Size:** S–M — no core or Mac change planned (⚠️ one core function changed after Q5's measurement, for the Mac too); one dialog extended, one animation, one row in the Inspector.
@@ -51,14 +51,14 @@ and To Dos she gave them. Each scene remembers where it came from and can show i
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [T-0968] the command as Q2, by button and by menu; dimmed, with its reason, when nothing can be begun.
-- [ ] **AC2** — [T-0968] the new work as Q3, in the Keep and not opened; the same Mosaic can begin another; the Mosaic, every source and every World as they were.
-- [ ] **AC3** — [T-0968] the dialog as Q4; Cancel changes nothing; a failure says why, leaves the Mosaic open, and leaves no Folio and nothing on disk.
-- [ ] **AC4** — [T-0968] made as Q5: the window answers, never two histories at once; quitting leaves nothing half made; Q5's figures recorded and its limit kept, or your choice built.
-- [ ] **AC5** — [T-0969] the ceremony as Q6, ending on the real Folio; ended by a click or a key at any moment; Reduce Motion goes straight there; its frame times recorded.
-- [ ] **AC6** — [T-0970] the origin as Q8, kept through editing and splitting the scene.
-- [ ] **AC7** — every gesture a command by name; the counts, the result and the origin line read out by AT-SPI.
-- [ ] **AC8** — the smoke in CI; every Linux smoke and ctest green on `scrivi-vm`; it compiles on Qt 6.4 before the first push; the live pass; CI green.
+- [x] **AC1** — [T-0968] the command as Q2, by button and by menu; dimmed, with its reason, when nothing can be begun.
+- [x] **AC2** — [T-0968] the new work as Q3, in the Keep and not opened; the same Mosaic can begin another; the Mosaic, every source and every World as they were.
+- [x] **AC3** — [T-0968] the dialog as Q4; Cancel changes nothing; a failure says why, leaves the Mosaic open, and leaves no Folio and nothing on disk.
+- [x] **AC4** — [T-0968] made as Q5: the window answers, never two histories at once; quitting leaves nothing half made; Q5's figures recorded and its limit kept, or your choice built.
+- [x] **AC5** — [T-0969] the ceremony as Q6, ending on the real Folio; ended by a click or a key at any moment; Reduce Motion goes straight there; its frame times recorded.
+- [x] **AC6** — [T-0970] the origin as Q8, kept through editing and splitting the scene.
+- [x] **AC7** — every gesture a command by name; the counts, the result and the origin line read out by AT-SPI.
+- [x] **AC8** — the smoke in CI; every Linux smoke and ctest green on `scrivi-vm`; it compiles on Qt 6.4 before the first push; the live pass; CI green. ⚠️ Except ScriviCore CI's plain macOS job, which GitHub never ran (three tries); closed without it by the user.
 
 ## Build order
 
@@ -151,3 +151,5 @@ that has no character. Close the work. In the Trunk, on the first card, **Add to
 - 2026-12-27 — **Ruled:** a Folio in the order becomes part of the begun work (user, 2026-12-27: *"If I can add a folio to a mosaic, and add it to the mosaic order, then it should become part of the newly begun work.  If there is some objection to that, then we should disallow Folios from being added to Mosaics."*). Filed as [T-0971] for a later Sprint (now [SP-312]), which meets the condition above: ✅ **live pass steps 1–18 pass.** ⏳ [I-0448] on the Mac, iPad and iPhone; CI; the user's approval to close.
 - 2026-12-27 — Regression steps R1–R7 written for the Mac, iPad and iPhone (user, 2026-12-27: *"what are the Mac, iPad, and iPhone regression tests for SP-311."*).
 - 2026-12-27 — ✅ Regression R1–R7 pass on the Mac, iPad and iPhone (user, 2026-12-27: *"R1-R7 pass on Mac, iPad and iPhone."*). ⏳ CI: the plain macOS job of ScriviCore CI at `1229c242` never got a machine; approval to close.
+- 2026-12-27 — ⏳ **Not closed** (user, 2026-12-27: *"Close on green."*): the plain macOS job of ScriviCore CI was run again at `1229c242` and again got no machine from GitHub; it ran no test. The other three jobs are green.
+- 2026-12-27 — ✅ **Closed** (user, 2026-12-27: *"Try again.  Close without it if necessary."*). ⚠️ Closed without ScriviCore CI's plain macOS job at `1229c242`: GitHub gave it no machine in three tries, so it ran no test. Its other three jobs (macOS sanitizers, both Ubuntu) ✅, Linux App CI ✅ at `1229c242`, Apple CI ✅ at `282a93dd`; 1,089 core tests ✅ on the Mac. T-0968–T-0970 and [I-0448] ✅ Verified.

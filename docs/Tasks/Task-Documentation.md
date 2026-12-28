@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-27 (**T-0968–T-0970 ✅ Verified** and archived with [SP-311].)*
 *Last Updated: 2026-12-27 (**T-0971 → [SP-312]; T-0972, T-0973 filed** for it (user, 2026-12-27: *"Plan it next"*).)*
 *Last Updated: 2026-12-27 (**T-0971 filed** (backlog), from [SP-311]'s live pass; its Sprint is not planned yet.)*
 *Last Updated: 2026-12-27 (**SP-311: T-0968–T-0970 → 🟠 Implemented - Not Verified** (user, 2026-12-27: *"Activate and build"*); the checks on `scrivi-vm`, the live pass and CI are left.)*
@@ -1265,9 +1266,9 @@ archive files reconstructed after the fact from secondary sources.
 | T-0965 | `[Linux]` Review, Adopt and Keep Mine | ✅ SP-310 | **EP-070** | ✅ Verified | [`Task-verified-0964.md`](Verified/Task-verified-0964.md) |
 | T-0966 | `[Linux]` World objects on a Mosaic | ✅ SP-310 | **EP-070** | ✅ Verified | [`Task-verified-0964.md`](Verified/Task-verified-0964.md) |
 | T-0967 | `[Linux]` tags and To Dos | ✅ SP-310 | **EP-070** | ✅ Verified | [`Task-verified-0964.md`](Verified/Task-verified-0964.md) |
-| T-0968 | `[Linux]` Begin a Story… and its dialog | SP-311 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0969 | `[Linux]` the ceremony of a story begun | SP-311 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
-| T-0970 | `[Linux]` where a scene came from | SP-311 | **EP-070** | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0968 | `[Linux]` Begin a Story… and its dialog | ✅ SP-311 | **EP-070** | ✅ Verified | [`Task-verified-0968.md`](Verified/Task-verified-0968.md) |
+| T-0969 | `[Linux]` the ceremony of a story begun | ✅ SP-311 | **EP-070** | ✅ Verified | [`Task-verified-0968.md`](Verified/Task-verified-0968.md) |
+| T-0970 | `[Linux]` where a scene came from | ✅ SP-311 | **EP-070** | ✅ Verified | [`Task-verified-0968.md`](Verified/Task-verified-0968.md) |
 | T-0971 | `[Core]` a Folio in a Mosaic's order becomes part of the work begun from it | SP-312 | **EP-070** | 🔵 Planned | [`Task-active.md`](Task-active.md) |
 | T-0972 | `[Linux]` Begin a Story with a Folio: dialog, button, ceremony | SP-312 | **EP-070** | 🔵 Planned | [`Task-active.md`](Task-active.md) |
 | T-0973 | `[Apple]` Begin a Story with a Folio: dialog, button, ceremony | SP-312 | **EP-070** | 🔵 Planned | [`Task-active.md`](Task-active.md) |

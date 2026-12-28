@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-27 (**SP-311 (EP-070 S7) ✅ Closed** (user, 2026-12-27: *"Try again.  Close without it if necessary."*); live pass complete.)*
+*Last Updated: 2026-12-27 ([SP-312] Q1–Q10 ruled as recommended (user, 2026-12-27: *"Rule Q1-Q10 as recommended."*); still 🔵 Planning.)*
 *Last Updated: 2026-12-27 ([SP-311] regression R1–R7 pass on the Mac, iPad and iPhone (user, 2026-12-27: *"R1-R7 pass on Mac, iPad and iPhone."*). ⏳ CI (one macOS job), approval to close.)*
 *Last Updated: 2026-12-27 ([SP-312] created in 🔵 Planning (user, 2026-12-27: *"Plan it next"*): a Folio in a Mosaic's order becomes part of the begun work (T-0971–T-0973); Q1–Q10 to rule.)*
 *Last Updated: 2026-12-27 ([SP-311] live pass 18 of 18 on Linux (user); [T-0971] filed: Folios in the order join the begun work. ⏳ [I-0448] on the Mac, iPad and iPhone, CI, approval to close.)*
@@ -5,7 +7,7 @@
 *Last Updated: 2026-12-25 (**SP-310 (EP-070 S6) ✅ Closed** (user, 2026-12-25: *"all steps pass, verify and close on green"*); live pass complete.)*
 *Last Updated: 2026-12-27 (**SP-311 (EP-070 S7) → 🟡 ACTIVE** (user, 2026-12-27: *"Activate and build"*).)*
 *Last Updated: 2026-12-27 (**SP-311: Q1–Q9 ruled as recommended** (user, 2026-12-27: *"Please rule all open Questions as recommended"*); still 🔵 Planning.)*
-*Last Updated: 2026-12-25 (**SP-311 (EP-070 S7) created in 🔵 Planning** → [`Sprint-SP-311.md`](Sprint-SP-311.md) — Begin a Story from a Mosaic on Linux (T-0968–T-0970) (user, 2026-12-25: *"Plan S7"*); Q1–Q9 to rule.)*
+*Last Updated: 2026-12-25 (**SP-311 (EP-070 S7) created in 🔵 Planning** → [`Sprint-SP-311.md`](Closed/Sprint-SP-311.md) — Begin a Story from a Mosaic on Linux (T-0968–T-0970) (user, 2026-12-25: *"Plan S7"*); Q1–Q9 to rule.)*
 *Last Updated: 2026-12-25 (**SP-310: T-0964–T-0967 → 🟠 Implemented - Not Verified**; ⏳ the live pass, CI.)*
 *Last Updated: 2026-12-25 (**SP-310 (EP-070 S6) → 🟡 ACTIVE** (user, 2026-12-25: *"Activate and build"*).)*
 *Last Updated: 2026-12-25 (**SP-310: Q1–Q9 ruled as recommended** (user, 2026-12-25: *"As recommended"*); still 🔵 Planning.)*
@@ -847,3 +849,5 @@
 - 2026-12-27 — [SP-311] live pass 18 of 18 on Linux (user); [T-0971] filed: Folios in the order join the begun work. ⏳ [I-0448] on the Mac, iPad and iPhone, CI, approval to close.
 - 2026-12-27 — [SP-312] created in 🔵 Planning (user, 2026-12-27: *"Plan it next"*): a Folio in a Mosaic's order becomes part of the begun work (T-0971–T-0973); Q1–Q10 to rule.
 - 2026-12-27 — [SP-311] regression R1–R7 pass on the Mac, iPad and iPhone (user, 2026-12-27: *"R1-R7 pass on Mac, iPad and iPhone."*). ⏳ CI (one macOS job), approval to close.
+- 2026-12-27 — [SP-312] Q1–Q10 ruled as recommended (user, 2026-12-27: *"Rule Q1-Q10 as recommended."*); still 🔵 Planning.
+- 2026-12-27 — [SP-311] ✅ Closed (user, 2026-12-27: *"Try again.  Close without it if necessary."*); T-0968–T-0970 and [I-0448] ✅ Verified. ⚠️ Closed without ScriviCore CI's plain macOS job at `1229c242`: GitHub gave it no machine in three tries, so it ran no test. Its other three jobs (macOS sanitizers, both Ubuntu) ✅, Linux App CI ✅ at `1229c242`, Apple CI ✅ at `282a93dd`; 1,089 core tests ✅ on the Mac.

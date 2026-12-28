@@ -1,4 +1,5 @@
 # Issues (I) — Index
+*Last Updated: 2026-12-27 — I-0448 ✅ Verified and archived with [SP-311]'s close; batch 45 now 3.*
 *Last Updated: 2026-12-27 — I-0448 → 🟠 Resolved - Not Verified on the Mac, iPad and iPhone too (user, 2026-12-27: *"Fix it there too."*).*
 *Last Updated: 2026-12-27 — I-0448 filed → 🟠 Resolved - Not Verified on Linux, in [SP-311]; the Mac, iPad and iPhone have it too and are not fixed.*
 *Last Updated: 2026-12-25 — I-0447 filed (backlog), from [SP-309]'s live pass: on the Mac, iPad and iPhone a Mosaic tile's menu acts on that tile alone when several are chosen.*
@@ -179,7 +180,7 @@ never used). **This is not a filing defect** — do not re-open it as one.
 | 42 | I-0411 – I-0420 | [`Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) | 9 |
 | 43 | I-0421 – I-0430 | [`Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md) | 10 |
 | 44 | I-0431 – I-0440 | [`Issue-verified-0431-0440.md`](Verified/Issue-verified-0431-0440.md) | 9 |
-| 45 | I-0441 – I-0450 | [`Issue-verified-0441-0450.md`](Verified/Issue-verified-0441-0450.md) | 2 |
+| 45 | I-0441 – I-0450 | [`Issue-verified-0441-0450.md`](Verified/Issue-verified-0441-0450.md) | 3 |
 
 ⚠️ **Rows 15 onward added 2026-09-30 ([SP-148] Audit Check A6)** — the table had stopped at batch 14. ✅ Each count is re-derived from the file (distinct IDs in its table rows ∪ `## I-0` sections), ⛔ never copied.
 

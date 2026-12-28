@@ -1,5 +1,6 @@
 # Verified Issues — I-0441 – I-0450
 
+*Last Updated: 2026-12-27 — I-0448 archived with [SP-311]'s close (user, 2026-12-27: *"Try again.  Close without it if necessary."*).*
 *Last Updated: 2026-12-24 — I-0442 archived (user, 2026-12-24: *"I-0442 passes, verify and close"*).*
 *Last Updated: 2026-12-24 — batch opened: I-0441 archived with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*).*
 
@@ -45,3 +46,18 @@ the Trunk is next shown. Nothing new is stored. `Inkwyn/App/TrunkModel.swift`, `
 **Severity:** Medium.
 **Sprint:** None; fixed after [SP-307] (its Q7) → [`../../Sprints/Closed/Sprint-SP-307.md`](../../Sprints/Closed/Sprint-SP-307.md) (user, 2026-12-24: *"Fix I-0442"*).
 **Status:** ✅ **Verified** 2026-12-24 (user, 2026-12-24: *"I-0442 passes, verify and close"*).
+
+---
+
+## I-0448: `[Linux]` `[Apple]` A work begun from a Mosaic does not show the characters it brought
+
+**Found:** 2026-12-27, [SP-311]'s live pass, step 8 (user, 2026-12-27: *"Abelard was not imported into the work.  I checked that he was attached to Night Fell Early and Rain came down the lane but was not added to thos scenes."*).
+**What:** the new work's scenes are linked to *Abelard* and its World is there, as read from the user's own `lamplight-and-quill.inkwyn`. The Inspector's Worldbuilding tab said *No cards yet*, so nothing showed him.
+**Cause:** an object is seen only on its kind's card, and a new work starts with no Worldbuilding cards. *Lamplight* has a Characters card because one was added there by hand.
+**Fix:** `scrivi_mosaic_begin` also returns `linkedKinds` (additive); `BeginStoryDialog` starts the new work with a card for each (`InspectorLayoutStore::startWith`). Every scene of it has those cards. A work that brought no object starts as before.
+The Mac, iPad and iPhone the same, in `MosaicModel.begin` (user, 2026-12-27: *"Fix it there too."*).
+**Checked:** `trunk_begin_smoke` §5 reads the name on the card with nothing added by hand; `MosaicBeginTests` reads `linkedKinds`; `beginAStory` reads the Mac's cards. 513 macOS and 47 iOS tests pass.
+⚠️ **Limits:** works begun before this keep their empty tab: **+**, then **Characters**, shows him.
+**Severity:** Medium.
+**Sprint:** [SP-311] → [`../../Sprints/Closed/Sprint-SP-311.md`](../../Sprints/Closed/Sprint-SP-311.md)
+**Status:** ✅ **Verified** 2026-12-27, with [SP-311]'s close (user, 2026-12-27: *"Try again.  Close without it if necessary."*): step 8 passes on Linux and R2 on the Mac, iPad and iPhone.

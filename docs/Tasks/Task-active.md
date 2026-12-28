@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-27 (**T-0968–T-0970 ✅ Verified** and archived → [`Task-verified-0968.md`](Verified/Task-verified-0968.md) with [SP-311]'s close.)*
 *Last Updated: 2026-12-27 (**T-0971–T-0973 filed** for [SP-312] in 🔵 Planning (user, 2026-12-27: *"Plan it next"*).)*
 *Last Updated: 2026-12-27 (**SP-311: T-0968–T-0970 → 🟠 Implemented - Not Verified** (user, 2026-12-27: *"Activate and build"*); the checks on `scrivi-vm`, the live pass and CI are left.)*
 *Last Updated: 2026-12-25 (**T-0964–T-0967 ✅ Verified** and archived → [`Task-verified-0964.md`](Verified/Task-verified-0964.md) with [SP-310]'s close.)*
@@ -432,30 +433,6 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
 
 ---
-## 🟠 T-0968 — `[Linux]` EP-070 S7: Begin a Story… and its dialog
-
-**Epic:** [EP-070] · **Sprint:** [SP-311] (🟡 Active) → [`../Sprints/Sprint-SP-311.md`](../Sprints/Sprint-SP-311.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-27) · **Date Requested:** 2026-12-25
-
-**Scope:** The command at the Mosaic's foot and in the menu; the counts and what is left out; the work made off the window and admitted to the Keep unopened; what could not be linked; nothing left on failure; Q5's measurement first (Q2–Q5, Q7).
-
----
-
-## 🟠 T-0969 — `[Linux]` EP-070 S7: the ceremony of a story begun
-
-**Epic:** [EP-070] · **Sprint:** [SP-311] (🟡 Active) → [`../Sprints/Sprint-SP-311.md`](../Sprints/Sprint-SP-311.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-27) · **Date Requested:** 2026-12-25
-
-**Scope:** The tiles part, gather at the new Folio's place and become it; ended by a click or a key; Reduce Motion (Q6).
-
----
-
-## 🟠 T-0970 — `[Linux]` EP-070 S7: where a scene came from
-
-**Epic:** [EP-070] · **Sprint:** [SP-311] (🟡 Active) → [`../Sprints/Sprint-SP-311.md`](../Sprints/Sprint-SP-311.md) · **Status:** 🟠 Implemented - Not Verified (2026-12-27) · **Date Requested:** 2026-12-25
-
-**Scope:** *Begun from* in the Inspector's Properties, with See It in the Spyglass (Q8).
-
----
-
 ## 🔵 T-0971 — `[Core]` A Folio in a Mosaic's order becomes part of the work begun from it
 
 **Epic:** [EP-070] · **Sprint:** [SP-312] (🔵 Planning) → [`../Sprints/Sprint-SP-312.md`](../Sprints/Sprint-SP-312.md) · **Status:** 🔵 Planned · **Date Requested:** 2026-12-27
