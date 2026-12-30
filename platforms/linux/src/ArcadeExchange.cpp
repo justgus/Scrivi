@@ -1,6 +1,7 @@
 // EP-069 S4 (SP-287, T-0871, T-0872) — Export Collection…, Import Collection… and Associate a File… on Linux, as the Mac's
 // SP-270 left them (`ArcadeModel.swift:448–532`, `ArcadeView.swift:1140–1240`). The package format is the core's alone.
 
+#include "LastFolder.hpp"
 #include "ArcadeExchange.hpp"
 
 #include "ArcadeAdd.hpp"
@@ -165,10 +166,11 @@ void ArcadeExportDialog::run()
     if (id.isEmpty()) { return; }
     QString name = collection_->currentText();
     name.replace(u'/', u'-');
-    const QString suggested = QDir::home().filePath(name + QStringLiteral(".inkwyncollection"));
+    const QString suggested = QDir(LastFolder::start(QStringLiteral("collection"))).filePath(name + QStringLiteral(".inkwyncollection"));
     QString path = arcade_->askSavePath ? arcade_->askSavePath(suggested)
-                                        : QFileDialog::getSaveFileName(this, tr("Export Collection"), suggested,
-                                                                       tr("Inkwyn Collection (*.inkwyncollection)"));
+                                        : LastFolder::keepParent(QStringLiteral("collection"),
+                                                                 QFileDialog::getSaveFileName(this, tr("Export Collection"), suggested,
+                                                                                              tr("Inkwyn Collection (*.inkwyncollection)")));
     if (path.isEmpty()) { return; }
     if (!path.endsWith(QLatin1String(".inkwyncollection"), Qt::CaseInsensitive)) { path += QStringLiteral(".inkwyncollection"); }
     for (QWidget* w : {static_cast<QWidget*>(collection_), static_cast<QWidget*>(history_), static_cast<QWidget*>(documents_),
@@ -313,8 +315,8 @@ void ArcadeSurface::importCollection(const QString& packagePath)
     QString path = packagePath;
     if (path.isEmpty()) {
         path = askOpenPath ? askOpenPath(true)
-                           : QFileDialog::getOpenFileName(window(), tr("Import Collection"), QDir::homePath(),
-                                                          tr("Inkwyn Collection (*.inkwyncollection)"));
+                           : LastFolder::openFile(window(), QStringLiteral("collection"), tr("Import Collection"),
+                                                  tr("Inkwyn Collection (*.inkwyncollection)"));
     }
     if (path.isEmpty()) { return; }
     const QString root = appSupportRoot_;
@@ -345,7 +347,7 @@ void ArcadeSurface::associate(const QString& collectedID, const QString& filePat
 {
     QString path = filePath;
     if (path.isEmpty()) {
-        path = askOpenPath ? askOpenPath(false) : QFileDialog::getOpenFileName(window(), tr("Associate a File"), QDir::homePath());
+        path = askOpenPath ? askOpenPath(false) : LastFolder::openFile(window(), QStringLiteral("arcade"), tr("Associate a File"));
     }
     if (path.isEmpty()) { return; }
     const QString root = appSupportRoot_;

@@ -190,7 +190,8 @@ struct DestinationShell: View {
             Button(arcade.undoManager.undoMenuItemTitle) { arcade.undoManager.undo() }.disabled(!arcade.undoManager.canUndo)
             Button(arcade.undoManager.redoMenuItemTitle) { arcade.undoManager.redo() }.disabled(!arcade.undoManager.canRedo)
             Divider()
-            Button("Add a Work…") { arcade.picking = true }   // Q10
+            Button("Add a Work…") { arcade.pick() }   // Q10
+            Button("Add a Folder…") { arcade.pick(folder: true) }
             Button("Import Collection…") { arcade.pickingPackage = true }   // SP-270 Q14
             Button("Export Collection…") {
                 arcade.exporting = ArcadeExportRequest(collectionID: arcade.selection.first.flatMap { arcade.collection($0.arch) }?.collectionID)
@@ -213,8 +214,8 @@ struct DestinationShell: View {
         }
         if keep.destination == .trunk {   // SP-296 Q6: the camera's commands
             let trunk = env.trunk
-            Button("Clear Search") { trunk.clear() }.disabled(!trunk.isQuerying)
-            if let id = trunk.selectedID, let o = trunk.objects.first(where: { $0.id == id }) {
+            TrunkDestinationCommands(trunk: trunk)
+            if trunk.mosaics.mosaic == nil, let id = trunk.selectedID, let o = trunk.objects.first(where: { $0.id == id }) {
                 Divider()
                 TrunkActions.menu(o, env)
             }

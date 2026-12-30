@@ -1,3 +1,4 @@
+#include "LastFolder.hpp"
 #include "WorldsDialog.hpp"
 
 #include "GlyphIcon.hpp"
@@ -419,8 +420,8 @@ void WorldsDialog::relinkWorld(const Entry& e)
 void WorldsDialog::addExistingWorld()
 {
     // ⚠️ I-0185 — see relinkWorld(). Same defect, same fix.
-    const QString picked = PackageFolderDialog::choose(
-        this, tr("Add Existing World"), QString());
+    const QString picked = LastFolder::keepParent(QStringLiteral("world"), PackageFolderDialog::choose(
+        this, tr("Add Existing World"), LastFolder::start(QStringLiteral("world"))));
     if (picked.isEmpty()) { return; }
 
     bridge_->addWorld(projectRootPath_, picked);
@@ -440,9 +441,7 @@ void WorldsDialog::createWorld()
     const QString name = newWorldName_->text().trimmed();
     if (name.isEmpty()) { return; }
     // Q1: where, as Linux New Project asks (and the iPad, [SP-225] Q1) — the world is made inside the folder chosen.
-    const QString folder = QFileDialog::getExistingDirectory(
-        this, tr("Choose the folder to put “%1” in").arg(name), QDir::homePath(),
-        QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+    const QString folder = LastFolder::placeIn(this, QStringLiteral("world"), tr("Choose the folder to put “%1” in").arg(name));
     if (folder.isEmpty()) { return; }
     createWorldIn(folder);
 }

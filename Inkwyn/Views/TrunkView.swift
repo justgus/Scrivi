@@ -295,7 +295,7 @@ private struct Scriptorium: View {
             VStack(spacing: 4) {
                 MosaicNotice(mosaics: trunk.mosaics)
                 Inscription(words: Destination.trunk.invitation, place: .trunk) {   // SP-303 Q9: made, and gone to at once
-                    Task { if let m = await trunk.mosaics.create() { await trunk.mosaics.open(m.mosaicID) } }
+                    trunk.mosaics.build()
                 }
             }
         }
@@ -320,9 +320,14 @@ private struct Scriptorium: View {
         }
         #endif
         .onGeometryChange(for: Double.self) { $0.frame(in: .global).minY } action: { top = $0 }
-        .focusedSceneValue(\.trunkCamera, TrunkCameraCommands(
+        .focusedSceneValue(\.trunkCamera, commands)
+        .onAppear { trunk.cameraCommands = commands }
+    }
+    private var commands: TrunkCameraCommands {
+        let trunk = env.trunk
+        return TrunkCameraCommands(
             trunk: trunk, hasSelection: trunk.selectedID != nil, fitAll: { trunk.fitAll(in: viewSize) },
-            focusSelection: { trunk.focusSelection(in: viewSize) }, actualSize: { trunk.actualSize() }))
+            focusSelection: { trunk.focusSelection(in: viewSize) }, actualSize: { trunk.actualSize() }, zoomBy: { trunk.camera.zoomBy($0) })
     }
 }
 
@@ -333,6 +338,7 @@ struct TrunkCameraCommands {
     let fitAll: @MainActor () -> Void
     let focusSelection: @MainActor () -> Void
     let actualSize: @MainActor () -> Void
+    let zoomBy: @MainActor (Double) -> Void
 }
 
 extension FocusedValues {
@@ -344,7 +350,7 @@ extension FocusedValues {
 private struct TrunkSearchField: View {
     @Environment(AppEnvironment.self) private var env
     let viewSize: CGSize
-    @State private var pickingCriteria = false
+    @FocusState private var focused: Bool
 
     var body: some View {
         @Bindable var trunk = env.trunk
@@ -353,8 +359,10 @@ private struct TrunkSearchField: View {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("Search everything ever written", text: $trunk.query)
                     .textFieldStyle(.plain)
+                    .focused($focused)
+                    .onChange(of: trunk.focusingSearch) { if trunk.focusingSearch { focused = true; trunk.focusingSearch = false } }
                     .onSubmit { trunk.search() }
-                if !trunk.query.isEmpty || trunk.isQuerying || !trunk.criteria.isEmpty || trunk.relatedTo != nil {
+                if trunk.canClear {
                     Button { trunk.clear() } label: { Image(systemName: "xmark.circle.fill") }
                         .buttonStyle(.plain).foregroundStyle(.secondary)
                         .accessibilityLabel("Clear the search")
@@ -363,11 +371,11 @@ private struct TrunkSearchField: View {
                     .toggleStyle(.button)
                     .help("Match Case")
                     .onChange(of: trunk.matchCase) { if trunk.isQuerying { trunk.search() } }
-                Button { pickingCriteria = true } label: { Image(systemName: "person.2.circle") }   // SP-297 Q6
+                Button { trunk.pickingCriteria = true } label: { Image(systemName: "person.2.circle") }   // SP-297 Q6
                     .buttonStyle(.plain)
                     .help("World Criteria")
                     .accessibilityLabel("World criteria")
-                    .popover(isPresented: $pickingCriteria) { TrunkCriteriaPicker() }
+                    .popover(isPresented: $trunk.pickingCriteria) { TrunkCriteriaPicker() }
                 #if os(iOS)
                 Menu {   // SP-297 Q5: the View menu's commands, by the field
                     TrunkOrganizationCommands(trunk: trunk)
@@ -425,11 +433,45 @@ private struct TrunkSearchField: View {
 struct TrunkOrganizationCommands: View {
     let trunk: TrunkModel
     var body: some View {
+        Self.choices(trunk)
+        Self.recompose(trunk)
+    }
+    static func choices(_ trunk: TrunkModel) -> some View {
         ForEach(TrunkModel.Organization.allCases) { o in
             Toggle(o.name, isOn: Binding(get: { trunk.organization == o }, set: { if $0 { trunk.organization = o } }))
         }
+    }
+    static func recompose(_ trunk: TrunkModel) -> some View {
         Button("Recompose…") { trunk.recompose() }
             .disabled(trunk.organization != .discovery || trunk.isQuerying || trunk.related != nil)
+    }
+}
+
+/// SP-314 live pass, V1: the Trunk's commands in the destination menu, as Linux's; with a Mosaic open, the ones that apply to it.
+struct TrunkDestinationCommands: View {
+    let trunk: TrunkModel
+    var body: some View {
+        let mosaics = trunk.mosaics, open = mosaics.mosaic != nil
+        let empty = open ? mosaics.placed.isEmpty : trunk.placed.isEmpty
+        let chosen = open ? !mosaics.selection.isEmpty : trunk.selectedID != nil
+        Button("Build a Mosaic") { mosaics.build() }
+        Divider()
+        if open {
+            Button("Rename…") { mosaics.renaming = true }
+            Button("Delete…", role: .destructive) { mosaics.deleting = true }
+        } else {
+            Button("Search Everything…") { trunk.focusingSearch = true }
+            Button("Clear Search") { trunk.clear() }.disabled(!trunk.canClear)
+            Button("World Criteria…") { trunk.pickingCriteria = true }
+            Menu("Organization") { TrunkOrganizationCommands.choices(trunk) }
+            TrunkOrganizationCommands.recompose(trunk)
+        }
+        Divider()
+        Button("Fit All") { trunk.cameraCommands?.fitAll() }.disabled(empty)
+        Button("Focus Selection") { trunk.cameraCommands?.focusSelection() }.disabled(!chosen)
+        Button("Actual Size") { trunk.cameraCommands?.actualSize() }
+        Button("Zoom In") { trunk.cameraCommands?.zoomBy(TrunkModel.zoomStep) }
+        Button("Zoom Out") { trunk.cameraCommands?.zoomBy(1 / TrunkModel.zoomStep) }
     }
 }
 

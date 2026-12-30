@@ -277,9 +277,8 @@ struct MosaicSurface: View {
         .background(DestinationUndoResponder(undoManager: mosaics.undoManager,
                                              claim: mosaics.editingNote == nil && editingLink == nil && !mosaics.renaming && !showingStates && annotating == nil && !beginning,
                                              token: mosaics.selection.first))
-        .focusedSceneValue(\.trunkCamera, TrunkCameraCommands(
-            trunk: nil, hasSelection: !mosaics.selection.isEmpty, fitAll: { fitAll() },
-            focusSelection: { focusSelection() }, actualSize: { mosaics.camera.zoom = 1 }))
+        .focusedSceneValue(\.trunkCamera, commands)
+        .onAppear { env.trunk.cameraCommands = commands }
         .sheet(item: $reviewing, onDismiss: {   // the Spyglass opens once the sheet has gone: iOS shows one at a time
             if let p = afterReview { look(p) }
             afterReview = nil
@@ -677,6 +676,11 @@ struct MosaicSurface: View {
     }
 
     // MARK: Camera
+
+    private var commands: TrunkCameraCommands {
+        TrunkCameraCommands(trunk: nil, hasSelection: !mosaics.selection.isEmpty, fitAll: { fitAll() }, focusSelection: { focusSelection() },
+                            actualSize: { mosaics.camera.zoom = 1 }, zoomBy: { mosaics.camera.zoomBy($0) })
+    }
 
     /// In Order wraps at about the view's width: readable on an iPhone, long rows on a Mac.
     private func sized(_ s: CGSize) {

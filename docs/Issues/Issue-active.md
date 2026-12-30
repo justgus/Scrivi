@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-30 — **I-0453, I-0454, I-0455 filed → 🟠 Resolved - Not Verified** ([SP-314] live pass: the Hall on a busy share, the menus, the file dialogs).*
 *Last Updated: 2026-12-30 — **I-0452, I-0445, I-0451, I-0368, I-0361 → 🟠 Resolved - Not Verified** ([SP-314]); ⏳ the live pass.*
 *Last Updated: 2026-12-30 — **I-0452, I-0445, I-0451, I-0368, I-0361 → 🟡 Active** with [SP-314] (user, 2026-12-30: *"Q9-Q13 as recommended now and build it."*).*
 *Last Updated: 2026-12-30 — **I-0380, I-0433, I-0443, I-0449 ✅ Verified** and archived → `Verified/` (decades 0371, 0431, 0441) with [SP-313]'s close.*
@@ -385,6 +386,40 @@ behaviour — **the manuscript not scrolling to that selection** — is differen
 Issue is retitled and rescoped rather than left implying the whole thing is broken. ⚠️ It is flagged to be
 scoped **together with I-0131 and I-0132**, which are the same underlying question — \*what does it mean to
 "be at" a scene?\* — across load, click, and quit. **Backlog is now 1.** Prior note follows.)\*
+
+---
+
+## I-0453: `[Linux]` "The Hall could not be changed", and the Hall empties, while the shared folder is busy
+
+**Found:** 2026-12-30, by the user on Linux at step V5 (user, 2026-12-30, [SP-314] live pass: *"Received an error message stating that "The Hall could not be changed"  The Hall appeared empty.  Check the logs."*).
+**What:** nothing was lost: the change was written at 11:36:20, 14 s after it was asked for. Linux gave every read and write of the Hall 5 s, then called a write failed and a read "the folder has gone", which empties the Hall until the next read. The load compared every edition's text and artwork to look for duplicates: about 4 s on the share with nothing else running, 5–20 s while the Trunk read Dumas (`scrivi_trunk_work_profile`, 95 s in the user's log).
+**Fix:** only the question whether the folder answers is timed, as on the Mac (`HallSurface::load` / `readHall`); a write, a read, Find and Read wait for their answer. The core reads two editions' files only while they can still be the same (`sameStoredTelling`): the Hall's reads now take about 0.25 s while the Trunk reads Dumas.
+**Test:** `hall_smoke` §8 (a folder that is held for 6.5 s), `BibliographyCApiTests`.
+**Severity:** Medium.
+**Sprint:** [SP-314] (🟡 Active).
+**Status:** 🟠 **Resolved - Not Verified** 2026-12-30.
+
+---
+
+## I-0454: `[Cross]` The destination menu lacks commands of the Arcade and the Trunk
+
+**Found:** 2026-12-30, by the user at step V1 (user, 2026-12-30, [SP-314] live pass: *"Mac Arcade menu is missing "Add a Folder...".  Mac Trunk menu is missing the following, "Build a Mosaic", "Search Everything..." World Criteria...", "Organization", […] "Recompose", "Fit All", Focus Selection", "Actual Size",  and "Zoom In", "Zoom Out".  Linux Trunk menu is missing "Clear Search"."*).
+**Fix:** the Mac, iPad and iPhone: *Add a Folder…* (the picker offers folders only) and `TrunkDestinationCommands`; with a Mosaic open, *Build a Mosaic*, *Rename…*, *Delete…* and the camera's commands. Linux: *Clear Search* is always there, grey with nothing to clear.
+**Test:** `trunkZoomSteps` (the zoom's steps); the menus themselves by the live pass.
+**Severity:** Low.
+**Sprint:** [SP-314] (🟡 Active).
+**Status:** 🟠 **Resolved - Not Verified** 2026-12-30.
+
+---
+
+## I-0455: `[Linux]` File dialogs open at the home folder each time
+
+**Found:** 2026-12-30, by the user at step L2 (user, 2026-12-30, [SP-314] live pass: *"On Linux, the file dialog does not remember the last folder it showed the first time it is displayed.  It always reverts to the ~ folder."*).
+**Fix:** `LastFolder.hpp`: each dialog opens in the folder where something was last chosen in it, also after Inkwyn was quit; one not used yet opens where any dialog was last used. The dialogs that start beside the open work (*Export Manuscript…*, *Export Timeline…*, *Export Archive…*, *Import Timeline…*) or beside the file just chosen are unchanged. ⚠️ A folder looked at and then cancelled is not remembered.
+**Test:** `hall_smoke` (the rule; the dialogs themselves by the live pass).
+**Severity:** Low.
+**Sprint:** [SP-314] (🟡 Active).
+**Status:** 🟠 **Resolved - Not Verified** 2026-12-30.
 
 ---
 

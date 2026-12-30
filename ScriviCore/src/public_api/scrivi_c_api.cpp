@@ -4276,18 +4276,38 @@ bool sameTelling(const Telling& a, const Telling& b) {
     return a.text && b.text && *a.text == *b.text && a.meta == b.meta && a.art == b.art;
 }
 
+// The same, of two stored editions. On a shared folder each read costs, so the files are read only while the two can still be
+// the same: what the record says, then the sizes, then the text, then the artwork.
+bool sameStoredTelling(const scrivi::util::JsonDoc& a, const scrivi::util::JsonDoc& b, const std::string& pkg) {
+    if (tellingMeta(a) != tellingMeta(b)) return false;
+    const auto file = [&](const scrivi::util::JsonDoc& e, const std::string& name) {
+        return scrivi::util::join(scrivi::util::join(scrivi::util::join(pkg, "editions"), e.getString("objectID")), name);
+    };
+    const auto size = [](const std::string& path) -> std::optional<std::uintmax_t> {
+        std::error_code ec;
+        const auto n = std::filesystem::file_size(path, ec);
+        return ec ? std::nullopt : std::optional(n);
+    };
+    const auto textA = file(a, "text.md"), textB = file(b, "text.md");
+    if (size(textA) != size(textB)) return false;
+    const bool artA = a.contains("artwork"), artB = b.contains("artwork");
+    if (artA && artB && size(file(a, a.getString("artwork"))) != size(file(b, b.getString("artwork")))) return false;
+    if (const auto text = fileBytes(textA); !text || text != fileBytes(textB)) return false;
+    const auto art = [&](const scrivi::util::JsonDoc& e, bool has) { return has ? fileBytes(file(e, e.getString("artwork"))) : std::nullopt; };
+    return art(a, artA) == art(b, artB);
+}
+
 // The editions identical to the one told before them, of the same work: (editionID, the earliest it repeats).
 std::vector<std::pair<std::string, std::string>> duplicateEditions(const std::vector<scrivi::util::JsonDoc>& all,
                                                                    const std::string& pkg) {
-    std::map<std::string, std::pair<Telling, std::string>> kept;   // workID → (its last distinct telling, that edition)
+    std::map<std::string, const scrivi::util::JsonDoc*> kept;   // workID → its last distinct telling
     std::vector<std::pair<std::string, std::string>> out;
     for (const auto& e : all) {
-        Telling t = storedTelling(e, pkg);
         auto it = kept.find(e.getString("workID"));
-        if (it != kept.end() && sameTelling(it->second.first, t)) {
-            out.emplace_back(e.getString("objectID"), it->second.second);
+        if (it != kept.end() && sameStoredTelling(*it->second, e, pkg)) {
+            out.emplace_back(e.getString("objectID"), it->second->getString("objectID"));
         } else {
-            kept.insert_or_assign(e.getString("workID"), std::pair{std::move(t), e.getString("objectID")});
+            kept.insert_or_assign(e.getString("workID"), &e);
         }
     }
     return out;

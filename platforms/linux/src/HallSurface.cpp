@@ -1,3 +1,4 @@
+#include "LastFolder.hpp"
 #include "HallSurface.hpp"
 
 #include "AsyncCall.hpp"
@@ -566,12 +567,11 @@ HallSurface::HallSurface(QString appSupportRoot, QWidget* parent) : QWidget(pare
         which.setDefaultButton(file);
         which.exec();
         if (which.clickedButton() == file) {
-            return QFileDialog::getOpenFileName(this, tr("Add a Completed Work"), QDir::homePath(),
-                                                tr("Completed works (*.md *.markdown *.txt *.text *.docx *.pdf *.epub *.zip);;All files (*)"));
+            return LastFolder::openFile(this, QStringLiteral("completedWork"), tr("Add a Completed Work"),
+                                        tr("Completed works (*.md *.markdown *.txt *.text *.docx *.pdf *.epub *.zip);;All files (*)"));
         }
         if (which.clickedButton() == folder) {
-            return QFileDialog::getExistingDirectory(this, tr("Add a Completed Work"), QDir::homePath(),
-                                                     QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+            return LastFolder::openFolder(this, QStringLiteral("completedWork"), tr("Add a Completed Work"));
         }
         return {};
     };
@@ -582,7 +582,7 @@ HallSurface::HallSurface(QString appSupportRoot, QWidget* parent) : QWidget(pare
         return true;
     };
     chooseSavePath = [this](const QString& title, const QString& suggested, const QString& filter) {
-        return QFileDialog::getSaveFileName(this, title, QDir(QDir::homePath()).filePath(suggested), filter);
+        return LastFolder::saveFile(this, QStringLiteral("hallExport"), title, suggested, filter);
     };
     chooseWorkingCopy = [this](const QString& stem) -> QString {   // as Import ▸ Manuscript…: the name, then the folder (SP-218)
         bool ok = false;
@@ -590,8 +590,7 @@ HallSurface::HallSurface(QString appSupportRoot, QWidget* parent) : QWidget(pare
                                              tr("Name the project, then choose the folder to put it in."),
                                              QLineEdit::Normal, stem, &ok).trimmed();
         if (!ok || name.isEmpty()) { return {}; }
-        const QString folder = QFileDialog::getExistingDirectory(this, tr("Choose the folder to put “%1” in").arg(name),
-                                                                 QDir::homePath(), QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+        const QString folder = LastFolder::placeIn(this, QStringLiteral("newProject"), tr("Choose the folder to put “%1” in").arg(name));
         if (folder.isEmpty()) { return {}; }
         if (!name.endsWith(QStringLiteral(".inkwyn"))) { name += QStringLiteral(".inkwyn"); }
         return QDir(folder).filePath(name);
@@ -613,6 +612,17 @@ void HallSurface::load()
 {
     if (loading_) { again_ = true; return; }   // one read at a time; a request meanwhile reads once more after
     loading_ = true;
+    // V5: only whether the folder answers is timed, as the Mac's. A share that answers slowly is not one that has gone.
+    AsyncCall::run<QVariantMap>(this, [root = root_] { return ScriviBridge().hallFolderGet(root); },
+        [this](const QVariantMap& f) {
+            if (folder_.isEmpty()) { folder_ = f; }   // so `recheckFolder` can tell, during the first read, that the folder went
+            readHall();
+        },
+        [this] { loading_ = false; folderGone(); }, AsyncCall::kDefaultTimeoutMs);
+}
+
+void HallSurface::readHall()
+{
     const int writesBefore = writesLanded_;
     // The Mac's `HallModel.load`: the editions, the duplicates and the arrangement, together, off the UI thread.
     AsyncCall::run<QVariantMap>(this, [root = root_] {
@@ -662,7 +672,7 @@ void HallSurface::load()
             askFolder();
             asking_ = false;
         }
-    }, [this] { loading_ = false; folderGone(); }, AsyncCall::kDefaultTimeoutMs);
+    }, {}, 0);
 }
 
 void HallSurface::apply(const QVariantMap& r)
@@ -905,7 +915,7 @@ void HallSurface::showMenuFor(const QString& editionID, const QPoint& globalPos)
 // Live pass step 8: reads the Hall again only when the folder's answer changed. Off the UI thread: a hung share waits there.
 void HallSurface::recheckFolder()
 {
-    if (folder_.value(QStringLiteral("folder")).toString().isEmpty() || loading_) { return; }
+    if (folder_.value(QStringLiteral("folder")).toString().isEmpty()) { return; }
     AsyncCall::run<QVariantMap>(this, [root = root_] { return ScriviBridge().hallFolderGet(root); }, [this](QVariantMap f) {
         if (f.contains(QStringLiteral("available")) && f.value(QStringLiteral("available")).toBool() == isUnavailable()) { load(); }
     }, [this] { folderGone(); }, AsyncCall::kDefaultTimeoutMs);
@@ -935,7 +945,7 @@ void HallSurface::askWhere()
         box.setEscapeButton(device);
         box.exec();
         if (box.clickedButton() != choose) { chooseFolder(QString()); return; }
-        const QString dir = QFileDialog::getExistingDirectory(this, tr("Choose a Folder for the Hall"));
+        const QString dir = LastFolder::placeIn(this, QStringLiteral("hall"), tr("Choose a Folder for the Hall"));
         if (!dir.isEmpty()) { chooseFolder(dir); return; }
     }
 }
@@ -1010,7 +1020,7 @@ QWidget* HallSurface::settingsPane(QWidget* parent)
     connect(this, &HallSurface::loaded, where, show);
     connect(this, &HallSurface::folderChanged, where, show);
     connect(change, &QPushButton::clicked, pane, [this, pane] {
-        const QString dir = QFileDialog::getExistingDirectory(pane, tr("Choose a Folder for the Hall"));
+        const QString dir = LastFolder::placeIn(pane, QStringLiteral("hall"), tr("Choose a Folder for the Hall"));
         if (!dir.isEmpty()) { chooseFolder(dir); }
     });
     connect(device, &QPushButton::clicked, pane, [this] { chooseFolder(QString()); });

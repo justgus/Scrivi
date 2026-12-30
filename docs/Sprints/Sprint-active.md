@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-30 ([SP-314] first live pass: V2–V4 and V6–V9 pass; [I-0453]–[I-0455] filed and fixed; ⏳ the push, R1–R4 and L1–L4.)*
 *Last Updated: 2026-12-30 ([SP-314] built and tested; ⏳ the user's push, CI and the live pass.)*
 *Last Updated: 2026-12-30 (**[SP-314] → 🟡 Active** (user, 2026-12-30: *"Q9-Q13 as recommended now and build it."*); Q9–Q13 ruled.)*
 *Last Updated: 2026-12-30 ([SP-314] widened: two versions of a work (user, 2026-12-30: *"No! B! no additional sprint.  Add it to SP-314."*), and the destination menu; T-0977–T-0980 filed; ⏳ Q9–Q13 to rule.)*

@@ -838,7 +838,7 @@ void TrunkSurface::addDestinationCommands(QMenu* menu)
     menu->addAction(tr("Search Everything…"), QKeySequence(Qt::CTRL | Qt::Key_F), this, &TrunkSurface::focusSearch);
     menu->addAction(tr("World Criteria…"), this, &TrunkSurface::showCriteria);
     if (isSearching()) { menu->addAction(tr("Cancel the Search"), this, &TrunkSurface::cancelSearch); }
-    if (clear_->isVisibleTo(this)) { menu->addAction(tr("Clear the Search"), this, &TrunkSurface::clear); }
+    menu->addAction(tr("Clear Search"), this, &TrunkSurface::clear)->setEnabled(!clear_->isHidden());
     QMenu* organize = menu->addMenu(tr("Organization"));
     for (const auto& [o, name] : {std::pair{Organization::Discovery, tr("Discovery")}, std::pair{Organization::Chronological, tr("Chronological")},
                                   std::pair{Organization::Origin, tr("Literary Origin")}}) {

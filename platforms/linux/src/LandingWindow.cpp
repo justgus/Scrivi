@@ -1,3 +1,4 @@
+#include "LastFolder.hpp"
 #include "LandingWindow.hpp"
 
 #include "AppEnvironment.hpp"
@@ -952,7 +953,8 @@ void LandingWindow::beginStory()
 void LandingWindow::openExisting(bool admit)
 {
     showError({});
-    openPath(bridge_.choosePackage(defaultProjectsFolder_), admit);
+    openPath(LastFolder::keepParent(QStringLiteral("project"), bridge_.choosePackage(LastFolder::start(QStringLiteral("project"), defaultProjectsFolder_))),
+             admit);
 }
 
 void LandingWindow::openPath(const QString& path, bool admit)

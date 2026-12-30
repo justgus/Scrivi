@@ -24,6 +24,7 @@
 //
 //   argv[1] = scratch dir. $XDG_DATA_HOME drives appSupportRoot; offscreen (set by the script).
 
+#include "LastFolder.hpp"
 #include "AppEnvironment.hpp"
 #include "AppSupport.hpp"
 #include "HallReader.hpp"
@@ -39,6 +40,11 @@
 #include "ManuscriptTypography.hpp"
 #include "ScriviBridge.hpp"
 
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include <QSettings>
 #include <QAccessible>
 #include <QAction>
 #include <QApplication>
@@ -379,6 +385,47 @@ int main(int argc, char** argv)
     hall->load();
     check(QTest::qWaitFor([&] { return !hall->isUnavailable() && hall->grid()->count() == shown && hall->grid()->isVisible(); }, 10000),
           QStringLiteral("§8 back: the Hall again"));
+
+    // SP-314 live pass, V5: a folder that answers but reads slowly — a pipe among the editions holds every read of them until it closes.
+    {
+        const QByteArray slow = QFile::encodeName(shared + QStringLiteral("/Bibliography.inkwynworld/editions/slow.json"));
+        const int pipe = ::mkfifo(slow.constData(), 0600) == 0 ? ::open(slow.constData(), O_RDWR) : -1;
+        const auto tell = hall->tell;
+        QStringList told;
+        hall->tell = [&told](const QString&, const QString& text) { told.append(text); };
+        const QString project = firstID;
+        hall->load();
+        hall->setWithdrawn(project, true);
+        QTest::qWait(6500);
+        check(pipe >= 0 && !hall->isUnavailable() && hall->grid()->count() == shown && told.isEmpty(),
+              QStringLiteral("§8 a slow folder: after 6.5 s the Hall still shows its editions, and nothing is said to have failed (%1 of %2; %3)")
+                  .arg(hall->grid()->count()).arg(shown).arg(told.join(QLatin1String("; "))));
+        ::unlink(slow.constData());
+        ::close(pipe);
+        check(QTest::qWaitFor([&] { return hall->grid()->count() < shown; }, 10000) && told.isEmpty(),
+              QStringLiteral("§8 …and the change lands when the folder answers"));
+        hall->setWithdrawn(project, false);
+        check(QTest::qWaitFor([&] { return hall->grid()->count() == shown; }, 10000) && told.isEmpty(), QStringLiteral("§8 …and is taken back"));
+        hall->tell = tell;
+    }
+
+    // L2: a file dialog opens where it was last used, else where any was, else at home; a folder that has gone is passed over.
+    {
+        const QString a = QStringLiteral("smokeA"), b = QStringLiteral("smokeB");
+        QSettings().remove(QStringLiteral("lastFolder"));
+        const bool home = LastFolder::start(a) == QDir::homePath();
+        LastFolder::keepParent(a, shared + QStringLiteral("/book.epub"));
+        const bool any = LastFolder::start(b) == shared && LastFolder::start(b, appSupport) == appSupport;
+        LastFolder::keep(b, appSupport);
+        const bool own = LastFolder::start(a) == shared && LastFolder::start(b) == appSupport;
+        LastFolder::keepParent(b, QString());   // cancelled
+        const bool cancelled = LastFolder::start(b) == appSupport;
+        LastFolder::keep(b, shared + QStringLiteral("/gone"));
+        check(home && any && own && cancelled && LastFolder::start(b) == QDir::homePath(),
+              QStringLiteral("a file dialog's folder is remembered (%1%2%3%4)").arg(home).arg(any).arg(own).arg(cancelled));
+        QSettings().remove(QStringLiteral("lastFolder"));
+    }
+
     hall->chooseFolder(QString());
     check(QTest::qWaitFor([&] { return bridge.hallFolderGet(appSupport).value(QStringLiteral("folder")).toString().isEmpty(); }, 10000) &&
               QTest::qWaitFor([&] { return hall->grid()->count() == shown; }, 10000),

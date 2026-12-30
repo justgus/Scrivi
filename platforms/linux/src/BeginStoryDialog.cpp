@@ -1,3 +1,4 @@
+#include "LastFolder.hpp"
 #include "BeginStoryDialog.hpp"
 
 #include "MosaicModel.hpp"
@@ -45,7 +46,7 @@ QString contents(const QVariantMap& p, int newer)
 } // namespace
 
 BeginStoryDialog::BeginStoryDialog(ScriviBridge* bridge, QString appSupportRoot, QString startFolder, QWidget* parent, MosaicModel* from)
-    : QDialog(parent), bridge_(bridge), appSupportRoot_(std::move(appSupportRoot)), folder_(std::move(startFolder)), ready_(from == nullptr), from_(from)
+    : QDialog(parent), bridge_(bridge), appSupportRoot_(std::move(appSupportRoot)), folder_(LastFolder::start(QStringLiteral("newProject"), startFolder)), ready_(from == nullptr), from_(from)
 {
     setWindowTitle(tr("Begin a Story"));
     setMinimumWidth(480);
@@ -115,7 +116,7 @@ BeginStoryDialog::BeginStoryDialog(ScriviBridge* bridge, QString appSupportRoot,
     connect(authorField_, &QComboBox::editTextChanged, this, &BeginStoryDialog::refresh);
     connect(choose, &QPushButton::clicked, this, [this] {
         const QString picked = bridge_->chooseFolder(folder_);
-        if (!picked.isEmpty()) { folder_ = picked; }
+        if (!picked.isEmpty()) { folder_ = picked; LastFolder::keep(QStringLiteral("newProject"), picked); }
         refresh();
     });
     connect(buttons, &QDialogButtonBox::accepted, this, from_ != nullptr ? &BeginStoryDialog::beginFromMosaic : &BeginStoryDialog::create);

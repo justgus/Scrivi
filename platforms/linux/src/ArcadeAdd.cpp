@@ -1,3 +1,4 @@
+#include "LastFolder.hpp"
 #include "ArcadeAdd.hpp"
 
 #include "AsyncCall.hpp"
@@ -155,11 +156,14 @@ QStringList expand(const QStringList& paths)
 QStringList choose(QWidget* parent, bool folder)
 {
     if (folder) {
-        const QString d = QFileDialog::getExistingDirectory(parent, tr("Add a Folder"));
+        const QString d = LastFolder::openFolder(parent, QStringLiteral("arcade"), tr("Add a Folder"));
         return d.isEmpty() ? QStringList() : QStringList{d};
     }
-    return QFileDialog::getOpenFileNames(parent, tr("Add a Work"), QString(),
-                                         tr("Works (*.epub *.pdf *.docx *.md *.markdown *.txt *.png *.jpg *.jpeg *.gif);;All files (*)"));
+    const QStringList files = QFileDialog::getOpenFileNames(
+        parent, tr("Add a Work"), LastFolder::start(QStringLiteral("arcade")),
+        tr("Works (*.epub *.pdf *.docx *.md *.markdown *.txt *.png *.jpg *.jpeg *.gif);;All files (*)"));
+    LastFolder::keepParent(QStringLiteral("arcade"), files.value(0));
+    return files;
 }
 
 void add(QWidget* parent, const QString& root, const QStringList& paths, const QVariantList& collections,

@@ -1,3 +1,4 @@
+#include "LastFolder.hpp"
 #include "FormatMenu.hpp"
 #include "AppEnvironment.hpp"
 #include "ArcadeSurface.hpp"
@@ -115,8 +116,8 @@ void ShellController::importManuscript(EditorShell* into, bool scrivener)
     QWidget* parent = QApplication::activeWindow();
     QString source;
     if (!scrivener) {
-        source = QFileDialog::getOpenFileName(parent, tr("Import Manuscript"), QDir::homePath(),
-                                              tr("Markdown, text or Word (*.md *.markdown *.txt *.text *.docx);;All files (*)"));
+        source = LastFolder::openFile(parent, QStringLiteral("document"), tr("Import Manuscript"),
+                                      tr("Markdown, text or Word (*.md *.markdown *.txt *.text *.docx);;All files (*)"));
     } else {
         // [SP-220] Q6: a .scriv is a folder here; Qt's dialogs choose a folder or a file, never both, so ask which.
         QMessageBox which(QMessageBox::Question, tr("Import a Scrivener Project"),
@@ -126,11 +127,10 @@ void ShellController::importManuscript(EditorShell* into, bool scrivener)
         which.addButton(QMessageBox::Cancel);
         which.exec();
         if (which.clickedButton() == folder) {
-            source = QFileDialog::getExistingDirectory(parent, tr("Import Scrivener Project"), QDir::homePath(),
-                                                       QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+            source = LastFolder::openFolder(parent, QStringLiteral("scrivener"), tr("Import Scrivener Project"));
         } else if (which.clickedButton() == zipped) {
-            source = QFileDialog::getOpenFileName(parent, tr("Import Scrivener Backup"), QDir::homePath(),
-                                                  tr("Zipped backup (*.zip);;All files (*)"));
+            source = LastFolder::openFile(parent, QStringLiteral("scrivener"), tr("Import Scrivener Backup"),
+                                          tr("Zipped backup (*.zip);;All files (*)"));
         }
     }
     if (source.isEmpty()) {
@@ -236,8 +236,8 @@ void ShellController::importArchive(const QString& archivePath)
     QWidget* parent = QApplication::activeWindow();
     QString archive = archivePath;
     if (archive.isEmpty()) {
-        archive = QFileDialog::getOpenFileName(parent, tr("Import Archive"), QDir::homePath(),
-                                               tr("Inkwyn Archive (*.inkwynarchive)"));
+        archive = LastFolder::openFile(parent, QStringLiteral("archive"), tr("Import Archive"),
+                                       tr("Inkwyn Archive (*.inkwynarchive)"));
         if (archive.isEmpty()) {
             return;
         }

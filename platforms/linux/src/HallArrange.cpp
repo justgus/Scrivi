@@ -174,11 +174,7 @@ void HallSurface::runNext()
         if (!r.isEmpty()) { applyHall(r); }
         done(!r.isEmpty(), r);
         runNext();
-    }, [this, done = job.done] {
-        writing_ = false;
-        done(false, {});
-        runNext();
-    }, AsyncCall::kDefaultTimeoutMs);
+    }, {}, 0);   // V5: untimed — giving up would not stop the write, only call one that lands a failure
 }
 
 void HallSurface::applyHall(const QVariantMap& hall)
@@ -488,7 +484,7 @@ void HallSurface::runFind()
         findCount_->setText(query.isEmpty() ? QString() : cells.isEmpty() ? tr("No matches") : tr("%1 of %2").arg(1).arg(cells.size()));
         matchAt_ = -1;
         if (!cells.isEmpty()) { findStep(1); }
-    }, {}, AsyncCall::kDefaultTimeoutMs);
+    }, {}, 0);
 }
 
 void HallSurface::findStep(int by)

@@ -145,7 +145,10 @@ struct TrunkWorkFinds: Identifiable, Equatable {
 
     // MARK: — The camera (Q6)
 
-    struct Camera: Codable, Equatable { var zoom = 1.0, x = 0.0, y = 0.0 }   // x, y: the logical point at the view's centre
+    struct Camera: Codable, Equatable {
+        var zoom = 1.0, x = 0.0, y = 0.0   // x, y: the logical point at the view's centre
+        mutating func zoomBy(_ k: Double) { zoom = min(max(zoom * k, zoomRange.lowerBound), zoomRange.upperBound) }
+    }
     var camera: Camera { didSet { defaults.set(try? JSONEncoder().encode(camera), forKey: Self.cameraKey) } }
     nonisolated static let zoomRange = 0.1...4.0
     /// Q5: the camera before a query, restored when it is cleared.
@@ -447,6 +450,14 @@ struct TrunkWorkFinds: Identifiable, Equatable {
 
     // MARK: — The camera's commands (Q6)
 
+    /// The surface shown (the Scriptorium, or the open Mosaic) keeps its own here, for the destination menu.
+    @ObservationIgnored var cameraCommands: TrunkCameraCommands?
+    /// The destination menu's Search Everything… and World Criteria…: the search field answers them.
+    var focusingSearch = false
+    var pickingCriteria = false
+    /// What Clear Search would clear.
+    var canClear: Bool { !query.isEmpty || isQuerying || !criteria.isEmpty || relatedTo != nil }
+
     /// Fit All: every object in view.
     func fitAll(in view: CGSize) {
         let frames = placed.map(\.frame)
@@ -465,6 +476,8 @@ struct TrunkWorkFinds: Identifiable, Equatable {
 
     /// Actual Size: 100 %, about the same centre.
     func actualSize() { camera.zoom = 1 }
+
+    nonisolated static let zoomStep = 1.1   // as Linux's
 
     // MARK: — Admission (Q8, Q9)
 

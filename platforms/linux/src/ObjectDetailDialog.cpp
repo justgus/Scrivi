@@ -1,3 +1,4 @@
+#include "LastFolder.hpp"
 #include "ObjectDetailDialog.hpp"
 
 #include "FlowLayout.hpp"
@@ -1156,12 +1157,13 @@ void ObjectDetailDialog::runImageWrite(std::function<QString(ScriviBridge&)> wor
 
 void ObjectDetailDialog::chooseImageFile()
 {
-    auto* chooser = new QFileDialog(this, tr("Choose an Image"));
+    auto* chooser = new QFileDialog(this, tr("Choose an Image"), LastFolder::start(QStringLiteral("image")));
     chooser->setObjectName(QStringLiteral("imageFileDialog"));
     chooser->setAttribute(Qt::WA_DeleteOnClose);
     chooser->setFileMode(QFileDialog::ExistingFile);
     chooser->setNameFilter(tr("Images (*.png *.jpg *.jpeg *.gif *.bmp *.webp *.tif *.tiff *.heic)"));
-    connect(chooser, &QFileDialog::fileSelected, this, &ObjectDetailDialog::importImage);
+    connect(chooser, &QFileDialog::fileSelected, this,
+            [this](const QString& path) { importImage(LastFolder::keepParent(QStringLiteral("image"), path)); });
     chooser->open();
 }
 

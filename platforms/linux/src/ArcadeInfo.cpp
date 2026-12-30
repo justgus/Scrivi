@@ -1,3 +1,4 @@
+#include "LastFolder.hpp"
 #include "ArcadeInfo.hpp"
 
 #include "AsyncCall.hpp"
@@ -122,7 +123,7 @@ ArcadeInfoDialog::ArcadeInfoDialog(QString root, const QVariantMap& work, QWidge
     coverRow->addLayout(choices, 1);
     coverForm->addRow(coverRow);
     connect(choose, &QPushButton::clicked, this, [this] {
-        const QString f = QFileDialog::getOpenFileName(this, tr("Choose an Image"), QString(), tr("Images (*.png *.jpg *.jpeg *.gif)"));
+        const QString f = LastFolder::openFile(this, QStringLiteral("image"), tr("Choose an Image"), tr("Images (*.png *.jpg *.jpeg *.gif)"));
         if (!f.isEmpty()) { setCover({{QStringLiteral("imagePath"), f}}); }
     });
     connect(generate_, &QPushButton::clicked, this, [this] { setCover({{QStringLiteral("generated"), true}}); });

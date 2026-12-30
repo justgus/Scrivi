@@ -129,6 +129,8 @@ struct ArcadeAssociateMismatch: Identifiable {
     var editing: ArcadeCollectionEdit?
     /// Q10: the files chosen, read one sheet at a time.
     var picking = false
+    var pickingFolder = false   // Add a Folder…: the picker offers folders only
+    func pick(folder: Bool = false) { (pickingFolder, picking) = (folder, true) }
     var admitting: ArcadeAdmission?
     private var queue: [URL] = []
     /// Q11: Get Info….

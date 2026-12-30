@@ -217,6 +217,7 @@ private:
     void runFind();
     void applySpacing();
     QListWidgetItem* cellItem(const QString& cell) const;
+    void readHall();   // `load`, once the folder has answered
     void apply(const QVariantMap& result);
     void rebuildGrid();
     void offerDuplicates();

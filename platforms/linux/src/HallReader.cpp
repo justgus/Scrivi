@@ -67,7 +67,7 @@ void HallReader::open(const QString& appSupportRoot, const QString& editionID)
         openReaders().insert(editionID, reader);
         reader->show();
         reader->restorePlace();
-    }, {}, AsyncCall::kDefaultTimeoutMs);
+    }, {}, 0);
 }
 
 HallReader* HallReader::find(const QString& editionID)

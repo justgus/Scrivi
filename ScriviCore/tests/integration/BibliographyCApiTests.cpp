@@ -326,6 +326,15 @@ TEST_CASE("Bibliography: identical editions are found and collapsed to the earli
     CHECK(found.arrayItem("duplicates", 0).getString("sameAs") == a);
     CHECK(found.arrayItem("duplicates", 1).getString("sameAs") == a);
 
+    // SP-314: only as much is read as tells them apart — a text of the same length but other words is still another telling.
+    const std::string text = slurp(eds / "edition_b" / "text.md");
+    REQUIRE_FALSE(text.empty());
+    std::string other = text;
+    other[0] = other[0] == 'x' ? 'y' : 'x';
+    std::ofstream(eds / "edition_b" / "text.md", std::ios::binary) << other;
+    CHECK_FALSE(ok(scrivi_bibliography_find_duplicate_editions(w.as())).contains("duplicates"));   // c follows b, which differs
+    std::ofstream(eds / "edition_b" / "text.md", std::ios::binary) << text;
+
     // Only a duplicate goes, whatever is asked: the original, asked for, stays.
     const JsonDoc done = ok(scrivi_bibliography_collapse_duplicate_editions(w.as(), (R"({"editionIDs":[")" + a + R"(","edition_b"]})").c_str()));
     REQUIRE(done.arraySize("removed") == 1);

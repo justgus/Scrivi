@@ -184,6 +184,9 @@ import SwiftUI
         }
     }
 
+    /// Build a Mosaic: made, and gone to at once (the inscription's, and the destination menu's).
+    func build() { Task { if let m = await create() { await open(m.mosaicID) } } }
+
     func rename(_ name: String) async {
         mosaic?.name = name
         await change("It could not be renamed") { e, r, id in try e.mosaicApply(appSupportRoot: r, mosaicID: id, [.rename(name)]) }

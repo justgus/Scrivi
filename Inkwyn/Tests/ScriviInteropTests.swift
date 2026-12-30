@@ -10394,6 +10394,17 @@ struct KeepShellTests {
 
     // MARK: — The Trunk (EP-065 S3, SP-296)
 
+    @Test("SP-314 V1: Zoom In and Zoom Out — a step at a time, about the same centre, never past the range")
+    func trunkZoomSteps() {
+        var c = TrunkModel.Camera(zoom: 1, x: 30, y: 40)
+        c.zoomBy(TrunkModel.zoomStep)
+        #expect(c == .init(zoom: 1.1, x: 30, y: 40))
+        for _ in 0..<60 { c.zoomBy(TrunkModel.zoomStep) }
+        #expect(c.zoom == TrunkModel.zoomRange.upperBound)
+        for _ in 0..<120 { c.zoomBy(1 / TrunkModel.zoomStep) }
+        #expect(c.zoom == TrunkModel.zoomRange.lowerBound)
+    }
+
     @Test("SP-296 T-0906: the Trunk's Ground — the same seed, the same Ground; polygons with their outlines")
     func trunkGround() throws {
         let engine = ScriviEngine()

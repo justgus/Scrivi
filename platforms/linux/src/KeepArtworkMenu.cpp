@@ -1,3 +1,4 @@
+#include "LastFolder.hpp"
 #include "KeepArtworkMenu.hpp"
 
 #include "KeepModel.hpp"
@@ -271,8 +272,8 @@ void chooseCover(KeepModel* model, const QString& id, QWidget* parent)
     QObject::connect(choose, &QPushButton::clicked, &dialog, [&dialog, preview, hint, use] {
         QStringList patterns;
         for (const QByteArray& f : QImageReader::supportedImageFormats()) { patterns.append(QStringLiteral("*.") + QString::fromLatin1(f)); }
-        const QString file = QFileDialog::getOpenFileName(&dialog, tr("Choose a Cover Image"), QString(),
-                                                          tr("Images (%1)").arg(patterns.join(QLatin1Char(' '))));
+        const QString file = LastFolder::openFile(&dialog, QStringLiteral("image"), tr("Choose a Cover Image"),
+                                                      tr("Images (%1)").arg(patterns.join(QLatin1Char(' '))));
         if (file.isEmpty()) { return; }
         // The writer's file, outside any package: read once, turned upright (a phone photo), no larger than 1600 px.
         QImageReader reader(file);

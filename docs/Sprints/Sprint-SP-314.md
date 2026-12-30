@@ -12,6 +12,7 @@ created: 2026-12-30
 **Epic:** none.
 **Carries, new:** [T-0977] the core keeps two versions of a work · [T-0978] the same on Linux · [T-0979] on the Mac, iPad and iPhone; together they fix [I-0452] · [T-0980] the destinations at the top of the menu, everywhere.
 **Carries, Linux tidying:** [I-0445] the Arcade Reader's Find · [I-0451] the Reader's layout on a busy machine · [I-0368] the scene's tags · [I-0361] the timeline's zoom buttons.
+**Carries, from the live pass:** [I-0453] the Hall on a busy share (Linux) · [I-0454] the menus' missing commands · [I-0455] file dialogs remember their folder (Linux).
 **Size:** L (was S–M).
 
 ## Goal
@@ -108,6 +109,18 @@ Linux: built from your own commit in `~/Dev/Scrivi` on `scrivi-vm`. **V1–V9 on
 
 A Folio put in a Mosaic before this build does not say which version it was: it means the one in the Keep, or else the one set aside last.
 
+### Results
+
+First pass, 2026-12-30: **V2, V3, V4, V6, V7, V8, V9 ✅** on Linux, the Mac, iPad and iPhone. V1 → [I-0454]; V5 → [I-0453]; L2 → [I-0455]. ⏳ No result yet for V5's search itself, L1, L2's Find, L3 and L4.
+
+### To check again
+
+- **R1. The menus** (Mac, iPad, iPhone). In the Arcade, open the menu at the top left and choose **Add a Folder…**: only folders can be chosen; its works are added. In the Trunk, open the same menu: *Build a Mosaic*, *Search Everything…*, *Clear Search*, *World Criteria…*, *Organization ▸*, *Recompose…*, *Fit All*, *Focus Selection*, *Actual Size*, *Zoom In*, *Zoom Out*; try each. Choose **Build a Mosaic**, and in the open Mosaic try *Fit All*, *Zoom In* and *Zoom Out* from the menu. (Linux) In the Trunk, *Clear Search* is grey; search for something, and it clears it.
+- **R2. The Hall on a busy share** (Linux). Start Inkwyn, open the Trunk so that it begins to read Dumas, and at once go to the Hall: its editions show and stay. In the Keep, **Set Aside…** a work that has an edition in the Hall: no error, and its edition leaves the Hall. In the Trunk, **Resume Production** on it: the edition is back.
+- **R3. V5 again** (all four).
+- **R4. File dialogs** (Linux). In the Arcade, **Add a Work…** and add a file from any folder but your home folder. Choose **Add a Work…** again: it opens in that folder. Quit Inkwyn, start it, and choose it once more: the same folder. In the Keep, **Add a Work ▸ Inkwyn Project…** does the same with its own folder.
+- **L1, L2 (Find), L3, L4**, as above.
+
 ## Log
 
 - 2026-12-30 — created in 🔵 Planning (user, 2026-12-30: *"Linux Tidying Sprint."*); [I-0452] filed from the user's report; [I-0368] raised to Medium.
@@ -116,3 +129,4 @@ A Folio put in a Mosaic before this build does not say which version it was: it 
 - 2026-12-30 — the design changed to two lists (user, 2026-12-30: *"It seems to me that Inkwyn should maintainseparate lists for what is in the Keep and what is in the Trunk."*).
 - 2026-12-30 — Q9–Q13 ruled as recommended; 🟡 Activated (user, 2026-12-30: *"Q9-Q13 as recommended now and build it."*).
 - 2026-12-30 — **Built.** T-0977–T-0980 and the five Issues 🟠. Tests: 1,103 of 1,103 core tests and 67 of 67 Linux smokes on `scrivi-vm`; the core suite, 515 app tests and 47 iOS tests on the Mac; [I-0451] 40 of 40 runs, six at once. The Mac's tests caught a crash made on the way (a Folio's drag read the works while changing one); fixed. It compiles on Qt 6.4. ⏳ the push, CI, the live pass.
+- 2026-12-30 — pushed (`1e7e5d39`) and the first live pass (see Results). CI: every job green but *macos-latest (sanitizers)*, for which GitHub had no machine. **[I-0453]–[I-0455] filed and fixed.** Tests after the fixes: 1,103 of 1,103 core tests and 67 of 67 Linux smokes on `scrivi-vm`; 1,097 core, 516 app and 47 iOS tests on the Mac. Not compiled on Qt 6.4 before the push: CI does it. ⏳ the push, CI, R1–R4 and L1–L4.

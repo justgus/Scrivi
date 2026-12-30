@@ -77,7 +77,7 @@ struct ArcadeSurface: View {
         .overlay(alignment: .bottom) {
             GeometryReader { g in   // SP-303: on the earth, never over the sky, whatever the window's height
                 Inscription(words: Destination.arcade.invitation, place: .arcade,
-                            ground: arcade.sky == nil ? nil : arcade.skyLighting.earth.scaled(0.9).color, foot: 0) { arcade.picking = true }
+                            ground: arcade.sky == nil ? nil : arcade.skyLighting.earth.scaled(0.9).color, foot: 0) { arcade.pick() }
                     .transformEnvironment(\.colorScheme) { if arcade.sky != nil { $0 = .dark } }   // Q7: the earth is dark by day too
                     .frame(maxWidth: .infinity)
                     .frame(height: g.size.height * (1 - (arcade.sky?.scene?.view.horizon ?? 0.9)))
@@ -134,7 +134,8 @@ struct ArcadeSurface: View {
                 .opacity(0).frame(width: 0, height: 0).accessibilityHidden(true)
         }
         // SP-269 Q19: folders as well as files.
-        .fileImporter(isPresented: Bindable(arcade).picking, allowedContentTypes: [.item, .folder], allowsMultipleSelection: true) { result in
+        .fileImporter(isPresented: Bindable(arcade).picking, allowedContentTypes: arcade.pickingFolder ? [.folder] : [.item, .folder],
+                      allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { arcade.admit(urls) }
         }
         .sheet(item: Bindable(arcade).admitting) { ArcadeAdmitSheet(source: $0.url) }
