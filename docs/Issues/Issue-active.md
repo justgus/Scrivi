@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-30 — I-0454 found again at R1 and widened to every menu command on every platform → 🟠 Resolved - Not Verified ([SP-314] live pass).*
 *Last Updated: 2026-12-30 — **I-0453, I-0454, I-0455 filed → 🟠 Resolved - Not Verified** ([SP-314] live pass: the Hall on a busy share, the menus, the file dialogs).*
 *Last Updated: 2026-12-30 — **I-0452, I-0445, I-0451, I-0368, I-0361 → 🟠 Resolved - Not Verified** ([SP-314]); ⏳ the live pass.*
 *Last Updated: 2026-12-30 — **I-0452, I-0445, I-0451, I-0368, I-0361 → 🟡 Active** with [SP-314] (user, 2026-12-30: *"Q9-Q13 as recommended now and build it."*).*
@@ -401,11 +402,13 @@ scoped **together with I-0131 and I-0132**, which are the same underlying questi
 
 ---
 
-## I-0454: `[Cross]` The destination menu lacks commands of the Arcade and the Trunk
+## I-0454: `[Cross]` The destination menu is not the same on every platform
 
 **Found:** 2026-12-30, by the user at step V1 (user, 2026-12-30, [SP-314] live pass: *"Mac Arcade menu is missing "Add a Folder...".  Mac Trunk menu is missing the following, "Build a Mosaic", "Search Everything..." World Criteria...", "Organization", […] "Recompose", "Fit All", Focus Selection", "Actual Size",  and "Zoom In", "Zoom Out".  Linux Trunk menu is missing "Clear Search"."*).
-**Fix:** the Mac, iPad and iPhone: *Add a Folder…* (the picker offers folders only) and `TrunkDestinationCommands`; with a Mosaic open, *Build a Mosaic*, *Rename…*, *Delete…* and the camera's commands. Linux: *Clear Search* is always there, grey with nothing to clear.
-**Test:** `trunkZoomSteps` (the zoom's steps); the menus themselves by the live pass.
+**Fix, first round:** the Mac, iPad and iPhone: *Add a Folder…* (the picker offers folders only) and `TrunkDestinationCommands`; with a Mosaic open, *Build a Mosaic*, *Rename…*, *Delete…* and the camera's commands. Linux: *Clear Search* is always there, grey with nothing to clear.
+**Found again:** 2026-12-30, at step R1 (user, 2026-12-30: *"The goal is to have all options available on all platforms!"*): the first fix added only the commands named, and left others different. Missing on Linux: *Open Group*, *Rename Group…*, *Ungroup*, *Move Earlier*, *Move Later* (there only when a Group's own cell was the current one), *New Collection…* (grey with nothing chosen), *Select Works*. Missing on the Mac, and in part on iPad and iPhone: *Remove Duplicate Editions…* (shown only with duplicates), *Select Works*, Undo/Redo, *Cancel the Search*, *Show All*, and most of an open Mosaic's.
+**Fix:** one list of the commands of all four places and an open Mosaic, `ScriviCore/tests/fixtures/destination_menus.txt`: the same names in the same order everywhere. ⛔ A command that does not apply is grey, never absent. Linux: `FixedMenu.hpp`; the Mac, iPad and iPhone: `DestinationMenuItems`, `HallChosenCommands`, `ArcadeChosenCommands`, `TrunkDestinationCommands`, with nothing for one platform alone. Also the same now: a Mosaic tile's menu (*Edit Connection ▸*; its commands act on all the chosen), a connection's menu, and the order of a Folio's last two commands.
+**Test:** the real menus against the list: `inscription_smoke` §1a (Linux), `KeepShellTests.destinationMenus` (the Mac; iPad and iPhone run the same view); a chosen Group's in `hall_smoke` §11; *Select Works* and an empty *New Collection…* in `arcade_smoke` §13; `trunkZoomSteps` (the zoom's steps).
 **Severity:** Low.
 **Sprint:** [SP-314] (🟡 Active).
 **Status:** 🟠 **Resolved - Not Verified** 2026-12-30.

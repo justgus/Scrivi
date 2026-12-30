@@ -425,6 +425,12 @@ struct TrunkWorkFinds: Identifiable, Equatable {
         }
     }
 
+    /// Stops the search; what it has found stays.
+    func cancelSearch() {
+        searchTask?.cancel()
+        searching = nil
+    }
+
     /// Q5: clearing restores the arrangement and the camera.
     func clear() {
         clearQuery()
@@ -452,6 +458,8 @@ struct TrunkWorkFinds: Identifiable, Equatable {
 
     /// The surface shown (the Scriptorium, or the open Mosaic) keeps its own here, for the destination menu.
     @ObservationIgnored var cameraCommands: TrunkCameraCommands?
+    /// A tile's own menu, as the open Mosaic draws it: the destination menu shows the chosen tile's.
+    @ObservationIgnored var tileMenu: ((MosaicTile) -> AnyView)?
     /// The destination menu's Search Everything… and World Criteria…: the search field answers them.
     var focusingSearch = false
     var pickingCriteria = false

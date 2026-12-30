@@ -691,7 +691,6 @@ private struct SpaceDrop: DropDelegate {
     @ViewBuilder static func work(_ o: ArcadeOccurrence, _ arcade: ArcadeModel) -> some View {
         if let id = o.work, let w = arcade.work(id) {
             let inCollection = o.arch != id
-            let others = arcade.collections.filter { $0.collectionID != o.arch && !$0.members.contains(id) }
             // SP-271 Q13: Read / Resume, Open for Reference, Restart, Mark as Read / Unread, and the system's viewer.
             let started = w.reading.map { !$0.isUnread && $0.position != nil } ?? false
             Button(started ? "Resume" : "Read") { Task { await arcade.read(w) } }.disabled(w.isMissing)
@@ -704,16 +703,8 @@ private struct SpaceDrop: DropDelegate {
             Button("Get Info…") { arcade.informing = w }
             if w.isMissing { Button("Associate a File…") { arcade.associateFile(for: w) } }   // SP-270 Q12
             Divider()
-            Menu("Move to Collection") {
-                ForEach(others) { c in Button(c.name) { arcade.send(o, to: c.collectionID, copy: false) } }
-                if !others.isEmpty { Divider() }
-                Button("New Collection…") { arcade.naming = ArcadeNaming(origin: .moveTo(arcade.actedOn(o), copy: false), suggested: "") }
-            }
-            Menu("Copy to Collection") {
-                ForEach(others) { c in Button(c.name) { arcade.send(o, to: c.collectionID, copy: true) } }
-                if !others.isEmpty { Divider() }
-                Button("New Collection…") { arcade.naming = ArcadeNaming(origin: .moveTo(arcade.actedOn(o), copy: true), suggested: "") }
-            }
+            sendMenu(o, id, arcade, copy: false)
+            sendMenu(o, id, arcade, copy: true)
             if inCollection {
                 if !arcade.standsAlone(id) { Button("Stand Alone") { arcade.standAlone(o) } }
                 Button("Remove from Collection") { arcade.removeFromCollection(o) }
@@ -723,6 +714,15 @@ private struct SpaceDrop: DropDelegate {
             Button("Move Later") { arcade.nudge(o, by: 1) }.disabled(!later)
             Divider()
             Button("Remove from the Arcade", role: .destructive) { arcade.remove(o) }
+        }
+    }
+
+    static func sendMenu(_ o: ArcadeOccurrence, _ id: String, _ arcade: ArcadeModel, copy: Bool) -> some View {
+        let others = arcade.collections.filter { $0.collectionID != o.arch && !$0.members.contains(id) }
+        return Menu(copy ? "Copy to Collection" : "Move to Collection") {
+            ForEach(others) { c in Button(c.name) { arcade.send(o, to: c.collectionID, copy: copy) } }
+            if !others.isEmpty { Divider() }
+            Button("New Collection…") { arcade.naming = ArcadeNaming(origin: .moveTo(arcade.actedOn(o), copy: copy), suggested: "") }
         }
     }
 
@@ -746,6 +746,47 @@ private struct SpaceDrop: DropDelegate {
         }
         guard let i = arcade.archIndex(o.arch) else { return (false, false) }
         return (i > 0, i < arcade.arrangement.arches.count - 1)
+    }
+}
+
+/// The destination menu's commands for the work or Collection last chosen: always all of them, grey where they do not apply.
+struct ArcadeChosenCommands: View {
+    let arcade: ArcadeModel
+
+    var body: some View {
+        let o = arcade.selection.last, id = o?.work, w = arcade.work(id), c = id == nil ? o.flatMap { arcade.collection($0.arch) } : nil
+        let started = w?.reading.map { !$0.isUnread && $0.position != nil } ?? false, closed = w == nil || w?.isMissing == true
+        let inCollection = w != nil && o?.arch != id
+        Button(started ? "Resume" : "Read") { if let w { Task { await arcade.read(w) } } }.disabled(closed)
+        Button("Open for Reference") { if let w { Task { await arcade.read(w, mode: .reference) } } }.disabled(closed)
+        Button("Restart") { if let w { Task { await arcade.read(w, restart: true) } } }.disabled(closed || !started)
+        let isRead = w?.reading?.isRead == true
+        Button(isRead ? "Mark as Unread" : "Mark as Read") { if let o { arcade.mark(o, read: !isRead) } }.disabled(w == nil)
+        Button(w.map(ArcadeModel.externalName) ?? "Open in Another App") {
+            if let path = w?.originalPath { arcade.openExternally(URL(fileURLWithPath: path)) }
+        }
+        .disabled(w?.originalPath == nil)
+        Divider()
+        Button("Get Info…") { arcade.informing = w }.disabled(w == nil)
+        Button("Associate a File…") { if let w { arcade.associateFile(for: w) } }.disabled(w?.isMissing != true)
+        Divider()
+        if let o, let id, w != nil {
+            ArcadeActions.sendMenu(o, id, arcade, copy: false)
+            ArcadeActions.sendMenu(o, id, arcade, copy: true)
+        } else {
+            Menu("Move to Collection") {}.disabled(true)
+            Menu("Copy to Collection") {}.disabled(true)
+        }
+        Button("Stand Alone") { if let o { arcade.standAlone(o) } }.disabled(!inCollection || id.map(arcade.standsAlone) == true)
+        Button("Remove from Collection") { if let o { arcade.removeFromCollection(o) } }.disabled(!inCollection)
+        Button("Rename…") { if let c { arcade.editing = ArcadeCollectionEdit(collection: c, field: .name) } }.disabled(c == nil)
+        Button("Describe…") { if let c { arcade.editing = ArcadeCollectionEdit(collection: c, field: .description) } }.disabled(c == nil)
+        let (earlier, later) = o.map { ArcadeActions.nudgeable($0, arcade) } ?? (false, false)
+        Button("Move Earlier") { if let o { arcade.nudge(o, by: -1) } }.disabled(!earlier)
+        Button("Move Later") { if let o { arcade.nudge(o, by: 1) } }.disabled(!later)
+        Divider()
+        Button("Remove from the Arcade", role: .destructive) { if let o { arcade.remove(o) } }.disabled(w == nil)
+        Button("Delete Collection", role: .destructive) { if let c { arcade.deleteCollection(c.collectionID) } }.disabled(c == nil)
     }
 }
 

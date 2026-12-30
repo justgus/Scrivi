@@ -29,9 +29,11 @@
 #include <QDir>
 #include <QFile>
 #include <QListWidget>
+#include <QMenu>
 #include <QScrollBar>
 #include <QTest>
 #include <QTimer>
+#include <QToolButton>
 
 #include <algorithm>
 #include <cstdio>
@@ -229,6 +231,42 @@ int main(int argc, char** argv)
         for (Inscription* i : w.findChildren<Inscription*>()) { if (i->isVisible()) { out.append(i); } }
         return out;
     };
+
+    // ── §1a the destination menu: every command of every place, as on every platform (SP-314 live pass, I-0454) ─────────
+    {
+        QFile f(QStringLiteral(SCRIVI_FIXTURES "/destination_menus.txt"));
+        check(f.open(QIODevice::ReadOnly), QStringLiteral("§1a the list is there"));
+        QMap<QString, QStringList> wanted;
+        QString place;
+        for (const QString& line : QString::fromUtf8(f.readAll()).split(u'\n', Qt::SkipEmptyParts)) {
+            if (line.startsWith(u'#')) { continue; }
+            if (line.startsWith(u'[')) { place = line.mid(1, line.size() - 2).toLower(); } else { wanted[place].append(line); }
+        }
+        check(wanted.size() == 5, QStringLiteral("§1a five places"));
+        QMenu* menu = w.findChild<QToolButton*>()->menu();
+        for (const Where& p : places) {
+            go(p);
+            emit menu->aboutToShow();
+            const QStringList want = wanted.value(QLatin1String(p.name));
+            QStringList got;
+            for (QAction* a : menu->actions()) {
+                if (a->isSeparator()) { continue; }
+                got.append(a->text());
+                const qsizetype at = want.indexOf(a->text());   // a submenu whose items the list names
+                if (a->menu() == nullptr || at < 0 || !want.value(at + 1).startsWith(u' ')) { continue; }
+                for (QAction* s : a->menu()->actions()) { if (!s->isSeparator()) { got.append(QStringLiteral("  ") + s->text()); } }
+            }
+            got = got.mid(4, got.size() - 5);   // the four destinations before, Inkwyn Settings… after
+            check(got.size() == want.size(), QStringLiteral("§1a %1: as many as the list's %2: %3").arg(QLatin1String(p.name)).arg(want.size()).arg(got.join(u',')));
+            for (qsizetype i = 0; i < std::min(got.size(), want.size()); ++i) {
+                const QString indent = want[i].startsWith(u' ') ? QStringLiteral("  ") : QString();
+                const QStringList names = want[i].mid(indent.size()).split(u'|');
+                check(std::ranges::any_of(names, [&](const QString& n) {
+                          return n.endsWith(u'*') ? got[i].startsWith(indent + n.chopped(1)) : got[i] == indent + n;
+                      }), QStringLiteral("§1a %1: %2, where the list has %3").arg(QLatin1String(p.name), got[i], want[i]));
+            }
+        }
+    }
 
     // ── §2 every place ──────────────────────────────────────────────────────────────────────────────────────────────────
     for (const bool dark : {false, true}) {

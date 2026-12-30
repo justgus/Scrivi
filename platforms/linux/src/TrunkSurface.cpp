@@ -1,3 +1,4 @@
+#include "FixedMenu.hpp"
 #include "TrunkSurface.hpp"
 
 #include "MosaicModel.hpp"
@@ -831,14 +832,10 @@ void TrunkSurface::addToMosaicMenu(QMenu* menu, const std::function<void(const Q
 
 void TrunkSurface::addDestinationCommands(QMenu* menu)
 {
-    if (find(selected_) != nullptr) {
-        addCommands(menu, selected_);
-        menu->addSeparator();
-    }
     menu->addAction(tr("Search Everything…"), QKeySequence(Qt::CTRL | Qt::Key_F), this, &TrunkSurface::focusSearch);
-    menu->addAction(tr("World Criteria…"), this, &TrunkSurface::showCriteria);
-    if (isSearching()) { menu->addAction(tr("Cancel the Search"), this, &TrunkSurface::cancelSearch); }
+    menu->addAction(tr("Cancel the Search"), this, &TrunkSurface::cancelSearch)->setEnabled(isSearching());
     menu->addAction(tr("Clear Search"), this, &TrunkSurface::clear)->setEnabled(!clear_->isHidden());
+    menu->addAction(tr("World Criteria…"), this, &TrunkSurface::showCriteria);
     QMenu* organize = menu->addMenu(tr("Organization"));
     for (const auto& [o, name] : {std::pair{Organization::Discovery, tr("Discovery")}, std::pair{Organization::Chronological, tr("Chronological")},
                                   std::pair{Organization::Origin, tr("Literary Origin")}}) {
@@ -847,13 +844,17 @@ void TrunkSurface::addDestinationCommands(QMenu* menu)
         a->setChecked(organization_ == o);
     }
     menu->addAction(tr("Recompose…"), this, &TrunkSurface::recompose)->setEnabled(canRecompose());
-    if (!related_.isEmpty()) { menu->addAction(tr("Show All"), this, [this] { showRelated({}); }); }
+    menu->addAction(tr("Show All"), this, [this] { showRelated({}); })->setEnabled(!related_.isEmpty());
     menu->addSeparator();
     menu->addAction(tr("Fit All"), this, &TrunkSurface::fitAll)->setEnabled(!objects_.isEmpty());
     menu->addAction(tr("Focus Selection"), this, &TrunkSurface::focusSelection)->setEnabled(find(selected_) != nullptr);
     menu->addAction(tr("Actual Size"), QKeySequence(Qt::CTRL | Qt::Key_0), this, &TrunkSurface::actualSize);
     menu->addAction(tr("Zoom In"), QKeySequence(Qt::CTRL | Qt::Key_Plus), this, [this] { zoomBy(KeepModel::kSizeStep); });
     menu->addAction(tr("Zoom Out"), QKeySequence(Qt::CTRL | Qt::Key_Minus), this, [this] { zoomBy(1 / KeepModel::kSizeStep); });
+    auto* chosen = new QMenu(menu);
+    addCommands(chosen, selected_);
+    FixedMenu::add(menu, chosen, {QStringLiteral("-"), tr("Resume Production"), tr("Look Back Through the Spyglass"), tr("See It in the Spyglass"),
+                                  tr("Discover Related Material…"), tr("Show Passages"), u'>' + tr("Add to Mosaic"), tr("Remove from the Trunk")});
 }
 
 void TrunkSurface::removeEntry(const QString& entryID)

@@ -1067,9 +1067,9 @@ void KeepSurface::showMenuFor(const QString& id, const QPoint& globalPos)
     menu.addAction(tr("Adjust Size…"), this, [this, id] { adjustSize(id); });
     menu.addAction(tr("Restore Default Size"), this, [this, id] { model_->setScale(id, 1.0); })
         ->setEnabled(model_->work(id).scale != 1.0);
-    if (KeepModel::canSetAside(id)) { menu.addAction(tr("Set Aside…"), this, [this, id] { emit setAsideRequested(id); }); }   // SP-304 Q2
     // SP-276 live pass: any work, not only a dimmed one — the project stays on disk and can be added again.
     menu.addAction(tr("Remove from the Keep"), this, [this, id] { model_->remove(id); });
+    if (KeepModel::canSetAside(id)) { menu.addAction(tr("Set Aside…"), this, [this, id] { emit setAsideRequested(id); }); }   // SP-304 Q2
     menu.exec(globalPos);
 }
 

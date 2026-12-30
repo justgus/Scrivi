@@ -23,6 +23,11 @@ import SwiftUI
     var renaming = false { didSet { if renaming { newName = mosaic?.name ?? "" } } }
     var newName = ""
     var deleting = false
+    /// Asked for from its bar or from the destination menu; the open Mosaic answers them.
+    var addingNote = false
+    var choosingObject = false
+    var showingStates = false
+    var beginning = false   // Begin a Story (SP-302 Q7)
     /// What was just added, and where: said once, with a way there (Q7).
     var notice: MosaicHead?
     var error: String?
@@ -182,6 +187,17 @@ import SwiftUI
             self.error = "The Mosaic could not be made: \(Self.why(error))"
             return nil
         }
+    }
+
+    /// The two chosen, connected in the order they were added.
+    func connectChosen() async {
+        let two = (mosaic?.tiles.map(\.id) ?? []).filter(selection.contains)
+        if two.count == 2 { await connect(two[0], two[1]) }
+    }
+    /// Whether one of the chosen can still join the order.
+    var canOrderChosen: Bool {
+        let order = mosaic?.order ?? []
+        return (mosaic?.tiles ?? []).contains { $0.kind != .object && selection.contains($0.id) && !order.contains($0.id) }
     }
 
     /// Build a Mosaic: made, and gone to at once (the inscription's, and the destination menu's).

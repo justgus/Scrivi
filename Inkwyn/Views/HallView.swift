@@ -466,7 +466,16 @@ private struct GroupCover: View {
         } else if e.isRead && e.originalPath != nil {   // SP-263 Q7: a readable admitted work with no project here
             Button("Make a Working Copy…") { Task { await env.makeWorkingCopy(e) } }
         }
-        // SP-263 Q8: File ▸ Export ▸ Manuscript's items and order; an admitted work adds its original, a PDF or EPUB has only that.
+        export(e, env)
+        Divider()
+        Button("Edition History…") { env.hall.historyOf = e }          // SP-262 Q9
+        Button("Literary Information…") { env.hall.informing = e }     // SP-262 Q8
+        Divider()
+        Button("Set Aside…") { env.hall.settingAside = e }             // SP-296 live pass: withdraw one edition
+    }
+
+    /// SP-263 Q8: File ▸ Export ▸ Manuscript's items and order; an admitted work adds its original, a PDF or EPUB has only that.
+    static func export(_ e: Edition, _ env: AppEnvironment) -> some View {
         Menu("Export Work") {
             if e.isRead {
                 ForEach(ExportFormat.allCases, id: \.self) { f in Button(f.label) { Task { await env.exportWork(e, format: f) } } }
@@ -476,15 +485,10 @@ private struct GroupCover: View {
                 Button("The Original…") { Task { await env.exportOriginal(e) } }
             }
         }
-        Divider()
-        Button("Edition History…") { env.hall.historyOf = e }          // SP-262 Q9
-        Button("Literary Information…") { env.hall.informing = e }     // SP-262 Q8
-        Divider()
-        Button("Set Aside…") { env.hall.settingAside = e }             // SP-296 live pass: withdraw one edition
     }
 
-    /// SP-264 Q8: the arranging commands for a cell (an edition, a Group's member, or a Group) — its context menu, the
-    /// destination menu for the chosen cell, and VoiceOver's actions.
+    /// SP-264 Q8: the arranging commands for a cell (an edition, a Group's member, or a Group) — its context menu and VoiceOver's
+    /// actions. The destination menu has `HallChosenCommands`.
     @ViewBuilder static func arrange(_ id: String, _ tab: HallTab, _ env: AppEnvironment) -> some View {
         let hall = env.hall
         if hall.group(of: id, in: tab) != nil {
@@ -521,6 +525,42 @@ private struct GroupCover: View {
                 env.projectError = ScriviError(code: -1, message: "“\(e.displayName)” could not be found.")
             }
         }
+    }
+}
+
+/// The destination menu's commands for the chosen cover, Group or Group's member: always all of them, grey where they do not apply.
+struct HallChosenCommands: View {
+    @Environment(AppEnvironment.self) private var env
+
+    var body: some View {
+        let hall = env.hall, e = hall.edition(hall.selectedID), tab = hall.shownTab, id = hall.selectedID
+        let returns = e.map { hall.returnable.contains($0.editionID) } ?? false
+        Button("Read this Work") { if let e { HallActions.read(e, env) } }.disabled(e == nil)
+        Button("Return to Production…") { if let e { HallActions.returnToProduction(e, env) } }.disabled(!returns)
+        Button("Make a Working Copy…") { if let e { Task { await env.makeWorkingCopy(e) } } }
+            .disabled(returns || e?.isRead != true || e?.originalPath == nil)
+        if let e { HallActions.export(e, env) } else { Menu("Export Work") {}.disabled(true) }
+        Divider()
+        Button("Edition History…") { hall.historyOf = e }.disabled(e == nil)
+        Button("Literary Information…") { hall.informing = e }.disabled(e == nil)
+        Divider()
+        Button("Set Aside…") { hall.settingAside = e }.disabled(e == nil)
+        Divider()
+        let member = tab.flatMap { t in id.flatMap { hall.group(of: $0, in: t) } } != nil
+        let at = member ? nil : tab.flatMap { t in id.flatMap { hall.index(of: $0, in: t) } }, count = tab?.items.count ?? 0
+        let group: (id: String, name: String)? = at.flatMap { i in
+            if case .group(let g, let name, _)? = tab?.items[i] { (g, name) } else { nil }
+        }
+        Button("Group with…") { if let tab, let id { hall.grouping = GroupingRequest(tab: tab.id, dragged: id, target: nil) } }
+            .disabled(at == nil || group != nil || count < 2)
+        Button(group.map { hall.openGroups.contains($0.id) } == true ? "Close Group" : "Open Group") { if let group { hall.toggleOpen(group.id) } }
+            .disabled(group == nil)
+        Button("Rename Group…") { if let tab, let group { hall.renaming = GroupRename(tab: tab.id, group: group.id, name: group.name) } }
+            .disabled(group == nil)
+        Button("Ungroup") { if let tab, let group { hall.ungroup(group.id, in: tab) } }.disabled(group == nil)
+        Button("Remove from Group") { if let tab, let id { hall.removeFromGroup(id, in: tab) } }.disabled(!member)
+        Button("Move Earlier") { if let tab, let id { hall.nudge(id, by: -1, in: tab) } }.disabled((at ?? 0) == 0)
+        Button("Move Later") { if let tab, let id { hall.nudge(id, by: 1, in: tab) } }.disabled(at == nil || at == count - 1)
     }
 }
 

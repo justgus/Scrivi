@@ -1435,17 +1435,11 @@ void MosaicSurface::addCommands(QMenu* menu, const QString& id)
 
 void MosaicSurface::addDestinationCommands(QMenu* menu)
 {
-    if (!current_.isEmpty()) {
-        addCommands(menu->addMenu(selection_.size() > 1 && selection_.contains(current_) ? tr("The Chosen Tiles") : tr("The Chosen Tile")), current_);
-        menu->addSeparator();
-    }
     menu->addAction(tr("Add Note"), this, &MosaicSurface::addNote);
     menu->addAction(tr("Add World Object…"), this, &MosaicSurface::addObject);
-    if (!selection_.isEmpty()) {
-        menu->addAction(tr("Connect"), this, &MosaicSurface::connectSelection)->setEnabled(selection_.size() == 2);
-        menu->addAction(tr("Add to the Order"), this, &MosaicSurface::addSelectionToOrder)->setEnabled(toOrder_->isEnabled());
-        menu->addAction(tr("Remove"), QKeySequence(Qt::Key_Delete), this, &MosaicSurface::removeSelection);
-    }
+    menu->addAction(tr("Connect"), this, &MosaicSurface::connectSelection)->setEnabled(selection_.size() == 2);
+    menu->addAction(tr("Add to the Order"), this, &MosaicSurface::addSelectionToOrder)->setEnabled(!selection_.isEmpty() && toOrder_->isEnabled());
+    menu->addAction(tr("Remove"), QKeySequence(Qt::Key_Delete), this, &MosaicSurface::removeSelection)->setEnabled(!selection_.isEmpty());
     for (const bool on : {false, true}) {
         QAction* a = menu->addAction(on ? tr("In Order") : tr("Free"), this, [this, on] { setInOrder(on); });
         a->setCheckable(true);
@@ -1468,6 +1462,10 @@ void MosaicSurface::addDestinationCommands(QMenu* menu)
     menu->addAction(tr("Actual Size"), QKeySequence(Qt::CTRL | Qt::Key_0), this, &MosaicSurface::actualSize);
     menu->addAction(tr("Zoom In"), QKeySequence(Qt::CTRL | Qt::Key_Plus), this, [this] { zoomBy(KeepModel::kSizeStep); });
     menu->addAction(tr("Zoom Out"), QKeySequence(Qt::CTRL | Qt::Key_Minus), this, [this] { zoomBy(1 / KeepModel::kSizeStep); });
+    menu->addSeparator();
+    QMenu* chosen = menu->addMenu(selection_.size() > 1 && selection_.contains(current_) ? tr("The Chosen Tiles") : tr("The Chosen Tile"));
+    if (!current_.isEmpty()) { addCommands(chosen, current_); }
+    chosen->setEnabled(!chosen->isEmpty());
 }
 
 // ---- Earlier States (T-0963, Q8): at the right, open while she steps through them ------------------------------------------------------------

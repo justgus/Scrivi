@@ -271,9 +271,10 @@ bool TrunkPage::eventFilter(QObject* watched, QEvent* e)
 
 void TrunkPage::addDestinationCommands(QMenu* menu)
 {
-    if (const UndoCommands u = undoCommands(); model_->mosaic() || u.undo) {
+    {
+        const UndoCommands u = undoCommands();
         menu->addAction(u.undo ? tr("Undo %1").arg(u.undoText) : tr("Undo"), this, [u] { u.undo(); })->setEnabled(bool(u.undo));
-        if (model_->mosaic()) { menu->addAction(u.redo ? tr("Redo %1").arg(u.redoText) : tr("Redo"), this, [u] { u.redo(); })->setEnabled(bool(u.redo)); }
+        menu->addAction(u.redo ? tr("Redo %1").arg(u.redoText) : tr("Redo"), this, [u] { u.redo(); })->setEnabled(bool(u.redo));
         menu->addSeparator();
     }
     menu->addAction(tr("Build a Mosaic"), model_, &MosaicModel::create);

@@ -41,13 +41,13 @@ struct DestinationShell: View {
             }
             .transition(arrivalTransition)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contextMenu { menuItems }   // Q8: the same commands on the exposed Ground
+            .contextMenu { DestinationMenuItems(actions: actions, organizing: $organizing) }   // Q8: the same commands on the exposed Ground
             #if os(macOS)
             .background(DestinationSwipe(keep: keep))   // SP-262 Q6: a two-finger trackpad swipe
             #elseif os(iOS)
             .gesture(DestinationSwipe(keep: keep))      // SP-262 Q6: a two-finger pan (visionOS: the destination menu)
             #endif
-            DestinationMenu(destination: keep.destination) { menuItems }
+            DestinationMenu(destination: keep.destination) { DestinationMenuItems(actions: actions, organizing: $organizing) }
                 .padding(16)
                 // I-0421: over the Arcade's sky, the label takes the sky's palette (as its Weave does), not the system's.
                 .environment(\.colorScheme, keep.destination == .arcade && env.arcade.sky != nil
@@ -116,8 +116,17 @@ struct DestinationShell: View {
         default: .opacity
         }
     }
+}
 
-    @ViewBuilder private var menuItems: some View {
+/// The destination menu's items: the four destinations, then every command of the place shown — the same ones, in the same order, as
+/// Linux's (`ScriviCore/tests/fixtures/destination_menus.txt`). ⛔ One that does not apply is grey, never absent, and none is for one
+/// platform alone (user, 2026-12-30: "The goal is to have all options available on all platforms!").
+struct DestinationMenuItems: View {
+    @Environment(AppEnvironment.self) private var env
+    let actions: DestinationActions
+    @Binding var organizing: Bool
+
+    var body: some View {
         let keep = env.keep
         // SP-314 (T-0980): the four destinations first, above the place's own commands.
         // Choosing the current one again only dismisses the menu (UX-03). These are the swipe's commands too (H14): Next /
@@ -169,19 +178,11 @@ struct DestinationShell: View {
                 Section("All Pen Names") { bibliographyFormats(nil, nil) }
             }
             .disabled(hall.editions.isEmpty)
-            if !hall.duplicates.isEmpty {   // T-0777
-                Button("Remove Duplicate Editions…") { hall.confirmingCollapse = true }
-            }
+            Button("Remove Duplicate Editions…") { hall.confirmingCollapse = true }.disabled(hall.duplicates.isEmpty)   // T-0777
             Button("Organize…") { hall.organizing = true }.disabled(shown == nil)   // SP-264 Q9
             Button("Find…") { hall.finding = true }.disabled(shown == nil)          // SP-264 Q10
-            if let e = hall.edition(hall.selectedID) {
-                Divider()
-                HallActions.menu(e, env)
-            }
-            if let shown, let id = hall.selectedID, hall.index(of: id, in: shown) != nil || hall.group(of: id, in: shown) != nil {
-                Divider()
-                HallActions.arrange(id, shown, env)   // SP-264 Q8: the chosen cover's or Group's
-            }
+            Divider()
+            HallChosenCommands()
             Divider()
         }
         if keep.destination == .arcade {   // SP-268 Q9: the Arcade's commands
@@ -202,23 +203,14 @@ struct DestinationShell: View {
             }
             Button("Organize…") { arcade.organizing = true }.disabled(arcade.arrangement.arches.isEmpty)   // Q13
             Button("Find…") { arcade.finding = true }.disabled(arcade.arrangement.arches.isEmpty)
-            #if os(iOS)
             Button(arcade.selecting ? "Done Selecting" : "Select Works") { arcade.selecting.toggle() }   // Q8
-            #endif
-            if arcade.selection.count == 1, let o = arcade.selection.first {
-                Divider()
-                if o.work != nil { ArcadeActions.work(o, arcade) }
-                else if let c = arcade.collection(o.arch) { ArcadeActions.collection(c, arcade) }
-            }
+            Divider()
+            ArcadeChosenCommands(arcade: arcade)
             Divider()
         }
         if keep.destination == .trunk {   // SP-296 Q6: the camera's commands
             let trunk = env.trunk
             TrunkDestinationCommands(trunk: trunk)
-            if trunk.mosaics.mosaic == nil, let id = trunk.selectedID, let o = trunk.objects.first(where: { $0.id == id }) {
-                Divider()
-                TrunkActions.menu(o, env)
-            }
             Divider()
         }
         Button("Inkwyn Settings…", action: actions.openSettings)

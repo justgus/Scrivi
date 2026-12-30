@@ -6,6 +6,7 @@
 // pushed at once and filled with the core's inverses when its write lands, so a later undo waits for it. Unlike the Hall's, an
 // entry holds a LIST of steps: Remove from the Arcade is `arcade_remove` per work, undone by `arcade_restore` and the arches.
 
+#include "FixedMenu.hpp"
 #include "ArcadeSurface.hpp"
 
 #include "AsyncCall.hpp"
@@ -319,10 +320,10 @@ void ArcadeSurface::newCollection(const QList<Occurrence>& picked, bool copy, bo
     for (const Occurrence& o : picked) {
         if (!o.work.isEmpty() && !members.contains(o.work)) { members.append(o.work); }
     }
-    if (members.isEmpty() || !askNewCollection) { return; }
+    if ((members.isEmpty() && !fromSelection) || !askNewCollection) { return; }   // from the menu with nothing chosen: an empty one
     const auto [name, description] = askNewCollection(QString());
     if (name.trimmed().isEmpty()) { return; }
-    const int first = archIndex(picked.first().arch);
+    const int first = picked.isEmpty() ? 0 : archIndex(picked.first().arch);
     QVariantList ops{collectionOp({{"op", "create"}, {"name", name.trimmed()}, {"description", description}, {"members", members}},
                                   fromSelection ? QVariant(first) : QVariant(first + 1))};
     for (const Occurrence& o : picked) {
@@ -459,21 +460,30 @@ void ArcadeSurface::addArrangeCommands(QMenu* m, const Occurrence& o)
     m->addSeparator();
 }
 
-// The destination menu's: Undo / Redo with the action's name, New Collection… from the chosen works, Organize…, Find… (Q2).
-void ArcadeSurface::addDestinationArrangeCommands(QMenu* m)
+// The destination menu's: Undo / Redo with the action's name; the Arcade's; then those of the work or Collection last chosen.
+void ArcadeSurface::addDestinationCommands(QMenu* m)
 {
+    auto* chosen = new QMenu(m);
+    addCommands(chosen, selection_.isEmpty() ? Occurrence{} : selection_.last());
     m->addAction(undo_->canUndo() ? tr("Undo %1").arg(undo_->undoText()) : tr("Undo"), undo_, &QUndoStack::undo)->setEnabled(undo_->canUndo());
     m->addAction(undo_->canRedo() ? tr("Redo %1").arg(undo_->redoText()) : tr("Redo"), undo_, &QUndoStack::redo)->setEnabled(undo_->canRedo());
     m->addSeparator();
+    FixedMenu::add(m, chosen, {tr("Add a Work…"), tr("Add a Folder…"), tr("Import Collection…"), tr("Export Collection…")});
     QList<Occurrence> works;
     for (const Occurrence& o : selection_) {
         if (!o.work.isEmpty()) { works.append(o); }
     }
-    m->addAction(tr("New Collection…"), this, [this, works] { newCollection(works, false, true); })->setEnabled(!works.isEmpty());
+    m->addAction(tr("New Collection…"), this, [this, works] { newCollection(works, false, true); });
     m->addAction(tr("Organize…"), this, &ArcadeSurface::organizeShown)->setEnabled(!arches_.isEmpty());
     QAction* find = m->addAction(tr("Find…"), this, &ArcadeSurface::showFind);
     find->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_F));
     find->setEnabled(!arches_.isEmpty());
+    m->addAction(selecting_ ? tr("Done Selecting") : tr("Select Works"), this, [this] { selecting_ = !selecting_; });
+    FixedMenu::add(m, chosen, {QStringLiteral("-"), tr("Read") + u'|' + tr("Resume"), tr("Open for Reference"), tr("Restart"),
+                               tr("Mark as Read") + u'|' + tr("Mark as Unread"), tr("Open in Another App"), QStringLiteral("-"), tr("Get Info…"),
+                               tr("Associate a File…"), QStringLiteral("-"), u'>' + tr("Move to Collection"), u'>' + tr("Copy to Collection"),
+                               tr("Stand Alone"), tr("Remove from Collection"), tr("Rename…"), tr("Describe…"), tr("Move Earlier"),
+                               tr("Move Later"), QStringLiteral("-"), tr("Remove from the Arcade"), tr("Delete Collection")});
 }
 
 // ---- The notice (Q2): six seconds, with its Undo ---------------------------------------------------------------------------

@@ -10629,6 +10629,44 @@ struct KeepShellTests {
         .passage(text, .init(projectID: "p", workTitle: "Work", eventID: "evt_\(i)", sceneID: "scene_\(i)", offsetUtf8: 0, length: text.utf8.count))
     }
 
+    // SP-314 live pass (user, 2026-12-30: "The goal is to have all options available on all platforms!"): the list Linux's
+    // inscription_smoke checks too. Nothing here is chosen, so what does not apply must be grey, not gone.
+    @Test("I-0454: the destination menu has every command of every place, as every platform does")
+    func destinationMenus() async throws {
+        let dir = try Dir(), env = AppEnvironment(keepRoot: dir.path)
+        let url = try #require(Bundle(for: MenuFixture.self).url(forResource: "destination_menus", withExtension: "txt"), "the list is bundled")
+        var wanted: [String: [String]] = [:], place = ""
+        for line in try String(contentsOf: url, encoding: .utf8).split(separator: "\n") where !line.hasPrefix("#") {
+            if line.hasPrefix("[") { place = String(line.dropFirst().dropLast()) } else { wanted[place, default: []].append(String(line)) }
+        }
+        #expect(wanted.count == 5)
+        func titles(_ menu: NSMenu, _ indent: String = "", into names: Set<String>) -> [String] {
+            menu.update()
+            return menu.items.filter { !$0.isSeparatorItem }.flatMap { i -> [String] in
+                [indent + i.title] + (i.submenu.map { names.contains(i.title) ? titles($0, indent + "  ", into: names) : [] } ?? [])
+            }
+        }
+        let nothing = DestinationActions(beginStory: {}, addWork: {}, addManuscript: {}, addScrivener: {}, addArchive: {}, openSettings: {})
+        for (place, destination) in [("Keep", Destination.keep), ("Hall", .hall), ("Arcade", .arcade), ("Trunk", .trunk), ("Mosaic", .trunk)] {
+            env.keep.destination = destination
+            if place == "Mosaic" { await env.trunk.mosaics.open(try #require(await env.trunk.mosaics.create()).mosaicID) }
+            let want = try #require(wanted[place])
+            // The submenus whose items the list names.
+            let open = Set(want.indices.dropLast().filter { !want[$0].hasPrefix(" ") && want[$0 + 1].hasPrefix(" ") }.map { want[$0] })
+            let menu = NSHostingMenu(rootView: DestinationMenuItems(actions: nothing, organizing: .constant(false)).environment(env))
+            let all = titles(menu, into: open)
+            #expect(Array(all.prefix(4)) == Destination.allCases.map(\.name) && all.last == "Inkwyn Settings…")
+            let got = Array(all.dropFirst(4).dropLast())
+            #expect(got.count == want.count, "\(place): \(got)")
+            for (g, w) in zip(got, want) {
+                let indent = w.hasPrefix(" ") ? "  " : ""
+                let names: [String] = w.dropFirst(indent.count).split(separator: "|").map { indent + String($0) }
+                let fits = names.contains { (n: String) -> Bool in n.hasSuffix("*") ? g.hasPrefix(String(n.dropLast())) : g == n }
+                #expect(fits, "\(place): \(g) where the list has \(w)")
+            }
+        }
+    }
+
     @Test("SP-303 Q8, Q9: the tabs — each Mosaic made, renamed, deleted and brought back in its place, one step from the Trunk")
     func mosaicTabs() async throws {
         let dir = try Dir(), engine = ScriviEngine(), defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
@@ -14315,3 +14353,5 @@ struct FinderOpenTests {
     }
 }
 #endif
+
+private final class MenuFixture {}

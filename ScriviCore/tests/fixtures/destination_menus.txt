@@ -1,0 +1,123 @@
+# The destination menu (the button at the top left), below the four destinations: the same commands, the same names, the same
+# order on every platform (user, 2026-12-30: "The goal is to have all options available on all platforms!"). A command that does
+# not apply is grey, never absent. Checked against the real menus by `inscription_smoke` (Linux) and
+# `KeepShellTests.destinationMenus` (the Mac; the iPad and iPhone show the same SwiftUI items).
+# "a|b": either name, as things stand. Two spaces: in the submenu above. "a…*": more may follow the name (Undo <what>).
+
+[Keep]
+Undo*
+Redo*
+Begin a Story…
+Add a Work
+  Inkwyn Project…
+  External Document…
+  Scrivener Project…
+  Archive…
+Organize…
+Shelf
+  Collapse|Expand
+  On the Left
+  On the Right
+
+[Hall]
+Undo*
+Redo*
+Tell a Story…
+Add a Completed Work…
+Export Bibliography
+Remove Duplicate Editions…
+Organize…
+Find…
+Read this Work
+Return to Production…
+Make a Working Copy…
+Export Work
+Edition History…
+Literary Information…
+Set Aside…
+Group with…
+Open Group|Close Group
+Rename Group…
+Ungroup
+Remove from Group
+Move Earlier
+Move Later
+
+[Arcade]
+Undo*
+Redo*
+Add a Work…
+Add a Folder…
+Import Collection…
+Export Collection…
+New Collection…
+Organize…
+Find…
+Select Works|Done Selecting
+Read|Resume
+Open for Reference
+Restart
+Mark as Read|Mark as Unread
+Open in*
+Get Info…
+Associate a File…
+Move to Collection
+Copy to Collection
+Stand Alone
+Remove from Collection
+Rename…
+Describe…
+Move Earlier
+Move Later
+Remove from the Arcade
+Delete Collection
+
+[Trunk]
+Undo*
+Redo*
+Build a Mosaic
+Search Everything…
+Cancel the Search
+Clear Search
+World Criteria…
+Organization
+  Discovery
+  Chronological
+  Literary Origin
+Recompose…
+Show All
+Fit All
+Focus Selection
+Actual Size
+Zoom In
+Zoom Out
+Resume Production
+Look Back Through the Spyglass
+See It in the Spyglass
+Discover Related Material…
+Show Passages
+Add to Mosaic
+Remove from the Trunk
+
+[Mosaic]
+Undo*
+Redo*
+Build a Mosaic
+Add Note
+Add World Object…
+Connect
+Add to the Order
+Remove
+Free
+In Order
+Select Several
+Earlier States…
+Begin a Story…*
+Rename…
+Delete…
+Fit All
+Focus Selection
+Actual Size
+Zoom In
+Zoom Out
+The Chosen Tile|The Chosen Tiles

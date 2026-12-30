@@ -4493,6 +4493,7 @@ target_link_libraries(scrivi_linux_trunk_begin_smoke PRIVATE scrivi_linux_app Qt
 # --- inscription_smoke (EP-070 S8 / SP-313, T-0974–T-0976) — each place's invitation; what scrolls clear of it; the tabs' fade ---
 qt_add_executable(scrivi_linux_inscription_smoke tests/inscription_smoke.cpp)
 target_link_libraries(scrivi_linux_inscription_smoke PRIVATE scrivi_linux_app Qt6::Test)
+target_compile_definitions(scrivi_linux_inscription_smoke PRIVATE SCRIVI_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../../ScriviCore/tests/fixtures")
 scrivi_add_bundled_fonts(scrivi_linux_inscription_smoke)
 
 # SP-288 Q3: every target with the Arcade's Reader carries its script.

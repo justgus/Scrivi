@@ -113,13 +113,18 @@ A Folio put in a Mosaic before this build does not say which version it was: it 
 
 First pass, 2026-12-30: **V2, V3, V4, V6, V7, V8, V9 ✅** on Linux, the Mac, iPad and iPhone. V1 → [I-0454]; V5 → [I-0453]; L2 → [I-0455]. ⏳ No result yet for V5's search itself, L1, L2's Find, L3 and L4.
 
+Second pass, 2026-12-30: **R2, R3 (V5 again), R4, L1, L2, L3, L4 ✅**. R1 → [I-0454] again (user, 2026-12-30: *"The goal is to have all options available on all platforms!"*); replaced by M1–M6.
+
 ### To check again
 
-- **R1. The menus** (Mac, iPad, iPhone). In the Arcade, open the menu at the top left and choose **Add a Folder…**: only folders can be chosen; its works are added. In the Trunk, open the same menu: *Build a Mosaic*, *Search Everything…*, *Clear Search*, *World Criteria…*, *Organization ▸*, *Recompose…*, *Fit All*, *Focus Selection*, *Actual Size*, *Zoom In*, *Zoom Out*; try each. Choose **Build a Mosaic**, and in the open Mosaic try *Fit All*, *Zoom In* and *Zoom Out* from the menu. (Linux) In the Trunk, *Clear Search* is grey; search for something, and it clears it.
-- **R2. The Hall on a busy share** (Linux). Start Inkwyn, open the Trunk so that it begins to read Dumas, and at once go to the Hall: its editions show and stay. In the Keep, **Set Aside…** a work that has an edition in the Hall: no error, and its edition leaves the Hall. In the Trunk, **Resume Production** on it: the edition is back.
-- **R3. V5 again** (all four).
-- **R4. File dialogs** (Linux). In the Arcade, **Add a Work…** and add a file from any folder but your home folder. Choose **Add a Work…** again: it opens in that folder. Quit Inkwyn, start it, and choose it once more: the same folder. In the Keep, **Add a Work ▸ Inkwyn Project…** does the same with its own folder.
-- **L1, L2 (Find), L3, L4**, as above.
+The menu is the button at the top left. Every command is always listed; one that does not apply is grey. Compare the four platforms side by side.
+
+- **M1. The Hall** (all four). With nothing chosen, open the menu: *Remove Duplicate Editions…*, *Group with…*, *Open Group*, *Rename Group…*, *Ungroup*, *Remove from Group*, *Move Earlier*, *Move Later* are all there. Choose an edition, then **Group with…** another. Choose the Group: from the menu, **Open Group**, **Close Group**, **Rename Group…**, **Move Later**, **Move Earlier**, **Ungroup**.
+- **M2. The Arcade** (all four). Choose **Select Works** from the menu, then click or tap two works: both are chosen. Choose **New Collection…** and name it: it holds both. Choose **Done Selecting**. With nothing chosen, **New Collection…** makes an empty Collection; **Undo** from the menu removes it.
+- **M3. The Trunk** (all four). From the menu: **Search Everything…** and search for a word in one of your works; **Cancel the Search** while it runs (only a large Trunk gives time); **Clear Search**. Choose a Folio, then **Discover Related Material…**, then **Show All**.
+- **M4. An open Mosaic** (all four). From the menu: **Add Note**, **Add World Object…**, **Select Several**; choose two tiles, then **Connect**, **Add to the Order**, **In Order**, **Free**, **Earlier States…**, **Undo**, **Redo**. **The Chosen Tile ▸** holds what the tile's own menu holds.
+- **M5. A connection** (the Mac, iPad, iPhone). In that Mosaic, right-click or long-press the dot or name on the line: **Edit Connection…** and **Remove the Connection**.
+- **M6. The Keep** (all four). The menu is as before.
 
 ## Log
 
@@ -130,3 +135,4 @@ First pass, 2026-12-30: **V2, V3, V4, V6, V7, V8, V9 ✅** on Linux, the Mac, iP
 - 2026-12-30 — Q9–Q13 ruled as recommended; 🟡 Activated (user, 2026-12-30: *"Q9-Q13 as recommended now and build it."*).
 - 2026-12-30 — **Built.** T-0977–T-0980 and the five Issues 🟠. Tests: 1,103 of 1,103 core tests and 67 of 67 Linux smokes on `scrivi-vm`; the core suite, 515 app tests and 47 iOS tests on the Mac; [I-0451] 40 of 40 runs, six at once. The Mac's tests caught a crash made on the way (a Folio's drag read the works while changing one); fixed. It compiles on Qt 6.4. ⏳ the push, CI, the live pass.
 - 2026-12-30 — pushed (`1e7e5d39`) and the first live pass (see Results). CI: every job green but *macos-latest (sanitizers)*, for which GitHub had no machine. **[I-0453]–[I-0455] filed and fixed.** Tests after the fixes: 1,103 of 1,103 core tests and 67 of 67 Linux smokes on `scrivi-vm`; 1,097 core, 516 app and 47 iOS tests on the Mac. Not compiled on Qt 6.4 before the push: CI does it. ⏳ the push, CI, R1–R4 and L1–L4.
+- 2026-12-30 — the second push (`a9feb0e3`), CI green on every workflow, and the second live pass: R2–R4 and L1–L4 ✅; R1 found the menus still different. **[I-0454] widened** (user, 2026-12-30: *"The goal is to have all options available on all platforms!"*): one list for all platforms, and a test of it on each side. Tests: 67 of 67 Linux smokes on `scrivi-vm`, 517 app and 47 iOS tests on the Mac; the core did not change. Not compiled on Qt 6.4 before the push: CI does it. ⏳ the push, CI, M1–M6.

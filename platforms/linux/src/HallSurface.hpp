@@ -175,7 +175,7 @@ public:
     [[nodiscard]] QStringList matches() const { return matches_; }   // cells, in grid order
     // The cover's arrangement commands (Q5): on its menu and in the destination menu for the chosen cell.
     void addArrangeCommands(QMenu* menu, const QListWidgetItem* cell);
-    void addDestinationArrangeCommands(QMenu* menu);
+    void addUndoCommands(QMenu* menu);
     // Tests: every write made so far has landed.
     [[nodiscard]] bool settled() const { return !writing_ && jobs_.isEmpty() && !loading_; }
 

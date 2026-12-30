@@ -113,7 +113,7 @@ public:
     [[nodiscard]] QList<Occurrence> matches() const { return matches_; }
     [[nodiscard]] bool recedes(const Occurrence& o) const;
     [[nodiscard]] QString notice() const;   // the notice shown, if any (Q2)
-    void addDestinationArrangeCommands(QMenu* menu);
+    void addDestinationCommands(QMenu* menu);
     void addArrangeCommands(QMenu* menu, const Occurrence& o);   // a cover's or a plate's (Q2)
     QWidget* settingsPane(QWidget* parent);   // Settings ▸ Arcade (Q7)
 
@@ -221,6 +221,7 @@ private:
     QList<Placed> placed_;
     double contentHeight_ = 0;
     QList<Occurrence> selection_;
+    bool selecting_ = false;   // Select Works: a click adds or removes, as with Ctrl
     bool loaded_ = false, loading_ = false, again_ = false;
 
     QHash<QString, QImage> coverArt_;    // by path, decoded once and kept for the launch (the Mac's coverArt)

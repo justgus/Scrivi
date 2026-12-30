@@ -748,6 +748,34 @@ int main(int argc, char** argv)
               destination.contains(QStringLiteral("New Collection…")) && destination.contains(QStringLiteral("Organize…")) &&
               destination.contains(QStringLiteral("Find…")),
           QStringLiteral("§13 the destination menu: Undo, New Collection…, Organize…, Find…: ") + destination.join(u','));
+    {   // SP-314 live pass: Select Works, and New Collection… with nothing chosen — from the menu itself
+        const auto choose = [&](const QString& name) {
+            emit destinationMenu->aboutToShow();
+            for (QAction* a : destinationMenu->actions()) { if (a->text() == name && a->isEnabled()) { a->trigger(); return true; } }
+            return false;
+        };
+        const ArcadeSurface::Occurrence one{heronID, heronID}, two{pdfID, pdfID};
+        check(choose(QStringLiteral("Select Works")), QStringLiteral("§13 Select Works"));
+        arcade->select(two);
+        check(arcade->selection().contains(one) && arcade->selection().contains(two), QStringLiteral("§13 a second work joins the first"));
+        arcade->select(one);
+        check(!arcade->selection().contains(one) && arcade->selection().contains(two), QStringLiteral("§13 and chosen again, leaves"));
+        check(choose(QStringLiteral("Done Selecting")), QStringLiteral("§13 Done Selecting"));
+        arcade->select(one);
+        check(arcade->selection() == QList<ArcadeSurface::Occurrence>{one}, QStringLiteral("§13 one at a time again"));
+        check(choose(QStringLiteral("Select Works")), QStringLiteral("§13 again"));
+        arcade->select(one);
+        check(choose(QStringLiteral("Done Selecting")) && arcade->selection().isEmpty(), QStringLiteral("§13 nothing chosen"));
+        const auto asking = arcade->askNewCollection;
+        arcade->askNewCollection = [](const QString&) { return QPair<QString, QString>{QStringLiteral("Empty Yet"), QString()}; };
+        const auto count = arcade->arches().size();
+        check(choose(QStringLiteral("New Collection…")) && QTest::qWaitFor([&] { return arcade->arches().size() == count + 1; }, 10000),
+              QStringLiteral("§13 New Collection… with nothing chosen makes an empty one"));
+        arcade->undoStack()->undo();
+        check(QTest::qWaitFor([&] { return arcade->arches().size() == count; }, 10000), QStringLiteral("§13 undone"));
+        arcade->askNewCollection = asking;
+        arcade->select(one);
+    }
     QMenu cover;
     arcade->addCommands(&cover, {heronID, heronID});
     QStringList coverNames;

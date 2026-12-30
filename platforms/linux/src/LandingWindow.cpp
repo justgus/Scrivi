@@ -452,6 +452,7 @@ void LandingWindow::buildDestinationMenu()
 {
     QMenu* m = destinationMenu_;
     m->clear();
+    qDeleteAll(m->findChildren<QMenu*>(QString(), Qt::FindDirectChildrenOnly));   // the last showing's submenus and commands
     for (const Destination d : {Destination::Keep, Destination::Hall, Destination::Arcade, Destination::Trunk}) {
         QAction* a = m->addAction(GlyphIcon::icon(glyphName(d)), tr(info(d).name), this, [this, d] { setDestination(d); });
         a->setCheckable(true);
@@ -486,17 +487,14 @@ void LandingWindow::buildDestinationMenu()
         m->addSeparator();
     }
     if (destination_ == Destination::Hall) {
-        hall_->addDestinationArrangeCommands(m);   // SP-281: the Hall's Undo / Redo, Organize…, Find…
+        hall_->addUndoCommands(m);
         m->addSeparator();
         m->addAction(tr("Tell a Story…"), this, &LandingWindow::tellAStory);   // Q8: every action in a menu
-        hall_->addHallCommands(m);   // SP-278 Q4: Add a Completed Work…, Export Bibliography ▸, the chosen cover's
+        hall_->addHallCommands(m);
         m->addSeparator();
     }
     if (destination_ == Destination::Arcade) {   // SP-284 Q6, Q7: every action in a menu
-        arcade_->addDestinationArrangeCommands(m);   // SP-285 Q2: Undo / Redo, New Collection…, Organize…, Find…
-        m->addSeparator();
-        const QList<ArcadeSurface::Occurrence>& sel = arcade_->selection();
-        arcade_->addCommands(m, sel.isEmpty() ? ArcadeSurface::Occurrence{} : sel.last());
+        arcade_->addDestinationCommands(m);
         m->addSeparator();
     }
     if (destination_ == Destination::Trunk) {   // SP-304 Q5

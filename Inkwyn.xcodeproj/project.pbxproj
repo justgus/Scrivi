@@ -106,6 +106,7 @@
 		C3S1_BF /* ArcadeSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3S1 /* ArcadeSky.swift */; };
 		C3T1_BF /* HallTree.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3T1 /* HallTree.swift */; };
 		CORPUS_BF /* manuscript_format_corpus.json in Resources */ = {isa = PBXBuildFile; fileRef = CORPUS_REF /* manuscript_format_corpus.json */; };
+		DESTMENU_BF /* destination_menus.txt in Resources */ = {isa = PBXBuildFile; fileRef = DESTMENU_REF /* destination_menus.txt */; };
 		READERFIX_BF /* reader in Resources */ = {isa = PBXBuildFile; fileRef = READERFIX_REF /* reader */; };
 		C_CITE_BF /* Citation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B022 /* Citation.swift */; };
 		C_EAPICK_BF /* ExistingAssetPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B020 /* ExistingAssetPicker.swift */; };
@@ -436,6 +437,7 @@
 		C3T1 /* HallTree.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = HallTree.swift; path = Inkwyn/Views/HallTree.swift; sourceTree = SOURCE_ROOT; };
 		READERFIX_REF /* reader */ = {isa = PBXFileReference; lastKnownFileType = folder; name = reader; path = ScriviCore/tests/fixtures/reader; sourceTree = SOURCE_ROOT; };
 		CORPUS_REF /* manuscript_format_corpus.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = manuscript_format_corpus.json; path = ScriviCore/tests/fixtures/manuscript_format_corpus.json; sourceTree = SOURCE_ROOT; };
+		DESTMENU_REF /* destination_menus.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = destination_menus.txt; path = ScriviCore/tests/fixtures/destination_menus.txt; sourceTree = SOURCE_ROOT; };
 		C_PRODUCT /* Inkwyn.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Inkwyn.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D_PRODUCT /* Inkwyn.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Inkwyn.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E_PRODUCT /* Inkwyn.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Inkwyn.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -620,6 +622,7 @@
 				F001 /* ScriviInteropTests.swift */,
 				G001 /* ScriviManuscriptTests-iOS.swift */,
 				CORPUS_REF /* manuscript_format_corpus.json */,
+				DESTMENU_REF /* destination_menus.txt */,
 				READERFIX_REF /* reader */,
 				ASSETS_REF /* Inkwyn/Assets.xcassets */,
 				LAUNCH_REF /* LaunchScreen.storyboard */,
@@ -813,6 +816,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CORPUS_BF /* manuscript_format_corpus.json in Resources */,
+				DESTMENU_BF /* destination_menus.txt in Resources */,
 				READERFIX_BF /* reader in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

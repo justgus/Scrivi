@@ -754,6 +754,16 @@ int main(int argc, char** argv)
     }
     check(hall->isOpen(group) && hall->grid()->count() == closedCount + 2 && members == 2,
           QStringLiteral("§11 Q3: opened in place, each member \"…, in Paired\" (%1)").arg(members));
+    {
+        hall->grid()->setCurrentRow(hall->indexOf(group));
+        QMenu menu;
+        hall->addHallCommands(&menu);
+        QStringList live;
+        for (QAction* x : menu.actions()) { if (x->isEnabled()) { live.append(x->text()); } }
+        check(live.contains(QStringLiteral("Close Group")) && live.contains(QStringLiteral("Rename Group…")) && live.contains(QStringLiteral("Ungroup"))
+                  && live.contains(QStringLiteral("Move Later")) && !live.contains(QStringLiteral("Read this Work")),
+              QStringLiteral("§11 the destination menu, a Group chosen: its commands (%1)").arg(live.join(u',')));
+    }
     QMenu groupMenu;
     hall->addArrangeCommands(&groupMenu, groupCell = hall->grid()->item(hall->indexOf(group)));
     QStringList groupNames;

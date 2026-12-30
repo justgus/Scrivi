@@ -792,7 +792,7 @@ double ArcadeSurface::horizon() const
 
 void ArcadeSurface::select(const Occurrence& o, bool extend)
 {
-    if (extend) {
+    if (extend || selecting_) {
         if (selection_.contains(o)) { selection_.removeAll(o); } else { selection_.append(o); }
     } else {
         selection_ = {o};
@@ -901,7 +901,7 @@ void ArcadeSurface::mousePressEvent(QMouseEvent* e)
         }
     }
     if (e->button() == Qt::LeftButton && onRibbon(o, e->position())
-        && !(e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier))) {   // Q8: a click on the ribbon resumes
+        && !selecting_ && !(e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier))) {   // Q8: a click on the ribbon resumes
         select(o);
         read(o.work);
         return;
@@ -911,7 +911,7 @@ void ArcadeSurface::mousePressEvent(QMouseEvent* e)
         update();
         return;
     }
-    const bool extend = (e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier)) != 0;
+    const bool extend = selecting_ || (e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier)) != 0;
     if (e->button() == Qt::LeftButton) { pressed_ = o; pressAt_ = e->position().toPoint(); }
     if (e->button() == Qt::RightButton && selection_.contains(o)) { return; }   // the menu acts on what is chosen
     if (e->button() == Qt::LeftButton && !extend && selection_.contains(o)) { return; }   // a chosen group may be dragged

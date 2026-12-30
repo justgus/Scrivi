@@ -398,15 +398,10 @@ void HallSurface::addArrangeCommands(QMenu* menu, const QListWidgetItem* cell)
     later->setEnabled(at < n - 1);
 }
 
-// The destination menu's: Undo / Redo (Q2), Organize…, Find… (Q5).
-void HallSurface::addDestinationArrangeCommands(QMenu* menu)
+void HallSurface::addUndoCommands(QMenu* menu)
 {
     menu->addAction(undo_->canUndo() ? tr("Undo %1").arg(undo_->undoText()) : tr("Undo"), undo_, &QUndoStack::undo)->setEnabled(undo_->canUndo());
     menu->addAction(undo_->canRedo() ? tr("Redo %1").arg(undo_->redoText()) : tr("Redo"), undo_, &QUndoStack::redo)->setEnabled(undo_->canRedo());
-    menu->addSeparator();
-    const bool any = !shownItems().isEmpty() && !isUnavailable();
-    menu->addAction(tr("Organize…"), this, &HallSurface::organizeShown)->setEnabled(any);
-    menu->addAction(tr("Find…"), this, &HallSurface::showFind)->setEnabled(any);
 }
 
 // ---- Organize… (Q6; SP-281 Q9) ------------------------------------------------------------------------------------------

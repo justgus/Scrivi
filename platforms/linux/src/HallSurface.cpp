@@ -1,3 +1,4 @@
+#include "FixedMenu.hpp"
 #include "LastFolder.hpp"
 #include "HallSurface.hpp"
 
@@ -1221,12 +1222,21 @@ void HallSurface::addHallCommands(QMenu* menu)
     for (const auto& [format, label] : exportFormats()) {
         bibliography->addAction(label, this, [this, format = format] { exportBibliography(QString(), QString(), format); });
     }
-    if (QListWidgetItem* chosen = grid_->currentItem(); chosen != nullptr && !isUnavailable()) {   // Q4: the chosen cover's
-        menu->addSeparator();
-        if (const QString edition = chosen->data(Qt::UserRole).toString(); !edition.isEmpty()) { addEditionCommands(menu, edition); }
-        menu->addSeparator();
-        addArrangeCommands(menu, chosen);   // SP-281 Q5
+    menu->addAction(tr("Remove Duplicate Editions…"), this, [this] { declined_.clear(); offerDuplicates(); })->setEnabled(!duplicates_.isEmpty());
+    const bool any = !shownItems().isEmpty() && !isUnavailable();
+    menu->addAction(tr("Organize…"), this, &HallSurface::organizeShown)->setEnabled(any);
+    menu->addAction(tr("Find…"), this, &HallSurface::showFind)->setEnabled(any);
+    // The chosen cover's, member's or Group's (Q4; SP-281 Q5).
+    auto* chosen = new QMenu(menu);
+    if (QListWidgetItem* cell = grid_->currentItem(); cell != nullptr && !isUnavailable()) {
+        addEditionCommands(chosen, cell->data(Qt::UserRole).toString());
+        addArrangeCommands(chosen, cell);
     }
+    FixedMenu::add(menu, chosen, {QStringLiteral("-"), tr("Read this Work"), tr("Return to Production…"), tr("Make a Working Copy…"),
+                                  u'>' + tr("Export Work"), QStringLiteral("-"), tr("Edition History…"), tr("Literary Information…"),
+                                  QStringLiteral("-"), tr("Set Aside…"), QStringLiteral("-"), tr("Group with…"),
+                                  tr("Open Group") + u'|' + tr("Close Group"), tr("Rename Group…"), tr("Ungroup"), tr("Remove from Group"),
+                                  tr("Move Earlier"), tr("Move Later")});
 }
 
 void HallSurface::readEdition(const QString& editionID)

@@ -183,18 +183,57 @@ struct MosaicSurface: View {
     @State private var drag: Drag?
     @State private var pull: Pull?
     @State private var editingLink: String?
-    @State private var showingStates = false
     @State private var reviewing: MosaicTile?     // SP-301 Q6
     @State private var looking: MosaicTile?       // SP-301 Q8
-    @State private var choosingObject = false     // SP-301 Q7
     @State private var annotating: MosaicTile?    // SP-302 Q14, Q15
-    @State private var beginning = false          // SP-302 Q7
     @State private var afterReview: TrunkEntry.Provenance?
 
     private struct Drag { let ids: Set<String>; var by: CGSize }        // logical points
     private struct Pull { let from: String; var to: CGPoint }           // a connection being drawn, on screen
 
     var body: some View {
+        surface
+        .background(DestinationUndoResponder(undoManager: mosaics.undoManager,
+                                             claim: claimsUndo,
+                                             token: mosaics.selection.first))
+        .focusedSceneValue(\.trunkCamera, commands)
+        .onAppear {
+            env.trunk.cameraCommands = commands
+            env.trunk.tileMenu = { AnyView(menu($0)) }
+        }
+        .onChange(of: mosaics.addingNote) { if mosaics.addingNote { mosaics.addingNote = false; addNote() } }
+        .sheet(item: $reviewing, onDismiss: {   // the Spyglass opens once the sheet has gone: iOS shows one at a time
+            if let p = afterReview { look(p) }
+            afterReview = nil
+        }) { t in
+            FollowReview(mosaics: mosaics, tile: t) { p in
+                if let p { afterReview = p }
+                reviewing = nil
+            }
+        }
+        .sheet(item: $annotating) { t in TileNotes(mosaics: mosaics, tile: t) { annotating = nil } }
+        .sheet(isPresented: $mosaics.beginning, onDismiss: { storyMade() }) { NewProjectSheet(begin: mosaics) }   // the ceremony once the sheet has gone
+        .onChange(of: env.story?.projectID) { storyMade() }
+        .sheet(item: $looking) { t in WorldObjectLook(mosaics: mosaics, tile: t) { looking = nil } }
+        .sheet(isPresented: $mosaics.choosingObject) {
+            WorldObjectChooser(mosaics: mosaics, works: Set(env.keep.setAsideWorks.map(\.projectID) + env.trunk.entries.map(\.provenance.projectID))) { c in
+                mosaics.choosingObject = false
+                guard let c else { return }
+                Task {
+                    mosaics.arrangement = .free
+                    let at = mosaics.camera
+                    if let id = await mosaics.add(.object(c.object, through: c.projectID), at: CGPoint(x: at.x - 95, y: at.y - 45)) { mosaics.selection = [id] }
+                }
+            }
+        }
+        .onChange(of: scenePhase) {
+            if scenePhase == .active { mosaics.checkFollowed(); mosaics.refreshObjects() } else { Task { await mosaics.endNote() } }   // SP-301 Q4
+        }
+        .onAppear { if env.story?.projectID != nil { env.story?.told = true } }   // made while this was not shown: told, not played
+        .onAppear { mosaics.checkFollowed(); mosaics.refreshObjects() }   // back from the manuscript
+    }
+
+    @ViewBuilder private var surface: some View {
         let placed = mosaics.placed
         GeometryReader { geo in
             let z = mosaics.camera.zoom
@@ -268,46 +307,11 @@ struct MosaicSurface: View {
                 VStack(spacing: 0) {
                     if !mosaics.selection.isEmpty { selectionBar.padding(.horizontal, 16) }
                     Inscription(words: "Begin a Story", place: .trunk,   // SP-302 Q1, at the foot since SP-303
-                                reason: env.story?.making == true ? "Another story is being made"
-                                    : mosaics.canBegin ? nil : "Put passages, notes or Folios in the order first") { beginning = true }
+                                reason: Self.whyNotBegin(mosaics, env).map { LocalizedStringKey($0) }) { mosaics.beginning = true }
                         .onGeometryChange(for: Double.self) { $0.size.height } action: { foot = $0 }
                 }
             }
         }
-        .background(DestinationUndoResponder(undoManager: mosaics.undoManager,
-                                             claim: mosaics.editingNote == nil && editingLink == nil && !mosaics.renaming && !showingStates && annotating == nil && !beginning,
-                                             token: mosaics.selection.first))
-        .focusedSceneValue(\.trunkCamera, commands)
-        .onAppear { env.trunk.cameraCommands = commands }
-        .sheet(item: $reviewing, onDismiss: {   // the Spyglass opens once the sheet has gone: iOS shows one at a time
-            if let p = afterReview { look(p) }
-            afterReview = nil
-        }) { t in
-            FollowReview(mosaics: mosaics, tile: t) { p in
-                if let p { afterReview = p }
-                reviewing = nil
-            }
-        }
-        .sheet(item: $annotating) { t in TileNotes(mosaics: mosaics, tile: t) { annotating = nil } }
-        .sheet(isPresented: $beginning, onDismiss: { storyMade() }) { NewProjectSheet(begin: mosaics) }   // the ceremony once the sheet has gone
-        .onChange(of: env.story?.projectID) { storyMade() }
-        .sheet(item: $looking) { t in WorldObjectLook(mosaics: mosaics, tile: t) { looking = nil } }
-        .sheet(isPresented: $choosingObject) {
-            WorldObjectChooser(mosaics: mosaics, works: Set(env.keep.setAsideWorks.map(\.projectID) + env.trunk.entries.map(\.provenance.projectID))) { c in
-                choosingObject = false
-                guard let c else { return }
-                Task {
-                    mosaics.arrangement = .free
-                    let at = mosaics.camera
-                    if let id = await mosaics.add(.object(c.object, through: c.projectID), at: CGPoint(x: at.x - 95, y: at.y - 45)) { mosaics.selection = [id] }
-                }
-            }
-        }
-        .onChange(of: scenePhase) {
-            if scenePhase == .active { mosaics.checkFollowed(); mosaics.refreshObjects() } else { Task { await mosaics.endNote() } }   // SP-301 Q4
-        }
-        .onAppear { if env.story?.projectID != nil { env.story?.told = true } }   // made while this was not shown: told, not played
-        .onAppear { mosaics.checkFollowed(); mosaics.refreshObjects() }   // back from the manuscript
     }
 
     private static func target(_ p: TrunkEntry.Provenance) -> PalimpsestTarget {
@@ -316,13 +320,21 @@ struct MosaicSurface: View {
 
     // MARK: Begin a Story (SP-302 Q9)
 
+    static func whyNotBegin(_ mosaics: MosaicModel, _ env: AppEnvironment) -> String? {
+        env.story?.making == true ? "Another story is being made" : mosaics.canBegin ? nil : "Put passages, notes or Folios in the order first"
+    }
+
+    private var claimsUndo: Bool {
+        mosaics.editingNote == nil && editingLink == nil && !mosaics.renaming && !mosaics.showingStates && annotating == nil && !mosaics.beginning
+    }
+
     private var parting: Bool { env.beginning.parting }
 
     /// [I-0450] The story is made: its ceremony, if she is still only looking at the Mosaic it came from. Otherwise the notice says it.
     private func storyMade() {
-        guard let s = env.story, let id = s.projectID, !s.told, !beginning else { return }
+        guard let s = env.story, let id = s.projectID, !s.told, !mosaics.beginning else { return }
         let looking = mosaics.mosaic?.mosaicID == s.mosaicID && mosaics.mosaic?.eventID == s.state && scenePhase == .active
-            && mosaics.editingNote == nil && editingLink == nil && !mosaics.renaming && !showingStates && !choosingObject
+            && mosaics.editingNote == nil && editingLink == nil && !mosaics.renaming && !mosaics.showingStates && !mosaics.choosingObject
             && annotating == nil && reviewing == nil && self.looking == nil && drag == nil && pull == nil
         env.story?.told = true
         guard looking else { return }
@@ -420,6 +432,7 @@ struct MosaicSurface: View {
 
     @ViewBuilder private func menu(_ t: MosaicTile) -> some View {
         let order = mosaics.mosaic?.order ?? []
+        let ids = mosaics.selection.contains(t.id) ? mosaics.selection : [t.id]   // on one of several chosen: them all, as Linux's
         switch t.kind {
         case .note:
             Button("Edit Note") { edit(note: t.id) }
@@ -435,13 +448,12 @@ struct MosaicSurface: View {
         if t.kind == .object { EmptyView() } else if let i = order.firstIndex(of: t.id) {
             Button("Move Earlier") { Task { await mosaics.shift(t.id, by: -1) } }.disabled(i == 0)
             Button("Move Later") { Task { await mosaics.shift(t.id, by: 1) } }.disabled(i == order.count - 1)
-            Button("Remove from the Order") { Task { await mosaics.setOrder(order.filter { $0 != t.id }) } }
+            Button("Remove from the Order") { Task { await mosaics.setOrder(order.filter { !ids.contains($0) }) } }
         } else {
-            Button("Add to the Order") { Task { await mosaics.addToOrder([t.id]) } }
+            Button("Add to the Order") { Task { await mosaics.addToOrder(ids) } }
         }
         if mosaics.arrangement == .free {   // AC7: everything a drag does, without one
             Menu("Move") {
-                let ids = mosaics.selection.contains(t.id) ? mosaics.selection : [t.id]
                 Button("Left") { Task { await mosaics.move(ids, by: CGSize(width: -80, height: 0)) } }
                 Button("Right") { Task { await mosaics.move(ids, by: CGSize(width: 80, height: 0)) } }
                 Button("Up") { Task { await mosaics.move(ids, by: CGSize(width: 0, height: -80)) } }
@@ -451,9 +463,17 @@ struct MosaicSurface: View {
         if mosaics.selection.count == 1, let other = mosaics.selection.first, other != t.id {
             Button("Connect to the Selected Tile") { Task { await mosaics.connect(other, t.id) } }
         }
+        let links = (mosaics.mosaic?.links ?? []).filter { $0.from == t.id || $0.to == t.id }
+        if !links.isEmpty {   // the dot or name on the line, for the keyboard
+            Menu("Edit Connection") {
+                ForEach(links) { l in
+                    Button((l.name.map { "\($0) · " } ?? "") + String(says(l.from == t.id ? l.to : l.from).prefix(60))) { editingLink = l.id }
+                }
+            }
+        }
         Button(mosaics.selection.contains(t.id) ? "Deselect" : "Select with the Others") { mosaics.selection.formSymmetricDifference([t.id]) }
         Divider()
-        Button("Remove from the Mosaic", role: .destructive) { Task { await mosaics.remove([t.id]) } }
+        Button("Remove from the Mosaic", role: .destructive) { Task { await mosaics.remove(ids) } }
     }
 
     /// SP-301 Q1, Q6: on the tile's menu, and by name on the selection's bar.
@@ -534,6 +554,10 @@ struct MosaicSurface: View {
             .contentShape(Rectangle().inset(by: -8))
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            Button("Edit Connection…") { editingLink = l.id }
+            Button("Remove the Connection", role: .destructive) { Task { await mosaics.remove([l.id]) } }
+        }
         .popover(isPresented: Binding(get: { editingLink == l.id }, set: { if !$0, editingLink == l.id { editingLink = nil } })) {
             LinkEditor(link: l, from: says(l.from), to: says(l.to), mosaics: mosaics) { editingLink = nil }
         }
@@ -598,19 +622,20 @@ struct MosaicSurface: View {
         .padding(10)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
         // On the bar itself: its button may be inside a menu that has closed.
-        .popover(isPresented: $showingStates, arrowEdge: .bottom) { EarlierStates(mosaics: mosaics) { showingStates = false } }
+        .popover(isPresented: $mosaics.showingStates, arrowEdge: .bottom) { EarlierStates(mosaics: mosaics) { mosaics.showingStates = false } }
     }
 
     private var noteButton: some View {
-        Button("Add Note", systemImage: "note.text.badge.plus") {
-            Task {
-                mosaics.arrangement = .free
-                let c = mosaics.camera
-                if let id = await mosaics.add(.note(), at: CGPoint(x: c.x - 100, y: c.y - 70)) { edit(note: id) }
-            }
+        Button("Add Note", systemImage: "note.text.badge.plus") { addNote() }
+    }
+    private func addNote() {
+        Task {
+            mosaics.arrangement = .free
+            let c = mosaics.camera
+            if let id = await mosaics.add(.note(), at: CGPoint(x: c.x - 100, y: c.y - 70)) { edit(note: id) }
         }
     }
-    private var objectButton: some View { Button("Add World Object…", systemImage: "person.crop.square") { choosingObject = true } }
+    private var objectButton: some View { Button("Add World Object…", systemImage: "person.crop.square") { mosaics.choosingObject = true } }
     private var undoButtons: some View {
         HStack(spacing: 8) {
             Button("Undo", systemImage: "arrow.uturn.backward") { Task { await mosaics.undo() } }
@@ -619,7 +644,7 @@ struct MosaicSurface: View {
                 .disabled(mosaics.redoTitle == nil).help(mosaics.redoTitle.map { "Redo \($0)" } ?? "Redo")
         }
     }
-    private var statesButton: some View { Button("Earlier States…", systemImage: "clock.arrow.circlepath") { showingStates = true } }
+    private var statesButton: some View { Button("Earlier States…", systemImage: "clock.arrow.circlepath") { mosaics.showingStates = true } }
     private var severalToggle: some View {
         Toggle("Select Several", systemImage: "checklist", isOn: $mosaics.selectingSeveral).toggleStyle(.button)
     }
@@ -661,15 +686,13 @@ struct MosaicSurface: View {
 
     private var selectionCommands: some View {
         let ids = mosaics.selection
-        let orderable = Set((mosaics.mosaic?.tiles ?? []).filter { $0.kind != .object }.map(\.id)).intersection(ids)
         return HStack(spacing: 8) {
             Button("Connect", systemImage: "point.topleft.down.to.point.bottomright.curvepath") {
-                let two = (mosaics.mosaic?.tiles.map(\.id) ?? []).filter(ids.contains)
-                Task { await mosaics.connect(two[0], two[1]) }
+                Task { await mosaics.connectChosen() }
             }
             .disabled(ids.count != 2).help("Select two tiles to connect them")
             Button("Add to the Order", systemImage: "list.number") { Task { await mosaics.addToOrder(ids) } }
-                .disabled(orderable.isSubset(of: mosaics.mosaic?.order ?? []))
+                .disabled(!mosaics.canOrderChosen)
             Button("Remove", systemImage: "trash", role: .destructive) { Task { await mosaics.remove(ids) } }
         }
         .fixedSize()

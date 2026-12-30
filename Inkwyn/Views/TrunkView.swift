@@ -447,31 +447,73 @@ struct TrunkOrganizationCommands: View {
     }
 }
 
-/// SP-314 live pass, V1: the Trunk's commands in the destination menu, as Linux's; with a Mosaic open, the ones that apply to it.
+/// The Trunk's commands in the destination menu, or the open Mosaic's: always all of them, grey where they do not apply.
 struct TrunkDestinationCommands: View {
+    @Environment(AppEnvironment.self) private var env
     let trunk: TrunkModel
+
     var body: some View {
         let mosaics = trunk.mosaics, open = mosaics.mosaic != nil
-        let empty = open ? mosaics.placed.isEmpty : trunk.placed.isEmpty
-        let chosen = open ? !mosaics.selection.isEmpty : trunk.selectedID != nil
+        Button(mosaics.undoTitle.map { "Undo \($0)" } ?? "Undo") { Task { await mosaics.undo() } }.disabled(mosaics.undoTitle == nil)
+        Button(mosaics.redoTitle.map { "Redo \($0)" } ?? "Redo") { Task { await mosaics.redo() } }.disabled(mosaics.redoTitle == nil)
+        Divider()
         Button("Build a Mosaic") { mosaics.build() }
         Divider()
-        if open {
-            Button("Rename…") { mosaics.renaming = true }
-            Button("Delete…", role: .destructive) { mosaics.deleting = true }
-        } else {
-            Button("Search Everything…") { trunk.focusingSearch = true }
-            Button("Clear Search") { trunk.clear() }.disabled(!trunk.canClear)
-            Button("World Criteria…") { trunk.pickingCriteria = true }
-            Menu("Organization") { TrunkOrganizationCommands.choices(trunk) }
-            TrunkOrganizationCommands.recompose(trunk)
-        }
+        if open { mosaic(mosaics) } else { trunkOnly }
         Divider()
-        Button("Fit All") { trunk.cameraCommands?.fitAll() }.disabled(empty)
-        Button("Focus Selection") { trunk.cameraCommands?.focusSelection() }.disabled(!chosen)
+        Button("Fit All") { trunk.cameraCommands?.fitAll() }.disabled(open ? mosaics.placed.isEmpty : trunk.placed.isEmpty)
+        Button("Focus Selection") { trunk.cameraCommands?.focusSelection() }
+            .disabled(open ? mosaics.selection.isEmpty : trunk.selectedID == nil)
         Button("Actual Size") { trunk.cameraCommands?.actualSize() }
         Button("Zoom In") { trunk.cameraCommands?.zoomBy(TrunkModel.zoomStep) }
         Button("Zoom Out") { trunk.cameraCommands?.zoomBy(1 / TrunkModel.zoomStep) }
+        Divider()
+        if open {
+            let chosen = mosaics.mosaic?.tiles.first { mosaics.selection.contains($0.id) }
+            Menu(mosaics.selection.count > 1 ? "The Chosen Tiles" : "The Chosen Tile") { if let chosen { trunk.tileMenu?(chosen) } }
+                .disabled(chosen == nil)
+        } else { chosenObject }
+    }
+
+    @ViewBuilder private var trunkOnly: some View {
+        Button("Search Everything…") { trunk.focusingSearch = true }
+        Button("Cancel the Search") { trunk.cancelSearch() }.disabled(trunk.searching == nil)
+        Button("Clear Search") { trunk.clear() }.disabled(!trunk.canClear)
+        Button("World Criteria…") { trunk.pickingCriteria = true }
+        Menu("Organization") { TrunkOrganizationCommands.choices(trunk) }
+        TrunkOrganizationCommands.recompose(trunk)
+        Button("Show All") { trunk.relatedTo = nil }.disabled(trunk.related == nil)
+    }
+
+    @ViewBuilder private func mosaic(_ mosaics: MosaicModel) -> some View {
+        Button("Add Note") { mosaics.addingNote = true }
+        Button("Add World Object…") { mosaics.choosingObject = true }
+        Button("Connect") { Task { await mosaics.connectChosen() } }.disabled(mosaics.selection.count != 2)
+        Button("Add to the Order") { Task { await mosaics.addToOrder(mosaics.selection) } }.disabled(!mosaics.canOrderChosen)
+        Button("Remove") { Task { await mosaics.remove(mosaics.selection) } }.disabled(mosaics.selection.isEmpty)
+        Toggle("Free", isOn: Binding(get: { mosaics.arrangement == .free }, set: { if $0 { mosaics.arrangement = .free } }))
+        Toggle("In Order", isOn: Binding(get: { mosaics.arrangement == .ordered }, set: { if $0 { mosaics.arrangement = .ordered } }))
+        Toggle("Select Several", isOn: Binding(get: { mosaics.selectingSeveral }, set: { mosaics.selectingSeveral = $0 }))
+        Button("Earlier States…") { mosaics.showingStates = true }
+        Divider()
+        let why = MosaicSurface.whyNotBegin(mosaics, env)
+        Button(why.map { "Begin a Story… (\($0.prefix(1).lowercased() + $0.dropFirst()))" } ?? "Begin a Story…") { mosaics.beginning = true }
+            .disabled(why != nil)
+        Divider()
+        Button("Rename…") { mosaics.renaming = true }
+        Button("Delete…", role: .destructive) { mosaics.deleting = true }
+    }
+
+    @ViewBuilder private var chosenObject: some View {
+        let o = trunk.selectedID.flatMap { id in trunk.objects.first { $0.id == id } }
+        let folio = o?.kind == .folio, passage = o?.kind == .fragment || o?.kind == .gathering
+        Button("Resume Production") { if let o { trunk.resume(o.id) } }.disabled(!folio)
+        Button("Look Back Through the Spyglass") { if let o { Palimpsest.open(o, env: env) } }.disabled(!folio)
+        Button("See It in the Spyglass") { if let o { Palimpsest.open(o, env: env) } }.disabled(!passage)
+        Button("Discover Related Material…") { trunk.relatedTo = o?.id }.disabled(!folio && !passage)
+        Button("Show Passages") { trunk.selectedID = o?.id }.disabled(o?.kind != .found)
+        if let o { TrunkActions.addToMosaic(o, env) } else { Menu("Add to Mosaic") {}.disabled(true) }
+        Button("Remove from the Trunk") { if let o { Task { await trunk.remove(entryID: o.id) } } }.disabled(!passage)
     }
 }
 
@@ -687,7 +729,7 @@ enum TrunkActions {
     }
 
     /// SP-300 Q7.
-    @MainActor private static func addToMosaic(_ o: TrunkObject, _ env: AppEnvironment) -> some View {
+    @MainActor static func addToMosaic(_ o: TrunkObject, _ env: AppEnvironment) -> some View {
         AddToMosaicMenu(mosaics: env.trunk.mosaics) { await env.trunk.mosaics.tile(for: o, entry: env.trunk.entry(o.id)) }
     }
 }
