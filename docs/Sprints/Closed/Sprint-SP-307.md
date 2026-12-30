@@ -9,7 +9,7 @@ created: 2026-12-24
 # SP-307 — `[Linux]` [EP-070] S3: search everything written, and Discovery
 
 **Status:** ✅ **CLOSED** 2026-12-24 (user, 2026-12-24: *"R1 passes, close on green."*); live pass complete on Linux. CI: Linux App CI ✅ at `2a51ba9f`, both jobs (Qt 6.4); no core or Apple code changed, so no other workflow ran. Active 2026-12-24 (user, 2026-12-24: *"Activate and build"*). Was 🔵 Planning 2026-12-24 (user, 2026-12-24: *"Next in EP-070 is S3.  Please plan it."*) — Q1–Q9 ✅ ruled as recommended (user, 2026-12-24: *"As recommended"*).
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — S3 of eight. Closes **LT3**, **LT4** and **LT6**.
+**Epic:** [EP-070] → [`../../Epics/Closed/Epic-EP-070.md`](../../Epics/Closed/Epic-EP-070.md) — S3 of eight. Closes **LT3**, **LT4** and **LT6**.
 **Carries:** [T-0952] the search · [T-0953] its results · [T-0954] Discovery and Organization · [T-0955] World criteria and Discover Related Material….
 **Reference:** the finished Mac (`Inkwyn/App/TrunkModel.swift`, `Inkwyn/Views/TrunkView.swift`), with [SP-296]'s and [SP-297]'s rulings.
 **Size:** L — no core change planned; the Mac took a Sprint and a half for the same. It all lands on `TrunkSurface`, with one new panel.

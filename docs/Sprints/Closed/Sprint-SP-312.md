@@ -9,7 +9,7 @@ created: 2026-12-27
 # SP-312 — `[Cross]` [EP-070] A Folio in a Mosaic's order becomes part of the work begun from it
 
 **Status:** ✅ **CLOSED** 2026-12-28 (user, 2026-12-28: *"Close SP-312"*); T-0971–T-0973 and [I-0450] ✅ Verified. Live pass 1–9 and B1–B6 ✅; CI ✅ on `253a3275`, all jobs. Active 2026-12-27 (user, 2026-12-27: *"Activate and build"*). Was 🔵 Planning 2026-12-27 (user, 2026-12-27: *"Plan it next"*). Q1–Q10 ✅ ruled as recommended (user, 2026-12-27: *"Rule Q1-Q10 as recommended."*). An extra Sprint between S7 ([SP-311]) and S8, as [SP-306] was.
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md). ⚠️ It also changes the Mac, iPad and iPhone, which the Epic otherwise leaves alone.
+**Epic:** [EP-070] → [`../../Epics/Closed/Epic-EP-070.md`](../../Epics/Closed/Epic-EP-070.md). ⚠️ It also changes the Mac, iPad and iPhone, which the Epic otherwise leaves alone.
 **Carries:** [T-0971] the core · [T-0972] the Linux app · [T-0973] the Mac, iPad and iPhone.
 **Ruled:** (user, 2026-12-27: *"If I can add a folio to a mosaic, and add it to the mosaic order, then it should become part of the newly begun work.  If there is some objection to that, then we should disallow Folios from being added to Mosaics."*) No objection was found. This replaces [SP-302] Q2 and [SP-311] Q3 where they leave a work in the order out.
 **Size:** M — the core's part is most of it; each app changes its counts, one condition and one animation.

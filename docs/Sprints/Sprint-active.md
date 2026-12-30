@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-30 (**EP-070 → ✅ CLOSED** (user, 2026-12-30: *"Close EP-070"*): the Linux Trunk is finished.)*
 *Last Updated: 2026-12-30 (**SP-313 (EP-070 S8) ✅ Closed** (user, 2026-12-30: *"Close SP-313"*); live pass complete.)*
 *Last Updated: 2026-12-30 ([SP-313] live pass 1–14 ✅ on Linux (user, 2026-12-30: *"I've pushed it.  And I ran the Live Pass.  Steps 1-14 pass."*); CI green on `32acf186`; ⏳ the user's approval to close.)*
 *Last Updated: 2026-12-30 ([SP-313]: the inscriptions, the fade and the LT10 sweep are built (user, 2026-12-28: *"Yes, put them in"*); T-0974–T-0976 🟠; ⏳ the live pass (14 steps), CI.)*

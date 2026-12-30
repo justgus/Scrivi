@@ -9,7 +9,7 @@ created: 2026-12-22
 # SP-304 — `[Linux]` [EP-070] S1: the Trunk on Linux — the bindings, whole works set aside and resumed, the surface and its Ground
 
 **Status:** ✅ **CLOSED** 2026-12-23 (user, 2026-12-23: *"Verify and close"*); live pass 13 of 13 ✅ on Linux (user, 2026-12-23: *"Step 1-12 passed"*, *"Step 13 passes"*). CI green at `f8f94b7a`: Scrivi Linux App CI (run 51375586186); Scrivi Apple CI green at `21251be1` (run 51365236116), nothing under `Inkwyn/` having changed since. The core is unchanged, so ScriviCore CI did not run; ctest passed 1085/1085 on `scrivi-vm`. T-0939–T-0942 ✅ Verified. Was 🟡 Active 2026-12-22 (user, 2026-12-22: *"Planning for SP-304 is complete.  You may activate and implement it now."*). Was 🔵 Planning 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*). ✅ **Q1–Q9 ruled as recommended** (user, 2026-12-22: *"As recommended"*).
-**Epic:** [EP-070] → [`../../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — S1 of eight. Closes **LT1** and **LT5**; feeds LT10 and LT11.
+**Epic:** [EP-070] → [`../../Epics/Closed/Epic-EP-070.md`](../../Epics/Closed/Epic-EP-070.md) — S1 of eight. Closes **LT1** and **LT5**; feeds LT10 and LT11.
 **Carries:** [T-0939] the binding · [T-0940] Set Aside… and Resume Production · [T-0941] the polygon Ground · [T-0942] the surface and its camera.
 **Reference:** the finished Mac Trunk (`Inkwyn/App/TrunkModel.swift`, `Inkwyn/Views/TrunkView.swift`), with [SP-296]'s and [SP-303]'s rulings.
 **Precedent:** [SP-284], the Linux Arcade's S1: bind everything first, one painted surface, a headless smoke.

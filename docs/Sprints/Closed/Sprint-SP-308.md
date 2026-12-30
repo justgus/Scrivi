@@ -9,7 +9,7 @@ created: 2026-12-24
 # SP-308 — `[Linux]` [EP-070] S4: the Spyglass
 
 **Status:** ✅ **CLOSED** 2026-12-25 (user, 2026-12-25: *"all pass, verify and close on green"*); live pass complete on Linux. Linux App CI and ScriviCore CI ✅ green at `8d2c7733`. Active 2026-12-24 (user, 2026-12-24: *"Activate and build"*). Was 🔵 Planning 2026-12-24 (user, 2026-12-24: *"Plan S4"*) — Q1–Q8 ✅ ruled as recommended (user, 2026-12-24: *"As recommended"*).
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — S4 of eight. Closes **LT7**.
+**Epic:** [EP-070] → [`../../Epics/Closed/Epic-EP-070.md`](../../Epics/Closed/Epic-EP-070.md) — S4 of eight. Closes **LT7**.
 **Carries:** [T-0956] reading a work as it stood · [T-0957] revisions, branches and comparison · [T-0958] opening it and coming back.
 **Reference:** the finished Mac (`Inkwyn/Views/PalimpsestView.swift`), with [SP-299]'s rulings and its two live-pass findings.
 **Size:** M — no core change planned; one new window and its ways in.

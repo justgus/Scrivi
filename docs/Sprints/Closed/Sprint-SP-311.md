@@ -9,7 +9,7 @@ created: 2026-12-25
 # SP-311 — `[Linux]` [EP-070] S7: Begin a Story from a Mosaic, its ceremony, and where a scene came from
 
 **Status:** ✅ **CLOSED** 2026-12-27 (user, 2026-12-27: *"Try again.  Close without it if necessary."*); T-0968–T-0970 and [I-0448] ✅ Verified. ⚠️ Closed without ScriviCore CI's plain macOS job at `1229c242`: GitHub gave it no machine in three tries, so it ran no test. Its other three jobs (macOS sanitizers, both Ubuntu) ✅, Linux App CI ✅ at `1229c242`, Apple CI ✅ at `282a93dd`; 1,089 core tests ✅ on the Mac. Active 2026-12-27 (user, 2026-12-27: *"Activate and build"*). ✅ Q5 within its limit after a fix in the core. ✅ Live pass 18 of 18 on Linux (2026-12-27). ✅ R1–R7 on the Mac, iPad and iPhone (2026-12-27). Was 🔵 Planning 2026-12-25 (user, 2026-12-25: *"Plan S7"*) — Q1–Q9 ✅ ruled as recommended (user, 2026-12-27: *"Please rule all open Questions as recommended"*).
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — S7 of eight. Finishes **LT9**.
+**Epic:** [EP-070] → [`../../Epics/Closed/Epic-EP-070.md`](../../Epics/Closed/Epic-EP-070.md) — S7 of eight. Finishes **LT9**.
 **Carries:** [T-0968] Begin a Story… and its dialog · [T-0969] the ceremony · [T-0970] where a scene came from.
 **Reference:** the finished Mac ([SP-302]; `Inkwyn/Views/NewProjectSheet.swift`, `BeginCeremony.swift`, `ScenePropertiesView.swift`), with its rulings Q1–Q15.
 **Size:** S–M — no core or Mac change planned (⚠️ one core function changed after Q5's measurement, for the Mac too); one dialog extended, one animation, one row in the Inspector.

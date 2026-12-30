@@ -14,6 +14,8 @@ skipped, never used** — the counter moved 383 → 393 at [SP-261]'s close (EP-
 | **I-0396** | `[Apple]` **Export Collection… for a chosen Collection shows no picker, and its title did not name the Collection** | Low | [SP-270] | ✅ **Verified** |
 | **I-0397** | `[Apple]` **Remove from the Arcade acts on the clicked work only, not the selection** | Medium | [SP-270] | ✅ **Verified** |
 | **I-0398** | `[Apple]` **Associate a File… does nothing after the file is chosen** | High | [SP-270] | ✅ **Verified** |
+| **I-0399** | `[Apple]` **An EPUB's cover stretches to the Reader's shape** | — | [SP-271] | ✅ **Verified** |
+| **I-0400** | `[Apple]` **In a Reader wider than tall, a line is too long to follow** | — | [SP-271] | ✅ **Verified** |
 
 ---
 

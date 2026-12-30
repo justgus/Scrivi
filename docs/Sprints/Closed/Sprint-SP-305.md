@@ -9,7 +9,7 @@ created: 2026-12-23
 # SP-305 — `[Linux]` [EP-070] S2: passages, scenes and chapters to the Trunk
 
 **Status:** ✅ **CLOSED** 2026-12-23 (user, 2026-12-23: *"Verify and close"*); live pass complete on Linux, R1–R3, F1 and F2 included. CI at `3bcd6188`: Linux App CI and both ubuntu jobs of ScriviCore CI are green; ⚠️ closed without waiting for its two macOS jobs (user: *"close without the Mac jobs"*): `macos-latest` passed after the close; `macos-latest (sanitizers)` got no machine and was cancelled. On the user's Mac: core tests 1082/1082 at `3bcd6188`; the Mac app suite 504/505 (Replace All, [T-0950]). T-0943–T-0946, I-0427, I-0428, I-0431, I-0432 ✅ Verified. 🟡 Activated 2026-12-23 (user, 2026-12-23: *"Activate and implement"*). Was 🔵 Planning 2026-12-23 (user, 2026-12-23: *"Once SP-304 is closed, plan S2"*) — Q1–Q8 ✅ ruled as recommended (user, 2026-12-23: *"As recommended"*).
-**Epic:** [EP-070] → [`../../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — S2 of eight. Closes **LT2**.
+**Epic:** [EP-070] → [`../../Epics/Closed/Epic-EP-070.md`](../../Epics/Closed/Epic-EP-070.md) — S2 of eight. Closes **LT2**.
 **Carries:** [T-0943] a selection to the Trunk · [T-0944] the entry follows Undo and Redo · [T-0945] whole scenes and chapters from the Navigator · [T-0946] the manuscript's right-click menu.
 **Reference:** the finished Mac (`Inkwyn/Views/ManuscriptStructure.swift:935–1069`), with [SP-296] Q8's and [SP-298]'s rulings.
 **Size:** M — no core change; no new surface. The Trunk already draws and names what this makes ([SP-304]).

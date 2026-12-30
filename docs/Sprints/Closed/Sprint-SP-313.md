@@ -9,7 +9,7 @@ created: 2026-12-28
 # SP-313 — `[Linux]` [EP-070] S8: the inscriptions in all four places, smoother Grounds, and the last sweep of the Trunk
 
 **Status:** ✅ **CLOSED** 2026-12-30 (user, 2026-12-30: *"Close SP-313"*); T-0974–T-0976, [I-0380], [I-0433], [I-0443] and [I-0449] ✅ Verified. Live pass 1–14 ✅ on Linux; CI ✅ on `32acf186`, all six jobs. Active 2026-12-28 (user, 2026-12-28: *"Activate and build"*). Was 🔵 Planning 2026-12-28 (user, 2026-12-28: *"Plan S8.  Add I-0449 to the Sprint."*). Q1–Q10 ✅ ruled as recommended (user, 2026-12-28: *"As recommended"*).
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — S8, the last. Finishes **LT10** and **LT11**.
+**Epic:** [EP-070] → [`../../Epics/Closed/Epic-EP-070.md`](../../Epics/Closed/Epic-EP-070.md) — S8, the last. Finishes **LT10** and **LT11**.
 **Carries:** [T-0974] the inscription, in the Keep, Hall and Arcade · [T-0975] the Trunk and its Mosaics: their inscriptions, what shares the foot, the fade between tabs · [T-0976] the LT10 sweep · [I-0449] the timing check.
 **With it (Q1):** [I-0433] slow frames · [I-0443] a folder made where a missing work was · [I-0380] to verify only.
 **Reference:** the finished Mac ([SP-303]; `Inkwyn/Views/Inscription.swift`), with its rulings Q1–Q7 and finding 1.

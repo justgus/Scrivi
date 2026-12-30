@@ -9,7 +9,7 @@ created: 2026-12-25
 # SP-310 — `[Linux]` [EP-070] S6: passages that follow their work, World objects, tags and To Dos
 
 **Status:** ✅ **CLOSED** 2026-12-25 (user, 2026-12-25: *"all steps pass, verify and close on green"*); live pass complete on Linux. Linux App CI ✅ green at `fffff023`, both jobs, `trunk_follow_smoke` among them; ScriviCore CI ✅ green at `4921bfac` (the core has not changed since). Active 2026-12-25 (user, 2026-12-25: *"Activate and build"*). Was 🔵 Planning 2026-12-25 (user, 2026-12-25: *"Plan S6"*) — Q1–Q9 ✅ ruled as recommended (user, 2026-12-25: *"As recommended"*).
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — S6 of eight. Finishes **LT8**.
+**Epic:** [EP-070] → [`../../Epics/Closed/Epic-EP-070.md`](../../Epics/Closed/Epic-EP-070.md) — S6 of eight. Finishes **LT8**.
 **Carries:** [T-0964] following a passage · [T-0965] Review, Adopt and Keep Mine · [T-0966] World objects · [T-0967] tags and To Dos.
 **Reference:** the finished Mac (`Inkwyn/App/MosaicModel.swift`, `Inkwyn/Views/MosaicView.swift`), with [SP-301]'s rulings and [SP-302]'s Q14 and Q15.
 **Size:** M — no core or Mac change planned (⚠️ the core did change: Q3, below); no new surface: marks on the tiles, three dialogs and one list.

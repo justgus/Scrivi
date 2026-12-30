@@ -119,7 +119,7 @@ the archive or `loadWhole` loses the parent's text, fix it there. `scrivi_passag
 core's replay matches.
 **Severity:** Medium — the Trunk's discovery and the Palimpsest ([EP-065] S2, S5) would show and index text that never existed;
 nothing a writer sees today uses `text_at`.
-**Sprint:** [SP-295] (🟡 Active) — attached by Q7 (user, 2026-12-17: *"As recommended"*).
+**Sprint:** [SP-295] (✅ Closed) — attached by Q7 (user, 2026-12-17: *"As recommended"*).
 **Cause (found 2026-12-17):** a barrier is stored as a change against the text before it (T-0644). When it is a compacted
 segment's ROOT (promoted by eviction), `finalizeLoad`'s walk never expanded it — `walkWithTexts` starts below the root — so the
 node held no text. The next compaction and the archive wrote it without one, and the whole history replayed the scene as if the

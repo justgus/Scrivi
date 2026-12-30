@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-30 (**EP-070 → ✅ CLOSED** (user, 2026-12-30: *"Close EP-070"*).)*
 *Last Updated: 2026-12-22 (**EP-070 → 🟡 Active** (user, 2026-12-22: *"As recommended, plan S1"*).)*
 *Last Updated: 2026-12-22 (**EP-070 the Linux Trunk → 🔵 Draft** (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).)*
 *Last Updated: 2026-12-22 (**EP-065 → ✅ CLOSED** (user, 2026-12-22: *"Yes, close it"*).)*
@@ -111,7 +112,7 @@ user-approved), ⛔ not from either copy.\*\* ⚠️ **The table is now ONE unbr
 | EP-053 | `[Cross]` **Range-Based Structural Editing** — cut, copy, paste and undo as one Range and one core call, applied in memory with no reload; the same on the Mac and Linux | ✅ **CLOSED** 2026-11-04 (user-approved) → [record](Closed/Epic-EP-053.md) | 2026-10-17 | 2026-11-04 |
 | EP-054 | `[ScriviCore]` **Import & Export** — project archives (with history), worlds, manuscript export (formatted HTML for fanfic, Markdown, .docx, PDF, ePub) and import (Markdown, .docx, Scrivener); for the alpha | 🟡 **ACTIVE** 2026-10-24 | [SP-193] (S0) · [SP-205] (S1) ✅ · [SP-206] (S2) ✅ · [SP-207] (S3) ✅ · [SP-208] (S4) ✅ · [SP-212] (AC9) ✅ · [SP-213] (S5 ePub) ✅ · [SP-214] (S5b PDF) ✅ · [SP-215] (File ▸ Import / Export) ✅ · [SP-216] (Linux start window menu bar) ✅ · [SP-218] (S6a Markdown/text import) 🟡 |
 | EP-055 | `[Apple]` **iPad and iPhone** — the full app on iPad, a phone surface (incl. the iPhone Duo), TestFlight; for the alpha | 🟡 **ACTIVE** 2026-10-29 — the manuscript first | [SP-198] (S1) |
-| EP-056 | `[Linux]` **Install on Ubuntu** — a .deb testers can install, update and remove; for the alpha | 🔵 **Draft** (backlog) 2026-10-24 — ⏸ waits for the Linux Keep, Hall, Arcade, Trunk (2026-11-28) | — |
+| EP-056 | `[Linux]` **Install on Ubuntu** — a .deb testers can install, update and remove; for the alpha | 🔵 **Draft** (backlog) 2026-10-24 — waited for the Linux Keep, Hall, Arcade, Trunk (2026-11-28); ✅ all four closed 2026-12-30 | — |
 | EP-058 | `[Cross]` **Authorship** — pen names, several ordered authors per project, authors for worlds, writing as the right author on every machine; blocks [EP-054] AC9 | ✅ **CLOSED** 2026-11-11 (user-approved) → [record](Closed/Epic-EP-058.md) | 2026-11-10 | 2026-11-11 |
 | EP-057 | `[Linux]` **Linux Rig Verification** — standing; every Linux live pass waiting for the rig, one Task each, so no Sprint is held open on the rig | 🟡 **ACTIVE** 2026-11-02 (standing, never completes) | — |
 | EP-059 | `[Linux]` **Linux catches up with the Mac** — every capability gap from the 2026-11-20 review (G1–G9): objects, detail sheet, relationships and sources (EP-035/036/037 carried in), world creation and warnings, untitled-scene titles, Go To, Navigator search | ✅ **CLOSED** 2026-11-23 (user-approved) → [record](Closed/Epic-EP-059.md) | 2026-11-20 | 2026-11-23 |
@@ -125,7 +126,7 @@ user-approved), ⛔ not from either copy.\*\* ⚠️ **The table is now ONE unbr
 | EP-067 | `[Apple]` **The iPhone Duo's layouts** — the side menu bar, compact covers with a larger one in Get Info…, half-folded two-page reading, nothing in the Keep's fold | 🔵 **Proposed** (backlog) 2026-12-07 | — | — |
 | EP-068 | `[Cross]` **The Linux Hall** — EP-063's Hall on Linux: the bibliography, a tab and a tree per pen name | ✅ **CLOSED** 2026-12-13 (user-approved) → [`Closed/Epic-EP-068.md`](Closed/Epic-EP-068.md) | 2026-12-10 | 2026-12-13 |
 | EP-069 | `[Linux]` **The Linux Arcade** — EP-064's Arcade on Linux: arches and Collections, the Reader and its marks, the sky | ✅ **CLOSED** 2026-12-16 (user-approved) → [`Closed/Epic-EP-069.md`](Closed/Epic-EP-069.md) | 2026-12-13 | 2026-12-16 |
-| EP-070 | `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story | 🟡 **Active** 2026-12-22 → [`Epic-EP-070.md`](Epic-EP-070.md) | 2026-12-22 | — |
+| EP-070 | `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story | ✅ **CLOSED** 2026-12-30 (user-approved) → [`Closed/Epic-EP-070.md`](Closed/Epic-EP-070.md) | 2026-12-22 | 2026-12-30 |
 
 ## Statistics
 

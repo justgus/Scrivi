@@ -1,15 +1,17 @@
+# Epic EP-070 — CLOSED
+
 # EP-070: `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story
 
-**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-304.md`](../Sprints/Closed/Sprint-SP-304.md); S2 = [SP-305] ✅ Closed 2026-12-23 → [`../Sprints/Closed/Sprint-SP-305.md`](../Sprints/Closed/Sprint-SP-305.md); [SP-306] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-306.md`](../Sprints/Closed/Sprint-SP-306.md); S3 = [SP-307] ✅ Closed 2026-12-24 → [`../Sprints/Closed/Sprint-SP-307.md`](../Sprints/Closed/Sprint-SP-307.md); S4 = [SP-308] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-308.md`](../Sprints/Closed/Sprint-SP-308.md); S5 = [SP-309] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-309.md`](../Sprints/Closed/Sprint-SP-309.md); S6 = [SP-310] ✅ Closed 2026-12-25 → [`../Sprints/Closed/Sprint-SP-310.md`](../Sprints/Closed/Sprint-SP-310.md); S7 = [SP-311] ✅ Closed 2026-12-27 → [`../Sprints/Closed/Sprint-SP-311.md`](../Sprints/Closed/Sprint-SP-311.md); [SP-312] ✅ Closed 2026-12-28 → [`../Sprints/Closed/Sprint-SP-312.md`](../Sprints/Closed/Sprint-SP-312.md); S8 = [SP-313] ✅ Closed 2026-12-30 → [`../Sprints/Closed/Sprint-SP-313.md`](../Sprints/Closed/Sprint-SP-313.md). ⏳ The Epic's own close. Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
+**Status:** ✅ **CLOSED** 2026-12-30 (user, 2026-12-30: *"Close EP-070"*) — LT1–LT11 met through [SP-304]–[SP-313], all ✅ Closed; CI ✅ green: ScriviCore and Linux App on `32acf186`, the last push that changed code (runs 52769386771, 52769386832); Apple on `253a3275`, the last that changed the app (run 52306581710). Audit Check [`Audit-Check-20261230-EP070.md`](../../Audits/Audit-Check-20261230-EP070.md): F-1–F-4 fixed, F-5 nothing to do. Was 🟡 Active 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — Q1–Q10 ✅ ruled as recommended; S1 = [SP-304] ✅ Closed 2026-12-23 → [`../../Sprints/Closed/Sprint-SP-304.md`](../../Sprints/Closed/Sprint-SP-304.md); S2 = [SP-305] ✅ Closed 2026-12-23 → [`../../Sprints/Closed/Sprint-SP-305.md`](../../Sprints/Closed/Sprint-SP-305.md); [SP-306] ✅ Closed 2026-12-24 → [`../../Sprints/Closed/Sprint-SP-306.md`](../../Sprints/Closed/Sprint-SP-306.md); S3 = [SP-307] ✅ Closed 2026-12-24 → [`../../Sprints/Closed/Sprint-SP-307.md`](../../Sprints/Closed/Sprint-SP-307.md); S4 = [SP-308] ✅ Closed 2026-12-25 → [`../../Sprints/Closed/Sprint-SP-308.md`](../../Sprints/Closed/Sprint-SP-308.md); S5 = [SP-309] ✅ Closed 2026-12-25 → [`../../Sprints/Closed/Sprint-SP-309.md`](../../Sprints/Closed/Sprint-SP-309.md); S6 = [SP-310] ✅ Closed 2026-12-25 → [`../../Sprints/Closed/Sprint-SP-310.md`](../../Sprints/Closed/Sprint-SP-310.md); S7 = [SP-311] ✅ Closed 2026-12-27 → [`../../Sprints/Closed/Sprint-SP-311.md`](../../Sprints/Closed/Sprint-SP-311.md); [SP-312] ✅ Closed 2026-12-28 → [`../../Sprints/Closed/Sprint-SP-312.md`](../../Sprints/Closed/Sprint-SP-312.md); S8 = [SP-313] ✅ Closed 2026-12-30 → [`../../Sprints/Closed/Sprint-SP-313.md`](../../Sprints/Closed/Sprint-SP-313.md). Was 🔵 Draft 2026-12-22 (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*).
 **Goal:** On Linux, as on the Mac, the writer can set work aside without losing it and find it again: search everything she has ever
 written, read any work as it once stood, gather what she finds into Mosaics, and Begin a Story from one. Today the Trunk is a
 placeholder on Linux.
 **Date Created:** 2026-12-22
-**Target Close Date:** —
+**Closed:** 2026-12-30
 
 ## Authority and rulings
 
-- **The reference is the finished Apple Trunk, [EP-065]** ([`Epic-EP-065.md`](Closed/Epic-EP-065.md)), and every ruling and finding in its
+- **The reference is the finished Apple Trunk, [EP-065]** ([`Epic-EP-065.md`](Epic-EP-065.md)), and every ruling and finding in its
   Sprints [SP-294]–[SP-303]. ⚠️ **Linux adopts Apple's shape**, differing only where Linux needs it. Mirror the FINISHED surface.
 - **Precedent:** [EP-066] the Linux Keep, [EP-068] the Linux Hall, [EP-069] the Linux Arcade. Their rulings carry here unless a question
   below says otherwise.
@@ -55,7 +57,7 @@ LT1–LT10 mirror EP-065's TR1–TR10, on Linux (Ubuntu 26.04, Qt 6.4+). LT11 is
 - [x] **LT9 — Begin a Story.** From a Mosaic's order, to a new work in the Keep: scenes, outlines, tags, To Dos, World links and each
       scene's origin; the Mosaic unchanged; the ceremony; nothing left behind on failure.
 - [x] **LT10 — Accessibility, motion, tests, CI.** Every gesture a command; keyboard reachable; objects and tiles named to AT-SPI; reduced
-      motion; nothing drawn while hidden; a binding test for each of the 27 endpoints; a headless smoke per Sprint; live passes on
+      motion; nothing drawn while hidden; a binding test for each of the 27 endpoints (30 by the close, all tested: Audit Check F-3); a headless smoke per Sprint; live passes on
       `scrivi-vm`, on a **copy** of the Dumas history (I-0150); CI green.
 - [x] **LT11 — The inscriptions, tabs and Grounds.** The carved invitations in all four places and in each Mosaic, plainly different when
       unavailable, in any script; the Trunk and Mosaics as tabs; a Ground of its own for each, gliding when something is added.
@@ -145,12 +147,12 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-25 — [SP-310] 🟡 Activated (user, 2026-12-25: *"Activate and build"*).
 - 2026-12-25 — [SP-310] T-0964–T-0967 → 🟠 Implemented - Not Verified. The core changed too (user: *"Fix it in the core"*). ⏳ The live pass, CI.
 - 2026-12-25 — S7 = [SP-311] created in 🔵 Planning (user, 2026-12-25: *"Plan S7"*); Q1–Q9 to rule.
+- 2026-12-25 — [SP-310] ✅ Closed (user, 2026-12-25: *"all steps pass, verify and close on green"*); T-0964–T-0967 ✅ Verified. **LT8** ✅.
 - 2026-12-27 — [SP-311] Q1–Q9 ruled as recommended (user, 2026-12-27: *"Please rule all open Questions as recommended"*).
 - 2026-12-27 — [SP-311] 🟡 Activated (user, 2026-12-27: *"Activate and build"*).
 - 2026-12-27 — [SP-311] T-0968–T-0970 → 🟠 Implemented - Not Verified; the checks on `scrivi-vm`, the live pass and CI are left.
 - 2026-12-27 — [SP-311] every smoke and core test passes on `scrivi-vm`; ⏸️ Q5 over its limit on the share (about 80 s, limit 30 s): the user's choice.
 - 2026-12-27 — [SP-311] Q5 fixed in the core (user, 2026-12-27: *"Fix it in the core"*): 71 s → 14–15 s on the share. The live pass and CI are left.
-- 2026-12-25 — [SP-310] ✅ Closed (user, 2026-12-25: *"all steps pass, verify and close on green"*); T-0964–T-0967 ✅ Verified. **LT8** ✅.
 - 2026-12-27 — [SP-311] live pass 18 of 18 on Linux (user); [T-0971] filed: Folios in the order join the begun work. ⏳ [I-0448] on the Mac, iPad and iPhone, CI, approval to close.
 - 2026-12-27 — [SP-312] created in 🔵 Planning (user, 2026-12-27: *"Plan it next"*): a Folio in a Mosaic's order becomes part of the begun work (T-0971–T-0973); Q1–Q10 to rule.
 - 2026-12-27 — [SP-311] regression R1–R7 pass on the Mac, iPad and iPhone (user, 2026-12-27: *"R1-R7 pass on Mac, iPad and iPhone."*). ⏳ CI (one macOS job), approval to close.
@@ -168,3 +170,4 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-30 — [SP-313]: the inscriptions, the fade and the LT10 sweep are built (user, 2026-12-28: *"Yes, put them in"*); T-0974–T-0976 🟠; ⏳ the live pass (14 steps), CI.
 - 2026-12-30 — [SP-313] live pass 1–14 ✅ on Linux (user, 2026-12-30: *"I've pushed it.  And I ran the Live Pass.  Steps 1-14 pass."*); CI green on `32acf186`; ⏳ the user's approval to close.
 - 2026-12-30 — [SP-313] ✅ Closed (user, 2026-12-30: *"Close SP-313"*); T-0974–T-0976, [I-0380], [I-0433], [I-0443] and [I-0449] ✅ Verified. Live pass 1–14 ✅ on Linux; CI ✅ on `32acf186`, all six jobs. LT10 and LT11 met: every criterion is. ⏳ The Epic's own close, with its Audit Check.
+- 2026-12-30 — Audit Check run (user, 2026-12-30: *"Run the check"*); F-1–F-4 fixed. ✅ **EP-070 CLOSED** (user, 2026-12-30: *"Close EP-070"*). [EP-056] and [SP-228] no longer wait.

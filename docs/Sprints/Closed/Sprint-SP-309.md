@@ -9,7 +9,7 @@ created: 2026-12-25
 # SP-309 — `[Linux]` [EP-070] S5: Mosaics
 
 **Status:** ✅ **CLOSED** 2026-12-25 (user, 2026-12-25: *"R1 passes, verify and close on green"*); live pass complete on Linux. Linux App CI ✅ green at `aeebe458`, both jobs, `trunk_mosaic_smoke` included. Active 2026-12-25 (user, 2026-12-25: *"Activate and build"*). Was 🔵 Planning 2026-12-25 (user, 2026-12-25: *"Plan S5"*) — Q1–Q9 ✅ ruled as recommended (user, 2026-12-25: *"As recommended"*).
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — S5 of eight. Meets **LT8** in part (S6 finishes it) and **LT11** in part (S8 finishes it).
+**Epic:** [EP-070] → [`../../Epics/Closed/Epic-EP-070.md`](../../Epics/Closed/Epic-EP-070.md) — S5 of eight. Meets **LT8** in part (S6 finishes it) and **LT11** in part (S8 finishes it).
 **Carries:** [T-0959] the tabs: making, naming and deleting · [T-0960] the surface: tiles, the camera, moving, Undo, the Ground · [T-0961] Add to Mosaic ·
 [T-0962] notes and connections · [T-0963] the order and Earlier States.
 **Reference:** the finished Mac (`Inkwyn/App/MosaicModel.swift`, `Inkwyn/Views/MosaicView.swift`), with [SP-300]'s rulings as [SP-303] amended them.

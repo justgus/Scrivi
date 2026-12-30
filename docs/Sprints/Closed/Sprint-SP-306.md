@@ -9,7 +9,7 @@ created: 2026-12-23
 # SP-306 — `[ScriviCore]` `[Linux]` `[Apple]` What a cut takes with it: heading marks, a later undo, and the Mac's Trunk faults
 
 **Status:** ✅ **CLOSED** 2026-12-24 (user, 2026-12-24: *"Verify and close"*); live pass complete on Linux, Mac, iPad, iPhone and Duo. CI: Apple CI ✅ at `6d0cf2b9`; Linux App CI ✅ at `540cf390`; ScriviCore CI at `6b38a24b` (no core change since): both ubuntu jobs and `macos-latest (sanitizers)` ✅, ⚠️ `macos-latest` got no machine and was cancelled. On the user's Mac: iOS 47/47; macOS app 511/511, with T-0740's timing-sensitive Awakening test failing in some runs. T-0947–T-0951 and I-0425, I-0426, I-0429, I-0430, I-0435–I-0441 ✅ Verified ([I-0434] earlier). 🟡 Activated 2026-12-23 (user, 2026-12-23: *"Once SP-305 is closed, activate and implement SP-306"*). Planned 2026-12-23 (user: *"Yes, plan it"*). Built 2026-12-23. Q1–Q9 ✅ ruled as recommended (user, 2026-12-23: *"As recommended"*).
-**Epic:** [EP-070] → [`../../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — an extra Sprint between S2 and S3; S3–S8 keep their numbers (Q8).
+**Epic:** [EP-070] → [`../../Epics/Closed/Epic-EP-070.md`](../../Epics/Closed/Epic-EP-070.md) — an extra Sprint between S2 and S3; S3–S8 keep their numbers (Q8).
 **Carries:** [T-0947] a heading's and list item's mark goes with it ([I-0430]) · [T-0948] a Trunk entry remembers its cut · [T-0949] the entry follows an undo after the
 project is reopened, and only one that landed ([I-0425]) · [T-0950] the Apple chapter title, count, Send a Copy and focus ([I-0429], [I-0426]).
 **Reference:** [SP-305]'s live pass (steps 5, 7, 9) and its fix of [I-0428]; [SP-296] Q8; [SP-298]; [SP-162] Q1.
