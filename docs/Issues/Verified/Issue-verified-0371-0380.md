@@ -12,6 +12,7 @@ Issues the user has VERIFIED, archived out of `Issue-active.md`.
 | **I-0376** | `[Apple]` **A shelved work's spine kept its old form after Literary Form was changed from the Shelf** (short story → novella left two notches; the Folio dragged back out had one). **Cause:** the spine drew the HELD Folio's form and volumes — AC-K21 holds a shelved Folio at what the writer last saw, which was never meant for the spine. **Fix:** a shelved work's CURRENT construction is kept for its spine (`KeepModel.spines`, `KeepModel.swift` `refreshSummaries`; `KeepView.swift:720`); the held Folio still reconciles on its return. Test: `growthHeldWhileShelved` changes the form on the Shelf. Mac interop 382/382. | Low | [SP-249] | ✅ **Verified** |
 | **I-0378** | `[Apple]` **iPad: the Folio's title spilled out of its scrim as the Folio was resized.** **Cause:** the scrim was a FIXED box (9 rows) while its writing was not — a three-line title plus the pen-name, word and chapter tiers outgrew it, and each tier appearing at a size threshold made it jump. **Fix:** the scrim hugs its writing and stands on the Folio's foot, growing upward; on a glyph the title takes two lines and the chapter/scene tier is left out (`KeepView.swift`, `WorkCard` `info(width:compact:)`). | Low | [SP-250] | ✅ **Verified** |
 | **I-0379** | `[Apple]` **Mac: no glyph was drawn on any Folio, though each was committed** (the History, the 512 × 512 PNG and `project.json` were all right on disk). **Cause (inferred, not reproduced):** `GlyphArt.load` made a LAZILY decoded image inside the project's security scope; it read the file at draw time, after the scope had closed — the Mac's projects are outside the sandbox. The tests' projects are inside the container, so they could not see it. **Fix:** the image is decoded at once (`kCGImageSourceShouldCacheImmediately`, `KeepArtwork.swift` `GlyphArt.load`). | High | [SP-250] | ✅ **Verified** |
+| **I-0380** | `[Linux]` `accessibility_atspi.sh` failed: its expected page predated *End of chapter*. The test was stale, not the app. **Fix:** [SP-288] (`ce2d2532`). | Low | [SP-313] | ✅ **Verified** 2026-12-30 |
 
 *Last Updated: 2026-11-24 (**I-0374** archived with [SP-244]'s close (user, 2026-11-24: *"close SP-244"*).)*
 
@@ -91,3 +92,21 @@ container, so they could not see it.
 **Fix:** the image is decoded at once (`kCGImageSourceShouldCacheImmediately`, `KeepArtwork.swift` `GlyphArt.load`).
 **Verified:** 2026-11-30, Mac, iPad, iPhone (user, 2026-11-30: *"Steps 1-3 pass on the Mac, iPad and iPhone."*).
 *(Entry written 2026-11-30 from [SP-250]'s closed record — EP-061 Audit Check F-4: the row had been archived without it.)*
+
+---
+
+## I-0380: `[Linux]` `accessibility_atspi.sh` fails: its expected page predates "End of chapter"
+
+**Found:** 2026-12-01, running every Linux test on `scrivi-vm` for [SP-254] (build 1.0.467, `c8e7f39`); filed (user, 2026-12-01: *"File it"*).
+**What:** `platforms/linux/tests/accessibility_atspi.sh` (the manuscript read over a real AT-SPI bus; not in CI) fails "GetText is the
+page at rest" and "character count 174 = the page's 160". The app gives *"…Second scene.\nEnd of chapter\nChapter Two…"*; the
+checker expects an empty line where the chapter ends.
+**Cause:** [SP-184] Q4 (`1228d3b`, 2026-11-06) made a chapter's closing divider read *"End of chapter"* (Apple's words). The
+in-process smoke was updated with it (`tests/accessibility_smoke.cpp:120`); the AT-SPI checker's expected page was not
+(`tests/accessibility_atspi.py:16–17`). The app is right; the test is stale. Not [SP-254]'s — it does not touch the manuscript.
+**Next:** `PAGE` in `accessibility_atspi.py` gains `End of chapter` (as `accessibility_smoke.cpp:120`); re-run on `scrivi-vm`.
+⚠️ Because it is not in CI (it needs a real AT-SPI bus), it went stale unseen for 25 days — whether the rig loop should run it is
+worth a ruling.
+**Severity:** Low — a test only; Orca is given the right text.
+**Fixed** in [SP-288] (`ce2d2532`): `PAGE` has *End of chapter*. Run again 2026-12-28 on `scrivi-vm`: `atspi-ok`.
+**Status:** ✅ **Verified** 2026-12-30, with [SP-313]'s close (user, 2026-12-30: *"Close SP-313"*): `atspi-ok` again on `scrivi-vm`.

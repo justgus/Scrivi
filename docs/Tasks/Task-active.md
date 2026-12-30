@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-30 (**T-0974–T-0976 ✅ Verified** and archived → [`Task-verified-0974.md`](Verified/Task-verified-0974.md) with [SP-313]'s close.)*
+*Last Updated: 2026-12-30 ([SP-313] live pass 1–14 ✅ on Linux (user, 2026-12-30: *"I've pushed it.  And I ran the Live Pass.  Steps 1-14 pass."*); CI green on `32acf186`; ⏳ the user's approval to close.)*
 *Last Updated: 2026-12-30 (**SP-313: T-0974–T-0976 → 🟠 Implemented - Not Verified** (user, 2026-12-28: *"Yes, put them in"*); ⏳ the live pass, CI.)*
 *Last Updated: 2026-12-28 (**T-0974–T-0976 → 🟡 Active, SP-313** (user, 2026-12-28: *"Activate and build"*).)*
 *Last Updated: 2026-12-28 (**T-0974–T-0976 filed** for [SP-313] in 🔵 Planning (user, 2026-12-28: *"Plan S8.  Add I-0449 to the Sprint."*).)*
@@ -439,27 +441,3 @@
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 → 🟠 Implemented - Not Verified** → `Task-unverified.md`.)*
 
 *Last Updated: 2026-10-31 (**T-0636, T-0637, T-0638 filed → active** with SP-199's activation (EP-055 S2).)*
-
----
-
-## 🟠 T-0974 — `[Linux]` EP-070 S8: the inscription, in the Keep, Hall and Arcade
-
-**Epic:** [EP-070] · **Sprint:** [SP-313] (🟡 Active) → [`../Sprints/Sprint-SP-313.md`](../Sprints/Sprint-SP-313.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-28
-
-**Scope:** The words cut into the Ground with their place's line-work, as a button, from any font; the three buttons replaced; the Hall and the Arcade leave room below (Q2–Q4, Q6).
-
----
-
-## 🟠 T-0975 — `[Linux]` EP-070 S8: the Trunk and its Mosaics: inscriptions, the foot, the fade between tabs
-
-**Epic:** [EP-070] · **Sprint:** [SP-313] (🟡 Active) → [`../Sprints/Sprint-SP-313.md`](../Sprints/Sprint-SP-313.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-28
-
-**Scope:** *Build a Mosaic* and *Begin a Story*, outlined with its reason while nothing can be begun; the bars and notices above them; the Grounds cross-fade from tab to tab (Q5, Q7, Q8).
-
----
-
-## 🟠 T-0976 — `[Linux]` EP-070 S8: the Trunk's last sweep (LT10)
-
-**Epic:** [EP-070] · **Sprint:** [SP-313] (🟡 Active) → [`../Sprints/Sprint-SP-313.md`](../Sprints/Sprint-SP-313.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-28
-
-**Scope:** Every gesture a command; the Trunk and Mosaics read over a real AT-SPI bus; Reduce Motion; nothing drawn while hidden; the three calls no test makes (Q10).

@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-30 (**T-0974–T-0976 ✅ Verified** and archived with [SP-313].)*
 *Last Updated: 2026-12-28 (**T-0974–T-0976 → 🟡 Active, SP-313** (user, 2026-12-28: *"Activate and build"*).)*
 *Last Updated: 2026-12-28 (**T-0974–T-0976 filed** for [SP-313] in 🔵 Planning (user, 2026-12-28: *"Plan S8.  Add I-0449 to the Sprint."*).)*
 *Last Updated: 2026-12-28 (**T-0971–T-0973 ✅ Verified** and archived with [SP-312].)*
@@ -1277,9 +1278,9 @@ archive files reconstructed after the fact from secondary sources.
 | T-0971 | `[Core]` a Folio in a Mosaic's order becomes part of the work begun from it | ✅ SP-312 | **EP-070** | ✅ Verified | [`Task-verified-0971.md`](Verified/Task-verified-0971.md) |
 | T-0972 | `[Linux]` Begin a Story with a Folio: dialog, button, ceremony | ✅ SP-312 | **EP-070** | ✅ Verified | [`Task-verified-0971.md`](Verified/Task-verified-0971.md) |
 | T-0973 | `[Apple]` Begin a Story with a Folio: dialog, button, ceremony | ✅ SP-312 | **EP-070** | ✅ Verified | [`Task-verified-0971.md`](Verified/Task-verified-0971.md) |
-| T-0974 | `[Linux]` the inscription, in the Keep, Hall and Arcade | SP-313 | **EP-070** | 🟡 Active | [`Task-active.md`](Task-active.md) |
-| T-0975 | `[Linux]` the Trunk and its Mosaics: inscriptions, the foot, the fade between tabs | SP-313 | **EP-070** | 🟡 Active | [`Task-active.md`](Task-active.md) |
-| T-0976 | `[Linux]` the Trunk's last sweep (LT10) | SP-313 | **EP-070** | 🟡 Active | [`Task-active.md`](Task-active.md) |
+| T-0974 | `[Linux]` the inscription, in the Keep, Hall and Arcade | ✅ SP-313 | **EP-070** | ✅ Verified | [`Task-verified-0974.md`](Verified/Task-verified-0974.md) |
+| T-0975 | `[Linux]` the Trunk and its Mosaics: inscriptions, the foot, the fade between tabs | ✅ SP-313 | **EP-070** | ✅ Verified | [`Task-verified-0974.md`](Verified/Task-verified-0974.md) |
+| T-0976 | `[Linux]` the Trunk's last sweep (LT10) | ✅ SP-313 | **EP-070** | ✅ Verified | [`Task-verified-0974.md`](Verified/Task-verified-0974.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

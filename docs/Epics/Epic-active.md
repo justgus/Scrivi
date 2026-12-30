@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-30 (**EP-070: [SP-313] ✅ Closed** (user, 2026-12-30: *"Close SP-313"*).)*
+*Last Updated: 2026-12-30 ([SP-313] live pass 1–14 ✅ on Linux (user, 2026-12-30: *"I've pushed it.  And I ran the Live Pass.  Steps 1-14 pass."*); CI green on `32acf186`; ⏳ the user's approval to close.)*
 *Last Updated: 2026-12-30 ([SP-313]: the inscriptions, the fade and the LT10 sweep are built (user, 2026-12-28: *"Yes, put them in"*); T-0974–T-0976 🟠; ⏳ the live pass (14 steps), CI.)*
 *Last Updated: 2026-12-28 (**SP-313 → 🟡 ACTIVE** (user, 2026-12-28: *"Activate and build"*).)*
 *Last Updated: 2026-12-28 ([SP-313] Q1–Q10 ruled as recommended (user, 2026-12-28: *"As recommended"*): [I-0433], [I-0443] and [I-0380] join it; still 🔵 Planning.)*
@@ -537,7 +539,7 @@
 
 ## EP-070: `[Linux]` **The Linux Trunk** — EP-065's Trunk on Linux: search across history, the Spyglass, Mosaics, Begin a Story
 
-**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — S1 = [SP-304] ✅ Closed; S2 = [SP-305] ✅ Closed; [SP-306] ✅ Closed; S3 = [SP-307] ✅ Closed; S4 = [SP-308] ✅ Closed; S5 = [SP-309] ✅ Closed; S6 = [SP-310] ✅ Closed; S7 = [SP-311] ✅ Closed; [SP-312] ✅ Closed; S8 = [SP-313] 🟡 Active.
+**Status:** 🟡 **ACTIVE** 2026-12-22 (user, 2026-12-22: *"As recommended, plan S1"*) — S1 = [SP-304] ✅ Closed; S2 = [SP-305] ✅ Closed; [SP-306] ✅ Closed; S3 = [SP-307] ✅ Closed; S4 = [SP-308] ✅ Closed; S5 = [SP-309] ✅ Closed; S6 = [SP-310] ✅ Closed; S7 = [SP-311] ✅ Closed; [SP-312] ✅ Closed; S8 = [SP-313] ✅ Closed. ⏳ The Epic's own close.
 **Record:** [`Epic-EP-070.md`](Epic-EP-070.md) · **Before:** [EP-056] (the `.deb`), [SP-228] (TestFlight).
 
 ---

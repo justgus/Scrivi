@@ -1,5 +1,6 @@
 # Verified Issues — I-0431 – I-0440
 
+*Last Updated: 2026-12-30 — I-0433 archived with [SP-313]'s close (user, 2026-12-30: *"Close SP-313"*).*
 *Last Updated: 2026-12-24 — I-0435–I-0440 archived with [SP-306]'s close (user, 2026-12-24: *"Verify and close"*).*
 *Last Updated: 2026-12-24 — I-0434 archived (user, 2026-12-24: *"I-0304 is verified fixed."*, taken as I-0434).*
 *Last Updated: 2026-12-23 — batch opened: I-0431, I-0432 archived with [SP-305]'s close (user, 2026-12-23: *"Verify and close"*).*
@@ -152,3 +153,21 @@ in the test) until the project was next opened. The Keep's Folio and a told edit
 **Severity:** Medium by itself; High with [I-0432].
 **Sprint:** [SP-305] → [`../../Sprints/Closed/Sprint-SP-305.md`](../../Sprints/Closed/Sprint-SP-305.md) (user, 2026-12-23: *"Fix it now"*).
 **Status:** ✅ **Verified** 2026-12-23, with [SP-305]'s close (user, 2026-12-23: *"Verify and close"*).
+
+---
+
+## I-0433: `[Linux]` The Landing window takes about 400 ms a frame on the VM while its Ground moves
+
+**Found:** 2026-12-23, in the same log: median 395–440 ms, for 63 s at 14:54 and 18 s at 15:10, against a timer of 50 ms. The GUI thread is then busy almost all the time, so clicks lag.
+⚠️ Inferred, not measured: that it is the Keep, because each run starts once its Folios are read. The log names no destination. The VM draws in software; a machine with a GPU may differ.
+**The Trunk too, 2026-12-24 ([SP-307]):** a frame of it takes about 67 ms (1600 × 1000, offscreen, Debug) against the same 50 ms timer. The user's live pass: the movement is
+*"jerky (i.e. not smooth)"*, but *"does not appear to cause lag in the UI"*.
+**Way round:** Settings ▸ Keep's Rest, or the desktop's Reduce Motion, stills the Ground.
+**Measured 2026-12-28** (`scrivi-vm`, Debug, 1600 × 1000, into a picture): the Keep's Ground 12 ms and its Weave 4 ms, the Trunk's Ground 5 ms. So most of a frame is not the Ground. ⚠️ By reading: every Folio is drawn anew each frame, its artwork scaled afresh (`KeepSurface::paintFolio`).
+**Fix direction:** measure a frame first (which layer costs what, at the user's window size); keep what does not move as a picture; lengthen the timer when a frame overruns it.
+**Severity:** Medium.
+**Sprint:** [SP-313] → [`../../Sprints/Closed/Sprint-SP-313.md`](../../Sprints/Closed/Sprint-SP-313.md)
+**Cause, measured 2026-12-28** (`scrivi_linux_frame_probe`: `scrivi-vm`, Debug, 1600 × 1000, ten Folios with artwork, the median of 15): of the Keep's 191 ms, the Folios were 175; the Trunk's frame was 114 ms. Every cell of every Folio was laid out and its artwork scaled again each frame.
+**Fix:** `platforms/linux/src/KeptPictures.hpp`: an unchanged Folio, Trunk object, or Mosaic passage or Folio is kept as a picture, and drawn again when anything it shows changes. **The whole window's frame is now 10 ms in the Keep and 5 ms in the Trunk** (Q10's limit: 50). `keep_smoke` §6b: nothing drawn afresh while nothing changes; a choice, a size and the palette each redraw; the picture is the drawing itself.
+⚠️ While a Folio is dragged, glides or zooms it is still drawn each frame, as before.
+**Status:** ✅ **Verified** 2026-12-30, with [SP-313]'s close (user, 2026-12-30: *"Close SP-313"*): live-pass step 10, and the figures in the Sprint's record.

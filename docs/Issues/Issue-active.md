@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-30 — **I-0380, I-0433, I-0443, I-0449 ✅ Verified** and archived → `Verified/` (decades 0371, 0431, 0441) with [SP-313]'s close.*
 *Last Updated: 2026-12-28 — **I-0433, I-0443, I-0449 → 🟠 Resolved - Not Verified** ([SP-313]).*
 *Last Updated: 2026-12-28 — **I-0449, I-0443, I-0433, I-0380** from the backlog with [SP-313]'s activation (user, 2026-12-28: *"Activate and build"*).*
 *Last Updated: 2026-12-28 — **I-0450 ✅ Verified** and archived → [`Issue-verified-0441-0450.md`](Verified/Issue-verified-0441-0450.md) with [SP-312]'s close.*
@@ -382,69 +383,6 @@ behaviour — **the manuscript not scrolling to that selection** — is differen
 Issue is retitled and rescoped rather than left implying the whole thing is broken. ⚠️ It is flagged to be
 scoped **together with I-0131 and I-0132**, which are the same underlying question — \*what does it mean to
 "be at" a scene?\* — across load, click, and quit. **Backlog is now 1.** Prior note follows.)\*
-
----
-
-## I-0449: `[Linux]` The accessibility smoke's timing check fails now and then
-
-**Found:** 2026-12-27, running every smoke for [SP-312].
-**What:** *a split costs under a quarter of a full build* (`platforms/linux/tests/accessibility_smoke.cpp:277`) compares two short timings from one run. On `scrivi-vm`, run alone, it failed 3 of 12 on the last commit's build (`3fef83bd`) and 2 of 12 on [SP-312]'s, at 329–476 µs against 1,180–1,302 µs.
-**Fix direction:** time each several times and compare the fastest, as one slow moment then fails nothing.
-**Severity:** Low: only the test. It can turn CI red for no fault.
-**Sprint:** [SP-313] (🟡 Active) → [`../Sprints/Sprint-SP-313.md`](../Sprints/Sprint-SP-313.md)
-**Fix:** the check counts instead of timing: `PresentedText::refresh` says how many scenes it rebuilt, and a split may rebuild 2. (The fix first planned, the fastest of several timings, did not catch the [I-0346] fault: with it put back a split still cost 12 % of a build.) On `scrivi-vm`: 40 runs, no failure; with the fault put back, 587 of 1,187 scenes rebuilt and it fails every time.
-**Status:** 🟠 Resolved - Not Verified, 2026-12-28.
-
----
-
-## I-0443: `[Core]` The Trunk's search and work profile make a folder where a missing work was
-
-**Found:** 2026-12-24, building [SP-307]: `trunk_smoke` moved a work away and could not move it back. Reproduced alone on `scrivi-vm`.
-**What:** for a path that does not exist, `scrivi_trunk_work_profile` and `scrivi_trunk_search_work` answer `ok` with nothing found, and `saveIndex`
-(`ScriviCore/src/public_api/scrivi_c_api.cpp:8004`) creates `<path>/.scrivi-cache/trunk-index.bin`. The folder left there is in the way when the work returns.
-**Not reached from the apps:** the Mac's `KeepModel.withProjectPath` checks the path first, and so does Linux since [SP-307] (`missing`, `TrunkSearch.cpp`). A drive that goes
-away between the check and the call could still meet it.
-**Fix direction:** both endpoints answer with an error when the package is not there; `saveIndex` never creates the package's own folder.
-**Severity:** Low.
-**Sprint:** [SP-313] (🟡 Active) → [`../Sprints/Sprint-SP-313.md`](../Sprints/Sprint-SP-313.md)
-**Fix:** both endpoints answer an error (`ioError`) when the package's folder is not there (`packageGone`), and `saveIndex` makes nothing where it was. Test: `[I-0443]` in `TrunkSearchTests.cpp`.
-**Status:** 🟠 Resolved - Not Verified, 2026-12-28.
-
----
-
-## I-0433: `[Linux]` The Landing window takes about 400 ms a frame on the VM while its Ground moves
-
-**Found:** 2026-12-23, in the same log: median 395–440 ms, for 63 s at 14:54 and 18 s at 15:10, against a timer of 50 ms. The GUI thread is then busy almost all the time, so clicks lag.
-⚠️ Inferred, not measured: that it is the Keep, because each run starts once its Folios are read. The log names no destination. The VM draws in software; a machine with a GPU may differ.
-**The Trunk too, 2026-12-24 ([SP-307]):** a frame of it takes about 67 ms (1600 × 1000, offscreen, Debug) against the same 50 ms timer. The user's live pass: the movement is
-*"jerky (i.e. not smooth)"*, but *"does not appear to cause lag in the UI"*.
-**Way round:** Settings ▸ Keep's Rest, or the desktop's Reduce Motion, stills the Ground.
-**Measured 2026-12-28** (`scrivi-vm`, Debug, 1600 × 1000, into a picture): the Keep's Ground 12 ms and its Weave 4 ms, the Trunk's Ground 5 ms. So most of a frame is not the Ground. ⚠️ By reading: every Folio is drawn anew each frame, its artwork scaled afresh (`KeepSurface::paintFolio`).
-**Fix direction:** measure a frame first (which layer costs what, at the user's window size); keep what does not move as a picture; lengthen the timer when a frame overruns it.
-**Severity:** Medium.
-**Sprint:** [SP-313] (🟡 Active) → [`../Sprints/Sprint-SP-313.md`](../Sprints/Sprint-SP-313.md)
-**Cause, measured 2026-12-28** (`scrivi_linux_frame_probe`: `scrivi-vm`, Debug, 1600 × 1000, ten Folios with artwork, the median of 15): of the Keep's 191 ms, the Folios were 175; the Trunk's frame was 114 ms. Every cell of every Folio was laid out and its artwork scaled again each frame.
-**Fix:** `platforms/linux/src/KeptPictures.hpp`: an unchanged Folio, Trunk object, or Mosaic passage or Folio is kept as a picture, and drawn again when anything it shows changes. **The whole window's frame is now 10 ms in the Keep and 5 ms in the Trunk** (Q10's limit: 50). `keep_smoke` §6b: nothing drawn afresh while nothing changes; a choice, a size and the palette each redraw; the picture is the drawing itself.
-⚠️ While a Folio is dragged, glides or zooms it is still drawn each frame, as before.
-**Status:** 🟠 Resolved - Not Verified, 2026-12-28.
-
----
-
-## I-0380: `[Linux]` `accessibility_atspi.sh` fails: its expected page predates "End of chapter"
-
-**Found:** 2026-12-01, running every Linux test on `scrivi-vm` for [SP-254] (build 1.0.467, `c8e7f39`); filed (user, 2026-12-01: *"File it"*).
-**What:** `platforms/linux/tests/accessibility_atspi.sh` (the manuscript read over a real AT-SPI bus; not in CI) fails "GetText is the
-page at rest" and "character count 174 = the page's 160". The app gives *"…Second scene.\nEnd of chapter\nChapter Two…"*; the
-checker expects an empty line where the chapter ends.
-**Cause:** [SP-184] Q4 (`1228d3b`, 2026-11-06) made a chapter's closing divider read *"End of chapter"* (Apple's words). The
-in-process smoke was updated with it (`tests/accessibility_smoke.cpp:120`); the AT-SPI checker's expected page was not
-(`tests/accessibility_atspi.py:16–17`). The app is right; the test is stale. Not [SP-254]'s — it does not touch the manuscript.
-**Next:** `PAGE` in `accessibility_atspi.py` gains `End of chapter` (as `accessibility_smoke.cpp:120`); re-run on `scrivi-vm`.
-⚠️ Because it is not in CI (it needs a real AT-SPI bus), it went stale unseen for 25 days — whether the rig loop should run it is
-worth a ruling.
-**Severity:** Low — a test only; Orca is given the right text.
-**Fixed** in [SP-288] (`ce2d2532`): `PAGE` has *End of chapter*. Run again 2026-12-28 on `scrivi-vm`: `atspi-ok`.
-**Status:** 🟠 Resolved - Not Verified; to be verified and archived with [SP-313] (user, 2026-12-28: *"As recommended"*).
 
 ---
 

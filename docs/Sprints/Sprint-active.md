@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-30 (**SP-313 (EP-070 S8) ✅ Closed** (user, 2026-12-30: *"Close SP-313"*); live pass complete.)*
+*Last Updated: 2026-12-30 ([SP-313] live pass 1–14 ✅ on Linux (user, 2026-12-30: *"I've pushed it.  And I ran the Live Pass.  Steps 1-14 pass."*); CI green on `32acf186`; ⏳ the user's approval to close.)*
 *Last Updated: 2026-12-30 ([SP-313]: the inscriptions, the fade and the LT10 sweep are built (user, 2026-12-28: *"Yes, put them in"*); T-0974–T-0976 🟠; ⏳ the live pass (14 steps), CI.)*
 *Last Updated: 2026-12-28 ([SP-313]: Q9's render study ⏳ the user's judgement; [I-0433], [I-0443], [I-0449] 🟠 Resolved - Not Verified.)*
 *Last Updated: 2026-12-28 (**SP-313 → 🟡 ACTIVE** (user, 2026-12-28: *"Activate and build"*).)*
@@ -871,3 +873,5 @@
 - 2026-12-28 — [SP-313] Q1–Q10 ruled as recommended (user, 2026-12-28: *"As recommended"*): [I-0433], [I-0443] and [I-0380] join it; still 🔵 Planning.
 - 2026-12-28 — [SP-313] 🟡 Activated (user, 2026-12-28: *"Activate and build"*).
 - 2026-12-30 — [SP-313]: the inscriptions, the fade and the LT10 sweep are built (user, 2026-12-28: *"Yes, put them in"*); T-0974–T-0976 🟠; ⏳ the live pass (14 steps), CI.
+- 2026-12-30 — [SP-313] live pass 1–14 ✅ on Linux (user, 2026-12-30: *"I've pushed it.  And I ran the Live Pass.  Steps 1-14 pass."*); CI green on `32acf186`; ⏳ the user's approval to close.
+- 2026-12-30 — [SP-313] ✅ Closed (user, 2026-12-30: *"Close SP-313"*); T-0974–T-0976, [I-0380], [I-0433], [I-0443] and [I-0449] ✅ Verified. Live pass 1–14 ✅ on Linux; CI ✅ on `32acf186`, all six jobs.

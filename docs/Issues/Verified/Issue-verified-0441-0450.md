@@ -1,5 +1,6 @@
 # Verified Issues — I-0441 – I-0450
 
+*Last Updated: 2026-12-30 — I-0443, I-0449 archived with [SP-313]'s close (user, 2026-12-30: *"Close SP-313"*).*
 *Last Updated: 2026-12-28 — I-0450 archived with [SP-312]'s close (user, 2026-12-28: *"Close SP-312"*).*
 *Last Updated: 2026-12-27 — I-0448 archived with [SP-311]'s close (user, 2026-12-27: *"Try again.  Close without it if necessary."*).*
 *Last Updated: 2026-12-24 — I-0442 archived (user, 2026-12-24: *"I-0442 passes, verify and close"*).*
@@ -74,3 +75,30 @@ The Mac, iPad and iPhone the same, in `MosaicModel.begin` (user, 2026-12-27: *"F
 **Severity:** Medium.
 **Sprint:** [SP-312] → [`../../Sprints/Closed/Sprint-SP-312.md`](../../Sprints/Closed/Sprint-SP-312.md)
 **Status:** ✅ **Verified** 2026-12-28, with [SP-312]'s close (user, 2026-12-28: *"Close SP-312"*): B1–B6 pass on every platform they name.
+
+---
+
+## I-0443: `[Core]` The Trunk's search and work profile make a folder where a missing work was
+
+**Found:** 2026-12-24, building [SP-307]: `trunk_smoke` moved a work away and could not move it back. Reproduced alone on `scrivi-vm`.
+**What:** for a path that does not exist, `scrivi_trunk_work_profile` and `scrivi_trunk_search_work` answer `ok` with nothing found, and `saveIndex`
+(`ScriviCore/src/public_api/scrivi_c_api.cpp:8004`) creates `<path>/.scrivi-cache/trunk-index.bin`. The folder left there is in the way when the work returns.
+**Not reached from the apps:** the Mac's `KeepModel.withProjectPath` checks the path first, and so does Linux since [SP-307] (`missing`, `TrunkSearch.cpp`). A drive that goes
+away between the check and the call could still meet it.
+**Fix direction:** both endpoints answer with an error when the package is not there; `saveIndex` never creates the package's own folder.
+**Severity:** Low.
+**Sprint:** [SP-313] → [`../../Sprints/Closed/Sprint-SP-313.md`](../../Sprints/Closed/Sprint-SP-313.md)
+**Fix:** both endpoints answer an error (`ioError`) when the package's folder is not there (`packageGone`), and `saveIndex` makes nothing where it was. Test: `[I-0443]` in `TrunkSearchTests.cpp`.
+**Status:** ✅ **Verified** 2026-12-30, with [SP-313]'s close (user, 2026-12-30: *"Close SP-313"*): its test, and every platform's own tests.
+
+---
+
+## I-0449: `[Linux]` The accessibility smoke's timing check fails now and then
+
+**Found:** 2026-12-27, running every smoke for [SP-312].
+**What:** *a split costs under a quarter of a full build* (`platforms/linux/tests/accessibility_smoke.cpp:277`) compares two short timings from one run. On `scrivi-vm`, run alone, it failed 3 of 12 on the last commit's build (`3fef83bd`) and 2 of 12 on [SP-312]'s, at 329–476 µs against 1,180–1,302 µs.
+**Fix direction:** time each several times and compare the fastest, as one slow moment then fails nothing.
+**Severity:** Low: only the test. It can turn CI red for no fault.
+**Sprint:** [SP-313] → [`../../Sprints/Closed/Sprint-SP-313.md`](../../Sprints/Closed/Sprint-SP-313.md)
+**Fix:** the check counts instead of timing: `PresentedText::refresh` says how many scenes it rebuilt, and a split may rebuild 2. (The fix first planned, the fastest of several timings, did not catch the [I-0346] fault: with it put back a split still cost 12 % of a build.) On `scrivi-vm`: 40 runs, no failure; with the fault put back, 587 of 1,187 scenes rebuilt and it fails every time.
+**Status:** ✅ **Verified** 2026-12-30, with [SP-313]'s close (user, 2026-12-30: *"Close SP-313"*): 40 runs without a failure, and CI green.

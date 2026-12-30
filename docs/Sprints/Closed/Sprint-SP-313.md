@@ -1,15 +1,15 @@
 ---
 sprint: SP-313
 epic: EP-070
-status: Active
+status: Closed
 platform: Linux
 created: 2026-12-28
 ---
 
 # SP-313 — `[Linux]` [EP-070] S8: the inscriptions in all four places, smoother Grounds, and the last sweep of the Trunk
 
-**Status:** 🟡 **ACTIVE** 2026-12-28 (user, 2026-12-28: *"Activate and build"*). Was 🔵 Planning 2026-12-28 (user, 2026-12-28: *"Plan S8.  Add I-0449 to the Sprint."*). Q1–Q10 ✅ ruled as recommended (user, 2026-12-28: *"As recommended"*).
-**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../Epics/Epic-EP-070.md) — S8, the last. Finishes **LT10** and **LT11**.
+**Status:** ✅ **CLOSED** 2026-12-30 (user, 2026-12-30: *"Close SP-313"*); T-0974–T-0976, [I-0380], [I-0433], [I-0443] and [I-0449] ✅ Verified. Live pass 1–14 ✅ on Linux; CI ✅ on `32acf186`, all six jobs. Active 2026-12-28 (user, 2026-12-28: *"Activate and build"*). Was 🔵 Planning 2026-12-28 (user, 2026-12-28: *"Plan S8.  Add I-0449 to the Sprint."*). Q1–Q10 ✅ ruled as recommended (user, 2026-12-28: *"As recommended"*).
+**Epic:** [EP-070] → [`../Epics/Epic-EP-070.md`](../../Epics/Epic-EP-070.md) — S8, the last. Finishes **LT10** and **LT11**.
 **Carries:** [T-0974] the inscription, in the Keep, Hall and Arcade · [T-0975] the Trunk and its Mosaics: their inscriptions, what shares the foot, the fade between tabs · [T-0976] the LT10 sweep · [I-0449] the timing check.
 **With it (Q1):** [I-0433] slow frames · [I-0443] a folder made where a missing work was · [I-0380] to verify only.
 **Reference:** the finished Mac ([SP-303]; `Inkwyn/Views/Inscription.swift`), with its rulings Q1–Q7 and finding 1.
@@ -67,13 +67,13 @@ Each place on Linux invites the writer in words cut into its Ground, as on the M
 - [x] **AC5** — [T-0976] LT10: every gesture has a command by name and by keyboard; objects and tiles read over a real AT-SPI bus; Reduce Motion stills everything; nothing drawn while hidden; every Trunk and Mosaic endpoint tested.
 - [x] **AC6** — [I-0449] the timing check does not fail in 40 runs on `scrivi-vm`, and still catches the [I-0346] fault.
 - [x] **AC7** — Q1's Issues as ruled; [I-0433]'s figures recorded, and Q10's limit kept or your choice built.
-- [ ] **AC8** — every Linux smoke and ctest green on `scrivi-vm`; it compiles on Qt 6.4 before the first push; the live pass; CI green.
+- [x] **AC8** — every Linux smoke and ctest green on `scrivi-vm`; it compiles on Qt 6.4 before the first push; the live pass; CI green.
 
 ## Build order
 
 1. Q9's study: the lettering, then **your judgement**. 2. [I-0433]: measure, then the pictures. 3. T-0974. 4. T-0975. 5. [I-0449] and [I-0443]. 6. T-0976, last, over the finished places. 7. The live pass.
 
-## Live pass — Linux, on `scrivi-vm`
+## Live pass — Linux, on `scrivi-vm` — ✅ passed 2026-12-30
 
 Built from your own commit in `~/Dev/Scrivi`. The Mac, iPad and iPhone look as they did, so there is nothing to walk through there. *The words* below are the ones cut into the Ground at the foot of each place.
 
@@ -102,10 +102,13 @@ Any change to the Mac's look; a new kind of Ground; [EP-056]'s packaging. The Ep
 - 2026-12-28 — 🔵 Created (user, 2026-12-28: *"Plan S8.  Add I-0449 to the Sprint."*); T-0974–T-0976 filed; [I-0449] assigned. Q1–Q10 to rule.
 - 2026-12-28 — ✅ Q1–Q10 ruled as recommended (user, 2026-12-28: *"As recommended"*). [I-0433], [I-0443] and [I-0380] join. Still 🔵 Planning.
 - 2026-12-28 — 🟡 Activated (user, 2026-12-28: *"Activate and build"*).
-- 2026-12-28 — ⏳ **Q9's study drawn, for the user to judge** → [`SP-313-render-study/`](SP-313-render-study/README.md). On Qt 6.10 the letters are the Mac's; Qt 6.4 draws them at the font's lightest weight (finding 5 settled). `Inscription.hpp/.cpp` is written; no button is replaced yet.
+- 2026-12-28 — ⏳ **Q9's study drawn, for the user to judge** → [`SP-313-render-study/`](../SP-313-render-study/README.md). On Qt 6.10 the letters are the Mac's; Qt 6.4 draws them at the font's lightest weight (finding 5 settled). `Inscription.hpp/.cpp` is written; no button is replaced yet.
 - 2026-12-28 — [I-0433] 🟠: a whole frame of the Keep 191 → 10 ms, of the Trunk 114 → 5 ms, against Q10's 50. [I-0443] 🟠, [I-0449] 🟠. Tests: 65 of 65 Linux smokes and 1,100 of 1,100 core tests on `scrivi-vm`; the Mac's core 1,094 of 1,094, macOS 514 of 514; it compiles on Qt 6.4. ⏳ iOS: it builds, but the simulator would not start, twice (the audio-service error of 2026-12-27); [I-0443] changed the core it uses, so the 47 tests are still to run.
 - 2026-12-30 — ✅ The study judged (user, 2026-12-28: *"Yes, put them in"*). **T-0974, T-0975, T-0976 → 🟠 Implemented - Not Verified.** The five buttons are inscriptions; the bars and notices stand above them; tabs' Grounds fade in 0.3 s; the empty Hall says *Tell a Story*.
   **Found and fixed on the way:** in a very narrow window the Keep's words ran under the Shelf; ⚠️ over AT-SPI, *toggle* on a Trunk tab, on *Free*/*In Order* and on *Earlier States…* ticked it and did nothing (they listened for a click only); ⚠️ every Mosaic was announced as *The Mosaic*, never by its name.
   **LT10:** every mouse gesture of the Trunk and of a Mosaic has a menu command, reachable by key (by reading the code); `trunk_atspi` (new, `scrivi-vm` only) reads the Trunk, its tabs, a Mosaic and its tiles over a real bus; Reduce Motion, hidden windows and finding 8's three calls are in the new `inscription_smoke` (in CI).
   **Tests:** on `scrivi-vm`, 65 of 66 smokes in the last full run, and the 66th (the Arcade Reader, below) 5 of 5 alone; 1,100 of 1,100 core tests; `trunk_atspi`, `keep_atspi` and `accessibility_atspi`; a whole frame of the Keep 11 ms, of the Trunk 5 ms, the words included. iOS 47 of 47, so [I-0443] is covered on every platform; no Swift or core code changed since the 514 macOS tests. Qt 6.4 in a container: all of it compiles, and the six smokes of these places pass.
   **Not this Sprint's:** the Arcade Reader's smoke fails under load, 3 of 9 runs on `253a3275` and 3 of 9 here → [I-0451], filed.
+- 2026-12-30 — ✅ **Live pass 1–14** on `scrivi-vm` (user, 2026-12-30: *"I've pushed it.  And I ran the Live Pass.  Steps 1-14 pass."*). Pushed as `32acf186`; ⏳ CI, then the user's approval to close.
+- 2026-12-30 — ✅ CI green on `32acf186`: all six jobs of ScriviCore CI and Linux App CI. AC8 ticked; the Arcade Reader's smoke passed there and alone on `scrivi-vm`, its failures under load are [I-0451]. ⏳ The user's approval to close.
+- 2026-12-30 — ✅ **Closed** (user, 2026-12-30: *"Close SP-313"*). T-0974–T-0976, [I-0380], [I-0433], [I-0443] and [I-0449] ✅ Verified. Live pass 1–14 ✅ on Linux; CI ✅ on `32acf186`, all six jobs.
