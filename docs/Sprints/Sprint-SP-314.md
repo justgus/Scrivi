@@ -76,13 +76,13 @@ The menu needs no ruling: **The Keep, The Hall, The Arcade, The Trunk**, a line,
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [I-0452], [T-0977]–[T-0979]: with a version set aside, another is added to the Keep with no question; both are then found by the Trunk's search, each as itself; Q9–Q13 as ruled; Undo restores; nothing in either package changes; an existing `keep.json` opens unchanged.
-- [ ] **AC2** — Q3 (adding the very package that is set aside resumes it); Linux, Mac, iPad and iPhone alike.
-- [ ] **AC2a** — [T-0980] the four destinations are first in the menu, a line below them, in all four places, on Linux, the Mac, iPad and iPhone.
-- [ ] **AC3** — [I-0445] *very still*, *stood very still* and *The Marsh Book* are found in `golden.md`, forward and back, and the match is selected.
-- [ ] **AC4** — [I-0451] as Q5.
-- [ ] **AC5** — [I-0368] a tag with a comma survives being looked at, added and removed; keyboard and AT-SPI reach each chip.
-- [ ] **AC6** — [I-0361] the three marks match, light and dark, and no fallback font is opened for them.
+- [x] **AC1** — [I-0452], [T-0977]–[T-0979]: with a version set aside, another is added to the Keep with no question; both are then found by the Trunk's search, each as itself; Q9–Q13 as ruled; Undo restores; nothing in either package changes; an existing `keep.json` opens unchanged.
+- [x] **AC2** — Q3 (adding the very package that is set aside resumes it); Linux, Mac, iPad and iPhone alike.
+- [x] **AC2a** — [T-0980] the four destinations are first in the menu, a line below them, in all four places, on Linux, the Mac, iPad and iPhone.
+- [x] **AC3** — [I-0445] *very still*, *stood very still* and *The Marsh Book* are found in `golden.md`, forward and back, and the match is selected.
+- [x] **AC4** — [I-0451] as Q5.
+- [x] **AC5** — [I-0368] a tag with a comma survives being looked at, added and removed; keyboard and AT-SPI reach each chip.
+- [x] **AC6** — [I-0361] the three marks match, light and dark, and no fallback font is opened for them.
 - [ ] **AC7** — every Linux smoke and ctest green on `scrivi-vm`; it compiles on Qt 6.4 before the push; the Mac and iOS suites; the live pass; CI green.
 
 ## Build order
@@ -115,7 +115,9 @@ First pass, 2026-12-30: **V2, V3, V4, V6, V7, V8, V9 ✅** on Linux, the Mac, iP
 
 Second pass, 2026-12-30: **R2, R3 (V5 again), R4, L1, L2, L3, L4 ✅**. R1 → [I-0454] again (user, 2026-12-30: *"The goal is to have all options available on all platforms!"*); replaced by M1–M6.
 
-### To check again
+Third pass, 2026-12-30: **M1–M6 ✅** on Linux, the Mac, iPad and iPhone (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*). Nothing is left to run.
+
+### Checked in the third pass
 
 The menu is the button at the top left. Every command is always listed; one that does not apply is grey. Compare the four platforms side by side.
 
@@ -136,3 +138,5 @@ The menu is the button at the top left. Every command is always listed; one that
 - 2026-12-30 — **Built.** T-0977–T-0980 and the five Issues 🟠. Tests: 1,103 of 1,103 core tests and 67 of 67 Linux smokes on `scrivi-vm`; the core suite, 515 app tests and 47 iOS tests on the Mac; [I-0451] 40 of 40 runs, six at once. The Mac's tests caught a crash made on the way (a Folio's drag read the works while changing one); fixed. It compiles on Qt 6.4. ⏳ the push, CI, the live pass.
 - 2026-12-30 — pushed (`1e7e5d39`) and the first live pass (see Results). CI: every job green but *macos-latest (sanitizers)*, for which GitHub had no machine. **[I-0453]–[I-0455] filed and fixed.** Tests after the fixes: 1,103 of 1,103 core tests and 67 of 67 Linux smokes on `scrivi-vm`; 1,097 core, 516 app and 47 iOS tests on the Mac. Not compiled on Qt 6.4 before the push: CI does it. ⏳ the push, CI, R1–R4 and L1–L4.
 - 2026-12-30 — the second push (`a9feb0e3`), CI green on every workflow, and the second live pass: R2–R4 and L1–L4 ✅; R1 found the menus still different. **[I-0454] widened** (user, 2026-12-30: *"The goal is to have all options available on all platforms!"*): one list for all platforms, and a test of it on each side. Tests: 67 of 67 Linux smokes on `scrivi-vm`, 517 app and 47 iOS tests on the Mac; the core did not change. Not compiled on Qt 6.4 before the push: CI does it. ⏳ the push, CI, M1–M6.
+- 2026-12-30 — pushed (`5873ffd3`); M1–M6 ✅ (user, 2026-12-30: *"M1–M6 pass"*): every live-pass step has passed. AC1–AC6 met. ⏳ CI on this push (AC7), then the user's approval to close.
+- 2026-12-30 — the user approved the close on green CI (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*). ⚠️ CI on `5873ffd3` was not green: *ubuntu-24.04 (Qt 6.4)* failed at `inscription_smoke` §4, *from one Mosaic to another*; every other job passed. The test's fault, not the app's: it watched for a fade that lasts 0.3 s, so one pause as long hides it. Reproduced on `scrivi-vm` by forcing pauses of 0.32 s (3 of 3 runs). **Fixed:** `TrunkGroundLayer::fades()` counts the fades begun, and the test compares the count: with the same pauses 3 of 3 pass; with the fade taken out it fails. ⏳ the push, CI, then the close.

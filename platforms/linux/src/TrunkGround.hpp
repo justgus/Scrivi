@@ -43,6 +43,7 @@ public:
     void fadeFrom(const QPixmap& was);
     [[nodiscard]] QPixmap picture();                     // as it is now, whole
     [[nodiscard]] bool isFading() const;
+    [[nodiscard]] int fades() const { return fades_; }   // begun so far: a slow machine can pass over the 0.3 s unseen
     void release();
 
     [[nodiscard]] bool isHeld() const { return !held_.isNull(); }
@@ -65,5 +66,6 @@ private:
     bool          watching_ = false;
     QPixmap       held_, was_;
     QElapsedTimer fade_;
+    int           fades_ = 0;
     double        heldAt_ = 0, behind_ = 0;   // seconds
 };

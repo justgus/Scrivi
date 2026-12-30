@@ -347,17 +347,20 @@ int main(int argc, char** argv)
     QTest::qWait(400);
     check(!one->isFading(), QStringLiteral("§4 at rest"));
     keep->setPreference(QString::fromLatin1(KeepSettings::kTrunkRest), true);
+    int ones = one->fades(), others = other->fades();   // counted, not watched for: a pause of 0.3 s hides a whole fade
     m->open(m->all().first().id);
-    check(soon([&] { return other->isFading(); }, 3000), QStringLiteral("§4 the Mosaic's comes over the Trunk's"));
+    check(soon([&] { return other->fades() > others; }, 3000), QStringLiteral("§4 the Mosaic's comes over the Trunk's"));
     check(soon([&] { return !other->isFading(); }, 1500), QStringLiteral("§4 and is there in a moment"));
+    others = other->fades();
     m->create();
-    check(soon([&] { return other->isFading(); }, 5000) && soon([&] { return !other->isFading(); }, 1500) && settle(), QStringLiteral("§4 from one Mosaic to another"));
+    check(soon([&] { return other->fades() > others; }, 5000) && soon([&] { return !other->isFading(); }, 1500) && settle(), QStringLiteral("§4 from one Mosaic to another"));
     m->close();
-    check(soon([&] { return one->isFading(); }, 3000) && soon([&] { return !one->isFading(); }, 1500), QStringLiteral("§4 and back"));
+    check(soon([&] { return one->fades() > ones; }, 3000) && soon([&] { return !one->isFading(); }, 1500), QStringLiteral("§4 and back"));
     keep->setPreference(QStringLiteral("reduceMotion"), true);
+    others = other->fades();
     m->open(m->all().first().id);
     bool faded = false;
-    (void)soon([&] { faded = faded || other->isFading() || other->isRunning(); return false; }, 400);
+    (void)soon([&] { faded = faded || other->fades() > others || other->isRunning(); return false; }, 400);
     check(m->mosaic() && trunk->surface()->isVisible() && !faded, QStringLiteral("§4 at once under Reduce Motion, and nothing moves"));
     keep->setPreference(QStringLiteral("reduceMotion"), {});
     keep->setPreference(QString::fromLatin1(KeepSettings::kTrunkRest), {});

@@ -222,6 +222,7 @@ void TrunkGroundLayer::fadeFrom(const QPixmap& was)
 {
     was_ = keep_->reduceMotion() ? QPixmap() : was;
     fade_.start();
+    if (isFading()) { ++fades_; }
     on_->update();
     refresh();
 }

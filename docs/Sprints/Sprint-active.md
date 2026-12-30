@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-30 ([SP-314] to be closed on green CI (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*); CI on `5873ffd3` failed on one timing check, fixed; ⏳ the push and CI.)*
+*Last Updated: 2026-12-30 ([SP-314] M1–M6 pass (user, 2026-12-30: *"M1–M6 pass"*): the live pass is complete; ⏳ CI on `5873ffd3`, the user's approval to close.)*
 *Last Updated: 2026-12-30 ([SP-314] second live pass: R2–R4 and L1–L4 pass; [I-0454] widened: every menu command on every platform (user, 2026-12-30: *"The goal is to have all options available on all platforms!"*); ⏳ the push, CI, M1–M6.)*
 *Last Updated: 2026-12-30 ([SP-314] first live pass: V2–V4 and V6–V9 pass; [I-0453]–[I-0455] filed and fixed; ⏳ the push, R1–R4 and L1–L4.)*
 *Last Updated: 2026-12-30 ([SP-314] built and tested; ⏳ the user's push, CI and the live pass.)*
