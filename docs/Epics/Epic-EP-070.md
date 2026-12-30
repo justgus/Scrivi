@@ -88,7 +88,7 @@ LT1–LT10 mirror EP-065's TR1–TR10, on Linux (Ubuntu 26.04, Qt 6.4+). LT11 is
 | **S6** = [SP-310] ✅ | Passages that follow their work; World objects; tags and To Dos | LT8 |
 | **S7** = [SP-311] ✅ | Begin a Story from a Mosaic, the scene's origin, the ceremony | LT9 |
 | [SP-312] ✅ | Extra, before S8: a Folio in a Mosaic's order joins the begun work, on every platform | from S7's live pass |
-| **S8** | The inscriptions in all four places, the gliding Grounds, the LT10 sweep | LT10, LT11 |
+| **S8** = [SP-313] 🟡 | The inscriptions in all four places, the gliding Grounds, the LT10 sweep | LT10, LT11 |
 
 ## Out of scope
 
@@ -162,3 +162,7 @@ Anything the Mac's Trunk does not do; word-stem matching (EP-065 Q7); "Restore t
 - 2026-12-27 — [SP-312] live pass 1–9 ✅ on every platform; [I-0450] 🟠 Resolved - Not Verified: a story is made in the background, with a bar; macOS 514 of 514; ⏳ the iOS tests, B1–B6, CI.
 - 2026-12-28 — [SP-312] live pass B1–B6 ✅ (user, 2026-12-28: *"B1-B6 pass on all platforms."*); 47 of 47 iOS tests; CI green on `253a3275`; ⏳ the user's approval to close.
 - 2026-12-28 — [SP-312] ✅ Closed (user, 2026-12-28: *"Close SP-312"*); T-0971–T-0973 and [I-0450] ✅ Verified. Live pass 1–9 and B1–B6 ✅; CI ✅ on `253a3275`, all jobs.
+- 2026-12-28 — [SP-313] (EP-070 S8) created in 🔵 Planning (user, 2026-12-28: *"Plan S8.  Add I-0449 to the Sprint."*): the inscriptions, smoother Grounds, the LT10 sweep (T-0974–T-0976, [I-0449]); Q1–Q10 to rule.
+- 2026-12-28 — [SP-313] Q1–Q10 ruled as recommended (user, 2026-12-28: *"As recommended"*): [I-0433], [I-0443] and [I-0380] join it; still 🔵 Planning.
+- 2026-12-28 — [SP-313] 🟡 Activated (user, 2026-12-28: *"Activate and build"*).
+- 2026-12-30 — [SP-313]: the inscriptions, the fade and the LT10 sweep are built (user, 2026-12-28: *"Yes, put them in"*); T-0974–T-0976 🟠; ⏳ the live pass (14 steps), CI.

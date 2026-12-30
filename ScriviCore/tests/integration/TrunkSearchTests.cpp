@@ -712,3 +712,31 @@ TEST_CASE("[SP-299] the work at an event: today's order, the text then, a scene 
     CHECK(refused(scrivi_trunk_work_at(root.c(), "evt_nope")));
     CHECK(refused(scrivi_trunk_work_at((root.path + "-missing").c_str(), e1.c_str())));
 }
+
+TEST_CASE("[I-0443] a work that is not there is an error, and nothing is made where it was", "[trunk][I-0443]") {
+    Root root;
+    const auto refused = [](const char* raw) {
+        auto env = parseJson(raw);
+        scrivi_free(raw);
+        return env.ok() && !env.value().getBool("ok", true);
+    };
+    const auto bothRefuse = [&] {
+        CHECK(refused(scrivi_trunk_search_work(root.c(), R"({"query":"garden"})")));
+        CHECK(refused(scrivi_trunk_work_profile(root.c())));
+        CHECK_FALSE(std::filesystem::exists(root.path));
+    };
+    bothRefuse();
+    // Searched while it was there, then gone: the words kept in memory do not answer for it either, nor is its index saved.
+    scrivi_free(scrivi_history_open(root.c()));
+    record(root.c(), "scene_a", "The garden was quiet.");
+    (void)search(root.c(), "garden");
+    record(root.c(), "scene_a", "The garden was quiet at night.");
+    (void)search(root.c(), "garden");
+    scrivi_free(scrivi_history_close(root.c()));
+    (void)search(root.c(), "garden");
+    const std::string away = root.path + ".away";
+    std::filesystem::rename(root.path, away);
+    bothRefuse();
+    std::filesystem::rename(away, root.path);
+    CHECK(search(root.c(), "garden").getInt64("total") > 0);
+}

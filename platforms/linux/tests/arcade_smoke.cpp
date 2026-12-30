@@ -78,6 +78,7 @@
 #include <QPainter>
 #include <QPdfWriter>
 #include <QPlainTextEdit>
+#include <QAbstractButton>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QSettings>
@@ -126,9 +127,9 @@ void whenModal(std::function<bool(T*)> step)
     t->start();
 }
 
-QPushButton* button(QWidget* w, const QString& text)
+QAbstractButton* button(QWidget* w, const QString& text)
 {
-    for (QPushButton* b : w->findChildren<QPushButton*>()) {
+    for (QAbstractButton* b : w->findChildren<QAbstractButton*>()) {
         if (b->text() == text) { return b; }
     }
     return nullptr;
@@ -487,7 +488,7 @@ int main(int argc, char** argv)
           QStringLiteral("§9 Remove from the Arcade asks nothing"));
     check(QTest::qWaitFor([&] { return arcade->notice() == QStringLiteral("Removed from the Arcade."); }, 5000),
           QStringLiteral("§9 its notice says so: ") + arcade->notice());
-    if (QPushButton* undoNotice = button(arcade, QStringLiteral("Undo"))) { undoNotice->click(); }
+    if (QAbstractButton* undoNotice = button(arcade, QStringLiteral("Undo"))) { undoNotice->click(); }
     check(QTest::qWaitFor([&] { return archIDs().indexOf(heronID) == heronAt && !arcade->work(heronID).isEmpty(); }, 10000),
           QStringLiteral("§9 the notice's Undo puts it back where it was"));
     check(arcade->notice().isEmpty(), QStringLiteral("§9 and the notice goes"));

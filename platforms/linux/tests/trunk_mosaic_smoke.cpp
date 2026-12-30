@@ -21,6 +21,7 @@
 
 #include <QAccessible>
 #include <QAction>
+#include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
 #include <QCryptographicHash>
@@ -191,7 +192,7 @@ int main(int argc, char** argv)
     };
 
     // ── §1 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    auto* build = page->findChild<QPushButton*>(QStringLiteral("buildMosaic"));
+    auto* build = page->findChild<QAbstractButton*>(QStringLiteral("buildMosaic"));
     check(build->isVisible() && shownTabs().isEmpty() && !w->undoCommands().undo, QStringLiteral("§1 the Trunk alone, Build a Mosaic at its foot"));
     build->click();
     check(settle() && m->mosaic() && s->isVisible() && !build->isVisible() && shownTabs().size() == 1 && shownTabs()[0].startsWith(QStringLiteral("Untitled, ")),
@@ -510,6 +511,28 @@ int main(int argc, char** argv)
     states->setCurrentRow(here);   // two at once: the later one is what is shown
     check(settle() && m->mosaic()->name == QStringLiteral("The Garden") && m->tile(note) != nullptr && states->currentRow() == here, QStringLiteral("§5 and back"));
     s->showStates(false);
+
+    // As a screen reader works them: a toggle, never a click.
+    const auto toggle = [](QWidget* b) {
+        QAccessibleInterface* a = QAccessible::queryAccessibleInterface(b);
+        if (a != nullptr && a->actionInterface() != nullptr) { a->actionInterface()->doAction(QAccessibleActionInterface::toggleAction()); }
+    };
+    {
+        const QString here = m->openID();
+        for (QToolButton* t : page->findChildren<QToolButton*>()) { if (t->accessibleName() == QStringLiteral("The Trunk")) { toggle(t); } }
+        check(settle() && !m->mosaic() && trunk->isVisible(), QStringLiteral("§5 AT-SPI's toggle goes to the Trunk"));
+        for (QToolButton* t : tabs()) { if (t->property("mosaicID").toString() == here) { toggle(t); } }
+        check(settle() && m->openID() == here && s->isVisible(), QStringLiteral("§5 and back to the Mosaic"));
+        const QString read = QAccessible::queryAccessibleInterface(s)->text(QAccessible::Name);
+        check(read == QStringLiteral("The Garden"), QStringLiteral("§5 a Mosaic is read out by its name, also once renamed (%1)").arg(read));
+        const bool ordered = s->inOrder();
+        for (const char* name : {"In Order", "Free", "Free"}) { toggle(button<QToolButton>(s, QString::fromLatin1(name))); check(s->inOrder() == (name[0] == 'I'), QStringLiteral("§5 AT-SPI: %1").arg(QLatin1String(name))); }
+        s->setInOrder(ordered);
+        toggle(button<QToolButton>(s, QStringLiteral("Earlier States…")));
+        check(settle() && s->findChild<QListWidget*>()->isVisible(), QStringLiteral("§5 AT-SPI: Earlier States"));
+        toggle(button<QToolButton>(s, QStringLiteral("Earlier States…")));
+        check(!s->findChild<QListWidget*>()->isVisible(), QStringLiteral("§5 and closed"));
+    }
 
     // ── §6 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
     s->zoomBy(1.3);

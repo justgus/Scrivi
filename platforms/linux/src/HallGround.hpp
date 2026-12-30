@@ -92,6 +92,7 @@ public:
     // hidden; a change crossfaded over 1 s; the stars twinkling at 10 fps. Rest and Reduce Motion still both. The first
     // showing in a launch rises from midnight to now in 2 s (SP-280), unless Reduce Motion. None for the Hall.
     [[nodiscard]] const ArcadeSky::Light& light() const { return light_; }   // the stone's and the covers'
+    [[nodiscard]] const ArcadeSky::Light& skyLight() const { return skyLight_; }   // the sky's own, and its earth's
     [[nodiscard]] QVariantMap sky() const { return sky_; }
     [[nodiscard]] QString skyDescription() const;
     [[nodiscard]] bool rising() const { return sweeping_; }

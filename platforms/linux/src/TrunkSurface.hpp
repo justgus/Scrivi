@@ -11,6 +11,7 @@
 #include <optional>
 
 #include "KeepModel.hpp"
+#include "KeptPictures.hpp"
 #include "TrunkGround.hpp"
 
 class MosaicModel;
@@ -67,6 +68,9 @@ public:
     [[nodiscard]] static QString passageName(const Object& o);
     static void paintPassage(QPainter& g, const Object& o, const QRectF& r, bool selected, bool unread, const QFont& font, const QPalette& palette,
                              double foot = 0);   // `foot`: left clear below its words
+    // I-0433: all that paintPassage reads, for KeptPictures.
+    [[nodiscard]] static QVariantList passageLooks(const Object& o, const QRectF& r, bool selected, bool unread, const QFont& font, const QPalette& palette, double foot = 0);
+    [[nodiscard]] int drawnAfresh() const { return pictures_.drawn(); }   // for the tests
     static double drawText(QPainter* g, const QString& text, const QFont& font, const QColor& colour, const QRectF& box, int maxLines);   // its height
     [[nodiscard]] static QString titleOf(const KeepModel& keep, const QString& projectID);
     static void paintFoot(QPainter& g, const QString& name, const QString& second, const QRectF& r, const QSizeF& size, const QFont& font, const QPalette& palette);
@@ -122,12 +126,14 @@ public:
     [[nodiscard]] QRectF view() const;  // the part of the surface the search field and the passages leave clear
 
     // ---- The Ground (T-0941) ------------------------------------------------------------------------------------------------
+    [[nodiscard]] TrunkGroundLayer* groundLayer() const { return layer_; }
     [[nodiscard]] bool groundRunning() const { return layer_->isRunning(); }
     [[nodiscard]] QVariantMap ground() const { return layer_->ground(); }
     [[nodiscard]] std::optional<double> groundChange() const { return layer_->change(); }   // how far the old has turned into the new
 
 signals:
     void loaded();
+    void viewChanged();    // the passages' panel came or went
     void arrangedAgain();   // what rests here, or what it is tied to, may have changed
     void errorRaised(const QString& message);
     void surfaceMenuRequested(const QPoint& globalPos);
@@ -237,4 +243,6 @@ private:
     QPointF       pressAt_;
     std::optional<Camera> panFrom_;
     TrunkGroundLayer* layer_;
+    int               footRoom_ = 96;   // Build a Mosaic
+    KeptPictures  pictures_;
 };

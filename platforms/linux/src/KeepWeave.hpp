@@ -19,6 +19,8 @@ class ScriviBridge;
 // T-0762); this places, moves and draws it. Nothing per frame is kept but the crossings AT REST, which the caller holds (Q2).
 namespace KeepWeave {
 
+[[nodiscard]] QColor teal(bool dark);   // a thread's colour
+
 struct Thread {
     QPolygonF points;
     bool closed = false;

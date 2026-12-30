@@ -234,8 +234,7 @@ int main(int argc, char** argv)
         QElapsedTimer timer;
         timer.start();
         const int n = m.text()->characterCount();
-        const qint64 firstNs = timer.nsecsElapsed();   // ns: on the VM a full build is ~10 ms, and whole ms rounded the ratio away
-        const qint64 first = firstNs / 1000000;
+        const qint64 first = timer.elapsed();
         m.caret(m.doc.segments().at(600).bodyStart + 40);
         timer.restart();
         QTest::keyClicks(m.editor, QStringLiteral("y"));
@@ -250,7 +249,9 @@ int main(int argc, char** argv)
 
         // ✅ [I-0346]: a STRUCTURAL edit mid-book (a split, as a range call's delta lands) rebuilds only what it touched —
         // matched by position, every scene after it was rebuilt (~0.4 s on the VM, after every edit while Orca was on).
-        const SceneSegment& mid = m.doc.segments().at(600);
+        // I-0449: counted, not timed: both costs are under a millisecond here, where one slow moment looked like the fault.
+        ManuscriptFind::PresentedText page = ManuscriptFind::PresentedText::build(m.doc, &m.presenter);
+        const SceneSegment mid = m.doc.segments().at(600);
         RangeDelta split;
         RangeDelta::Scene head{RangeDelta::Change::Rewritten, mid.sceneID, mid.chapterID, mid.title, mid.chapterTitle,
                                mid.metadataPath, mid.contentPath, mid.chapterMetadataPath,
@@ -264,19 +265,13 @@ int main(int argc, char** argv)
         QApplication::processEvents();
         timer.restart();
         const QString after = m.text()->text(0, m.text()->characterCount());
-        const qint64 withCopyNs = timer.nsecsElapsed();
-        // Reading the page out copies all ~1.8 MB whatever was rebuilt; a second read (nothing to rebuild) is that copy alone.
-        timer.restart();
-        (void)m.text()->text(0, m.text()->characterCount());
-        const qint64 structuralNs = std::max<qint64>(0, withCopyNs - timer.nsecsElapsed());
-        const qint64 structural = structuralNs / 1000000;
+        const qint64 structural = timer.elapsed();
         const ManuscriptFind::PresentedText fresh = ManuscriptFind::PresentedText::build(m.doc, &m.presenter);
         check(after == fresh.pageText(0, fresh.pageLength()), QStringLiteral("I-0346: after a split the page is a fresh build's"));
-        // A quarter, not a tenth: a full build is ~1.1 ms on the VM now, so a tenth sat inside the timer's noise; the I-0346
-        // fault rebuilt every scene after the split (~half a build), still well over a quarter.
-        check(structuralNs * 4 < firstNs, QStringLiteral("I-0346: a split costs under a quarter of a full build (%1 µs vs %2 µs)")
-                                              .arg(structuralNs / 1000).arg(firstNs / 1000));
-        std::printf("measure: a split mid-book, then the page: %lld ms (a full build: %lld ms)\n", structural, first);
+        const int rebuilt = page.refresh(m.doc, &m.presenter);
+        check(rebuilt == 2, QStringLiteral("I-0346: a split rebuilds the two scenes it made, not the rest (%1 of %2)").arg(rebuilt).arg(m.doc.segments().size()));
+        check(page.pageText(0, page.pageLength()) == after, QStringLiteral("I-0346: and the page brought up to date is the same"));
+        std::printf("measure: a split mid-book, then the page: %lld ms (a full build: %lld ms); %d scenes rebuilt\n", structural, first, rebuilt);
     }
 
     if (failures == 0) {

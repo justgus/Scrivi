@@ -15,6 +15,7 @@
 #include "AppEnvironment.hpp"
 #include "AppSupport.hpp"
 #include "BeginStoryDialog.hpp"
+#include "Inscription.hpp"
 #include "KeepModel.hpp"
 #include "LandingWindow.hpp"
 #include "MosaicSurface.hpp"
@@ -24,6 +25,7 @@
 #include "Spyglass.hpp"
 #include "TrunkPage.hpp"
 
+#include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
 #include <QCryptographicHash>
@@ -177,7 +179,7 @@ int main(int argc, char** argv)
     settle();
 
     // ── §1 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    auto* begin = s->findChild<QPushButton*>(QStringLiteral("mosaicBegin"));
+    auto* begin = s->findChild<QAbstractButton*>(QStringLiteral("mosaicBegin"));
     const auto inMenu = [&] {
         QMenu menu;
         s->addDestinationCommands(&menu);
@@ -197,7 +199,7 @@ int main(int argc, char** argv)
     s->select({pCat});
     s->fitAll();
     const auto* bar = s->findChild<QWidget*>(QStringLiteral("mosaicSelection"));
-    check(bar->isVisible() && bar->geometry().bottom() < begin->y(), QStringLiteral("§1 the chosen tiles' bar is above it"));
+    check(bar->isVisible() && bar->geometry().bottom() < static_cast<const Inscription*>(begin)->words().top(), QStringLiteral("§1 the chosen tiles' bar is above it"));
     for (const auto& p : s->placed()) { check(!s->rectOf(p.id).intersects(QRectF(begin->geometry())), QStringLiteral("§1 Fit All leaves it clear")); }
 
     // ── §2 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -403,6 +405,17 @@ int main(int argc, char** argv)
     settle();
     check(m->mosaic()->name == QStringLiteral("Lamplight II") && ceremony() == nullptr && w->destination() == LandingWindow::Destination::Trunk && keep->selectedID() == chosen, QStringLiteral("§8 and left where she is"));
     check(begin->isEnabled() && !panel->findChild<QProgressBar*>()->isVisible() && soon([&] { return !idAt(QStringLiteral("meanwhile")).isEmpty(); }), QStringLiteral("§8 it can be begun from again"));
+    s->select({pCat});
+    const QSize wide = w->size();
+    for (const int width : {1600, 1100, 820, 600}) {   // SP-313 Q7: at the foot, left; higher only where it would touch what stands there
+        w->resize(width, 800);
+        QTest::qWait(30);
+        const QRect at = panel->geometry();
+        bool clear = true;
+        for (const QRect& r : w->trunkPage()->atFoot()) { clear = clear && !at.intersects(r); }
+        check(clear && panel->parentWidget()->rect().contains(at) && (width < 1600 || at.bottom() > panel->parentWidget()->height() - 20), QStringLiteral("§8 the story's panel touches nothing at %1 (%2)").arg(width).arg(at.bottom()));
+    }
+    w->resize(wide);
     if (auto* p = button<QPushButton>(panel, QStringLiteral("Show in the Keep"))) { p->click(); }
     check(told().isEmpty() && ceremony() == nullptr && w->destination() == LandingWindow::Destination::Keep && soon([&] { return keep->selectedID() == idAt(QStringLiteral("meanwhile")); }), QStringLiteral("§8 Show in the Keep"));
     w->setDestination(LandingWindow::Destination::Trunk);

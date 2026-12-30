@@ -31,6 +31,7 @@ public:
 
     // Where it sits in its parent: over the chosen edge, below the destination menu.
     void place(const QRect& area);
+    [[nodiscard]] int collapsedWidth() const;   // the edge it always takes
     // A Folio dragged from the Keep: over the Shelf (global point) → the slot it would land in, and the Shelf opens with a gap
     // there; off it → nothing, and a Shelf the drag opened closes. `endDrag` ends either.
     std::optional<int> dragOver(const QPoint& global);

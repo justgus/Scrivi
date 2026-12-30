@@ -21,6 +21,7 @@ class QFrame;
 class QLabel;
 class QMenu;
 class QProgressBar;
+class Inscription;
 class QPushButton;
 class QStackedWidget;
 class QToolButton;
@@ -53,6 +54,7 @@ public:
     enum class Destination { Keep, Hall, Arcade, Trunk };
 
     LandingWindow(AppEnvironment* env, QString defaultProjectsFolder);
+    ~LandingWindow() override;
 
     // main() hands the shell over once both exist: File ▸ New / Open and the imports reach the flows here.
     void setShell(ShellController* shell);
@@ -113,6 +115,7 @@ private:
     void tintDestination();   // I-0421
     void showError(const QString& message);
     void layoutOverlays();
+    void placeStory();                                       // at the foot, left; higher where it would touch what stands there
     void organize();                                         // Organize… (SP-249 Q7)
     void morph(const QString& projectID, bool toShelf);      // SP-256 Q3: the Folio ↔ spine travel
 
@@ -132,13 +135,13 @@ private:
     QColor           destinationTint_;          // I-0421: what tintDestination last gave it
     bool             destinationTinted_ = false;
     QMenu*           destinationMenu_ = nullptr;
-    QPushButton*     beginButton_ = nullptr;
-    QPushButton*     tellButton_ = nullptr;
+    Inscription*     begin_ = nullptr;   // each place's invitation; the Trunk's are its page's
+    Inscription*     tell_ = nullptr;
+    Inscription*     addWork_ = nullptr;
     HallSurface*     hall_ = nullptr;
     ArcadeSurface*   arcade_ = nullptr;
     TrunkPage*       trunkPage_ = nullptr;   // the Trunk and its Mosaics, a tab each
     TrunkSurface*    trunk_ = nullptr;
-    QPushButton*     addWorkButton_ = nullptr;
     QWidget*         opening_ = nullptr;
     QLabel*          error_ = nullptr;
     Destination      destination_ = Destination::Keep;

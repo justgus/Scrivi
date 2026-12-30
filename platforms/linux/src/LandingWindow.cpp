@@ -11,9 +11,11 @@
 #include "ArcadeInfo.hpp"
 #include "ArcadeReader.hpp"
 #include "EditorShell.hpp"
+#include "ArcadeSky.hpp"
 #include "ArcadeSurface.hpp"
 #include "HallSurface.hpp"
 #include "HallTell.hpp"
+#include "Inscription.hpp"
 #include "InspectorLayoutStore.hpp"
 #include "KeepModel.hpp"
 #include "KeepShelf.hpp"
@@ -65,7 +67,7 @@ struct DestinationInfo { const char* key; const char* name; const char* invitati
 // SP-246 Q3 (Apple: `Destination` in KeepModel.swift): each its glyph, its name, its invitation. Glyphs provisional (D-06).
 constexpr DestinationInfo kDestinations[] = {
     {"keep", "The Keep", "Begin a Story"},
-    {"hall", "The Hall", "Tell this story"},
+    {"hall", "The Hall", "Tell a Story"},
     {"arcade", "The Arcade", "Add a Story"},
     {"trunk", "The Trunk", "Build a Mosaic"},
 };
@@ -148,6 +150,9 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
         return box.clickedButton() == keepShown ? std::optional(false) : std::nullopt;
     };
     connect(keep_, &KeepModel::shelfTransfer, this, &LandingWindow::morph);
+    connect(keep_, &KeepModel::changed, this, [this, side = keep_->shelfSide()]() mutable {   // the words stand beside it
+        if (side != keep_->shelfSide()) { side = keep_->shelfSide(); layoutOverlays(); }
+    });
     // SP-256 Q6: Ctrl+Shift+S opens the Shelf and takes the keyboard there; Escape gives it back to the Keep.
     auto* toShelf = new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S), this);
     connect(toShelf, &QShortcut::activated, this, [this] { if (destination_ == Destination::Keep) { shelf_->focusShelf(); } });
@@ -237,20 +242,20 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     destinationButton_->setMenu(destinationMenu_);
     connect(destinationMenu_, &QMenu::aboutToShow, this, &LandingWindow::buildDestinationMenu);
 
-    // §3.7: Begin a Story, persistent, near the bottom.
-    beginButton_ = new QPushButton(tr("Begin a Story"), page_);
-    QFont bf = beginButton_->font();
-    bf.setPointSizeF(bf.pointSizeF() * 1.2);
-    beginButton_->setFont(bf);
-    beginButton_->setDefault(true);
-    connect(beginButton_, &QPushButton::clicked, this, &LandingWindow::beginStory);
-    // SP-276 Q5 (SP-261 Q8): the Hall's Tell a Story, where the Keep's Begin a Story is.
-    tellButton_ = new QPushButton(tr("Tell a Story"), page_);
-    tellButton_->setFont(bf);
-    connect(tellButton_, &QPushButton::clicked, this, &LandingWindow::tellAStory);
-    addWorkButton_ = new QPushButton(tr("Add a Story"), page_);   // SP-284 Q6: the Arcade's, as Begin and Tell are theirs
-    addWorkButton_->setFont(bf);
-    connect(addWorkButton_, &QPushButton::clicked, this, [this] { addToArcade(ArcadeAdd::choose(this, false)); });
+    // §3.7: each place's invitation, persistent, cut into its Ground at the foot (SP-313).
+    begin_ = new Inscription(tr("Begin a Story"), Inscription::Place::Keep, page_);
+    connect(begin_, &Inscription::clicked, this, &LandingWindow::beginStory);
+    tell_ = new Inscription(tr("Tell a Story"), Inscription::Place::Hall, page_);
+    connect(tell_, &Inscription::clicked, this, &LandingWindow::tellAStory);
+    tell_->cutInto = [this](double) { return Inscription::Cut{hall_->paper(), hall_->paper().lightness() < 128}; };
+    addWork_ = new Inscription(tr("Add a Story"), Inscription::Place::Arcade, page_);
+    connect(addWork_, &Inscription::clicked, this, [this] { addToArcade(ArcadeAdd::choose(this, false)); });
+    addWork_->cutInto = [this](double) {   // on the sky's earth, dark by day too (SP-303 Q7)
+        const HallGround* g = arcade_->ground();
+        const QColor plain = palette().color(QPalette::Window);
+        return arcade_->isLoaded() && !g->sky().isEmpty() ? Inscription::Cut{ArcadeSky::earth(g->skyLight()), true} : Inscription::Cut{plain, plain.lightness() < 128};
+    };
+    connect(trunkPage_, &TrunkPage::footChanged, this, &LandingWindow::placeStory);
 
     // ⚠️ SP-144 / [I-0232] — the HONEST WAIT, indeterminate on purpose: no scene count exists until the open returns.
     opening_ = new QWidget(page_);
@@ -369,6 +374,8 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     });
 }
 
+LandingWindow::~LandingWindow() { disconnect(trunkPage_, nullptr, this, nullptr); }   // it still lays itself out as it goes
+
 void LandingWindow::setShell(ShellController* shell)
 {
     shell_ = shell;
@@ -390,9 +397,9 @@ void LandingWindow::setDestination(Destination d)
     const bool keep = d == Destination::Keep;
     if (d != Destination::Hall) { hall_->endFind(); }   // SP-281 Q7: Find… is the shown Hall's, never saved
     if (d != Destination::Arcade) { arcade_->endFind(); }   // SP-285 Q5: and the shown Arcade's
-    beginButton_->setVisible(keep);
-    tellButton_->setVisible(d == Destination::Hall);
-    addWorkButton_->setVisible(d == Destination::Arcade);
+    begin_->setVisible(keep);
+    tell_->setVisible(d == Destination::Hall);
+    addWork_->setVisible(d == Destination::Arcade);
     if (shelf_ != nullptr) { shelf_->setVisible(keep); }
     if (!keep) {
         skeletonGlyph_->setPixmap(GlyphIcon::icon(glyphName(d)).pixmap(64, 64));
@@ -521,23 +528,34 @@ void LandingWindow::layoutOverlays()
     destinationButton_->move(16, 16);
     destinationButton_->raise();
     if (shelf_ != nullptr) { shelf_->place(QRect(0, 64, s.width(), s.height() - 64)); }   // clear of the destination menu
-    beginButton_->adjustSize();
-    beginButton_->move((s.width() - beginButton_->width()) / 2, s.height() - beginButton_->height() - 24);
-    beginButton_->raise();
-    tellButton_->adjustSize();
-    tellButton_->move((s.width() - tellButton_->width()) / 2, s.height() - tellButton_->height() - 24);
-    tellButton_->raise();
-    addWorkButton_->adjustSize();
-    addWorkButton_->move((s.width() - addWorkButton_->width()) / 2, s.height() - addWorkButton_->height() - 24);
-    addWorkButton_->raise();
+    for (Inscription* i : {begin_, tell_, addWork_}) {
+        i->stand(page_->rect());
+        i->raise();
+    }
+    const int shelf = shelf_->collapsedWidth();
+    if (begin_->words().right() > s.width() - shelf) {   // a narrow window: beside the Shelf, not under it
+        const bool left = keep_->shelfSide() == QLatin1String("left");
+        begin_->stand(page_->rect().adjusted(left ? shelf : 0, 0, left ? 0 : -shelf, 0));
+    }
+    addWork_->stand(page_->rect(), int((s.height() * (1 - arcade_->horizon()) - addWork_->wordsHeight()) / 2));   // on the earth, never over the sky
     const int w = std::min(s.width() - 64, 560);
     opening_->setGeometry((s.width() - w) / 2, 64, w, opening_->sizeHint().height());
     opening_->raise();
     error_->setGeometry((s.width() - w) / 2, 64 + opening_->sizeHint().height(), w, error_->heightForWidth(w) + 8);
     error_->raise();
-    // At the foot, left: clear of the Shelf's edge and of the middle's buttons; above them where the window is narrow.
-    const int sw = std::min(s.width() - 32, 290), sh = story_->layout()->totalHeightForWidth(sw);
-    story_->setGeometry(16, s.height() - sh - (s.width() < 1200 ? 120 : 40), sw, sh);
+    placeStory();
+}
+
+void LandingWindow::placeStory()
+{
+    if (story_->isHidden()) { return; }
+    const int w = std::min(page_->width() - 32, 290), h = story_->layout()->totalHeightForWidth(w);
+    QList<QRect> there = destination_ == Destination::Trunk ? trunkPage_->atFoot() : QList<QRect>{};
+    for (const Inscription* i : {begin_, tell_, addWork_}) { if (!i->isHidden()) { there.append(i->words()); } }
+    std::ranges::sort(there, std::greater{}, &QRect::bottom);   // from the foot up: above one, it may meet the next
+    QRect r(16, page_->height() - h - 16, w, h);
+    for (const QRect& t : std::as_const(there)) { if (r.adjusted(-8, -8, 8, 8).intersects(t)) { r.moveBottom(t.top() - 9); } }
+    story_->setGeometry(r);
     story_->raise();
 }
 

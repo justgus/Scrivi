@@ -250,6 +250,8 @@ void KeepShelf::place(const QRect& area)
     relayout();
 }
 
+int KeepShelf::collapsedWidth() const { return int(std::ceil(kCollapsedColumns * spine_.width() + 2 * kPad)); }
+
 void KeepShelf::relayout()
 {
     if (!area_.isValid()) { return; }

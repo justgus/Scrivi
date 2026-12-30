@@ -493,9 +493,16 @@ void KeepSurface::paintBackdrop(QPainter& g, const QRect& rect, bool dark)
     // The Landing's warm grey with a little depth (user, 2026-11-02: GNOME draws no shadow for Qt's frame on Wayland, so a
     // window in the system colour could not be told from a project window). The Ground replaces it in S5.
     QLinearGradient bg(0, 0, 0, rect.height());
-    bg.setColorAt(0, dark ? QColor("#45403b") : QColor("#ece7e0"));
-    bg.setColorAt(1, dark ? QColor("#2e2a27") : QColor("#d8d1c7"));
+    bg.setColorAt(0, backdropAt(0, dark));
+    bg.setColorAt(1, backdropAt(1, dark));
     g.fillRect(rect, bg);
+}
+
+QColor KeepSurface::backdropAt(double f, bool dark)
+{
+    const QColor a(dark ? 0x45403b : 0xece7e0), b(dark ? 0x2e2a27 : 0xd8d1c7);
+    const auto mid = [f](int from, int to) { return int(std::lround(from + (to - from) * std::clamp(f, 0.0, 1.0))); };
+    return {mid(a.red(), b.red()), mid(a.green(), b.green()), mid(a.blue(), b.blue())};
 }
 
 void KeepSurface::paintEvent(QPaintEvent*)
@@ -545,7 +552,14 @@ void KeepSurface::paintEvent(QPaintEvent*)
         if (w.projectID == floating || w.projectID == withheld_) { continue; }   // a Folio in hand is drawn above the Shelf instead
         const double a = model_->arrival(w.projectID);
         if (a >= 1) {
-            paintWork(g, w, {});
+            const double k = scale();
+            QVariantList looks = folioLooks(*model_, w, k, model_->selectedID() == w.projectID, palette());
+            if (looks.isEmpty()) {
+                paintWork(g, w, {});
+            } else {
+                looks << font().toString();
+                pictures_.paint(g, w.projectID, std::move(looks), folioExtent(w, rectOf(w), k), [&](QPainter& p) { paintWork(p, w, {}); });
+            }
             continue;
         }
         // R2-Q2: arriving with the Awakening — faded up, settling from slightly smaller.
@@ -558,6 +572,25 @@ void KeepSurface::paintEvent(QPaintEvent*)
         paintWork(g, w, {});
         g.restore();
     }
+    pictures_.sweep();
+}
+
+QVariantList KeepSurface::folioLooks(const KeepModel& model, const KeepModel::Work& w, double k, bool selected, const QPalette& palette)
+{
+    if (model.drawingIn(w.projectID)) { return {}; }
+    const KeepModel::Card card = model.card(w.projectID);
+    QVariantList looks{model.folio(w.projectID), model.ghost(w.projectID), card.summary, int(card.state), card.reason, w.lastPath, w.scale * k, selected,
+                       palette.cacheKey()};
+    if (const std::optional<KeepModel::Art> art = model.art(w.projectID)) {
+        looks << art->entryID << art->image.cacheKey() << art->mode << art->focus << art->field << art->fieldDark << art->ink;
+    }
+    return looks;
+}
+
+QRectF KeepSurface::folioExtent(const KeepModel::Work& w, const QRectF& r, double k)
+{
+    const double lift = KeepModel::kBehindStep * KeepModel::kCardWidth * w.scale * k / KeepModel::kGridWidth;
+    return r.adjusted(-lift - 3, -lift - 3, 3, 2 * k * w.scale + 3);
 }
 
 // SP-304: the Folio alone, in `r`.

@@ -34,11 +34,15 @@ class TrunkGroundLayer : public QObject
 public:
     TrunkGroundLayer(KeepModel* keep, QWidget* on);
 
-    void show(const QString& id, QStringList holding);   // another `id`: at once, no glide
+    void show(const QString& id, QStringList holding);   // another `id`: no glide, the old one fades
     void refresh();                                      // shown, hidden, a setting: makes what is due; starts or stops the frames
     void paint(QPainter& g);                             // the backdrop, and the Ground on it
     // SP-309 Q5: while something is dragged it holds still, drawn once; on release it goes on from where it was.
     void hold();
+    // Q8: `was` gives way to this Ground, over 0.3 s; at once under Reduce Motion or with nothing to fade.
+    void fadeFrom(const QPixmap& was);
+    [[nodiscard]] QPixmap picture();                     // as it is now, whole
+    [[nodiscard]] bool isFading() const;
     void release();
 
     [[nodiscard]] bool isHeld() const { return !held_.isNull(); }
@@ -59,6 +63,7 @@ private:
     QVariantMap   ground_, previous_;
     QElapsedTimer changed_;
     bool          watching_ = false;
-    QPixmap       held_;
+    QPixmap       held_, was_;
+    QElapsedTimer fade_;
     double        heldAt_ = 0, behind_ = 0;   // seconds
 };

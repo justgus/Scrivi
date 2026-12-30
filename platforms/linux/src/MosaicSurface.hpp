@@ -16,7 +16,7 @@ class QLabel;
 class QListWidget;
 class QMenu;
 class QPlainTextEdit;
-class QPushButton;
+class Inscription;
 class QToolButton;
 
 // MosaicSurface — a MOSAIC on Linux (EP-070 S5, SP-309, T-0960, T-0962, T-0963): what the writer gathers, laid out freely, connected and
@@ -80,11 +80,13 @@ public:
 
     [[nodiscard]] QPlainTextEdit* editor() const { return words_; }
     [[nodiscard]] TrunkSurface::Camera camera() const { return camera_; }
+    [[nodiscard]] QList<QRect> atFoot() const;   // what stands there now: the words, the chosen tiles' bar, what is said at the left
     [[nodiscard]] TrunkGroundLayer* ground() const { return ground_; }
     [[nodiscard]] QRectF view() const;               // what the bar and the earlier states leave clear
 
 signals:
     void beginRequested();   // SP-311: Begin a Story…
+    void footChanged();
     void errorRaised(const QString& message);
     void surfaceMenuRequested(const QPoint& globalPos);
 
@@ -159,10 +161,12 @@ private:
     QSet<QString>          moving_;
     TrunkSurface::Camera   panFrom_;
 
+    mutable KeptPictures   pictures_;   // only a cache: painting changes nothing else
     QWidget*               bar_ = nullptr;
     QWidget*               foot_ = nullptr;
     QWidget*               note_ = nullptr;
-    QPushButton*           begin_ = nullptr;
+    Inscription*           begin_ = nullptr;
+    int                    footRoom_ = 120;   // Begin a Story, and why not
     QWidget*               panel_ = nullptr;
     QPlainTextEdit*        words_ = nullptr;
     QListWidget*           states_ = nullptr;

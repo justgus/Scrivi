@@ -56,6 +56,7 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QPlainTextEdit>
+#include <QAbstractButton>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QSignalSpy>
@@ -103,9 +104,9 @@ void whenModal(std::function<bool(T*)> step)
     t->start();
 }
 
-QPushButton* button(QWidget* w, const QString& text)
+QAbstractButton* button(QWidget* w, const QString& text)
 {
-    for (QPushButton* b : w->findChildren<QPushButton*>()) {
+    for (QAbstractButton* b : w->findChildren<QAbstractButton*>()) {
         if (b->text() == text) { return b; }
     }
     return nullptr;

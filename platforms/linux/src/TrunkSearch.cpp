@@ -6,6 +6,7 @@
 #include "AsyncCall.hpp"
 #include "FlowLayout.hpp"
 #include "HistoryGate.hpp"
+#include "Inscription.hpp"
 #include "KeepSettings.hpp"
 #include "ScriviBridge.hpp"
 #include "Spyglass.hpp"
@@ -43,7 +44,7 @@ const QString kQueryKey = QStringLiteral("scrivi.trunk.query.v1"), kOrganization
               kSeedKey = QStringLiteral("scrivi.trunk.seed.v1"), kCriteriaKey = QStringLiteral("scrivi.trunk.criteria.v1"),
               kRelatedKey = QStringLiteral("scrivi.trunk.related.v1");
 constexpr const char* kOrganizations[] = {"discovery", "chronological", "origin"};   // TrunkSurface::Organization's order
-constexpr int kTop = 64 + TrunkSurface::kTabs, kFoot = 72, kPanelWidth = 340, kLimit = 500;
+constexpr int kTop = 64 + TrunkSurface::kTabs, kPanelWidth = 340, kLimit = 500;
 
 QString str(const QVariantMap& m, const char* key) { return m.value(QLatin1String(key)).toString(); }
 QVariantMap map(const QVariantMap& m, const char* key) { return m.value(QLatin1String(key)).toMap(); }
@@ -239,11 +240,12 @@ void TrunkSurface::buildSearch()
 QRectF TrunkSurface::view() const
 {
     const double right = panel_ != nullptr && !panel_->isHidden() ? kPanelWidth : 0;
-    return {0, double(kTop), std::max(1.0, width() - right), std::max(1.0, double(height() - kTop - kFoot))};   // the foot: Build a Mosaic
+    return {0, double(kTop), std::max(1.0, width() - right), std::max(1.0, double(height() - kTop - footRoom_))};
 }
 
 void TrunkSurface::placeOverlays()
 {
+    footRoom_ = Inscription::footRoom();
     if (panel_ == nullptr) { return; }
     constexpr int kButton = 180;   // clear of the destination menu
     const int w = std::clamp(width() - kButton - 16, 200, 560);
@@ -328,6 +330,7 @@ void TrunkSurface::updatePanel()
         camera_.x = at.x();
         camera_.y = at.y();
         if (had && !show) { setFocus(); }
+        emit viewChanged();
     }
     const QString shows = show ? QStringLiteral("%1 %2").arg(searchGeneration_).arg(selected_) : QString();
     if (shows == panelShows_) { return; }

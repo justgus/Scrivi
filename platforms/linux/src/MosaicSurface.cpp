@@ -2,6 +2,7 @@
 
 #include "FlowLayout.hpp"
 #include "GlyphIcon.hpp"
+#include "Inscription.hpp"
 #include "KeepSurface.hpp"
 #include "ObjectKindScope.hpp"
 #include "ScriviBridge.hpp"
@@ -44,7 +45,7 @@ using Detail = TrunkSurface::Detail;
 
 namespace {
 
-constexpr int kMenuWidth = 180, kPanelWidth = 300, kFoot = 72, kCameraSaveMs = 500;   // clear of the destination menu, as the search
+constexpr int kMenuWidth = 180, kPanelWidth = 300, kBar = 72, kCameraSaveMs = 500;   // clear of the destination menu, as the search
 constexpr double kStep = 80, kWheelNotch = 60;
 
 bool is(const Tile& t, const char* kind) { return t.kind == QLatin1String(kind); }
@@ -144,7 +145,7 @@ private:
 class SurfaceAccessible : public QAccessibleWidget
 {
 public:
-    SurfaceAccessible(MosaicSurface* s, const MosaicModel* m) : QAccessibleWidget(s, QAccessible::Client, MosaicSurface::tr("The Mosaic")), model_(m) {}
+    SurfaceAccessible(MosaicSurface* s, const MosaicModel* m) : QAccessibleWidget(s, QAccessible::Client), model_(m) {}
     ~SurfaceAccessible() override { for (const QAccessible::Id id : std::as_const(children_)) { QAccessible::deleteAccessibleInterface(id); } }
     [[nodiscard]] MosaicSurface* surface() const { return static_cast<MosaicSurface*>(widget()); }
     [[nodiscard]] QStringList items() const { return model_ ? itemsOf(surface(), model_) : QStringList(); }
@@ -267,12 +268,16 @@ void MosaicSurface::buildBars()
     connect(redo_, &QToolButton::clicked, model_, &MosaicModel::redo);
     statesButton_ = button(row, tr("Earlier States…"));
     statesButton_->setCheckable(true);
-    connect(statesButton_, &QToolButton::clicked, this, &MosaicSurface::showStates);
+    connect(statesButton_, &QToolButton::toggled, this, &MosaicSurface::showStates);
     free_ = button(row, tr("Free"));
     inOrder_ = button(row, tr("In Order"));
     for (QToolButton* b : {free_, inOrder_}) {
         b->setCheckable(true);
-        connect(b, &QToolButton::clicked, this, [this, b] { setInOrder(b == inOrder_); });
+        connect(b, &QToolButton::toggled, this, [this, b](bool on) {   // not `clicked`: AT-SPI's toggle never clicks
+            const bool order = b == inOrder_;
+            if (on && order != ordered_) { setInOrder(order); }
+            if (!on && order == ordered_) { b->setChecked(true); }   // one of the two always is
+        });
     }
     severalButton_ = button(row, tr("Select Several"));
     severalButton_->setCheckable(true);
@@ -315,13 +320,9 @@ void MosaicSurface::buildBars()
     connect(button(row, tr("Remove")), &QToolButton::clicked, this, &MosaicSurface::removeSelection);
     foot_->hide();
 
-    begin_ = new QPushButton(tr("Begin a Story…"), this);   // SP-311 Q2: as Build a Mosaic, until S8 carves the words here
+    begin_ = new Inscription(tr("Begin a Story"), Inscription::Place::Trunk, this);
     begin_->setObjectName(QStringLiteral("mosaicBegin"));
-    QFont large = begin_->font();
-    large.setPointSizeF(large.pointSizeF() * 1.2);
-    begin_->setFont(large);
-    begin_->setAutoDefault(false);
-    connect(begin_, &QPushButton::clicked, this, &MosaicSurface::beginRequested);
+    connect(begin_, &Inscription::clicked, this, &MosaicSurface::beginRequested);
 
     looking_ = new QLabel(tr("Looking for newer words…"), this);
     looking_->setObjectName(QStringLiteral("mosaicLooking"));
@@ -351,6 +352,7 @@ void MosaicSurface::buildBars()
 
 void MosaicSurface::placeOverlays()
 {
+    footRoom_ = Inscription::footRoom(true);
     const int room = std::max(200, width() - kMenuWidth - 16);
     const auto size = [](QWidget* w, int most) {
         const int wide = std::min(most, oneRow(w->layout()->itemAt(0)->widget()));
@@ -363,13 +365,12 @@ void MosaicSurface::placeOverlays()
     const int below = bar_->geometry().bottom() + 6;
     panel_->setGeometry(width() - kPanelWidth, below, kPanelWidth, std::max(1, height() - below));
     const QSize foot = size(foot_, std::max(200, int(view().width()) - 16));
-    begin_->adjustSize();
-    begin_->move(int(view().center().x()) - begin_->width() / 2, height() - begin_->height() - 24);
-    foot_->setGeometry(QRect(QPoint(int(view().center().x()) - foot.width() / 2, begin_->y() - foot.height() - 8), foot));
+    begin_->stand(QRect(0, 0, int(view().right()), height()));
+    foot_->setGeometry(QRect(QPoint(int(view().center().x()) - foot.width() / 2, begin_->words().top() - foot.height() - 4), foot));
     looking_->setVisible(model_->isLooking() && !lookingSoon_.isActive());
     looking_->adjustSize();
     const auto clear = [this](const QWidget* w) { return w->isHidden() || w->x() > looking_->width() + 18; };
-    looking_->move(12, (!clear(foot_) ? foot_->y() - 6 : !clear(begin_) ? begin_->y() - 6 : height() - 12) - looking_->height());
+    looking_->move(12, (!clear(foot_) ? foot_->y() - 6 : !clear(begin_) ? begin_->words().top() - 6 : height() - 12) - looking_->height());
     if (!note_->isHidden()) {
         const QRectF r = rectOf(model_->editingNote());
         const QSize s = QSizeF(std::max(r.width(), 240.0), std::max(r.height(), 170.0)).toSize();
@@ -377,12 +378,20 @@ void MosaicSurface::placeOverlays()
         note_->setGeometry(std::clamp(x, 0, std::max(0, int(view().right()) - s.width())), std::clamp(y, below, std::max(below, height() - s.height())), s.width(), s.height());
         note_->raise();
     }
+    emit footChanged();
+}
+
+QList<QRect> MosaicSurface::atFoot() const
+{
+    QList<QRect> out{begin_->words()};
+    for (const QWidget* w : {static_cast<const QWidget*>(foot_), static_cast<const QWidget*>(looking_)}) { if (!w->isHidden()) { out.append(w->geometry()); } }
+    return out;
 }
 
 QRectF MosaicSurface::view() const
 {
     const double top = bar_->geometry().bottom() + 6, right = panel_->isHidden() ? 0 : kPanelWidth;
-    return {0, top, std::max(1.0, width() - right), std::max(1.0, height() - top - kFoot)};
+    return {0, top, std::max(1.0, width() - right), std::max(1.0, height() - top - footRoom_)};
 }
 
 // ---- What the model holds, laid out --------------------------------------------------------------------------------------------------
@@ -404,9 +413,9 @@ void MosaicSurface::modelChanged()
         statesOf_.clear();
         states_->clear();
         severalButton_->setChecked(false);
-        setAccessibleName(model_->openName());
         if (!panel_->isHidden()) { showStates(false); }
     }
+    if (const QString name = model_->openName(); !name.isEmpty() && name != accessibleName()) { setAccessibleName(name); }   // known only once it is read; and after Rename
     if (!model_->isLooking()) { lookingSoon_.stop(); } else if (looking_->isHidden() && !lookingSoon_.isActive()) { lookingSoon_.start(); }
     place();
     if (!looked_) { firstLook(); }
@@ -432,9 +441,8 @@ void MosaicSurface::modelChanged()
     undo_->setToolTip(u.isEmpty() ? tr("Undo") : tr("Undo %1").arg(u));
     redo_->setEnabled(!r.isEmpty());
     redo_->setToolTip(r.isEmpty() ? tr("Redo") : tr("Redo %1").arg(r));
-    begin_->setEnabled(model_->canBegin());
-    begin_->setToolTip(model_->whyNotBegin());
-    begin_->setAccessibleDescription(begin_->toolTip());
+    begin_->setReason(model_->whyNotBegin());
+    placeOverlays();   // what stands on it moves with the reason
     if (!panel_->isHidden()) { readStates(); }
     update();
 }
@@ -682,7 +690,7 @@ void MosaicSurface::step(int key, Qt::KeyboardModifiers m)
 void MosaicSurface::intoView(const QString& id)
 {
     const QRectF r = rectOf(id).adjusted(-16, -16, 16, 16);
-    const QRectF v = view().adjusted(0, 0, 0, -kFoot);
+    const QRectF v = view().adjusted(0, 0, 0, -kBar);
     const auto shift = [](double lo, double hi, double from, double to) {
         if (hi - lo > to - from) { return (from + to - lo - hi) / 2; }   // larger than the view: its middle
         return lo < from ? from - lo : hi > to ? to - hi : 0.0;
@@ -741,7 +749,7 @@ void MosaicSurface::fit(const QList<QRectF>& frames, double fill, double atMost)
     QRectF box;
     for (const QRectF& f : frames) { box |= f; }
     const QRectF v = view();
-    const double high = std::max(80.0, v.height() - kFoot);
+    const double high = std::max(80.0, v.height() - kBar);
     const double z = std::clamp(std::min({v.width() * fill / box.width(), high * fill / box.height(), atMost}), TrunkSurface::kMinZoom, TrunkSurface::kMaxZoom);
     setCamera({z, box.center().x(), box.center().y() + (v.height() - high) / 2 / z});
 }
@@ -812,6 +820,7 @@ void MosaicSurface::paintEvent(QPaintEvent*)
             if (r.adjusted(-4, -4, 4, 4).intersects(rect())) { paintTile(g, model_->mosaic()->tiles.at(p.tile), p, r); }
         }
     }
+    pictures_.sweep();
     const QColor ink = palette().color(QPalette::WindowText), base = palette().color(QPalette::Window), accent = palette().color(QPalette::Highlight);
     for (const Link& l : model_->mosaic()->links) {   // its name, or a dot: what is clicked to change it
         const QRectF r = rectOf(l.id);
@@ -874,9 +883,16 @@ void MosaicSurface::paintTile(QPainter& g, const Tile& t, const Placed& p, const
     const bool near = TrunkSurface::detailAt(r.width() * 1.1) != Detail::Mark;   // a note is narrower than a card: its words show as soon
     const Foot foot = near ? footOf(t, p.frame.size()) : Foot{};
     if (is(t, "passage")) {
-        TrunkSurface::paintPassage(g, t.card, r, selected, t.text.isEmpty(), font(), pal, foot.height);
+        pictures_.paint(g, t.id, TrunkSurface::passageLooks(t.card, r, selected, t.text.isEmpty(), font(), pal, foot.height), r.adjusted(-3, -3, 3, 3),
+                        [&](QPainter& on) { TrunkSurface::paintPassage(on, t.card, r, selected, t.text.isEmpty(), font(), pal, foot.height); });
     } else if (is(t, "work") && available(t)) {
-        KeepSurface::paintFolio(g, *model_->keep(), model_->keep()->work(t.projectID), r, k, selected, pal);
+        const KeepModel::Work w = model_->keep()->work(t.projectID);
+        const auto draw = [&](QPainter& on) { KeepSurface::paintFolio(on, *model_->keep(), w, r, k, selected, pal); };
+        if (QVariantList looks = KeepSurface::folioLooks(*model_->keep(), w, k, selected, pal); looks.isEmpty()) {
+            draw(g);
+        } else {
+            pictures_.paint(g, t.id, std::move(looks), KeepSurface::folioExtent(w, r, k), draw);
+        }
         if (TrunkSurface::detailAt(r.width()) != Detail::Mark) {
             TrunkSurface::paintFoot(g, TrunkSurface::titleOf(*model_->keep(), t.projectID), {}, r, p.frame.size(), font(), pal);
         }

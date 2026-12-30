@@ -46,6 +46,11 @@ std::pair<RGB, RGB> wash(double alt)
     const double t = (alt - a.alt) / (b.alt - a.alt);
     return {a.zenith.mix(b.zenith, t), a.horizon.mix(b.horizon, t)};
 }
+RGB earthOf(const Light& light)
+{
+    const RGB base{0.46, 0.42, 0.36};
+    return base.mix(base.times(rgbOf(light.colour)).scaled(light.level), light.illumination);
+}
 const RGB kGold{0.86, 0.68, 0.30}, kSilver{0.88, 0.89, 0.93};
 
 QVariantList bodies(const QVariantMap& sky, const char* kind)
@@ -81,40 +86,6 @@ struct Saturate {
     }
 };
 
-// A box blur's three passes on the alpha (≈ a Gaussian of σ ≈ radius): the Mac's .shadow(radius: 6).
-void blurAlpha(QImage& img, int radius)
-{
-    const int w = img.width(), h = img.height();
-    std::vector<int> a(size_t(w) * size_t(h)), t(a.size());
-    for (int y = 0; y < h; ++y) {
-        const QRgb* row = reinterpret_cast<const QRgb*>(img.constScanLine(y));
-        for (int x = 0; x < w; ++x) { a[size_t(y) * size_t(w) + size_t(x)] = qAlpha(row[x]); }
-    }
-    const int span = 2 * radius + 1;
-    for (int pass = 0; pass < 3; ++pass) {
-        for (int y = 0; y < h; ++y) {   // across
-            int sum = 0;
-            for (int x = -radius; x <= radius; ++x) { sum += a[size_t(y) * size_t(w) + size_t(std::clamp(x, 0, w - 1))]; }
-            for (int x = 0; x < w; ++x) {
-                t[size_t(y) * size_t(w) + size_t(x)] = sum / span;
-                sum += a[size_t(y) * size_t(w) + size_t(std::min(x + radius + 1, w - 1))] - a[size_t(y) * size_t(w) + size_t(std::max(x - radius, 0))];
-            }
-        }
-        for (int x = 0; x < w; ++x) {   // down
-            int sum = 0;
-            for (int y = -radius; y <= radius; ++y) { sum += t[size_t(std::clamp(y, 0, h - 1)) * size_t(w) + size_t(x)]; }
-            for (int y = 0; y < h; ++y) {
-                a[size_t(y) * size_t(w) + size_t(x)] = sum / span;
-                sum += t[size_t(std::min(y + radius + 1, h - 1)) * size_t(w) + size_t(x)] - t[size_t(std::max(y - radius, 0)) * size_t(w) + size_t(x)];
-            }
-        }
-    }
-    for (int y = 0; y < h; ++y) {
-        QRgb* row = reinterpret_cast<QRgb*>(img.scanLine(y));
-        for (int x = 0; x < w; ++x) { row[x] = qRgba(0, 0, 0, a[size_t(y) * size_t(w) + size_t(x)]); }   // premultiplied black
-    }
-}
-
 constexpr double kShadowRadius = 6;
 
 }  // namespace
@@ -145,6 +116,12 @@ Prominence prominence(const QString& name)
     if (name == QLatin1String("subtle")) { return {0.75, 0.8}; }
     if (name == QLatin1String("vivid")) { return {1.25, 1.2}; }
     return {1, 1};
+}
+
+QColor earth(const Light& light)
+{
+    const RGB c = earthOf(light).scaled(0.9);
+    return QColor::fromRgbF(float(c.r), float(c.g), float(c.b));
 }
 
 double starAlpha(const QVariantMap& sky)
@@ -304,12 +281,45 @@ void draw(QPainter& g, const QVariantMap& sky, const Light& light, Prominence pr
     }
     g.restore();
     // Q2: the low horizon, lit by the key light; fixed, as the sky.
-    const RGB groundBase{0.46, 0.42, 0.36};
-    const RGB ground = groundBase.mix(groundBase.times(rgbOf(light.colour)).scaled(light.level), light.illumination);
+    const RGB ground = earthOf(light);
     QLinearGradient gg(0, horizonY, 0, size.height());
     gg.setColorAt(0, sat(ground));
     gg.setColorAt(1, sat(ground.scaled(0.8)));
     g.fillRect(QRectF(0, horizonY, size.width(), size.height() - horizonY), gg);
+}
+
+// A box blur's three passes on the alpha (≈ a Gaussian of σ ≈ radius): the Mac's .shadow(radius: 6).
+void blurAlpha(QImage& img, int radius)
+{
+    const int w = img.width(), h = img.height();
+    std::vector<int> a(size_t(w) * size_t(h)), t(a.size());
+    for (int y = 0; y < h; ++y) {
+        const QRgb* row = reinterpret_cast<const QRgb*>(img.constScanLine(y));
+        for (int x = 0; x < w; ++x) { a[size_t(y) * size_t(w) + size_t(x)] = qAlpha(row[x]); }
+    }
+    const int span = 2 * radius + 1;
+    for (int pass = 0; pass < 3; ++pass) {
+        for (int y = 0; y < h; ++y) {   // across
+            int sum = 0;
+            for (int x = -radius; x <= radius; ++x) { sum += a[size_t(y) * size_t(w) + size_t(std::clamp(x, 0, w - 1))]; }
+            for (int x = 0; x < w; ++x) {
+                t[size_t(y) * size_t(w) + size_t(x)] = sum / span;
+                sum += a[size_t(y) * size_t(w) + size_t(std::min(x + radius + 1, w - 1))] - a[size_t(y) * size_t(w) + size_t(std::max(x - radius, 0))];
+            }
+        }
+        for (int x = 0; x < w; ++x) {   // down
+            int sum = 0;
+            for (int y = -radius; y <= radius; ++y) { sum += t[size_t(std::clamp(y, 0, h - 1)) * size_t(w) + size_t(x)]; }
+            for (int y = 0; y < h; ++y) {
+                a[size_t(y) * size_t(w) + size_t(x)] = sum / span;
+                sum += t[size_t(std::min(y + radius + 1, h - 1)) * size_t(w) + size_t(x)] - t[size_t(std::max(y - radius, 0)) * size_t(w) + size_t(x)];
+            }
+        }
+    }
+    for (int y = 0; y < h; ++y) {
+        QRgb* row = reinterpret_cast<QRgb*>(img.scanLine(y));
+        for (int x = 0; x < w; ++x) { row[x] = qRgba(0, 0, 0, a[size_t(y) * size_t(w) + size_t(x)]); }   // premultiplied black
+    }
 }
 
 QImage silhouette(const QPainterPath& arch, qreal dpr)

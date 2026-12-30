@@ -81,6 +81,8 @@ public:
     [[nodiscard]] GroupPresenter* presenter(const QString& arch) const { return presenters_.value(arch); }
     [[nodiscard]] bool isBack(const Occurrence& o) const;        // a cover on a carousel's ring behind its front
     [[nodiscard]] QString featuredOf(const QString& arch) const; // the front kept, or Find…'s while it shows a match (Q5)
+    [[nodiscard]] double horizon() const;   // how far down the sky ends, 0…1
+    [[nodiscard]] int footRoom() const;     // what the last arch scrolls clear of
     [[nodiscard]] HallGround* ground() const { return ground_; }
     void showMenuFor(const Occurrence& o, QPoint global);
     void addCommands(QMenu* m, const Occurrence& o);             // the cover's or plate's commands; shared with the menus

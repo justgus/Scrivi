@@ -60,6 +60,7 @@
 
 #include <atomic>
 #include <cstdio>
+#include <functional>
 
 namespace {
 
@@ -307,6 +308,60 @@ int main(int argc, char** argv)
                                     && workFor(keep, placeholder).projectID.isEmpty(); }, 15000),
           QStringLiteral("§6 the dimmed recents entry becomes its project once it can be read"));
     check(settled(keep, 3) && keep->card(awayID).state == KeepModel::CardState::Ready, QStringLiteral("§6 and is ready"));
+
+    // ── §6b I-0433: over a moving Ground an unchanged Folio is a kept picture, drawn again when anything it shows changes ─────
+    {
+        QTest::qWait(300);
+        const auto afresh = [&] {   // how many the next frame draws
+            surface->grab();
+            surface->grab();
+            const int was = surface->drawnAfresh();
+            surface->grab();
+            return surface->drawnAfresh() - was;
+        };
+        const auto changed = [&](const std::function<void()>& change) {
+            surface->grab();
+            const int was = surface->drawnAfresh();
+            change();
+            QTest::qWait(600);   // a size glides
+            surface->grab();
+            return surface->drawnAfresh() > was;
+        };
+        check(afresh() == 0, QStringLiteral("§6b an unchanged Keep draws no Folio afresh"));
+        const QString chosen = keep->selectedID();
+        check(changed([&] { keep->select(chosen == awayID ? secondID : awayID); }), QStringLiteral("§6b choosing one draws it"));
+        check(changed([&] { keep->setScale(awayID, workFor(keep, awayID).scale * 1.1); }), QStringLiteral("§6b so does its size"));
+        const QPalette was = surface->palette();
+        QPalette other = was;
+        other.setColor(QPalette::Highlight, Qt::magenta);
+        check(changed([&] { surface->setPalette(other); }), QStringLiteral("§6b and the palette"));
+        surface->setPalette(was);
+        keep->undoStack()->undo();
+        keep->select(chosen);
+        // The picture is what drawing it gives, wherever it lies between two pixels.
+        const KeepModel::Work w = workFor(keep, secondID);
+        const auto shown = [&](bool kept) {
+            QImage img(700, 700, QImage::Format_ARGB32_Premultiplied);
+            img.fill(QColor("#dad3c9"));
+            QPainter g(&img);
+            g.setRenderHint(QPainter::Antialiasing);
+            const double k = surface->scale();
+            const QPointF shift = QPointF(60.37, 70.81) - surface->rectOf(w).topLeft();
+            KeptPictures pictures;
+            const auto draw = [&](QPainter& p) { surface->paintWork(p, w, shift); };
+            if (kept) { pictures.paint(g, w.projectID, {1}, KeepSurface::folioExtent(w, surface->rectOf(w).translated(shift), k), draw); } else { draw(g); }
+            return img;
+        };
+        const QImage direct = shown(false), picture = shown(true);
+        int worst = 0;
+        for (int y = 0; y < direct.height(); ++y) {
+            for (int x = 0; x < direct.width(); ++x) {
+                const QColor a = direct.pixelColor(x, y), b = picture.pixelColor(x, y);
+                worst = std::max({worst, std::abs(a.red() - b.red()), std::abs(a.green() - b.green()), std::abs(a.blue() - b.blue())});
+            }
+        }
+        check(worst <= 4, QStringLiteral("§6b the picture is the drawing itself (furthest %1 of 255)").arg(worst));
+    }
 
     // ── §7 handling and spatial undo (SP-255) ─────────────────────────────────────────────────────────────────────────
     {

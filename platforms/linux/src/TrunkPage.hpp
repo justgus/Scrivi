@@ -9,6 +9,7 @@
 
 class MosaicSurface;
 class QButtonGroup;
+class Inscription;
 class QFrame;
 class QLabel;
 class QMenu;
@@ -32,6 +33,7 @@ class TrunkPage : public QWidget
 
 public:
     TrunkPage(const QString& appSupportRoot, KeepModel* keep, QWidget* parent = nullptr);
+    ~TrunkPage() override;
 
     [[nodiscard]] TrunkSurface* trunk() const { return trunk_; }
     [[nodiscard]] MosaicModel* mosaics() const { return model_; }
@@ -41,6 +43,7 @@ public:
     void addDestinationCommands(QMenu* menu);
     [[nodiscard]] UndoCommands undoCommands() const;   // the typing's while a note is typed, else the open Mosaic's; on the Trunk's tab, a deleted one's
     void say(const QString& mosaicID, const QString& name);   // “Added to …”, with Open, for a few seconds
+    [[nodiscard]] QList<QRect> atFoot() const;       // the words and what stands about them, in this page
     void showMosaic(const QString& mosaicID);        // from the Spyglass: the Landing Page comes to it
 
 signals:
@@ -48,6 +51,7 @@ signals:
     void errorRaised(const QString& message);
     void surfaceMenuRequested(const QPoint& globalPos);
     void shownRequested();
+    void footChanged();
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
@@ -70,7 +74,7 @@ private:
     QWidget*        row_ = nullptr;
     QButtonGroup*   group_ = nullptr;
     QString         shows_;                          // the tabs as last made
-    QPushButton*    build_ = nullptr;
+    Inscription*    build_ = nullptr;
     QFrame*         notice_ = nullptr;
     QLabel*         noticeText_ = nullptr;
     QPushButton*    noticeButton_ = nullptr;

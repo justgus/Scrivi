@@ -1,5 +1,12 @@
 # Issue Backlog
 
+*Last Updated: 2026-12-30 — **I-0451** filed (the Arcade Reader's smoke under load), found by [SP-313].*
+*Last Updated: 2026-12-28 — **I-0449, I-0443, I-0433, I-0380 → `Issue-active.md`** with [SP-313]'s activation (user, 2026-12-28: *"Activate and build"*).*
+
+*Last Updated: 2026-12-28 — **I-0433, I-0443, I-0380 → [SP-313]** (user, 2026-12-28: *"As recommended"*).*
+
+*Last Updated: 2026-12-28 — **I-0449 → [SP-313]** (user, 2026-12-28: *"Plan S8.  Add I-0449 to the Sprint."*); **I-0380** 🟠 Resolved - Not Verified, found already fixed; **I-0433** measured.*
+
 *Last Updated: 2026-12-27 — **I-0449 filed here** (found building [SP-312]); not assigned.*
 *Last Updated: 2026-12-25 — **I-0447: Follow Its Work and Stop Following added** ([SP-310] Q4) (user, 2026-12-25: *"As recommended"*).*
 *Last Updated: 2026-12-25 — **I-0447 filed here** (from [SP-309]'s live pass); not assigned.*
@@ -134,12 +141,12 @@ very still* and *The Marsh Book* (`*Marsh*`) are not.
 
 ---
 
-## I-0449: `[Linux]` The accessibility smoke's timing check fails now and then
+## I-0451: `[Linux]` The Arcade Reader's smoke fails now and then when the machine is busy
 
-**Found:** 2026-12-27, running every smoke for [SP-312].
-**What:** *a split costs under a quarter of a full build* (`platforms/linux/tests/accessibility_smoke.cpp:277`) compares two short timings from one run. On `scrivi-vm`, run alone, it failed 3 of 12 on the last commit's build (`3fef83bd`) and 2 of 12 on [SP-312]'s, at 329–476 µs against 1,180–1,302 µs.
-**Fix direction:** time each several times and compare the fastest, as one slow moment then fails nothing.
-**Severity:** Low: only the test. It can turn CI red for no fault.
+**Found:** 2026-12-30, by [SP-313]'s full runs on `scrivi-vm`. Six at once: 3 of 9 fail on `253a3275` (before the Sprint), 3 of 9 with it. Alone it passes. It passed in CI on the last pushes.
+**What:** `arcade_reader_smoke`, one of three checks: *§4 larger text: more pages (6 → 6)*, *§7 Go to Note: the note's own page (chapter 1, page 0)*, or *§4 and its page is shown: 0*.
+**Likely:** a page count or place read before WebEngine has laid the chapter out again. ⚠️ Not looked into: if the Reader does it and not only the test, *Go to Note* on a busy machine can land on the chapter's first page.
+**Severity:** Low.
 **Sprint:** Not assigned.
 **Status:** 🔵 Open.
 
@@ -169,48 +176,6 @@ share, the core answers for the work's own branch (✅ shown by `trunk_spyglass_
 **Status:** 🔵 Open.
 
 ---
-
-## I-0443: `[Core]` The Trunk's search and work profile make a folder where a missing work was
-
-**Found:** 2026-12-24, building [SP-307]: `trunk_smoke` moved a work away and could not move it back. Reproduced alone on `scrivi-vm`.
-**What:** for a path that does not exist, `scrivi_trunk_work_profile` and `scrivi_trunk_search_work` answer `ok` with nothing found, and `saveIndex`
-(`ScriviCore/src/public_api/scrivi_c_api.cpp:8004`) creates `<path>/.scrivi-cache/trunk-index.bin`. The folder left there is in the way when the work returns.
-**Not reached from the apps:** the Mac's `KeepModel.withProjectPath` checks the path first, and so does Linux since [SP-307] (`missing`, `TrunkSearch.cpp`). A drive that goes
-away between the check and the call could still meet it.
-**Fix direction:** both endpoints answer with an error when the package is not there; `saveIndex` never creates the package's own folder.
-**Severity:** Low.
-**Sprint:** Not assigned.
-**Status:** 🔵 Open.
-
----
-
-## I-0433: `[Linux]` The Landing window takes about 400 ms a frame on the VM while its Ground moves
-
-**Found:** 2026-12-23, in the same log: median 395–440 ms, for 63 s at 14:54 and 18 s at 15:10, against a timer of 50 ms. The GUI thread is then busy almost all the time, so clicks lag.
-⚠️ Inferred, not measured: that it is the Keep, because each run starts once its Folios are read. The log names no destination. The VM draws in software; a machine with a GPU may differ.
-**The Trunk too, 2026-12-24 ([SP-307]):** a frame of it takes about 67 ms (1600 × 1000, offscreen, Debug) against the same 50 ms timer. The user's live pass: the movement is
-*"jerky (i.e. not smooth)"*, but *"does not appear to cause lag in the UI"*.
-**Way round:** Settings ▸ Keep's Rest, or the desktop's Reduce Motion, stills the Ground.
-**Fix direction:** measure a frame first (which layer costs what, at the user's window size); keep what does not move as a picture; lengthen the timer when a frame overruns it.
-**Severity:** Medium.
-**Sprint:** Not assigned.
-**Status:** 🔵 Open.
-
----
-## I-0380: `[Linux]` `accessibility_atspi.sh` fails: its expected page predates "End of chapter"
-
-**Found:** 2026-12-01, running every Linux test on `scrivi-vm` for [SP-254] (build 1.0.467, `c8e7f39`); filed (user, 2026-12-01: *"File it"*).
-**What:** `platforms/linux/tests/accessibility_atspi.sh` (the manuscript read over a real AT-SPI bus; not in CI) fails "GetText is the
-page at rest" and "character count 174 = the page's 160". The app gives *"…Second scene.\nEnd of chapter\nChapter Two…"*; the
-checker expects an empty line where the chapter ends.
-**Cause:** [SP-184] Q4 (`1228d3b`, 2026-11-06) made a chapter's closing divider read *"End of chapter"* (Apple's words). The
-in-process smoke was updated with it (`tests/accessibility_smoke.cpp:120`); the AT-SPI checker's expected page was not
-(`tests/accessibility_atspi.py:16–17`). The app is right; the test is stale. Not [SP-254]'s — it does not touch the manuscript.
-**Next:** `PAGE` in `accessibility_atspi.py` gains `End of chapter` (as `accessibility_smoke.cpp:120`); re-run on `scrivi-vm`.
-⚠️ Because it is not in CI (it needs a real AT-SPI bus), it went stale unseen for 25 days — whether the rig loop should run it is
-worth a ruling.
-**Severity:** Low — a test only; Orca is given the right text.
-**Status:** 🔵 Open.
 
 ## I-0349: `[Linux]` After a load the window freezes ~5.5 s ("Wait or Force Quit")
 
@@ -329,6 +294,7 @@ by timing either has a race in the test (it reads the scroll before a deferred s
 sometimes lost) — a writer would see the second.
 **Next:** run the smoke in a loop (and under load, `stress`) to get the rate; when it fails, log the order of the scroll request
 and the layout it waits on.
+**Run again 2026-12-28** on `scrivi-vm`: 8 of 8 clean.
 **Status:** 🔵 Open.
 
 ---

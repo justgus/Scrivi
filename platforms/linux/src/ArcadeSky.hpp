@@ -36,6 +36,9 @@ struct Light {
 struct Prominence { double scale = 1, saturation = 1; };
 Prominence prominence(const QString& name);   // "subtle" · "normal" · "vivid"
 
+// The low horizon in this light, at its middle: what the Arcade's words are cut into (SP-303 Q7).
+QColor earth(const Light& light);
+
 // How bright the stars are (0 by day), and whether any twinkle is drawn (the sky's only ambient motion, Q6).
 double starAlpha(const QVariantMap& sky);
 
@@ -49,6 +52,7 @@ void draw(QPainter& g, const QVariantMap& sky, const Light& light, Prominence p,
 void drawStone(QPainter& g, const QPainterPath& arch, const Light& light, const QImage& shadow);
 // The Mac's `ArchShape`: two piers on plinths, a round head with a keystone; `rise` above the spring line.
 QPainterPath archPath(const QRectF& r, double pier, double rise);
+void blurAlpha(QImage& img, int radius);   // softens the alpha alone; the colour becomes black
 QImage silhouette(const QPainterPath& arch, qreal dpr);   // the Mac's .shadow(radius: 6), black; drawn at `shadowOpacity`
 
 }  // namespace ArcadeSky

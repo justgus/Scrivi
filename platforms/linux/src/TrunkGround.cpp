@@ -121,6 +121,8 @@ void draw(QPainter& g, const QVariantMap& ground, double t, const KeepGround::St
 
 }   // namespace TrunkGround
 
+namespace { constexpr int kFadeMs = 300; }
+
 TrunkGroundLayer::TrunkGroundLayer(KeepModel* keep, QWidget* on) : QObject(on), keep_(keep), on_(on)
 {
     frames_.setInterval(KeepModel::kGroundFrameMs);
@@ -153,6 +155,7 @@ std::optional<double> TrunkGroundLayer::change() const
 void TrunkGroundLayer::show(const QString& id, QStringList holding)
 {
     holding.sort();
+    if (id != id_ && !id_.isEmpty() && on_->isVisible() && !isFading()) { fadeFrom(picture()); }
     id_ = id;
     holding_ = std::move(holding);
     refresh();
@@ -182,7 +185,8 @@ void TrunkGroundLayer::refresh()
             }
         }
     }
-    const bool run = seen && !isHeld() && !ground_.isEmpty() && (!still() || change().has_value());
+    const bool run = seen && !isHeld() && !ground_.isEmpty() && (!still() || change().has_value() || isFading());
+    frames_.setInterval(isFading() ? 16 : KeepModel::kGroundFrameMs);
     if (run && !frames_.isActive()) { frames_.start(); }
     if (!run && frames_.isActive()) {
         frames_.stop();
@@ -205,11 +209,26 @@ void TrunkGroundLayer::paint(QPainter& g)
 {
     if (isHeld() && held_.deviceIndependentSize().toSize() == on_->size()) { g.drawPixmap(0, 0, held_); return; }
     draw(g);
+    if (!isFading()) { was_ = {}; return; }
+    g.save();
+    g.setOpacity(1 - fade_.elapsed() / double(kFadeMs));
+    g.drawPixmap(0, 0, was_);
+    g.restore();
 }
 
-void TrunkGroundLayer::hold()
+bool TrunkGroundLayer::isFading() const { return !was_.isNull() && fade_.elapsed() < kFadeMs && !keep_->reduceMotion(); }
+
+void TrunkGroundLayer::fadeFrom(const QPixmap& was)
 {
-    if (isHeld() || on_->size().isEmpty()) { return; }
+    was_ = keep_->reduceMotion() ? QPixmap() : was;
+    fade_.start();
+    on_->update();
+    refresh();
+}
+
+QPixmap TrunkGroundLayer::picture()
+{
+    if (on_->size().isEmpty()) { return {}; }
     QPixmap picture(on_->size() * on_->devicePixelRatioF());
     picture.setDevicePixelRatio(on_->devicePixelRatioF());
     {
@@ -217,8 +236,15 @@ void TrunkGroundLayer::hold()
         g.setRenderHint(QPainter::Antialiasing);
         draw(g);
     }
+    return picture;
+}
+
+void TrunkGroundLayer::hold()
+{
+    if (isHeld() || on_->size().isEmpty()) { return; }
+    was_ = {};
+    held_ = picture();
     heldAt_ = KeepGround::clockNow();
-    held_ = picture;
     refresh();
 }
 

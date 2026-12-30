@@ -479,6 +479,11 @@ jobs:
           platforms/linux/tests/trunk_begin_smoke.sh \
             ./build/platforms/linux/scrivi_linux_trunk_begin_smoke
 
+      - name: Inscriptions smoke test
+        run: |
+          platforms/linux/tests/inscription_smoke.sh \
+            ./build/platforms/linux/scrivi_linux_inscription_smoke
+
       - name: Trunk passages smoke test
         run: |
           platforms/linux/tests/trunk_passages_smoke.sh \

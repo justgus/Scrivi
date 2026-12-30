@@ -480,18 +480,27 @@ void TrunkSurface::paintEvent(QPaintEvent*)
     for (const Object& o : std::as_const(objects_)) {
         const QRectF r = rectOf(o);
         if (!r.adjusted(-40, -40, 40, 40).intersects(rect())) { continue; }   // a suggestion's ghost stands a little outside
-        if (o.kind == Object::Kind::Folio) {
-            KeepSurface::paintFolio(g, *keep_, keep_->work(o.id), r, camera_.zoom, o.id == selected_, palette());
-            paintLabel(g, o, r);
-        } else if (o.kind == Object::Kind::Found) {
+        const bool selected = o.id == selected_;
+        if (o.kind == Object::Kind::Folio || o.kind == Object::Kind::Found) {
+            const bool found = o.kind == Object::Kind::Found;
             KeepModel::Work w = keep_->work(o.id);
-            w.scale = 1;   // its size says how much was found, not how large it lies on the Keep
-            KeepSurface::paintFolio(g, *keep_, w, r, camera_.zoom * o.growth, o.id == selected_, palette());
-            paintLabel(g, o, r);
+            if (found) { w.scale = 1; }   // its size says how much was found, not how large it lies on the Keep
+            const double k = camera_.zoom * (found ? o.growth : 1);
+            QVariantList looks = KeepSurface::folioLooks(*keep_, w, k, selected, palette());
+            const auto draw = [&](QPainter& p) {
+                KeepSurface::paintFolio(p, *keep_, w, r, k, selected, palette());
+                paintLabel(p, o, r);
+            };
+            if (looks.isEmpty()) { draw(g); continue; }
+            looks << int(o.kind) << o.title << o.date << o.occurrences << (found ? placeNow(o.id) : QString()) << r.size() << font().toString();
+            pictures_.paint(g, o.id, std::move(looks), KeepSurface::folioExtent(w, r, k), draw);
         } else {
-            paintPassage(g, o, r, o.id == selected_, o.text.isEmpty() && words_.contains(o.id), font(), palette());
+            const bool unread = o.text.isEmpty() && words_.contains(o.id);
+            pictures_.paint(g, o.id, passageLooks(o, r, selected, unread, font(), palette()), r.adjusted(-3, -3, 3, 3),
+                            [&](QPainter& p) { paintPassage(p, o, r, selected, unread, font(), palette()); });
         }
     }
+    pictures_.sweep();
 }
 
 // A Folio's name at its foot; closer, when it came — or why it cannot be read.
@@ -529,6 +538,11 @@ void TrunkSurface::paintFoot(QPainter& g, const QString& name, const QString& se
 }
 
 // A passage: where in its work, the work, and — by its size on screen — its opening, or when it came and its text.
+QVariantList TrunkSurface::passageLooks(const Object& o, const QRectF& r, bool selected, bool unread, const QFont& font, const QPalette& palette, double foot)
+{
+    return {int(o.kind), o.title, o.date, o.text, o.place, o.mode, o.frame.size(), r.size(), selected, unread, font.toString(), palette.cacheKey(), foot};
+}
+
 void TrunkSurface::paintPassage(QPainter& g, const Object& o, const QRectF& r, bool selected, bool unread, const QFont& font, const QPalette& palette, double foot)
 {
     const bool gathering = o.kind == Object::Kind::Gathering;

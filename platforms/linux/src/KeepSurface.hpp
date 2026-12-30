@@ -9,6 +9,7 @@
 #include <optional>
 
 #include "KeepModel.hpp"
+#include "KeptPictures.hpp"
 #include "ScriviBridge.hpp"
 
 // KeepSurface — the Keep, painted (EP-066 Q1): the core's 1600 × 1000 logical surface fitted to the widget (finite, never
@@ -53,7 +54,12 @@ public:
     // `k`: pixels per logical unit.
     static void paintFolio(QPainter& g, const KeepModel& model, const KeepModel::Work& w, const QRectF& r, double k, bool selected,
                            const QPalette& palette);
+    // I-0433: all that paintFolio reads, for KeptPictures; empty while its artwork is being drawn in, as it then changes each frame.
+    [[nodiscard]] static QVariantList folioLooks(const KeepModel& model, const KeepModel::Work& w, double k, bool selected, const QPalette& palette);
+    [[nodiscard]] static QRectF folioExtent(const KeepModel::Work& w, const QRectF& r, double k);   // a suggestion's ghost and the shadow too
+    [[nodiscard]] int drawnAfresh() const { return pictures_.drawn(); }   // for the tests
     static void paintBackdrop(QPainter& g, const QRect& rect, bool dark);   // the Landing's warm grey
+    [[nodiscard]] static QColor backdropAt(double f, bool dark);                 // its colour that far down, 0…1
     // The gestures' commands, by name — the menu's, the keys' and AT-SPI's (SP-255 Q4). False: not offered for this work.
     bool perform(const QString& projectID, const QString& command);
     [[nodiscard]] QStringList commandsFor(const QString& projectID) const;
@@ -95,6 +101,7 @@ private:
     void announceFocus();
 
     KeepModel* model_;
+    KeptPictures pictures_;
     KeepShelf* shelf_ = nullptr;
     // A Folio in hand is drawn above the Shelf, on its own layer in the window (the Mac: never under the Shelf).
     QWidget*   floating_ = nullptr;

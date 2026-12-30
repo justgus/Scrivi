@@ -1,5 +1,6 @@
 #include "TrunkPage.hpp"
 
+#include "Inscription.hpp"
 #include "MosaicSurface.hpp"
 #include "Spyglass.hpp"
 #include "TrunkSurface.hpp"
@@ -69,13 +70,11 @@ TrunkPage::TrunkPage(const QString& appSupportRoot, KeepModel* keep, QWidget* pa
     scroll_->setWidget(row_);
     line->addWidget(scroll_, 1);
 
-    build_ = new QPushButton(tr("Build a Mosaic"), this);
+    build_ = new Inscription(tr("Build a Mosaic"), Inscription::Place::Trunk, this);
     build_->setObjectName(QStringLiteral("buildMosaic"));
-    QFont f = build_->font();
-    f.setPointSizeF(f.pointSizeF() * 1.2);   // as Begin a Story and Tell a Story
-    build_->setFont(f);
-    build_->setAutoDefault(false);
-    connect(build_, &QPushButton::clicked, model_, &MosaicModel::create);
+    connect(build_, &Inscription::clicked, model_, &MosaicModel::create);
+    connect(trunk_, &TrunkSurface::viewChanged, this, &TrunkPage::place);
+    connect(surface_, &MosaicSurface::footChanged, this, &TrunkPage::footChanged);
 
     notice_ = new QFrame(this);
     notice_->setObjectName(QStringLiteral("mosaicNotice"));
@@ -113,6 +112,8 @@ TrunkPage::TrunkPage(const QString& appSupportRoot, KeepModel* keep, QWidget* pa
     fillTabs();
 }
 
+TrunkPage::~TrunkPage() { disconnect(surface_, nullptr, this, nullptr); }   // it still lays itself out as it goes
+
 void TrunkPage::load()
 {
     trunk_->load();
@@ -137,8 +138,8 @@ QToolButton* TrunkPage::tab(const QString& name, const QString& id)
     b->setToolTip(name);
     b->setProperty("mosaicID", id);
     group_->addButton(b);
-    connect(b, &QToolButton::clicked, this, [this, id] {
-        if (id == model_->openID()) { return; }
+    connect(b, &QToolButton::toggled, this, [this, id](bool on) {   // not `clicked`: AT-SPI's toggle never clicks
+        if (!on || id == model_->openID()) { return; }
         if (id.isEmpty()) { model_->close(); } else { model_->open(id); }
     });
     if (!id.isEmpty()) {
@@ -186,7 +187,13 @@ void TrunkPage::fillTabs()
 void TrunkPage::showOpen()
 {
     const QString open = model_->openID();
-    stack_->setCurrentWidget(open.isEmpty() ? static_cast<QWidget*>(trunk_) : surface_);
+    const bool trunk = stack_->currentWidget() == trunk_;
+    if (trunk != open.isEmpty()) {   // Q8: one tab's Ground gives way to the other's
+        TrunkGroundLayer *from = trunk ? trunk_->groundLayer() : surface_->ground(), *to = trunk ? surface_->ground() : trunk_->groundLayer();
+        const QPixmap was = isVisible() ? from->picture() : QPixmap();
+        stack_->setCurrentWidget(open.isEmpty() ? static_cast<QWidget*>(trunk_) : surface_);
+        to->fadeFrom(was);
+    }
     build_->setVisible(open.isEmpty());
     place();
     for (QAbstractButton* b : group_->buttons()) {
@@ -227,13 +234,21 @@ void TrunkPage::place()
     tabs_->setGeometry(std::max(kLeft, (width() - w) / 2), kTop, w, TrunkSurface::kTabs - 4);
     scroll_->setMinimumHeight(row_->sizeHint().height());
     tabs_->raise();
-    build_->adjustSize();
-    build_->move((width() - build_->width()) / 2, height() - build_->height() - 24);
+    build_->stand(QRect(0, 0, int(trunk_->view().right()), height()));
     build_->raise();
     notice_->layout()->activate();
     notice_->adjustSize();
-    notice_->move((width() - notice_->width()) / 2, build_->y() - notice_->height() - 10);
+    notice_->move(build_->words().center().x() - notice_->width() / 2, build_->words().top() - notice_->height() - 4);
     notice_->raise();
+    emit footChanged();
+}
+
+QList<QRect> TrunkPage::atFoot() const
+{
+    if (stack_->currentWidget() != trunk_) { return surface_->atFoot(); }
+    QList<QRect> out{build_->words()};
+    if (!notice_->isHidden()) { out.append(notice_->geometry()); }
+    return out;
 }
 
 void TrunkPage::resizeEvent(QResizeEvent* e)

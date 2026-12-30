@@ -66,6 +66,7 @@ public:
     // SP-282: this device's Hall settings and Reduce Motion live in the Keep's preferences (Q7, Q8).
     void setKeep(KeepModel* keep);
     // SP-282 (T-0856): the Ground under the covers — the shown pen name's tree and the Weave.
+    [[nodiscard]] QColor paper() const;   // what Tell a Story is cut into: the grid's own colour, or the page's without one
     [[nodiscard]] HallGround* ground() const { return ground_; }
 
     // The cover's commands, also reached by the menu key (Q8).

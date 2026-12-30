@@ -13,6 +13,9 @@
 #include "ScriviBridge.hpp"
 
 namespace KeepWeave {
+
+QColor teal(bool dark) { return dark ? QColor::fromRgbF(0.36, 0.72, 0.67) : QColor::fromRgbF(0.16, 0.50, 0.48); }
+
 namespace {
 
 // WeaveStyle (SP-252 T-0733 ruling: the NARROW gap, the LONG soft shadow).
@@ -21,7 +24,6 @@ constexpr double kShadowOffset = 2.8, kShadowBlur = 2.2, kShadowOpacity = 0.32;
 constexpr double kGroundShadowOffset = 1.2, kGroundShadowOpacity = 0.18;
 constexpr double kNodeRadius = 4.0;
 
-QColor teal(bool dark) { return dark ? QColor::fromRgbF(0.36, 0.72, 0.67) : QColor::fromRgbF(0.16, 0.50, 0.48); }
 QColor magenta(bool dark) { return dark ? QColor::fromRgbF(0.84, 0.40, 0.62) : QColor::fromRgbF(0.69, 0.19, 0.44); }
 
 struct Crossing {

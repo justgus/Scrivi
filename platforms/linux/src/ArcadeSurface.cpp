@@ -4,6 +4,7 @@
 #include "GlyphIcon.hpp"
 #include "ArcadeSky.hpp"
 #include "HallGround.hpp"
+#include "Inscription.hpp"
 #include "KeepArtwork.hpp"
 #include "KeepModel.hpp"
 #include "ScriviBridge.hpp"
@@ -46,7 +47,7 @@ struct Metrics {
     }
 };
 
-constexpr double kPadding = 24, kTop = 56, kBottom = 72;   // clear of the destination menu, and of Add a Story
+constexpr double kPadding = 24, kTop = 56;   // clear of the destination menu
 constexpr int kCoverPixels = 720;                          // the Mac's coverPixels: one decode for every place it is drawn
 
 QString join(const QStringList& names)
@@ -451,7 +452,7 @@ void ArcadeSurface::relayout()
         i = j;
     }
     placeCovers();
-    contentHeight_ = all.isEmpty() ? 0 : y - m.gap + kPadding + kBottom;
+    contentHeight_ = all.isEmpty() ? 0 : y - m.gap + kPadding + footRoom();
     scroll_->setGeometry(this->width() - scroll_->sizeHint().width(), 0, scroll_->sizeHint().width(), this->height());
     scroll_->setPageStep(this->height());
     scroll_->setSingleStep(40);
@@ -782,6 +783,13 @@ void ArcadeSurface::paintCover(QPainter& g, const QRectF& r, const QString& id, 
 
 // ---- The hand and the keys (Q5) ------------------------------------------------------------------------------------------
 
+int ArcadeSurface::footRoom() const { return Inscription::footRoom() + 8; }   // Add a Story, as the Mac's
+
+double ArcadeSurface::horizon() const
+{
+    return ground_->sky().value(QStringLiteral("scene")).toMap().value(QStringLiteral("view")).toMap().value(QStringLiteral("horizon"), 0.9).toDouble();
+}
+
 void ArcadeSurface::select(const Occurrence& o, bool extend)
 {
     if (extend) {
@@ -799,7 +807,7 @@ void ArcadeSurface::scrollToShow(const QRectF& r)
 {
     if (r.isNull() || !scroll_->isVisible()) { return; }
     if (r.top() < kTop) { scroll_->setValue(int(scroll_->value() + r.top() - kTop)); }
-    else if (r.bottom() > height() - kBottom) { scroll_->setValue(int(scroll_->value() + r.bottom() - height() + kBottom)); }
+    else if (r.bottom() > height() - footRoom()) { scroll_->setValue(int(scroll_->value() + r.bottom() - height() + footRoom())); }
 }
 
 void ArcadeSurface::announceFocus()

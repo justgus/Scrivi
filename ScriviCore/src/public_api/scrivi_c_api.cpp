@@ -8002,6 +8002,8 @@ struct WordList {
 static std::map<std::string, WordList>& wordLists() { static std::map<std::string, WordList> m; return m; }
 // Derived: a failed write costs a longer catch-up (or a rebuild) next time, nothing more.
 static void saveIndex(ReadyIndex& r) {
+    std::error_code ec;
+    if (!std::filesystem::is_directory(r.root, ec)) return;   // I-0443: a folder made here would be in the work's way when it returns
     auto& fs = singleton().fileSystem;
     const std::string path = scrivi::util::join(scrivi::util::join(r.root, ".scrivi-cache"), "trunk-index.bin");
     (void)fs.createDirectories(scrivi::util::join(r.root, ".scrivi-cache"));
@@ -10546,6 +10548,13 @@ const char* scrivi_trunk_parse_query(const char* queryJSON) {
   });
 }
 
+// I-0443: a work whose package is not there now is an error, not a work with nothing in it.
+static const char* packageGone(const std::string& root) {
+    std::error_code ec;
+    if (std::filesystem::is_directory(root, ec)) return nullptr;
+    return heap(errorEnvelope(scrivi::ErrorCode::ioError, "the project is not available: " + root));
+}
+
 const char* scrivi_trunk_search_work(const char* projectRootPath, const char* queryJSON) {
     SCRIVI_PROJECT_READ(projectRootPath);
   return guarded([&]() -> const char* {
@@ -10554,6 +10563,7 @@ const char* scrivi_trunk_search_work(const char* projectRootPath, const char* qu
     auto req = searchRequestFrom(queryJSON, refused);
     if (!req) return refused;
     const std::string root = S(projectRootPath);
+    if (const char* gone = packageGone(root)) return gone;
     std::map<std::string, scrivi::trunk::SceneInfo> manuscript;
     if (const auto scenes = keptOrder(root); scenes.ok()) {
         for (const auto& sc : scenes.value()) manuscript[sc.sceneID.value] = {sc.title, sc.chapterTitle};
@@ -10677,6 +10687,7 @@ const char* scrivi_trunk_work_profile(const char* projectRootPath) {
   return guarded([&]() -> const char* {
     SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
     const std::string root = S(projectRootPath);
+    if (const char* gone = packageGone(root)) return gone;
     auto& reg = historyRegistry();
     std::unique_lock<std::mutex> regLock(reg.mutex);
     std::lock_guard<std::mutex> lock(wholeHistoryMutex());

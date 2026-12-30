@@ -6,6 +6,7 @@
 #include "HallDialogs.hpp"
 #include "HallGround.hpp"
 #include "ImportNotes.hpp"
+#include "Inscription.hpp"
 #include "KeepSettings.hpp"
 #include "ScriviBridge.hpp"
 
@@ -113,6 +114,27 @@ protected:
         hint_.reset();
         hall_->ground()->release();   // the drag's disturbance relaxes where it is, also when it is cancelled
         viewport()->update();
+    }
+
+    // The Ground lies under Tell a Story too; the last row scrolls clear of it.
+    void updateGeometries() override
+    {
+        QScrollBar* bar = verticalScrollBar();
+        const int at = bar->value();
+        {   // the grid's own range first, unsaid: said, a bar that is needed only for this room would come and go for ever
+            const QSignalBlocker quiet(bar);
+            QListWidget::updateGeometries();
+        }
+        bar->setRange(0, count() == 0 ? 0 : std::max(0, contentsSize().height() + Inscription::footRoom() - viewport()->height()));
+        bar->setValue(at);
+    }
+
+    void scrollTo(const QModelIndex& index, ScrollHint hint) override
+    {
+        QListWidget::scrollTo(index, hint);
+        const QRect r = visualRect(index);
+        const int behind = r.bottom() - (viewport()->height() - Inscription::footRoom());
+        if (behind > 0) { verticalScrollBar()->setValue(verticalScrollBar()->value() + std::min(behind, std::max(0, r.top()))); }
     }
 
     void resizeEvent(QResizeEvent* e) override
@@ -431,7 +453,7 @@ HallSurface::HallSurface(QString appSupportRoot, QWidget* parent) : QWidget(pare
         if (state == Qt::ApplicationActive) { recheckFolder(); }
     });
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(16, 64, 16, 72);   // clear of the destination menu above and Tell a Story below
+    layout->setContentsMargins(16, 64, 16, 0);   // clear of the destination menu above; the grid leaves Tell a Story its room
     tabBar_ = new QTabBar(this);
     tabBar_->setObjectName(QStringLiteral("hallTabs"));
     tabBar_->setAccessibleName(tr("Pen names"));
@@ -679,6 +701,11 @@ void HallSurface::apply(const QVariantMap& r)
     loaded_ = true;
     emit loaded();
     offerDuplicates();
+}
+
+QColor HallSurface::paper() const
+{
+    return grid_->isVisible() ? grid_->viewport()->palette().color(grid_->viewport()->backgroundRole()) : palette().color(QPalette::Window);
 }
 
 void HallSurface::rebuildGrid()
