@@ -1,3 +1,6 @@
+*Last Updated: 2026-12-30 (**T-0977–T-0980 → 🟠 Implemented - Not Verified**, [SP-314]; ⏳ the live pass.)*
+*Last Updated: 2026-12-30 (**T-0977–T-0980 → 🟡 Active, SP-314** (user, 2026-12-30: *"Q9-Q13 as recommended now and build it."*).)*
+*Last Updated: 2026-12-30 (**T-0977–T-0980 filed** for [SP-314] in 🔵 Planning (user, 2026-12-30: *"No! B! no additional sprint.  Add it to SP-314."*).)*
 *Last Updated: 2026-12-30 (**T-0974–T-0976 ✅ Verified** and archived → [`Task-verified-0974.md`](Verified/Task-verified-0974.md) with [SP-313]'s close.)*
 *Last Updated: 2026-12-30 ([SP-313] live pass 1–14 ✅ on Linux (user, 2026-12-30: *"I've pushed it.  And I ran the Live Pass.  Steps 1-14 pass."*); CI green on `32acf186`; ⏳ the user's approval to close.)*
 *Last Updated: 2026-12-30 (**SP-313: T-0974–T-0976 → 🟠 Implemented - Not Verified** (user, 2026-12-28: *"Yes, put them in"*); ⏳ the live pass, CI.)*
@@ -19,6 +22,46 @@
 *Last Updated: 2026-12-25 (**T-0964–T-0967 filed** for [SP-310] (user, 2026-12-25: *"Plan S6"*).)*
 *Last Updated: 2026-12-25 (**T-0959–T-0963 ✅ Verified** and archived → [`Task-verified-0959.md`](Verified/Task-verified-0959.md) with [SP-309]'s close.)*
 *Last Updated: 2026-12-25 (**SP-309: T-0959–T-0963 → 🟠 Implemented - Not Verified**; ⏳ the live pass, CI.)*
+
+## 🟠 T-0977 — `[Core]` two versions of one work: one in the Keep, others set aside
+
+**Epic:** none · **Sprint:** [SP-314] (🟡 Active) → [`../Sprints/Sprint-SP-314.md`](../Sprints/Sprint-SP-314.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-30
+
+**Scope:** Two lists in `keep.json`, the Keep's and the Trunk's, in place of one with a mark; Set Aside and Resume Production move an entry between them; the Trunk's holds any number of versions; older files still open (Q1, Q3, Q9, Q10, Q13).
+
+**Done 2026-12-30:** `keep.json` holds the Keep's list and `trunk`; core tests pass on both machines.
+
+---
+
+## 🟠 T-0978 — `[Linux]` two versions of one work, in the Keep, Trunk, Mosaics and Spyglass
+
+**Epic:** none · **Sprint:** [SP-314] (🟡 Active) → [`../Sprints/Sprint-SP-314.md`](../Sprints/Sprint-SP-314.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-30
+
+**Scope:** Add, set aside and resume as Q1, Q3, Q9, Q10; told apart as Q11; a passage finds its version as Q12. Fixes [I-0452] on Linux.
+
+**Done 2026-12-30:** every Linux smoke passes, with the new `trunk_versions_smoke`.
+
+---
+
+## 🟠 T-0979 — `[Apple]` two versions of one work, in the Keep, Trunk, Mosaics and Spyglass
+
+**Epic:** none · **Sprint:** [SP-314] (🟡 Active) → [`../Sprints/Sprint-SP-314.md`](../Sprints/Sprint-SP-314.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-30
+
+**Scope:** The same on the Mac, iPad and iPhone, with a bookmark for each version. Fixes [I-0452] there.
+
+**Done 2026-12-30:** the Mac's 515 and iOS's 47 tests pass, with a new one on the Mac for two versions.
+
+---
+
+## 🟠 T-0980 — `[Cross]` the four destinations at the top of the destination menu
+
+**Epic:** none · **Sprint:** [SP-314] (🟡 Active) → [`../Sprints/Sprint-SP-314.md`](../Sprints/Sprint-SP-314.md) · **Status:** 🟠 Implemented - Not Verified · **Date Requested:** 2026-12-30
+
+**Scope:** The Keep, The Hall, The Arcade, The Trunk first, then a separator, then the rest (`LandingWindow::buildDestinationMenu`, `KeepView.menuItems`).
+
+**Done 2026-12-30:** `LandingWindow::buildDestinationMenu`, `KeepView.menuItems`.
+
+---
 
 *Last Updated: 2026-12-25 (**T-0959–T-0963 → 🟡 Active, SP-309** (user, 2026-12-25: *"Activate and build"*).)*
 *Last Updated: 2026-12-25 (**T-0959–T-0963 filed** for [SP-309] (user, 2026-12-25: *"Plan S5"*).)*

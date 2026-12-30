@@ -878,11 +878,12 @@ private struct iOSRootView: View {
         }
         .sheet(isPresented: Bindable(env).showAppSettings) { AppSettingsView() }
         .modifier(ArchiveFlowHost(env: env))   // [SP-206] the archive picker and questions, over either surface
-        .alert("Project already in the Keep",
+        .alert(AppEnvironment.CopyQuestion.title,
                isPresented: Binding(get: { env.copyQuestion != nil }, set: { _ in }),   // its buttons answer
                presenting: env.copyQuestion) { q in   // [SP-293] T-0897
-            Button("Open the Copy") { q.answer(true) }
-            Button("Cancel", role: .cancel) { q.answer(false) }
+            if q.admits { Button("Set the Other Aside") { q.answer(.setOtherAside) } }
+            Button("Open the Copy") { q.answer(.open) }
+            Button("Cancel", role: .cancel) { q.answer(.cancel) }
         } message: { q in Text(q.message) }
     }
 }

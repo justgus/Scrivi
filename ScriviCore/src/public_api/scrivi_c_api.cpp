@@ -11491,9 +11491,9 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
     const auto ordered = state.getStringArray("order");
     for (std::size_t i = 0; i < state.arraySize("tiles"); ++i) {
         const auto t = state.arrayItem("tiles", i);
-        const auto project = t.getString("projectID");
-        if (t.getString("kind") != "work" || works.contains(project) || std::ranges::find(ordered, t.getString("id")) == ordered.end()) continue;
-        works[project] = wholeWork(project, paths.getString(project), o.getBool("preview"));
+        const auto project = t.getString("projectID"), key = scrivi::trunk::workKey(t);
+        if (t.getString("kind") != "work" || works.contains(key) || std::ranges::find(ordered, t.getString("id")) == ordered.end()) continue;
+        works[key] = wholeWork(project, paths.getString(key), o.getBool("preview"));
     }
     auto plan = scrivi::trunk::planBegin(state, works);
     auto& scenes = plan.scenes;
@@ -11523,37 +11523,53 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
         return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "nothing in the order to begin a story from", {}, "nothingOrdered"}));
 
     // The sources, before the new work is touched: their ties, their Worlds, and when each passage was written.
-    std::map<std::string, std::set<std::string>> scenesOf;   // projectID → its scenes used
+    std::map<std::string, std::set<std::string>> scenesOf;   // where it is → its scenes used; its projectID or version when that is not known
     std::map<std::string, std::string> titleOf;
-    for (const auto& s : scenes)
-        if (!s.projectID.empty()) { scenesOf[s.projectID].insert(s.sceneID); titleOf[s.projectID] = s.workTitle; }
+    const auto rootOf = [&](const std::string& key) { auto at = paths.getString(key); return at.empty() ? key : at; };
+    // [SP-314] Q12: of a work's versions, the first whose History holds the passage.
+    const auto versions = o.getSubDoc("versions");
+    const auto holder = [&](const scrivi::trunk::BeginScene& s) {
+        const auto held = versions.getStringArray(s.projectID);
+        if (held.size() < 2) return rootOf(s.projectID);
+        std::lock_guard<std::mutex> lock(wholeHistoryMutex());
+        for (const auto& root : held) {
+            std::error_code gone;
+            if (std::filesystem::exists(join(root, "project.json"), gone) && wholeHistoryFor(root, true).history.service->nodes().contains(s.eventID)) return root;
+        }
+        return rootOf(s.projectID);
+    };
+    for (auto& s : scenes) {
+        if (s.projectID.empty()) continue;
+        s.source = s.source.empty() ? holder(s) : rootOf(s.source);
+        scenesOf[s.source].insert(s.sceneID);
+        titleOf[s.source] = s.workTitle;
+    }
     std::map<std::string, std::string> wanted;   // worldID → a name for it, from the Mosaic's object tiles (Q5)
     for (std::size_t i = 0; i < state.arraySize("tiles"); ++i) {
         const auto t = state.arrayItem("tiles", i);
         if (t.getString("kind") != "object") continue;
         wanted.emplace(t.getString("worldID"), t.getString("displayName"));
-        scenesOf[t.getString("projectID")];
+        scenesOf[rootOf(t.getString("projectID"))];
     }
     std::map<std::string, std::string> skipped;   // name → why
     std::map<std::string, BeginSource> sources;
     std::map<std::string, std::pair<std::string, std::string>> worlds;
     progress->at(kBeginRead / 2);
     double sourcesRead = 0;
-    for (const auto& [projectID, used] : scenesOf) {
-        const std::string root = paths.getString(projectID);
+    for (const auto& [root, used] : scenesOf) {
         auto source = beginSource(root, used, [&](double f) { progress->at(kBeginRead / 2 * (1 + (sourcesRead + f) / double(scenesOf.size()))); });
         ++sourcesRead;
         if (!source) {
-            if (!used.empty()) skipped[titleOf[projectID]] = "work";
+            if (!used.empty()) skipped[titleOf[root]] = "work";
             continue;
         }
         for (const auto& [w, at] : source->worlds)
             if (auto& known = worlds[w]; known.second.empty()) known = at;
-        sources.emplace(projectID, std::move(*source));
+        sources.emplace(root, std::move(*source));
         JsonDoc ask;
         std::vector<std::size_t> which;
         for (std::size_t i = 0; i < scenes.size(); ++i) {
-            if (scenes[i].projectID != projectID || !scenes[i].takenAt.empty()) continue;
+            if (scenes[i].source != root || !scenes[i].takenAt.empty()) continue;
             JsonDoc p;
             p.setString("eventID", scenes[i].eventID);
             p.setString("sceneID", scenes[i].sceneID);
@@ -11685,7 +11701,7 @@ const char* scrivi_mosaic_begin(const char* appSupportRoot, const char* mosaicID
     std::vector<scrivi::objects::RelationshipStore::Draft> drafts;
     std::vector<const BeginSource::Tie*> drafted;
     for (std::size_t i = 0; i < scenes.size(); ++i) {
-        const auto source = sources.find(scenes[i].projectID);
+        const auto source = sources.find(scenes[i].source);
         if (source == sources.end()) continue;
         const auto ties = source->second.ties.find(scenes[i].sceneID);
         if (ties == source->second.ties.end()) continue;

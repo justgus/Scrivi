@@ -159,6 +159,6 @@ private:
     QVariantList     storyMissing_;
     QList<std::function<void()>> storyThen_;
     QString          openingPath_;
-    bool             openingAdmits_ = false;
+    bool             openingAdmits_ = false, openingReplaces_ = false;
     QVariantMap      pendingLink_;   // SP-290 Q7: a mark's link being followed into the project opening
 };

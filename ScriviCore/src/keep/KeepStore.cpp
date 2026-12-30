@@ -1,6 +1,7 @@
 #include "keep/KeepStore.hpp"
 
 #include "keep/KeepTunables.hpp"
+#include "util/Hash.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -19,6 +20,34 @@ Result<T> refuse(std::string message) {
 KeepWork* find(KeepState& s, const std::string& id) {
     const auto it = std::ranges::find(s.works, id, &KeepWork::projectID);
     return it == s.works.end() ? nullptr : &*it;
+}
+
+// The version named by `id`; by projectID alone, the one set aside last.
+std::vector<KeepWork>::iterator findAside(KeepState& s, const std::string& id, const std::string& projectID) {
+    if (!id.empty()) { return std::ranges::find(s.trunk, id, &KeepWork::id); }
+    auto best = s.trunk.end();
+    for (auto it = s.trunk.begin(); it != s.trunk.end(); ++it) {
+        if (it->projectID == projectID && (best == s.trunk.end() || it->setAsideAt >= best->setAsideAt)) { best = it; }
+    }
+    return best;
+}
+
+bool holds(const KeepState& s, const std::string& id) {
+    return std::ranges::find(s.works, id, &KeepWork::id) != s.works.end() || std::ranges::find(s.trunk, id, &KeepWork::id) != s.trunk.end();
+}
+
+// From where the package is, so the same one added again is the same version to whatever remembers it (a Mosaic's Folio).
+std::string versionID(const KeepState& s, const KeepWork& w) {
+    const std::string base = w.projectID + "~" + util::sha256Hex(w.lastPath).substr(0, 12);
+    std::string id = base;
+    for (int n = 2; holds(s, id); ++n) { id = base + "-" + std::to_string(n); }
+    return id;
+}
+
+// An inverse says where in its list an entry stood (`at`); any other op adds it at the end.
+void put(std::vector<KeepWork>& list, KeepWork w, const util::JsonDoc& op) {
+    const int64_t n = static_cast<int64_t>(list.size());
+    list.insert(list.begin() + std::clamp<int64_t>(op.getInt64("at", n), 0, n), std::move(w));
 }
 
 std::ptrdiff_t shelfIndex(const KeepState& s, const std::string& id) {
@@ -67,11 +96,13 @@ Result<util::JsonDoc> applyOne(KeepState& s, const util::JsonDoc& op, const std:
     }
 
     const std::string id = op.getString("projectID");
-    if (id.empty()) { return refuse<util::JsonDoc>("the op has no projectID: " + name); }
+    const std::string version = op.getString("id");   // SP-314: a set-aside version's own ID
+    if (id.empty() && version.empty()) { return refuse<util::JsonDoc>("the op has no projectID: " + name); }
     KeepWork* w = find(s, id);
 
     if (name == "admit") {
-        if (w != nullptr) { return refuse<util::JsonDoc>("the work is already in the Keep: " + id); }
+        const bool aside = !op.getString("setAsideAt").empty();   // remove's inverse, for a version in the Trunk
+        if (w != nullptr && !aside) { return refuse<util::JsonDoc>("the work is already in the Keep: " + id); }
         KeepWork n;
         n.projectID = id;
         n.lastPath  = op.getString("lastPath");
@@ -89,15 +120,72 @@ Result<util::JsonDoc> applyOne(KeepState& s, const util::JsonDoc& op, const std:
             s.shelf.insert(s.shelf.begin() + at, id);
             n.shelvedAt = op.getString("shelvedAt", now);
         }
-        n.setAsideAt = op.getString("setAsideAt");
-        if (!n.setAsideAt.empty() && op.contains("shelfIndex")) { return refuse<util::JsonDoc>("a work set aside is not on the Shelf"); }
-        s.works.push_back(std::move(n));
+        if (!version.empty() && holds(s, version)) { return refuse<util::JsonDoc>("that version is already held: " + version); }
+        n.id = version.empty() ? versionID(s, n) : version;
+        if (aside) {
+            if (op.contains("shelfIndex")) { return refuse<util::JsonDoc>("a work set aside is not on the Shelf"); }
+            n.setAsideAt = op.getString("setAsideAt");
+            auto inv = opWith("remove", id);
+            inv.setString("id", n.id);
+            put(s.trunk, std::move(n), op);
+            return R::success(std::move(inv));
+        }
+        put(s.works, std::move(n), op);
         return R::success(opWith("remove", id));
+    }
+    if (name == "resume") {
+        const auto it = findAside(s, version, id);
+        if (it == s.trunk.end()) { return refuse<util::JsonDoc>("the work is not set aside: " + (version.empty() ? id : version)); }
+        KeepWork back = *it;
+        if (find(s, back.projectID) != nullptr) {   // SP-314 Q10: set that one aside in the same batch
+            return refuse<util::JsonDoc>("another version of the work is in the Keep: " + back.projectID);
+        }
+        if (op.contains("shelfIndex")) {
+            const int64_t at = op.getInt64("shelfIndex");
+            if (at < 0 || at > static_cast<int64_t>(s.shelf.size())) { return refuse<util::JsonDoc>("no such Shelf slot"); }
+            s.shelf.insert(s.shelf.begin() + at, back.projectID);
+            back.shelvedAt = op.getString("shelvedAt", now);
+        } else if (op.contains("x") || op.contains("y")) {
+            const double x = op.getDouble("x"), y = op.getDouble("y");
+            if (!op.contains("x") || !op.contains("y") || !finite(x) || !finite(y)) {
+                return refuse<util::JsonDoc>("a resume needs a finite x and y");
+            }
+            back.x = x;
+            back.y = y;
+        }
+        auto inv = opWith("setAside", back.projectID);
+        inv.setString("setAsideAt", back.setAsideAt);
+        inv.setInt64("at", it - s.trunk.begin());
+        s.trunk.erase(it);
+        back.setAsideAt.clear();
+        put(s.works, std::move(back), op);
+        return R::success(std::move(inv));
+    }
+    if (name == "remove" || name == "setPath") {   // a version in the Trunk: named by its ID, or alone in having the projectID
+        if (const auto it = version.empty() && w != nullptr ? s.trunk.end() : findAside(s, version, id); it != s.trunk.end()) {
+            auto inv = opWith(name == "remove" ? "admit" : "setPath", it->projectID);
+            inv.setString("id", it->id);
+            inv.setString("lastPath", it->lastPath);
+            if (name == "setPath") {
+                it->lastPath = op.getString("lastPath");
+                return R::success(std::move(inv));
+            }
+            inv.setDouble("x", it->x);
+            inv.setDouble("y", it->y);
+            inv.setDouble("scale", it->scale);
+            inv.setInt64("z", it->z);
+            inv.setString("setAsideAt", it->setAsideAt);
+            inv.setInt64("at", it - s.trunk.begin());
+            s.trunk.erase(it);
+            return R::success(std::move(inv));
+        }
+        if (!version.empty()) { return refuse<util::JsonDoc>("that version is not in the Trunk: " + version); }
     }
     if (w == nullptr) { return refuse<util::JsonDoc>("the work is not in the Keep: " + id); }
 
     if (name == "remove") {
         auto inv = opWith("admit", id);
+        inv.setString("id", w->id);
         inv.setString("lastPath", w->lastPath);
         inv.setDouble("x", w->x);
         inv.setDouble("y", w->y);
@@ -108,7 +196,6 @@ Result<util::JsonDoc> applyOne(KeepState& s, const util::JsonDoc& op, const std:
             inv.setString("shelvedAt", w->shelvedAt);
             s.shelf.erase(s.shelf.begin() + at);
         }
-        if (!w->setAsideAt.empty()) { inv.setString("setAsideAt", w->setAsideAt); }
         std::erase_if(s.works, [&](const KeepWork& o) { return o.projectID == id; });
         return R::success(std::move(inv));
     }
@@ -146,42 +233,23 @@ Result<util::JsonDoc> applyOne(KeepState& s, const util::JsonDoc& op, const std:
         return R::success(std::move(inv));
     }
     if (name == "setAside") {
-        if (!w->setAsideAt.empty()) { return refuse<util::JsonDoc>("the work is already set aside: " + id); }
+        KeepWork away = *w;
+        away.setAsideAt = op.getString("setAsideAt", now);
         auto inv = opWith("resume", id);
+        inv.setString("id", away.id);
+        inv.setInt64("at", w - s.works.data());
         if (const auto at = shelfIndex(s, id); at >= 0) {
             inv.setInt64("shelfIndex", at);
             inv.setString("shelvedAt", w->shelvedAt);
             s.shelf.erase(s.shelf.begin() + at);
-            w->shelvedAt.clear();
+            away.shelvedAt.clear();
         } else {
             inv.setDouble("x", w->x);
             inv.setDouble("y", w->y);
         }
-        w->setAsideAt = op.getString("setAsideAt", now);
+        s.works.erase(s.works.begin() + (w - s.works.data()));
+        put(s.trunk, std::move(away), op);
         return R::success(std::move(inv));
-    }
-    if (name == "resume") {
-        if (w->setAsideAt.empty()) { return refuse<util::JsonDoc>("the work is not set aside: " + id); }
-        if (op.contains("shelfIndex")) {
-            const int64_t at = op.getInt64("shelfIndex");
-            if (at < 0 || at > static_cast<int64_t>(s.shelf.size())) { return refuse<util::JsonDoc>("no such Shelf slot"); }
-            s.shelf.insert(s.shelf.begin() + at, id);
-            w->shelvedAt = op.getString("shelvedAt", now);
-        } else if (op.contains("x") || op.contains("y")) {
-            const double x = op.getDouble("x"), y = op.getDouble("y");
-            if (!op.contains("x") || !op.contains("y") || !finite(x) || !finite(y)) {
-                return refuse<util::JsonDoc>("a resume needs a finite x and y");
-            }
-            w->x = x;
-            w->y = y;
-        }
-        auto inv = opWith("setAside", id);
-        inv.setString("setAsideAt", w->setAsideAt);
-        w->setAsideAt.clear();
-        return R::success(std::move(inv));
-    }
-    if (!w->setAsideAt.empty() && (name == "shelve" || name == "reorderShelf")) {
-        return refuse<util::JsonDoc>("the work is set aside in the Trunk: " + id);
     }
     if (name == "shelve") {
         if (shelfIndex(s, id) >= 0) { return refuse<util::JsonDoc>("the work is already on the Shelf: " + id); }
@@ -224,9 +292,9 @@ Result<KeepState> parseKeep(std::string_view json) {
     if (!d.isObject()) { return refuse<KeepState>("keep.json is not a JSON object"); }
     KeepState s;
     s.shelfSide = d.getString("shelfSide", "right");
-    for (std::size_t i = 0; i < d.arraySize("works"); ++i) {
-        const auto w = d.arrayItem("works", i);
+    const auto read = [](const util::JsonDoc& w) {
         KeepWork k;
+        k.id        = w.getString("id");
         k.projectID = w.getString("projectID");
         k.lastPath  = w.getString("lastPath");
         k.x         = w.getDouble("x");
@@ -235,11 +303,26 @@ Result<KeepState> parseKeep(std::string_view json) {
         k.z         = w.getInt64("z");
         k.shelvedAt = w.getString("shelvedAt");
         k.setAsideAt = w.getString("setAsideAt");
-        if (!k.projectID.empty()) { s.works.push_back(std::move(k)); }
+        return k;
+    };
+    const auto aside = [&s](KeepWork k) {
+        if (k.projectID.empty()) { return; }
+        if (k.id.empty()) { k.id = versionID(s, k); }
+        s.trunk.push_back(std::move(k));
+    };
+    for (std::size_t i = 0; i < d.arraySize("trunk"); ++i) { aside(read(d.arrayItem("trunk", i))); }
+    for (std::size_t i = 0; i < d.arraySize("works"); ++i) {
+        KeepWork k = read(d.arrayItem("works", i));
+        // Before SP-314 a work set aside stayed in `works`, marked: it belongs to the Trunk's list.
+        if (!k.setAsideAt.empty()) { aside(std::move(k)); }
+        else if (!k.projectID.empty()) {
+            if (k.id.empty()) { k.id = versionID(s, k); }
+            s.works.push_back(std::move(k));
+        }
     }
     for (const auto& id : d.getStringArray("shelf")) {
         const auto it = std::ranges::find(s.works, id, &KeepWork::projectID);
-        if (it != s.works.end() && it->setAsideAt.empty()) { s.shelf.push_back(id); }
+        if (it != s.works.end()) { s.shelf.push_back(id); }
     }
     return Result<KeepState>::success(std::move(s));
 }
@@ -248,8 +331,9 @@ util::JsonDoc keepJson(const KeepState& state) {
     util::JsonDoc d;
     d.setString("schema", kSchema);
     d.setString("shelfSide", state.shelfSide);
-    for (const auto& w : state.works) {
+    const auto entry = [](const KeepWork& w) {
         util::JsonDoc j;
+        if (!w.id.empty()) { j.setString("id", w.id); }
         j.setString("projectID", w.projectID);
         j.setString("lastPath", w.lastPath);
         j.setDouble("x", w.x);
@@ -258,8 +342,10 @@ util::JsonDoc keepJson(const KeepState& state) {
         j.setInt64("z", w.z);
         if (!w.shelvedAt.empty()) { j.setString("shelvedAt", w.shelvedAt); }   // SP-249: only while shelved
         if (!w.setAsideAt.empty()) { j.setString("setAsideAt", w.setAsideAt); } // SP-294: only while set aside
-        d.appendToArray("works", std::move(j));
-    }
+        return j;
+    };
+    for (const auto& w : state.works) { d.appendToArray("works", entry(w)); }
+    for (const auto& w : state.trunk) { d.appendToArray("trunk", entry(w)); }
     for (const auto& id : state.shelf) { d.appendStringToArray("shelf", id); }
     return d;
 }

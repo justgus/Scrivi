@@ -53,9 +53,31 @@ TimelinePanel::TimelinePanel(QWidget* parent) : QWidget(parent)
     setMinimumHeight(kMinHeight);
     setMouseTracking(true);   // hover tooltips without a pressed button
 
+    // [SP-314] I-0361: the three marks are drawn, not typed — a font without ◎ borrowed it from another, at another size.
+    class MarkButton : public QToolButton
+    {
+    public:
+        MarkButton(QChar mark, QWidget* parent) : QToolButton(parent), mark_(mark) {}
+
+    protected:
+        void paintEvent(QPaintEvent* e) override
+        {
+            QToolButton::paintEvent(e);
+            QPainter p(this);
+            p.setRenderHint(QPainter::Antialiasing);
+            p.setPen(QPen(palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled, QPalette::ButtonText), 1.5, Qt::SolidLine, Qt::RoundCap));
+            const QPointF c = QRectF(rect()).center();
+            if (mark_ == QChar(0x25CE)) { p.drawEllipse(c, 5, 5); p.drawEllipse(c, 1.75, 1.75); return; }
+            p.drawLine(c - QPointF(4.5, 0), c + QPointF(4.5, 0));
+            if (mark_ == u'+') { p.drawLine(c - QPointF(0, 4.5), c + QPointF(0, 4.5)); }
+        }
+
+    private:
+        QChar mark_;
+    };
+
     // T-0640: zoom to the active scene, left of the +/- control.
-    zoomSceneBtn_ = new QToolButton(this);
-    zoomSceneBtn_->setText(QStringLiteral("◎"));
+    zoomSceneBtn_ = new MarkButton(QChar(0x25CE), this);
     zoomSceneBtn_->setToolTip(tr("Zoom to Current Scene"));
     zoomSceneBtn_->setAccessibleName(tr("Zoom to Current Scene"));
     zoomSceneBtn_->setFocusPolicy(Qt::NoFocus);
@@ -65,14 +87,14 @@ TimelinePanel::TimelinePanel(QWidget* parent) : QWidget(parent)
     // --- SP-083 zoom control (bottom-right): + on the left, − on the right ---
     // Plain-click buttons = the guaranteed VNC-safe zoom path (a Mac Magic
     // Mouse/trackpad may not emit a discrete wheel x11vnc forwards).
-    zoomInBtn_  = new QToolButton(this);
-    zoomInBtn_->setText(QStringLiteral("+"));
+    zoomInBtn_  = new MarkButton(u'+', this);
+    zoomInBtn_->setAccessibleName(tr("Zoom in"));
     zoomInBtn_->setToolTip(tr("Zoom in (Ctrl+wheel also zooms)"));
     zoomInBtn_->setFocusPolicy(Qt::NoFocus);
     connect(zoomInBtn_, &QToolButton::clicked, this, &TimelinePanel::zoomInStep);
 
-    zoomOutBtn_ = new QToolButton(this);
-    zoomOutBtn_->setText(QStringLiteral("−"));
+    zoomOutBtn_ = new MarkButton(u'-', this);
+    zoomOutBtn_->setAccessibleName(tr("Zoom out"));
     zoomOutBtn_->setToolTip(tr("Zoom out"));
     zoomOutBtn_->setFocusPolicy(Qt::NoFocus);
     connect(zoomOutBtn_, &QToolButton::clicked, this, &TimelinePanel::zoomOutStep);

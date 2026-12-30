@@ -31,6 +31,7 @@ public:
         QString              id, kind;        // the core's word: passage | work | note | object
         QPointF              at;              // its top left, whole points
         QString              text, projectID, title;
+        QString              version;   // SP-314: a work's, when it was placed; empty: placed before there were any
         QVariantMap          from;            // a passage's provenance
         TrunkSurface::Object card;            // a passage's, its text cut to what a card can show
         bool                 follows = false; // its work (SP-310)
@@ -143,6 +144,7 @@ public:
 
     // ---- Undo and earlier states (T-0960, T-0963) ---------------------------------------------------------------------------------------
     [[nodiscard]] static QString titleOf(const QString& act);
+    [[nodiscard]] KeepModel::Work workOf(const Tile& t) const { return keep_->work(t.version.isEmpty() ? t.projectID : t.version); }   // a Folio's: the version placed
     [[nodiscard]] QString undoTitle() const;             // empty: nothing to undo
     [[nodiscard]] QString redoTitle() const;
     void undo();
@@ -157,7 +159,8 @@ signals:
 
 private:
     using Work = std::function<QVariantMap(ScriviBridge&, const QString& root)>;
-    [[nodiscard]] QVariantMap sources() const;   // projectID → where each work the Mosaic draws on is now
+    [[nodiscard]] QVariantMap sources() const;   // projectID, or a Folio's version → where each work the Mosaic draws on is now
+    [[nodiscard]] QVariantMap versions() const;  // projectID → where every version is, of a passage's work that has several (SP-314 Q12)
     void inTurn(Work work, std::function<void(const QVariantMap&)> done);
     void change(const QString& failing, const QVariantMap& op, std::function<void(bool, const QStringList&)> done = {});
     void changeAll(const QString& failing, const QVariantList& ops, std::function<void(bool, const QStringList&)> done = {});   // one act

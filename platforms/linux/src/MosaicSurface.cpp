@@ -475,7 +475,7 @@ QList<MosaicSurface::Piece> MosaicSurface::pieces() const
         const Tile* t = model_->tile(id);
         if (t == nullptr || is(*t, "note")) { continue; }   // a note's scene is empty: it builds nothing
         const QPointF at = middle + (rectOf(id).center() - middle) * 1.35;
-        out.append({{std::clamp(at.x(), width() * 0.06, width() * 0.94), std::clamp(at.y(), height() * 0.06, height() * 0.94)}, is(*t, "work") ? double(model_->keep()->card(t->projectID).summary.value("wordCount").toLongLong()) * 6   // a word is about 6 bytes
+        out.append({{std::clamp(at.x(), width() * 0.06, width() * 0.94), std::clamp(at.y(), height() * 0.06, height() * 0.94)}, is(*t, "work") ? double(model_->keep()->card(model_->workOf(*t).id).summary.value("wordCount").toLongLong()) * 6   // a word is about 6 bytes
                                                                                                            : double(t->text.toUtf8().size())});
     }
     return out;
@@ -567,14 +567,18 @@ QRectF MosaicSurface::handle() const
 bool MosaicSurface::available(const Tile& t) const
 {
     const KeepModel* k = model_->keep();
-    return !k->work(t.projectID).projectID.isEmpty() && k->card(t.projectID).state != KeepModel::CardState::Unavailable;
+    const QString id = model_->workOf(t).id;
+    return !id.isEmpty() && k->card(id).state != KeepModel::CardState::Unavailable;
 }
 
 QString MosaicSurface::nameOf(const QString& id) const
 {
     if (const Tile* t = model_->tile(id)) {
         if (is(*t, "note")) { return tr("Your note: %1").arg(t->text.isEmpty() ? tr("empty") : t->text.left(500)); }
-        if (is(*t, "work")) { return tr("The work %1").arg(available(*t) ? TrunkSurface::titleOf(*model_->keep(), t->projectID) : t->title); }
+        if (is(*t, "work")) {
+            const KeepModel::Work w = model_->workOf(*t);
+            return tr("The work %1").arg(available(*t) ? TrunkSurface::called(TrunkSurface::titleOf(*model_->keep(), w.id), model_->keep()->folderOf(w)) : t->title);
+        }
         return is(*t, "passage") ? TrunkSurface::passageName(t->card) : tr("The %1 %2").arg(t->objectKind, model_->objectName(*t));
     }
     if (!model_->mosaic()) { return {}; }
@@ -886,7 +890,7 @@ void MosaicSurface::paintTile(QPainter& g, const Tile& t, const Placed& p, const
         pictures_.paint(g, t.id, TrunkSurface::passageLooks(t.card, r, selected, t.text.isEmpty(), font(), pal, foot.height), r.adjusted(-3, -3, 3, 3),
                         [&](QPainter& on) { TrunkSurface::paintPassage(on, t.card, r, selected, t.text.isEmpty(), font(), pal, foot.height); });
     } else if (is(t, "work") && available(t)) {
-        const KeepModel::Work w = model_->keep()->work(t.projectID);
+        const KeepModel::Work w = model_->workOf(t);
         const auto draw = [&](QPainter& on) { KeepSurface::paintFolio(on, *model_->keep(), w, r, k, selected, pal); };
         if (QVariantList looks = KeepSurface::folioLooks(*model_->keep(), w, k, selected, pal); looks.isEmpty()) {
             draw(g);
@@ -894,7 +898,7 @@ void MosaicSurface::paintTile(QPainter& g, const Tile& t, const Placed& p, const
             pictures_.paint(g, t.id, std::move(looks), KeepSurface::folioExtent(w, r, k), draw);
         }
         if (TrunkSurface::detailAt(r.width()) != Detail::Mark) {
-            TrunkSurface::paintFoot(g, TrunkSurface::titleOf(*model_->keep(), t.projectID), {}, r, p.frame.size(), font(), pal);
+            TrunkSurface::paintFoot(g, TrunkSurface::titleOf(*model_->keep(), w.id), model_->keep()->folderOf(w), r, p.frame.size(), font(), pal);
         }
     } else if (is(t, "object")) {   // a plaque, unlike a passage's paper or a note
         const bool away = model_->objectAway(t);
@@ -1234,13 +1238,20 @@ void MosaicSurface::open(const QString& id)
     if (is(*t, "note")) { select({id}); intoView(id); model_->beginNote(id); } else if (is(*t, "object")) { lookAtObject(id); } else { look(*t); }
 }
 
-void MosaicSurface::look(const Tile& t) { look(is(t, "passage") ? t.from.value(QStringLiteral("projectID")).toString() : t.projectID, t.from); }
-
-void MosaicSurface::look(const QString& project, const QVariantMap& from)
+void MosaicSurface::look(const Tile& t)
 {
-    const QString path = model_->keep()->work(project).lastPath;
-    if (path.isEmpty()) { emit errorRaised(tr("Its work is not in the Keep or the Trunk, so it cannot be read.")); return; }
-    Spyglass::open(project, TrunkSurface::titleOf(*model_->keep(), project), path, spyglassTargetOf(from));
+    if (is(t, "passage")) { look(t.from); } else { look(model_->workOf(t), {}); }
+}
+
+void MosaicSurface::look(const QVariantMap& from)
+{
+    model_->keep()->findHolding(this, from, [this, from](const KeepModel::Work& w) { look(w, from); });
+}
+
+void MosaicSurface::look(const KeepModel::Work& w, const QVariantMap& from)
+{
+    if (w.lastPath.isEmpty()) { emit errorRaised(tr("Its work is not in the Keep or the Trunk, so it cannot be read.")); return; }
+    TrunkSurface::lookThrough(*model_->keep(), w, spyglassTargetOf(from));
 }
 
 QStringList MosaicSurface::passagesOf(const QStringList& ids, bool following) const

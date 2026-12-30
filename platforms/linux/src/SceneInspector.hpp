@@ -226,7 +226,9 @@ private slots:
     // Each commits on focus-out / editing-finished rather than per keystroke:
     // a scene note is not worth a disk write per character, and the scene-switch
     // flush below is what guarantees nothing is lost.
-    void onTagsEdited();
+    void showTags(const QStringList& tags);
+    void addTag();
+    bool saveTags(const QStringList& tags);   // false: not written, and nothing shown
     void onOutlineEdited();
     void onTodoEdited();
 
@@ -390,7 +392,11 @@ private:
     QLabel*      status_  = nullptr;   // the explained empty/pending/error line
 
     // --- Writing tab widgets (T-0487) ------------------------------------
-    QLineEdit*  tagsEdit_    = nullptr;   // comma-separated; the core owns the array
+    QWidget*    tagsBody_    = nullptr;   // [SP-314] I-0368: chips, "No tags yet." and "Add a tag…"
+    QWidget*    tagChips_    = nullptr;
+    QLabel*     noTags_      = nullptr;
+    QLineEdit*  newTag_      = nullptr;
+    QStringList tags_;
     QTextEdit*  outlineEdit_ = nullptr;
     QTextEdit*  todoEdit_    = nullptr;   // one item per line, "[x] " = done
     QLabel*     writingStatus_ = nullptr;

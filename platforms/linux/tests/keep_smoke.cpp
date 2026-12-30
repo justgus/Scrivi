@@ -222,7 +222,7 @@ int main(int argc, char** argv)
         QObject::disconnect(c);
         check(readAll(keepPath) == before && workFor(keep, secondID).lastPath == second,
               QStringLiteral("§4 a copy of a work in the Keep does not take its place"));
-        check(told.contains(QStringLiteral("is a copy of")), QStringLiteral("§4 the writer is told why: %1").arg(told));
+        check(told.contains(QStringLiteral("is another version of")), QStringLiteral("§4 the writer is told why: %1").arg(told));
         bool asked = false;   // Add a Work… of the copy asks first; Cancel opens nothing and leaves the Keep alone
         QTimer poll;   // the question comes once the copy's ID is read, off the UI thread
         QObject::connect(&poll, &QTimer::timeout, [&] {

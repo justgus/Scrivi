@@ -472,7 +472,10 @@ QString KeepSurface::workAt(const QPointF& p) const
 QString KeepSurface::nameOf(const QString& id) const
 {
     const KeepModel::Card c = model_->card(id);
-    if (c.state == KeepModel::CardState::Ready) { return titleOf(c.summary); }
+    if (c.state == KeepModel::CardState::Ready) {
+        const QString folder = model_->folderOf(model_->work(id));
+        return folder.isEmpty() ? titleOf(c.summary) : titleOf(c.summary) + QStringLiteral(", ") + folder;
+    }
     for (const KeepModel::Work& w : model_->surfaceWorks()) {
         if (w.projectID == id) { return QFileInfo(w.lastPath).completeBaseName(); }
     }
@@ -577,11 +580,11 @@ void KeepSurface::paintEvent(QPaintEvent*)
 
 QVariantList KeepSurface::folioLooks(const KeepModel& model, const KeepModel::Work& w, double k, bool selected, const QPalette& palette)
 {
-    if (model.drawingIn(w.projectID)) { return {}; }
-    const KeepModel::Card card = model.card(w.projectID);
-    QVariantList looks{model.folio(w.projectID), model.ghost(w.projectID), card.summary, int(card.state), card.reason, w.lastPath, w.scale * k, selected,
+    if (model.drawingIn(w.id)) { return {}; }
+    const KeepModel::Card card = model.card(w.id);
+    QVariantList looks{model.folio(w.id), model.ghost(w.id), card.summary, int(card.state), card.reason, w.lastPath, model.folderOf(w), w.scale * k, selected,
                        palette.cacheKey()};
-    if (const std::optional<KeepModel::Art> art = model.art(w.projectID)) {
+    if (const std::optional<KeepModel::Art> art = model.art(w.id)) {
         looks << art->entryID << art->image.cacheKey() << art->mode << art->focus << art->field << art->fieldDark << art->ink;
     }
     return looks;
@@ -604,8 +607,8 @@ void KeepSurface::paintFolio(QPainter& g, const KeepModel& model, const KeepMode
     const QColor paper = dark ? QColor::fromRgbF(0.32, 0.32, 0.32) : QColor::fromRgbF(0.985, 0.972, 0.945);
     const QColor faint = dark ? QColor::fromRgbF(0.17, 0.17, 0.17, 0.6) : QColor::fromRgbF(0.86, 0.83, 0.78, 0.6);
     // SP-257 (the Mac's SP-250 Q7): with art, the field fills the grown cells and the volumes behind take it, darker.
-    const std::optional<KeepModel::Art> art = model.art(w.projectID);
-    const std::optional<KeepModel::DrawIn> drawIn = model.drawingIn(w.projectID);
+    const std::optional<KeepModel::Art> art = model.art(w.id);
+    const std::optional<KeepModel::DrawIn> drawIn = model.drawingIn(w.id);
     const QColor volumePaper = art ? art->fieldDark
                                    : dark ? QColor::fromRgbF(0.16, 0.16, 0.16) : QColor::fromRgbF(0.87, 0.84, 0.79);
     QColor secondary = palette.color(QPalette::WindowText);
@@ -613,8 +616,8 @@ void KeepSurface::paintFolio(QPainter& g, const KeepModel& model, const KeepMode
     const QColor accent = palette.color(QPalette::Highlight);
 
     const double c = KeepModel::kCardWidth * w.scale * k / KeepModel::kGridWidth;
-    const QVariantMap f = model.folio(w.projectID);
-    const KeepModel::Card card = model.card(w.projectID);
+    const QVariantMap f = model.folio(w.id);
+    const KeepModel::Card card = model.card(w.id);
     const QColor edge = selected ? accent : secondary;
     const double edgeWidth = selected ? 2.5 : 1.0;
     const int gw = KeepModel::kGridWidth;
@@ -622,7 +625,7 @@ void KeepSurface::paintFolio(QPainter& g, const KeepModel& model, const KeepMode
     g.setOpacity(opacity * (card.state == KeepModel::CardState::Unavailable ? 0.55 : 1.0));
 
     // SP-247 Q12: the suggested form as a ghost — apart, up and to the left, behind the work.
-    const QVariantMap ghost = model.ghost(w.projectID);
+    const QVariantMap ghost = model.ghost(w.id);
     if (!ghost.isEmpty()) {
         const double lift = KeepModel::kBehindStep * c;
         const QPainterPath p = outline(gw, ghost.value("envelopeHeight").toInt(), ghost.value("notches").toList(), c,
@@ -724,6 +727,7 @@ void KeepSurface::paintWork(QPainter& g, KeepModel::Work w, QPointF shift) const
     if (card.state == KeepModel::CardState::Ready) {
         const QVariantMap& s = card.summary;
         lines.append({titleOf(s), sized(22, QFont::DemiBold, true), ink, compact ? 2 : 3, true});
+        if (const QString folder = model_->folderOf(w); !folder.isEmpty()) { lines.append({folder, sized(13, QFont::Normal), quiet, 2, true}); }   // SP-314 Q11
         if (onScreen >= 100) {
             const QString pen = penNameOf(s);
             if (!pen.isEmpty()) { lines.append({pen, sized(14, QFont::Normal), quiet, 1, false}); }

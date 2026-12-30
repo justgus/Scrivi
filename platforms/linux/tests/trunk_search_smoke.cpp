@@ -98,8 +98,8 @@ int main(int argc, char** argv)
         return Made{id, sceneID};
     };
     const QString s0 = QStringLiteral("The road was long. "), lost = QStringLiteral("A marigold lay on the step. ");
-    const Made one = make(QStringLiteral("one"), QStringLiteral("Zephyr"), {s0, s0 + lost, s0}, {});
-    const Made two = make(QStringLiteral("two"), QStringLiteral("Anvil"), {QStringLiteral("Harbour lights. "), QStringLiteral("Harbour lights. The juniper burned. ")},
+    Made one = make(QStringLiteral("one"), QStringLiteral("Zephyr"), {s0, s0 + lost, s0}, {});
+    Made two = make(QStringLiteral("two"), QStringLiteral("Anvil"), {QStringLiteral("Harbour lights. "), QStringLiteral("Harbour lights. The juniper burned. ")},
                           QStringLiteral("Harbour lights. The lantern swung. "));
     const Made three = make(QStringLiteral("three"), QStringLiteral("Mistral"), {QStringLiteral("The lantern swung by 50% <b>once</b>. ")});
     check(!one.scene.isEmpty() && !two.scene.isEmpty() && !three.scene.isEmpty(), QStringLiteral("fixture: three works"));
@@ -149,6 +149,9 @@ int main(int argc, char** argv)
             .value(QStringLiteral("entryID")).toString();
     };
     const QString copied = admit(one, QStringLiteral("Zephyr"), QStringLiteral("A lantern copied."));
+    check(soon([&] { return keep->setAsideWorks().size() == 2; }, 15000), QStringLiteral("two set aside"));
+    one.id = keep->work(one.id).id;   // SP-314: each work's own name in the Trunk
+    two.id = keep->work(two.id).id;
     w->setDestination(LandingWindow::Destination::Trunk);
     check(soon([&] { return trunk->isLoaded() && trunk->objects().size() == 3 && trunk->settled(); }, 20000), QStringLiteral("two works and a passage rest"));
 

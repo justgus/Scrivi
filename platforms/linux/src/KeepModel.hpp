@@ -41,6 +41,9 @@ public:
         double  x = 0, y = 0, scale = 1, z = 0;
         QString shelvedAt;   // ISO 8601, only while shelved (SP-249 Q11)
         QString setAsideAt;   // only while set aside in the Trunk — neither on the surface nor the Shelf (SP-304)
+        // SP-314: the Keep holds one version of a work, the Trunk any number. `version` names it for as long as it is held; `id` is its
+        // key here (cards, Folios, art): the projectID in the Keep, its version in the Trunk.
+        QString version, id;
     };
     enum class CardState { Loading, Ready, Unavailable };
     struct Card {
@@ -71,7 +74,15 @@ public:
     // Back to front, WHERE THEY ARE SHOWN (mid-glide, between places) — S1 shows no Shelf: a shelved work is not here.
     [[nodiscard]] QList<Work> surfaceWorks() const;
     [[nodiscard]] QList<Work> works() const { return works_; }   // every one: the surface's, the Shelf's, those set aside
-    [[nodiscard]] Work work(const QString& projectID) const;
+    // By `id`, or by `version` wherever it is now; by projectID: the Keep's, else the one set aside last (SP-314).
+    [[nodiscard]] Work work(const QString& id) const;
+    [[nodiscard]] QList<Work> versionsOf(const QString& projectID) const;   // the Keep's first, then the last set aside first
+    [[nodiscard]] QString folderOf(const Work& w) const;                    // what tells it from the work's other versions; empty when it has none
+    // Q12: a scene's text at an event, from the first of `paths` whose History holds it ("at": which). On the History's worker.
+    [[nodiscard]] static QVariantMap textAt(const QStringList& paths, const QString& eventID, const QString& sceneID);
+    [[nodiscard]] QStringList pathsOf(const QString& projectID) const;      // versionsOf's
+    // The version a provenance came from: `done` with an empty Work when none is held. Reads only when there are several.
+    void findHolding(QObject* context, const QVariantMap& from, std::function<void(const Work&)> done) const;
     // [SP-293] T-0897: the Keep's place for this work when `path` is a COPY of it — the Keep holds the work somewhere else
     // and the package there still holds it. Empty when the work is not in the Keep, is here, or has moved.
     // `projectID` empty: read from `path`. Any reading is off the UI thread ([I-0432]); `done` runs on it.
@@ -90,7 +101,10 @@ public:
     void clearSelection();
 
     // Begin a Story / Add a Work (SP-246 Q4, Q5): at the centre, others jostled aside by the core; already there → nothing moves.
+    // The very package that is set aside comes back instead (SP-314 Q3).
     void admit(const QString& projectID, const QString& path);
+    // SP-314 Q9: the version in the Keep goes to the Trunk and this one takes its place: one undo entry.
+    void admitInstead(const QString& projectID, const QString& path);
 
     // Literary Form ▸, Change the Bar…, the suggestion (SP-247 Q6): `literary` is scrivi_set_project_literary's input.
     void setLiterary(const QString& projectID, const QVariantMap& literary);
@@ -117,7 +131,8 @@ public:
     void setAside(const QString& projectID, bool withdraw = false);
     // Not a recents entry still without its project's ID: it could not keep its place in the Trunk when it takes its real one.
     [[nodiscard]] static bool canSetAside(const QString& projectID) { return !projectID.startsWith(kPlaceholderPrefix); }
-    void resume(const QString& projectID);   // Resume Production: back to the Keep's surface, where it was
+    void resume(const QString& id);   // Resume Production: back to the Keep's surface, where it was
+    void resumeInstead(const QString& id);   // SP-314 Q10: it and the version in the Keep change places: one undo entry
 
     // ---- The Shelf (SP-256; the Mac's SP-249) ------------------------------------------------------------------------------
     [[nodiscard]] QStringList shelf() const { return shelf_; }          // front first
@@ -258,9 +273,11 @@ private:
     void write(std::function<QVariantMap()> op, std::function<void(bool, const QVariantMap&, const QVariantMap&)> done);
     void record(const QString& name, const QVariantMap& op);   // writes `op` as one undo entry
     void place(const QString& projectID, double x, double y);
-    [[nodiscard]] bool onSurface(const Work& w) const { return !shelf_.contains(w.projectID) && w.setAsideAt.isEmpty(); }
+    [[nodiscard]] bool onSurface(const Work& w) const { return !shelf_.contains(w.id) && w.setAsideAt.isEmpty(); }
     void beginGlide(const QString& except = {});
     void apply(const QVariantMap& keep, bool glide = false);
+    void rekey(const QList<Work>& now);
+    void replaceKept(const QString& name, const QString& projectID, const QVariantMap& with);
     void refresh();
     void finishRefresh(const Refreshed& r);
     void animate(const QString& projectID, const QList<QVariantMap>& frames);
@@ -276,7 +293,7 @@ private:
     QString                    appSupportRoot_;
     QList<Work>                works_;       // what the screen shows (a gesture changes it first)
     QHash<QString, Work>       committed_;   // what the core holds — what a gesture is written against
-    QHash<QString, bool>       withdraws_;   // projectID → the writer's choice at Set Aside, this launch
+    QHash<QString, bool>       withdraws_;   // version → the writer's choice at Set Aside, this launch
     QStringList                shelf_;
     QString                    shelfSide_ = QStringLiteral("right");
     bool                       shelfExpanded_ = false;

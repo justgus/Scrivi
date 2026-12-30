@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-30 — **I-0452, I-0445, I-0451, I-0368, I-0361 → 🟠 Resolved - Not Verified** ([SP-314]); ⏳ the live pass.*
+*Last Updated: 2026-12-30 — **I-0452, I-0445, I-0451, I-0368, I-0361 → 🟡 Active** with [SP-314] (user, 2026-12-30: *"Q9-Q13 as recommended now and build it."*).*
 *Last Updated: 2026-12-30 — **I-0380, I-0433, I-0443, I-0449 ✅ Verified** and archived → `Verified/` (decades 0371, 0431, 0441) with [SP-313]'s close.*
 *Last Updated: 2026-12-28 — **I-0433, I-0443, I-0449 → 🟠 Resolved - Not Verified** ([SP-313]).*
 *Last Updated: 2026-12-28 — **I-0449, I-0443, I-0433, I-0380** from the backlog with [SP-313]'s activation (user, 2026-12-28: *"Activate and build"*).*
@@ -383,6 +385,72 @@ behaviour — **the manuscript not scrolling to that selection** — is differen
 Issue is retitled and rescoped rather than left implying the whole thing is broken. ⚠️ It is flagged to be
 scoped **together with I-0131 and I-0132**, which are the same underlying question — \*what does it mean to
 "be at" a scene?\* — across load, click, and quit. **Backlog is now 1.** Prior note follows.)\*
+
+---
+
+## I-0452: `[Cross]` The Keep refuses a copy of a work that is set aside, and says it is in the Keep
+
+**Found:** 2026-12-30, by the user on Linux (*"It is telling me there that dumas-prose-timelines-history copy is already in the Keep and so I can't add this version of this project.  However, Nothing in the Keep currently indicates that that project is in the Keep.  In fact, the dumas... copy was "Set Aside" a while ago and now resides in the Trunk."*).
+**What:** a work set aside keeps its one entry in `keep.json`. The check for a copy (`KeepModel::findKeptCopy`; the Mac's `AppEnvironment.originalOfCopy`) ignores `setAsideAt`, so the question names the Keep, and its advice
+(*remove the other from the Keep first*) cannot be followed from the Trunk. Adding the set-aside package itself opens it and leaves it in the Trunk without a word.
+**Until fixed:** in the Trunk, *Resume Production* on the work; in the Keep, *Remove from the Keep*; then add the other. Neither touches a package on disk.
+**Severity:** Medium.
+**Ruled:** both versions are kept, the older in the Trunk (user, 2026-12-30: *"No! B! no additional sprint.  Add it to SP-314."*): T-0977–T-0979.
+**Sprint:** [SP-314] (🟡 Active).
+**Status:** 🟠 **Resolved - Not Verified** 2026-12-30 — the Trunk has a list of its own, so a work there no longer hinders another version (T-0977–T-0979).
+
+---
+
+## I-0445: `[Linux]` The Arcade Reader's Find misses words across a hidden mark
+
+**Found:** 2026-12-24, by reading while planning [SP-308] (its finding 6); ✅ reproduced on `scrivi-vm` in `golden.md`: *in the* is found, but *very still* (`**very** still`), *stood
+very still* and *The Marsh Book* (`*Marsh*`) are not.
+**What:** `TextHost::find` (`platforms/linux/src/ArcadeReader.cpp`) searches the stored text, its marks included. The Mac searches what is drawn.
+**Fix direction:** as the Spyglass (`SpyglassPage::find`): search the drawn text, then map to the source with `ReaderText::sourceAt`.
+**Severity:** Medium.
+**Sprint:** [SP-314] (🟡 Active). Was not assigned ([SP-308] Q4: filed, not fixed there).
+**Status:** 🟠 **Resolved - Not Verified** 2026-12-30 — Find searches the drawn text and maps back (`ReaderText::find`, shared with the Spyglass).
+
+---
+
+## I-0451: `[Linux]` The Arcade Reader's smoke fails now and then when the machine is busy
+
+**Found:** 2026-12-30, by [SP-313]'s full runs on `scrivi-vm`. Six at once: 3 of 9 fail on `253a3275` (before the Sprint), 3 of 9 with it. Alone it passes. It passed in CI on the last pushes.
+**What:** `arcade_reader_smoke`, one of three checks: *§4 larger text: more pages (6 → 6)*, *§7 Go to Note: the note's own page (chapter 1, page 0)*, or *§4 and its page is shown: 0*.
+**Likely:** a page count or place read before WebEngine has laid the chapter out again. ⚠️ Not looked into: if the Reader does it and not only the test, *Go to Note* on a busy machine can land on the chapter's first page.
+**Severity:** Low.
+**Read 2026-12-30:** `ArcadeEpubHost::relayout` drops a size change made while a page is being laid out, and nothing asks again; this fits *6 → 6*, and would be the Reader's fault. Not reproduced.
+**Sprint:** [SP-314] (🟡 Active).
+**Status:** 🟠 **Resolved - Not Verified** 2026-12-30 — **mostly the test's fault:** copies run at once shared one settings file and changed each other's text size; each run now has its own (`XDG_CONFIG_HOME`). The Reader had a real fault beside it, by reading: a size changed while a page was being laid out was dropped; it is now laid out when that ends (`ArcadeEpubHost::again`). 40 of 40 runs pass, six at once; before, 27 of 40.
+
+---
+
+## I-0368: `[Linux]` The scene's Tags card is a comma field, where the Mac's is chips
+
+**Found:** 2026-11-22, planning [SP-235] (Q3, (user, 2026-11-22: *"Q1-Q6 as recommended, implement SP-235"*)).
+**What:** Linux's scene Tags card is one line edit, "comma, separated, tags" (`platforms/linux/src/SceneInspector.cpp:188`). The Mac's
+scene Tags card is chips with a ✕ and an add field (`WritingToolCards.swift`, `TagChip`). On Linux a tag cannot hold a comma, and the
+shape differs from the Mac's, which Linux adopts.
+**How the object detail view does it ([SP-235]):** chips with ✕ and "Add a tag…", duplicates and blanks refused
+(`ObjectDetailDialog::rebuildTags`, its `FlowLayout`).
+**Next:** give the scene Tags card the same chips.
+**Severity:** Medium — raised 2026-12-30: the field saves on losing the focus even when unchanged, so a Mac tag holding a comma is split just by clicking in and out. Was Low (a tag with a comma is rare).
+**Sprint:** [SP-314] (🟡 Active).
+**Status:** 🟠 **Resolved - Not Verified** 2026-12-30 — the object window's chips; saved only when a tag is added or removed.
+
+---
+
+## I-0361: `[Linux]` The timeline's zoom buttons are drawn from fallback fonts
+
+**Found:** 2026-11-13, by gdb during [I-0349]'s investigation: at launch Qt searched fallback fonts for ◎ (`U+25CE`, 122 engines
+tried) and − (`U+2212`, 10). They are the Timeline panel's zoom buttons: `zoomSceneBtn_` "◎" (`TimelinePanel.cpp:57`) and
+`zoomOutBtn_` "−" (`TimelinePanel.cpp:74`). **Measured** ([SP-217] Q2, scrivi-vm, a fresh process, the app font): `A` 14 ms;
+◎ 37 ms, drawn by DejaVu Sans; − 18 ms, drawn by Noto Sans Bengali. Under [SP-217]'s 100 ms bar, so out of that Sprint
+(user, 2026-11-13: *"Q1–Q3 as recommended"*).
+**Why it might matter:** the cost grows with the fonts installed; a minus from a Bengali face may not match the `+` beside it.
+**Next:** look at the two buttons on scrivi-vm; if they look wrong, draw both from one face that has them, or use icons.
+**Sprint:** [SP-314] (🟡 Active).
+**Status:** 🟠 **Resolved - Not Verified** 2026-12-30 — the three marks are drawn as lines in the text's colour (`MarkButton`); looked at in light and dark.
 
 ---
 

@@ -120,7 +120,8 @@ private:
     void step(int key, Qt::KeyboardModifiers m);
     void editLink(const QString& id);
     void look(const MosaicModel::Tile& t);
-    void look(const QString& projectID, const QVariantMap& from);
+    void look(const QVariantMap& from);   // where a passage came from
+    void look(const KeepModel::Work& w, const QVariantMap& from);
     void addTile(const QVariantMap& tile, const QSizeF& size, std::function<void(const QString&)> made = {});   // to the middle of the view, and chosen
     struct Foot { QRectF notes, mark; QString notesSay, markSays; bool newer = false; double height = 0; };     // in the tile, unscaled
     [[nodiscard]] Foot footOf(const MosaicModel::Tile& t, const QSizeF& size) const;

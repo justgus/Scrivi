@@ -61,6 +61,9 @@ struct PalimpsestTarget: Equatable, Sendable {
     static let sessionsKey = "scrivi.trunk.palimpsest.v1"
     struct Kept: Codable, Equatable { var eventID: String; var place: Int }
 
+    /// SP-314: each version its own; the work's own from before there were versions.
+    private var sessionKey: String { work.version ?? work.projectID }
+
     static func kept(_ projectID: String, defaults: UserDefaults = .standard) -> Kept? {
         defaults.data(forKey: sessionsKey).flatMap { try? JSONDecoder().decode([String: Kept].self, from: $0) }?[projectID]
     }
@@ -68,7 +71,7 @@ struct PalimpsestTarget: Equatable, Sendable {
     private func keep(_ place: Int) {
         guard keepsSession, let eventID else { return }
         var all = defaults.data(forKey: Self.sessionsKey).flatMap { try? JSONDecoder().decode([String: Kept].self, from: $0) } ?? [:]
-        all[work.projectID] = Kept(eventID: eventID, place: place)
+        all[sessionKey] = Kept(eventID: eventID, place: place)
         defaults.set(try? JSONEncoder().encode(all), forKey: Self.sessionsKey)
     }
 
@@ -76,8 +79,9 @@ struct PalimpsestTarget: Equatable, Sendable {
 
     /// Opens the start: a passage, or the kept session, or the current revision from the beginning.
     func openStart() async {
-        if start.eventID == nil, keepsSession, let k = Self.kept(work.projectID, defaults: defaults) {
+        if start.eventID == nil, keepsSession, let k = Self.kept(sessionKey, defaults: defaults) ?? Self.kept(work.projectID, defaults: defaults) {
             await load(PalimpsestTarget(eventID: k.eventID), place: k.place)
+            if failure != nil { await load(start) }   // SP-314: another version's place
         } else {
             await load(start, mark: start.sceneID != nil)
         }
@@ -432,7 +436,7 @@ struct PalimpsestView: View {
 
 @MainActor enum Palimpsest {
     static func session(_ work: KeepWork, at target: PalimpsestTarget, env: AppEnvironment) -> PalimpsestSession {
-        let session = PalimpsestSession(work: work, title: env.trunk.title(of: work.projectID), start: target, engine: env.engine)
+        let session = PalimpsestSession(work: work, title: env.trunk.name(of: work), start: target, engine: env.engine)
         session.mosaics = env.trunk.mosaics
         return session
     }
@@ -450,25 +454,30 @@ struct PalimpsestView: View {
     /// A Trunk object's work and where it opens: an entry at its passage, a Folio at its kept session.
     static func open(_ o: TrunkObject, env: AppEnvironment) {
         if o.kind == .folio || o.kind == .found {
-            guard let w = env.keep.works.first(where: { $0.projectID == o.id }) else { return }
+            guard let w = env.keep.work(o.id) else { return }
             return open(w, at: PalimpsestTarget(eventID: nil), env: env)
         }
-        guard let e = env.trunk.entry(o.id), let w = env.keep.works.first(where: { $0.projectID == e.provenance.projectID }) else {
-            env.trunk.error = "Its work is not in the Keep or the Trunk, so it cannot be read."
-            return
+        guard let e = env.trunk.entry(o.id) else { return }
+        open(e.provenance, env: env) { env.trunk.error = $0 }
+    }
+
+    /// SP-314 Q12: where a passage came from, in the version whose history holds it.
+    static func open(_ p: TrunkEntry.Provenance, env: AppEnvironment, failed: @escaping (String) -> Void) {
+        Task {
+            guard let w = await env.keep.holding(p) else { return failed("Its work is not in the Keep or the Trunk, so it cannot be read.") }
+            open(w, at: PalimpsestTarget(eventID: p.eventID, sceneID: p.sceneID, offsetUtf8: p.offsetUtf8, lengthUtf8: p.length), env: env)
         }
-        open(w, at: PalimpsestTarget(eventID: e.provenance.eventID, sceneID: e.provenance.sceneID,
-                                     offsetUtf8: e.provenance.offsetUtf8, lengthUtf8: e.provenance.length), env: env)
     }
 }
 
 #if os(macOS)
-/// Q3 on the Mac: one window per work, brought forward and moved to the new place when opened again.
+/// Q3 on the Mac: one window per work (SP-314: per version), brought forward and moved to the new place when opened again.
 @MainActor enum PalimpsestWindows {
     private static var open: [String: (window: NSWindow, session: PalimpsestSession)] = [:]
 
     static func show(_ s: PalimpsestSession) {
-        if let o = open[s.work.projectID] { o.window.close() }   // a new place: the new session takes the window's place
+        let id = s.work.version ?? s.work.projectID
+        if let o = open[id] { o.window.close() }   // a new place: the new session takes the window's place
         let host = NSHostingController(rootView: PalimpsestView(session: s))
         host.sceneBridgingOptions = [.toolbars, .title]
         let w = NSWindow(contentViewController: host)
@@ -478,8 +487,7 @@ struct PalimpsestView: View {
         w.isReleasedWhenClosed = false
         w.setContentSize(NSSize(width: 820, height: 860))
         w.setFrameAutosaveName("Inkwyn.Palimpsest")
-        open[s.work.projectID] = (w, s)
-        let id = s.work.projectID
+        open[id] = (w, s)
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
             MainActor.assumeIsolated { if open[id]?.window === w { open[id] = nil } }
         }

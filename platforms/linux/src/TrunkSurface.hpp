@@ -14,6 +14,8 @@
 #include "KeptPictures.hpp"
 #include "TrunkGround.hpp"
 
+struct SpyglassTarget;
+
 class MosaicModel;
 class QLabel;
 class QLineEdit;
@@ -46,7 +48,7 @@ public:
 
     struct Object {
         enum class Kind { Folio, Fragment, Gathering, Found };   // Found: a work's matches, while a query is shown
-        QString id;            // a projectID, or an entryID
+        QString id;            // a work's (KeepModel::Work::id), or an entryID
         Kind    kind = Kind::Folio;
         QString title, date;   // the work's; its admission, ISO 8601
         QString text, place, mode;   // a passage's
@@ -54,6 +56,7 @@ public:
         QVariantMap from;      // a passage's provenance
         qint64  occurrences = 0;   // Found
         double  growth = 1;    // Found: its Folio drawn larger the more it holds
+        QString folder;        // SP-314 Q11: a work's, when more than one version of it is held
     };
     // Rows packed left to right: at rest, in the Organization's order; with a query, what matches, most first.
     [[nodiscard]] const QList<Object>& objects() const { return objects_; }
@@ -72,7 +75,9 @@ public:
     [[nodiscard]] static QVariantList passageLooks(const Object& o, const QRectF& r, bool selected, bool unread, const QFont& font, const QPalette& palette, double foot = 0);
     [[nodiscard]] int drawnAfresh() const { return pictures_.drawn(); }   // for the tests
     static double drawText(QPainter* g, const QString& text, const QFont& font, const QColor& colour, const QRectF& box, int maxLines);   // its height
-    [[nodiscard]] static QString titleOf(const KeepModel& keep, const QString& projectID);
+    [[nodiscard]] static QString titleOf(const KeepModel& keep, const QString& id);
+    [[nodiscard]] static QString called(const QString& title, const QString& folder, const QString& between = QStringLiteral(", "));
+    static void lookThrough(const KeepModel& keep, const KeepModel::Work& w, const SpyglassTarget& at);   // that version, in the Spyglass
     static void paintFoot(QPainter& g, const QString& name, const QString& second, const QRectF& r, const QSizeF& size, const QFont& font, const QPalette& palette);
 
     [[nodiscard]] QString selectedID() const { return selected_; }
@@ -181,7 +186,9 @@ private:
     void readWords();
     void discover();
     void bringResultsIntoView();
-    [[nodiscard]] QString titleOf(const QString& projectID) const;
+    [[nodiscard]] QString titleOf(const QString& id) const;
+    [[nodiscard]] QString labelOf(const QString& id) const;   // with its folder, where versions have to be told apart
+    void resumeWork(const QString& id);
     [[nodiscard]] QList<Object> foundIn(const QList<Object>& resting) const;
     [[nodiscard]] QList<Object> ordered(const QList<Object>& resting) const;
     [[nodiscard]] QVariantList worldObjects(const Object& o) const;

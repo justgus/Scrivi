@@ -1,3 +1,8 @@
+*Last Updated: 2026-12-30 ([SP-314] built and tested; ⏳ the user's push, CI and the live pass.)*
+*Last Updated: 2026-12-30 (**[SP-314] → 🟡 Active** (user, 2026-12-30: *"Q9-Q13 as recommended now and build it."*); Q9–Q13 ruled.)*
+*Last Updated: 2026-12-30 ([SP-314] widened: two versions of a work (user, 2026-12-30: *"No! B! no additional sprint.  Add it to SP-314."*), and the destination menu; T-0977–T-0980 filed; ⏳ Q9–Q13 to rule.)*
+*Last Updated: 2026-12-30 ([SP-314] Q1–Q8 ✅ ruled as recommended (user, 2026-12-30: *"Q1-Q8 as recommended."*); ⏳ activation.)*
+*Last Updated: 2026-12-30 (**[SP-314] created in 🔵 Planning** (user, 2026-12-30: *"Linux Tidying Sprint."*); [I-0452] filed; ⏳ Q1–Q8 to rule.)*
 *Last Updated: 2026-12-30 (**EP-070 → ✅ CLOSED** (user, 2026-12-30: *"Close EP-070"*): the Linux Trunk is finished.)*
 *Last Updated: 2026-12-30 (**SP-313 (EP-070 S8) ✅ Closed** (user, 2026-12-30: *"Close SP-313"*); live pass complete.)*
 *Last Updated: 2026-12-30 ([SP-313] live pass 1–14 ✅ on Linux (user, 2026-12-30: *"I've pushed it.  And I ran the Live Pass.  Steps 1-14 pass."*); CI green on `32acf186`; ⏳ the user's approval to close.)*

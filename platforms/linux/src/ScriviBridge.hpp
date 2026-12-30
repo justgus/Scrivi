@@ -781,6 +781,7 @@ public:
         [[nodiscard]] int drawnAt(int source, bool end) const;   // a source position → the drawn one (see the .cpp)
         [[nodiscard]] int sourceAt(int drawn, bool end) const;   // a drawn position → the source one
         [[nodiscard]] int linkAt(int drawn) const;               // the index in `links` holding drawn unit `drawn`, or -1
+        [[nodiscard]] int find(const QString& query, int from, bool forward) const;   // the next match's drawn unit, round to the other end, or -1
         [[nodiscard]] int targetOf(const QString& name) const;   // the drawn unit `#name` goes to, or -1
     };
     static ReaderText readerText(const QString& markdown);

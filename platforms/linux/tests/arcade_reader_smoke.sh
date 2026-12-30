@@ -6,6 +6,7 @@ BIN="${1:?usage: arcade_reader_smoke.sh <harness-binary>}"
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
 export XDG_DATA_HOME="$WORKDIR/xdg"
+export XDG_CONFIG_HOME="$WORKDIR/config"   # I-0451: the text size is kept there; runs at the same time changed each other's
 export QT_QPA_PLATFORM=offscreen
 OUT="$("$BIN" "$WORKDIR/projects")" || { echo "$OUT"; exit 1; }
 echo "$OUT"

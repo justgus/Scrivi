@@ -159,6 +159,7 @@ int main(int argc, char** argv)
     keep->setAside(id);
     w.setDestination(LandingWindow::Destination::Trunk);
     check(soon([&] { return trunk->isLoaded() && trunk->objects().size() == 2 && trunk->settled(); }, 20000), QStringLiteral("a work and a passage rest"));
+    const QString folio = keep->setAsideWorks().value(0).id;   // SP-314: its own name in the Trunk
     const auto files = filesOf(path);   // now: the Keep has given it its artwork
 
     Spyglass* s = nullptr;
@@ -318,7 +319,7 @@ int main(int argc, char** argv)
     check(closeIt(), QStringLiteral("§4 it closes"));
     const auto centre = [&](const QString& which) { for (const auto& o : trunk->objects()) { if (o.id == which) { return trunk->rectOf(o).center().toPoint(); } } return QPoint(); };
     trunk->fitAll();
-    QTest::mouseDClick(trunk, Qt::LeftButton, {}, centre(id));
+    QTest::mouseDClick(trunk, Qt::LeftButton, {}, centre(folio));
     check(ready(event(2)) && marked().isEmpty() && s->page()->place() > 1000, QStringLiteral("§4 a Folio double-clicked: where the writer last was"));
     QTest::mouseDClick(trunk, Qt::LeftButton, {}, centre(entryID));
     check(ready(event(1)) && marked() == lost, QStringLiteral("§4 a passage double-clicked: the same window, at the passage"));
@@ -331,13 +332,13 @@ int main(int argc, char** argv)
         for (QAction* a : menu.actions()) { if (a->text() == name) { a->trigger(); return true; } }
         return false;
     };
-    check(command(id, QStringLiteral("Look Back Through the Spyglass")) && command(entryID, QStringLiteral("See It in the Spyglass")), QStringLiteral("§4 the menus' commands"));
+    check(command(folio, QStringLiteral("Look Back Through the Spyglass")) && command(entryID, QStringLiteral("See It in the Spyglass")), QStringLiteral("§4 the menus' commands"));
     ready(event(1));
     auto* searchField = trunk->findChild<QLineEdit*>(QStringLiteral("trunkSearchField"));
     searchField->setText(QStringLiteral("juniper"));
     trunk->search();
     check(soon([&] { return !trunk->isSearching() && trunk->settled(); }, 20000), QStringLiteral("§4 a search"));
-    trunk->showPassages(id);
+    trunk->showPassages(folio);
     auto* passages = trunk->findChild<QListWidget*>(QStringLiteral("trunkPassagesList"));
     QTest::keyClick(passages, Qt::Key_Return);
     check(ready(event(2)) && marked() == QStringLiteral("juniper"), QStringLiteral("§4 Return on a search's passage: the words found, marked (%1)").arg(marked()));
@@ -351,7 +352,7 @@ int main(int argc, char** argv)
     ready(event(1));
     const int place = s->page()->place();
     closeIt();
-    trunk->look(id);
+    trunk->look(folio);
     const bool back = ready(event(1));   // ⚠️ first: the message reads `s` too, and GCC on x86 works a call's last argument out first
     check(back && s->page()->place() == place && s->page()->tip() == away, QStringLiteral("§5 the revision, its branch and the place are kept (%1, %2)").arg(s->page()->place()).arg(place));
     s->earlier();
@@ -360,7 +361,7 @@ int main(int argc, char** argv)
     check(ready(event(1)) && s->page()->place() == place, QStringLiteral("§5 Return to the Start: where this window opened"));
     closeIt();
     QSettings().setValue(QStringLiteral("trunk/spyglass/") + id, QVariantMap{{"eventID", "evt_gone"}, {"through", "evt_gone"}, {"place", 5}});
-    trunk->look(id);
+    trunk->look(folio);
     check(ready(event(2)), QStringLiteral("§5 a kept revision that is gone: the work as it is now"));
     auto* more = s->findChild<QToolButton*>(QStringLiteral("spyglassMore"));
     s->resize(1000, 700);

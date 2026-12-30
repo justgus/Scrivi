@@ -9,7 +9,7 @@ import AppKit
 //   Q3 — the Trunk is a skeleton (the Hall is drawn since SP-261 — HallView.swift; the Arcade since SP-268 — ArcadeView.swift): glyph, name, invitation, an empty surface, no buttons.
 //   Q6 — a work is a plain 3:2 card (title, pen name, words) until S3 draws the Folio.
 //   Q7 — an unreachable work stays, dimmed, and can be removed from the Keep (its place only — never the work).
-//   Q8 — the Keep's menu: Begin a Story…, Add a Work ▸, Inkwyn Settings…, and the four destinations.
+//   Q8 — the Keep's menu: the four destinations first (SP-314), then Begin a Story…, Add a Work ▸, and Inkwyn Settings… last.
 
 /// What the shell asks its host to do: the host (LandingView) owns the sheets and pickers.
 struct DestinationActions {
@@ -83,6 +83,15 @@ struct DestinationShell: View {
                  ? "It leaves the Keep and rests in the Trunk. Nothing in the work changes; Resume Production brings it back."
                  : "It leaves the Keep and rests in the Trunk. Its edition in the Hall can stay shown or be withdrawn; the edition itself never changes.")
         }
+        // SP-314 Q10: Resume Production while another version is in the Keep — they change places.
+        .alert(AppEnvironment.CopyQuestion.title, isPresented: Binding(get: { keep.resuming != nil }, set: { if !$0 { keep.resuming = nil } }),
+               presenting: keep.resuming) { w in
+            Button("Set the Other Aside") { keep.resumeInstead(w.id) }
+            Button("Cancel", role: .cancel) {}
+        } message: { w in
+            Text("Another version of this work is \(keep.whereabouts(of: w.projectID)), at \(keep.work(w.projectID)?.lastPath ?? ""). "
+                 + "Set it aside in the Trunk and resume “\((w.lastPath as NSString).lastPathComponent)” in its place?")
+        }
         .sheet(item: Bindable(env.hall).admitting) { s in AdmitSheet(source: s.url) { env.hall.admitting = nil } }   // SP-263 Q2
         // SP-280: the Arcade and its covers read at launch, in the background — its first showing has nothing left to read.
         .task { await env.arcade.preload() }
@@ -110,6 +119,15 @@ struct DestinationShell: View {
 
     @ViewBuilder private var menuItems: some View {
         let keep = env.keep
+        // SP-314 (T-0980): the four destinations first, above the place's own commands.
+        // Choosing the current one again only dismisses the menu (UX-03). These are the swipe's commands too (H14): Next /
+        // Previous Destination were removed as redundant (SP-262 live pass, user 2026-12-03).
+        ForEach(Destination.allCases) { d in
+            Toggle(isOn: Binding(get: { keep.destination == d }, set: { if $0 { keep.choose(d) } })) {
+                Label(d.name, glyph: d.glyph)
+            }
+        }
+        Divider()
         if keep.destination == .keep {
             // SP-248 Q4: the Keep's own Undo / Redo, named as the Edit menu names them; disabled when there is nothing.
             let _ = keep.undoVersion
@@ -131,6 +149,7 @@ struct DestinationShell: View {
                 Toggle("On the Left", isOn: Binding(get: { keep.shelfSide == "left" }, set: { if $0 { keep.setShelfSide("left") } }))
                 Toggle("On the Right", isOn: Binding(get: { keep.shelfSide == "right" }, set: { if $0 { keep.setShelfSide("right") } }))
             }
+            Divider()
         }
         if keep.destination == .hall {   // SP-261 Q8, Q10: the Hall's commands
             let hall = env.hall
@@ -202,14 +221,6 @@ struct DestinationShell: View {
             Divider()
         }
         Button("Inkwyn Settings…", action: actions.openSettings)
-        Divider()
-        // Choosing the current one again only dismisses the menu (UX-03). These are the swipe's commands too (H14): Next /
-        // Previous Destination were removed as redundant (SP-262 live pass, user 2026-12-03).
-        ForEach(Destination.allCases) { d in
-            Toggle(isOn: Binding(get: { keep.destination == d }, set: { if $0 { keep.choose(d) } })) {
-                Label(d.name, glyph: d.glyph)
-            }
-        }
     }
 
     @ViewBuilder private func bibliographyFormats(_ penNameID: String?, _ name: String?) -> some View {
@@ -595,6 +606,9 @@ private struct WorkCard: View {
                     .font(.system(size: 22 * k, weight: .semibold, design: .serif))
                     .multilineTextAlignment(.center)
                     .lineLimit(compact ? 2 : 3).minimumScaleFactor(0.4)   // the title always inside its boundary (K24)
+                if let folder = env.keep.folder(of: work) {   // SP-314 Q11
+                    Text(folder).font(.system(size: 13 * k)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                }
                 if width >= Self.detailTier {
                     if let pen = s.penName { Text(pen).font(.system(size: 14 * k)).foregroundStyle(.secondary).lineLimit(1) }
                     Text(words(s.wordCount)).font(.system(size: 12 * k)).foregroundStyle(.secondary)
@@ -1011,6 +1025,7 @@ private struct ShelfView: View {
         case .work(let w):
             let summary: ProjectSummary? = if case .ready(let s) = keep.cards[w.projectID] { s } else { nil }
             let title = summary.map { $0.title.isEmpty ? "Untitled" : $0.title } ?? (w.lastPath as NSString).lastPathComponent
+            let called = KeepModel.called(title, keep.folder(of: w))   // SP-314 Q11
             let matches = query.isEmpty || title.localizedCaseInsensitiveContains(query)
             SpineView(title: title, penName: summary?.penName, form: keep.spines[w.projectID]?.form ?? summary?.form ?? "novel",
                       volumes: keep.spines[w.projectID]?.volumeCount ?? keep.folios[w.projectID]?.volumeCount ?? 1,
@@ -1020,7 +1035,7 @@ private struct ShelfView: View {
                 .opacity(matches ? 1 : 0.25)
                 .matchedGeometryEffect(id: w.projectID, in: morph)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(KeepSurface.space)) } action: { keep.spineFrames[w.projectID] = $0 }
-                .help(summary.map { "\(title)\($0.penName.map { " — " + $0 } ?? "") — \($0.wordCount.formatted()) words" } ?? title)
+                .help(summary.map { "\(called)\($0.penName.map { " — " + $0 } ?? "") — \($0.wordCount.formatted()) words" } ?? title)
                 .onTapGesture(count: 2) { open(w.projectID) }   // Q13: opened, and still on the Shelf
                 .onTapGesture { if !keep.shelfExpanded { keep.shelfExpanded = true } }
                 .onDrag {   // T-0726: out onto the Keep, or to another slot
@@ -1035,7 +1050,7 @@ private struct ShelfView: View {
                 }
                 .contextMenu { spineMenu(w, summary) }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(summary.map { "\(title), \($0.wordCount.formatted()) words" } ?? title)
+                .accessibilityLabel(summary.map { "\(called), \($0.wordCount.formatted()) words" } ?? called)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction(named: "Open Manuscript") { open(w.projectID) }
                 .accessibilityAction(named: "Return to the Keep") { keep.returnToKeep(projectID: w.projectID) }

@@ -498,9 +498,19 @@ import UIKit
         // shortcut: reads the package's summary first (a fixed few files while its summary cache is current); cache the ID if opens slow.
         let engine = engine
         let openedID = await Task.detached { try? engine.projectSummary(projectRootPath: path).projectID }.value
-        var original: URL?
+        var original: String?, replaces = false
         if let openedID, let o = await originalOfCopy(projectID: openedID, at: path) {
-            guard await askToOpenCopy(named: (path as NSString).lastPathComponent, of: o) else { return nil }
+            let name = (path as NSString).lastPathComponent
+            switch await askAboutVersion(CopyQuestion(copyName: name, originalPath: o, place: keep.whereabouts(of: openedID), admits: admit)) {
+            case .cancel: return nil
+            case .open: break
+            case .setOtherAside:
+                if let open = openProjects.session(for: openedID)?.projectRootPath, ProjectBookmarkStore.standard(open) != ProjectBookmarkStore.standard(path) {
+                    projectError = ScriviError(code: -1, message: "“\((open as NSString).lastPathComponent)” is open. Close it to put “\(name)” in its place.")
+                    return nil
+                }
+                replaces = true
+            }
             original = o
         }
         let session = makeSession()
@@ -553,6 +563,9 @@ import UIKit
             if let url = bookmarkURL, original == nil {
                 ProjectBookmarkStore.record(projectID: result.projectID, url: url)
             }
+            if let url = bookmarkURL, original == nil || replaces {   // SP-314: its own; the Keep's lists say when it is the work's
+                ProjectBookmarkStore.record(projectID: ProjectBookmarkStore.versionKey(result.projectID, at: session.projectRootPath ?? path), url: url)
+            }
             // ⚠️ Re-acquire sandbox access to this project's WORLDS before anything
             // reads them. A world lives outside the .inkwyn package, so the project
             // bookmark does not cover it; without this the package is unreadable and
@@ -564,6 +577,8 @@ import UIKit
             persistOpenManifest()
             if admit, original == nil {
                 await keep.admit(projectID: result.projectID, path: session.projectRootPath ?? path)
+            } else if replaces {
+                await keep.admitInstead(projectID: result.projectID, path: session.projectRootPath ?? path)
             }
             return session
         } catch let e as ScriviError {
@@ -576,50 +591,56 @@ import UIKit
     }
 
     /// [SP-293] T-0897: where the work with this projectID already lives, when it is in the Keep, that is somewhere else than
-    /// `path`, and the package there still holds the work — i.e. `path` is a copy. nil when the work is not in the Keep
-    /// (removing a tile frees the work for another copy), there is no bookmark, it points here, or the work has moved away.
-    private func originalOfCopy(projectID: String, at path: String) async -> URL? {
+    /// `path`, and the package there still holds the work — i.e. `path` is another version of it. nil when the work is not in the
+    /// Keep (SP-314: one set aside in the Trunk is no hindrance), or has moved away.
+    private func originalOfCopy(projectID: String, at path: String) async -> String? {
         if !keep.loaded { await keep.load() }   // a launch straight into a project has not read the Keep yet
-        guard keep.works.contains(where: { $0.projectID == projectID }),
-              let r = ProjectBookmarkStore.resolve(projectID: projectID) else { return nil }
-        defer { if r.didStartAccess { r.url.stopAccessingSecurityScopedResource() } }
-        let here = URL(fileURLWithPath: path).standardizedFileURL.resolvingSymlinksInPath()
-        guard r.url.standardizedFileURL.resolvingSymlinksInPath() != here else { return nil }
-        let engine = engine, there = r.url.path
-        let id = await Task.detached { try? engine.projectSummary(projectRootPath: there).projectID }.value
-        return id == projectID ? r.url : nil
+        guard let kept = keep.works.first(where: { $0.id == projectID }) else { return nil }
+        let engine = engine
+        return await Task.detached {
+            try? KeepModel.withProjectPath(of: kept) { there in
+                func real(_ p: String) -> URL { URL(fileURLWithPath: p).standardizedFileURL.resolvingSymlinksInPath() }
+                guard real(there) != real(path), try engine.projectSummary(projectRootPath: there).projectID == projectID else { return nil }
+                return there
+            }
+        }.value ?? nil
     }
 
-    /// [SP-293] T-0897: the question before a copy opens. The Mac asks with an app-modal alert (any window may be in front);
-    /// iOS through `copyQuestion`, which its root view presents.
+    /// [SP-293] T-0897, SP-314 Q9: the question before another version of a work in the Keep opens. The Mac asks with an app-modal
+    /// alert (any window may be in front); iOS through `copyQuestion`, which its root view presents.
     struct CopyQuestion: Identifiable {
+        enum Answer { case cancel, open, setOtherAside }
         let id = UUID()
         let copyName: String
         let originalPath: String
-        let answer: @MainActor (Bool) -> Void
+        let place: String   // "in the Keep" | "on the Shelf"
+        let admits: Bool    // Add a Work…: this one can take the other's place
+        var answer: @MainActor (Answer) -> Void = { _ in }
+        static let title = "Another version is in the Keep"   // short: a long title ran off Linux's dialog (user, 2026-12-17)
         var message: String {
-            "The Keep's copy of this work is at \(originalPath). Inkwyn can open “\(copyName)”, but will not add it to the Keep "
-                + "while that copy is in it. To keep this one instead, remove the other from the Keep first."
+            "Another version of this work is \(place), at \(originalPath). "
+                + (admits ? "Set it aside in the Trunk and put “\(copyName)” in its place?" : "Inkwyn can open “\(copyName)” without adding it to the Keep.")
         }
     }
     var copyQuestion: CopyQuestion?
 
-    private func askToOpenCopy(named copyName: String, of original: URL) async -> Bool {
-        let question = CopyQuestion(copyName: copyName, originalPath: original.path, answer: { _ in })
+    private func askAboutVersion(_ question: CopyQuestion) async -> CopyQuestion.Answer {
         #if os(macOS)
         let alert = NSAlert()
-        alert.messageText = "Project already in the Keep"   // short: a long title ran off Linux's dialog (user, 2026-12-17)
+        alert.messageText = CopyQuestion.title
         alert.informativeText = question.message
-        alert.addButton(withTitle: "Open the Copy")
-        alert.addButton(withTitle: "Cancel")
-        return alert.runModal() == .alertFirstButtonReturn
+        let answers: [(String, CopyQuestion.Answer)] = (question.admits ? [("Set the Other Aside", .setOtherAside)] : []) + [("Open the Copy", .open), ("Cancel", .cancel)]
+        for (title, _) in answers { alert.addButton(withTitle: title) }
+        return answers[alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue].1
         #else
         return await withCheckedContinuation { done in
-            copyQuestion = CopyQuestion(copyName: question.copyName, originalPath: question.originalPath) { [weak self] open in
+            var asked = question
+            asked.answer = { [weak self] answer in
                 guard let self, self.copyQuestion != nil else { return }   // answered once
                 self.copyQuestion = nil
-                done.resume(returning: open)
+                done.resume(returning: answer)
             }
+            copyQuestion = asked
         }
         #endif
     }

@@ -477,7 +477,7 @@ extension ArcadeModel {
     var linkableProjects: [ArcadeLinkProject] {
         guard let keep = app?.keep else { return [] }
         return keep.works.compactMap { w -> ArcadeLinkProject? in
-            guard case .ready(let s)? = keep.cards[w.projectID] else { return nil }
+            guard keep.work(w.projectID)?.version == w.version, case .ready(let s)? = keep.cards[w.id] else { return nil }
             return ArcadeLinkProject(id: w.projectID, title: s.title.isEmpty ? "Untitled" : s.title)
         }
         .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
@@ -486,7 +486,7 @@ extension ArcadeModel {
     /// The project's folder for `body`: an open project's own, else the Keep's, with the sandbox's grant held.
     private func withProject<T>(_ projectID: String, _ body: (String) throws -> T) throws -> T {
         if let root = app?.openProjects.session(for: projectID)?.projectRootPath { return try body(root) }
-        guard let w = app?.keep.works.first(where: { $0.projectID == projectID }) else {
+        guard let w = app?.keep.work(projectID) else {
             throw ScriviError(code: -1, message: "That project is no longer on the Keep.")
         }
         return try KeepModel.withProjectPath(of: w, body)

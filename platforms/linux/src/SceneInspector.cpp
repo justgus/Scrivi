@@ -1,4 +1,5 @@
 #include "SceneInspector.hpp"
+#include "FlowLayout.hpp"
 
 #include "GlyphIcon.hpp"
 #include "HistorySection.hpp"
@@ -194,11 +195,23 @@ QWidget* SceneInspector::buildWritingTab()
     parkedBodies_ = new QWidget(this);
     parkedBodies_->hide();
 
-    tagsEdit_ = new QLineEdit(parkedBodies_);
-    tagsEdit_->setPlaceholderText(tr("comma, separated, tags"));
-    // Commit on editing-finished (Return or focus-out), not per keystroke — a
-    // scene note is not worth a disk write per character.
-    connect(tagsEdit_, &QLineEdit::editingFinished, this, &SceneInspector::onTagsEdited);
+    // [SP-314] I-0368: the object window's chips and the Mac's (`TagsCard`). Written only when a tag is added or removed.
+    tagsBody_ = new QWidget(parkedBodies_);
+    auto* tagsCol = new QVBoxLayout(tagsBody_);
+    tagsCol->setContentsMargins(0, 0, 0, 0);
+    noTags_ = new QLabel(tr("No tags yet."), tagsBody_);
+    noTags_->setForegroundRole(QPalette::PlaceholderText);
+    tagsCol->addWidget(noTags_);
+    tagChips_ = new QWidget(tagsBody_);
+    tagChips_->setObjectName(QStringLiteral("sceneTags"));
+    new FlowLayout(tagChips_);
+    tagsCol->addWidget(tagChips_);
+    newTag_ = new QLineEdit(tagsBody_);
+    newTag_->setObjectName(QStringLiteral("sceneNewTag"));
+    newTag_->setPlaceholderText(tr("Add a tag…"));
+    newTag_->setAccessibleName(tr("Add a tag"));
+    connect(newTag_, &QLineEdit::returnPressed, this, &SceneInspector::addTag);
+    tagsCol->addWidget(newTag_);
 
     outlineEdit_ = new QTextEdit(parkedBodies_);
     outlineEdit_->setAcceptRichText(false);   // the core stores plain text
@@ -273,7 +286,7 @@ QWidget* SceneInspector::buildWritingTab()
         menu->popup(sourcesList_->viewport()->mapToGlobal(pos));
     });
 
-    writingBodies_ = {{QStringLiteral("tags"), tagsEdit_},
+    writingBodies_ = {{QStringLiteral("tags"), tagsBody_},
                       {QStringLiteral("outline"), outlineEdit_},
                       {QStringLiteral("todo"), todoEdit_},
                       {QStringLiteral("history"), historySection_},
@@ -1841,7 +1854,7 @@ void SceneInspector::loadSceneNotes()
     loadingNotes_ = true;
 
     auto clearAll = [this](const QString& why) {
-        if (tagsEdit_)     { tagsEdit_->clear(); }
+        if (tagsBody_)     { newTag_->clear(); showTags({}); }
         if (outlineEdit_)  { outlineEdit_->clear(); }
         if (todoEdit_)     { todoEdit_->clear(); }
         loadedOutline_.clear();
@@ -1882,7 +1895,7 @@ void SceneInspector::applyNotes(const QVariantMap& notes, bool failed, const QSt
         // outline and an unreadable scene must never look the same. And DISABLE
         // editing: writing into fields we could not load would overwrite notes
         // we never saw.
-        if (tagsEdit_)     { tagsEdit_->clear(); }
+        if (tagsBody_)     { newTag_->clear(); showTags({}); }
         if (outlineEdit_)  { outlineEdit_->clear(); }
         if (todoEdit_)     { todoEdit_->clear(); }
         loadedOutline_.clear();
@@ -1905,7 +1918,7 @@ void SceneInspector::applyNotes(const QVariantMap& notes, bool failed, const QSt
     for (const QVariant& t : notes.value(QStringLiteral("tags")).toList()) {
         tags << t.toString();
     }
-    if (tagsEdit_) { tagsEdit_->setText(tags.join(QStringLiteral(", "))); }
+    if (tagsBody_) { showTags(tags); }
 
     if (outlineEdit_) {
         outlineEdit_->setPlainText(notes.value(QStringLiteral("outline")).toString());
@@ -2059,7 +2072,7 @@ void SceneInspector::setWritingEnabled(bool on)
     // ⚠️ The Writing fields are genuinely disabled when the scene could not be
     // read — not merely styled. Typing into a field we failed to load would
     // save over notes we never saw.
-    if (tagsEdit_)    { tagsEdit_->setEnabled(on); }
+    if (tagsBody_)    { tagsBody_->setEnabled(on); }
     if (outlineEdit_) { outlineEdit_->setReadOnly(!on); }
     if (todoEdit_)    { todoEdit_->setReadOnly(!on); }
 }
@@ -2070,26 +2083,67 @@ void SceneInspector::flushPendingEdits()
         return;
     }
     // The two QTextEdits have no editingFinished signal, so their commit happens
-    // here and on focus-out. Tags commit through their own signal.
+    // here and on focus-out. Tags are written as each is added or removed.
     onOutlineEdited();
     onTodoEdited();
 }
 
-void SceneInspector::onTagsEdited()
+void SceneInspector::showTags(const QStringList& tags)
 {
-    if (loadingNotes_ || bridge_ == nullptr || sceneID_.isEmpty() || tagsEdit_ == nullptr) {
-        return;
+    tags_ = tags;
+    QLayout* flow = tagChips_->layout();
+    while (QLayoutItem* item = flow->takeAt(0)) {
+        // ⚠️ deleteLater: a chip's own ✕ is still inside its click handler when the chips are rebuilt.
+        if (QWidget* old = item->widget()) { old->hide(); old->setObjectName(QString()); old->deleteLater(); }
+        delete item;
     }
-    // Comma-separated in the UI; an ARRAY on disk. ⚠️ The core owns the storage
-    // shape — this is a presentation choice, and the split is explicit rather
-    // than smuggled into the widget.
-    QJsonArray arr;
-    for (const QString& raw : tagsEdit_->text().split(QLatin1Char(','), Qt::SkipEmptyParts)) {
-        const QString t = raw.trimmed();
-        if (!t.isEmpty()) { arr.append(t); }
+    for (const QString& tag : tags_) {
+        auto* chip = new QFrame(tagChips_);
+        chip->setObjectName(QStringLiteral("tagChip"));
+        chip->setProperty("tag", tag);
+        chip->setFrameShape(QFrame::StyledPanel);
+        auto* row = new QHBoxLayout(chip);
+        row->setContentsMargins(7, 2, 2, 2);
+        row->setSpacing(2);
+        auto* name = new QLabel(tag, chip);
+        name->setTextFormat(Qt::PlainText);
+        row->addWidget(name);
+        auto* x = new QToolButton(chip);
+        x->setIcon(GlyphIcon::icon(QStringLiteral("inkwyn.close"), GlyphIcon::Drawing::Small));
+        x->setAutoRaise(true);
+        x->setFocusPolicy(Qt::StrongFocus);   // Tab reaches it, Space presses it
+        x->setToolTip(tr("Remove the tag “%1”").arg(tag));
+        x->setAccessibleName(x->toolTip());
+        connect(x, &QToolButton::clicked, this, [this, tag] {
+            QStringList left = tags_;
+            left.removeAll(tag);
+            newTag_->setFocus();   // the focus would go with the chip
+            saveTags(left);
+        });
+        row->addWidget(x);
+        flow->addWidget(chip);
+        chip->show();
     }
+    noTags_->setVisible(tags_.isEmpty());
+    tagChips_->setVisible(!tags_.isEmpty());
+}
+
+void SceneInspector::addTag()
+{
+    const QString tag = newTag_->text().trimmed();
+    if (tag.isEmpty() || tags_.contains(tag)) { newTag_->clear(); return; }
+    if (saveTags(tags_ + QStringList{tag})) { newTag_->clear(); }
+}
+
+// Shown only once written: a tag that could not be saved is not shown as if it were.
+bool SceneInspector::saveTags(const QStringList& tags)
+{
+    if (loadingNotes_ || bridge_ == nullptr || sceneID_.isEmpty()) { return false; }
     bridge_->setSceneTags(projectRootPath_, sceneID_,
-                          QString::fromUtf8(QJsonDocument(arr).toJson(QJsonDocument::Compact)));
+                          QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(tags)).toJson(QJsonDocument::Compact)));
+    if (bridge_->lastCallFailed()) { return false; }
+    showTags(tags);
+    return true;
 }
 
 void SceneInspector::onOutlineEdited()

@@ -496,6 +496,55 @@ TEST_CASE("Begin a Story: a Folio alone is enough; its words are those it has no
     CHECK(s[1].text == "Two more words.");
 }
 
+TEST_CASE("Begin a Story: each version of a work is its own Folio; a passage's source is the version that holds it (SP-314 AC1, Q12)", "[trunk][mosaic][capi][SP-314]") {
+    Place p;
+    const auto folio = p.folio(), root = p.at("Folio.inkwyn"), other = p.at("Folio copy.inkwyn");
+    fs::copy(root, other, fs::copy_options::recursive);
+    const auto s0 = ok(scrivi_open_project(other.c_str(), p.support.c_str(), "identity-001")).arrayItem("scenes", 1);
+    (void)ok(scrivi_save_scene(folio.c_str(), other.c_str(), p.support.c_str(), s0.getString("sceneID").c_str(), s0.getString("metadataPath").c_str(),
+                               s0.getString("contentPath").c_str(), "Changed.", 0, 0, 0, "identity-001", "persona-001", "A"));
+    const auto placed = [&](const std::string& version) {
+        JsonDoc t;
+        t.setString("kind", "work");
+        t.setString("projectID", folio);
+        t.setString("version", version);
+        t.setString("title", "Folio");
+        return p.add(std::move(t));
+    };
+    const auto a = placed("one"), b = placed("two");
+
+    // The road's copy goes on by itself: the passage is in its History alone.
+    const auto road = p.at("Source copy.inkwyn");
+    fs::copy(p.source, road, fs::copy_options::recursive);
+    scrivi_free(scrivi_history_open(road.c_str()));
+    p.text += " Then dawn.";
+    scrivi_free(scrivi_history_record_event(road.c_str(), p.scene.c_str(), p.text.c_str(), R"({"kind":"typing","cursorBefore":0,"cursorAfter":0})"));
+    p.event = ok(scrivi_trunk_revisions(road.c_str(), "{}")).getString("current");
+    scrivi_free(scrivi_history_close(road.c_str()));
+    const auto words = p.passage("Then dawn.");
+    p.order({a, b, words});
+
+    p.works["one"] = root;
+    p.works["two"] = other;
+    auto o = p.options("Both.inkwyn");
+    JsonDoc versions;
+    JsonDoc list;
+    list.appendStringToArray("a", p.source);
+    list.appendStringToArray("a", road);
+    versions.copyMember(p.projectID, list, "a");
+    o.setSubDoc("versions", std::move(versions));
+    (void)ok(scrivi_mosaic_begin(p.support.c_str(), p.mosaic.c_str(), o.dump().c_str()));
+    const auto s = p.read("Both.inkwyn");
+    REQUIRE(s.size() == 7);
+    CHECK(s[1].text == "Two.");
+    CHECK(s[4].text == "Changed.");
+    CHECK_FALSE(s[6].notes.getSubDoc("origin").getString("takenAt").empty());
+
+    p.works.erase("two");   // the version placed is not held: never another in its stead
+    auto without = p.options("Neither.inkwyn");
+    CHECK(envelope(scrivi_mosaic_begin(p.support.c_str(), p.mosaic.c_str(), without.dump().c_str())).getSubDoc("error").getString("detail") == "workUnread");
+}
+
 TEST_CASE("Begin a Story: a Folio that cannot be read is named, and nothing is made without it (SP-312 AC2)", "[trunk][mosaic][capi][SP-312]") {
     Place p;
     const auto folio = p.folio(), root = p.at("Folio.inkwyn");

@@ -101,6 +101,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         self.arrival = arrival
         Task { @MainActor in self.destination = d }
     }
+    /// SP-314: the Keep's works (one version of each), then those in the Trunk (any number). Everything read of one is kept by its `id`.
     private(set) var works: [KeepWork] = []
     private(set) var cards: [String: Card] = [:]
     var selectedID: String?
@@ -139,7 +140,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     /// mature), and wider and taller by the cells its volumes are offset (Q8, amended: diagonally — user, 2026-11-29).
     func size(of work: KeepWork) -> CGSize {
         let cell = cardWidth * work.scale / Double(Self.gridWidth)
-        let f = folios[work.projectID]
+        let f = folios[work.id]
         return CGSize(width: cell * Double(Self.gridWidth + Self.volumeOffset(f)), height: cell * Double(Self.rowSpan(f)))
     }
 
@@ -164,18 +165,53 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     /// Unshelved works, back to front.
     var surfaceWorks: [KeepWork] {
         let shelved = Set(shelf)
-        return works.filter { !shelved.contains($0.projectID) && $0.setAsideAt == nil }.sorted { $0.z < $1.z }
+        return works.filter { !shelved.contains($0.id) && $0.setAsideAt == nil }.sorted { $0.z < $1.z }
     }
     /// SP-296 Q3, Q9: works resting in the Trunk — neither on the surface nor the Shelf — newest set aside first.
     var setAsideWorks: [KeepWork] {
         works.filter { $0.setAsideAt != nil }.sorted { ($0.setAsideAt ?? "") > ($1.setAsideAt ?? "") }
     }
+
+    // MARK: — A work's versions (SP-314)
+
+    /// By its key, or by a projectID: then the Keep's version, else the last set aside.
+    func work(_ key: String) -> KeepWork? {
+        works.first { $0.id == key || $0.version == key } ?? versions(of: key).first
+    }
+    /// The Keep's first, then the last set aside first.
+    func versions(of projectID: String) -> [KeepWork] {
+        works.filter { $0.projectID == projectID && $0.setAsideAt == nil } + setAsideWorks.filter { $0.projectID == projectID }
+    }
+    /// Q11: what tells it from the work's other versions — its package's name; nil when it has none.
+    func folder(of work: KeepWork) -> String? {
+        works.contains { $0.projectID == work.projectID && $0.version != work.version }
+            ? ((work.lastPath as NSString).lastPathComponent as NSString).deletingPathExtension : nil
+    }
+    /// Its title, with what tells it from the work's other versions.
+    static func called(_ title: String, _ folder: String?, _ between: String = ", ") -> String { folder.map { title + between + $0 } ?? title }
+    /// "in the Keep" | "on the Shelf": where the Keep's version of a work is.
+    func whereabouts(of projectID: String) -> String { shelf.contains(projectID) ? "on the Shelf" : "in the Keep" }
+
+    /// Q12: the version whose history holds this event — the Keep's if several do; one that cannot be told: the first.
+    func holding(_ from: TrunkEntry.Provenance) async -> KeepWork? { await holding(from.projectID, event: from.eventID, scene: from.sceneID) }
+    func holding(_ projectID: String, event: String, scene: String) async -> KeepWork? {
+        let held = versions(of: projectID), engine = engine
+        guard held.count > 1 else { return held.first }
+        return await Task.detached {
+            held.first { w in
+                (try? Self.withProjectPath(of: w) { try engine.historyTextAt(projectRootPath: $0, eventID: event, sceneID: scene) })?[scene] != nil
+            }
+        }.value ?? held.first
+    }
+    /// Whether what was asked of `w` still goes under its key: it may have changed lists meanwhile.
+    private func isStill(_ w: KeepWork) -> Bool { works.contains { $0.id == w.id && $0.version == w.version } }
+
     /// SP-249: the Shelf's works, front (the most recently shelved, unless rearranged) first, and its side.
     private(set) var shelf: [String] = []
     private(set) var shelfSide = "right"
     /// Pulled out (10 across) or at rest (4 across) — never hidden (Q1). Not persisted.
     var shelfExpanded = false
-    var shelfWorks: [KeepWork] { shelf.compactMap { id in works.first { $0.projectID == id } } }
+    var shelfWorks: [KeepWork] { shelf.compactMap { id in works.first { $0.id == id } } }
 
     // MARK: — Loading
 
@@ -238,7 +274,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     /// grown (or shredded) from what the Keep last showed to what it is now (SP-247 Q7).
     func refreshSummaries() async {
         let engine = engine
-        for work in works where cards[work.projectID] == nil { cards[work.projectID] = .loading }
+        for work in works where cards[work.id] == nil { cards[work.id] = .loading }
         let pending = works
         var from = seen
         for (id, f) in folios { from[id] = Seen(words: f.wordCount, bar: f.bar, form: f.form) }   // on screen wins: an interrupted growth continues
@@ -247,21 +283,21 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         let results = await Task.detached { () -> [(String, Card, [FolioConstruction], FolioConstruction.Volume?, FolioConstruction?)] in
             pending.map { work in
                 let card = Self.summary(of: work, engine: engine)
-                guard case .ready(let s) = card else { return (work.projectID, card, [], nil, nil) }
+                guard case .ready(let s) = card else { return (work.id, card, [], nil, nil) }
                 // AC-K21: a shelved Folio keeps what the writer last saw; it reconciles — visibly — when it returns.
-                if shelved.contains(work.projectID), let was = start[work.projectID] {
+                if shelved.contains(work.id), let was = start[work.id] {
                     let held = try? engine.folioConstruction(projectID: work.projectID, form: was.form, words: was.words, bar: was.bar)
                     let now = try? engine.folioConstruction(projectID: work.projectID, form: s.form, words: s.wordCount, bar: s.bar)
-                    return (work.projectID, card, held.map { [$0] } ?? [], nil, now)
+                    return (work.id, card, held.map { [$0] } ?? [], nil, now)
                 }
                 let to = Seen(words: s.wordCount, bar: s.bar, form: s.form)
                 let ghost = s.suggestion.isEmpty ? nil
                     : try? engine.folioConstruction(projectID: work.projectID, form: s.suggestion, words: s.bar, bar: s.bar).primary
-                return (work.projectID, card, Self.growthFrames(projectID: work.projectID, from: start[work.projectID], to: to, engine: engine), ghost, nil)
+                return (work.id, card, Self.growthFrames(projectID: work.projectID, from: start[work.id], to: to, engine: engine), ghost, nil)
             }
         }.value
         var remembered = seen
-        for (id, card, frames, ghost, spine) in results {
+        for (work, (id, card, frames, ghost, spine)) in zip(pending, results) where isStill(work) {
             cards[id] = card
             ghosts[id] = ghost
             spines[id] = spine
@@ -289,9 +325,15 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    nonisolated static func bookmark(of work: KeepWork) -> (url: URL, didStartAccess: Bool)? {
+        ProjectBookmarkStore.resolve(projectID: work.setAsideAt == nil ? work.projectID
+                                     : ProjectBookmarkStore.versionKey(work.projectID, at: work.lastPath))
+    }
+
     /// The work's folder, with the sandbox's grant held for `body` — the bookmark first, the stored path when there is none.
     nonisolated static func withProjectPath<T>(of work: KeepWork, _ body: (String) throws -> T) throws -> T {
-        let resolved = ProjectBookmarkStore.resolve(projectID: work.projectID)
+        // SP-314: one in the Trunk by its own bookmark — the projectID's is the Keep's version.
+        let resolved = bookmark(of: work)
         defer { if let r = resolved, r.didStartAccess { r.url.stopAccessingSecurityScopedResource() } }
         let path = resolved?.url.path(percentEncoded: false) ?? work.lastPath
         guard !path.isEmpty, FileManager.default.fileExists(atPath: path) else {
@@ -485,7 +527,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     }
 
     private func centre(of projectID: String) -> CGPoint? {
-        guard let w = works.first(where: { $0.projectID == projectID }) else { return nil }
+        guard let w = works.first(where: { $0.id == projectID }) else { return nil }
         let s = size(of: w)
         return CGPoint(x: w.x + s.width / 2, y: w.y + s.height / 2)
     }
@@ -585,7 +627,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     }
     /// A work's first page, as the Keep draws it in a view of `size`.
     func page(of id: String, in size: CGSize) -> CGRect? {
-        guard let w = works.first(where: { $0.projectID == id }) else { return nil }
+        guard let w = works.first(where: { $0.id == id }) else { return nil }
         let f = Self.fit(size), cell = cardWidth * w.scale / Double(Self.gridWidth) * f.k
         return CGRect(x: f.x + w.x * f.k, y: f.y + w.y * f.k, width: cell * Double(Self.gridWidth),
                       height: cell * Double(folios[id]?.primary.envelopeHeight ?? Self.nascentHeight))
@@ -632,7 +674,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     /// Loads each work's committed image when it is new to the Keep or has changed.
     private func loadArt() async {
         let wanted: [(KeepWork, ArtworkRef)] = works.compactMap { w in
-            guard case .ready(let s) = cards[w.projectID], let a = s.artwork, art[w.projectID]?.entryID != a.entryID else { return nil }
+            guard case .ready(let s) = cards[w.id], let a = s.artwork, art[w.id]?.entryID != a.entryID else { return nil }
             return (w, a)
         }
         guard !wanted.isEmpty else { return }
@@ -640,10 +682,10 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
             wanted.compactMap { w, a in
                 guard let img = try? Self.withProjectPath(of: w, { GlyphArt.load(($0 as NSString).appendingPathComponent(a.image)) })
                 else { return nil }
-                return (w.projectID, a, img)
+                return (w.id, a, img)
             }
         }.value
-        for (id, a, img) in loaded {
+        for (id, a, img) in loaded where wanted.contains(where: { $0.0.id == id && isStill($0.0) }) {
             let field = Color(hex: a.field) ?? .gray
             art[id] = Art(entryID: a.entryID, image: img, field: field,
                           fieldDark: Self.darker(a.field) ?? field, ink: Color(hex: a.ink) ?? .black, mode: a.mode,
@@ -661,12 +703,12 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     /// Q8 / R2-Q4: every work on the Keep has a glyph — a new one, one just added, and (once) one admitted before this build.
     private func giveGlyphs() async {
         let bare = works.filter { w in
-            guard !glyphTried.contains(w.projectID), case .ready(let s) = cards[w.projectID] else { return false }
+            guard !glyphTried.contains(w.id), case .ready(let s) = cards[w.id] else { return false }
             return s.artwork == nil
         }
         guard !bare.isEmpty else { return }
         for w in bare {
-            glyphTried.insert(w.projectID)
+            glyphTried.insert(w.id)
             await commitGenerated(w, design: false)
         }
         await refreshSummaries()
@@ -674,7 +716,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
 
     /// The mode a work's artwork is in ("glyph" when it has none).
     func artworkMode(_ work: KeepWork) -> String {
-        if case .ready(let s) = cards[work.projectID], let m = s.artwork?.mode { m } else { "glyph" }
+        if case .ready(let s) = cards[work.id], let m = s.artwork?.mode { m } else { "glyph" }
     }
 
     /// R2-Q2 / R2-Q5 / D2: Another Symbol — a new one in the mode it is in (from a cover, a glyph), committed at once as a new
@@ -732,7 +774,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         // D4: the restored design draws itself in, as a new one does.
         if let h = try? await Task.detached(operation: { try Self.withProjectPath(of: work) { try engine.artworkHistory(projectRootPath: $0) } }).value,
            let e = h.entries.last, e.mode != "cover" {
-            drawIn(work.projectID, e.design)
+            drawIn(work.id, e.design)
         }
         await refreshSummaries()
     }
@@ -742,13 +784,13 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     private func commitGenerated(_ work: KeepWork, design wantsDesign: Bool) async {
         let style = ArtworkStyle(rawValue: defaults.string(forKey: Self.artworkStyleKey) ?? "") ?? .any
         let seed = String(format: "%016llx", UInt64.random(in: .min ... .max))   // never the projectID (K24)
-        let own: String? = if case .ready(let s) = cards[work.projectID] { s.artwork?.field } else { nil }
+        let own: String? = if case .ready(let s) = cards[work.id] { s.artwork?.field } else { nil }
         let others = takenColours.filter { $0 != own }   // unique among the OTHER works
         do {
             let design = try engine.artworkGenerate(seed: seed, avoid: others, style: wantsDesign ? "design" : style.coreValue)
             guard let png = GlyphArt.png(design) else { throw ScriviError(code: -1, message: "The glyph could not be drawn.") }
             try await commit(work, mode: wantsDesign ? "design" : "glyph", design: design, png: png)
-            drawIn(work.projectID, design)
+            drawIn(work.id, design)
         } catch {
             self.error = artFailure(work, error)
         }
@@ -786,8 +828,12 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     /// Q4/Q5: puts a work on the Keep — at the centre, jostling the works it lands on (Q11). An admitted work stays put.
     func admit(projectID: String, path: String) async {
         guard !projectID.isEmpty else { return }
-        if let existing = works.first(where: { $0.projectID == projectID }) {
+        if let existing = works.first(where: { $0.id == projectID }) {
             if existing.lastPath != path { await change(.setPath(projectID: projectID, lastPath: path)).value }
+            return
+        }
+        if let aside = aside(projectID, at: path) {   // SP-314 Q3: the very package set aside — resumed, never a second of it
+            await change(.resume(id: aside), undo: "Resume Production").value
             return
         }
         let sized = surfaceWorks.map { w in
@@ -808,6 +854,37 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         await refreshSummaries()
     }
 
+    /// The version set aside that is this very package.
+    private func aside(_ projectID: String, at path: String) -> String? {
+        let here = ProjectBookmarkStore.standard(path)
+        return setAsideWorks.first { w in
+            guard w.projectID == projectID else { return false }
+            let there = try? Self.withProjectPath(of: w) { $0 }   // it may have been moved since
+            return ProjectBookmarkStore.standard(there ?? w.lastPath) == here
+        }?.version
+    }
+
+    /// SP-314 Q9: this version takes the place of the one in the Keep, which goes to the Trunk. One undo entry.
+    func admitInstead(projectID: String, path: String) async {
+        guard let kept = committed[projectID] else { return await admit(projectID: projectID, path: path) }   // it has gone meanwhile
+        await replace(kept, with: aside(projectID, at: path).map { .resume(id: $0, x: kept.x, y: kept.y) }
+                          ?? .admit(projectID: projectID, lastPath: path, x: kept.x, y: kept.y, z: kept.z), undo: "Set Aside").value
+        await refreshSummaries()
+    }
+
+    /// SP-314 Q10: the version in the Trunk and the one in the Keep change places.
+    func resumeInstead(_ id: String) {
+        guard let w = work(id), let kept = committed[w.projectID] else { return resume(id) }
+        replace(kept, with: .resume(id: w.version ?? id, x: kept.x, y: kept.y), undo: "Resume Production")
+    }
+
+    @discardableResult
+    private func replace(_ kept: KeepWork, with op: KeepOp, undo name: String) -> Task<Void, Never> {
+        if selectedID == kept.id { selectedID = nil }
+        withdrawsOnSetAside[kept.version ?? kept.id] = false   // the work's editions stay in the Hall
+        return change(.batch([.setAside(kept.projectID), op]), undo: name)
+    }
+
     /// Q7: forgets the work's place on the Keep — never the work on disk. Undoable (SP-248 Q11): the inverse brings it back
     /// exactly where it was.
     func remove(projectID: String) {
@@ -824,7 +901,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     /// SP-296 Q9: the work goes to the Trunk; nothing in the project changes. Undo puts it back exactly where it was.
     /// `withdraw`: its Hall editions go with it (`followSetAside`).
     func setAside(projectID: String, withdraw: Bool = false) {
-        withdrawsOnSetAside[projectID] = withdraw
+        withdrawsOnSetAside[committed[projectID]?.version ?? projectID] = withdraw
         change(.setAside(projectID), undo: "Set Aside")
         if selectedID == projectID { selectedID = nil }
     }
@@ -832,17 +909,21 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     /// SP-296 Q9: a told work's Hall editions follow its Set Aside — withdrawn with it when the writer chose so (redo too), shown
     /// again whenever it returns (Resume, or the Keep's undo). So the Keep's undo carries the withdrawal, not the Hall's.
     @ObservationIgnored weak var hall: HallModel?
-    @ObservationIgnored private var withdrawsOnSetAside: [String: Bool] = [:]   // the writer's choice, this launch
-    private func followSetAside(from before: Set<String>, to after: Set<String>) {
+    @ObservationIgnored private var withdrawsOnSetAside: [String: Bool] = [:]   // version → the writer's choice, this launch
+    private func followSetAside(from before: [KeepWork], to after: [KeepWork]) {
         guard let hall else { return }
-        for id in after.subtracting(before) where withdrawsOnSetAside[id] == true { Task { await hall.setWithdrawn(ofProject: id, true) } }
-        for id in before.subtracting(after) { Task { await hall.setWithdrawn(ofProject: id, false) } }
+        let was = Set(before.map(\.id)), now = Set(after.map(\.id))
+        for w in after where !was.contains(w.id) && withdrawsOnSetAside[w.id] == true { Task { await hall.setWithdrawn(ofProject: w.projectID, true) } }
+        for w in before where !now.contains(w.id) { Task { await hall.setWithdrawn(ofProject: w.projectID, false) } }
     }
 
     /// SP-296 Q9: Resume Production — from the Trunk back to the Keep's surface.
-    func resume(projectID: String) {
-        change(.resume(projectID), undo: "Resume Production")
+    func resume(_ id: String) {
+        change(.resume(id: work(id)?.version ?? id), undo: "Resume Production")
     }
+
+    /// SP-314 Q10: the version in the Trunk whose Resume Production is asking first — another is in the Keep (the shell's alert).
+    var resuming: KeepWork?
 
     /// Q6: a click selects and brings forward — selection, not an undo entry (SP-248 Q1).
     func select(projectID: String) {
@@ -850,7 +931,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         selectedID = projectID
         if let c = centre(of: projectID) { stirWeave(at: c) }   // T-0739: a selection, a small disturbance
         let top = works.map(\.z).max() ?? 0
-        guard let w = works.first(where: { $0.projectID == projectID }), w.z < top else { return }
+        guard let w = works.first(where: { $0.id == projectID }), w.z < top else { return }
         change(.restack(projectID: projectID, z: top + 1))
     }
 
@@ -864,7 +945,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
 
     /// Moves a work on screen only, within the soft bounds.
     private func place(_ projectID: String, x: Double, y: Double) {
-        guard let w = works.first(where: { $0.projectID == projectID }) else { return }
+        guard let w = works.first(where: { $0.id == projectID }) else { return }
         let size = size(of: w)
         let fw = size.width, fh = size.height, keep = min(fw, fh) / 4
         let cx = min(max(x, keep - fw), Self.surfaceWidth - keep)
@@ -878,7 +959,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         selectedID = projectID
         if let c = centre(of: projectID) { holdWeave(at: c) }   // T-0739: the drag's disturbance, travelling with it
         let top = works.map(\.z).max() ?? 0
-        if let w = works.first(where: { $0.projectID == projectID }), w.z < top { update(projectID) { $0.z = top + 1 } }
+        if let w = works.first(where: { $0.id == projectID }), w.z < top { update(projectID) { $0.z = top + 1 } }
     }
 
     /// SP-248 (T-0724): bumped with every change the Folios should GLIDE to — a push, an undo or redo, Organize, a size set
@@ -891,11 +972,11 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     /// overlaps aside in X and Y — NEVER a Z change. EP-066 SP-255 Q1: WHERE each goes is the core's (`scrivi_keep_rummage`),
     /// so Linux pushes alike. On screen at once; written with the drag, one undo entry.
     func rummage(projectID: String, at: CGPoint) {
-        guard let w = works.first(where: { $0.projectID == projectID }) else { return }
+        guard let w = works.first(where: { $0.id == projectID }) else { return }
         glide += 1
         let size = size(of: w)
         stirWeave(at: CGPoint(x: at.x + size.width / 2, y: at.y + size.height / 2), strength: 1.4)   // T-0739: each shake, another disturbance
-        let others = surfaceWorks.filter { $0.projectID != projectID }.map { o in
+        let others = surfaceWorks.filter { $0.id != projectID }.map { o in
             let s = self.size(of: o)
             return KeepSizedWork(projectID: o.projectID, x: o.x, y: o.y, width: s.width, height: s.height)
         }
@@ -949,7 +1030,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     /// Q2: onto the Shelf at `index` (0 = the front). Its Keep place and scale stay for its return. From a drag, the
     /// dragged Folio's own move is dropped (it goes to the Shelf, not there) and any pushes on the way ride in the entry.
     func placeOnShelf(projectID: String, at index: Int = 0) {
-        guard works.contains(where: { $0.projectID == projectID }), !shelf.contains(projectID) else { return }
+        guard works.contains(where: { $0.id == projectID }), !shelf.contains(projectID) else { return }
         revert(projectID: projectID)
         if selectedID == projectID { selectedID = nil }
         let at = min(max(index, 0), shelf.count)
@@ -986,7 +1067,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     /// Q11: Arrange by… — rewrites the Shelf's order, one entry; manual moves after it are kept. Unread works go last.
     func arrangeShelf(by order: ShelfOrder, descending: Bool) {
         func key(_ w: KeepWork) -> String? {
-            guard case .ready(let s) = cards[w.projectID] else { return nil }
+            guard case .ready(let s) = cards[w.id] else { return nil }
             switch order {
             case .title: return s.title
             case .lastModified: return s.modifiedAt
@@ -1021,7 +1102,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
 
     /// Scales a work about its centre, on screen only — a pinch or a run of ⌥-scroll notches; `commit` writes it.
     func scaleLocally(projectID: String, to scale: Double) {
-        guard let w = works.first(where: { $0.projectID == projectID }) else { return }
+        guard let w = works.first(where: { $0.id == projectID }) else { return }
         let s = min(max(scale, Self.minScale), Self.maxScale)
         let old = size(of: w), new = CGSize(width: old.width * s / w.scale, height: old.height * s / w.scale)
         update(projectID) { $0.scale = s; $0.x += (old.width - new.width) / 2; $0.y += (old.height - new.height) / 2 }
@@ -1036,7 +1117,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
 
     /// Q3: ⌥-scroll over a work — each notch ×1.1 (÷1.1 down); a run of notches is one entry, 0.5 s after the last.
     func scroll(projectID: String, notches: Double) {
-        guard let w = works.first(where: { $0.projectID == projectID }) else { return }
+        guard let w = works.first(where: { $0.id == projectID }) else { return }
         scaleLocally(projectID: projectID, to: w.scale * pow(1.1, notches))
         scrollRun?.cancel()
         scrollRun = Task { [weak self] in
@@ -1065,7 +1146,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
 
     /// Puts what the screen shows back to what the core holds (Adjust Size… cancelled).
     func revert(projectID: String) {
-        if let i = works.firstIndex(where: { $0.projectID == projectID }), let c = committed[projectID] { works[i] = c }
+        if let i = works.firstIndex(where: { $0.id == projectID }), let c = committed[projectID] { works[i] = c }
     }
 
     /// Writes what a gesture changed on screen — each work's Z, scale and place against what the core holds — as ONE op and
@@ -1074,26 +1155,23 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     func commit(_ name: String, with extra: [KeepOp] = []) -> Task<Void, Never>? {
         var ops: [KeepOp] = []
         for w in works {
-            guard let c = committed[w.projectID] else { continue }
+            guard let c = committed[w.id] else { continue }
             if w.z != c.z { ops.append(.restack(projectID: w.projectID, z: w.z)) }
             if w.scale != c.scale { ops.append(.scale(projectID: w.projectID, scale: w.scale)) }
             if w.x != c.x || w.y != c.y { ops.append(.move(projectID: w.projectID, x: w.x, y: w.y)) }
-            committed[w.projectID] = w
+            committed[w.id] = w
         }
         ops += extra   // a gesture's own op — onto or off the Shelf — rides with what it changed on the way
         guard !ops.isEmpty else { return nil }
         return change(ops.count == 1 ? ops[0] : .batch(ops), undo: name)
     }
 
-    private func update(_ projectID: String, _ body: (inout Placement) -> Void) {
-        guard let i = works.firstIndex(where: { $0.projectID == projectID }) else { return }
-        let w = works[i]
-        var p = Placement(x: w.x, y: w.y, scale: w.scale, z: w.z)
-        body(&p)
-        works[i] = KeepWork(projectID: w.projectID, lastPath: w.lastPath, x: p.x, y: p.y, scale: p.scale, z: p.z,
-                            shelvedAt: w.shelvedAt)
+    private func update(_ projectID: String, _ body: (inout KeepWork) -> Void) {
+        guard let i = works.firstIndex(where: { $0.id == projectID }) else { return }
+        var w = works[i]   // a copy: `body` may read `works`
+        body(&w)
+        works[i] = w
     }
-    private struct Placement { var x: Double, y: Double, scale: Double, z: Int64 }
 
     /// What the core holds — what a gesture shown on screen is written against.
     private var committed: [String: KeepWork] = [:]
@@ -1104,7 +1182,7 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
         let sized = surfaceWorks.map { w in
             let size = size(of: w)
             var k = KeepSizedWork(projectID: w.projectID, width: size.width, height: size.height)
-            if case .ready(let s) = cards[w.projectID] {   // what Organize… orders and groups by (T-0727)
+            if case .ready(let s) = cards[w.id] {   // what Organize… orders and groups by (T-0727)
                 k.title = s.title; k.created = s.createdAt; k.lastModified = s.modifiedAt; k.form = s.form
                 k.penName = s.penName; k.extent = Double(s.wordCount)
             }
@@ -1188,11 +1266,11 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
             switch r {
             case .success(let (state, inverse)):
                 entry?.op = inverse
-                let returned = state.works.contains { self.cards[$0.projectID] == nil }   // an undone Remove
                 if glides { self.glide += 1 }   // the core's state arrives after any finger has let go: glide to it
-                let asideBefore = Set(self.works.filter { $0.setAsideAt != nil }.map(\.projectID))
+                let asideBefore = self.setAsideWorks
                 self.apply(state)
-                self.followSetAside(from: asideBefore, to: Set(state.works.filter { $0.setAsideAt != nil }.map(\.projectID)))
+                self.followSetAside(from: asideBefore, to: self.setAsideWorks)
+                let returned = self.works.contains { self.cards[$0.id] == nil }   // an undone Remove
                 if returned { await self.refreshSummaries() }
             case .failure(let e):
                 self.drop(entry)
@@ -1207,12 +1285,38 @@ enum StartupBehavior: String, CaseIterable, Identifiable, Sendable {
     /// drag's bring-forward), which keeps it whatever write lands meanwhile. T-0753 (SP-256 Q7): an undo landing mid-run threw
     /// the size away (found on Linux in SP-255, reproduced here by `undoDuringScrollRun`).
     private func apply(_ state: KeepState) {
-        let inHand = Dictionary(works.filter { w in committed[w.projectID].map { $0 != w } ?? false }.map { ($0.projectID, $0) },
+        let now = state.works + state.trunk
+        let inHand = Dictionary(works.filter { w in committed[w.id].map { $0 != w } ?? false }.map { ($0.id, $0) },
                                 uniquingKeysWith: { a, _ in a })
-        works = state.works.map { inHand[$0.projectID] ?? $0 }
+        // The bookmarks first: whatever is read next must reach each version's own package.
+        ProjectBookmarkStore.follow(
+            entered: state.works.filter { w in !committed.isEmpty && committed[w.projectID]?.version != w.version },
+            stayed: state.works.filter { w in committed[w.projectID].map { $0.version == w.version && $0.lastPath == w.lastPath } ?? false },
+            resting: state.trunk.filter { w in now.count { $0.projectID == w.projectID } == 1 })
+        rekey(now)
+        works = now.map { w in inHand[w.id].flatMap { $0.version == w.version ? $0 : nil } ?? w }
         shelf = state.shelf
         shelfSide = state.shelfSide
-        committed = Dictionary(uniqueKeysWithValues: state.works.map { ($0.projectID, $0) })
+        committed = Dictionary(uniqueKeysWithValues: now.map { ($0.id, $0) })
+    }
+
+    /// SP-314: a version that changes lists changes its key: what was read of it goes with it, and nothing of another version's
+    /// stays under it.
+    private func rekey(_ now: [KeepWork]) {
+        let keyOf = Dictionary(committed.values.map { ($0.version ?? $0.id, $0.id) }, uniquingKeysWith: { a, _ in a })
+        var from: [String: String?] = [:]   // its new key → the one until now; nil when it has just come
+        for w in now where keyOf[w.version ?? w.id] != w.id { from.updateValue(keyOf[w.version ?? w.id], forKey: w.id) }
+        guard !from.isEmpty else { return }
+        func move<T>(_ held: inout [String: T]) {
+            let was = held
+            for (new, old) in from { held[new] = nil; if let old { held[old] = nil } }
+            for (new, old) in from { if let old, let had = was[old] { held[new] = had } }
+        }
+        for (new, old) in from { for key in [new, old].compactMap(\.self) { growth.removeValue(forKey: key)?.cancel(); drawingIn[key] = nil } }
+        move(&cards); move(&folios); move(&ghosts); move(&spines); move(&art)
+        let tried = glyphTried
+        for (new, old) in from { glyphTried.remove(new); if let old { glyphTried.remove(old) } }
+        for (new, old) in from { if let old, tried.contains(old) { glyphTried.insert(new) } }
     }
 }
 

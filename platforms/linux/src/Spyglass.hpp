@@ -121,9 +121,11 @@ class Spyglass : public QWidget
     Q_OBJECT
 
 public:
-    // One window per work, brought forward and moved to the new place when opened again.
-    static Spyglass* open(const QString& projectID, const QString& title, const QString& path, const SpyglassTarget& target);
-    [[nodiscard]] static Spyglass* find(const QString& projectID);
+    // One window per work, brought forward and moved to the new place when opened again. SP-314: of a work with several versions, one
+    // for each: `version`, and its `folder` to tell it by.
+    static Spyglass* open(const QString& projectID, const QString& title, const QString& path, const SpyglassTarget& target,
+                          const QString& version = {}, const QString& folder = {});
+    [[nodiscard]] static Spyglass* find(const QString& key);   // a version, else a projectID
 
     [[nodiscard]] SpyglassPage* page() const { return page_; }
     [[nodiscard]] SpyglassPage* compared() const { return compared_; }   // while two are side by side
@@ -160,7 +162,7 @@ private:
     void choose(const QString& title, const QString& verb, const QVariantList& rows, const char* idKey, const QString& current,
                 const std::function<void(const QVariantMap&)>& chosen);
 
-    QString        projectID_, title_, path_;
+    QString        projectID_, title_, path_, key_;   // `key_`: its version, else its projectID
     std::optional<SpyglassTarget> start_;   // where this window opened; none until its first page is shown
     SpyglassTarget asked_;
     SpyglassPage*  page_ = nullptr;

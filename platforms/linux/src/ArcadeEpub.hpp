@@ -80,6 +80,7 @@ private:
     void selectMatch(const QString& query, int n, const std::function<void(bool)>& done);
     void remember();   // the page shown, for Back
     [[nodiscard]] QString label() const;
+    bool again();
     void count();      // (again) from the first chapter
     void countNext();
 
@@ -93,6 +94,7 @@ private:
     double scale_ = 1.0;
     int chapter_ = 0, page_ = 0, pages_ = 1;
     bool busy_ = false;
+    bool stale_ = false;   // the size changed while busy
     int generation_ = 0;
     std::function<void(bool)> loaded_;
     std::function<void(bool)> countLoaded_;

@@ -213,8 +213,10 @@ TEST_CASE("Keep: setAside and resume — from the surface or the Shelf, each inv
     const auto support = freshDir("setAside");
     const char* as = support.c_str();
     auto workOf = [](const JsonDoc& keep, const std::string& id) {
-        for (std::size_t i = 0; i < keep.arraySize("works"); ++i) {
-            if (keep.arrayItem("works", i).getString("projectID") == id) { return keep.arrayItem("works", i); }
+        for (const char* list : {"works", "trunk"}) {
+            for (std::size_t i = 0; i < keep.arraySize(list); ++i) {
+                if (keep.arrayItem(list, i).getString("projectID") == id) { return keep.arrayItem(list, i); }
+            }
         }
         FAIL("no work " << id);
         return JsonDoc{};
@@ -226,7 +228,7 @@ TEST_CASE("Keep: setAside and resume — from the surface or the Shelf, each inv
     ok(scrivi_keep_apply(as, R"({"op":"shelve","projectID":"c"})"));   // shelf: c, b
     const std::string before = ok(scrivi_keep_get(as)).getSubDoc("keep").dump();
 
-    // From the surface: stamped, kept in works; the inverse resumes it at its place.
+    // From the surface: stamped, moved to the Trunk's list; the inverse resumes it at its place.
     JsonDoc out = ok(scrivi_keep_apply(as, R"({"op":"setAside","projectID":"a","setAsideAt":"2026-12-17T00:00:00Z"})"));
     CHECK(workOf(out.getSubDoc("keep"), "a").getString("setAsideAt") == "2026-12-17T00:00:00Z");
     CHECK(ok(scrivi_keep_apply(as, out.getSubDoc("inverse").dump().c_str())).getSubDoc("keep").dump() == before);
@@ -256,6 +258,69 @@ TEST_CASE("Keep: setAside and resume — from the surface or the Shelf, each inv
     const JsonDoc removed = ok(scrivi_keep_apply(as, R"({"op":"remove","projectID":"c"})"));
     const JsonDoc restored = ok(scrivi_keep_apply(as, removed.getSubDoc("inverse").dump().c_str()));
     CHECK_FALSE(workOf(restored.getSubDoc("keep"), "c").getString("setAsideAt").empty());
+    fs::remove_all(support);
+}
+
+TEST_CASE("Keep: two lists — any number of versions in the Trunk, one in the Keep (SP-314, I-0452)", "[keep][capi][SP-314]") {
+    const auto support = freshDir("versions");
+    const char* as = support.c_str();
+    const auto keep = [&] { return ok(scrivi_keep_get(as)).getSubDoc("keep"); };
+    const auto apply = [&](const std::string& op) { return ok(scrivi_keep_apply(as, op.c_str())); };
+    const auto admit = [](const std::string& path) { return R"({"op":"admit","projectID":"p","lastPath":")" + path + R"(","x":1,"y":2})"; };
+
+    // Set aside, the work is not in the Keep: another version goes in, and is set aside beside it.
+    apply(admit("/one.inkwyn"));
+    CHECK(refused(scrivi_keep_apply(as, admit("/two.inkwyn").c_str())));   // one in the Keep at a time
+    apply(R"({"op":"setAside","projectID":"p","setAsideAt":"2026-12-25T00:00:00Z"})");
+    CHECK(keep().arraySize("works") == 0);
+    apply(admit("/two.inkwyn"));
+    apply(R"({"op":"setAside","projectID":"p","setAsideAt":"2026-12-26T00:00:00Z"})");
+    apply(admit("/three.inkwyn"));
+    REQUIRE(keep().arraySize("trunk") == 2);
+    const std::string one = keep().arrayItem("trunk", 0).getString("id"), two = keep().arrayItem("trunk", 1).getString("id");
+    CHECK(one != two);
+    CHECK(one != "p");   // never the Keep's own key
+
+    // Resume is refused while another is there; as a batch they change places, and its inverse is exact.
+    const std::string before = keep().dump();
+    CHECK(refused(scrivi_keep_apply(as, (R"({"op":"resume","id":")" + one + "\"}").c_str())));
+    const JsonDoc swapped = apply(R"({"op":"batch","ops":[{"op":"setAside","projectID":"p"},{"op":"resume","id":")" + one + "\"}]}");
+    CHECK(swapped.getSubDoc("keep").arrayItem("works", 0).getString("lastPath") == "/one.inkwyn");
+    CHECK(swapped.getSubDoc("keep").arraySize("trunk") == 2);
+    CHECK(apply(swapped.getSubDoc("inverse").dump()).getSubDoc("keep").dump() == before);
+
+    // By projectID alone: the one set aside last. A version keeps its ID when it is set aside again.
+    apply(R"({"op":"remove","projectID":"p"})");   // the Keep's, never the Trunk's
+    REQUIRE(keep().arraySize("trunk") == 2);
+    CHECK(apply(R"({"op":"resume","projectID":"p"})").getSubDoc("keep").arrayItem("works", 0).getString("lastPath") == "/two.inkwyn");
+    CHECK(apply(R"({"op":"setAside","projectID":"p"})").getSubDoc("keep").arrayItem("trunk", 1).getString("id") == two);
+
+    // remove and setPath name a version; remove's inverse puts it back where it was.
+    const std::string both = keep().dump();
+    const JsonDoc gone = apply(R"({"op":"remove","id":")" + one + "\"}");
+    CHECK(gone.getSubDoc("keep").arraySize("trunk") == 1);
+    CHECK(apply(gone.getSubDoc("inverse").dump()).getSubDoc("keep").dump() == both);
+    apply(R"({"op":"setPath","lastPath":"/moved.inkwyn","id":")" + one + "\"}");
+    CHECK(keep().arrayItem("trunk", 0).getString("lastPath") == "/moved.inkwyn");
+    CHECK(keep().arrayItem("trunk", 0).getString("id") == one);
+    fs::remove_all(support);
+}
+
+TEST_CASE("Keep: a keep.json from before SP-314 — its works marked set aside are the Trunk's", "[keep][capi][SP-314]") {
+    const auto support = freshDir("legacy");
+    fs::create_directories(support);
+    std::ofstream(support / "keep.json") << R"({"schema":"scrivi.keep.v1","shelfSide":"left","works":[
+        {"projectID":"a","lastPath":"/a","x":1,"y":2,"scale":1,"z":3,"setAsideAt":"2026-12-25T00:00:00Z"},
+        {"projectID":"b","lastPath":"/b","x":4,"y":5,"scale":1,"z":6}]})";
+    const char* as = support.c_str();
+    const JsonDoc keep = ok(scrivi_keep_get(as)).getSubDoc("keep");
+    REQUIRE(keep.arraySize("works") == 1);
+    REQUIRE(keep.arraySize("trunk") == 1);
+    CHECK(keep.arrayItem("trunk", 0).getString("projectID") == "a");
+    const std::string id = keep.arrayItem("trunk", 0).getString("id");
+    CHECK_FALSE(id.empty());
+    ok(scrivi_keep_apply(as, R"({"op":"admit","projectID":"a","lastPath":"/a2","x":0,"y":0})"));   // the user's case
+    CHECK(ok(scrivi_keep_get(as)).getSubDoc("keep").arrayItem("trunk", 0).getString("id") == id);   // the same once written
     fs::remove_all(support);
 }
 

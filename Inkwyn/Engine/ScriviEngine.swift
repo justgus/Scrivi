@@ -1264,10 +1264,11 @@ public final class ScriviEngine: @unchecked Sendable {
     }
 
     /// SP-302 (T-0930): the Mosaic's order as a new work — or, with no `newProject`, only what it would hold. `sources`:
-    /// projectID → where each work is now.
-    public func mosaicBegin(appSupportRoot: String, mosaicID: String, sources: [String: String] = [:], newProject: MosaicBegin? = nil) throws -> MosaicBegun {
-        struct O: Encodable { let preview: Bool, sources: [String: String], newProject: MosaicBegin? }
-        let json = String(decoding: try JSONEncoder().encode(O(preview: newProject == nil, sources: sources, newProject: newProject)), as: UTF8.self)
+    /// projectID, or a version → where each work is now; `versions` (SP-314): projectID → every place it is, the Keep's first.
+    public func mosaicBegin(appSupportRoot: String, mosaicID: String, sources: [String: String] = [:], versions: [String: [String]] = [:],
+                            newProject: MosaicBegin? = nil) throws -> MosaicBegun {
+        struct O: Encodable { let preview: Bool, sources: [String: String], versions: [String: [String]], newProject: MosaicBegin? }
+        let json = String(decoding: try JSONEncoder().encode(O(preview: newProject == nil, sources: sources, versions: versions, newProject: newProject)), as: UTF8.self)
         return try decodeC(appSupportRoot.withCString { a in mosaicID.withCString { m in json.withCString { scrivi_mosaic_begin(a, m, $0) } } })
     }
 
@@ -2988,7 +2989,7 @@ public final class ScriviEngine: @unchecked Sendable {
     public func mosaicCreate(appSupportRoot: String, name: String = "") throws -> Mosaic { try unavailable() }
     public func mosaicGet(appSupportRoot: String, mosaicID: String) throws -> Mosaic { try unavailable() }
     public func mosaicApply(appSupportRoot: String, mosaicID: String, _ ops: [MosaicOp]) throws -> (mosaic: Mosaic, made: [String]) { try unavailable() }
-    public func mosaicBegin(appSupportRoot: String, mosaicID: String, sources: [String: String] = [:], newProject: MosaicBegin? = nil) throws -> MosaicBegun { try unavailable() }
+    public func mosaicBegin(appSupportRoot: String, mosaicID: String, sources: [String: String] = [:], versions: [String: [String]] = [:], newProject: MosaicBegin? = nil) throws -> MosaicBegun { try unavailable() }
     public func mosaicBeginProgress(projectRootPath: String) throws -> MosaicBeginProgress { try unavailable() }
     public func mosaicUndo(appSupportRoot: String, mosaicID: String) throws -> Mosaic { try unavailable() }
     public func mosaicRedo(appSupportRoot: String, mosaicID: String) throws -> Mosaic { try unavailable() }
@@ -3668,28 +3669,33 @@ public struct EditionWithText: Decodable, Sendable {
 public struct KeepWork: Decodable, Sendable, Equatable, Identifiable {
     public let projectID: String
     public let lastPath: String
-    public let x: Double, y: Double
-    public let scale: Double
-    public let z: Int64
+    public var x: Double, y: Double
+    public var scale: Double
+    public var z: Int64
     public var shelvedAt: String? = nil   // SP-249 Q11: ISO 8601 UTC, only while shelved
     public var setAsideAt: String? = nil  // SP-294 Q1: in the Trunk — neither on the surface nor the Shelf
-    public var id: String { projectID }
+    public var version: String? = nil     // SP-314: this package among the work's versions (the core's `id`)
+    /// Its key: the Keep holds one version of a work, so there its projectID; the Trunk any number, so there its version.
+    public var id: String { setAsideAt == nil ? projectID : version ?? projectID }
+    private enum CodingKeys: String, CodingKey { case projectID, lastPath, x, y, scale, z, shelvedAt, setAsideAt, version = "id" }
 }
 
 public struct KeepState: Decodable, Sendable, Equatable {
     public let shelfSide: String
     public let works: [KeepWork]
     public let shelf: [String]   // front first
-    public init(shelfSide: String = "right", works: [KeepWork] = [], shelf: [String] = []) {
-        self.shelfSide = shelfSide; self.works = works; self.shelf = shelf
+    public let trunk: [KeepWork] // SP-314: the works set aside, any number of versions of one
+    public init(shelfSide: String = "right", works: [KeepWork] = [], shelf: [String] = [], trunk: [KeepWork] = []) {
+        self.shelfSide = shelfSide; self.works = works; self.shelf = shelf; self.trunk = trunk
     }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: K.self)
         shelfSide = try c.decodeIfPresent(String.self, forKey: .shelfSide) ?? "right"
         works = try c.decodeIfPresent([KeepWork].self, forKey: .works) ?? []   // OMITTED when empty
         shelf = try c.decodeIfPresent([String].self, forKey: .shelf) ?? []     // OMITTED when empty
+        trunk = try c.decodeIfPresent([KeepWork].self, forKey: .trunk) ?? []   // OMITTED when empty
     }
-    private enum K: String, CodingKey { case shelfSide, works, shelf }
+    private enum K: String, CodingKey { case shelfSide, works, shelf, trunk }
 }
 
 struct KeepEnvelope: Decodable, Sendable { let keep: KeepState; let inverse: JSONValue? }   // inverse: apply only
@@ -3931,12 +3937,15 @@ public struct MosaicTile: Codable, Sendable, Equatable, Identifiable {
     public var text: String? = nil
     public var provenance: TrunkEntry.Provenance? = nil
     public var projectID: String? = nil, title: String? = nil   // work; an object's: the work it is read through
+    public var version: String? = nil                            // work (SP-314): which of its versions; nil in an older Mosaic
     public var follow: Bool? = nil, seen: String? = nil          // passage (SP-301): follows its work; the newer revision kept away
     public var objectID: String? = nil, objectKind: String? = nil, displayName: String? = nil, worldID: String? = nil   // object
     public var tags: [String]? = nil, todo: [SceneTodoItem]? = nil   // passage, note (SP-302 Q14, Q15)
 
     public static func passage(_ text: String, _ from: TrunkEntry.Provenance) -> MosaicTile { MosaicTile(kind: .passage, text: text, provenance: from) }
-    public static func work(_ projectID: String, title: String) -> MosaicTile { MosaicTile(kind: .work, projectID: projectID, title: title) }
+    public static func work(_ projectID: String, title: String, version: String? = nil) -> MosaicTile {
+        MosaicTile(kind: .work, projectID: projectID, title: title, version: version)
+    }
     public static func object(_ o: TrunkWorldObject, through projectID: String) -> MosaicTile {
         MosaicTile(kind: .object, projectID: projectID, objectID: o.objectID, objectKind: o.kind, displayName: o.displayName, worldID: o.worldID)
     }
@@ -4652,7 +4661,8 @@ public indirect enum KeepOp: Encodable, Sendable {
     case reorderShelf(projectID: String, index: Int)
     case setShelfSide(String)                    // "left" | "right"
     case setAside(String)                        // SP-294 Q1: projectID — to the Trunk
-    case resume(String)                          // back to the surface
+    /// SP-314: a version back to the surface — where it was, or at `x`, `y`.
+    case resume(id: String, x: Double? = nil, y: Double? = nil)
     case batch([KeepOp])
     /// SP-248: an inverse the core returned, kept as its own JSON — the app hands it back, never reads it.
     case inverse(JSONValue)
@@ -4685,14 +4695,15 @@ public indirect enum KeepOp: Encodable, Sendable {
             try c.encode("setShelfSide", forKey: .op); try c.encode(side, forKey: .side)
         case let .setAside(id):
             try c.encode("setAside", forKey: .op); try c.encode(id, forKey: .projectID)
-        case let .resume(id):
-            try c.encode("resume", forKey: .op); try c.encode(id, forKey: .projectID)
+        case let .resume(id, x, y):
+            try c.encode("resume", forKey: .op); try c.encode(id, forKey: .id)
+            try c.encodeIfPresent(x, forKey: .x); try c.encodeIfPresent(y, forKey: .y)
         case let .batch(ops):
             try c.encode("batch", forKey: .op); try c.encode(ops, forKey: .ops)
         case .inverse: break   // encoded above
         }
     }
-    private enum K: String, CodingKey { case op, projectID, lastPath, x, y, z, scale, index, side, ops }
+    private enum K: String, CodingKey { case op, id, projectID, lastPath, x, y, z, scale, index, side, ops }
 }
 
 public struct ProjectSummary: Decodable, Sendable, Equatable {

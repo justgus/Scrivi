@@ -79,6 +79,7 @@ std::string newTile(JsonDoc& tile, const JsonDoc& in) {
         if (in.getString("projectID").empty()) return "a work needs its projectID";
         tile.setString("projectID", in.getString("projectID"));
         tile.setString("title", in.getString("title"));
+        if (const auto v = in.getString("version"); !v.empty()) tile.setString("version", v);   // [SP-314]: the one placed, when it has several
     } else if (kind == "note") {
         tile.setString("text", in.getString("text"));
     } else if (kind == "object") {   // [SP-301] Q8: a World object, by reference: nothing of it is copied but its name

@@ -164,6 +164,8 @@ int main(int argc, char** argv)
     w->keep()->admit(id, path);
     check(soon([&] { return w->keep()->card(id).state == KeepModel::CardState::Ready; }, 15000), QStringLiteral("the work in the Keep"));
     w->keep()->setAside(id);
+    check(soon([&] { return w->keep()->setAsideWorks().size() == 1; }, 15000), QStringLiteral("set aside"));
+    const QString folio = w->keep()->setAsideWorks().value(0).id;   // SP-314: its own name in the Trunk
     check(soon([&] { return trunk->isLoaded() && trunk->objects().size() == 2 && trunk->settled(); }, 20000) && settle(), QStringLiteral("a work and a passage rest"));
     const auto files = filesOf(path);
 
@@ -257,11 +259,11 @@ int main(int argc, char** argv)
     settle();
     check(m->mosaic()->tiles.size() == 1 && m->mosaic()->tiles[0].text == lost, QStringLiteral("§2 in both"));
     m->close();
-    check(choose([&](QMenu* menu) { trunk->addCommands(menu, id); }, QStringLiteral("The Garden && After")) && settle(), QStringLiteral("§2 a work"));
+    check(choose([&](QMenu* menu) { trunk->addCommands(menu, folio); }, QStringLiteral("The Garden && After")) && settle(), QStringLiteral("§2 a work"));
     trunk->findChild<QLineEdit*>()->setText(QStringLiteral("marigold"));
     trunk->search();
     check(soon([&] { return !trunk->isSearching() && trunk->settled(); }, 20000), QStringLiteral("§2 a search"));
-    trunk->showPassages(id);
+    trunk->showPassages(folio);
     auto* list = trunk->findChild<QListWidget*>(QStringLiteral("trunkPassagesList"));
     check(soon([&] { return list->count() == 1; }), QStringLiteral("§2 its passage (%1)").arg(list->count()));
     QTimer::singleShot(300, qApp, [&] {   // its menu is modal

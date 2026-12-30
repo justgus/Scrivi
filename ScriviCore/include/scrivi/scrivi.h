@@ -775,7 +775,7 @@ const char* scrivi_set_project_title(const char* projectRootPath, const char* ti
 /* EP-061 S1 (SP-245) — THE KEEP's core. Design: docs/Inkwyn_Revision_0.4/ (§3), docs/Sprints/Sprint-SP-245.md (Q1–Q9).
 
    keep_get / keep_apply: this device's Keep, `<appSupportRoot>/keep.json` (scrivi.keep.v1) — {keep:{shelfSide,
-                   works:[{projectID, lastPath, x, y, scale, z, shelvedAt?, setAsideAt?}], shelf:[projectID…] (front first)}} — shelvedAt (ISO 8601 UTC)
+                   works:[{id, projectID, lastPath, x, y, scale, z, shelvedAt?}], shelf:[projectID…] (front first), trunk:[…]}} — shelvedAt (ISO 8601 UTC)
                    only while shelved (SP-249). WARNING: `works` and
                    `shelf` are OMITTED when empty. Positions are logical Keep units (a 1600 × 1000 reference surface).
                    apply takes ONE op and returns {keep, inverse}: applying `inverse` undoes it exactly (the app's undo
@@ -784,11 +784,14 @@ const char* scrivi_set_project_title(const char* projectRootPath, const char* ti
                    {projectID, scale (0.25–4)} · restack {projectID, z} · shelve {projectID, index? (default 0, the front), shelvedAt? (default now)}
                    · unshelve {projectID} · reorderShelf {projectID, index} · setShelfSide {side: left|right} · batch
                    {ops:[…]} (all or nothing). A refused op changes nothing.
-                   EP-065 S1 (SP-294 Q1): setAside {projectID, setAsideAt? (default now)} — the work rests in the Trunk:
-                   `setAsideAt` on its works entry, OUT of shelf[], neither on the surface nor the Shelf; nothing in the project
-                   changes · resume {projectID, x?, y?} — back to the surface (its inverse; setAside's own inverse also takes
-                   shelfIndex?, shelvedAt? to return a shelved work to its slot). shelve / reorderShelf refuse a work set aside;
-                   admit takes setAsideAt? (remove's inverse).
+                   SP-314: TWO LISTS. `works` is the Keep's (surface and Shelf), ONE version of a work at most; `trunk` is the works
+                   set aside, any number of versions of the same work: [{id, projectID, lastPath, x, y, scale, z, setAsideAt}] (OMITTED
+                   when empty, as the others). `id` names the version for as long as it is held, in either list: "<projectID>~…".
+                   A file from before, with set-aside works marked in `works`, is read so.
+                   setAside {projectID, setAsideAt? (default now)} moves it from the first to the second, off the Shelf; nothing in the
+                   project changes · resume {id (or projectID: the one set aside last), x?, y?} moves it back; REFUSED while another version
+                   is in the Keep — a batch of setAside then resume changes their places. remove and setPath take `id` for a version in
+                   the Trunk. Inverses also carry shelfIndex?, shelvedAt?, at? (the place in its list), and admit takes setAsideAt?, id?.
    get_project_summary: a project WITHOUT opening it — {projectID, title, authors:[{personaID, displayName, unnamed}],
                    wordCount, wordCountSource ("cache" | "scan"), sceneCount, chapterCount, createdAt, modifiedAt, form,
                    bar, barIsDefault, suggestion ("novella" | "novel" | "")}. WARNING: `authors` is OMITTED when empty;
@@ -1140,7 +1143,8 @@ const char* scrivi_trunk_follow(const char* projectRootPath, const char* passage
    mosaic_states(id) → {states:[{eventID, at, act (an op's name, or "create"), current?, otherBranch?}…]} newest first, every branch.
    mosaic_go_to(id, eventID) → {mosaic} at that state. Nothing is lost: an act made there starts a branch.
    mosaic_delete(id) → {} (it waits in `removed/`) · mosaic_restore(id) → {mosaic: as mosaic_list}.
-   EP-065 S8 (SP-302, T-0930) — mosaic_begin(id, optionsJSON {preview?, sources?:{projectID: projectRootPath…}, newProject?:{projectRootPath,
+   EP-065 S8 (SP-302, T-0930) — mosaic_begin(id, optionsJSON {preview?, sources?:{projectID or a work tile's version: projectRootPath…}, versions?:{projectID: [projectRootPath…]} (SP-314: of a
+     work with several, the first whose History holds a passage is its source), newProject?:{projectRootPath,
      title, slug?, form?, identityID, personaID, displayName}}) → {chapterCount, sceneCount, planned, words, works, unread?:[title…], leftOut:{works, notes}} and,
      unless preview, {projectRoot, projectID, links, linkedKinds:[the kinds of object linked], skipped?:[{name, why: work | world | link}…]}. The Mosaic's order as a NEW work: each passage a
      scene (one taken from several scenes keeps them, and its chapter headings open chapters, when it divides exactly), each

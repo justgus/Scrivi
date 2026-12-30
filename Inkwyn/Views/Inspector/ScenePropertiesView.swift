@@ -287,7 +287,7 @@ struct SceneOriginRow: View {
     private func look() async {
         guard let env else { return }
         if !env.keep.loaded { await env.keep.load() }
-        guard let w = env.keep.works.first(where: { $0.projectID == origin.projectID }),
+        guard let w = await env.keep.holding(origin.projectID, event: origin.eventID, scene: origin.sceneID),
               await Task.detached(operation: { (try? KeepModel.withProjectPath(of: w) { _ in true }) ?? false }).value else { away = true; return }
         let at = PalimpsestTarget(eventID: origin.eventID, sceneID: origin.sceneID, offsetUtf8: origin.offsetUtf8, lengthUtf8: origin.length)
         #if os(macOS)

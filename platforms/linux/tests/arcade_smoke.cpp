@@ -1094,6 +1094,32 @@ int main(int argc, char** argv)
                   !readingOf(pdfID).contains(QStringLiteral("position")) && !arcade->nameOf(pdfAt).contains(QStringLiteral("read")),
               QStringLiteral("§16 Mark as Unread clears the place and the ribbon"));
 
+        // [SP-314] I-0445: Find… in the words as they are drawn, their markers passed over; on, back, and round.
+        {
+            const QString marked = scratch + QStringLiteral("/in/marked.md");
+            write(marked, "# The *Marsh* Book\n\nThe heron stood **very** still in the _shallow_ reeds.\n\nIt stood *very still* again.\n");
+            const QString markedID = admit(marked);
+            arcade->read(markedID);
+            check(QTest::qWaitFor([&] { return ArcadeReader::readingWindow(markedID) != nullptr; }, 10000), QStringLiteral("§16 a marked-up work opens"));
+            if (ArcadeReader* m = ArcadeReader::readingWindow(markedID)) {
+                auto* text = m->findChild<QPlainTextEdit*>(QStringLiteral("arcadeReaderText"));
+                QTest::qWait(200);
+                const auto finds = [&](const char* query, bool forward, const char* source) {
+                    m->findText(QString::fromUtf8(query), forward);
+                    const QString got = text->textCursor().selectedText();
+                    check(got == QString::fromUtf8(source), QStringLiteral("§16 Find… “%1”: “%2”").arg(QString::fromUtf8(query), got));
+                };
+                finds("the marsh book", true, "The *Marsh* Book");
+                finds("stood very still", true, "stood **very** still");
+                finds("very still", true, "very still");
+                finds("very still", true, "very** still");
+                finds("very still", false, "very still");
+                finds("very still", false, "very** still");
+                m->close();
+                settle();
+            }
+        }
+
         // A readable work: scrolled, reopened there, Find…, text size, Restart.
         arcade->read(mdID);
         check(QTest::qWaitFor([&] { return ArcadeReader::readingWindow(mdID) != nullptr; }, 10000), QStringLiteral("§16 a readable work opens"));

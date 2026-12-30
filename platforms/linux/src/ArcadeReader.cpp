@@ -500,17 +500,15 @@ public:
 
     void find(const QString& query, bool forward, const std::function<void(bool)>& done) override
     {
-        const QTextDocument::FindFlags flags = forward ? QTextDocument::FindFlags() : QTextDocument::FindBackward;
-        QTextCursor from = view_->textCursor();
-        if (!from.hasSelection()) { from = view_->cursorForPosition(QPoint(0, 0)); }
-        QTextCursor hit = doc_->find(query, from, flags);
-        if (hit.isNull()) {   // round to the other end
-            QTextCursor edge(doc_);
-            edge.movePosition(forward ? QTextCursor::Start : QTextCursor::End);
-            hit = doc_->find(query, edge, flags);
-        }
-        if (hit.isNull()) { done(false); return; }
-        view_->setTextCursor(hit);   // the match shown selected
+        // [SP-314] I-0445: in the words as they are drawn, not in `text.md` with its markers — the Spyglass's own Find.
+        const QTextCursor c = view_->textCursor();
+        const int from = c.hasSelection() ? drawnText_.drawnAt(forward ? c.selectionEnd() : c.selectionStart(), forward) : drawnText_.drawnAt(top(), false);
+        const int hit = drawnText_.find(query, from, forward);
+        if (hit < 0) { done(false); return; }
+        QTextCursor found(doc_);
+        found.setPosition(drawnText_.sourceAt(hit, false));
+        found.setPosition(drawnText_.sourceAt(hit + int(query.size()), true), QTextCursor::KeepAnchor);
+        view_->setTextCursor(found);   // the match shown selected
         view_->ensureCursorVisible();
         done(true);
     }

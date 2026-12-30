@@ -28,6 +28,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QLineEdit>
 #include <QDir>
 #include <QFile>
 #include <QFrame>
@@ -324,6 +325,39 @@ int main(int argc, char** argv)
     inspector->setScene(sceneID);
     check(waitFor([&] { return worldHost->isEnabled() && cardTypes(inspector, QStringLiteral("worldbuilding")).size() == 2; }),
           QStringLiteral("§6 back on the first scene, its cards"));
+
+    // ── §6a [SP-314] I-0368: a scene's tags are chips; one with a comma survives, and nothing is written but by adding and removing ──
+    {
+        const auto onDisk = [&] { return bridge.getSceneNotes(dir, sceneID).value(QStringLiteral("tags")).toStringList(); };
+        const QString paris = QStringLiteral("Paris, France");
+        bridge.setSceneTags(dir, sceneID, QStringLiteral("[\"Paris, France\",\"night\"]"));
+        inspector->setScene(sceneB);
+        inspector->setScene(sceneID);
+        const auto chips = [&] {
+            QStringList out;
+            for (QFrame* c : inspector->findChildren<QFrame*>(QStringLiteral("tagChip"))) { out << c->property("tag").toString(); }
+            return out;
+        };
+        check(waitFor([&] { return chips() == QStringList{paris, "night"}; }), QStringLiteral("§6a a chip for each tag: %1").arg(chips().join('|')));
+        auto* add = inspector->findChild<QLineEdit*>(QStringLiteral("sceneNewTag"));
+        add->setFocus();
+        add->clearFocus();
+        check(onDisk() == QStringList{paris, "night"}, QStringLiteral("§6a in and out of the field: the tags as they were"));
+        for (const QString& typed : {QStringLiteral("Marseille, 1815"), QStringLiteral("night"), QStringLiteral("   ")}) {
+            add->setText(typed);
+            QTest::keyClick(add, Qt::Key_Return);
+        }
+        check(onDisk() == QStringList{paris, "night", "Marseille, 1815"} && chips() == onDisk() && add->text().isEmpty(),
+              QStringLiteral("§6a added with its comma; a duplicate and a blank refused: %1").arg(onDisk().join('|')));
+        for (QFrame* c : inspector->findChildren<QFrame*>(QStringLiteral("tagChip"))) {
+            if (c->property("tag").toString() != QLatin1String("night")) { continue; }
+            auto* x = c->findChild<QToolButton*>();
+            check(x->accessibleName().contains(QStringLiteral("night")) && x->focusPolicy() == Qt::StrongFocus, QStringLiteral("§6a the ✕ has a name and takes the keyboard"));
+            QTest::keyClick(x, Qt::Key_Space);
+        }
+        check(onDisk() == QStringList{paris, "Marseille, 1815"} && chips() == onDisk(), QStringLiteral("§6a ✕ removes that one alone"));
+    }
+
     QAction* all = menuItem(inspector, QStringLiteral("worldbuildingStackOptions"), QStringLiteral("Apply Layout to All Scenes…"));
     check(all != nullptr && all->isEnabled(), QStringLiteral("§6 Apply Layout to All Scenes… is offered"));
     if (all != nullptr) { all->trigger(); }

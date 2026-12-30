@@ -8,6 +8,9 @@
 
 #include <QAccessible>
 #include <QAccessibleWidget>
+#include <QFileInfo>
+#include <QPushButton>
+#include <QMessageBox>
 #include <QApplication>
 #include <QContextMenuEvent>
 #include <QDateTime>
@@ -307,7 +310,8 @@ void TrunkSurface::arrange()
     }
     QList<Object> next;
     for (const KeepModel::Work& w : keep_->setAsideWorks()) {
-        next.append({w.projectID, Object::Kind::Folio, titleOf(w.projectID), w.setAsideAt, {}, {}, {}, QRectF(QPointF(), keep_->size(w)), {}});
+        next.append({w.id, Object::Kind::Folio, titleOf(w.id), w.setAsideAt, {}, {}, {}, QRectF(QPointF(), keep_->size(w)), {}});
+        next.last().folder = keep_->folderOf(w);
     }
     for (Object e : std::as_const(entries_)) {
         if (e.mode == QLatin1String("retained")) {
@@ -360,8 +364,8 @@ QString TrunkSurface::reasonFor(const Object& o) const
 
 QString TrunkSurface::nameOf(const Object& o) const
 {
-    if (o.kind == Object::Kind::Folio) { return tr("%1, set aside").arg(o.title); }
-    if (o.kind == Object::Kind::Found) { return o.occurrences == 1 ? tr("%1, 1 passage").arg(o.title) : tr("%1, %2 passages").arg(o.title).arg(o.occurrences); }
+    if (o.kind == Object::Kind::Folio) { return tr("%1, set aside").arg(called(o.title, o.folder)); }
+    if (o.kind == Object::Kind::Found) { return o.occurrences == 1 ? tr("%1, 1 passage").arg(called(o.title, o.folder)) : tr("%1, %2 passages").arg(called(o.title, o.folder)).arg(o.occurrences); }
     return passageName(o);
 }
 
@@ -492,7 +496,7 @@ void TrunkSurface::paintEvent(QPaintEvent*)
                 paintLabel(p, o, r);
             };
             if (looks.isEmpty()) { draw(g); continue; }
-            looks << int(o.kind) << o.title << o.date << o.occurrences << (found ? placeNow(o.id) : QString()) << r.size() << font().toString();
+            looks << int(o.kind) << o.title << o.folder << o.date << o.occurrences << (found ? placeNow(o.id) : QString()) << r.size() << font().toString();
             pictures_.paint(g, o.id, std::move(looks), KeepSurface::folioExtent(w, r, k), draw);
         } else {
             const bool unread = o.text.isEmpty() && words_.contains(o.id);
@@ -513,7 +517,7 @@ void TrunkSurface::paintLabel(QPainter& g, const Object& o, const QRectF& r) con
     const QString count = o.occurrences == 1 ? tr("1 passage") : tr("%1 passages").arg(o.occurrences);
     const QString second = found ? (d == Detail::Full ? count + QStringLiteral(" · ") + placeNow(o.id) : count) : d != Detail::Full ? QString() : !why.isEmpty() ? tr("Not available. %1").arg(why)
                          : when.isEmpty() ? QString() : tr("Set aside %1").arg(when);
-    paintFoot(g, o.title, second, r, o.frame.size(), font(), palette());
+    paintFoot(g, o.title, second.isEmpty() ? o.folder : called(o.folder, second, QStringLiteral("\n")), r, o.frame.size(), font(), palette());
 }
 
 void TrunkSurface::paintFoot(QPainter& g, const QString& name, const QString& second, const QRectF& r, const QSizeF& s, const QFont& font, const QPalette& palette)
@@ -776,16 +780,17 @@ void TrunkSurface::addCommands(QMenu* menu, const QString& id)
 {
     const Object* o = find(id);
     if (o == nullptr) { return; }
-    menu->addAction(o->title.isEmpty() ? tr("A passage") : o->title)->setEnabled(false);
+    menu->addAction(o->title.isEmpty() ? tr("A passage") : called(o->title, o->folder, QStringLiteral(" — ")))->setEnabled(false);
     const auto related = [&] { menu->addAction(tr("Discover Related Material…"), this, [this, id] { showRelated(id); }); };
     if (o->kind == Object::Kind::Found) {
         menu->addAction(tr("Show Passages"), this, [this, id] { showPassages(id); });
     } else if (o->kind == Object::Kind::Folio) {
-        menu->addAction(tr("Resume Production"), this, [this, id] { keep_->resume(id); });
+        menu->addAction(tr("Resume Production"), this, [this, id] { resumeWork(id); });
         menu->addAction(tr("Look Back Through the Spyglass"), this, [this, id] { look(id); });
         related();
         addToMosaicMenu(menu, [this, id](const QString& mosaic) {
-            mosaics_->add({{QStringLiteral("kind"), QStringLiteral("work")}, {QStringLiteral("projectID"), id}, {QStringLiteral("title"), titleOf(id)}}, mosaic,
+            const KeepModel::Work w = keep_->work(id);
+            mosaics_->add({{QStringLiteral("kind"), QStringLiteral("work")}, {QStringLiteral("projectID"), w.projectID}, {QStringLiteral("version"), w.version}, {QStringLiteral("title"), titleOf(id)}}, mosaic,
                           [this](const MosaicModel::Head& h) { emit addedToMosaic(h.id, MosaicModel::nameOf(h)); });
         });
     } else {
@@ -801,6 +806,22 @@ void TrunkSurface::addCommands(QMenu* menu, const QString& id)
         });
         menu->addAction(tr("Remove from the Trunk"), this, [this, id] { removeEntry(id); });   // it waits in the Trunk World's `removed/`
     }
+}
+
+// SP-314 Q10: one version of a work in the Keep at a time.
+void TrunkSurface::resumeWork(const QString& id)
+{
+    const KeepModel::Work w = keep_->work(id), kept = keep_->versionsOf(w.projectID).value(0);
+    if (kept.id.isEmpty() || !kept.setAsideAt.isEmpty()) { keep_->resume(id); return; }
+    QMessageBox box(QMessageBox::Question, tr("Another version is in the Keep"),
+                    tr("Another version of this work is %1, at %2. Set it aside in the Trunk and resume “%3” in its place?")
+                        .arg(keep_->shelf().contains(kept.id) ? tr("on the Shelf") : tr("in the Keep"), kept.lastPath, QFileInfo(w.lastPath).fileName()),
+                    QMessageBox::Cancel, window());
+    box.setObjectName(QStringLiteral("resumeQuestion"));
+    QPushButton* change = box.addButton(tr("Set the Other Aside"), QMessageBox::AcceptRole);
+    box.setDefaultButton(QMessageBox::Cancel);
+    box.exec();
+    if (box.clickedButton() == change) { keep_->resumeInstead(id); }
 }
 
 void TrunkSurface::addToMosaicMenu(QMenu* menu, const std::function<void(const QString&)>& chosen)

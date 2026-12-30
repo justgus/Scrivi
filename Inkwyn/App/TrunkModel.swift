@@ -8,7 +8,7 @@ import SwiftUI
 /// or — while a query is active — one work's matches.
 struct TrunkObject: Identifiable, Equatable {
     enum Kind: Equatable { case folio, fragment, gathering, found }
-    let id: String          // a projectID (folio, found) or an entryID
+    let id: String          // a work's key (folio, found; SP-314: KeepWork.id) or an entryID
     let kind: Kind
     let title: String
     let date: String        // its admission (set aside, created), ISO 8601
@@ -51,12 +51,13 @@ struct TrunkObject: Identifiable, Equatable {
 
 /// One work's search: its results, or why it could not be searched.
 struct TrunkWorkFinds: Identifiable, Equatable {
-    let projectID: String
+    let work: KeepWork   // SP-314: this version of it
     let title: String
     var total = 0
     var results: [TrunkResult] = []
     var unavailable: String?
-    var id: String { projectID }
+    var id: String { work.id }
+    var projectID: String { work.projectID }
 }
 
 @Observable @MainActor final class TrunkModel {
@@ -73,7 +74,7 @@ struct TrunkWorkFinds: Identifiable, Equatable {
     /// The Trunk's Ground and each Mosaic's (SP-303 Q11, Q13).
     let grounds: TrunkGrounds
     /// What rests in the Trunk; nil until it has been read.
-    var held: [String]? { loaded ? keep.setAsideWorks.map(\.projectID) + entries.map(\.entryID) : nil }
+    var held: [String]? { loaded ? keep.setAsideWorks.map(\.id) + entries.map(\.entryID) : nil }
     private var loaded = false
     var error: String?
     /// SP-299 Q3: the Palimpsest open full screen on iPad and iPhone (the Mac opens a window).
@@ -134,7 +135,7 @@ struct TrunkWorkFinds: Identifiable, Equatable {
                                    lexical: defaults.object(forKey: Self.lexicalKey) as? Double ?? 30,
                                    chance: defaults.object(forKey: Self.chanceKey) as? Double ?? 20)
     }
-    /// Q8: each work's profile this launch (projectID →); the core keeps them while a work is unchanged.
+    /// Q8: each work's profile this launch (its key →); the core keeps them while a work is unchanged.
     private(set) var profiles: [String: TrunkWorkProfile] = [:]
     /// Works whose profile could not be read: placed by words and chance only, and named.
     private(set) var unprofiled: [String] = []
@@ -186,7 +187,7 @@ struct TrunkWorkFinds: Identifiable, Equatable {
     private func readWords() async {
         let engine = engine
         for e in entries where e.mode == "retained" && words[e.entryID, default: ""].isEmpty {
-            let p = e.provenance, work = keep.works.first { $0.projectID == p.projectID }
+            let p = e.provenance, work = await keep.holding(p)
             words[e.entryID] = await Task.detached {
                 guard let work, let texts = try? KeepModel.withProjectPath(of: work, {
                     try engine.historyTextAt(projectRootPath: $0, eventID: p.eventID, sceneID: p.sceneID)
@@ -216,10 +217,10 @@ struct TrunkWorkFinds: Identifiable, Equatable {
     /// Q8: the profiles of the works the surface needs — set-aside works and the works entries came from — one at a time off
     /// the main thread. Asked every time: the core answers an unchanged work from memory.
     func loadProfiles() async {
-        let needed = Set(keep.setAsideWorks.map(\.projectID) + entries.map(\.provenance.projectID))
+        let needed = Set(entries.map(\.provenance.projectID))
         var missing: [String] = []
-        for w in keep.works where needed.contains(w.projectID) {
-            if let p = await profile(of: w) { profiles[w.projectID] = p } else { missing.append(title(of: w.projectID)) }
+        for w in keep.works where w.setAsideAt != nil || needed.contains(w.projectID) {
+            if let p = await profile(of: w) { profiles[w.id] = p } else { missing.append(name(of: w)) }
         }
         unprofiled = missing
         arrange()
@@ -239,9 +240,11 @@ struct TrunkWorkFinds: Identifiable, Equatable {
     /// An entry's World objects: its source scene's, from its work's profile (Q1).
     func worldObjects(of id: String) -> [TrunkWorldObject] {
         if let p = profiles[id] { return p.objects }
-        guard let e = entry(id), let p = profiles[e.provenance.projectID] else { return [] }
+        guard let e = entry(id) else { return [] }
         let scenes = Set(e.provenance.sceneIDs)   // SP-298 Q9: every scene it came from
-        return p.objects.filter { !scenes.isDisjoint(with: $0.scenes) }
+        var seen = Set<String>()   // SP-314: whichever version ties them
+        return keep.versions(of: e.provenance.projectID).flatMap { profiles[$0.id]?.objects ?? [] }
+            .filter { !scenes.isDisjoint(with: $0.scenes) && seen.insert($0.objectID).inserted }
     }
 
     /// Q6: the World objects the surface's objects reference, for the criteria's list — by kind, then name.
@@ -276,7 +279,7 @@ struct TrunkWorkFinds: Identifiable, Equatable {
     var objects: [TrunkObject] {
         if !isQuerying { return resting }
         var found = finds.filter { $0.total > 0 }.map {
-            TrunkObject(id: $0.projectID, kind: .found, title: $0.title, date: "", occurrences: $0.total)
+            TrunkObject(id: $0.id, kind: .found, title: $0.title, date: "", occurrences: $0.total)
         }
         found += resting.filter { $0.kind != .folio && entryFinds[$0.id] != nil }.map { var o = $0; o.occurrences = 1; return o }
         return found.sorted { $0.occurrences != $1.occurrences ? $0.occurrences > $1.occurrences : $0.id < $1.id }
@@ -296,11 +299,11 @@ struct TrunkWorkFinds: Identifiable, Equatable {
         let kept = criteria.isEmpty ? all : arranged.map { a in let ids = Set(a); return all.filter { ids.contains($0.id) } } ?? []
         guard organization == .origin else { return kept }
         // Literary Origin: one group per work — its Folio first, then its entries oldest first; groups by title.
-        func origin(_ o: TrunkObject) -> String { o.kind == .folio ? o.id : entry(o.id)?.provenance.projectID ?? "" }
+        func origin(_ o: TrunkObject) -> String { (o.kind == .folio ? keep.work(o.id)?.projectID : entry(o.id)?.provenance.projectID) ?? "" }
         let groups = Dictionary(grouping: kept, by: origin)
         return groups.keys.sorted { (title(of: $0).localizedLowercase, $0) < (title(of: $1).localizedLowercase, $1) }.flatMap { k in
             groups[k, default: []].sorted { a, b in
-                a.kind == .folio ? b.kind != .folio : b.kind == .folio ? false : (a.date, a.id) < (b.date, b.id)
+                a.kind == .folio ? b.kind != .folio || (a.date, a.id) < (b.date, b.id) : b.kind == .folio ? false : (a.date, a.id) < (b.date, b.id)
             }
         }
     }
@@ -308,7 +311,7 @@ struct TrunkWorkFinds: Identifiable, Equatable {
     /// Everything resting in the Trunk, newest admission first (S3's order, and Chronological).
     private var chronological: [TrunkObject] {
         let works = keep.setAsideWorks.map { w in
-            TrunkObject(id: w.projectID, kind: .folio, title: title(of: w.projectID), date: w.setAsideAt ?? "")
+            TrunkObject(id: w.id, kind: .folio, title: title(of: w.id), date: w.setAsideAt ?? "")
         }
         let held = entries.map { e in
             let text = e.text ?? words[e.entryID] ?? ""
@@ -319,10 +322,12 @@ struct TrunkWorkFinds: Identifiable, Equatable {
         return (works + held).sorted { $0.date != $1.date ? $0.date > $1.date : $0.id < $1.id }
     }
 
-    func title(of projectID: String) -> String {
-        if case .ready(let s) = keep.cards[projectID] { return s.title }
+    func title(of key: String) -> String {
+        if let w = keep.work(key), case .ready(let s) = keep.cards[w.id] { return s.title }
         return "Untitled"
     }
+    /// SP-314 Q11: its title, and its folder where the work has other versions.
+    func name(of w: KeepWork) -> String { KeepModel.called(title(of: w.id), keep.folder(of: w), " — ") }
 
     func entry(_ id: String) -> TrunkEntry? { entries.first { $0.entryID == id } }
 
@@ -345,7 +350,7 @@ struct TrunkWorkFinds: Identifiable, Equatable {
         let folio = CGSize(width: keep.cardWidth, height: keep.cardHeight)
         let objs = objects
         let sizes = objs.map { o -> CGSize in
-            if o.kind == .folio, let w = keep.works.first(where: { $0.projectID == o.id }) { return keep.size(of: w) }
+            if o.kind == .folio, let w = keep.work(o.id) { return keep.size(of: w) }
             return o.size(folio: folio)
         }
         let at = Self.pack(sizes, width: Self.rowWidth)
@@ -366,7 +371,6 @@ struct TrunkWorkFinds: Identifiable, Equatable {
         entryFinds = [:]
         queryError = nil
         let engine = engine, root = appSupportRoot, mc = matchCase
-        let aside = Set(keep.setAsideWorks.map(\.projectID))
         let works = keep.works
         let chosen = criteria.map(\.objectID)
         searchTask = Task { [weak self] in
@@ -376,15 +380,15 @@ struct TrunkWorkFinds: Identifiable, Equatable {
             if !chosen.isEmpty {
                 for w in works {
                     guard !Task.isCancelled else { return }
-                    self.searching = self.title(of: w.projectID)
+                    self.searching = self.name(of: w)
                     guard let objects = await self.profile(of: w)?.objects else {   // never searched unnarrowed: named instead
-                        self.finds.append(TrunkWorkFinds(projectID: w.projectID, title: self.title(of: w.projectID),
+                        self.finds.append(TrunkWorkFinds(work: w, title: self.title(of: w.id),
                                                          unavailable: "its World objects could not be read"))
-                        scenesOf[w.projectID] = []
+                        scenesOf[w.id] = []
                         continue
                     }
                     let sets = chosen.map { c in Set(objects.first { $0.objectID == c }?.scenes ?? []) }
-                    scenesOf[w.projectID] = Array(sets.dropFirst().reduce(sets.first ?? []) { $0.intersection($1) }).sorted()
+                    scenesOf[w.id] = Array(sets.dropFirst().reduce(sets.first ?? []) { $0.intersection($1) }).sorted()
                 }
             }
             let entryScenes = chosen.isEmpty ? nil : scenesOf.values.flatMap { $0 }
@@ -396,10 +400,10 @@ struct TrunkWorkFinds: Identifiable, Equatable {
             for m in entryHits?.results ?? [] { self.entryFinds[m.entry.entryID] = 1 }
             for w in works {
                 guard !Task.isCancelled else { return }
-                let title = self.title(of: w.projectID)
-                if let scenes = scenesOf[w.projectID], scenes.isEmpty { continue }   // Q6: no scene tied to the criteria
-                self.searching = title
-                let request = TrunkQuery(query: q, matchCase: mc, goneOnly: !aside.contains(w.projectID), scenes: scenesOf[w.projectID],
+                let title = self.title(of: w.id)
+                if let scenes = scenesOf[w.id], scenes.isEmpty { continue }   // Q6: no scene tied to the criteria
+                self.searching = self.name(of: w)
+                let request = TrunkQuery(query: q, matchCase: mc, goneOnly: w.setAsideAt == nil, scenes: scenesOf[w.id],
                                          limit: 500)
                 let r = await Task.detached { () -> Result<TrunkWorkSearch, Error> in
                     Result { try KeepModel.withProjectPath(of: w) { try engine.trunkSearchWork(projectRootPath: $0, request) } }
@@ -408,9 +412,9 @@ struct TrunkWorkFinds: Identifiable, Equatable {
                 switch r {
                 case .success(let s):
                     if let e = s.error { self.queryError = e; self.searching = nil; return }
-                    self.finds.append(TrunkWorkFinds(projectID: w.projectID, title: title, total: s.total, results: s.results))
+                    self.finds.append(TrunkWorkFinds(work: w, title: title, total: s.total, results: s.results))
                 case .failure(let e):
-                    self.finds.append(TrunkWorkFinds(projectID: w.projectID, title: title,
+                    self.finds.append(TrunkWorkFinds(work: w, title: title,
                                                      unavailable: (e as? ScriviError)?.message ?? e.localizedDescription))
                 }
             }
@@ -439,7 +443,7 @@ struct TrunkWorkFinds: Identifiable, Equatable {
     /// Works the search could not reach (listed, never silently left out — Epic Q4).
     var unavailable: [TrunkWorkFinds] { finds.filter { $0.unavailable != nil } }
 
-    func finds(of projectID: String) -> TrunkWorkFinds? { finds.first { $0.projectID == projectID } }
+    func finds(of id: String) -> TrunkWorkFinds? { finds.first { $0.id == id } }
 
     // MARK: — The camera's commands (Q6)
 
@@ -464,10 +468,12 @@ struct TrunkWorkFinds: Identifiable, Equatable {
 
     // MARK: — Admission (Q8, Q9)
 
-    /// Q9: Resume Production — back to the Keep's surface.
-    func resume(projectID: String) {
-        keep.resume(projectID: projectID)
-        if selectedID == projectID { selectedID = nil }
+    /// Q9: Resume Production — back to the Keep's surface; SP-314 Q10: asked first while another version is there.
+    func resume(_ id: String) {
+        guard let w = keep.work(id) else { return }
+        if keep.versions(of: w.projectID).first?.setAsideAt == nil { keep.resuming = w; return }
+        keep.resume(id)
+        if selectedID == id { selectedID = nil }
     }
 
     /// Q8: a passage sent to the Trunk (set aside or copied). Returns the entry, so Set Aside can remove it if its cut fails.
@@ -492,9 +498,9 @@ struct TrunkWorkFinds: Identifiable, Equatable {
     }
 
     /// Q4: where a found work is now, when it is not in the Trunk.
-    func place(of projectID: String) -> String {
-        if keep.setAsideWorks.contains(where: { $0.projectID == projectID }) { return "In the Trunk" }
-        return keep.shelf.contains(projectID) ? "On the Shelf" : "In the Keep"
+    func place(of id: String) -> String {
+        if keep.work(id)?.setAsideAt != nil { return "In the Trunk" }
+        return keep.shelf.contains(id) ? "On the Shelf" : "In the Keep"
     }
 
     func remove(entryID: String) async {

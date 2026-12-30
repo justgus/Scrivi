@@ -185,6 +185,7 @@ int main(int argc, char** argv)
         for (const auto& o : trunk->objects()) { if (o.id == id) { return o; } }
         return TrunkSurface::Object{};
     };
+    const auto key = [&](const QString& id) { return keep->work(id).id; };   // SP-314: a work's own name in the Trunk
     QStringList order;
     double right = -1, top = 0;
     bool packed = true;
@@ -194,9 +195,9 @@ int main(int argc, char** argv)
         right = o.frame.right();
         top = o.frame.top();
     }
-    check(order == QStringList({gathering, fragment, two, one}) && packed, QStringLiteral("§5 rows, newest first"));
+    check(order == QStringList({gathering, fragment, key(two), key(one)}) && packed, QStringLiteral("§5 rows, newest first"));
     check(obj(fragment).frame.size() == QSizeF(200, 130) && obj(gathering).frame.size() == QSizeF(220, 260)
-              && obj(one).frame.size() == keep->size(was), QStringLiteral("§5 a Fragment, a Gathering, the Folio its own size"));
+              && obj(key(one)).frame.size() == keep->size(keep->work(one)), QStringLiteral("§5 a Fragment, a Gathering, the Folio its own size"));
     trunk->setFocus();
     trunk->actualSize();
     check(trunk->detailOf(obj(gathering)) == TrunkSurface::Detail::Full && trunk->detailOf(obj(fragment)) == TrunkSurface::Detail::Title,
@@ -207,9 +208,9 @@ int main(int argc, char** argv)
     bool all = true;
     for (const auto& o : trunk->objects()) { all = all && QRectF(trunk->rect()).contains(trunk->rectOf(o)); }
     check(all, QStringLiteral("§5 Fit All shows everything"));
-    trunk->select(one);
+    trunk->select(key(one));
     trunk->focusSelection();
-    check(std::abs(trunk->rectOf(obj(one)).center().x() - trunk->view().center().x()) < 1 && trunk->rectOf(obj(one)).height() <= trunk->height() * 0.61,
+    check(std::abs(trunk->rectOf(obj(key(one))).center().x() - trunk->view().center().x()) < 1 && trunk->rectOf(obj(key(one))).height() <= trunk->height() * 0.61,
           QStringLiteral("§5 Focus Selection: centred, in its share of the view"));
 
     const QPointF at(300, 200);
@@ -250,7 +251,7 @@ int main(int argc, char** argv)
     QTest::keyClick(trunk, Qt::Key_Right);
     check(trunk->selectedID() == gathering, QStringLiteral("§5 an arrow chooses the first"));
     bool seen = true;
-    for (const QString& next : {fragment, two, one}) {
+    for (const QString& next : {fragment, key(two), key(one)}) {
         QTest::keyClick(trunk, Qt::Key_Right);
         seen = seen && trunk->selectedID() == next && QRectF(trunk->rect()).contains(trunk->rectOf(obj(next)).center());
     }
@@ -258,7 +259,7 @@ int main(int argc, char** argv)
 
     // ── §6 menus, names, an unavailable work ──────────────────────────────────────────────────────────────────────────
     QMenu m1, m2, m3;
-    trunk->addCommands(&m1, one);
+    trunk->addCommands(&m1, key(one));
     trunk->addCommands(&m2, fragment);
     trunk->addDestinationCommands(&m3);
     check(names(m1).contains(QStringLiteral("Resume Production")) && names(m2).contains(QStringLiteral("Remove from the Trunk")),
@@ -276,11 +277,11 @@ int main(int argc, char** argv)
     QDir().rename(pathOf(QStringLiteral("two")), pathOf(QStringLiteral("away")));
     w->setDestination(LandingWindow::Destination::Keep);   // as a writer would: to the Keep and back, no reload by hand
     w->setDestination(LandingWindow::Destination::Trunk);
-    check(soon([&] { return !trunk->reasonFor(obj(two)).isEmpty(); }, 15000), QStringLiteral("§6 a work whose file is gone says why"));
+    check(soon([&] { return !trunk->reasonFor(obj(key(two))).isEmpty(); }, 15000), QStringLiteral("§6 a work whose file is gone says why"));
     QDir().rename(pathOf(QStringLiteral("away")), pathOf(QStringLiteral("two")));
     w->setDestination(LandingWindow::Destination::Keep);   // as a writer would: to the Keep and back, no reload by hand
     w->setDestination(LandingWindow::Destination::Trunk);
-    check(soon([&] { return trunk->reasonFor(obj(two)).isEmpty(); }, 15000), QStringLiteral("§6 and is itself again when it returns"));
+    check(soon([&] { return trunk->reasonFor(obj(key(two))).isEmpty(); }, 15000), QStringLiteral("§6 and is itself again when it returns"));
     trunk->grab();
 
     // ── §7 the Ground ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -334,7 +335,7 @@ int main(int argc, char** argv)
     m4.actions().last()->trigger();
     check(soon([&] { return trunk->objects().size() == 3; }), QStringLiteral("§4 Remove from the Trunk"));
     QMenu m5;
-    trunk->addCommands(&m5, one);
+    trunk->addCommands(&m5, key(one));
     for (QAction* c : m5.actions()) { if (c->text() == QStringLiteral("Resume Production")) { c->trigger(); break; } }
     check(soon([&] { return inKeep(one) && withdrawn() == 0 && trunk->objects().size() == 2; }),
           QStringLiteral("§4 Resume Production: in the Keep, its edition shown, out of the Trunk"));

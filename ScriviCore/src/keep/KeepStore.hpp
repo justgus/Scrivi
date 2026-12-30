@@ -18,18 +18,20 @@
 namespace scrivi::keep {
 
 struct KeepWork {
+    std::string id;         // SP-314: which VERSION of the work this is, for as long as it is held: "<projectID>~<from its first path>"
     std::string projectID;
     std::string lastPath;   // a hint: Apple resolves the project through its bookmark
     double x = 0, y = 0;
     double scale = 1.0;
     int64_t z = 0;          // higher is nearer the front
     std::string shelvedAt;  // SP-249 Q11: when it was last shelved (ISO 8601 UTC); empty when it is not on the Shelf
-    std::string setAsideAt; // SP-294 Q1: when it was set aside in the Trunk; empty when it is not. Neither surface nor Shelf.
+    std::string setAsideAt; // SP-294 Q1: when it was set aside (the Trunk\'s list only)
 };
 
 struct KeepState {
     std::string shelfSide = "right";
-    std::vector<KeepWork> works;      // every admitted work, shelved or not
+    std::vector<KeepWork> works;      // in the Keep, shelved or not: one version of a work at most
+    std::vector<KeepWork> trunk;      // SP-314: set aside in the Trunk: any number of versions of the same work
     std::vector<std::string> shelf;   // the shelved works' projectIDs, front (most recently shelved) first
 };
 

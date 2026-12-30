@@ -120,7 +120,7 @@ import SwiftUI
     }
 
     private static func card(_ t: MosaicTile) -> TrunkObject {
-        if t.kind == .work { return TrunkObject(id: t.projectID ?? "", kind: .folio, title: t.title ?? "", date: "") }
+        if t.kind == .work { return TrunkObject(id: t.version ?? t.projectID ?? "", kind: .folio, title: t.title ?? "", date: "") }
         let text = t.text ?? ""
         return TrunkObject(id: t.id, kind: TrunkObject.entryKind(text), title: t.provenance?.workTitle ?? "", date: "",
                            text: String(text.prefix(1500)), place: t.provenance.map(TrunkObject.place) ?? "")
@@ -253,7 +253,7 @@ import SwiftUI
 
     /// A passage read from a work's history as it stood — for what keeps no text of its own (a discovery, SP-294 Q4).
     func passage(from p: TrunkEntry.Provenance) async -> MosaicTile? {
-        guard let w = keep.works.first(where: { $0.projectID == p.projectID }) else {
+        guard let w = await keep.holding(p) else {
             error = "Its work is not in the Keep or the Trunk, so it cannot be read."
             return nil
         }
@@ -274,7 +274,7 @@ import SwiftUI
 
     /// What Add to Mosaic adds for one of the Trunk's objects.
     func tile(for o: TrunkObject, entry: TrunkEntry?) async -> MosaicTile? {
-        guard let entry else { return .work(o.id, title: o.title) }
+        guard let entry else { return keep.work(o.id).map { .work($0.projectID, title: o.title, version: $0.version) } }
         if let text = entry.text { return .passage(text, entry.provenance) }
         return await passage(from: entry.provenance)
     }
@@ -335,10 +335,10 @@ import SwiftUI
         checking?.cancel()
         let asked = followed
         guard !asked.isEmpty else { standings = [:]; return }
-        let engine = engine, works = keep.works
+        let engine = engine, keep = keep
         checking = Task { [weak self] in
             for (projectID, group) in Dictionary(grouping: asked, by: \.value.projectID) {
-                let work = works.first { $0.projectID == projectID }
+                let work = keep.work(projectID)   // SP-314 Q12: the Keep's version, else the last set aside
                 let found: [TrunkFollowed] = await Task.detached {
                     let away = group.map { _ in TrunkFollowed(state: .away) }
                     guard let work else { return away }
@@ -377,11 +377,11 @@ import SwiftUI
         readingObjects?.cancel()
         let tiles = (mosaic?.tiles ?? []).filter { $0.kind == .object }
         guard !tiles.isEmpty else { return }
-        let engine = engine, works = keep.works
+        let engine = engine, keep = keep
         readingObjects = Task { [weak self] in
             for (projectID, group) in Dictionary(grouping: tiles, by: { $0.projectID ?? "" }) {
                 let wanted = Set(group.compactMap(\.objectID)), worlds = Set(group.compactMap(\.worldID))
-                let work = works.first { $0.projectID == projectID }
+                let work = keep.work(projectID)
                 let found: [ObjectEntry] = await Task.detached {
                     guard let work else { return [] }
                     WorldBookmarkStore.activateAll(worldIDs: Array(worlds))
@@ -396,6 +396,8 @@ import SwiftUI
         }
     }
 
+    /// SP-314 Q11: which version a Folio is, where its work has several.
+    func folder(of t: MosaicTile) -> String? { t.kind == .work ? keep.work(t.version ?? t.projectID ?? "").flatMap(keep.folder(of:)) : nil }
     func objectName(_ t: MosaicTile) -> String { t.objectID.flatMap { objects[$0]?.displayName } ?? t.displayName ?? "Unnamed" }
     func objectAway(_ t: MosaicTile) -> Bool { objectsRead.contains(t.projectID ?? "") && objects[t.objectID ?? ""] == nil }
 
@@ -415,7 +417,7 @@ import SwiftUI
 
     /// Q8: the object's written details, read now.
     func detail(of t: MosaicTile) async throws -> ObjectDetail {
-        guard let w = keep.works.first(where: { $0.projectID == t.projectID }), let id = t.objectID, let kind = t.objectKind else {
+        guard let w = keep.work(t.projectID ?? ""), let id = t.objectID, let kind = t.objectKind else {
             throw ScriviError(code: -1, message: "The work it is read through is not in the Keep or the Trunk.")
         }
         let engine = engine, worldID = t.worldID ?? ""
@@ -432,7 +434,7 @@ import SwiftUI
         switch kind {
         case .note: CGSize(width: 200, height: 140)
         case .object: CGSize(width: 190, height: 90)
-        case .work: keep.works.first { $0.projectID == card.id }.map(keep.size(of:)) ?? CGSize(width: keep.cardWidth, height: keep.cardHeight)
+        case .work: keep.work(card.id).map(keep.size(of:)) ?? CGSize(width: keep.cardWidth, height: keep.cardHeight)
         case .passage: card.size(folio: .zero)
         }
     }
@@ -584,7 +586,7 @@ import SwiftUI
 
     /// Q14: the tags of the scenes a passage came from — offered, never added by themselves.
     func sourceTags(of t: MosaicTile) async -> [String] {
-        guard let p = t.provenance, let w = keep.works.first(where: { $0.projectID == p.projectID }) else { return [] }
+        guard let p = t.provenance, let w = await keep.holding(p) else { return [] }
         let engine = engine
         return await Task.detached {
             (try? KeepModel.withProjectPath(of: w) { path in
@@ -604,21 +606,29 @@ import SwiftUI
         await endNote()
         guard let id = mosaic?.mosaicID else { throw ScriviError(code: -1, message: "No Mosaic is open.") }
         let engine = engine, root = appSupportRoot, works = await sourceWorks()
-        return try await inTurn { try Self.withSources(works) { try engine.mosaicBegin(appSupportRoot: root, mosaicID: id, sources: $0) } }
+        return try await inTurn { try Self.withSources(works) { try engine.mosaicBegin(appSupportRoot: root, mosaicID: id, sources: $0, versions: $1) } }
     }
 
     /// The works the Mosaic draws on that the Keep knows.
     private func sourceWorks() async -> [KeepWork] {
         if !keep.loaded { await keep.load() }
         let used = Set((mosaic?.tiles ?? []).compactMap { $0.provenance?.projectID ?? $0.projectID })
-        return keep.works.filter { used.contains($0.projectID) }
+        return used.sorted().flatMap(keep.versions(of:))   // SP-314: each work's versions, the Keep's first
     }
 
-    /// Where each is now, its grant held for `body`; one that cannot be found is reported by the core.
-    private nonisolated static func withSources<T>(_ works: [KeepWork], _ body: ([String: String]) throws -> T) rethrows -> T {
-        let held = works.map { ($0, ProjectBookmarkStore.resolve(projectID: $0.projectID)) }
+    /// Where each is now — by its version, and by its projectID for the first — its grant held for `body`; with several versions,
+    /// every place. One that cannot be found is reported by the core.
+    private nonisolated static func withSources<T>(_ works: [KeepWork], _ body: ([String: String], [String: [String]]) throws -> T) rethrows -> T {
+        let held = works.map { ($0, KeepModel.bookmark(of: $0)) }
         defer { for (_, r) in held { if let r, r.didStartAccess { r.url.stopAccessingSecurityScopedResource() } } }
-        return try body(Dictionary(held.map { ($0.projectID, $1?.url.path(percentEncoded: false) ?? $0.lastPath) }, uniquingKeysWith: { a, _ in a }))
+        var sources: [String: String] = [:], versions: [String: [String]] = [:]
+        for (w, r) in held {
+            let path = r?.url.path(percentEncoded: false) ?? w.lastPath
+            if let v = w.version { sources[v] = path }
+            versions[w.projectID, default: []].append(path)
+        }
+        for (id, paths) in versions { sources[id] = paths[0] }
+        return try body(sources, versions.filter { $0.value.count > 1 })
     }
 
     /// After every change already made, but not in turn: it can take a minute, and the Mosaic can be changed meanwhile ([I-0450]).
@@ -629,7 +639,7 @@ import SwiftUI
         return try await Task.detached {
             await before?.value
             WorldBookmarkStore.activateEverything()
-            let made = try Self.withSources(works) { try engine.mosaicBegin(appSupportRoot: root, mosaicID: id, sources: $0, newProject: new) }
+            let made = try Self.withSources(works) { try engine.mosaicBegin(appSupportRoot: root, mosaicID: id, sources: $0, versions: $1, newProject: new) }
             // [I-0448] What came with the scenes is shown: without its card a character linked to a scene is nowhere to be seen.
             // Without the cards the work is still whole, so a failure here is not one of the work's.
             if let kinds = made.linkedKinds {

@@ -139,7 +139,7 @@ void MosaicSurface::review(const QString& id)
         say(mine, tr("Yours"), str(n, "takenAt"), t->text);
         say(theirs, tr("Newer"), str(n, "at"), str(n, "text"));
     };
-    const auto see = [this](const QVariantMap& from) { look(str(from, "projectID"), from); };
+    const auto see = [this](const QVariantMap& from) { look(from); };
     connect(mine.see, &QPushButton::clicked, d, [now, see] { see(now->first); });
     connect(theirs.see, &QPushButton::clicked, d, [now, see] { see(now->second.value(QStringLiteral("provenance")).toMap()); });
     connect(mine.choose, &QPushButton::clicked, d, [this, d, id, now] { model_->keepMine(id, now->second); d->close(); });

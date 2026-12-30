@@ -838,11 +838,12 @@ struct KeepWorkChooser: View {
         let keep = env.keep
         NavigationStack {
             Group {
-                if keep.works.isEmpty {
+                let works = keep.works.filter { $0.setAsideAt == nil }   // SP-314: the Trunk's list is its own
+                if works.isEmpty {
                     Text("There are no works in the Keep.").foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    List(keep.works) { w in
+                    List(works) { w in
                         let summary: ProjectSummary? = if case .ready(let s) = keep.cards[w.projectID] { s } else { nil }
                         NavigationLink {
                             TellSheet(work: w) { _ in done() }   // SP-279 Q6: already in the Hall

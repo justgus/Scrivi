@@ -1,6 +1,7 @@
 #include "KeepModel.hpp"
 
 #include "AsyncCall.hpp"
+#include "HistoryGate.hpp"
 #include "KeepArtwork.hpp"
 #include "ScriviBridge.hpp"
 
@@ -146,6 +147,7 @@ QVariantMap seedFromRecents(ScriviBridge& b, const QString& root)
 } // namespace
 
 struct KeepModel::Refreshed {
+    QList<Work> works;   // as they were asked for
     QHash<QString, Card> cards;
     QHash<QString, QList<QVariantMap>> frames;
     QHash<QString, QVariantMap> ghosts;
@@ -210,28 +212,37 @@ void KeepModel::apply(const QVariantMap& keep, bool glide)
 {
     QHash<QString, Work> local;
     for (const Work& w : works_) {
-        const Work c = committed_.value(w.projectID);
-        if (w.projectID == dragging_ || w.x != c.x || w.y != c.y || w.scale != c.scale || w.z != c.z) { local.insert(w.projectID, w); }
+        const Work c = committed_.value(w.id);
+        if (w.id == dragging_ || w.x != c.x || w.y != c.y || w.scale != c.scale || w.z != c.z) { local.insert(w.id, w); }
     }
     if (glide) { beginGlide(dragging_); }
     for (const QString& id : local.keys()) { glideFrom_.remove(id); }   // what is in hand never glides
-    QSet<QString> wasAside, aside;
+    QHash<QString, QString> wasAside, aside;   // version → projectID
     for (const Work& w : committed_) {
-        if (!w.setAsideAt.isEmpty()) { wasAside.insert(w.projectID); }
+        if (!w.setAsideAt.isEmpty()) { wasAside.insert(w.version, w.projectID); }
     }
+    QList<Work> now;
+    for (const char* list : {"works", "trunk"}) {   // SP-314: the Keep's, then the Trunk's
+        for (const QVariant& v : keep.value(QLatin1String(list)).toList()) {
+            const QVariantMap m = v.toMap();
+            Work w{m.value("projectID").toString(), m.value("lastPath").toString(), m.value("x").toDouble(),
+                   m.value("y").toDouble(), m.value("scale", 1.0).toDouble(), m.value("z").toDouble(),
+                   m.value("shelvedAt").toString(), m.value("setAsideAt").toString(), m.value("id").toString(), {}};
+            w.id = w.setAsideAt.isEmpty() ? w.projectID : w.version;
+            now.append(w);
+        }
+    }
+    rekey(now);
     works_.clear();
     committed_.clear();
     bool unread = false;
-    for (const QVariant& v : keep.value("works").toList()) {
-        const QVariantMap m = v.toMap();
-        const Work w{m.value("projectID").toString(), m.value("lastPath").toString(), m.value("x").toDouble(),
-                     m.value("y").toDouble(), m.value("scale", 1.0).toDouble(), m.value("z").toDouble(),
-                     m.value("shelvedAt").toString(), m.value("setAsideAt").toString()};
-        committed_.insert(w.projectID, w);
-        works_.append(local.contains(w.projectID) ? local.value(w.projectID) : w);
+    for (const Work& w : std::as_const(now)) {
+        committed_.insert(w.id, w);
+        const Work mine = local.value(w.id);
+        works_.append(mine.version == w.version && local.contains(w.id) ? mine : w);
         works_.last().setAsideAt = w.setAsideAt;   // the core's alone: nothing in hand changes it
-        if (!w.setAsideAt.isEmpty()) { aside.insert(w.projectID); }
-        unread = unread || !cards_.contains(w.projectID);
+        if (!w.setAsideAt.isEmpty()) { aside.insert(w.version, w.projectID); }
+        unread = unread || !cards_.contains(w.id);
     }
     const QStringList wasShelved = shelf_;
     // While later writes are queued, this result is older than what the screen shows: the Shelf keeps its order (else a spine
@@ -245,10 +256,40 @@ void KeepModel::apply(const QVariantMap& keep, bool glide)
     for (const QString& id : wasShelved) { returned = returned || (!shelf_.contains(id) && committed_.contains(id)); }
     if ((unread || returned) && loaded_) { refresh(); }   // an undone Remove: its card is read again
     refreshGround();
-    for (const QString& id : aside - wasAside) {
-        if (withdraws_.value(id)) { emit withdrawalChanged(id, true); }
+    for (auto it = aside.cbegin(); it != aside.cend(); ++it) {
+        if (!wasAside.contains(it.key()) && withdraws_.value(it.key())) { emit withdrawalChanged(it.value(), true); }
     }
-    for (const QString& id : wasAside - aside) { emit withdrawalChanged(id, false); }
+    for (auto it = wasAside.cbegin(); it != wasAside.cend(); ++it) {
+        if (!aside.contains(it.key())) { emit withdrawalChanged(it.value(), false); }
+    }
+}
+
+// A version that changes lists changes its key: what was read of it goes with it, and nothing of another version's stays under it.
+void KeepModel::rekey(const QList<Work>& now)
+{
+    QHash<QString, QString> keyOf, from;   // version → its key until now; new key → that one, empty when it has just come
+    for (const Work& w : std::as_const(committed_)) { keyOf.insert(w.version, w.id); }
+    for (const Work& w : now) {
+        if (const QString old = keyOf.take(w.version); old != w.id) { from.insert(w.id, old); }
+    }
+    if (from.isEmpty()) { return; }
+    const auto move = [&](auto& held) {
+        const auto was = held;
+        for (auto it = from.cbegin(); it != from.cend(); ++it) { held.remove(it.key()); held.remove(it.value()); }
+        for (auto it = from.cbegin(); it != from.cend(); ++it) {
+            if (const auto had = was.constFind(it.value()); had != was.cend()) { held.insert(it.key(), *had); }
+        }
+    };
+    move(cards_);
+    move(folios_);
+    move(ghosts_);
+    move(spines_);
+    move(pendingFrames_);
+    move(art_);
+    move(drawing_);
+    const QSet<QString> tried = glyphTried_;
+    for (auto it = from.cbegin(); it != from.cend(); ++it) { glyphTried_.remove(it.key()); glyphTried_.remove(it.value()); }
+    for (auto it = from.cbegin(); it != from.cend(); ++it) { if (tried.contains(it.value())) { glyphTried_.insert(it.key()); } }
 }
 
 QList<KeepModel::Work> KeepModel::setAsideWorks() const
@@ -264,12 +305,31 @@ QList<KeepModel::Work> KeepModel::setAsideWorks() const
 void KeepModel::setAside(const QString& id, bool withdraw)
 {
     if (!committed_.contains(id)) { return; }
-    withdraws_.insert(id, withdraw);
+    withdraws_.insert(committed_.value(id).version, withdraw);
     if (selected_ == id) { selected_.clear(); }
     record(tr("Set Aside"), op("setAside", {{"projectID", id}}));
 }
 
-void KeepModel::resume(const QString& id) { record(tr("Resume Production"), op("resume", {{"projectID", id}})); }
+void KeepModel::resume(const QString& id) { record(tr("Resume Production"), op("resume", {{"id", work(id).version}})); }
+
+void KeepModel::resumeInstead(const QString& id)
+{
+    const Work w = work(id);
+    replaceKept(tr("Resume Production"), w.projectID, op("resume", {{"id", w.version}}));
+}
+
+// Its place becomes `with`'s: on the surface, whether or not it stood on the Shelf.
+void KeepModel::replaceKept(const QString& name, const QString& projectID, const QVariantMap& with)
+{
+    const Work kept = committed_.value(projectID);
+    if (kept.id.isEmpty()) { return; }
+    QVariantMap in = with;
+    in.insert(QStringLiteral("x"), kept.x);
+    in.insert(QStringLiteral("y"), kept.y);
+    if (selected_ == projectID) { selected_.clear(); }
+    withdraws_.insert(kept.version, false);   // the work's editions stay in the Hall
+    record(name, op("batch", {{"ops", QVariantList{op("setAside", {{"projectID", projectID}}), in}}}));
+}
 
 QList<KeepModel::Work> KeepModel::surfaceWorks() const
 {
@@ -278,7 +338,7 @@ QList<KeepModel::Work> KeepModel::surfaceWorks() const
     const double e = 1 - std::pow(1 - t, 3);   // ease out — never a bounce (T-0724)
     for (Work w : works_) {
         if (!onSurface(w)) { continue; }
-        if (const auto it = glideFrom_.constFind(w.projectID); it != glideFrom_.cend() && t < 1) {
+        if (const auto it = glideFrom_.constFind(w.id); it != glideFrom_.cend() && t < 1) {
             w.x = it->x + (w.x - it->x) * e;
             w.y = it->y + (w.y - it->y) * e;
             w.scale = it->scale + (w.scale - it->scale) * e;
@@ -291,10 +351,55 @@ QList<KeepModel::Work> KeepModel::surfaceWorks() const
 
 KeepModel::Work KeepModel::work(const QString& id) const
 {
+    Work found;
     for (const Work& w : works_) {
-        if (w.projectID == id) { return w; }
+        if (w.id == id || w.version == id) { return w; }
+        if (w.projectID == id && w.setAsideAt >= found.setAsideAt) { found = w; }
     }
-    return {};
+    return found;
+}
+
+QList<KeepModel::Work> KeepModel::versionsOf(const QString& projectID) const
+{
+    QList<Work> out;
+    for (const Work& w : works_) { if (w.projectID == projectID) { out.append(w); } }
+    std::ranges::stable_sort(out, [](const Work& a, const Work& b) {
+        return a.setAsideAt.isEmpty() != b.setAsideAt.isEmpty() ? a.setAsideAt.isEmpty() : a.setAsideAt > b.setAsideAt;
+    });
+    return out;
+}
+
+QString KeepModel::folderOf(const Work& w) const
+{
+    return versionsOf(w.projectID).size() > 1 ? QFileInfo(w.lastPath).completeBaseName() : QString();
+}
+
+QStringList KeepModel::pathsOf(const QString& projectID) const
+{
+    QStringList out;
+    for (const Work& w : versionsOf(projectID)) { out.append(w.lastPath); }
+    return out;
+}
+
+QVariantMap KeepModel::textAt(const QStringList& paths, const QString& eventID, const QString& sceneID)
+{
+    QVariantMap first;
+    for (qsizetype i = 0; i < paths.size(); ++i) {
+        QVariantMap r = HistoryGate::missing(paths.at(i));
+        if (r.isEmpty()) { r = ScriviBridge::historyTextAt(paths.at(i), eventID, sceneID); }
+        if (r.value(QStringLiteral("texts")).toMap().contains(sceneID)) { r.insert(QStringLiteral("at"), i); return r; }
+        if (i == 0) { first = r; }
+    }
+    return first;
+}
+
+void KeepModel::findHolding(QObject* context, const QVariantMap& from, std::function<void(const Work&)> done) const
+{
+    const QList<Work> held = versionsOf(from.value(QStringLiteral("projectID")).toString());
+    if (held.size() < 2) { done(held.value(0)); return; }
+    HistoryGate::ask(context, true, [paths = pathsOf(held.first().projectID), event = from.value(QStringLiteral("eventID")).toString(),
+                                     scene = from.value(QStringLiteral("sceneID")).toString()] { return textAt(paths, event, scene); },
+                     [held, done = std::move(done)](const QVariantMap& r) { done(held.value(r.value(QStringLiteral("at"), 0).toInt())); });
 }
 
 int KeepModel::volumeOffset(const QVariantMap& f)
@@ -311,7 +416,7 @@ int KeepModel::rowSpan(const QVariantMap& f)
 
 QSizeF KeepModel::size(const Work& w) const
 {
-    const QVariantMap f = folios_.value(w.projectID);
+    const QVariantMap f = folios_.value(w.id);
     const double cell = kCardWidth * w.scale / kGridWidth;
     return {cell * (kGridWidth + volumeOffset(f)), cell * rowSpan(f)};
 }
@@ -322,7 +427,7 @@ void KeepModel::refresh()
     if (refreshing_) { refreshAgain_ = true; return; }
     refreshing_ = true;
     for (const Work& w : works_) {
-        if (!cards_.contains(w.projectID)) { cards_.insert(w.projectID, {}); }
+        if (!cards_.contains(w.id)) { cards_.insert(w.id, {}); }
     }
     QHash<QString, Seen> from = readSeen(appSupportRoot_);
     for (auto it = folios_.begin(); it != folios_.end(); ++it) { from.insert(it.key(), seenOf(*it)); }   // on screen wins
@@ -330,11 +435,12 @@ void KeepModel::refresh()
     const QStringList shelved = shelf_;
     offThread<Refreshed>(this, [works, from, shelved](ScriviBridge& b) {
         Refreshed r;
+        r.works = works;
         QSet<QString> admitted;
-        for (const Work& w : works) { admitted.insert(w.projectID); }
+        for (const Work& w : works) { admitted.insert(w.id); }
         for (const Work& w : works) {
             Card card;
-            const bool placeholder = w.projectID.startsWith(kPlaceholderPrefix);
+            const bool placeholder = w.id.startsWith(kPlaceholderPrefix);
             const QVariantMap s = QFileInfo::exists(w.lastPath) ? b.getProjectSummary(w.lastPath) : QVariantMap{};
             const QString id = s.value("projectID").toString();
             if (!QFileInfo::exists(w.lastPath)) {
@@ -343,7 +449,7 @@ void KeepModel::refresh()
                 card = {CardState::Unavailable, {}, tr("It cannot be read as an Inkwyn project.")};
             } else if (placeholder) {
                 // Its project can be read at last: it takes its real ID, in the same place (or goes, if already there).
-                QVariantList ops{op("remove", {{"projectID", w.projectID}})};
+                QVariantList ops{op("remove", {{"projectID", w.id}})};
                 if (!admitted.contains(id)) {
                     ops.append(op("admit", {{"projectID", id}, {"lastPath", w.lastPath}, {"x", w.x}, {"y", w.y},
                                             {"scale", w.scale}, {"z", w.z}}));
@@ -356,20 +462,20 @@ void KeepModel::refresh()
                 card = {CardState::Ready, s, {}};
                 const Seen to{s.value("wordCount").toLongLong(), s.value("bar").toLongLong(), s.value("form").toString()};
                 // AC-K21: a shelved Folio keeps what the writer last saw; it reconciles — visibly — when it returns.
-                if (shelved.contains(id) && from.contains(id)) {
-                    r.held.insert(id);
-                    r.frames.insert(id, {construction(b, id, from.value(id))});
-                    r.spines.insert(id, construction(b, id, to));
-                    r.cards.insert(w.projectID, card);
+                if (shelved.contains(w.id) && from.contains(w.id)) {
+                    r.held.insert(w.id);
+                    r.frames.insert(w.id, {construction(b, id, from.value(w.id))});
+                    r.spines.insert(w.id, construction(b, id, to));
+                    r.cards.insert(w.id, card);
                     continue;
                 }
-                r.frames.insert(id, growthFrames(b, id, from.contains(id) ? std::optional(from.value(id)) : std::nullopt, to));
+                r.frames.insert(w.id, growthFrames(b, id, from.contains(w.id) ? std::optional(from.value(w.id)) : std::nullopt, to));
                 const QString suggestion = s.value("suggestion").toString();
                 if (!suggestion.isEmpty()) {   // SP-247 Q12: the suggested form's mature Folio, drawn apart as a ghost
-                    r.ghosts.insert(id, construction(b, id, {to.bar, to.bar, suggestion}).value("primary").toMap());
+                    r.ghosts.insert(w.id, construction(b, id, {to.bar, to.bar, suggestion}).value("primary").toMap());
                 }
             }
-            r.cards.insert(w.projectID, card);
+            r.cards.insert(w.id, card);
         }
         return r;
     }, [this](Refreshed r) { finishRefresh(r); });
@@ -378,7 +484,9 @@ void KeepModel::refresh()
 void KeepModel::finishRefresh(const Refreshed& r)
 {
     refreshing_ = false;
-    if (std::exchange(refreshAgain_, false)) { refresh(); return; }   // asked for meanwhile: this one is out of date
+    // Asked for meanwhile, or a version has changed lists since: this one is out of date.
+    const bool moved = std::ranges::any_of(r.works, [this](const Work& w) { return committed_.contains(w.id) && committed_.value(w.id).version != w.version; });
+    if (std::exchange(refreshAgain_, false) || moved) { refresh(); return; }
     if (!r.fixes.isEmpty()) {
         // Not undo entries: the placeholder only takes the ID it always had.
         write([fixes = r.fixes] { return op("batch", {{"ops", fixes}}); },
@@ -389,7 +497,7 @@ void KeepModel::finishRefresh(const Refreshed& r)
     }
     QHash<QString, Seen> seen = readSeen(appSupportRoot_);
     for (auto it = r.cards.begin(); it != r.cards.end(); ++it) { cards_.insert(it.key(), it.value()); }
-    for (const Work& w : works_) { ghosts_.remove(w.projectID); }
+    for (const Work& w : works_) { ghosts_.remove(w.id); }
     for (auto it = r.ghosts.begin(); it != r.ghosts.end(); ++it) { ghosts_.insert(it.key(), it.value()); }
     spines_ = r.spines;
     for (auto it = r.frames.begin(); it != r.frames.end(); ++it) {
@@ -548,7 +656,7 @@ void KeepModel::beginGlide(const QString& except)
     if (reduceMotion()) { return; }   // SP-258 Q6: each lands where it goes
     QHash<QString, Work> shown;
     for (const Work& w : surfaceWorks()) {
-        if (w.projectID != except) { shown.insert(w.projectID, w); }
+        if (w.id != except) { shown.insert(w.id, w); }
     }
     glideFrom_ = shown;
     glideClock_.start();
@@ -559,7 +667,7 @@ void KeepModel::beginGlide(const QString& except)
 void KeepModel::place(const QString& id, double x, double y)
 {
     for (Work& w : works_) {
-        if (w.projectID != id) { continue; }
+        if (w.id != id) { continue; }
         const QSizeF s = size(w);
         const double keep = std::min(s.width(), s.height()) / 4;
         w.x = std::clamp(x, keep - s.width(), kSurfaceWidth - keep);
@@ -572,12 +680,12 @@ void KeepModel::commit(const QString& name, const QVariantList& extra)
 {
     QVariantList ops;
     for (const Work& w : works_) {
-        if (!committed_.contains(w.projectID)) { continue; }
-        const Work c = committed_.value(w.projectID);
-        if (w.z != c.z) { ops.append(op("restack", {{"projectID", w.projectID}, {"z", w.z}})); }
-        if (w.scale != c.scale) { ops.append(op("scale", {{"projectID", w.projectID}, {"scale", w.scale}})); }
-        if (w.x != c.x || w.y != c.y) { ops.append(op("move", {{"projectID", w.projectID}, {"x", w.x}, {"y", w.y}})); }
-        committed_.insert(w.projectID, w);
+        if (!committed_.contains(w.id)) { continue; }
+        const Work c = committed_.value(w.id);
+        if (w.z != c.z) { ops.append(op("restack", {{"projectID", w.id}, {"z", w.z}})); }
+        if (w.scale != c.scale) { ops.append(op("scale", {{"projectID", w.id}, {"scale", w.scale}})); }
+        if (w.x != c.x || w.y != c.y) { ops.append(op("move", {{"projectID", w.id}, {"x", w.x}, {"y", w.y}})); }
+        committed_.insert(w.id, w);
     }
     ops += extra;   // a gesture's own op — onto or off the Shelf — rides with what it changed on the way
     if (ops.isEmpty()) { return; }
@@ -591,7 +699,7 @@ void KeepModel::beginDrag(const QString& id)
     double top = 0;
     for (const Work& w : works_) { top = std::max(top, w.z); }
     for (Work& w : works_) {
-        if (w.projectID == id && w.z < top) { w.z = top + 1; }   // forward on screen; the drag's entry carries it (SP-248 Q1)
+        if (w.id == id && w.z < top) { w.z = top + 1; }   // forward on screen; the drag's entry carries it (SP-248 Q1)
     }
     emit changed();
 }
@@ -607,14 +715,14 @@ void KeepModel::endDrag()
 void KeepModel::rummage(const QString& id)
 {
     const Work d = work(id);
-    if (d.projectID.isEmpty()) { return; }
+    if (d.id.isEmpty()) { return; }
     stirWeave(centreOf(id), 1.4);   // SP-259 Q6: each shake, another disturbance
     const QSizeF ds = size(d);
     QVariantList others;
     for (const Work& w : works_) {
-        if (w.projectID == id || !onSurface(w)) { continue; }
+        if (w.id == id || !onSurface(w)) { continue; }
         const QSizeF s = size(w);
-        others.append(QVariantMap{{"projectID", w.projectID}, {"x", w.x}, {"y", w.y}, {"width", s.width()}, {"height", s.height()}});
+        others.append(QVariantMap{{"projectID", w.id}, {"x", w.x}, {"y", w.y}, {"width", s.width()}, {"height", s.height()}});
     }
     ScriviBridge b;   // pure, no I/O: on the UI thread, as the Mac
     const QVariantList moves = b.keepRummage({{"dragged", QVariantMap{{"projectID", id}, {"x", d.x}, {"y", d.y},
@@ -625,7 +733,7 @@ void KeepModel::rummage(const QString& id)
     for (const QVariant& m : moves) {
         const QVariantMap mm = m.toMap();
         for (Work& w : works_) {
-            if (w.projectID == mm.value("projectID").toString()) { w.x = mm.value("x").toDouble(); w.y = mm.value("y").toDouble(); }
+            if (w.id == mm.value("projectID").toString()) { w.x = mm.value("x").toDouble(); w.y = mm.value("y").toDouble(); }
         }
     }
     emit changed();
@@ -634,7 +742,7 @@ void KeepModel::rummage(const QString& id)
 void KeepModel::scaleLocally(const QString& id, double scale)
 {
     for (Work& w : works_) {
-        if (w.projectID != id) { continue; }
+        if (w.id != id) { continue; }
         const double k = std::clamp(scale, kMinScale, kMaxScale);
         const QSizeF old = size(w);
         const QSizeF now = old * (k / w.scale);
@@ -656,7 +764,7 @@ void KeepModel::scrollScale(const QString& id, double notches)
 void KeepModel::revert(const QString& id)
 {
     for (Work& w : works_) {
-        if (w.projectID == id && committed_.contains(id)) { w = committed_.value(id); }
+        if (w.id == id && committed_.contains(id)) { w = committed_.value(id); }
     }
     emit changed();
 }
@@ -664,7 +772,7 @@ void KeepModel::revert(const QString& id)
 void KeepModel::moveBy(const QString& id, double dx, double dy)
 {
     const Work w = work(id);
-    if (w.projectID.isEmpty()) { return; }
+    if (w.id.isEmpty()) { return; }
     beginGlide();
     place(id, w.x + dx, w.y + dy);
     commit(tr("Move"));
@@ -682,7 +790,7 @@ void KeepModel::bringToFront(const QString& id)
     double top = 0;
     for (const Work& w : works_) { top = std::max(top, w.z); }
     for (Work& w : works_) {
-        if (w.projectID == id) { w.z = top + 1; }
+        if (w.id == id) { w.z = top + 1; }
     }
     commit(tr("Bring to Front"));
 }
@@ -692,7 +800,7 @@ void KeepModel::sendToBack(const QString& id)
     double bottom = 0;
     for (const Work& w : works_) { bottom = std::min(bottom, w.z); }
     for (Work& w : works_) {
-        if (w.projectID == id) { w.z = bottom - 1; }
+        if (w.id == id) { w.z = bottom - 1; }
     }
     commit(tr("Send to Back"));
 }
@@ -702,7 +810,7 @@ void KeepModel::sendToBack(const QString& id)
 void KeepModel::remove(const QString& id)
 {
     if (!committed_.contains(id)) { return; }
-    works_.erase(std::remove_if(works_.begin(), works_.end(), [&](const Work& w) { return w.projectID == id; }), works_.end());
+    works_.erase(std::remove_if(works_.begin(), works_.end(), [&](const Work& w) { return w.id == id; }), works_.end());
     committed_.remove(id);
     shelf_.removeAll(id);   // a shelved work leaves the Shelf too (the core's undo puts it back in its slot)
     cards_.remove(id);
@@ -746,7 +854,7 @@ void KeepModel::returnToKeep(const QString& id, std::optional<QPointF> at)
     double top = 0;
     for (const Work& w : works_) { top = std::max(top, w.z); }
     for (Work& w : works_) {
-        if (w.projectID == id) { w.z = top + 1; }
+        if (w.id == id) { w.z = top + 1; }
     }
     if (at) { place(id, at->x(), at->y()); }
     selected_ = id;
@@ -845,9 +953,9 @@ void KeepModel::organize(const OrganizeOptions& o)
     }
     QVariantList sized;
     for (const Work& w : surfaceWorks()) {
-        const QSizeF size = this->size(work(w.projectID));
-        QVariantMap m{{"projectID", w.projectID}, {"width", size.width()}, {"height", size.height()}};
-        const Card c = cards_.value(w.projectID);
+        const QSizeF size = this->size(work(w.id));
+        QVariantMap m{{"projectID", w.id}, {"width", size.width()}, {"height", size.height()}};
+        const Card c = cards_.value(w.id);
         if (c.state == CardState::Ready) {   // what Organize… orders and groups by (an unreadable work has none)
             const QVariantMap& s = c.summary;
             m.insert("title", s.value("title"));
@@ -878,7 +986,7 @@ void KeepModel::organize(const OrganizeOptions& o)
     for (const QVariant& v : positions) {
         const QVariantMap p = v.toMap();
         for (Work& w : works_) {
-            if (w.projectID == p.value("projectID").toString()) { w.x = p.value("x").toDouble() + dx; w.y = p.value("y").toDouble(); }
+            if (w.id == p.value("projectID").toString()) { w.x = p.value("x").toDouble() + dx; w.y = p.value("y").toDouble(); }
         }
     }
     emit changed();
@@ -893,12 +1001,12 @@ void KeepModel::select(const QString& projectID)
     const Work* w = nullptr;
     for (const Work& each : works_) {
         top = std::max(top, each.z);
-        if (each.projectID == projectID) { w = &each; }
+        if (each.id == projectID) { w = &each; }
     }
     emit changed();
     if (w != nullptr && w->z < top) {
         for (Work& each : works_) {   // forward at once; the write follows — selection, never an undo entry (SP-248 Q1)
-            if (each.projectID == projectID) { each.z = top + 1; }
+            if (each.id == projectID) { each.z = top + 1; }
         }
         if (committed_.contains(projectID)) { committed_[projectID].z = top + 1; }
         change(op("restack", {{"projectID", projectID}, {"z", top + 1}}), false);
@@ -914,14 +1022,14 @@ void KeepModel::clearSelection()
 void KeepModel::findKeptCopy(const QString& path, const QString& projectID, std::function<void(const QString&)> done)
 {
     if (projectID.isEmpty() && std::ranges::any_of(works_, [&](const Work& w) {
-            return w.lastPath == path && !w.projectID.startsWith(kPlaceholderPrefix); })) {
+            return w.lastPath == path && w.setAsideAt.isEmpty() && !w.id.startsWith(kPlaceholderPrefix); })) {
         done({});   // the Keep's own place for it: nothing to read
         return;
     }
     offThread<QString>(this, [works = works_, path, projectID](ScriviBridge& b) {
         const QString id = projectID.isEmpty() ? b.getProjectSummary(path).value("projectID").toString() : projectID;
         for (const Work& w : works) {
-            if (w.projectID != id) { continue; }
+            if (w.id != id) { continue; }
             if (w.lastPath != path && QFileInfo::exists(w.lastPath)
                 && QFileInfo(w.lastPath).canonicalFilePath() != QFileInfo(path).canonicalFilePath()
                 && b.getProjectSummary(w.lastPath).value("projectID").toString() == id) {
@@ -933,17 +1041,36 @@ void KeepModel::findKeptCopy(const QString& path, const QString& projectID, std:
     }, std::move(done));
 }
 
+namespace {
+// The version set aside that is this very package; empty when none is.
+QString asideAt(const QList<KeepModel::Work>& works, const QString& projectID, const QString& path)
+{
+    const auto it = std::ranges::find_if(works, [&](const KeepModel::Work& w) {
+        return w.projectID == projectID && !w.setAsideAt.isEmpty() && QDir::cleanPath(w.lastPath) == QDir::cleanPath(path); });
+    return it == works.end() ? QString() : it->version;
+}
+} // namespace
+
+void KeepModel::admitInstead(const QString& projectID, const QString& path)
+{
+    const Work kept = work(projectID);
+    if (kept.id != projectID || kept.lastPath == path) { admit(projectID, path); return; }   // it has gone meanwhile
+    const QString aside = asideAt(works_, projectID, path);
+    replaceKept(tr("Set Aside"), projectID, !aside.isEmpty() ? op("resume", {{"id", aside}})
+                                                             : op("admit", {{"projectID", projectID}, {"lastPath", path}, {"z", kept.z}}));
+}
+
 void KeepModel::admit(const QString& projectID, const QString& path)
 {
     if (projectID.isEmpty()) { return; }
     for (const Work& w : works_) {
-        if (w.projectID == projectID) {
+        if (w.id == projectID) {
             if (w.lastPath == path) { return; }
             // [SP-293] T-0897: repoint the Keep only when the work has MOVED; never to a copy while the original is there.
             findKeptCopy(path, projectID, [this, projectID, path](const QString& kept) {
                 if (!kept.isEmpty()) {
-                    emit errorRaised(tr("“%1” is a copy of “%2”, which is already in the Keep. Inkwyn has opened it, but cannot "
-                                        "add it to the Keep.").arg(QFileInfo(path).fileName(), QFileInfo(kept).fileName()));
+                    emit errorRaised(tr("“%1” is another version of “%2”, which is in the Keep. Inkwyn has opened it, but has not "
+                                        "added it to the Keep.").arg(QFileInfo(path).fileName(), QFileInfo(kept).fileName()));
                     return;
                 }
                 change(op("setPath", {{"projectID", projectID}, {"lastPath", path}}), true);
@@ -951,12 +1078,13 @@ void KeepModel::admit(const QString& projectID, const QString& path)
             return;
         }
     }
+    if (const QString aside = asideAt(works_, projectID, path); !aside.isEmpty()) { resume(aside); return; }
     QVariantList sized;
     double z = 0;
     for (const Work& w : works_) { z = std::max(z, w.z); }
     for (const Work& w : surfaceWorks()) {
         const QSizeF s = size(w);
-        sized.append(QVariantMap{{"projectID", w.projectID}, {"x", w.x}, {"y", w.y}, {"width", s.width()}, {"height", s.height()}});
+        sized.append(QVariantMap{{"projectID", w.id}, {"x", w.x}, {"y", w.y}, {"width", s.width()}, {"height", s.height()}});
     }
     ScriviBridge b;   // pure, no I/O (the Mac calls it on the main thread too)
     const QVariantMap room = b.keepMakeRoom({{"works", sized}, {"incoming", QVariantMap{{"projectID", projectID},
@@ -984,7 +1112,7 @@ void KeepModel::setLiterary(const QString& projectID, const QVariantMap& literar
 {
     QString path;
     for (const Work& w : works_) {
-        if (w.projectID == projectID) { path = w.lastPath; }
+        if (w.id == projectID) { path = w.lastPath; }
     }
     offThread<bool>(this, [path, literary](ScriviBridge& b) {
         b.setProjectLiterary(path, literary);
@@ -1099,14 +1227,14 @@ void KeepModel::loadArt()
     QList<QPair<QString, QVariantMap>> wanted;   // (projectID, entry)
     QHash<QString, QString> roots;
     for (const Work& w : works_) {
-        const Card c = cards_.value(w.projectID);
+        const Card c = cards_.value(w.id);
         const QVariantMap a = c.summary.value("artwork").toMap();
         const QString entryID = a.value("entryID").toString();
         if (c.state != CardState::Ready || entryID.isEmpty() || artLoading_.contains(entryID)) { continue; }
-        if (art_.contains(w.projectID) && art_.value(w.projectID).entryID == entryID) { continue; }
+        if (art_.contains(w.id) && art_.value(w.id).entryID == entryID) { continue; }
         artLoading_.insert(entryID);
-        wanted.append({w.projectID, entryOfSummary(a)});
-        roots.insert(w.projectID, w.lastPath);
+        wanted.append({w.id, entryOfSummary(a)});
+        roots.insert(w.id, w.lastPath);
     }
     if (wanted.isEmpty()) { return; }
     offThread<QList<ArtDone>>(this, [wanted, roots](ScriviBridge& b) {
@@ -1120,11 +1248,15 @@ void KeepModel::loadArt()
             out.append({id, {}, artOf(full, roots.value(id)), {}});
         }
         return out;
-    }, [this, wanted](QList<ArtDone> loaded) {
+    }, [this, wanted, roots](QList<ArtDone> loaded) {
         for (const auto& [id, entry] : wanted) { artLoading_.remove(entry.value("entryID").toString()); }
+        bool moved = false;
         for (const ArtDone& d : loaded) {
-            if (d.art) { art_.insert(d.id, *d.art); }
+            if (!d.art) { continue; }
+            if (work(d.id).lastPath != roots.value(d.id)) { moved = true; continue; }   // another version stands there now
+            art_.insert(d.id, *d.art);
         }
+        if (moved) { loadArt(); }
         emit changed();
     });
 }
@@ -1135,10 +1267,10 @@ void KeepModel::giveGlyphs()
 {
     QStringList bare;
     for (const Work& w : works_) {
-        const Card c = cards_.value(w.projectID);
-        if (glyphTried_.contains(w.projectID) || c.state != CardState::Ready || c.summary.contains("artwork")) { continue; }
-        glyphTried_.insert(w.projectID);
-        bare.append(w.projectID);
+        const Card c = cards_.value(w.id);
+        if (glyphTried_.contains(w.id) || c.state != CardState::Ready || c.summary.contains("artwork")) { continue; }
+        glyphTried_.insert(w.id);
+        bare.append(w.id);
     }
     if (!bare.isEmpty()) { commitGenerated(bare, false); }
 }
@@ -1155,7 +1287,7 @@ void KeepModel::commitGenerated(const QStringList& ids, bool design)
     QList<std::tuple<QString, QString, QStringList>> targets;   // id, project root, colours to avoid
     for (const QString& id : ids) {
         for (const Work& w : works_) {
-            if (w.projectID == id) { targets.append({id, w.lastPath, takenColours(id)}); }
+            if (w.id == id) { targets.append({id, w.lastPath, takenColours(id)}); }
         }
     }
     offThread<QList<ArtDone>>(this, [targets, style, design](ScriviBridge& b) {
@@ -1323,7 +1455,7 @@ void KeepModel::refreshGround()
 {
     QStringList members;
     for (const Work& w : works_) {
-        if (onSurface(w)) { members.append(w.projectID); }
+        if (onSurface(w)) { members.append(w.id); }
     }
     members.sort();
     const QString complexity = preference(QStringLiteral("groundComplexity"), QStringLiteral("balanced")).toString();
@@ -1412,7 +1544,7 @@ bool KeepModel::weaveResponds() const
 QPointF KeepModel::centreOf(const QString& projectID) const
 {
     for (const Work& w : works_) {
-        if (w.projectID == projectID) { const QSizeF s = size(w); return {w.x + s.width() / 2, w.y + s.height() / 2}; }
+        if (w.id == projectID) { const QSizeF s = size(w); return {w.x + s.width() / 2, w.y + s.height() / 2}; }
     }
     return {qQNaN(), qQNaN()};
 }
@@ -1467,7 +1599,7 @@ void KeepModel::awaken()
     if (reduceMotion()) { return; }   // the finished Keep at once
     arrivalOrder_.clear();
     const QList<Work> shown = surfaceWorks();   // back to front, as they stand
-    for (int i = 0; i < shown.size(); ++i) { arrivalOrder_.insert(shown[i].projectID, i); }
+    for (int i = 0; i < shown.size(); ++i) { arrivalOrder_.insert(shown[i].id, i); }
     arrivalStep_ = shown.isEmpty() ? 0 : std::min(0.09, 1.1 / shown.size());
     awakening_.start();
     qApp->installEventFilter(this);

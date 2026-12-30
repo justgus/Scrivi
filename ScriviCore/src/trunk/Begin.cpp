@@ -109,6 +109,11 @@ std::vector<BeginScene> scenesOf(const JsonDoc& tile) {
 
 }  // namespace
 
+std::string workKey(const JsonDoc& tile) {
+    auto version = tile.getString("version");
+    return version.empty() ? tile.getString("projectID") : version;
+}
+
 BeginPlan planBegin(const JsonDoc& mosaic, const std::map<std::string, std::vector<BeginScene>>& works) {
     std::map<std::string, JsonDoc> tiles;
     for (std::size_t i = 0; i < mosaic.arraySize("tiles"); ++i) {
@@ -147,10 +152,10 @@ BeginPlan planBegin(const JsonDoc& mosaic, const std::map<std::string, std::vect
             addTags(made[0], tile);
             ++plan.planned;
         } else {
-            const auto work = works.find(tile.getString("projectID"));
+            const auto work = works.find(workKey(tile));
             if (work == works.end() || work->second.empty()) { plan.unread.push_back(tile.getString("title")); continue; }
             made = work->second;
-            for (auto& s : made) s.workTitle = tile.getString("title");
+            for (auto& s : made) { s.workTitle = tile.getString("title"); s.source = work->first; }
             ++plan.works;
         }
         // [SP-312] Q4: what follows a whole work is not in its last chapter.

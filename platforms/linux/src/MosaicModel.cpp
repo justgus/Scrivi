@@ -41,6 +41,7 @@ MosaicModel::Tile tileOf(const QVariantMap& m)
     t.at = {m.value(QStringLiteral("x")).toDouble(), m.value(QStringLiteral("y")).toDouble()};
     t.text = str(m, "text");
     t.projectID = str(m, "projectID");
+    t.version = str(m, "version");
     t.title = t.kind == QLatin1String("object") ? str(m, "displayName") : str(m, "title");
     t.from = m.value(QStringLiteral("provenance")).toMap();
     t.follows = m.value(QStringLiteral("follow")).toBool();
@@ -60,7 +61,7 @@ MosaicModel::Tile tileOf(const QVariantMap& m)
 QSizeF sizeOfTile(const MosaicModel::Tile& t, const QHash<QString, QSizeF>& works)
 {
     if (t.kind == QLatin1String("passage")) { return t.card.frame.size(); }
-    if (t.kind == QLatin1String("work")) { return works.value(t.projectID, {KeepModel::kCardWidth, KeepModel::kCardHeight}); }
+    if (t.kind == QLatin1String("work")) { return works.value(t.version.isEmpty() ? t.projectID : t.version, {KeepModel::kCardWidth, KeepModel::kCardHeight}); }
     return t.kind == QLatin1String("object") ? QSizeF(190, 90) : QSizeF(200, 140);
 }
 
@@ -349,7 +350,10 @@ QVariantMap MosaicModel::passageTile(const QString& text, const QVariantMap& fro
 void MosaicModel::add(QVariantMap tile, const QString& id, std::function<void(const Head&)> added)
 {
     QHash<QString, QSizeF> works;   // the Keep's, read here on the UI thread
-    for (const KeepModel::Work& w : keep_->works()) { works.insert(w.projectID, keep_->size(w)); }
+    for (const KeepModel::Work& w : keep_->works()) {
+        works.insert(w.version, keep_->size(w));
+        if (!works.contains(w.projectID)) { works.insert(w.projectID, keep_->size(w)); }   // the Keep's come first
+    }
     inTurn([tile, id, works](ScriviBridge& b, const QString& root) {   // made, placed and listed in one turn: nothing comes between
         const QVariantMap at = id.isEmpty() ? b.mosaicCreate(root, QString()) : b.mosaicGet(root, id);
         const QVariantMap m = at.value(QStringLiteral("mosaic")).toMap();
@@ -378,14 +382,11 @@ void MosaicModel::add(QVariantMap tile, const QString& id, std::function<void(co
 
 void MosaicModel::addPassage(const QVariantMap& from, const QString& id, std::function<void(const Head&)> added)
 {
-    const QString path = keep_->work(str(from, "projectID")).lastPath;
-    if (path.isEmpty()) { emit errorRaised(tr("Its work is not in the Keep or the Trunk, so it cannot be read.")); return; }
+    const QStringList paths = keep_->pathsOf(str(from, "projectID"));
+    if (paths.isEmpty()) { emit errorRaised(tr("Its work is not in the Keep or the Trunk, so it cannot be read.")); return; }
     ++reading_;
     emit changed();
-    HistoryGate::ask(this, true, [path, event = str(from, "eventID"), scene = str(from, "sceneID")] {
-        const QVariantMap gone = HistoryGate::missing(path);
-        return gone.isEmpty() ? ScriviBridge::historyTextAt(path, event, scene) : gone;
-    }, [this, from, id, added = std::move(added)](const QVariantMap& r) {
+    HistoryGate::ask(this, true, [paths, event = str(from, "eventID"), scene = str(from, "sceneID")] { return KeepModel::textAt(paths, event, scene); }, [this, from, id, added = std::move(added)](const QVariantMap& r) {
         --reading_;
         emit changed();
         const QByteArray scene = r.value(QStringLiteral("texts")).toMap().value(str(from, "sceneID")).toString().toUtf8();
@@ -415,8 +416,8 @@ void MosaicModel::keep(const QString& id, const Kept& k)
 
 QSizeF MosaicModel::sizeOf(const Tile& t) const
 {
-    const KeepModel::Work w = t.kind == QLatin1String("work") ? keep_->work(t.projectID) : KeepModel::Work{};
-    return sizeOfTile(t, w.projectID.isEmpty() ? QHash<QString, QSizeF>{} : QHash<QString, QSizeF>{{w.projectID, keep_->size(w)}});
+    const KeepModel::Work w = t.kind == QLatin1String("work") ? workOf(t) : KeepModel::Work{};
+    return sizeOfTile(t, w.id.isEmpty() ? QHash<QString, QSizeF>{} : QHash<QString, QSizeF>{{t.version.isEmpty() ? t.projectID : t.version, keep_->size(w)}});
 }
 
 void MosaicModel::addHere(QVariantMap tile, const QRectF& clearOf, const QList<QRectF>& frames, std::function<void(const QString&)> made)
@@ -657,12 +658,12 @@ void MosaicModel::objectChoices(QObject* context, QSet<QString> works, std::func
     some.removeIf([&](const KeepModel::Work& w) { return !works.contains(w.projectID); });
     found->left = int(some.size());
     if (some.isEmpty()) { each({}, 0, {}); return; }
-    for (const KeepModel::Work& w : std::as_const(some)) {
+    for (const KeepModel::Work& w : std::as_const(some)) {   // every version: an object may be tied in one alone
         HistoryGate::ask(context, true, [path = w.lastPath] {
             const QVariantMap gone = HistoryGate::missing(path);
             ScriviBridge b;
             return gone.isEmpty() ? b.trunkWorkProfile(path) : gone;
-        }, [found, each, id = w.projectID, title = TrunkSurface::titleOf(*keep_, w.projectID)](const QVariantMap& r) {
+        }, [found, each, id = w.projectID, title = TrunkSurface::called(TrunkSurface::titleOf(*keep_, w.id), keep_->folderOf(w), QStringLiteral(" — "))](const QVariantMap& r) {
             --found->left;
             if (!r.contains(QStringLiteral("objects"))) { found->unread.append(title); }
             for (const QVariant& v : r.value(QStringLiteral("objects")).toList()) {
@@ -746,9 +747,19 @@ QVariantMap MosaicModel::sources() const
 {
     QVariantMap out;
     for (const Tile& t : mosaic_->tiles) {
-        const QString id = t.kind == QLatin1String("passage") ? str(t.from, "projectID") : t.projectID;
+        const QString id = t.kind == QLatin1String("passage") ? str(t.from, "projectID") : t.version.isEmpty() ? t.projectID : t.version;
         const QString path = id.isEmpty() ? QString() : keep_->work(id).lastPath;
         if (!path.isEmpty()) { out.insert(id, path); }   // one that is not here is said by the core
+    }
+    return out;
+}
+
+QVariantMap MosaicModel::versions() const
+{
+    QVariantMap out;
+    for (const Tile& t : mosaic_->tiles) {
+        const QString id = str(t.from, "projectID");
+        if (const QStringList paths = keep_->pathsOf(id); paths.size() > 1) { out.insert(id, paths); }
     }
     return out;
 }
@@ -764,7 +775,7 @@ void MosaicModel::previewBegin(QObject* context, std::function<void(const QVaria
 void MosaicModel::begin(const QVariantMap& newProject, QObject* context, std::function<void(const QVariantMap&)> done)
 {
     if (!mosaic_) { return; }
-    const QVariantMap options{{QStringLiteral("sources"), sources()}, {QStringLiteral("newProject"), newProject}};
+    const QVariantMap options{{QStringLiteral("sources"), sources()}, {QStringLiteral("versions"), versions()}, {QStringLiteral("newProject"), newProject}};
     making_ = true;
     emit changed();
     const auto finish = [self = QPointer(this), context = QPointer(context), done = std::move(done)](const QVariantMap& r) {

@@ -9931,7 +9931,7 @@ struct AuthorshipInteropTests {
         #expect(await withdrawn([]).isEmpty, "the Keep's undo brings them back")
         um.redo(); await keep.load()
         #expect(await withdrawn([a, b]) == [a, b], "redo withdraws again")
-        keep.resume(projectID: id); await keep.load()
+        keep.resume(id); await keep.load()
         #expect(await withdrawn([]).isEmpty, "Resume Production brings them back")
         keep.setAside(projectID: id); await keep.load()
         try? await Task.sleep(for: .milliseconds(500))   // nothing to wait for: give a wrong withdrawal the time to land
@@ -10437,10 +10437,87 @@ struct KeepShellTests {
         #expect(keep.setAsideWorks.map(\.projectID) == [id])
         let trunk = TrunkModel(engine: engine, appSupportRoot: dir.path, keep: keep, defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
         #expect(trunk.objects.map(\.kind) == [.folio])
-        trunk.resume(projectID: id)
+        trunk.resume(try #require(keep.setAsideWorks.first).id)
         await keep.load()
         #expect(keep.surfaceWorks.map(\.projectID) == [id])
         #expect(keep.setAsideWorks.isEmpty)
+    }
+
+    @Test("SP-314: two versions of one work — the Keep holds one, the Trunk the other; each is found, resumed and undone as itself")
+    func severalVersions() async throws {
+        let dir = try Dir(), engine = ScriviEngine(), fm = FileManager.default
+        let (id, old) = try #require(try projects(1, in: dir, engine: engine).first)
+        func write(_ path: String, _ text: String) throws {
+            _ = try engine.historyOpen(projectRootPath: path)
+            _ = try engine.historySeedScene(projectRootPath: path, sceneID: "scene_a", sceneText: "")
+            _ = try engine.historyRecordEvent(projectRootPath: path, sceneID: "scene_a", newSceneText: text)
+            try engine.historyClose(projectRootPath: path)
+        }
+        let fine = (dir.path as NSString).appendingPathComponent("Work 0 finer.inkwyn")
+        try fm.copyItem(atPath: old, toPath: fine)
+        try write(old, "An old marigold.")
+        try write(fine, "A finer juniper.")
+        defer {   // the app's own defaults: take out what this test put there
+            let key = "scrivi.projectBookmarks.v1", all = UserDefaults.standard.dictionary(forKey: key) ?? [:]
+            UserDefaults.standard.set(all.filter { !$0.key.hasPrefix(id) }, forKey: key)
+        }
+        ProjectBookmarkStore.record(projectID: id, url: URL(fileURLWithPath: old))
+        let keep = KeepModel(engine: engine, appSupportRoot: dir.path), um = UndoManager()
+        um.groupsByEvent = false
+        keep.undoManager = um
+        let standard = ProjectBookmarkStore.standard
+        func inKeep() -> String? { keep.surfaceWorks.first.map { standard($0.lastPath) } }
+        func inTrunk() -> [String] { keep.setAsideWorks.map { standard($0.lastPath) } }
+        func reached(_ w: KeepWork?) -> String? { w.flatMap { try? KeepModel.withProjectPath(of: $0) { standard($0) } } }
+        await keep.admit(projectID: id, path: old)
+        let place = try #require(keep.surfaceWorks.first)
+        keep.setAside(projectID: id); await keep.load()
+
+        // The user's case (2026-12-30): the other version goes into the Keep, nothing asked, and the first stays in the Trunk.
+        ProjectBookmarkStore.record(projectID: id, url: URL(fileURLWithPath: fine))
+        ProjectBookmarkStore.record(projectID: ProjectBookmarkStore.versionKey(id, at: fine), url: URL(fileURLWithPath: fine))
+        await keep.admit(projectID: id, path: fine)
+        #expect(inKeep() == standard(fine) && inTrunk() == [standard(old)])
+        let aside = try #require(keep.setAsideWorks.first)
+        #expect(aside.id != id && aside.projectID == id && keep.work(id)?.lastPath == fine && keep.work(aside.id)?.lastPath == old)
+        #expect(reached(keep.work(id)) == standard(fine) && reached(aside) == standard(old), "each its own bookmark")
+        #expect([aside, keep.work(id)].map { $0.flatMap(keep.folder(of:)) } == ["Work 0", "Work 0 finer"], "Q11")
+
+        // Each is searched as itself, and a passage opens the version that holds it (Q12).
+        let trunk = TrunkModel(engine: engine, appSupportRoot: dir.path, keep: keep, defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
+        #expect(trunk.objects.map(\.id) == [aside.id])
+        trunk.query = "marigold"; trunk.search(); await trunk.searchTask?.value
+        let found = try #require(trunk.finds(of: aside.id))
+        #expect(found.total == 1 && trunk.finds.first { $0.id == id }?.total == 0)
+        await trunk.retain(try #require(found.results.first), of: found)
+        let entry = try #require(trunk.entries.first)
+        #expect(entry.provenance.projectID == id)
+        #expect(await keep.holding(entry.provenance)?.lastPath == old)
+        let tile = await trunk.mosaics.tile(for: try #require(trunk.objects.first { $0.kind == .found }), entry: nil)
+        #expect(tile?.projectID == id && tile?.version == aside.version, "a Folio in a Mosaic is the version placed")
+        trunk.clear()
+
+        // Q10: Resume Production asks, and they change places; one Undo.
+        trunk.resume(aside.id)
+        #expect(keep.resuming?.id == aside.id && inKeep() == standard(fine), "asked first")
+        keep.resumeInstead(aside.id); await keep.load()
+        #expect(inKeep() == standard(old) && inTrunk() == [standard(fine)])
+        #expect(reached(keep.work(id)) == standard(old) && reached(keep.setAsideWorks.first) == standard(fine), "the bookmarks changed places too")
+        #expect(keep.work(id)?.x == place.x && keep.work(id)?.y == place.y)
+        um.undo(); await keep.load()
+        #expect(inKeep() == standard(fine) && inTrunk() == [standard(old)] && reached(keep.work(id)) == standard(fine))
+
+        // Q9: the very package set aside takes the Keep's place; never a second of it. Q3: added when the Keep has none, it is resumed.
+        await keep.admitInstead(projectID: id, path: old)
+        #expect(inKeep() == standard(old) && inTrunk() == [standard(fine)], "\(keep.error ?? "") \(inKeep() ?? "") \(inTrunk())")
+        keep.setAside(projectID: id); await keep.load()
+        #expect(inKeep() == nil && Set(inTrunk()) == [standard(old), standard(fine)], "any number of versions rest in the Trunk")
+        await keep.admit(projectID: id, path: fine)
+        #expect(inKeep() == standard(fine) && inTrunk() == [standard(old)])
+
+        let again = KeepModel(engine: engine, appSupportRoot: dir.path)
+        await again.load()
+        #expect(again.versions(of: id).map { standard($0.lastPath) } == [standard(fine), standard(old)], "a restart")
     }
 
     @Test("SP-296 Q1, Q2: the search across works — a work in the Keep shows only text it no longer holds; set aside, all of it")
@@ -11091,6 +11168,7 @@ struct KeepShellTests {
         for (id, path) in ps { await keep.admit(projectID: id, path: path) }
         keep.setAside(projectID: ps[0].key)
         await keep.load()
+        let folio = try #require(keep.setAsideWorks.first).id   // SP-314: a work's own name in the Trunk
         let e1 = try engine.trunkAdmit(appSupportRoot: dir.path, TrunkAdmission(mode: "copy", projectID: ps[0].key, workTitle: "Work 0",
                                        eventID: "evt_x", sceneID: scene, offsetUtf8: 0, length: 4, text: "A garden at night.")).entryID
         let e2 = try engine.trunkAdmit(appSupportRoot: dir.path, TrunkAdmission(mode: "copy", projectID: ps[1].key, workTitle: "Work 1",
@@ -11100,11 +11178,11 @@ struct KeepShellTests {
         func settle() async { await trunk.arrangeTask?.value }
         await trunk.load()
         await settle()
-        #expect(trunk.profiles[ps[0].key]?.objects.map(\.objectID) == [john], "a work's World objects, by ID (Q1)")
+        #expect(trunk.profiles[folio]?.objects.map(\.objectID) == [john], "a work's World objects, by ID (Q1)")
         #expect(trunk.worldObjects(of: e1).map(\.objectID) == [john], "an entry's: its source scene's")
         #expect(trunk.criteriaChoices.map(\.objectID) == [john])
         #expect(trunk.organization == .discovery)
-        #expect(Set(trunk.objects.map(\.id)) == [ps[0].key, e1, e2])
+        #expect(Set(trunk.objects.map(\.id)) == [folio, e1, e2])
 
         // Nothing below writes: the Keep and the Trunk World are as they are now (Q10).
         func files() -> [String: Int] {
@@ -11119,11 +11197,11 @@ struct KeepShellTests {
         let before = files()
 
         trunk.organization = .origin   // Q5: the work's Folio, then its entries; groups by title
-        #expect(trunk.objects.map(\.id) == [ps[0].key, e1, e2])
+        #expect(trunk.objects.map(\.id) == [folio, e1, e2])
         trunk.organization = .discovery
         trunk.criteria = try #require(trunk.criteriaChoices.first.map { [$0] })   // Q6: alone, they narrow
         await settle()
-        #expect(Set(trunk.objects.map(\.id)) == [ps[0].key, e1])
+        #expect(Set(trunk.objects.map(\.id)) == [folio, e1])
         trunk.query = "garden"   // with a query: only scenes tied to John
         trunk.search()
         await trunk.searchTask?.value
@@ -11134,10 +11212,10 @@ struct KeepShellTests {
         #expect(trunk.objects.isEmpty, "the iron mask is not in a scene tied to John")
         trunk.clear()   // Clear removes the criteria with the query
         await settle()
-        #expect(trunk.criteria.isEmpty && Set(trunk.objects.map(\.id)) == [ps[0].key, e1, e2])
-        trunk.relatedTo = ps[0].key   // Q7
+        #expect(trunk.criteria.isEmpty && Set(trunk.objects.map(\.id)) == [folio, e1, e2])
+        trunk.relatedTo = folio   // Q7
         await settle()
-        #expect(trunk.objects.map(\.id) == [ps[0].key, e1])
+        #expect(trunk.objects.map(\.id) == [folio, e1])
         trunk.relatedTo = nil
         let seed = trunk.seed
         trunk.recompose()   // Q3

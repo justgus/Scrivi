@@ -204,8 +204,7 @@ void ArcadeEpubHost::arm(int index, double progression, bool last, const QString
             applyMarks();
             auto finish = [this, then](int p) {
                 show(p, [this, then] {
-                    busy_ = false;
-                    if (countedSize_ != view_->size() || countedScale_ != scale_) { count(); }
+                    if (!again() && (countedSize_ != view_->size() || countedScale_ != scale_)) { count(); }
                     if (then) { then(true); }
                 });
             };
@@ -242,7 +241,7 @@ void ArcadeEpubHost::laidOut(const std::function<void(int)>& then, int tries)
 
 int ArcadeEpubHost::pageAt(double progression) const
 {
-    return std::clamp(int(std::floor(progression * pages_)), 0, pages_ - 1);
+    return std::clamp(int(std::floor(progression * pages_ + 1e-6)), 0, pages_ - 1);
 }
 
 void ArcadeEpubHost::show(int page, const std::function<void()>& then)
@@ -280,17 +279,29 @@ void ArcadeEpubHost::setScale(double scale)
 // The size or the text size changed: the same place, re-paginated.
 void ArcadeEpubHost::relayout()
 {
-    if (busy_ || page_view_->url().isEmpty()) { return; }
-    const double progression = double(page_) / double(pages_);
+    // [SP-314] I-0451: a size changed while a page is being laid out is not dropped: `again()` lays it out.
+    if (busy_) { stale_ = true; return; }
+    if (page_view_->url().isEmpty()) { return; }
     busy_ = true;
-    laidOut([this, progression](int pages) {
+    laidOut([this](int pages) {
+        // Read now, not before: a match or a note can have been shown while this was laid out, and the old place would undo it.
+        const double progression = double(page_) / double(pages_);
         pages_ = pages;
         applyMarks();   // the fallback's boxes move with the text
         show(pageAt(progression), [this] {
-            busy_ = false;
+            if (again()) { return; }
             if (countedSize_ != view_->size() || countedScale_ != scale_) { count(); }
         });
     });
+}
+
+// A layout has ended: whether the size changed under it, and it starts again.
+bool ArcadeEpubHost::again()
+{
+    busy_ = false;
+    if (!std::exchange(stale_, false)) { return false; }
+    relayout();
+    return true;
 }
 
 // Q3: the whole-book fraction, each chapter weighed by its size.

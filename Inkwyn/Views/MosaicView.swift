@@ -189,8 +189,7 @@ struct MosaicSurface: View {
     @State private var choosingObject = false     // SP-301 Q7
     @State private var annotating: MosaicTile?    // SP-302 Q14, Q15
     @State private var beginning = false          // SP-302 Q7
-    @State private var afterReview: PalimpsestTarget?
-    @State private var afterReviewWork: String?
+    @State private var afterReview: TrunkEntry.Provenance?
 
     private struct Drag { let ids: Set<String>; var by: CGSize }        // logical points
     private struct Pull { let from: String; var to: CGPoint }           // a connection being drawn, on screen
@@ -282,11 +281,11 @@ struct MosaicSurface: View {
             trunk: nil, hasSelection: !mosaics.selection.isEmpty, fitAll: { fitAll() },
             focusSelection: { focusSelection() }, actualSize: { mosaics.camera.zoom = 1 }))
         .sheet(item: $reviewing, onDismiss: {   // the Spyglass opens once the sheet has gone: iOS shows one at a time
-            if let at = afterReview, let id = afterReviewWork { look(id, at) }
+            if let p = afterReview { look(p) }
             afterReview = nil
         }) { t in
             FollowReview(mosaics: mosaics, tile: t) { p in
-                if let p { (afterReview, afterReviewWork) = (Self.target(p), p.projectID) }
+                if let p { afterReview = p }
                 reviewing = nil
             }
         }
@@ -344,7 +343,7 @@ struct MosaicSurface: View {
         return (mosaics.mosaic?.order ?? []).compactMap { id in
             guard let t = mosaics.tile(id), t.kind != .note, let f = at[id] else { return nil }
             var weight = Double(t.text?.utf8.count ?? 0)
-            if t.kind == .work, case .ready(let s) = env.keep.cards[t.projectID ?? ""] { weight = Double(s.wordCount) * 6 }   // a word is about 6 bytes
+            if t.kind == .work, case .ready(let s) = env.keep.cards[env.keep.work(t.version ?? t.projectID ?? "")?.id ?? ""] { weight = Double(s.wordCount) * 6 }   // a word is about 6 bytes
             func unit(_ p: Double, _ camera: Double, _ side: Double) -> Double { min(max(0.5 + (p - camera) * c.zoom * 1.35 / side, 0.06), 0.94) }
             return .init(from: CGPoint(x: unit(f.midX, c.x, viewSize.width), y: unit(f.midY, c.y, viewSize.height)), weight: weight)
         }
@@ -397,21 +396,20 @@ struct MosaicSurface: View {
     private func open(_ t: MosaicTile) {
         switch t.kind {
         case .note: edit(note: t.id)
-        case .work: look(t.projectID, PalimpsestTarget(eventID: nil))
+        case .work:
+            guard let w = env.keep.work(t.version ?? t.projectID ?? "") else {
+                mosaics.error = "Its work is not in the Keep or the Trunk, so it cannot be read."
+                return
+            }
+            Palimpsest.open(w, at: PalimpsestTarget(eventID: nil), env: env)
         case .passage:
             guard let p = t.provenance else { return }
-            look(p.projectID, Self.target(p))
+            look(p)
         case .object: looking = t
         }
     }
 
-    private func look(_ projectID: String?, _ at: PalimpsestTarget) {
-        guard let w = env.keep.works.first(where: { $0.projectID == projectID }) else {
-            mosaics.error = "Its work is not in the Keep or the Trunk, so it cannot be read."
-            return
-        }
-        Palimpsest.open(w, at: at, env: env)
-    }
+    private func look(_ p: TrunkEntry.Provenance) { Palimpsest.open(p, env: env) { mosaics.error = $0 } }
 
     private func edit(note id: String) {
         mosaics.selection = [id]
@@ -544,7 +542,7 @@ struct MosaicSurface: View {
     }
 
     private func says(_ id: String) -> String {
-        mosaics.tile(id).map { String(MosaicTileView.says($0, mosaics.cards[id], object: mosaics.objectName($0)).prefix(120)) } ?? ""
+        mosaics.tile(id).map { String(MosaicTileView.says($0, mosaics.cards[id], object: mosaics.objectName($0), folder: mosaics.folder(of: $0)).prefix(120)) } ?? ""
     }
 
     /// Q9: drawn from the selected tile to another.
@@ -795,15 +793,15 @@ struct MosaicTileView: View {
             .padding(6)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Self.says(tile, card, object: mosaics.objectName(tile)))
+        .accessibilityLabel(Self.says(tile, card, object: mosaics.objectName(tile), folder: mosaics.folder(of: tile)))
         .accessibilityValue([number.map { "Number \($0) in the order" }, mosaics.mark(tile),
                              tile.kind == .object && mosaics.objectAway(tile) ? "Not available" : nil,
                              Self.notes(tile)?.tags.map { "Tags: \($0)" }, Self.notes(tile)?.todo].compactMap { $0 }.joined(separator: ", "))
     }
 
     private var available: Bool {
-        guard env.keep.works.contains(where: { $0.projectID == tile.projectID }) else { return false }
-        if case .unavailable = env.keep.cards[tile.projectID ?? ""] { return false }
+        guard let w = env.keep.work(tile.version ?? tile.projectID ?? "") else { return false }
+        if case .unavailable = env.keep.cards[w.id] { return false }
         return true
     }
 
@@ -815,10 +813,10 @@ struct MosaicTileView: View {
         return tags == nil && todo == nil ? nil : (tags, todo)
     }
 
-    static func says(_ t: MosaicTile, _ card: TrunkObject?, object: String) -> String {
+    static func says(_ t: MosaicTile, _ card: TrunkObject?, object: String, folder: String? = nil) -> String {
         switch t.kind {
         case .note: "Your note: \(t.text?.isEmpty == false ? t.text! : "empty")"
-        case .work: "The work \(t.title ?? "Untitled")"
+        case .work: "The work \(KeepModel.called(t.title ?? "Untitled", folder))"
         case .object: "The \(t.objectKind ?? "object") \(object)"
         case .passage: "A passage from \(card?.title ?? "a work")" + (card.map { $0.place.isEmpty ? "" : ", \($0.place)" } ?? "") + ": \(card?.opening ?? "")"
         }

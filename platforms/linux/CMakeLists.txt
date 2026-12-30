@@ -4462,6 +4462,10 @@ target_link_libraries(scrivi_linux_trunk_bridge_smoke PRIVATE scrivi_linux_app)
 qt_add_executable(scrivi_linux_trunk_smoke tests/trunk_smoke.cpp)
 target_link_libraries(scrivi_linux_trunk_smoke PRIVATE scrivi_linux_app Qt6::Test)
 
+# --- trunk_versions_smoke (SP-314, T-0978, T-0980) — several versions of one work: one in the Keep, the others in the Trunk; the menu ---
+qt_add_executable(scrivi_linux_trunk_versions_smoke tests/trunk_versions_smoke.cpp)
+target_link_libraries(scrivi_linux_trunk_versions_smoke PRIVATE scrivi_linux_app Qt6::Test)
+
 # --- trunk_passages_smoke (EP-070 S2 / SP-305, T-0943–T-0946) — passages, scenes and chapters to the Trunk while writing ---
 qt_add_executable(scrivi_linux_trunk_passages_smoke tests/trunk_passages_smoke.cpp)
 target_link_libraries(scrivi_linux_trunk_passages_smoke PRIVATE scrivi_linux_app Qt6::Test)
@@ -4500,6 +4504,7 @@ scrivi_add_reader_script(scrivi_linux_trunk_spyglass_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_search_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_passages_smoke)
 scrivi_add_reader_script(scrivi_linux_trunk_smoke)
+scrivi_add_reader_script(scrivi_linux_trunk_versions_smoke)
 scrivi_add_reader_script(scrivi_linux)
 scrivi_add_reader_script(scrivi_linux_buffers_smoke)
 scrivi_add_reader_script(scrivi_linux_background_wait_smoke)

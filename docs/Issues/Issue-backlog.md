@@ -1,5 +1,7 @@
 # Issue Backlog
 
+*Last Updated: 2026-12-30 — **I-0452, I-0445, I-0451, I-0368, I-0361 → `Issue-active.md`** with [SP-314]'s activation (user, 2026-12-30: *"Q9-Q13 as recommended now and build it."*).*
+*Last Updated: 2026-12-30 — **I-0452** filed (user); it, **I-0445, I-0451, I-0368** (now Medium) and **I-0361** → [SP-314] (user, 2026-12-30: *"Linux Tidying Sprint."*).*
 *Last Updated: 2026-12-30 — **I-0451** filed (the Arcade Reader's smoke under load), found by [SP-313].*
 *Last Updated: 2026-12-28 — **I-0449, I-0443, I-0433, I-0380 → `Issue-active.md`** with [SP-313]'s activation (user, 2026-12-28: *"Activate and build"*).*
 
@@ -129,29 +131,6 @@ Apple readers hide the backslash as Linux does.
 
 ---
 
-## I-0445: `[Linux]` The Arcade Reader's Find misses words across a hidden mark
-
-**Found:** 2026-12-24, by reading while planning [SP-308] (its finding 6); ✅ reproduced on `scrivi-vm` in `golden.md`: *in the* is found, but *very still* (`**very** still`), *stood
-very still* and *The Marsh Book* (`*Marsh*`) are not.
-**What:** `TextHost::find` (`platforms/linux/src/ArcadeReader.cpp`) searches the stored text, its marks included. The Mac searches what is drawn.
-**Fix direction:** as the Spyglass (`SpyglassPage::find`): search the drawn text, then map to the source with `ReaderText::sourceAt`.
-**Severity:** Medium.
-**Sprint:** Not assigned ([SP-308] Q4: filed, not fixed there).
-**Status:** 🔵 Open.
-
----
-
-## I-0451: `[Linux]` The Arcade Reader's smoke fails now and then when the machine is busy
-
-**Found:** 2026-12-30, by [SP-313]'s full runs on `scrivi-vm`. Six at once: 3 of 9 fail on `253a3275` (before the Sprint), 3 of 9 with it. Alone it passes. It passed in CI on the last pushes.
-**What:** `arcade_reader_smoke`, one of three checks: *§4 larger text: more pages (6 → 6)*, *§7 Go to Note: the note's own page (chapter 1, page 0)*, or *§4 and its page is shown: 0*.
-**Likely:** a page count or place read before WebEngine has laid the chapter out again. ⚠️ Not looked into: if the Reader does it and not only the test, *Go to Note* on a busy machine can land on the chapter's first page.
-**Severity:** Low.
-**Sprint:** Not assigned.
-**Status:** 🔵 Open.
-
----
-
 ## I-0447: `[Apple]` On a Mosaic, a tile's own menu does it to that tile alone when several are chosen
 
 **Found:** 2026-12-25, in [SP-309]'s live pass, on Linux (step 8). ⚠️ On the Mac, iPad and iPhone by reading; not reproduced in the app.
@@ -236,18 +215,6 @@ not in the trash — via `.fileDialogDefaultDirectory`. To rule: which folder, a
 **Severity:** Low — one extra navigation; nothing is opened from the trash unless the writer picks it.
 **Status:** 🔵 Open.
 
-## I-0368: `[Linux]` The scene's Tags card is a comma field, where the Mac's is chips
-
-**Found:** 2026-11-22, planning [SP-235] (Q3, (user, 2026-11-22: *"Q1-Q6 as recommended, implement SP-235"*)).
-**What:** Linux's scene Tags card is one line edit, "comma, separated, tags" (`platforms/linux/src/SceneInspector.cpp:188`). The Mac's
-scene Tags card is chips with a ✕ and an add field (`WritingToolCards.swift`, `TagChip`). On Linux a tag cannot hold a comma, and the
-shape differs from the Mac's, which Linux adopts.
-**How the object detail view does it ([SP-235]):** chips with ✕ and "Add a tag…", duplicates and blanks refused
-(`ObjectDetailDialog::rebuildTags`, its `FlowLayout`).
-**Next:** give the scene Tags card the same chips.
-**Severity:** Low — a tag with a comma is rare.
-**Status:** 🔵 Open.
-
 ## I-0367: `[Apple]` The object cards restate the kinds
 
 **Found:** 2026-11-22, planning [SP-234] (Q5, user 2026-11-22: *"Q1-Q5 as recommended, implement SP-234"*).
@@ -260,19 +227,6 @@ from the project's vocabulary: a type that names the kind with a scene at the ot
 scene endpoint.
 **Next:** derive the Mac's cards the same way (the symbol and title are presentation and may stay a per-kind lookup with a fallback).
 **Severity:** Low — correct today.
-**Status:** 🔵 Open.
-
----
-
-## I-0361: `[Linux]` The timeline's zoom buttons are drawn from fallback fonts
-
-**Found:** 2026-11-13, by gdb during [I-0349]'s investigation: at launch Qt searched fallback fonts for ◎ (`U+25CE`, 122 engines
-tried) and − (`U+2212`, 10). They are the Timeline panel's zoom buttons: `zoomSceneBtn_` "◎" (`TimelinePanel.cpp:57`) and
-`zoomOutBtn_` "−" (`TimelinePanel.cpp:74`). **Measured** ([SP-217] Q2, scrivi-vm, a fresh process, the app font): `A` 14 ms;
-◎ 37 ms, drawn by DejaVu Sans; − 18 ms, drawn by Noto Sans Bengali. Under [SP-217]'s 100 ms bar, so out of that Sprint
-(user, 2026-11-13: *"Q1–Q3 as recommended"*).
-**Why it might matter:** the cost grows with the fonts installed; a minus from a Bengali face may not match the `+` beside it.
-**Next:** look at the two buttons on scrivi-vm; if they look wrong, draw both from one face that has them, or use icons.
 **Status:** 🔵 Open.
 
 ---

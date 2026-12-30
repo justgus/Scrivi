@@ -1,3 +1,5 @@
+*Last Updated: 2026-12-30 (T-0977–T-0980 → 🟠, [SP-314].)*
+*Last Updated: 2026-12-30 (**T-0977–T-0980 filed**, [SP-314].)*
 *Last Updated: 2026-12-30 (**T-0974–T-0976 ✅ Verified** and archived with [SP-313].)*
 *Last Updated: 2026-12-28 (**T-0974–T-0976 → 🟡 Active, SP-313** (user, 2026-12-28: *"Activate and build"*).)*
 *Last Updated: 2026-12-28 (**T-0974–T-0976 filed** for [SP-313] in 🔵 Planning (user, 2026-12-28: *"Plan S8.  Add I-0449 to the Sprint."*).)*
@@ -1281,6 +1283,10 @@ archive files reconstructed after the fact from secondary sources.
 | T-0974 | `[Linux]` the inscription, in the Keep, Hall and Arcade | ✅ SP-313 | **EP-070** | ✅ Verified | [`Task-verified-0974.md`](Verified/Task-verified-0974.md) |
 | T-0975 | `[Linux]` the Trunk and its Mosaics: inscriptions, the foot, the fade between tabs | ✅ SP-313 | **EP-070** | ✅ Verified | [`Task-verified-0974.md`](Verified/Task-verified-0974.md) |
 | T-0976 | `[Linux]` the Trunk's last sweep (LT10) | ✅ SP-313 | **EP-070** | ✅ Verified | [`Task-verified-0974.md`](Verified/Task-verified-0974.md) |
+| T-0977 | `[Core]` two versions of one work: one in the Keep, others set aside | 🟡 SP-314 | — | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0978 | `[Linux]` two versions of one work, in the Keep, Trunk, Mosaics and Spyglass | 🟡 SP-314 | — | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0979 | `[Apple]` two versions of one work, in the Keep, Trunk, Mosaics and Spyglass | 🟡 SP-314 | — | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
+| T-0980 | `[Cross]` the four destinations at the top of the destination menu | 🟡 SP-314 | — | 🟠 Implemented - Not Verified | [`Task-active.md`](Task-active.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
 | T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |

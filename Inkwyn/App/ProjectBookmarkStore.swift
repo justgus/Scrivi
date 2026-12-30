@@ -77,7 +77,28 @@ enum ProjectBookmarkStore {
     }
 
     /// EP-061 (SP-246, Epic Q8): every project this device has opened — the Keep's first-launch seed.
-    static func knownProjectIDs() -> [String] { bookmarks().keys.sorted() }
+    static func knownProjectIDs() -> [String] { bookmarks().keys.filter { !$0.contains("|") }.sorted() }
+
+    // SP-314: a work may have several versions — packages with one projectID. The plain projectID's bookmark is the Keep's version
+    // (what a deep link or a restore opens); each package also has its own, so one set aside is still reached.
+
+    static func versionKey(_ projectID: String, at path: String) -> String { projectID + "|" + standard(path) }
+
+    /// One spelling of a path (no slash at its end, no /private).
+    static func standard(_ path: String) -> String { (path as NSString).standardizingPath }
+
+    /// Follows the Keep's lists. `entered`: a version now in the Keep — the projectID's bookmark becomes its own. `stayed`: its
+    /// own is the projectID's. `resting`: in the Trunk, the only version — kept from the projectID's when it has none (older builds).
+    static func follow(entered: [KeepWork], stayed: [KeepWork], resting: [KeepWork]) {
+        let before = bookmarks()
+        var map = before
+        for w in entered { if let own = map[versionKey(w.projectID, at: w.lastPath)] { map[w.projectID] = own } }
+        for w in stayed { if let b = map[w.projectID] { map[versionKey(w.projectID, at: w.lastPath)] = b } }
+        for w in resting where map[versionKey(w.projectID, at: w.lastPath)] == nil {
+            if let b = map[w.projectID] { map[versionKey(w.projectID, at: w.lastPath)] = b }
+        }
+        if map != before { persist(map) }
+    }
 
     static func hasBookmark(projectID: String) -> Bool {
         !projectID.isEmpty && bookmarks()[projectID] != nil

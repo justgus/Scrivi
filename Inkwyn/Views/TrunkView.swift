@@ -225,7 +225,7 @@ struct TrunkSurface: View {
             await env.keep.load()
             await trunk.load()
         }
-        .onChange(of: env.keep.setAsideWorks.map(\.projectID)) { Task { await trunk.loadProfiles() } }   // SP-297 Q8
+        .onChange(of: env.keep.setAsideWorks.map(\.id)) { Task { await trunk.loadProfiles() } }   // SP-297 Q8
     }
 }
 
@@ -504,13 +504,17 @@ struct TrunkObjectView: View {
 
     var body: some View {
         let keep = env.keep
+        // SP-314: a Mosaic's Folio may name a version that is in the Keep again, or none.
+        let work = keep.work(object.id), key = work?.id ?? object.id, folder = work.flatMap(keep.folder(of:))
+        let called = KeepModel.called(object.title, folder)
         switch object.kind {
         case .folio, .found:
             ZStack(alignment: .bottomLeading) {
-                FolioShape(folio: keep.folios[object.id], selected: selected, art: keep.art[object.id])
+                FolioShape(folio: keep.folios[key], selected: selected, art: keep.art[key])
                 if detail != .mark {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(object.title).font(.headline).lineLimit(2)
+                        if let folder { Text(folder).font(.caption).lineLimit(1).truncationMode(.middle) }   // SP-314 Q11
                         if object.kind == .found {
                             Text(object.occurrences == 1 ? "1 passage" : "\(object.occurrences) passages").font(.caption)
                             if detail == .full { Text(env.trunk.place(of: object.id)).font(.caption).foregroundStyle(.secondary) }
@@ -525,7 +529,7 @@ struct TrunkObjectView: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(object.kind == .found ? "\(object.title), \(object.occurrences) passages" : "\(object.title), set aside")
+            .accessibilityLabel(object.kind == .found ? "\(called), \(object.occurrences) passages" : "\(called), set aside")
         case .fragment, .gathering:
             VStack(alignment: .leading, spacing: 6) {
                 if detail != .mark {
@@ -571,7 +575,7 @@ private struct TrunkOccurrences: View {
 
     var body: some View {
         List {
-            Section(finds.title) {
+            Section(env.trunk.name(of: finds.work)) {
                 ForEach(Array(finds.results.enumerated()), id: \.offset) { _, r in
                     VStack(alignment: .leading, spacing: 4) {
                         (Text("\(r.match.before)\(Text(r.match.text).bold().foregroundStyle(Color.accentColor))\(r.match.after)"))
@@ -598,8 +602,7 @@ private struct TrunkOccurrences: View {
 
     /// SP-299 Q7: the work as it stood at the occurrence, the words found marked.
     private func open(_ r: TrunkResult) {
-        guard let w = env.keep.works.first(where: { $0.projectID == finds.projectID }) else { return }
-        Palimpsest.open(w, at: PalimpsestTarget(eventID: r.match.eventID, sceneID: r.sceneID, offsetUtf8: r.match.startUtf8,
+        Palimpsest.open(finds.work, at: PalimpsestTarget(eventID: r.match.eventID, sceneID: r.sceneID, offsetUtf8: r.match.startUtf8,
                                                 lengthUtf8: r.match.endUtf8 - r.match.startUtf8), env: env)
     }
 
@@ -626,7 +629,7 @@ enum TrunkActions {
     @MainActor @ViewBuilder static func menu(_ o: TrunkObject, _ env: AppEnvironment) -> some View {
         switch o.kind {
         case .folio:
-            Button("Resume Production") { env.trunk.resume(projectID: o.id) }
+            Button("Resume Production") { env.trunk.resume(o.id) }
             Button("Look Back Through the Spyglass") { Palimpsest.open(o, env: env) }   // SP-299 Q7
             Button("Discover Related Material…") { env.trunk.relatedTo = o.id }   // SP-297 Q7
             addToMosaic(o, env)

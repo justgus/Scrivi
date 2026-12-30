@@ -209,13 +209,14 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     connect(trunkPage_, &TrunkPage::errorRaised, this, &LandingWindow::showError);
     connect(trunkPage_, &TrunkPage::beginRequested, this, &LandingWindow::beginFromMosaic);
     SceneInspector::lookAtOrigin() = [self](const QVariantMap& origin, QObject* context, std::function<void(bool)> done) {   // SP-311 Q8
-        const QString id = origin.value(QStringLiteral("projectID")).toString();
-        const QString path = self.isNull() ? QString() : self->keep_->work(id).lastPath;
-        if (path.isEmpty()) { done(false); return; }
-        AsyncCall::run<bool>(context, [path] { return QFileInfo::exists(QDir(path).filePath(QStringLiteral("project.json"))); }, [=](bool there) {
-            if (there && !self.isNull()) { Spyglass::open(id, TrunkSurface::titleOf(*self->keep_, id), path, spyglassTargetOf(origin)); }
-            done(there);
-        }, [done] { done(false); });
+        if (self.isNull()) { done(false); return; }
+        self->keep_->findHolding(context, origin, [=](const KeepModel::Work& w) {   // SP-314 Q12
+            if (w.lastPath.isEmpty()) { done(false); return; }
+            AsyncCall::run<bool>(context, [path = w.lastPath] { return QFileInfo::exists(QDir(path).filePath(QStringLiteral("project.json"))); }, [=](bool there) {
+                if (there && !self.isNull()) { TrunkSurface::lookThrough(*self->keep_, w, spyglassTargetOf(origin)); }
+                done(there);
+            }, [done] { done(false); });
+        });
     };
     connect(trunkPage_, &TrunkPage::shownRequested, this, [this] {
         setDestination(Destination::Trunk);
@@ -329,7 +330,7 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
     // Exactly ONE of these per `openProjectAsync` (AsyncCall guarantees it), so each clears `openingPath_`.
     connect(&bridge_, &ScriviBridge::projectOpened, this, [this](const QVariantMap& result) {
         const QString path = openingPath_;
-        const bool admit = openingAdmits_;
+        const bool admit = openingAdmits_, replaces = std::exchange(openingReplaces_, false);
         openingPath_.clear();
         opening_->hide();
         if (result.isEmpty() || !result.contains(QStringLiteral("mode"))) { return; }
@@ -348,7 +349,8 @@ LandingWindow::LandingWindow(AppEnvironment* env, QString defaultProjectsFolder)
             box.exec();
             return;
         }
-        if (admit) { keep_->admit(result.value(QStringLiteral("projectID")).toString(), path); }
+        if (replaces) { keep_->admitInstead(result.value(QStringLiteral("projectID")).toString(), path); }
+        else if (admit) { keep_->admit(result.value(QStringLiteral("projectID")).toString(), path); }
         // ⚠️ SP-144 ([I-0232] AC5): the envelope goes with it, so the editor does not open the same project again.
         if (shell_ != nullptr) { shell_->openEditor(path, QFileInfo(path).completeBaseName(), result); }
         // SP-290 Q7: a mark's link followed — its scene or object, once the window has the project.
@@ -443,12 +445,18 @@ void LandingWindow::showDestinationPage()
                               : destination_ == Destination::Trunk && trunk_->isLoaded() ? 4 : 1);
 }
 
-// SP-246 Q8 and the Mac's finished menu (KeepView.swift): the Keep's commands, Settings, then the four destinations.
+// The Mac's menu (KeepView.swift): the four destinations first (SP-314, T-0980), the place's own commands, Settings.
 // Organize… and the Shelf join with their Sprint (S3).
 void LandingWindow::buildDestinationMenu()
 {
     QMenu* m = destinationMenu_;
     m->clear();
+    for (const Destination d : {Destination::Keep, Destination::Hall, Destination::Arcade, Destination::Trunk}) {
+        QAction* a = m->addAction(GlyphIcon::icon(glyphName(d)), tr(info(d).name), this, [this, d] { setDestination(d); });
+        a->setCheckable(true);
+        a->setChecked(d == destination_);   // choosing the current one again only dismisses the menu (UX-03)
+    }
+    m->addSeparator();
     if (destination_ == Destination::Keep) {
         // SP-255 Q5 (the Mac's SP-248 Q4): the Keep's own Undo / Redo, named as the Edit menu names them.
         QUndoStack* u = keep_->undoStack();
@@ -474,6 +482,7 @@ void LandingWindow::buildDestinationMenu()
             a->setChecked(keep_->shelfSide() == side);
             sides->addAction(a);
         }
+        m->addSeparator();
     }
     if (destination_ == Destination::Hall) {
         hall_->addDestinationArrangeCommands(m);   // SP-281: the Hall's Undo / Redo, Organize…, Find…
@@ -496,12 +505,6 @@ void LandingWindow::buildDestinationMenu()
     m->addAction(tr("Inkwyn Settings…"), this, [this] {
         if (auto* a = findChild<QAction*>(QStringLiteral("appSettingsAction"))) { a->trigger(); }
     });
-    m->addSeparator();
-    for (const Destination d : {Destination::Keep, Destination::Hall, Destination::Arcade, Destination::Trunk}) {
-        QAction* a = m->addAction(GlyphIcon::icon(glyphName(d)), tr(info(d).name), this, [this, d] { setDestination(d); });
-        a->setCheckable(true);
-        a->setChecked(d == destination_);   // choosing the current one again only dismisses the menu (UX-03)
-    }
     // This menu outlives its showing: a shortcut here would stay live beside the window's own (Edit ▸ Find ▸ Find…'s Ctrl+F), and
     // two live for one key fire NEITHER (SP-285 live pass). Its shortcuts are labels: the keys are the menu bar's and the surfaces'.
     // Its items, not its children: an action QMenu::addAction makes is not the menu's child on Qt 6.10 (found by the smoke).
@@ -962,19 +965,24 @@ void LandingWindow::openPath(const QString& path, bool admit)
     // [SP-293] T-0897: a Finder copy of a work in the Keep — ask BEFORE it opens; it may be the wrong copy.
     keep_->findKeptCopy(path, {}, [this, path, admit](const QString& kept) {
         openingAdmits_ = admit && kept.isEmpty();
+        openingReplaces_ = false;
         if (!kept.isEmpty()) {
             opening_->hide();
-            // Short: a long title ran off the dialog (the user, 2026-12-17).
-            QMessageBox box(QMessageBox::Question, tr("Project already in the Keep"),
-                            tr("The Keep's copy of this work is at %1. Inkwyn can open “%2”, but will not add it to the Keep while "
-                               "that copy is in it. To keep this one instead, remove the other from the Keep first.")
-                                .arg(kept, QFileInfo(path).fileName()),
+            // Short: a long title ran off the dialog (the user, 2026-12-17). SP-314 Q9, Q13: one version in the Keep, its Shelf counted.
+            const QList<KeepModel::Work> works = keep_->works();
+            const QString where = std::ranges::any_of(works, [&](const KeepModel::Work& w) { return w.lastPath == kept && keep_->shelf().contains(w.id); }) ? tr("on the Shelf") : tr("in the Keep");
+            QMessageBox box(QMessageBox::Question, tr("Another version is in the Keep"),
+                            (admit ? tr("Another version of this work is %1, at %2. Set it aside in the Trunk and put “%3” in its place?")
+                                   : tr("Another version of this work is %1, at %2. Inkwyn can open “%3” without adding it to the Keep."))
+                                .arg(where, kept, QFileInfo(path).fileName()),
                             QMessageBox::NoButton, this);
             box.setObjectName(QStringLiteral("copyQuestion"));
+            QPushButton* replace = admit ? box.addButton(tr("Set the Other Aside"), QMessageBox::YesRole) : nullptr;
             QPushButton* open = box.addButton(tr("Open the Copy"), QMessageBox::AcceptRole);
             box.setDefaultButton(box.addButton(QMessageBox::Cancel));
             box.exec();
-            if (box.clickedButton() != open) {
+            openingReplaces_ = replace != nullptr && box.clickedButton() == replace;
+            if (box.clickedButton() != open && !openingReplaces_) {
                 openingPath_.clear();
                 pendingLink_.clear();
                 return;

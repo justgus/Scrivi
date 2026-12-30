@@ -449,15 +449,12 @@ bool SpyglassPage::find(const QString& query, bool forward)
 {
     if (query.isEmpty() || view_->isHidden()) { return false; }
     const QTextCursor c = view_->textCursor();
-    const QString& text = drawn_.text;
     const int from = c.hasSelection() ? drawn_.drawnAt(forward ? c.selectionEnd() : c.selectionStart(), forward) : drawn_.drawnAt(place(), false);
-    qsizetype hit = forward ? text.indexOf(query, from, Qt::CaseInsensitive) : from > 0 ? text.lastIndexOf(query, from - 1, Qt::CaseInsensitive) : -1;
-    if (!forward && hit >= 0 && hit + query.size() > from) { hit = hit > 0 ? text.lastIndexOf(query, hit - 1, Qt::CaseInsensitive) : -1; }
-    if (hit < 0) { hit = forward ? text.indexOf(query, 0, Qt::CaseInsensitive) : text.lastIndexOf(query, -1, Qt::CaseInsensitive); }
+    const int hit = drawn_.find(query, from, forward);
     if (hit < 0) { return false; }
     QTextCursor found(&doc_);
-    found.setPosition(drawn_.sourceAt(int(hit), false));
-    found.setPosition(drawn_.sourceAt(int(hit + query.size()), true), QTextCursor::KeepAnchor);
+    found.setPosition(drawn_.sourceAt(hit, false));
+    found.setPosition(drawn_.sourceAt(hit + int(query.size()), true), QTextCursor::KeepAnchor);
     view_->setTextCursor(found);
     view_->ensureCursorVisible();
     return true;
@@ -465,15 +462,23 @@ bool SpyglassPage::find(const QString& query, bool forward)
 
 // ---- The window ----------------------------------------------------------------------------------------------------------------
 
-Spyglass* Spyglass::open(const QString& projectID, const QString& title, const QString& path, const SpyglassTarget& target)
+Spyglass* Spyglass::open(const QString& projectID, const QString& title, const QString& path, const SpyglassTarget& target, const QString& version,
+                         const QString& folder)
 {
-    Spyglass* w = find(projectID);
-    const bool already = w != nullptr;
-    if (!already) {
-        w = new Spyglass(projectID, title);
-        windows().insert(projectID, w);
+    const QString key = version.isEmpty() ? projectID : version;
+    Spyglass* w = find(key);
+    if (w == nullptr) {   // open since before the work had another version, or while it had: the same package is the same window
+        for (const auto& each : std::as_const(windows())) {
+            if (each != nullptr && each->projectID_ == projectID && each->path_ == path) { w = each; }
+        }
+        if (w != nullptr) { windows().remove(w->key_); }
     }
+    const bool already = w != nullptr;
+    if (!already) { w = new Spyglass(projectID, title); }
+    w->key_ = key;
+    windows().insert(key, w);
     w->path_ = path;
+    w->setWindowTitle(folder.isEmpty() ? tr("%1 — Spyglass").arg(title) : tr("%1 — %2 — Spyglass").arg(title, folder));
     w->page_->setWork(path, title);
     w->show();
     w->raise();
@@ -483,7 +488,7 @@ Spyglass* Spyglass::open(const QString& projectID, const QString& title, const Q
     return w;
 }
 
-Spyglass* Spyglass::find(const QString& projectID) { return windows().value(projectID).data(); }
+Spyglass* Spyglass::find(const QString& key) { return windows().value(key).data(); }
 
 Spyglass::Spyglass(QString projectID, const QString& title) : QWidget(nullptr, Qt::Window), projectID_(std::move(projectID)), title_(title)
 {
@@ -638,7 +643,7 @@ void Spyglass::start(const SpyglassTarget& target)
     asked_.mark = target.lengthUtf8 > 0;
     SpyglassTarget t = asked_;
     if (t.eventID.isEmpty()) {
-        const QVariantMap k = QSettings().value(keptKey(projectID_)).toMap();
+        const QVariantMap k = QSettings().value(keptKey(key_)).toMap();
         t.eventID = str(k, "eventID");
         t.through = str(k, "through");
         t.place = k.value(QStringLiteral("place"), 0).toInt();
@@ -804,7 +809,7 @@ void Spyglass::findNext(bool forward)
 void Spyglass::keep()
 {
     if (page_->isLoading() || page_->eventID().isEmpty() || !page_->failure().isEmpty()) { return; }
-    QSettings().setValue(keptKey(projectID_), QVariantMap{{QStringLiteral("eventID"), page_->eventID()}, {QStringLiteral("through"), page_->tip()},
+    QSettings().setValue(keptKey(key_), QVariantMap{{QStringLiteral("eventID"), page_->eventID()}, {QStringLiteral("through"), page_->tip()},
                                                           {QStringLiteral("place"), page_->place()}});
 }
 
@@ -886,6 +891,6 @@ void Spyglass::closeEvent(QCloseEvent* event)
 {
     remember_.stop();
     keep();
-    windows().remove(projectID_);   // closing: a reopen now makes a new window, never this dying one
+    windows().remove(key_);   // closing: a reopen now makes a new window, never this dying one
     QWidget::closeEvent(event);
 }

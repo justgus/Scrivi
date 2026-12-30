@@ -2231,6 +2231,18 @@ int ScriviBridge::ReaderText::linkAt(int drawn) const
     return -1;
 }
 
+int ScriviBridge::ReaderText::find(const QString& query, int from, bool forward) const
+{
+    if (query.isEmpty()) { return -1; }
+    if (forward) {
+        const qsizetype hit = text.indexOf(query, from, Qt::CaseInsensitive);
+        return int(hit >= 0 ? hit : text.indexOf(query, 0, Qt::CaseInsensitive));
+    }
+    const qsizetype last = from - query.size();   // wholly before `from`
+    const qsizetype hit = last >= 0 ? text.lastIndexOf(query, last, Qt::CaseInsensitive) : -1;
+    return int(hit >= 0 ? hit : text.lastIndexOf(query, -1, Qt::CaseInsensitive));
+}
+
 int ScriviBridge::ReaderText::targetOf(const QString& name) const
 {
     for (const ReaderTarget& t : targets) {

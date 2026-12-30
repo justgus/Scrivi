@@ -1,3 +1,4 @@
+*Last Updated: 2026-12-30 (**SP-314 → 🔵 Planning** (user, 2026-12-30: *"Linux Tidying Sprint."*).)*
 *Last Updated: 2026-12-30 (**EP-070 → ✅ CLOSED** (user, 2026-12-30: *"Close EP-070"*): the Linux Trunk is finished.)*
 *Last Updated: 2026-12-30 (**SP-313 (EP-070 S8) ✅ Closed** (user, 2026-12-30: *"Close SP-313"*); live pass complete.)*
 *Last Updated: 2026-12-30 ([SP-313] live pass 1–14 ✅ on Linux (user, 2026-12-30: *"I've pushed it.  And I ran the Live Pass.  Steps 1-14 pass."*); CI green on `32acf186`; ⏳ the user's approval to close.)*
@@ -692,6 +693,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-311** | `[Linux]` **[EP-070]** S7 — Begin a Story from a Mosaic, its ceremony, a scene's origin (T-0968–T-0970) | EP-070 | 2026-12-25 | 2026-12-27 | ✅ Closed → [record](Closed/Sprint-SP-311.md) |
 | **SP-312** | `[Cross]` **[EP-070]** extra, before S8 — a Folio in a Mosaic's order joins the begun work (T-0971–T-0973) | EP-070 | 2026-12-27 | 2026-12-28 | ✅ Closed → [record](Closed/Sprint-SP-312.md) |
 | **SP-313** | `[Linux]` **[EP-070]** S8 — the inscriptions, smoother Grounds, the LT10 sweep (T-0974–T-0976, I-0449, I-0433, I-0443, I-0380) | EP-070 | 2026-12-28 | 2026-12-30 | ✅ Closed → [record](Closed/Sprint-SP-313.md) |
+| **SP-314** | `[Cross]` Two versions of a work (Keep and Trunk); the destinations first in the menu; Linux tidying (T-0977–T-0980, I-0452, I-0445, I-0451, I-0368, I-0361) | — | 2026-12-30 | — | 🟡 Active → [record](Sprint-SP-314.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |

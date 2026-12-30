@@ -294,6 +294,18 @@ int main(int argc, char** argv)
           QStringLiteral("§4 larger text: more pages (%1 → %2), the same chapter").arg(before).arg(h->pages()));
     r->stepSize(-2);
     check(QTest::qWaitFor([&] { return !h->busy() && h->pages() == before; }, 10000), QStringLiteral("waited in vain (line 291)"));
+    // [SP-314] I-0451: a size changed while the last one is still being laid out is laid out too.
+    r->stepSize(1);
+    check(QTest::qWaitFor([&] { return !h->busy() && h->pages() > before; }, 10000), QStringLiteral("§4 one size larger: more pages"));
+    const int oneLarger = h->pages();
+    r->stepSize(-1);
+    check(QTest::qWaitFor([&] { return !h->busy() && h->pages() == before; }, 10000), QStringLiteral("§4 and back"));
+    r->stepSize(2);
+    r->stepSize(-1);
+    check(h->busy() && QTest::qWaitFor([&] { return !h->busy() && h->pages() == oneLarger; }, 10000),
+          QStringLiteral("§4 two size changes at once: the last one is shown (%1, not %2)").arg(oneLarger).arg(h->pages()));
+    r->stepSize(-1);
+    check(QTest::qWaitFor([&] { return !h->busy() && h->pages() == before; }, 10000), QStringLiteral("§4 and back again"));
     r->resize(1600, 800);
     check(QTest::qWaitFor([&] { return !h->busy() && h->pages() < before; }, 10000),
           QStringLiteral("§4 wider than tall: two columns, fewer pages (%1 → %2)").arg(before).arg(h->pages()));

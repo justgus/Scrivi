@@ -270,7 +270,7 @@ void TrunkSurface::showStatus()
             lines.append(passages == 0 ? tr("Nothing matches.") : passages == 1 ? tr("1 passage") : tr("%1 passages").arg(passages));
             QStringList not_;
             for (const Finds& f : finds_) {
-                if (!f.unavailable.isEmpty()) { not_.append(QStringLiteral("%1 (%2)").arg(titleOf(f.projectID), f.unavailable)); }
+                if (!f.unavailable.isEmpty()) { not_.append(QStringLiteral("%1 (%2)").arg(labelOf(f.projectID), f.unavailable)); }
             }
             if (!not_.isEmpty()) { lines.append(tr("Could not search: %1").arg(not_.join(QStringLiteral(", ")))); }
             if (!notSearched_.isEmpty()) { lines.append(tr("Cancelled. Not searched: %1").arg(notSearched_.join(QStringLiteral(", ")))); }
@@ -337,7 +337,7 @@ void TrunkSurface::updatePanel()
     panelShows_ = shows;
     passages_->clear();
     if (!show) { return; }
-    panelTitle_->setText(o->title);
+    panelTitle_->setText(called(o->title, o->folder, QStringLiteral(" — ")));
     for (const QVariant& v : f->results) {
         const QVariantMap r = v.toMap(), m = map(r, "match"), n = map(r, "occurrences");
         QStringList cited{str(r, "chapterTitle"), str(r, "sceneTitle")};
@@ -380,10 +380,20 @@ QString TrunkSurface::titleOf(const QString& projectID) const { return titleOf(*
 
 QString TrunkSurface::titleOf(const KeepModel& keep, const QString& projectID)
 {
-    const KeepModel::Card card = keep.card(projectID);
+    const KeepModel::Card card = keep.card(keep.work(projectID).id);
     const QString title = card.state == KeepModel::CardState::Ready ? str(card.summary, "title")
                                                                     : QFileInfo(keep.work(projectID).lastPath).completeBaseName();
     return title.isEmpty() ? tr("Untitled") : title;
+}
+
+QString TrunkSurface::called(const QString& title, const QString& folder, const QString& between) { return title.isEmpty() || folder.isEmpty() ? title + folder : title + between + folder; }
+
+QString TrunkSurface::labelOf(const QString& id) const { return called(titleOf(id), keep_->folderOf(keep_->work(id)), QStringLiteral(" — ")); }
+
+void TrunkSurface::lookThrough(const KeepModel& keep, const KeepModel::Work& w, const SpyglassTarget& at)
+{
+    const QString folder = keep.folderOf(w);
+    Spyglass::open(w.projectID, titleOf(keep, w.id), w.lastPath, at, folder.isEmpty() ? QString() : w.version, folder);
 }
 
 QString TrunkSurface::placeNow(const QString& projectID) const
@@ -407,7 +417,7 @@ void TrunkSurface::runNext()
     const Call c = search ? searches_.takeFirst() : reads_.takeFirst();
     asking_ = true;
     if (search) {
-        searching_ = c.projectID.isEmpty() ? QString() : titleOf(c.projectID);
+        searching_ = c.projectID.isEmpty() ? QString() : labelOf(c.projectID);
         showStatus();
     }
     HistoryGate::ask(this, false, c.work, [this, done = c.done](const QVariantMap& r) {
@@ -476,7 +486,7 @@ void TrunkSurface::search()
     for (const KeepModel::Work& w : works) {
         QVariantMap ask = base;
         ask.insert(QStringLiteral("goneOnly"), w.setAsideAt.isEmpty());   // Q3: what the others still hold is not what is looked for here
-        calls.append({w.projectID, [path = w.lastPath, ask, chosen, unread = tr("its World objects could not be read")]() mutable {
+        calls.append({w.id, [path = w.lastPath, ask, chosen, unread = tr("its World objects could not be read")]() mutable {
             if (const QVariantMap gone = HistoryGate::missing(path); !gone.isEmpty()) { return gone; }
             ScriviBridge b;
             QVariantList scenes;
@@ -496,7 +506,7 @@ void TrunkSurface::search()
             QVariantMap r = b.trunkSearchWork(path, ask);
             r.insert(QStringLiteral("tied"), scenes);
             return r;
-        }, [this, generation, tied, id = w.projectID](const QVariantMap& r) {
+        }, [this, generation, tied, id = w.id](const QVariantMap& r) {
             if (generation != searchGeneration_) { return; }
             --searchLeft_;
             tied->append(r.value(QStringLiteral("tied")).toList());
@@ -536,7 +546,7 @@ void TrunkSurface::cancelSearch()
     if (!isSearching()) { return; }
     const QString trunk = tr("the passages in the Trunk");
     if (asking_ && searches_.size() < searchLeft_) { notSearched_.append(searching_.isEmpty() ? trunk : searching_); }
-    for (const Call& c : std::as_const(searches_)) { notSearched_.append(c.projectID.isEmpty() ? trunk : titleOf(c.projectID)); }
+    for (const Call& c : std::as_const(searches_)) { notSearched_.append(c.projectID.isEmpty() ? trunk : labelOf(c.projectID)); }
     dropSearch();
     arrange();
 }
@@ -575,6 +585,7 @@ QList<Object> TrunkSurface::foundIn(const QList<Object>& resting) const
         KeepModel::Work w = keep_->work(f.projectID);
         w.scale = 1;
         Object o{f.projectID, Object::Kind::Found, titleOf(f.projectID), {}, {}, {}, {}, {}, {}};
+        o.folder = keep_->folderOf(w);
         o.occurrences = f.total;
         o.growth = 1 + double(std::min<qint64>(f.total, 40)) / 80;
         o.frame = QRectF(QPointF(), keep_->size(w) * o.growth);
@@ -601,28 +612,19 @@ void TrunkSurface::lookAt(int row)
     t.sceneID = str(r, "sceneID");
     t.offsetUtf8 = m.value(QStringLiteral("startUtf8")).toLongLong();
     t.lengthUtf8 = m.value(QStringLiteral("endUtf8")).toLongLong() - t.offsetUtf8;
-    Spyglass::open(f->projectID, titleOf(f->projectID), keep_->work(f->projectID).lastPath, t);
+    lookThrough(*keep_, keep_->work(f->projectID), t);
 }
 
 void TrunkSurface::look(const QString& id)
 {
     const Object* o = find(id);
     if (o == nullptr) { return; }
-    SpyglassTarget t;
-    QString project = o->id;
-    if (o->kind == Object::Kind::Fragment || o->kind == Object::Kind::Gathering) {
-        project = str(o->from, "projectID");
-        t.eventID = str(o->from, "eventID");
-        t.sceneID = str(o->from, "sceneID");
-        t.offsetUtf8 = o->from.value(QStringLiteral("offsetUtf8")).toLongLong();
-        t.lengthUtf8 = o->from.value(QStringLiteral("length")).toLongLong();
-    }
-    const QString path = keep_->work(project).lastPath;
-    if (path.isEmpty()) {
-        emit errorRaised(tr("Its work is not in the Keep or the Trunk, so it cannot be read."));
-        return;
-    }
-    Spyglass::open(project, titleOf(project), path, t);
+    const auto open = [this](const KeepModel::Work& w, const SpyglassTarget& t) {
+        if (w.lastPath.isEmpty()) { emit errorRaised(tr("Its work is not in the Keep or the Trunk, so it cannot be read.")); return; }
+        lookThrough(*keep_, w, t);
+    };
+    if (o->kind != Object::Kind::Fragment && o->kind != Object::Kind::Gathering) { open(keep_->work(o->id), {}); return; }
+    keep_->findHolding(this, o->from, [open, t = spyglassTargetOf(o->from)](const KeepModel::Work& w) { open(w, t); });
 }
 
 QVariantMap TrunkSurface::passageAt(int row) const
@@ -631,7 +633,7 @@ QVariantMap TrunkSurface::passageAt(int row) const
     if (f == finds_.end() || row < 0 || row >= f->results.size()) { return {}; }
     const QVariantMap r = f->results.at(row).toMap(), m = map(r, "match");
     const qint64 from = m.value(QStringLiteral("startUtf8")).toLongLong();
-    QVariantMap entry{{QStringLiteral("projectID"), f->projectID},
+    QVariantMap entry{{QStringLiteral("projectID"), keep_->work(f->projectID).projectID},
                       {QStringLiteral("workTitle"), titleOf(f->projectID)}, {QStringLiteral("eventID"), str(m, "eventID")},
                       {QStringLiteral("sceneID"), str(r, "sceneID")}, {QStringLiteral("offsetUtf8"), from},
                       {QStringLiteral("length"), m.value(QStringLiteral("endUtf8")).toLongLong() - from}};
@@ -665,11 +667,9 @@ void TrunkSurface::readWords()
 {
     for (const Object& e : std::as_const(entries_)) {
         if (e.mode != QLatin1String("retained") || !words_.value(e.id).isEmpty()) { continue; }
-        const QString project = str(e.from, "projectID"), path = keep_->work(project).lastPath, event = str(e.from, "eventID"), scene = str(e.from, "sceneID");
+        const QString project = str(e.from, "projectID"), event = str(e.from, "eventID"), scene = str(e.from, "sceneID");
         const qint64 offset = e.from.value(QStringLiteral("offsetUtf8")).toLongLong(), length = e.from.value(QStringLiteral("length")).toLongLong();
-        ask(false, {project, [path, event, scene] {
-            return HistoryGate::missing(path).isEmpty() ? ScriviBridge::historyTextAt(path, event, scene) : QVariantMap{};
-        }, [this, id = e.id, scene, offset, length](const QVariantMap& r) {
+        ask(false, {project, [paths = keep_->pathsOf(project), event, scene] { return KeepModel::textAt(paths, event, scene); }, [this, id = e.id, scene, offset, length](const QVariantMap& r) {
             words_.insert(id, around(map(r, "texts").value(scene).toString(), offset, length));
             ++profilesVersion_;
             arrange();
@@ -698,8 +698,8 @@ void TrunkSurface::recompose()
 QSet<QString> TrunkSurface::worksHere() const
 {
     QSet<QString> works;
-    for (const KeepModel::Work& w : keep_->setAsideWorks()) { works.insert(w.projectID); }
-    for (const Object& e : entries_) { works.insert(str(e.from, "projectID")); }
+    for (const KeepModel::Work& w : keep_->setAsideWorks()) { works.insert(w.id); }
+    for (const Object& e : entries_) { for (const KeepModel::Work& w : keep_->versionsOf(str(e.from, "projectID"))) { works.insert(w.id); } }
     return works;
 }
 
@@ -707,18 +707,18 @@ void TrunkSurface::readProfiles()
 {
     const QSet<QString> needed = worksHere();
     QList<KeepModel::Work> works = keep_->works();
-    works.removeIf([&](const KeepModel::Work& w) { return !needed.contains(w.projectID); });
+    works.removeIf([&](const KeepModel::Work& w) { return !needed.contains(w.id); });
     QStringList ids;
-    for (const KeepModel::Work& w : std::as_const(works)) { ids.append(w.projectID); }
+    for (const KeepModel::Work& w : std::as_const(works)) { ids.append(w.version); }
     ids.sort();
     if (const QString key = u'\n' + ids.join(u'\n'); key == neededKey_) { return; } else { neededKey_ = key; }
     unprofiled_.clear();
     for (const KeepModel::Work& w : std::as_const(works)) {
-        ask(false, {w.projectID, [path = w.lastPath] {
+        ask(false, {w.id, [path = w.lastPath] {
             if (const QVariantMap gone = HistoryGate::missing(path); !gone.isEmpty()) { return gone; }
             ScriviBridge b;
             return b.trunkWorkProfile(path);
-        }, [this, id = w.projectID](QVariantMap r) {
+        }, [this, id = w.id](QVariantMap r) {
             r.remove(QStringLiteral("index"));
             if (!r.contains(QStringLiteral("objects"))) {
                 if (!unprofiled_.contains(titleOf(id))) { unprofiled_.append(titleOf(id)); }
@@ -739,9 +739,12 @@ QVariantList TrunkSurface::worldObjects(const Object& o) const
     if (o.kind == Object::Kind::Folio) { return profiles_.value(o.id).value(QStringLiteral("objects")).toList(); }
     const QStringList scenes = scenesOf(o.from);
     QVariantList out;
-    for (const QVariant& v : profiles_.value(str(o.from, "projectID")).value(QStringLiteral("objects")).toList()) {
-        const QStringList in = v.toMap().value(QStringLiteral("scenes")).toStringList();
-        if (std::ranges::any_of(scenes, [&](const QString& s) { return in.contains(s); })) { out.append(v); }
+    for (const KeepModel::Work& w : keep_->versionsOf(str(o.from, "projectID"))) {   // the first version with anything of its scenes
+        for (const QVariant& v : profiles_.value(w.id).value(QStringLiteral("objects")).toList()) {
+            const QStringList in = v.toMap().value(QStringLiteral("scenes")).toStringList();
+            if (std::ranges::any_of(scenes, [&](const QString& s) { return in.contains(s); })) { out.append(v); }
+        }
+        if (!out.isEmpty()) { break; }
     }
     return out;
 }
@@ -807,7 +810,10 @@ QList<Object> TrunkSurface::ordered(const QList<Object>& resting) const
     if (narrowed) { kept.removeIf([&](const Object& o) { return !arranged_->contains(o.id); }); }
     if (organization_ == Organization::Origin) {   // by work, by title: its Folio, then its passages, oldest first
         const auto folio = [](const Object& o) { return o.kind == Object::Kind::Folio; };
-        const auto work = [&](const Object& o) { return folio(o) ? o.id : str(o.from, "projectID"); };
+        const auto work = [&](const Object& o) {
+            const QString project = str(o.from, "projectID"), here = keep_->work(project).id;
+            return folio(o) ? o.id : here.isEmpty() ? project : here;
+        };
         std::ranges::sort(kept, [&](const Object& a, const Object& b) {
             const QString wa = work(a), wb = work(b);
             if (wa != wb) {

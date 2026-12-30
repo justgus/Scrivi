@@ -84,7 +84,10 @@ public:
     QString text(QAccessible::Text t) const override
     {
         if (!shelf_) { return {}; }
-        if (t == QAccessible::Name) { return shelf_->titleOf(id_); }
+        if (t == QAccessible::Name) {
+            const QString folder = shelf_->model()->folderOf(shelf_->model()->work(id_));
+            return folder.isEmpty() ? shelf_->titleOf(id_) : shelf_->titleOf(id_) + QStringLiteral(", ") + folder;
+        }
         if (t == QAccessible::Description) {
             const KeepModel::Card c = shelf_->model()->card(id_);
             if (c.state == KeepModel::CardState::Ready) {
