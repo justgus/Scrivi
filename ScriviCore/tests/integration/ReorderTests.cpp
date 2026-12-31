@@ -6,6 +6,7 @@
 #include "scrivi/ScriviCore.hpp"
 #include "scrivi/Requests.hpp"
 
+#include "mocks/UniqueStamp.hpp"
 #include "mocks/DeterministicUUIDProvider.hpp"
 #include "mocks/FixedClock.hpp"
 #include "mocks/MockGitProvider.hpp"
@@ -17,7 +18,6 @@
 
 #include <algorithm>
 #include <atomic>
-#include <chrono>
 #include <filesystem>
 #include <string>
 
@@ -38,7 +38,7 @@ struct TempDir {
         static std::atomic<int> counter{0};
         path = fs::temp_directory_path() / ("scrivi-reorder-" + std::to_string(::getpid()) + "-" +
                                             std::to_string(counter.fetch_add(1)) + "-" +
-                                            std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+                                            scrivi::testing::uniqueStamp());
         fs::create_directories(path);
     }
 

@@ -5,13 +5,13 @@
 #include "scrivi/Requests.hpp"
 #include "scrivi/Results.hpp"
 
+#include "mocks/UniqueStamp.hpp"
 #include "mocks/DeterministicUUIDProvider.hpp"
 #include "mocks/FixedClock.hpp"
 #include "mocks/MockGitProvider.hpp"
 #include "mocks/MockSecureStore.hpp"
 #include "platform/LocalFileSystem.hpp"
 
-#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -41,8 +41,7 @@ struct AssetFixture {
 
     AssetFixture()
         : projectDir(fs::temp_directory_path() /
-                     ("scrivi-asset-test-" + std::to_string(
-                         std::chrono::steady_clock::now().time_since_epoch().count())))
+                     ("scrivi-asset-test-" + scrivi::testing::uniqueStamp()))
         , appSupportDir(projectDir / "appsupport")
         , core([&]{
             scrivi::CoreServices svc;

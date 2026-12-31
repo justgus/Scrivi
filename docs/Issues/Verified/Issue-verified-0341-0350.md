@@ -13,6 +13,7 @@ Issues the user has VERIFIED, archived out of `Issue-active.md`.
 | **I-0347** | `[Linux]` **Split Scene moves the caret's line to the TOP of the viewport** (the edit is right; the view jumps). Found in [T-0661] step 1. → [details](#i-0347) | Medium | [SP-190] | ✅ **Verified 2026-11-04** ([T-0661] re-run: Pass) |
 | **I-0348** | `[Linux]` ⛔ **After structural edits and a quit, the project reopens in the wrong place** — left at *"Thanksgiving"* in chapter 6's last scene; reopened near chapter 14. Found in [T-0661] step 8. (Apple's [I-0328] was the Mac's close path; this is Linux's quit.) → [details](#i-0348) | High | [SP-190] | ✅ **Verified 2026-11-04** ([T-0661] re-run: Pass) |
 | **I-0350** | `[Linux]` **Linux CI red since [I-0346]: the accessibility smoke's harness re-reported a delta's own edits** — its "split mid-book" step corrupted the scene list, fatal under `SCRIVI_VERIFY_SCENE_TEXT` (CI's setting). Test-only; the app guards it (`EditorShell::applyDelta`). → [details](#i-0350) | Medium | [SP-204] | ✅ **Verified 2026-11-05** (Linux CI on `main` green, run 42089629645; user approved) |
+| **I-0349** | `[Linux]` ⛔ **After a load the window freezes ~5.5 s — GNOME offers "Wait or Force Quit"** (user, 2026-11-04: *"It only started happening today"*). ✅ Measured: the first paint of the manuscript loads FALLBACK FONTS one by one through fontconfig (`QFontEngineMulti::ensureEngineAt` → `FT_New_Face`, main-thread stack sampled); present since at least 2026-11-02 (build 1.0.321); the dialog is likely new with today's gnome-shell upgrade. ✅ A part was mine ([SP-203]'s accessibility layer handled each of a load's thousands of events alone) — coalesced. ✅ **Part 2 (fonts) fixed and verified** ([SP-217], 2026-11-13); ⏳ Part 3: dumas still pauses ~751 ms (accessibility rebuilds the Find text for every scene at once). → [details](#i-0349) | Medium | — | ✅ **Verified 2026-12-30** |
 
 ---
 
@@ -175,3 +176,49 @@ already in the scene list. The shell holds `loading_` for exactly this (`EditorS
 **Fix (test only):** `tests/accessibility_smoke.cpp` — `Harness::applyingDelta` set around the delta; the handler skips it.
 **Evidence:** all 40 CI smoke steps green in Docker as non-root with `SCRIVI_VERIFY_SCENE_TEXT=1` (2026-11-05).
 **Status:** ✅ **Verified 2026-11-05** (user, 2026-11-05: *"yes to both."*).
+
+---
+
+## I-0349: `[Linux]` After a load the window freezes ~5.5 s ("Wait or Force Quit")
+
+**Status:** ✅ **Verified** 2026-12-30 (user, 2026-12-30: *"I-0349 Freeze after load is no longer observed (verified)."*). Parts 1 and 2 were fixed and verified on 2026-11-13. Part 3 (0.75 s on Dumas, measured then) was not measured again.
+
+**Found:** 2026-11-04 (user: *"After load the UI freezes and the 'Wait or force Quit' dialog surfaces. wait a few seconds and it
+goes away … It only started happening today."*); in both of [T-0661]'s logs too (5.5 s after `load: finished`).
+**Measured (scrivi-vm, the real app in its own display and bus, a throwaway copy of app-support, dumas over the share):**
+| Run | After `load: finished` |
+|---|---|
+| today (1.0.352), accessibility on | stall 5.3 s |
+| today, no D-Bus | stall 5.3 s |
+| before today's accessibility code (`21ca0bb`), accessibility on | stall 4.8 s |
+| 2026-11-02 evidence logs (1.0.321) | stall ≥ 2.3 s (the watchdog's second report) |
+**Where:** the main thread, sampled twice with gdb during the stall: `ManuscriptEditor::paintEvent` → `QPlainTextDocumentLayout::
+layoutBlock` → `QTextEngine::shapeText` → `QFontEngineMulti::ensureEngineAt` → `QFontconfigDatabase` / `FT_New_Face` — the FIRST
+paint shaping the manuscript and loading fallback font engines one at a time. Font packages and caches did not change today
+(caches 2026-11-02); `gnome-shell` was upgraded at 12:21 — it shows the "Wait or Force Quit" dialog.
+**Part 1 — mine, fixed (2026-11-04):** [SP-203]'s layer handled each accessibility event alone; a load's highlight pass raises one
+per block (thousands), each a page-map refresh. ✅ Coalesced per turn: one refresh, the turn's edits re-sent; a burst (> 50)
+re-sends only the caret. `ManuscriptAccessibility.cpp` (`flush`); AT-SPI check still passes (keystroke insert, caret). Its share
+of the freeze: the first page build, ~130–180 ms.
+**Part 2 — open:** which characters send the first paint to fallback fonts, and keeping that off the window's way. ⏳
+**Part 2 — ✅ the cause found (2026-11-13)** (user, 2026-11-13: *"I loaded a small project with no world
+/mnt/scrivi-net/projects/the-river-of-time.scrivi … it took almost 10 seconds … I need to know why"*):
+- **The log** (build 1.0.391): `load: finished in 202 ms (3 scenes)`, then the window did not answer for **9.9 s**, "nothing
+  Scrivi has marked"; again on relaunch (9.8 s). The project does have a world (Eskandar, 35 objects, resolved).
+- **Reproduced off the share** (scrivi-vm, the user's build, a copy of the project + world + app-support in `/tmp`, Xvfb):
+  12.5 s. So it is not SMB.
+- **Where** (main thread, gdb): `EditorShell::refreshBranchMarks` (`EditorShell.cpp:2783`) → `ManuscriptEditor::
+  visibleBlockNumbers` (`ManuscriptEditor.cpp:1094`) → `QPlainTextDocumentLayout::layoutBlock` → `QTextEngine::shapeText` →
+  `QFontEngineMulti::ensureEngineAt` → `FT_New_Face` — the first layout of the manuscript.
+- **Which character** (gdb on `stringToCMap` / `ensureEngineAt`): **`U+005C`, the backslash**, with Qt trying fallback engine
+  1, 2, 3, 4, … in turn. These scenes store every `.` and `,` escaped (`\.`, `\,`), and a hidden escape backslash is drawn in
+  `ManuscriptPresenter::hiddenFormat()` (`ManuscriptPresenter.cpp:284`) at **0.01 pt** — 0 px. At that size no engine yields a
+  glyph, so Qt opens fallback font after fallback font, and scrivi-vm has **2,278** (`fc-list`). Any hidden markup (`**`, `#`,
+  escapes) takes the same path; dumas' 5.5 s was sampled in the same stack (Part 1's record).
+- **The fix** (not built): hide markup at a size that still resolves to ≥ 1 px in the manuscript's own (bundled) family, so the
+  primary engine answers — keeping W3's zero-width residue (design §2.4) — then measure the load again on scrivi-vm.
+**Part 2 — ✅ fixed in [SP-217], VERIFIED 2026-11-13** (user, 2026-11-13: *"Linux steps 1-5 and Mac step 6 all pass, close SP-217"*): a hidden mark is drawn at 0.75 pt (1 px) in the manuscript's face,
+its advance cancelled by letter spacing (`ManuscriptPresenter::hide`, `ManuscriptPresenter.cpp:282`). scrivi-vm, before → after:
+the-river-of-time 11.6 s → **no stall**; dumas 11.0 s → **751 ms**.
+**Part 3 — open (found 2026-11-13):** dumas' remaining 751 ms is the accessibility layer rebuilding the Find presented text for
+all 1,174 scenes at once on the main thread (`ManuscriptAccessibility` → `PresentedText::refresh` → `buildScene`), sampled.

@@ -5,6 +5,7 @@
 #include "scrivi/ObjectTypes.hpp"
 #include "worlds/WorldStore.hpp"
 
+#include "mocks/UniqueStamp.hpp"
 #include "mocks/DeterministicUUIDProvider.hpp"
 #include "mocks/FixedClock.hpp"
 #include "mocks/MockGitProvider.hpp"
@@ -45,8 +46,7 @@ struct SearchFixture {
 
     SearchFixture()
         : projectDir(fs::temp_directory_path() /
-                     ("scrivi-search-test-" + std::to_string(
-                         std::chrono::steady_clock::now().time_since_epoch().count())))
+                     ("scrivi-search-test-" + scrivi::testing::uniqueStamp()))
         , appSupportDir(projectDir / "appsupport")
         , core([&]{
             scrivi::CoreServices svc;

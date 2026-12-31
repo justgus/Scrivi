@@ -1,3 +1,11 @@
+*Last Updated: 2026-12-30 (T-0556 (with T-0982, T-0983), T-0628, T-0667, T-0784, T-0981 → [`Task-active.md`](Task-active.md) with [SP-315] (user, 2026-12-30: *"Activate and build"*); **T-0416 removed**: shipped as T-0441, ✅ Verified 2026-08-23.)*
+
+*Last Updated: 2026-12-30 (**T-0473 ⛔️ closed** → [`Task-closed-0473.md`](Closed/Task-closed-0473.md): [SP-315] Q2 (user, 2026-12-30: *"As recommended"*).)*
+
+*Last Updated: 2026-12-30 (**T-0556 redesigned** as Begin Focus / End Focus (user, 2026-12-30: *"Change "Hide All" to "Begin Focus", which becomes "End Focus" to exit."*); **T-0982, T-0983 filed** → [SP-315] (🔵 Planning).)*
+
+*Last Updated: 2026-12-30 (**T-0390, T-0391, T-0418 removed**: ✅ Verified since 2026-08 and archived in [`Task-verified-0390-0418-0391.md`](Verified/Task-verified-0390-0418-0391.md); [EP-070]'s Audit Check missed them. **T-0981 filed**; it and T-0473, T-0556, T-0628, T-0667, T-0784 → [SP-315] (🔵 Planning) (user, 2026-12-30: *"Let's make a cleanup Sprint for all platforms so far"*).)*
+
 *Last Updated: 2026-12-27 (**T-0971 → [SP-312]**, moved to `Task-active.md` (user, 2026-12-27: *"Plan it next"*).)*
 *Last Updated: 2026-12-27 (**T-0971 filed** — a Folio in a Mosaic's order becomes part of the work begun from it, on every platform; from [SP-311]'s live pass (user, 2026-12-27: *"If I can add a folio to a mosaic, and add it to the mosaic order, then it should become part of the newly begun work.  If there is some objection to that, then we should disallow Folios from being added to Mosaics."*).)*
 *Last Updated: 2026-12-21 (**T-0915 → [SP-298]**, moved to Task-active.md (user, 2026-12-21: *"Plan S4b"*).)*
@@ -377,9 +385,6 @@ Tasks listed here are **documented, unstarted, and not assigned to an active Spr
 | 🟠 **Implemented — Not Verified** | [`Task-unverified.md`](Task-unverified.md) |
 | ✅ **Verified** | `Verified/Task-verified-XXXX.md` — removed from **both** list files |
 
-> ✅ **T-0390, T-0418 and T-0391 left this file 2026-08-19** when **SP-100 was activated** — they are
-> 🟡 Active / assigned and live in [`Task-active.md`](Task-active.md). Their detail sections below are
-> retained as the plan of record until the sprint closes.
 
 ⚠️ **A Task's row leaves this file when its Sprint closes.** The Sprint archive is the record of
 truth; a backlog row that outlives its Sprint can only ever contradict it. **A Sprint may be
@@ -396,12 +401,8 @@ status changes on its own layer.
 | T-0701 | `[Cross]` Delete a relationship type no edge uses (a new endpoint, every platform) | ⚠️ None yet | 🔵 Backlog — [SP-237] Q5 (ruled 2026-11-22) |
 | T-0118 | Scroll bar fidelity — per-scene character-ratio thumb position and size | EP-011 | 🔵 Backlog |
 | T-0197 | Enable Core Spotlight donation on iOS/iPadOS (+ iOS deep-link/bookmark consumer); visionOS when backend links | EP-017 (deferred from T-0190) | 🔵 Backlog |
-| **T-0473** | ⚠️ **`[Apple]` Timeline endpoint parity** — reach `resolve_timeline_project_times`, `set_timeline_epoch_offset`, `set_world_epoch_offset`. ⚠️ **Unreached on Apple; bridged on Linux by SP-121** | ⚠️ **None — no Epic** | 🔵 **Backlog** — ⚠️ **user ruling 2026-08-25: tracked, NOT scheduled** |
 | T-0621 | `[Cross]` Explore a whole-manuscript history view (a tree, or a branching timeline) | ⚠️ None yet | 🔵 Backlog — exploration |
-| T-0628 | `[Cross]` EP-052: keep a held queue on local disk and push it when the project returns | EP-052 (unscheduled) | 🔵 Backlog |
-| T-0667 | `[Cross]` EP-054: paste a Copy as HTML chapter into AO3 itself once it is back online | EP-054 | 🔵 Backlog — waits for the AO3 invitation (~2026-12-03) |
 | T-0805 | `[Cross]` Open the Arcade World and the Bibliography World in Worldbuilder | — (moved out of EP-064 2026-12-09) | 🔵 Backlog |
-| T-0784 | `[Cross]` Read an ePub as a manuscript (Import ▸ Manuscript…, a readable admission, its cover as the project's artwork) | ⚠️ None yet (EP-063 candidate) | 🔵 Backlog — Q1–Q3 open |
 
 > ✅ **T-0477 – T-0479 LEFT this file 2026-08-31 when SP-124 was ACTIVATED**, per the standing rule that
 > active Tasks never sit in the backlog. ✅ **They are now VERIFIED (2026-09-10) and ARCHIVED** →
@@ -442,34 +443,6 @@ status changes on its own layer.
 
 **Open:** how Worldbuilder opens a World with no project — to be read from the code and ruled before it is scheduled.
 
-## 🔵 T-0784 — `[Cross]` Read an ePub as a manuscript
-
-**Epic:** ⚠️ none yet (an [EP-063] candidate) · **Status:** 🔵 Backlog · **Date Requested:** 2026-12-04 (as T-0783).
-
-**Today:** Import ▸ Manuscript… reads Markdown, plain text, `.docx` and Scrivener only (`scrivi_import_manuscript`,
-`scrivi_c_api.cpp:1441`). An ePub can't become a project, so the Keep never gets its cover, and an admitted ePub can't be read
-in Inkwyn's reader, counted, exported as anything but its original, or given a working copy.
-
-**Shape (recommended):** a new reader in `ScriviCore/src/manuscript/` beside `ManuscriptDocx` / `ManuscriptScrivener`, returning
-the same `ImportedManuscript`:
-- The spine's XHTML documents in order, as chapters; their text into Markdown (paragraphs, emphasis, headings, lists, scene breaks
-  `<hr/>`); the title and `dc:creator`s from the OPF.
-- The cover (as T-0783 finds it) committed as the new project's artwork (`commitArtwork`, mode `cover`), so it is in the Keep.
-- Then Add a Completed Work… treats an ePub as readable ([SP-262] Q10's split moves): Inkwyn's reader, a word count, Export Work
-  in every format, Make a Working Copy….
-
-**Open questions:**
-- **Q1 — what is a chapter.** Each spine document, or the nav's table of contents (one file can hold several chapters, one chapter
-  can span files)? Recommended: the nav where it exists, else the spine.
-- **Q2 — front and back matter.** The cover page, title page, contents and copyright pages: skipped by their `epub:type`, kept as
-  their own chapters, or kept as text the notes report? Recommended: skipped when typed, reported in the notes.
-- **Q3 — DRM.** An encrypted ePub (`META-INF/encryption.xml`): refused with its own reason, as "legacyDoc" is. Recommended: yes.
-
-**Depends on:** T-0783 (the cover lookup is shared). **Size:** a Sprint of its own.
-
-**Acceptance:** Import ▸ Manuscript… of an ePub makes a project with its chapters, title, authors and cover; the import's notes
-say what was left out; admitting an ePub reads it like a Word document; core tests on a small ePub fixture.
-
 ## 🔵 T-0690 — `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac
 
 **Epic:** [EP-055] (AC9) · **Status:** 🔵 Backlog · **Sprint:** [SP-228] (🔵 Planning) →
@@ -482,19 +455,6 @@ builds onto TestFlight for internal and then external testers. Findings, questio
 
 
 ---
-
-## 🔵 T-0667 — `[Cross]` EP-054: paste a Copy as HTML chapter into AO3 itself
-
-**Epic:** [EP-054] (EP-054 AC4) · **Status:** 🔵 Backlog — ⏸ **waits for AO3 to issue the invitation to join** (requested 2026-11-18; expected ~2026-12-03, user, 2026-11-24; AO3 is back online) · **Sprint:** Not Assigned · **Date Requested:** 2026-11-09 (from [SP-207] AC7 at
-its close; user: *"close SP-207"*, after the AC was proposed to move here)
-
-**What:** the one AC7 step [SP-207] could not run: AO3 was reported offline (a data breach). When it is back, copy a chapter
-with File ▸ Copy as HTML, paste it into AO3's submission box (the HTML field), and check AO3's own preview. [SP-207] proved the
-output against a port of AO3's code (the private test page, otwarchive `452391b6`): every tag and paragraph kept. This checks
-the real site and its stylesheet. A failure is a new Issue.
-
----
-
 
 ### T-0118 — Scroll bar fidelity — per-scene character-ratio thumb position and size
 
@@ -550,118 +510,6 @@ so a tapped Spotlight result can resolve a persisted project across launches (`P
 is currently macOS-only). visionOS is out of scope until its `ScriviEngine` backend links (I-0053
 covered iOS/iPadOS only). Gated on (a) T-0189 ✅ done, and (b) iOS bookmark/restore parity.
 Rationale + assessment: [`Verified/Task-verified-0190.md`](Verified/Task-verified-0190.md).
-
-### T-0390 — External Change Repair Matrix: world-package conditions
-
-**Epic:** EP-031 (**SP-100 🟡 Active**) · **Status:** 🟡 **Active (2026-08-19)** — runs **first** in the build order.
-
-⚠️ **Greenfield, confirmed at SP-100 planning (2026-08-19):** the matrix
-(`Scrivi_External_Change_Repair_Matrix_v0_2.md`, 578 lines, conditions §6.1–§6.21) contains **zero
-occurrences of "world" or "scrivworld"**. Worlds landed in SP-097, three sprints after it was last
-revised. Scope: §6.22–§6.28 (package missing · `worldID` mismatch · corrupt `world.json` · permanently
-unresolvable binding · stale lock · object absent from the world index · worldless project) plus the §5
-state vocabulary. **Ruled (R3): document AND test against shipped behaviour; file disagreements as
-Issues rather than fixing them in a verification sprint.**
-
-⚠️ **§6.22 and §6.25 must state *absence is never deletion* in the document's own voice** — the matrix is
-where a maintainer looks to decide what a repair pass may delete, and **a pass written against the current
-document could destroy a writer's whole relationship graph and satisfy every rule in it.**
-
-### T-0391 — EP-031 verification + Epic close prep
-
-**Epic:** EP-031 (**SP-100 🟡 Active**) · **Status:** 🔵 Backlog — runs **last** in the build order; ⚠️ **owns the AC1 re-verification.**
-
-Per-AC pass over AC1–AC10 with named evidence. ⚠️ **AC1 and AC10 are AMENDED first, then verified**
-(SP-100 rulings R1/R2) — both carry clauses superseded by the §3.0 no-migration ruling. Also resolves the
-**T-0369 open question** below, and amends Doc 1 §3.0 consequence 4. **Claude cannot close the Epic.**
-
-### T-0418 — ⚠️ Live-use pass on the real rig
-
-**Epic:** EP-031 (**SP-100 🟡 Active**) · **Status:** 🔵 Backlog — runs **second** in the build order. ✅ **Rig backed up 2026-08-19 (user-confirmed).**
-
-Create an object in **each of the ten world kinds** plus a project-scoped `source`; relate them from both
-entrances including a symmetric and a cross-partition `cites` edge; **eject**; confirm pending
-presentation and that reattach restores **with no writer intervention** (I-0129's exact defect); quit and
-reopen with the drive present and absent.
-
-**Why it exists:** ⚠️ **four of EP-031's eleven sprints were unplanned and every one came from USE**, and
-SP-102's live runs produced eight Issues. Step 1 doubles as **AC1's re-verification performed by use**.
-
-⚠️ **Back up the rig first** — `~/Desktop/the-stairs-of-tintagael.scrivi` +
-`/Volumes/Scrivi Worlds/Eskandar.scrivworld` hold **real writing work**. Findings are **filed, not fixed**.
-⚠️ **May surface T-0416** (seeded relation types never reach existing projects) as a live blocker.
-
-### T-0416 — ⚠️ Seeded relation-type vocabulary does not reach existing projects
-
-**Epic:** EP-031 → **EP-034** · **Status:** ✅ **CLOSED — shipped as T-0441 + I-0149 (SP-118), Verified
-2026-08-23.** Deferred by user ruling 2026-08-17; scheduled 2026-08-21; shipped and verified 2026-08-23.
-
-⚠️ **Kept here for its history, not as open work**, and removed from the backlog table above. The record is
-[`../Sprints/Closed/Sprint-SP-118.md`](../Sprints/Closed/Sprint-SP-118.md) and
-[`Verified/Task-verified-0441-0445.md`](Verified/Task-verified-0441-0445.md).
-
-⚠️ **T-0441 alone did NOT fix it.** The reconciliation was placed in `RelationTypeStore::load()`, which a
-project open never calls — the repair shipped correct and unreachable, and **I-0149** is what actually
-made it run on open. ⚠️ **"On open" is an event, not a function.**
-
-`RelationTypeStore::load` re-seeds `objects/relation-types.json` **only** when the file is missing or
-unparseable (`RelationTypes.cpp:150-176`); a valid file is loaded verbatim, so **any change to the
-seeded vocabulary is invisible to every project already on disk**.
-
-Surfaced by **I-0125**: widening `appears-in` fixed new projects while the user's real project kept
-the old constrained type and kept failing chronicle creation. The immediate blocker cleared — his
-file was patched by hand — so the general mechanism is a separate decision.
-
-**Options considered:** reconcile seeded types on open (add missing, update changed, never touch
-writer-authored types); or carry a `seedVersion` in the file and re-seed on version bump.
-
-> ### ✅ CONFIRMED ON THE REAL RIG — 2026-08-21, and RULED
->
-> ⚠️ **`the-twisted-remains-of-myself.scrivi` still carries the pre-I-0125 `appears-in`** —
-> `sourceKind: "character"` and `inverseLabel: "has characters"`. **Proven by running the same operation
-> against both vocabularies through `scrivi_*`:** a fresh seed creates the edge; the drifted one fails with
-> *"endpoints do not satisfy the kind constraints of relation type 'appears-in'"*.
->
-> ⚠️ **`appears-in` is the type EIGHT of the ten object cards use**, and the object is written to disk
-> **before** the edge fails — so the writer is told creation failed while the object exists.
->
-> ✅ **`tintagael` is CLEAN** (hand-patched at I-0125), ⚠️ **so the rig will not reproduce this by
-> default** — a drifted fixture is required or a test passes vacuously.
->
-> ✅ **RULED (user, 2026-08-21): reconcile on open, seeded types only.** ⚠️ **Accepted consequence: it
-> overwrites a seeded type a writer deliberately edited** — chosen over leaving a hand-edited `appears-in`
-> broken forever with no explanation. **Scheduled as T-0441 in SP-118.**
-
-⚠️ **The earlier note here read "whatever is chosen must not clobber a type a writer deliberately
-customized."** ⚠️ **The 2026-08-21 ruling deliberately overrode that for SEEDED types** — it is the accepted
-consequence, chosen over leaving a hand-edited `appears-in` broken forever. It still holds in full for
-**writer-authored** codes, which reconciliation never touches and never deletes.
-
-✅ **As implemented (T-0441):** seeded codes are added if missing and replaced if they differ; every other
-code is left alone; nothing is deleted; and the file is written **only when something actually changed**
-(S3 — an unconditional rewrite would churn mtimes and Git status on every open).
-
----
-
-## ⚠️ T-0473 — `[Apple]` Timeline endpoint parity
-
-**Epic:** ⚠️ **NONE — deliberately unassigned** · **Ruled:** 2026-08-25 (user)
-
-⚠️ **Three endpoints are unreached on Apple**: `resolve_timeline_project_times`,
-`set_timeline_epoch_offset`, `set_world_epoch_offset`. ✅ **All three are bridged on Linux** (SP-121), and
-⚠️ **the two epoch-offset endpoints have real core implementations AND core tests** (`WorldStore`) — so
-this is a missing Apple surface, not missing capability.
-
-⚠️ **Linux's Timeline Panel is 1,422 lines and is the mature surface; Apple's is thinner.** ⚠️ **This is
-a genuine platform asymmetry**, and the endpoints exist because Linux needed them first.
-
-✅ **User ruling: Apple parity IS owed — file it so it is tracked rather than rediscovered at each audit.**
-⚠️ **NOT scheduled, and carries NO Epic** — it is a tracked debt, and ⚠️ **must not be read as a
-commitment in any current Epic.**
-
-⚠️ **`resolve_timeline_project_times` has NO core test either** — unlike the two epoch setters.
-
----
 
 ## ⚠️ T-0216 — closed OBE, with a coverage gap that outlived it
 
@@ -816,112 +664,6 @@ under the superseded SP-057 despite completing in SP-094.)*
 
 ---
 
-## 🔵 T-0556 — `[Cross]` ✅ **Focus Mode — View ▸ Hide All / Restore All**
-
-**Status:** 🔵 **Backlog** — filed 2026-09-29 from a user request during [SP-145]'s live pass.
-⛔ **NO SPRINT.** ⚠️ **`[Cross]` — ⛔ it must NOT ship on one platform only** (`feedback_linux_adopts_apple_shape`).
-
-⚠️ **THE USER, 2026-09-29:** ***"in both platforms I think the View menu should have a "Hide All"
-option that gets rid of everything except the ManuscriptView (focus mode) and a "Restore all" option
-that remembers what was hidden/viewed and restores that state upon request."***
-
-### ✅ What it is
-
-⚠️ **TWO menu items that operate on the SET of panes, not on any one of them:**
-- ✅ **`Hide All`** — ⛔ **everything except the Manuscript goes away.** ⚠️ **Focus mode.**
-- ✅ **`Restore All`** — ⚠️ **puts back EXACTLY what was showing before `Hide All`** — ⛔ **not a
-  blanket "show everything."**
-
-⛔ **THE REMEMBERING IS THE WHOLE FEATURE, AND IT IS THE PART THAT IS EASY TO GET WRONG.**
-⚠️ **The user said *"remembers what was hidden/viewed"*** — ✅ **so a writer who had the Timeline hidden
-and the Inspector shown gets THAT back, ⛔ not all three panes.**
-
-### ⚠️ What "everything" is — ⛔ and the two platforms do NOT have the same list
-
-✅ **READ — Apple's View menu (`ScriviApp.swift:318-341`) currently offers FOUR toggles:**
-
-| Pane | ✅ Apple toggle | ⚠️ Linux |
-| ---- | -------------- | -------- |
-| ✅ **Scene Inspector** | ✅ `⌥⌘I` | ✅ **exists; ✅ persists as of [T-0553]** |
-| ✅ **Timeline** | ✅ `⌥⌘T` | ⚠️ **exists; ⛔ does NOT persist ([I-0255])** |
-| ✅ **World Warnings** | ✅ **yes** | ⛔ **NOT CHECKED** |
-| ✅ **Buffers palette** | ⚠️ `⌥⌘B` — ⛔ **APP-GLOBAL, not per-window** | ⛔ **NOT CHECKED** |
-| ⛔ **Scene Navigator** | ⛔ **NOT IN THE VIEW MENU** — ⚠️ it is a `NavigationSplitView` column bound via `columnVisibility` ([T-0543]) | ⛔ **NO CONTROL AT ALL ([I-0256])** |
-
-⛔ **SO THIS TASK CANNOT BE BUILT FIRST ON EITHER PLATFORM.** ✅ **It depends on — ⚠️ both RULED
-2026-09-29, ⛔ neither yet BUILT:**
-- ✅ **[I-0256] RULED** — ⛔ **do NOT build a hide control; ⚠️ collapse the splitter to width 0.**
-  ✅ **Cheaper than assumed: `EditorShell.cpp:160` applies `setCollapsible(false)` ONLY to the inspector,
-  ⚠️ so the navigator (index 0) already collapses.** ⛔ **But the pre-collapse WIDTH must be remembered.**
-- ✅ **[I-0255] RULED — ⛔ timeline visibility PERSISTS.** ⚠️ **HARD dependency: `Restore All` cannot
-  restore a pane whose state does not survive a quit.**
-- ⚠️ **The Navigator on Apple is not a `Bool` this app owns** — ✅ **it is
-  `NavigationSplitViewVisibility` (`.all` / `.doubleColumn` / `.detailOnly`).** ⛔ **BUT THE USER'S
-  RULING APPLIES HERE TOO:** ✅ ***"on macOS the mechanism is similar, you are just sliding the
-  navigator away so it doesn't show by operating its button"*** — ⚠️ **so `Hide All` uses
-  `.detailOnly`, which is the existing button's own effect, ⛔ not a new mechanism.**
-
-### ✅ RULED 2026-09-29 — ⛔ IT PERSISTS. OPTION 2.
-
-⚠️ **THE USER:** ***"Focus mode should also persist across a restart, so the app comes up exactly the
-way the writer left it. And Restore All must therefore persist its memory through a restart."***
-
-⛔ **THE STUDY RECOMMENDED OPTION 1 (session-only) AND WAS OVERRULED** — ✅ **recorded because the
-reasoning that lost is worth keeping: it argued focus mode is a *working posture, not a document
-property*.** ⚠️ **The user's principle is stronger and simpler: ✅ *"the app comes up exactly the way
-the writer left it"*** — ⛔ **which is [EP-018]'s whole thesis and [EP-043]'s reason to exist.**
-
-✅ **SO THE REMEMBERED SET GOES THROUGH THE CORE**, ⚠️ **beside `inspectorHidden`
-(`scrivi_get/put_inspector_layout`)** — ✅ **the route [T-0553] just proved on Linux and Apple has used
-since [EP-018] Doc 2 AC4.**
-
-| ⚠️ What must persist | ✅ Why |
-| -------------------- | ----- |
-| ✅ **Whether focus mode is ON** | ⚠️ **so the app REOPENS in focus mode** — ⛔ the user's explicit words |
-| ✅ **The remembered SET** (what was showing before `Hide All`) | ⚠️ **so `Restore All` works AFTER a restart, ⛔ not just within a session** |
-| ✅ **The Navigator's pre-collapse WIDTH** | ⛔ **[I-0256]'s ruling collapses it to 0, which DISCARDS the width** — ⚠️ without this, restore lands on an arbitrary default |
-
-⛔ **THIS MAKES [I-0255] A HARD DEPENDENCY, NOT A SOFT ONE.** ⚠️ **`Restore All` cannot restore a
-timeline whose visibility is not persisted** — ✅ **and [I-0255] was RULED the same day to persist,
-⛔ so the two must land together or `Restore All` silently forgets one pane.**
-
-⚠️ **⛔ ONE SCHEMA WARNING, INHERITED:** ✅ **these keys go in the EXISTING `inspector-layout.json`
-document through the EXISTING endpoint pair** — ⛔ **NOT a second file.** ⚠️ **[I-0215] is what two
-owners of one schema cost once, ✅ and `InspectorLayoutStore`'s *"PATCH, NEVER RECONSTRUCT"* header
-(`:36-42`) is the rule that keeps unknown keys alive.**
-
-#### ⛔ **A GAP THE PERSISTENCE RULING EXPOSES ON APPLE — ✅ found by reading, not assumed**
-
-⚠️ **`EditorView.swift:56` declares `@State private var columnVisibility: NavigationSplitViewVisibility
-= .automatic`.** ⛔ **`@State` IS PER-VIEW AND IN-MEMORY** — ✅ **it is bound on BOTH the compact and
-regular branches (`:179`, `:223`) as of [T-0543], ⚠️ so the app can READ and SET it — ⛔ but nothing
-persists it.**
-
-✅ **SO APPLE'S NAVIGATOR HAS THE SAME SHAPE AS ITS TIMELINE ([I-0255]): ⚠️ a control exists, ⛔ and the
-writer's choice dies at quit.** ⚠️ **Under *"the app comes up exactly the way the writer left it"*, that
-is now in scope** — ✅ **and it is the reason `columnVisibility` must move off `@State` onto the
-session, ⛔ not merely be toggled by `Hide All`.**
-
-⚠️ **✅ THE EXISTING COMMENT AT `:53-55` IS STILL BINDING AND MUST NOT BE BROKEN:** ⛔ ***"`.automatic`
-is deliberate — it is what SwiftUI applied implicitly before this binding existed, so introducing the
-binding does NOT change first-open behaviour."*** ✅ **A restored value must therefore be ABSENT-MEANS-
-`.automatic`, ⛔ never a written default of `.all` or `.detailOnly`.**
-
-### ⚠️ Traps
-
-- ⛔ **`CommandGroup`, NOT `CommandMenu`, on Apple.** ✅ **`ScriviApp.swift:307-317` records that
-  `CommandMenu("View")` produced TWO View menus and was found by a live pass 2026-09-22.**
-- ✅ **THE BUFFERS-PALETTE TRAP IS BEING REMOVED, ⚠️ not worked around.** ⛔ **It was APP-GLOBAL
-  (`ScriviApp.swift:327`, `AppEnvironment.swift:102`), so `Hide All` in one window would have hidden it
-  for every window.** ✅ **USER RULED 2026-09-29: visibility becomes PER-SESSION — [T-0557].**
-  ⚠️ **SEQUENCE: [T-0557] BEFORE this Task's Apple half**, ⛔ **or `Hide All` ships with the defect the
-  ruling exists to prevent.** ⚠️ **Linux has no palette at all (`#if os(macOS)`), ✅ so its `Hide All`
-  is unaffected either way.**
-- ⚠️ **`Restore All` after a pane was toggled INDIVIDUALLY while hidden.** ⛔ **Undefined today** —
-  ✅ **the remembered set must either update or be invalidated.**
-
----
-
 ## 🔵 T-0557 — `[Apple]` ⚠️ **Copy Buffers palette visibility becomes PER-SESSION**
 
 **Status:** 🔵 **Backlog** — filed 2026-09-29 by user ruling. ⛔ **NO SPRINT.**
@@ -1002,24 +744,5 @@ the same flag in a different file; ✅ leaving it on `env` would give two toggle
   ⛔ **runs on project close** — ✅ **confirm the panel closes cleanly when the last project goes.**
 - ⚠️ **Persistence is NOT in scope.** ⛔ **The flag is in-memory today and stays in-memory** — ✅ **if it
   should survive a quit, that is [I-0255]'s ruling and [T-0556]'s question, not this Task's.**
-
----
-
-## 🔵 T-0628 — `[Cross]` EP-052: keep a held queue on local disk, push it when the project returns
-
-**Epic:** [EP-052] · **Status:** 🔵 Backlog (unscheduled; after [SP-195]) · **Date Requested:** 2026-10-26 (user: *"perhaps,
-in addition to Q1 holding the queue, we also allow the user to "save" the queue to a local persistent store so that, when
-the project becomes available again, the queued writes get pushed"*; *"File it as a backlog Task, but under EP-052."*)
-
-**What:** when the queue is held ([SP-195] Q1 (a)) because the project's location is gone, the writer can keep the held
-jobs in a per-project local store (keyed by project ID, in the app's own data folder) and quit. When the project is
-reachable again (at its next open, or when the drive returns while the app runs), the core pushes the kept jobs in order.
-- **Reopens v0.1 Q4** (*"no journal"*): that ruling was about crashes; this one is about an unreachable project. Gives
-  [T-0570]'s "can't be saved" question a third answer: keep them on this machine.
-- **No merge (user: a future version).** Each kept write records a fingerprint of the file it replaces; if the file no
-  longer matches at push time, the push stops and the writer is told, rather than overwriting an outside change.
-- **Order:** scene saves and history appends first; structural jobs ([SP-196]) when they are queued too. A structural job
-  in the held queue cannot be skipped, since the jobs behind it depend on it.
-- ⚠️ The local store holds manuscript text outside the project package.
 
 ---

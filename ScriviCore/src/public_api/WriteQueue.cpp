@@ -1,9 +1,14 @@
 #include "public_api/WriteQueue.hpp"
 
+#include "util/AtomicWrite.hpp"
+
 #include <algorithm>
 #include <exception>
+#include <filesystem>
+#include <fstream>
 #include <iterator>
 #include <new>
+#include <sstream>
 #include <utility>
 
 namespace scrivi::abi {
@@ -37,6 +42,9 @@ void WriteQueue::resetInForkedChild() {
     unwritten_.clear();
     running_ = 0;
     held_ = false;
+    current_.reset();
+    new (&keptMutex_) std::mutex();
+    keptFile_.clear();
 }
 
 WriteQueue::~WriteQueue() {
@@ -56,11 +64,12 @@ int64_t WriteQueue::push(Job job) {
     job.ticket = nextTicket_++;
     const int64_t ticket = job.ticket;
     pending_.push_back(std::move(job));
+    keptStale_ = true;
     startIfNeeded();
     return ticket;
 }
 
-int64_t WriteQueue::enqueueSave(const std::string& sceneID, std::function<util::JsonDoc()> run) {
+int64_t WriteQueue::enqueueSave(const std::string& sceneID, std::string request, std::function<util::JsonDoc()> run) {
     int64_t ticket = 0;
     int64_t superseded = 0;
     {
@@ -74,7 +83,7 @@ int64_t WriteQueue::enqueueSave(const std::string& sceneID, std::function<util::
                 break;
             }
         }
-        ticket = push(Job{0, Kind::save, sceneID, std::move(run), nullptr, {}});
+        ticket = push(Job{0, Kind::save, sceneID, std::move(run), nullptr, {}, std::move(request)});
         if (superseded != 0) {
             util::JsonDoc o;
             o.setInt64("ticket", superseded);
@@ -89,11 +98,11 @@ int64_t WriteQueue::enqueueSave(const std::string& sceneID, std::function<util::
     return ticket;
 }
 
-int64_t WriteQueue::enqueueStructural(std::function<util::JsonDoc()> run) {
+int64_t WriteQueue::enqueueStructural(std::string request, std::function<util::JsonDoc()> run) {
     int64_t ticket = 0;
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        ticket = push(Job{0, Kind::structural, {}, std::move(run), nullptr, {}});
+        ticket = push(Job{0, Kind::structural, {}, std::move(run), nullptr, {}, std::move(request)});
     }
     changed_.notify_all();
     return ticket;
@@ -104,8 +113,9 @@ void WriteQueue::enqueueHistoryAppend(FileSystem* fs, const AbsolutePath& log, c
         std::lock_guard<std::mutex> lock(mutex_);
         if (!pending_.empty() && pending_.back().kind == Kind::historyAppend && pending_.back().key == log) {
             pending_.back().text += lines;   // the tail has not started: one append carries both
+            keptStale_ = true;
         } else {
-            push(Job{0, Kind::historyAppend, log, {}, fs, lines});
+            push(Job{0, Kind::historyAppend, log, {}, fs, lines, {}});
         }
     }
     changed_.notify_all();
@@ -114,7 +124,7 @@ void WriteQueue::enqueueHistoryAppend(FileSystem* fs, const AbsolutePath& log, c
 void WriteQueue::enqueueHistoryState(FileSystem* fs, const AbsolutePath& state, const std::string& json) {
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        push(Job{0, Kind::historyState, state, {}, fs, json});
+        push(Job{0, Kind::historyState, state, {}, fs, json, {}});
     }
     changed_.notify_all();
 }
@@ -130,6 +140,12 @@ bool WriteQueue::landedLocked(int64_t ticket) const {
 }
 
 bool WriteQueue::waitFor(int64_t ticket, std::chrono::milliseconds timeout) {
+    {   // T-0628: a wait is where a kept file catches up with the jobs queued since (a close's last history records)
+        std::unique_lock<std::mutex> lock(mutex_);
+        const bool write = !keptFile_.empty() && keptStale_;
+        lock.unlock();
+        if (write) { (void)writeKeptNow(); }
+    }
     std::unique_lock<std::mutex> lock(mutex_);
     if (ticket <= 0) { ticket = nextTicket_ - 1; }
     const auto landed = [&] { return held_ || landedLocked(ticket); };
@@ -163,17 +179,30 @@ util::JsonDoc WriteQueue::runHistory(const Job& job) {
     // last chance, as `HistoryStore::checkpoint` was.
     if (job.kind == Kind::historyState) {
         for (auto& [path, lines] : unwritten_) {
-            if (!lines.empty() && job.fs->appendTextFile(path, lines).ok()) { lines.clear(); }
+            if (!lines.empty() && job.fs->appendTextFile(path, lines).ok()) {
+                std::lock_guard<std::mutex> lock(mutex_);
+                fileSizes_[path] += static_cast<int64_t>(lines.size());
+                lines.clear();
+            }
         }
         const auto r = job.fs->atomicWriteTextFile(job.key, job.text);
+        if (r.ok()) { noteFileSize(job.key, static_cast<int64_t>(job.text.size())); }
         o.setBool("ok", r.ok());
         if (!r.ok()) { o.setString("message", r.error().message); }
         return o;
     }
+    std::unique_lock<std::mutex> lock(mutex_);
     std::string& held = unwritten_[job.key];
     held += job.text;
+    if (current_) { current_->text.clear(); }   // now `unwritten_`'s
+    lock.unlock();
     const auto r = job.fs->appendTextFile(job.key, held);
-    if (r.ok()) { held.clear(); }
+    if (r.ok()) {
+        lock.lock();
+        fileSizes_[job.key] += static_cast<int64_t>(held.size());
+        held.clear();
+        lock.unlock();
+    }
     o.setBool("ok", r.ok());
     if (!r.ok()) { o.setString("message", r.error().message); }
     return o;
@@ -192,6 +221,7 @@ void WriteQueue::loop() {
         Job job = std::move(pending_.front());
         pending_.pop_front();
         running_ = job.ticket;
+        current_ = Job{job.ticket, job.kind, job.key, {}, job.fs, job.text, job.request};
         lock.unlock();
 
         const bool history = job.kind == Kind::historyAppend || job.kind == Kind::historyState;
@@ -207,6 +237,7 @@ void WriteQueue::loop() {
                 outcome = history ? runHistory(job) : job.run();
             }
             if (job.kind == Kind::structural && outcome.getBool("ok")) {
+                std::lock_guard<std::mutex> removed(mutex_);
                 const auto delta = outcome.getSubDoc("result").getSubDoc("delta");
                 for (const auto& id : delta.getStringArray("removedSceneIDs")) { removedScenes_.insert(id); }
                 for (std::size_t i = 0; i < delta.arraySize("scenes"); ++i) {
@@ -221,6 +252,7 @@ void WriteQueue::loop() {
 
         lock.lock();
         running_ = 0;
+        current_.reset();
         if (!history && unreachable(outcome)) {
             const std::string reason = outcome.getSubDoc("error").getString("message");
             if (job.ticket != reportedFailure_) {   // a retry's repeated failure says nothing new
@@ -252,7 +284,178 @@ void WriteQueue::loop() {
             outcomes_.push_back(std::move(outcome));
         }
         changed_.notify_all();
+        if (!keptFile_.empty()) {   // T-0628: what landed leaves the kept file; the last to land removes it
+            keptStale_ = true;
+            lock.unlock();
+            (void)writeKeptNow();
+            lock.lock();
+        }
     }
+}
+
+// ---- T-0628 (SP-315): what waits, kept on this computer ------------------------------------------------------------------
+
+std::string WriteQueue::markOf(std::string_view text) {
+    // FNV-1a and the length: it tells an outside change from none, it does not defend against a forged one.
+    std::uint64_t h = 14695981039346656037ull;
+    for (const char c : text) { h = (h ^ static_cast<unsigned char>(c)) * 1099511628211ull; }
+    return std::to_string(text.size()) + ":" + std::to_string(h);
+}
+
+void WriteQueue::noteSceneOnDisk(const std::string& sceneID, std::string_view text) {
+    auto mark = markOf(text);
+    std::lock_guard<std::mutex> lock(mutex_);
+    sceneMarks_[sceneID] = std::move(mark);
+}
+
+void WriteQueue::noteFileSize(const AbsolutePath& file, int64_t bytes) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    fileSizes_[file] = bytes;
+}
+
+std::string WriteQueue::sceneMark(const std::string& sceneID) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    const auto it = sceneMarks_.find(sceneID);
+    return it == sceneMarks_.end() ? std::string{} : it->second;
+}
+
+void WriteQueue::clearSceneMarks() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    sceneMarks_.clear();
+}
+
+bool WriteQueue::keeping() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return !keptFile_.empty();
+}
+
+void WriteQueue::forgetKeptConflicts() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    keptConflicts_.clear();
+}
+
+void WriteQueue::retryNow() {
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        held_ = false;
+    }
+    changed_.notify_all();
+}
+
+int64_t WriteQueue::keptCountLocked() const {
+    const auto writing = [](const Job& j) { return j.kind == Kind::save || j.kind == Kind::structural; };
+    return std::ranges::count_if(pending_, writing) + (current_ && writing(*current_) ? 1 : 0);
+}
+
+util::JsonDoc WriteQueue::keptLocked() const {
+    util::JsonDoc doc;
+    const auto relative = [&](const std::string& path) {
+        return std::filesystem::path(path).lexically_relative(keptRoot_).generic_string();
+    };
+    const auto add = [&](const Job& j) {
+        const bool history = j.kind == Kind::historyAppend || j.kind == Kind::historyState;
+        if (j.kind == Kind::historyAppend && j.text.empty()) { return; }
+        if (j.kind == Kind::save && removedScenes_.contains(j.key)) { return; }
+        util::JsonDoc d;
+        d.setString("kind", history ? (j.kind == Kind::historyAppend ? "historyAppend" : "historyState") : kindName(static_cast<int>(j.kind)));
+        if (history) {
+            d.setString("path", relative(j.key));
+            d.setString("text", j.text);
+        } else if (auto request = util::parseJson(j.request); request.ok()) {
+            d.setSubDoc("request", std::move(request.value()));
+        }
+        doc.appendToArray("jobs", std::move(d));
+    };
+    for (const auto& [path, lines] : unwritten_) {   // older than anything that waits
+        if (!lines.empty()) { add(Job{0, Kind::historyAppend, path, {}, nullptr, lines, {}}); }
+    }
+    if (current_) { add(*current_); }
+    for (const auto& j : pending_) { add(j); }
+    for (const auto& [id, mark] : sceneMarks_) {
+        util::JsonDoc d;
+        d.setString("sceneID", id);
+        d.setString("mark", mark);
+        doc.appendToArray("scenes", std::move(d));
+    }
+    for (const auto& [path, bytes] : fileSizes_) {
+        util::JsonDoc d;
+        d.setString("path", relative(path));
+        d.setInt64("bytes", bytes);
+        doc.appendToArray("files", std::move(d));
+    }
+    return doc;
+}
+
+Result<void> WriteQueue::writeKept(const AbsolutePath& file, util::JsonDoc doc, const std::vector<KeptText>& conflicts) {
+    std::error_code ec;
+    if (doc.arraySize("jobs") == 0 && conflicts.empty()) {
+        std::filesystem::remove(file, ec);
+        return Result<void>::success();
+    }
+    doc.setString("schema", "scrivi.keptWrites.v1");
+    for (const auto& c : conflicts) {
+        util::JsonDoc d;
+        d.setString("sceneID", c.sceneID);
+        d.setString("title", c.title);
+        d.setString("text", c.text);
+        doc.appendToArray("conflicts", std::move(d));
+    }
+    std::filesystem::create_directories(std::filesystem::path(file).parent_path(), ec);
+    return util::atomicWriteTextFile(file, doc.dump(-1));
+}
+
+Result<void> WriteQueue::writeKeptNow() {
+    std::lock_guard<std::mutex> order(keptMutex_);
+    std::unique_lock<std::mutex> lock(mutex_);
+    if (keptFile_.empty()) { return Result<void>::success(); }
+    const AbsolutePath file = keptFile_;
+    const auto conflicts = keptConflicts_;
+    auto doc = keptLocked();
+    keptStale_ = false;
+    if (keptCountLocked() == 0) {   // everything the writer was promised has landed: history alone is not kept
+        doc = util::JsonDoc{};
+        keptFile_.clear();
+        keptConflicts_.clear();
+    }
+    lock.unlock();
+    return writeKept(file, std::move(doc), conflicts);
+}
+
+Result<int64_t> WriteQueue::keepIn(const AbsolutePath& file, const AbsolutePath& root) {
+    std::vector<KeptText> earlier;
+    if (!keeping()) {
+        // ⛔ Never write over writing kept before: its conflicts stay, and jobs that were never replayed become some.
+        std::ifstream in(file, std::ios::binary);
+        std::stringstream text;
+        if (in) { text << in.rdbuf(); }
+        if (auto doc = util::parseJson(text.str()); in && doc.ok() && doc.value().isObject()) {
+            for (std::size_t i = 0; i < doc.value().arraySize("conflicts"); ++i) {
+                const auto c = doc.value().arrayItem("conflicts", i);
+                earlier.push_back({c.getString("sceneID"), c.getString("title"), c.getString("text")});
+            }
+            for (std::size_t i = 0; i < doc.value().arraySize("jobs"); ++i) {
+                const auto j = doc.value().arrayItem("jobs", i);
+                if (j.getString("kind") != "save") { continue; }
+                const auto r = j.getSubDoc("request");
+                earlier.push_back({r.getString("sceneID"), {}, r.getString("markdown")});
+            }
+        }
+    }
+    int64_t count = 0;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        count = keptCountLocked();
+        if (count == 0) { return Result<int64_t>::success(0); }
+        if (keptFile_.empty()) { keptConflicts_ = std::move(earlier); }
+        keptFile_ = file;
+        keptRoot_ = root;
+    }
+    if (auto r = writeKeptNow(); !r.ok()) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        keptFile_.clear();
+        return Result<int64_t>::failure(r.error());
+    }
+    return Result<int64_t>::success(count);
 }
 
 }  // namespace scrivi::abi

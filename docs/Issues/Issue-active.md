@@ -1,3 +1,7 @@
+*Last Updated: 2026-12-30 — **I-0447, I-0446, I-0377, I-0367, I-0352, I-0355, I-0360, I-0456 → 🟠 Resolved - Not Verified** ([SP-315]); ⏳ the live pass.*
+*Last Updated: 2026-12-30 — I-0456, I-0447, I-0446, I-0377, I-0367, I-0360, I-0355, I-0352 → here with [SP-315] (user, 2026-12-30: *"Activate and build"*).*
+*Last Updated: 2026-12-30 — **I-0359 ✅ Verified** and archived → `Verified/Issue-verified-0351-0360.md`.*
+*Last Updated: 2026-12-30 — **I-0361, I-0368, I-0445, I-0451, I-0452, I-0453, I-0454, I-0455 ✅ Verified** and archived → `Verified/` (decades 0361, 0441, 0451) with [SP-314]'s close.*
 *Last Updated: 2026-12-30 — I-0454 found again at R1 and widened to every menu command on every platform → 🟠 Resolved - Not Verified ([SP-314] live pass).*
 *Last Updated: 2026-12-30 — **I-0453, I-0454, I-0455 filed → 🟠 Resolved - Not Verified** ([SP-314] live pass: the Hall on a busy share, the menus, the file dialogs).*
 *Last Updated: 2026-12-30 — **I-0452, I-0445, I-0451, I-0368, I-0361 → 🟠 Resolved - Not Verified** ([SP-314]); ⏳ the live pass.*
@@ -188,7 +192,6 @@ Issues awaiting **user verification**. An Issue leaves this file only when the u
 | -- | ----- | -------- | ------ | ------ |
 | **I-0242** | `[Linux]` ⛔ **THE WRITER'S CARD STACK IS IGNORED — Linux ENUMERATES KINDS instead of honouring the chosen stack, and DROPS any card that is empty.** ⚠️ **FOUND BY THE USER on the real rig, 2026-09-21**, during [SP-142]'s live pass on `the-stairs-of-tintagael` — ⛔ **not by any test.** ✅ **USER RULING (2026-09-21), and it is the whole specification:** ⚠️ ***"The writer chooses which Card elements to display and in what order they appear. Therefore, if the writer chooses to display an empty card in the stack, then it should be displayed with an appropriate 'No Objects to Display' message. Apple already does this. Linux must as well."*** ⚠️ **REPORTED AS 'Factions is missing'; ⛔ THAT IS THE SYMPTOM, NOT THE DEFECT.** ✅ **Linux CAN render factions** — it derives kinds from `ObjectKindScope`/`kAllStorableKinds` and hardcodes nothing (the standing rule WAS followed). ⛔ **THE DEFECT IS THAT IT NEVER ASKS WHAT THE WRITER CHOSE.** ✅ **`SceneInspector.cpp:551` lists the CORE's kinds and `:577` skips any with no entries in this scene** (*"a kind with nothing in this scene is simply not a row"*) — ⚠️ **so the stack is DERIVED FROM DATA, while Apple's is DECLARED BY THE WRITER.** ⚠️ **APPLE IS THE REFERENCE AND IT IS EXPLICIT:** `ObjectCard.swift:450` renders *"No <kind> in this scene yet."* with the comment ⚠️ ***"§2: empty is a normal state, not an error."*** ⛔ **THE ROOT CAUSE IS A DANGLING READ.** ✅ **`inspector-layout.json` HOLDS the answer — `defaultStacks` and per-scene `scenes` — and [T-0537] just proved Linux ROUND-TRIPS both LOSSLESSLY.** ⚠️ **But `InspectorLayoutStore` exposes ONLY `selectedTab`: ⛔ ZERO reads of `defaultStacks` or `scenes` anywhere in `platforms/linux/`.** ✅ **So Linux has been faithfully PRESERVING a document it does not consult** — ⚠️ **`project_capability_without_surface` in its exact form: a dangling read with no reader.** ⚠️ **CONSEQUENCE BEYOND THE MISSING CARD: ORDER IS ALSO WRONG.** ⛔ **Linux emits kinds in the CORE's order; the writer's chosen order is in `defaultStacks` and is ignored** — ✅ **the user's ruling names order explicitly.** ⚠️ **AND IT BLOCKS THE STACK PICKER ([EP-036] AC4b): a '+' menu that adds a card to a stack nothing reads would change nothing on screen.** ⛔ **That picker had NO Task number; ⚠️ an earlier draft of this row cited `T-0543`, which is now [SP-134]'s — ✅ corrected 2026-09-22.** | **Medium** | ⛔ **UNASSIGNED** — ⚠️ **candidate for [EP-036]; ✅ it is the PREREQUISITE for T-0543, so they should sequence together** | 🔵 **Open** |
 |  **I-0244** | `[Linux]` ⚠️ **THE LINUX APP HAS NONE OF [EP-040]'s EDITOR SHELL, AND NOTHING TRACKS THE GAP.** ⚠️ **RAISED 2026-09-22 from the user's own observation during [SP-135]'s live pass:** ⚠️ ***"I did not toggle the panels on Linux or any of the more recent UI changes because many of them have not been made on Linux yet."*** ✅ **MEASURED THE SAME DAY, not asserted:** ⛔ **Linux has ZERO `QToolBar`/`addToolBar` in `platforms/linux/src/`** · ⛔ **ZERO navigator-visibility state** · ⚠️ **Apple now has a `.toolbar` with 3 `ControlGroup`s and SIX `safeAreaBar`s.** ⚠️ **THIS IS NOT A DEFECT IN EITHER PLATFORM.** ✅ **[EP-040] is scoped `[Apple]` DELIBERATELY** — ⛔ **but four Sprints of shell work ([SP-134] toolbar · [SP-135] bars · [SP-136] inspector column · [SP-137] detail sheet) have no Linux counterpart, and NO Epic, Sprint or Issue records that.** ⚠️ **`feedback_linux_adopts_apple_shape` is the standing rule: *Apple is the reference for architecture; a shape change on Apple must be made the same way on Linux in the SAME work.*** ⛔ **That has not happened, and the divergence is now FOUR SPRINTS DEEP AND GROWING.** ✅ **WHAT THE APPLE WORK ALREADY PROVED, and Linux will re-earn without it:** ⚠️ **[I-0203]'s root cause was that bars were STACK SIBLINGS** — ✅ **Linux's `EditorShell` uses the same layout idiom** — ⚠️ **and the Navigator was unrecoverable because NOTHING OWNED ITS VISIBILITY STATE.** ⛔ **Linux's pane visibility is SESSION-SCOPED ONLY (SP-078/T-0320), which is the same class of gap.** ⚠️ **IT IS NOT [EP-043]'s EITHER:** ✅ **that Epic is the SESSION (multi-window, restore, geometry)** — ⛔ **this is the SHELL (toolbar, bars, panes).** ✅ **They are adjacent and both wait on the same `EditorShell` rework, which is an argument for SEQUENCING them together, not for merging them.** ⚠️ **NOT URGENT AND NOT A REGRESSION** — ✅ **Linux works as it did** — ⛔ **but an untracked divergence is how a port silently falls behind, which is exactly what the Porting Outline exists to prevent.** ---- ⚠️ **A PERFORMANCE EXPECTATION IS INHERITED FROM [I-0213]** (⚠️ *`[Apple]` chapter create froze the app ~2.7 s on a 1,174-scene manuscript; now `~305–400 ms` of work*) **AND IS RECORDED HERE SO LINUX DOES NOT RE-DISCOVER IT AS A DEFECT.** ✅ **[I-0213] was VERIFIED on Apple 2026-09-24 with `createChapter WORK=396.7 ms` on 1,179 scenes, ⚠️ measured DELIBERATELY from a USB mount as a WORST-CASE FLOOR.** ⚠️ **The user named what follows:** *"On Linux it will be even worse because it has to also come through this computer's operating system."* ✅ **SO A LINUX FIGURE WORSE THAN `396.7 ms` ON THE SAME FIXTURE IS ANTICIPATED — ⛔ NOT a regression against [I-0213], and NOT a new Issue on its own.** ⛔ **NOTHING HAS BEEN MEASURED ON LINUX YET; ✅ this is an EXPECTATION TO TEST AGAINST, not a claim about the rig.** ⚠️ **When the Linux editor shell is built, the structural ops MUST be timed with the SAME `[SCRIVI-STRUCT]`-style instrumentation** — ✅ **[I-0213] proved the cost was UNATTRIBUTABLE until each op reported its own number, and that three code-read diagnoses were wrong before it did.** | **Low** | ✅ **2026-11-21: its TOOLBAR gap → [EP-059] F1 / [SP-232] — ✅ built and verified 2026-11-21** (user, 2026-11-21: *"I'd like to scan the Epic for any tasks that involve creating a menu bar of buttons across the top like macOS and iOS have.  If missing, I'd like to make sure its added to the Epic as a new Sprint and AC."*); the bars and pane-state gaps stay here. Earlier: ⛔ **UNASSIGNED — awaiting its OWN Epic.** ✅ **SCOPE RULED 2026-09-26 ([EP-043] [R-Q5], user-approved): it becomes its OWN `[Linux]` Epic, SEQUENCED AFTER [EP-043]** — ⛔ **NOT ACs inside it.** ⚠️ **THIS ROW PREVIOUSLY SAID *"sequenced WITH or after"*; ✅ it is AFTER, and [EP-043]'s record now says the same** — ⛔ **the two records disagreed and no longer do.** ✅ **WHY NOT FOLDED IN: this Issue is FOUR Apple Sprints deep ([SP-134]–[SP-137]), and folding it into a SESSION Epic would repeat the [EP-035] AC1 collapse [I-0178] cites.** ✅ **THE COLLISION IS ALREADY HANDLED: [SP-145] carries a NAMED CARVE-OUT** — ⚠️ **its extraction takes `inspectorVisible_` + `timelineVisible_` onto the session object** (⛔ **per-project state, not per-widget**), ✅ **so this Epic will NOT have to re-open `EditorShell` for pane state.** ⚠️ **Of this Issue's THREE measured gaps, ONLY pane-visibility overlapped, and that is the carve-out** | 🔵 **Open**  |
-| **I-0359** | `[Linux]` **Heap corruption at exit: the indent smoke printed `indent-ok`, then died (`malloc_consolidate(): unaligned fastbin chunk detected`)** — Linux App CI x86_64 + Qt 6.4, **2 of 2 on `1aaffb3`**; clean on arm64 (scrivi-vm, Docker Qt 6.4) | High | — | 🟠 **Resolved - Not Verified** |
 
 
 *Last Updated: 2026-11-24 — **I-0358 → ✅ Verified and archived** → `Verified/Issue-verified-0351-0360.md` (user, 2026-11-24: *"I-0358: Verified."*).*
@@ -390,175 +393,153 @@ scoped **together with I-0131 and I-0132**, which are the same underlying questi
 
 ---
 
-## I-0453: `[Linux]` "The Hall could not be changed", and the Hall empties, while the shared folder is busy
+## I-0456: `[Apple]` The visionOS app does not build: a call is missing from its stand-in engine
 
-**Found:** 2026-12-30, by the user on Linux at step V5 (user, 2026-12-30, [SP-314] live pass: *"Received an error message stating that "The Hall could not be changed"  The Hall appeared empty.  Check the logs."*).
-**What:** nothing was lost: the change was written at 11:36:20, 14 s after it was asked for. Linux gave every read and write of the Hall 5 s, then called a write failed and a read "the folder has gone", which empties the Hall until the next read. The load compared every edition's text and artwork to look for duplicates: about 4 s on the share with nothing else running, 5–20 s while the Trunk read Dumas (`scrivi_trunk_work_profile`, 95 s in the user's log).
-**Fix:** only the question whether the folder answers is timed, as on the Mac (`HallSurface::load` / `readHall`); a write, a read, Find and Read wait for their answer. The core reads two editions' files only while they can still be the same (`sameStoredTelling`): the Hall's reads now take about 0.25 s while the Trunk reads Dumas.
-**Test:** `hall_smoke` §8 (a folder that is held for 6.5 s), `BibliographyCApiTests`.
-**Severity:** Medium.
-**Sprint:** [SP-314] (🟡 Active).
-**Status:** 🟠 **Resolved - Not Verified** 2026-12-30.
+**🟠 Resolved - Not Verified** (2026-12-30, [SP-315]; cause and fix: the Sprint record, "What was built").
+**Found:** 2026-12-30, checking [I-0356] (`xcodebuild -workspace Scrivi.xcworkspace -scheme InkwynApp-visionOS -destination 'generic/platform=visionOS Simulator' build`).
+**What:** two errors, `ManuscriptPresenter.swift:555` and `:556`: `ScriviEngine` has no `markdownWithBlockMark` on visionOS. It was added on 2026-12-23 ([SP-306]) to the real
+engine only (`ScriviEngine.swift:2768`). ⚠️ More errors may show once these are fixed.
+**Why nothing noticed:** `scripts/check-engine-stub-parity.sh` looks for `public func`, and this is a `public static func`; it reports "clean".
+**Fix direction:** add the stand-in, and have the script match `static` too.
+**Severity:** Medium. No writer uses visionOS yet.
+**Sprint:** [SP-315] (🟡 Active), its Q10.
+**Status:** 🔵 Open.
 
 ---
 
-## I-0454: `[Cross]` The destination menu is not the same on every platform
+## I-0447: `[Apple]` On a Mosaic, a tile's own menu does it to that tile alone when several are chosen
 
-**Found:** 2026-12-30, by the user at step V1 (user, 2026-12-30, [SP-314] live pass: *"Mac Arcade menu is missing "Add a Folder...".  Mac Trunk menu is missing the following, "Build a Mosaic", "Search Everything..." World Criteria...", "Organization", […] "Recompose", "Fit All", Focus Selection", "Actual Size",  and "Zoom In", "Zoom Out".  Linux Trunk menu is missing "Clear Search"."*).
-**Fix, first round:** the Mac, iPad and iPhone: *Add a Folder…* (the picker offers folders only) and `TrunkDestinationCommands`; with a Mosaic open, *Build a Mosaic*, *Rename…*, *Delete…* and the camera's commands. Linux: *Clear Search* is always there, grey with nothing to clear.
-**Found again:** 2026-12-30, at step R1 (user, 2026-12-30: *"The goal is to have all options available on all platforms!"*): the first fix added only the commands named, and left others different. Missing on Linux: *Open Group*, *Rename Group…*, *Ungroup*, *Move Earlier*, *Move Later* (there only when a Group's own cell was the current one), *New Collection…* (grey with nothing chosen), *Select Works*. Missing on the Mac, and in part on iPad and iPhone: *Remove Duplicate Editions…* (shown only with duplicates), *Select Works*, Undo/Redo, *Cancel the Search*, *Show All*, and most of an open Mosaic's.
-**Fix:** one list of the commands of all four places and an open Mosaic, `ScriviCore/tests/fixtures/destination_menus.txt`: the same names in the same order everywhere. ⛔ A command that does not apply is grey, never absent. Linux: `FixedMenu.hpp`; the Mac, iPad and iPhone: `DestinationMenuItems`, `HallChosenCommands`, `ArcadeChosenCommands`, `TrunkDestinationCommands`, with nothing for one platform alone. Also the same now: a Mosaic tile's menu (*Edit Connection ▸*; its commands act on all the chosen), a connection's menu, and the order of a Folio's last two commands.
-**Test:** the real menus against the list: `inscription_smoke` §1a (Linux), `KeepShellTests.destinationMenus` (the Mac; iPad and iPhone run the same view); a chosen Group's in `hall_smoke` §11; *Select Works* and an empty *New Collection…* in `arcade_smoke` §13; `trunkZoomSteps` (the zoom's steps).
+**🟠 Resolved - Not Verified** (2026-12-30, [SP-315]; cause and fix: the Sprint record, "What was built").
+
+**Found:** 2026-12-25, in [SP-309]'s live pass, on Linux (step 8). ⚠️ On the Mac, iPad and iPhone by reading; not reproduced in the app.
+**What:** with several tiles chosen, the menu on one of them ▸ **Add to the Order**, **Remove from the Order** or **Remove from the Mosaic** acts on that tile only (`menu(_:)`,
+`MosaicView.swift`), while **Move** there, and the buttons in the selection's bar, act on them all. Linux had the same fault, fixed in [SP-309].
+**Follow Its Work** and **Stop Following** there do the same (`followCommands`), and the selection's bar offers them for one passage only; Linux will act on every chosen passage ([SP-310] Q4).
+**Fix direction:** `menu(_:)` already works out the tiles for **Move**; use them for the others, as `MosaicSurface::addCommands` does.
+**Severity:** Low: the selection's bar does it.
+**Sprint:** [SP-315] (🟡 Active). Was: Not assigned.
+**Status:** 🔵 Open.
+
+---
+
+## I-0446: `[Apple]` In the Spyglass, Later can leave the branch being read
+
+**🟠 Resolved - Not Verified** (2026-12-30, [SP-315]; cause and fix: the Sprint record, "What was built").
+
+**Found:** 2026-12-24, building [SP-308]. ⚠️ By reading; not reproduced in the app.
+**What:** `PalimpsestView.swift`'s `load` asks for the revisions `through` the revision shown. After choosing another branch and pressing **Earlier** back to a revision both branches
+share, the core answers for the work's own branch (✅ shown by `trunk_spyglass_smoke`), so **Later** goes on along that one. Linux keeps the branch chosen.
+**Fix direction:** keep the chosen branch's tip and pass it as `through`, as `SpyglassPage::tip` does.
 **Severity:** Low.
-**Sprint:** [SP-314] (🟡 Active).
-**Status:** 🟠 **Resolved - Not Verified** 2026-12-30.
+**Sprint:** [SP-315] (🟡 Active). Was: Not assigned.
+**Status:** 🔵 Open.
 
 ---
 
-## I-0455: `[Linux]` File dialogs open at the home folder each time
+## I-0377: `[Apple]` iPad/iPhone: the open picker starts in a folder that is now in Recently Deleted
 
-**Found:** 2026-12-30, by the user at step L2 (user, 2026-12-30, [SP-314] live pass: *"On Linux, the file dialog does not remember the last folder it showed the first time it is displayed.  It always reverts to the ~ folder."*).
-**Fix:** `LastFolder.hpp`: each dialog opens in the folder where something was last chosen in it, also after Inkwyn was quit; one not used yet opens where any dialog was last used. The dialogs that start beside the open work (*Export Manuscript…*, *Export Timeline…*, *Export Archive…*, *Import Timeline…*) or beside the file just chosen are unchanged. ⚠️ A folder looked at and then cancelled is not remembered.
-**Test:** `hall_smoke` (the rule; the dialogs themselves by the live pass).
-**Severity:** Low.
-**Sprint:** [SP-314] (🟡 Active).
-**Status:** 🟠 **Resolved - Not Verified** 2026-12-30.
+**🟠 Resolved - Not Verified** (2026-12-30, [SP-315]; cause and fix: the Sprint record, "What was built").
 
----
-
-## I-0452: `[Cross]` The Keep refuses a copy of a work that is set aside, and says it is in the Keep
-
-**Found:** 2026-12-30, by the user on Linux (*"It is telling me there that dumas-prose-timelines-history copy is already in the Keep and so I can't add this version of this project.  However, Nothing in the Keep currently indicates that that project is in the Keep.  In fact, the dumas... copy was "Set Aside" a while ago and now resides in the Trunk."*).
-**What:** a work set aside keeps its one entry in `keep.json`. The check for a copy (`KeepModel::findKeptCopy`; the Mac's `AppEnvironment.originalOfCopy`) ignores `setAsideAt`, so the question names the Keep, and its advice
-(*remove the other from the Keep first*) cannot be followed from the Trunk. Adding the set-aside package itself opens it and leaves it in the Trunk without a word.
-**Until fixed:** in the Trunk, *Resume Production* on the work; in the Keep, *Remove from the Keep*; then add the other. Neither touches a package on disk.
-**Severity:** Medium.
-**Ruled:** both versions are kept, the older in the Trunk (user, 2026-12-30: *"No! B! no additional sprint.  Add it to SP-314."*): T-0977–T-0979.
-**Sprint:** [SP-314] (🟡 Active).
-**Status:** 🟠 **Resolved - Not Verified** 2026-12-30 — the Trunk has a list of its own, so a work there no longer hinders another version (T-0977–T-0979).
+**Found:** 2026-11-30, [SP-249]'s live pass on the iPad and iPhone (user, 2026-11-30: *"the default folder that came up in both cases
+was the old folder.  The folder was retained, but its new path was in \"Recently Deleted\"."*).
+**What:** the writer deleted the old Scrivi folder on iCloud Drive and copied the work into a new one. On the iPad and the iPhone,
+Add a Work ▸ Inkwyn Project… opened the picker in the OLD folder, now in Recently Deleted.
+**Why (from the code, not yet probed on a device):** the iOS `.fileImporter`s set no starting folder — `LandingView.swift:60`,
+`WorldsView.swift:150`, and `ProjectArchiveFlow.swift:793` (the archive picker); only the import's folder step sets
+`.fileDialogDefaultDirectory` (`ProjectArchiveFlow.swift:842`). So the system picker opens wherever it was last left, even after
+that folder is trashed.
+**Next:** a starting folder the app chooses — e.g. the folder of the most recently opened work whose bookmark still resolves and is
+not in the trash — via `.fileDialogDefaultDirectory`. To rule: which folder, and whether every picker takes it.
+**Severity:** Low — one extra navigation; nothing is opened from the trash unless the writer picks it.
+**Sprint:** [SP-315] (🟡 Active)
+**Status:** 🔵 Open.
 
 ---
 
-## I-0445: `[Linux]` The Arcade Reader's Find misses words across a hidden mark
+## I-0367: `[Apple]` The object cards restate the kinds
 
-**Found:** 2026-12-24, by reading while planning [SP-308] (its finding 6); ✅ reproduced on `scrivi-vm` in `golden.md`: *in the* is found, but *very still* (`**very** still`), *stood
-very still* and *The Marsh Book* (`*Marsh*`) are not.
-**What:** `TextHost::find` (`platforms/linux/src/ArcadeReader.cpp`) searches the stored text, its marks included. The Mac searches what is drawn.
-**Fix direction:** as the Spyglass (`SpyglassPage::find`): search the drawn text, then map to the source with `ReaderText::sourceAt`.
-**Severity:** Medium.
-**Sprint:** [SP-314] (🟡 Active). Was not assigned ([SP-308] Q4: filed, not fixed there).
-**Status:** 🟠 **Resolved - Not Verified** 2026-12-30 — Find searches the drawn text and maps back (`ReaderText::find`, shared with the Spyglass).
+**🟠 Resolved - Not Verified** (2026-12-30, [SP-315]; cause and fix: the Sprint record, "What was built").
 
----
-
-## I-0451: `[Linux]` The Arcade Reader's smoke fails now and then when the machine is busy
-
-**Found:** 2026-12-30, by [SP-313]'s full runs on `scrivi-vm`. Six at once: 3 of 9 fail on `253a3275` (before the Sprint), 3 of 9 with it. Alone it passes. It passed in CI on the last pushes.
-**What:** `arcade_reader_smoke`, one of three checks: *§4 larger text: more pages (6 → 6)*, *§7 Go to Note: the note's own page (chapter 1, page 0)*, or *§4 and its page is shown: 0*.
-**Likely:** a page count or place read before WebEngine has laid the chapter out again. ⚠️ Not looked into: if the Reader does it and not only the test, *Go to Note* on a busy machine can land on the chapter's first page.
-**Severity:** Low.
-**Read 2026-12-30:** `ArcadeEpubHost::relayout` drops a size change made while a page is being laid out, and nothing asks again; this fits *6 → 6*, and would be the Reader's fault. Not reproduced.
-**Sprint:** [SP-314] (🟡 Active).
-**Status:** 🟠 **Resolved - Not Verified** 2026-12-30 — **mostly the test's fault:** copies run at once shared one settings file and changed each other's text size; each run now has its own (`XDG_CONFIG_HOME`). The Reader had a real fault beside it, by reading: a size changed while a page was being laid out was dropped; it is now laid out when that ends (`ArcadeEpubHost::again`). 40 of 40 runs pass, six at once; before, 27 of 40.
+**Found:** 2026-11-22, planning [SP-234] (Q5, user 2026-11-22: *"Q1-Q5 as recommended, implement SP-234"*).
+**What:** `ObjectCardKind.all` (`Scrivi/Views/Inspector/ObjectCard.swift:63`) lists the ten world-scoped kinds by name, each with a
+typeID, title, symbol and `preferredRelationType` (location → `located-at`, the rest `appears-in`). CLAUDE.md's standing rule calls a
+restated kind list a defect on sight, even when it is currently correct: a new kind, or a change of scope, would be missing from the
+Mac's cards with nothing to say so.
+**How Linux does it ([SP-234]):** the cards come from the core's kinds (`ObjectKindScope`, `objects.<subdir>`), and the relation type
+from the project's vocabulary: a type that names the kind with a scene at the other end, else one that takes any kind and has a
+scene endpoint.
+**Next:** derive the Mac's cards the same way (the symbol and title are presentation and may stay a per-kind lookup with a fallback).
+**Severity:** Low — correct today.
+**Sprint:** [SP-315] (🟡 Active)
+**Status:** 🔵 Open.
 
 ---
 
-## I-0368: `[Linux]` The scene's Tags card is a comma field, where the Mac's is chips
+## I-0360: `[Linux]` `structural_baseline_smoke` fails once in four on its I-0348 on-screen check
 
-**Found:** 2026-11-22, planning [SP-235] (Q3, (user, 2026-11-22: *"Q1-Q6 as recommended, implement SP-235"*)).
-**What:** Linux's scene Tags card is one line edit, "comma, separated, tags" (`platforms/linux/src/SceneInspector.cpp:188`). The Mac's
-scene Tags card is chips with a ✕ and an add field (`WritingToolCards.swift`, `TagChip`). On Linux a tag cannot hold a comma, and the
-shape differs from the Mac's, which Linux adopts.
-**How the object detail view does it ([SP-235]):** chips with ✕ and "Add a tag…", duplicates and blanks refused
-(`ObjectDetailDialog::rebuildTags`, its `FlowLayout`).
-**Next:** give the scene Tags card the same chips.
-**Severity:** Medium — raised 2026-12-30: the field saves on losing the focus even when unchanged, so a Mac tag holding a comma is split just by clicking in and out. Was Low (a tag with a comma is rare).
-**Sprint:** [SP-314] (🟡 Active).
-**Status:** 🟠 **Resolved - Not Verified** 2026-12-30 — the object window's chips; saved only when a tag is added or removed.
+**🟠 Resolved - Not Verified** (2026-12-30, [SP-315]; cause and fix: the Sprint record, "What was built").
 
----
-
-## I-0361: `[Linux]` The timeline's zoom buttons are drawn from fallback fonts
-
-**Found:** 2026-11-13, by gdb during [I-0349]'s investigation: at launch Qt searched fallback fonts for ◎ (`U+25CE`, 122 engines
-tried) and − (`U+2212`, 10). They are the Timeline panel's zoom buttons: `zoomSceneBtn_` "◎" (`TimelinePanel.cpp:57`) and
-`zoomOutBtn_` "−" (`TimelinePanel.cpp:74`). **Measured** ([SP-217] Q2, scrivi-vm, a fresh process, the app font): `A` 14 ms;
-◎ 37 ms, drawn by DejaVu Sans; − 18 ms, drawn by Noto Sans Bengali. Under [SP-217]'s 100 ms bar, so out of that Sprint
-(user, 2026-11-13: *"Q1–Q3 as recommended"*).
-**Why it might matter:** the cost grows with the fonts installed; a minus from a Bengali face may not match the `+` beside it.
-**Next:** look at the two buttons on scrivi-vm; if they look wrong, draw both from one face that has them, or use icons.
-**Sprint:** [SP-314] (🟡 Active).
-**Status:** 🟠 **Resolved - Not Verified** 2026-12-30 — the three marks are drawn as lines in the text's colour (`MarkButton`); looked at in light and dark.
+**Found:** 2026-11-13, during [SP-216]'s checks (Docker, `scrivi-linux-sp188` image, Qt 6.4.2, arm64, offscreen), in a full
+sweep of every smoke run one after another after `ctest -j4`. Filed (user, 2026-11-13: *"file an Issue for the structural_baseline flake."*)
+**What failed** (the run's only failures; every EP-053 baseline line before them was clean):
+```
+FAIL: I-0348: and on screen (caret at y=-53207, window 0–375)
+FAIL: I-0348: the window shows that scene (it shows scene 40 of 40)
+```
+After a structural operation the caret's scene was not scrolled into view: the window showed the LAST scene and the caret sat
+~53,000 px above it. **Re-runs:** 3 of 3 clean, same binary, same container. **Not this Sprint's code:** [SP-216] changed only
+the menu bar's builder; this smoke never builds a start window, and its menus are wired exactly as before.
+**Why it matters:** [I-0348] (✅ Verified) is "the caret goes off screen after a structural edit". A check for it that can fail
+by timing either has a race in the test (it reads the scroll before a deferred scroll lands) or the fix has one (the scroll is
+sometimes lost) — a writer would see the second.
+**Next:** run the smoke in a loop (and under load, `stress`) to get the rate; when it fails, log the order of the scroll request
+and the layout it waits on.
+**Run again 2026-12-28** on `scrivi-vm`: 8 of 8 clean.
+**Sprint:** [SP-315] (🟡 Active)
+**Status:** 🔵 Open.
 
 ---
 
-## I-0359: `[Linux]` Heap corruption at exit in the indent smoke (CI, once)
+## I-0355: `[ScriviCore]` Intermittent ctest failures — temp folders named only by the clock
 
-**Status:** 🟠 **Resolved - Not Verified** 2026-11-30 — fixed in the core (user, 2026-11-30: *"Fix F-1 to F-7.  Execute I-359.  I am going AFK, so you have the authorization to access github.  Commit and push until you get a green CI.  When the CI is green, close EP-061."*).
+**🟠 Resolved - Not Verified** (2026-12-30, [SP-315]; cause and fix: the Sprint record, "What was built").
 
-**Found:** 2026-11-12, Linux App CI `ubuntu-24.04 (Qt 6.4)` on `1aaffb3` ("SP-213 live pass"), step *Indent smoke test*.
-`platforms/linux/tests/indent_smoke.cpp` printed `indent-ok` — every check passed — and the process then died: glibc printed
-`malloc_consolidate(): unaligned fastbin chunk detected` (17:09:34.18) and the script failed on the harness's exit status.
-**Heap memory was overwritten**; glibc noticed at a later free.
+**Seen:** 2026-11-06, during [SP-205]: one `ctest --test-dir build-tests --parallel 8` run on macOS (813 cases) failed
+`openProject - returns repairRequired when scene .meta.json is corrupt` (`OpenProjectTests.cpp`) and `applyRepair -
+regenerateMetadata (scene) creates new .meta.json` (`ApplyRepairTests.cpp`). Both passed when re-run alone, and three more
+full parallel runs were green. Neither test touches the archive code SP-205 added.
+**Suspected cause (NOT proven):** both fixtures name their temp folder by `steady_clock::now().time_since_epoch().count()`
+alone (`OpenProjectTests.cpp:28`, `ApplyRepairTests.cpp:34`). ctest runs each case in its own process, so two cases of the
+same file starting together can take the same folder and remove or corrupt each other's files. **41** test files use that
+naming. The newer fixtures add `getpid()` and a counter (`WriteQueueCApiTests.cpp`, `ArchiveCApiTests.cpp`).
+⚠️ May be the same class as [I-0352] (`findByID performs NO directory scan on the happy path`, also intermittent under
+`--parallel 8`). Check that one's fixture when this is planned.
+**To do at planning:** reproduce first (repeat the parallel suite until a failure, and log the folder each fixture took);
+only then change the naming, once, in a shared helper rather than in 41 places.
+**Sprint:** [SP-315] (🟡 Active)
+**Status:** 🔵 Open.
 
-**What the timing says:** the harness's stdout is a pipe (fully buffered), and an `abort()` does not flush it, yet
-`indent-ok` reached the log. So `main` had returned and stdio had been flushed before the abort: **a thread still running
-after `main`** (or a destructor that runs after stdio's cleanup) touched freed memory. The last work before it was §5: an
-80-scene project opened, 11 keystrokes, `env.quitApplication()`, one `processEvents()`, return.
-Candidates, not yet tested: the core's write-queue thread (`WriteQueue.cpp`, joined in a static's destructor while other
-statics may already be gone); `DiagnosticLog`'s watchdog `g_watchdog` (a global `std::thread`); `InspectorLayoutStore`'s
-`QThreadPool` of writes; an `AsyncCall` (`QtConcurrent::run`) still running at quit.
+---
 
-**Not reproduced:** scrivi-vm (arm64, Qt 6.x), the same source: 8 plain runs, 5 under AddressSanitizer + UBSan, 24 more four
-at a time under load — all clean. Not seen in the previous 12 Linux App CI runs. The SP-213 change touched no thread (only
-the Export Manuscript… prompt).
+## I-0352: `[ScriviCore]` An intermittent failure of `findByID performs NO directory scan on the happy path`
 
-**Re-run (attempt 2, 17:39):** ⛔ **failed the same way** — `indent-ok`, then a non-zero exit (no glibc message this time,
-so the damage lands differently). **2 of 2 on `1aaffb3`; the indent smoke passed on `c979b63`** (SP-212), so something in
-`c979b63..1aaffb3` exposes it on x86_64. That range touches no Linux thread or the indent path: the SP-212 byline and SP-213
-ePub in the core, `EditorShell::exportManuscript`, the bridge smoke, the core CI file — so the likeliest reading is a
-latent memory error that a changed binary layout now trips, not a defect in the new code.
-**Also clean:** scrivi-vm with CI's `SCRIVI_VERIFY_SCENE_TEXT=1` (3 runs); Docker `ubuntu:24.04` + Qt 6.4 on arm64 (the CI's
-OS and Qt, not its CPU), 4 runs. **Only x86_64 CI fails.**
+**🟠 Resolved - Not Verified** (2026-12-30, [SP-315]; cause and fix: the Sprint record, "What was built").
 
-**Next:** the harness's exit status (abort 134 / segfault 139 / its own 1) printed by `indent_smoke.sh`; then the Linux smokes under ASan on **x86_64 with Qt
-6.4** (the CI image, or the Docker image), where it happened; failing that, TSan on the quit path.
-
-**2026-11-12 — diagnostics written (user: *"diagnostic steps will go on main"*), not yet pushed:**
-`indent_smoke.sh` now prints the harness's exit status and signal (`FAIL: harness exited 134 (SIGABRT)`; checked on scrivi-vm
-against a fake abort, a fake failed check and a pass). ⚠️ **TEMPORARY** CI job `indent-asan` in `scrivi-linux-ci.yml`: the
-indent smoke built with `SCRIVI_ENABLE_SANITIZERS=ON` (ASan + UBSan, leaks off) on `ubuntu-24.04` x86_64, run three times
-(capped at 150 min: under ASan with `SCRIVI_VERIFY_SCENE_TEXT` one run took over 15 min in Docker on arm64).
-Remove it when I-0359 is resolved.
-
-**2026-11-12 — first CI with the diagnostics (`577610b`, run 43320997652): ✅ clean everywhere.** `indent-asan` (x86_64,
-Qt 6.4, ASan + UBSan on every target, `SCRIVI_VERIFY_SCENE_TEXT=1`) passed **5 of 5**, ~26 s each (the 15-min Docker figure
-was arm64 only); the plain *Indent smoke test* passed too. So `577610b` does not reproduce it on x86_64 either: with the
-2 of 2 on `1aaffb3`, it is intermittent or layout-dependent, and ASan has not caught it yet. **`51e608b` (run 43356759680, with SP-214): clean again** — `indent-asan` 3 of 3, the plain
-indent smoke and the settings smoke (its §5 PDF included) passed. Next: watch the following runs.
-
-**2026-11-29 — ⛔ CAUGHT by `indent-asan` on `ba837f9` (run 46315902636, [SP-246]'s push): a heap-use-after-free AT EXIT,
-with both stacks.** The **write-queue thread** (`WriteQueue::loop`, `WriteQueue.cpp:207`) was running a queued
-`scrivi_enqueue_save_scenes` → `scrivi_history_note_scene_persisted` (`scrivi_c_api.cpp:5004`) → `ProjectCallGuard` →
-`projectLockEntry` (`ProjectLock.cpp:70`), and read the lock registry's hash table **after the main thread's `exit()` had run
-`~ProjectLockRegistry` (`ProjectLock.cpp:23`)**. The entry was allocated by `scrivi_create_project` in `indent_smoke.cpp:83`.
-So the first candidate above is the cause: **a static is destroyed while the write queue still has work** — the smoke's §5 quits
-with keystrokes still queued. SP-246 touched no Linux or write-queue code; the change only moved the binary. ⚠️ **On a real
-quit this is a crash after `main` with writes still queued** — whether those writes reach disk first is the question the fix must
-answer (drain the queue before statics die, and make the registry outlive every thread).
-
-**2026-11-30 — ✅ FIXED in the core (🟠 Resolved - Not Verified).** Both halves of the 2026-11-29 note:
-- **The registry outlives every thread.** `ProjectLock.cpp` `registry()` and, in `scrivi_c_api.cpp`, `singleton()`,
-  `historyRegistry()`, `projectIndexRegistry()`, `registrySceneLocator()` — every static a queued job reaches — are NEVER destroyed
-  (`*new T`), so a job still landing during `exit()` cannot touch freed memory, whatever the teardown order. None of their
-  destructors did work.
-- **Queued writes land before the process ends.** The registry registers an exit handler, `drainAtExit`, that waits for every
-  project's queue — up to 10 s each, and never on a held queue (an unreachable volume must not block the exit).
-- **Test:** ctest `[I-0359]` — a forked child queues a save behind a held disk lock and calls `exit(0)`; it exits cleanly AND the
-  save is on disk. ✅ Mutation-checked in a copy of the core: without the drain the save is lost and the test fails.
-  ctest 928/928.
-- **CI:** the `indent-asan` job (TEMPORARY, below) is the regression check on x86_64; remove it once this is verified.
-- ⚠️ **Not verified by the user** — mark Verified only on the user's word.
+**Found:** 2026-11-05, running the macOS ctest (Debug, `ctest --parallel 8`, 806 tests) for [SP-183], which changes no ScriviCore
+code (`git diff ScriviCore` empty). **One** run reported test 396 failed (`ScriviCore/tests/integration/ObjectIndexTests.cpp:607`,
+`[T-0372]`).
+**Not reproduced:** passed alone; two more full parallel runs 806/806; the test 300 times in a row while a full parallel suite
+ran alongside, 0 failures.
+⚠️ **Which assertion failed is unknown:** the failing run's `LastTest.log` was overwritten by the single re-run (my mistake),
+so its output is lost.
+**Ruled out by reading:** the object index and store do no work off the calling thread (no queue or thread in
+`src/objects/ObjectIndex.cpp`, `ObjectStore.cpp`); no test sweeps the shared temp folder. ⚠️ Possible, unproven: the fixture's
+temp folder is named by `steady_clock` ticks only (`ObjectIndexTests.cpp:91`; 41 test files name theirs the same way,
+`WriteQueueCApiTests.cpp:64` adds the process ID), so two parallel processes on one tick would share a project, and the
+deterministic UUIDs would collide too. ctest starts processes milliseconds apart, so this is unlikely.
+**Next:** keep each ctest run's output (`--output-on-failure` into a file) so a recurrence names the assertion.
+**Sprint:** [SP-315] (🟡 Active)
+**Status:** 🔵 Open.
 
 ---
 

@@ -152,6 +152,7 @@ struct WorldsView: View {
                       allowsMultipleSelection: false) { result in
             handlePicked(result)
         }
+        .fileDialogDefaultDirectory(showPicker ? ProjectBookmarkStore.startingFolder() : nil)   // [I-0377]
         #endif
         // §4.4: naming the consequence concretely is the whole job here. A generic
         // "Are you sure?" leaves the writer to guess whether the package dies too.

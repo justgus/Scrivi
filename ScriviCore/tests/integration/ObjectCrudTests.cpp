@@ -4,6 +4,7 @@
 #include "scrivi/Requests.hpp"
 #include "scrivi/ObjectTypes.hpp"
 
+#include "mocks/UniqueStamp.hpp"
 #include "mocks/DeterministicUUIDProvider.hpp"
 #include "mocks/FixedClock.hpp"
 #include "mocks/MockGitProvider.hpp"
@@ -46,8 +47,7 @@ struct ObjectFixture {
 
     ObjectFixture()
         : projectDir(fs::temp_directory_path() /
-                     ("scrivi-obj-test-" + std::to_string(
-                         std::chrono::steady_clock::now().time_since_epoch().count())))
+                     ("scrivi-obj-test-" + scrivi::testing::uniqueStamp()))
         , appSupportDir(projectDir / "appsupport")
         , services([&]{
             scrivi::CoreServices svc;

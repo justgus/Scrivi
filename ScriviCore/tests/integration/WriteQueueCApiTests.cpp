@@ -551,3 +551,179 @@ TEST_CASE("I-0359: exiting with a write still queued lands it, and the process e
     CHECK(WEXITSTATUS(status) == 0);
     CHECK(p.onDisk(s) == "Written as the process ended.");
 }
+
+// ---- T-0628 (SP-315 Q8, Q9): held writes kept on this computer ------------------------------------------------------------
+
+namespace {
+
+fs::path keptFile(const QueueProject& p) {
+    std::error_code ec;
+    for (const auto& f : fs::directory_iterator(p.appSupport / "KeptWrites", ec)) { return f.path(); }
+    return {};
+}
+
+std::string slurpFile(const fs::path& f) {
+    std::ifstream in(f, std::ios::binary);
+    std::stringstream ss;
+    ss << in.rdbuf();
+    return ss.str();
+}
+
+// A session in ANOTHER process, which really ends: it opens the project, the drive is pulled, it writes, keeps and quits.
+// `write` queues the edits. The project is back when this returns.
+template <typename F>
+void keptByAnotherSession(const QueueProject& p, F&& write) {
+    const fs::path away = p.base / "away";
+    const pid_t child = fork();
+    REQUIRE(child >= 0);
+    if (child == 0) {
+        std::string ids = "[";
+        for (const auto& s : p.scenes) { ids += (ids.size() > 1 ? ",\"" : "\"") + s.id + "\""; }
+        scrivi_free(scrivi_open_project(p.r(), p.as(), ""));
+        scrivi_free(scrivi_history_open(p.r()));
+        scrivi_free(scrivi_read_scene_texts(p.r(), (ids + "]").c_str()));
+        scrivi_free(scrivi_wait_for_writes(p.r(), 0, -1));
+        std::error_code ec;
+        fs::rename(p.root, away, ec);
+        write();
+        const JsonDoc kept = quiet(scrivi_keep_held_writes(p.r(), p.as()));
+        scrivi_free(scrivi_history_close(p.r()));   // its last records are kept too
+        _exit(!ec && kept.getSubDoc("result").getInt64("kept") > 0 ? 0 : 1);
+    }
+    int status = 0;
+    REQUIRE(waitpid(child, &status, 0) == child);
+    REQUIRE((WIFEXITED(status) && WEXITSTATUS(status) == 0));
+    std::error_code ec;
+    fs::remove_all(p.root, ec);   // whatever a write behind the pulled drive left at its place
+    fs::rename(away, p.root);
+    REQUIRE(fs::exists(keptFile(p)));
+}
+
+void save(const QueueProject& p, const Scene& s, const std::string& text) {
+    scrivi_free(scrivi_history_seed_scene(p.r(), s.id.c_str(), ("Text of " + s.id + ".").c_str()));
+    scrivi_free(scrivi_history_record_event(p.r(), s.id.c_str(), text.c_str(), R"({"kind":"typing"})"));
+    scrivi_free(scrivi_enqueue_save_scenes(p.r(), p.saves({{&s, text}}).c_str()));
+}
+
+}  // namespace
+
+TEST_CASE("T-0628: writes kept at a quit are saved in order when the project returns, once, and the kept copy goes",
+          "[write-queue][kept][capi]") {
+    QueueProject p(3);
+    keptByAnotherSession(p, [&] {
+        save(p, p.scenes[0], "First, kept.");
+        save(p, p.scenes[1], "Second, kept.");
+    });
+    CHECK(p.onDisk(p.scenes[0]) == "Text of " + p.scenes[0].id + ".");
+    const fs::path file = keptFile(p);
+    const std::string kept = slurpFile(file);
+
+    JsonDoc r = ok(scrivi_restore_kept_writes(p.r(), p.as()));
+    CHECK(r.getInt("landed") == 2);
+    CHECK_FALSE(r.contains("conflicts"));
+    CHECK(p.onDisk(p.scenes[0]) == "First, kept.");
+    CHECK(p.onDisk(p.scenes[1]) == "Second, kept.");
+    CHECK_FALSE(fs::exists(file));
+    const std::string log = p.historyLog();
+    CHECK(log.find("\"rec\":\"event\"") != std::string::npos);
+
+    // A quit halfway through: the kept copy is still there, some or all of it has landed. Nothing is lost or doubled.
+    std::ofstream(file, std::ios::binary) << kept;
+    std::ofstream(p.root / p.scenes[1].contentPath, std::ios::binary | std::ios::trunc) << "Text of " << p.scenes[1].id << ".";
+    r = ok(scrivi_restore_kept_writes(p.r(), p.as()));
+    CHECK_FALSE(r.contains("conflicts"));
+    CHECK(p.onDisk(p.scenes[1]) == "Second, kept.");
+    CHECK(p.historyLog() == log);
+
+    // The undo steps came with them.
+    CHECK(ok(scrivi_history_open(p.r())).getBool("canUndo"));
+    CHECK(ok(scrivi_restore_kept_writes(p.r(), p.as())).getInt("landed") == 0);
+}
+
+TEST_CASE("T-0628: a file changed elsewhere meanwhile is never overwritten; the kept text is handed back until forgotten",
+          "[write-queue][kept][capi]") {
+    QueueProject p(3);
+    keptByAnotherSession(p, [&] {
+        save(p, p.scenes[0], "First, kept.");
+        save(p, p.scenes[1], "Second, kept.");
+        save(p, p.scenes[2], "Third, kept.");
+    });
+    std::ofstream(p.root / p.scenes[1].contentPath, std::ios::binary | std::ios::trunc) << "Written on the other Mac.";
+    for (int again = 0; again < 2; ++again) {
+        const JsonDoc r = ok(scrivi_restore_kept_writes(p.r(), p.as()));
+        REQUIRE(r.arraySize("conflicts") == 2);   // the changed one, and what was behind it
+        CHECK(r.arrayItem("conflicts", 0).getString("sceneID") == p.scenes[1].id);
+        CHECK(r.arrayItem("conflicts", 0).getString("text") == "Second, kept.");
+        CHECK(r.arrayItem("conflicts", 1).getString("text") == "Third, kept.");
+    }
+    CHECK(p.onDisk(p.scenes[0]) == "First, kept.");
+    CHECK(p.onDisk(p.scenes[1]) == "Written on the other Mac.");
+    CHECK(p.onDisk(p.scenes[2]) == "Text of " + p.scenes[2].id + ".");
+    ok(scrivi_forget_kept_conflicts(p.r(), p.as()));
+    CHECK_FALSE(ok(scrivi_restore_kept_writes(p.r(), p.as())).contains("conflicts"));
+    CHECK(keptFile(p).empty());
+}
+
+TEST_CASE("T-0628: a history written elsewhere meanwhile loses the kept undo steps, never the kept words", "[write-queue][kept][capi]") {
+    QueueProject p(1);
+    keptByAnotherSession(p, [&] { save(p, p.scenes[0], "Kept."); });
+    ok(scrivi_history_open(p.r()));
+    ok(scrivi_history_close(p.r()));
+    const std::string log = p.historyLog();
+    CHECK_FALSE(ok(scrivi_restore_kept_writes(p.r(), p.as())).contains("conflicts"));
+    CHECK(p.onDisk(p.scenes[0]) == "Kept.");
+    CHECK(p.historyLog() == log);
+}
+
+TEST_CASE("T-0628: a kept structural edit is made once, and the saves behind it follow", "[write-queue][kept][capi]") {
+    QueueProject p(2);
+    const Scene &a = p.scenes[0], &b = p.scenes[1];
+    const int64_t end = static_cast<int64_t>(("Text of " + b.id + ".").size());
+    JsonDoc op;
+    op.setString("op", "cut");
+    op.setSubDoc("range", ok(scrivi_range_read(p.r(), b.id.c_str(), 0, b.id.c_str(), end)).getSubDoc("range"));
+    op.setString("identityID", "identity-001");
+    op.setString("personaID", "persona-001");
+    op.setString("displayName", "T");
+    const std::string cut = op.dump(-1);
+    keptByAnotherSession(p, [&] {
+        scrivi_free(scrivi_enqueue_range_op(p.r(), cut.c_str()));
+        save(p, a, "After the cut.");
+    });
+    const fs::path file = keptFile(p);
+    JsonDoc kept = std::move(parseJson(slurpFile(file)).value());
+    JsonDoc r = ok(scrivi_restore_kept_writes(p.r(), p.as()));
+    INFO(r.dump());
+    CHECK_FALSE(r.contains("conflicts"));
+    CHECK(p.onDisk(a) == "After the cut.");
+    CHECK(p.onDisk(b).empty());   // the words were cut; the scene stays
+
+    // Begun, then the app died: the order it began from is not the order now, so it had landed.
+    JsonDoc again;
+    for (std::size_t i = 0; i < kept.arraySize("jobs"); ++i) {
+        JsonDoc j = kept.arrayItem("jobs", i);
+        if (j.getString("kind") == "structural") { j.setString("order", "the order before"); }
+        if (j.getString("kind") != "save") { again.appendToArray("jobs", std::move(j)); }
+    }
+    std::ofstream(file, std::ios::binary) << again.dump(-1);
+    CHECK_FALSE(ok(scrivi_restore_kept_writes(p.r(), p.as())).contains("conflicts"));
+    CHECK(p.onDisk(a) == "After the cut.");
+}
+
+TEST_CASE("T-0628: kept, then the drive returns while the app still runs: the writes land and the kept copy goes",
+          "[write-queue][kept][capi]") {
+    QueueProject p(2);
+    const Unreachable gone(p, p.scenes[0]);
+    p.enqueue(gone.scene, "Kept until the drive is back.");
+    p.enqueue(p.scenes[1], "Behind it.");
+    CHECK(ok(scrivi_keep_held_writes(p.r(), p.as())).getInt64("kept") == 2);
+    CHECK(slurpFile(keptFile(p)).find("Behind it.") != std::string::npos);
+    gone.restore();
+    std::vector<JsonDoc> outcomes;
+    CHECK(waitUntilLanded(p, outcomes).getBool("landed"));
+    CHECK(p.onDisk(p.scenes[1]) == "Behind it.");
+    for (int i = 0; i < 200 && !keptFile(p).empty(); ++i) { std::this_thread::sleep_for(std::chrono::milliseconds(10)); }
+    CHECK(keptFile(p).empty());
+    CHECK(ok(scrivi_keep_held_writes(p.r(), p.as())).getInt64("kept") == 0);
+    CHECK(keptFile(p).empty());
+}

@@ -132,7 +132,7 @@ struct ObjectPickerView: View {
     private func pickerRow(_ object: ObjectEntry) -> some View {
         let already = existingObjectIDs.contains(object.objectID)
         Button {
-            onSelect(object.objectID, resolvedRelationType)
+            onSelect(object.objectID, relationType)
         } label: {
             HStack(spacing: 4) {
                 Text(object.displayName)
@@ -180,12 +180,7 @@ struct ObjectPickerView: View {
             }
     }
 
-    /// The relation type to create with. Resolved against the project's LIVE
-    /// vocabulary rather than assuming the seed, so a project that defines its own
-    /// types is honoured; falls back to the kind's preferred code.
-    private var resolvedRelationType: String {
-        relationType.isEmpty ? cardKind.preferredRelationType : relationType
-    }
+    static let noRelationType = "This project has no relation type that links it to a scene."
 
     private func load() {
         do {
@@ -202,22 +197,8 @@ struct ObjectPickerView: View {
 
             // Pick a relation type that actually accepts this kind → scene.
             let types = try engine.listRelationTypes(projectRootPath: projectRootPath).types
-            if let exact = types.first(where: { $0.code == cardKind.preferredRelationType }),
-               exact.acceptsSource(kind: cardKind.kind) {
-                relationType = exact.code
-            } else if let usable = types.first(where: {
-                // ⚠️ This picker's target IS a scene — that is what the card does,
-                // and the filter is correct here. The object→object case does NOT
-                // reuse this line: it needs types whose target is NOT a scene, and
-                // narrowing it there would have offered the writer nothing.
-                // `ObjectRelationPicker` (SP-118 T-0443) carries that half.
-                $0.acceptsSource(kind: cardKind.kind) && $0.targetAcceptsScene
-            }) {
-                relationType = usable.code
-            } else {
-                relationType = cardKind.preferredRelationType
-            }
-            loadError = nil
+            relationType = cardKind.relationTypeToScene(types) ?? ""
+            loadError = relationType.isEmpty ? Self.noRelationType : nil
         } catch {
             objects = []
             loadError = error.localizedDescription

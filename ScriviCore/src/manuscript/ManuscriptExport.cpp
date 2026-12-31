@@ -669,9 +669,13 @@ std::string exportEpub(const ExportInput& in, const DocxTypography& type, const 
         "<dc:title>" + xml(in.title) + "</dc:title>\n";
     for (const auto& a : in.authors) { opf += "<dc:creator>" + xml(a) + "</dc:creator>\n"; }
     const bool cover = !meta.cover.empty();
+    // T-0784: an imported ePub's cover is kept as it came, so its kind is read from its bytes.
+    const bool jpeg = meta.cover.starts_with("\xFF\xD8"), gif = meta.cover.starts_with("GIF8");
+    const std::string coverFile = jpeg ? "cover.jpg" : gif ? "cover.gif" : "cover.png";
+    const std::string coverType = jpeg ? "image/jpeg" : gif ? "image/gif" : "image/png";
     if (cover) {   // EPUB 3's cover-image, the EPUB 2 meta older readers look for, and a cover page before the title page
         opf += "<meta name=\"cover\" content=\"cover-image\"/>\n";
-        manifest = "<item id=\"cover-image\" href=\"cover.png\" media-type=\"image/png\" properties=\"cover-image\"/>\n"
+        manifest = std::string("<item id=\"cover-image\" href=\"") + coverFile + "\" media-type=\"" + coverType + "\" properties=\"cover-image\"/>\n"
                    "<item id=\"cover\" href=\"cover.xhtml\" media-type=\"application/xhtml+xml\"/>\n" + manifest;
     }
     opf += "<dc:language>" + meta.language + "</dc:language>\n"
@@ -695,9 +699,9 @@ std::string exportEpub(const ExportInput& in, const DocxTypography& type, const 
         {"OEBPS/title.xhtml", xhtml(in.title, meta.language, titlePage)},
     };
     if (cover) {
-        parts.emplace_back("OEBPS/cover.png", meta.cover);
+        parts.emplace_back("OEBPS/" + coverFile, meta.cover);
         parts.emplace_back("OEBPS/cover.xhtml", xhtml(in.title, meta.language,
-            "<img src=\"cover.png\" alt=\"Cover\" style=\"display: block; max-width: 100%; max-height: 100vh; margin: 0 auto;\"/>\n"));
+            "<img src=\"" + coverFile + "\" alt=\"Cover\" style=\"display: block; max-width: 100%; max-height: 100vh; margin: 0 auto;\"/>\n"));
     }
     parts.insert(parts.end(), files.begin(), files.end());
     return zipParts(parts, true);

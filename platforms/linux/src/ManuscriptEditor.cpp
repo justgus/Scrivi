@@ -13,6 +13,7 @@
 #include <QPalette>
 
 #include "ThemeColours.hpp"
+#include <QScrollBar>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -1088,9 +1089,31 @@ void ManuscriptEditor::insertFromMimeData(const QMimeData* source)
     QPlainTextEdit::insertFromMimeData(source);
 }
 
+void ManuscriptEditor::bringTo(const QTextCursor& place, int height)
+{
+    QScrollBar* bar = verticalScrollBar();
+    const int line = std::max(1, fontMetrics().lineSpacing());
+    if (std::abs(cursorRect(place).top() - height) > viewport()->height()) { bar->setValue(place.block().firstLineNumber()); }
+    for (int k = 0; k < 400; ++k) {
+        const int off = cursorRect(place).top() - height;
+        if (off > line / 2 && bar->value() < bar->maximum()) { bar->setValue(bar->value() + 1); }
+        else if (off < -line / 2 && bar->value() > bar->minimum()) { bar->setValue(bar->value() - 1); }
+        else { break; }
+    }
+}
+
 void ManuscriptEditor::resizeEvent(QResizeEvent* event)
 {
+    // ✅ [I-0360] A new width drops every line count but the visible blocks', so Qt's scroll range collapses and clamps the page
+    // hundreds of lines away. The writer's place is held: the caret's height if it is on screen, else the top line's.
+    const bool reflows = event->oldSize().width() != event->size().width() && document()->blockCount() > 1;
+    QTextCursor place = textCursor();
+    if (reflows && !viewport()->rect().contains(cursorRect(place).center())) { place = cursorForPosition(QPoint(0, 0)); }
+    const int height = reflows ? cursorRect(place).top() : 0;
+    reflowing_ = reflows;
     QPlainTextEdit::resizeEvent(event);
+    if (reflows) { bringTo(place, height); }
+    reflowing_ = false;
     const QRect r = contentsRect();
     gutter_->setGeometry(r.left(), r.top(), kGutterWidth, r.height());
     placeBranchMarks();

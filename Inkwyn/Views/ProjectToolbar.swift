@@ -66,6 +66,9 @@ struct ProjectToolbar: ToolbarContent {
             Menu {
                 Group {
                     menuHeader("View", "inkwyn.menu.view")
+                    FocusButton(env: env, session: session)
+                    Divider()
+                    Group {
                     #if os(macOS)
                     // The SAME actions as the menu bar's View items: Show/Hide Sidebar is the system's `toggleSidebar:`
                     // (NavigationSplitView's own item), and the other two flip the value as View ▸ Show or Hide … does.
@@ -98,6 +101,8 @@ struct ProjectToolbar: ToolbarContent {
                     Toggle(isOn: Bindable(session).worldWarningVisible) {
                         Label("World Warnings", image: "inkwyn.warnings")
                     }
+                    }
+                    .disabled(env.inFocus)
                     // SP-227 Q2: the iPhone has no menu bar for ⇧⌘H.
                     if let prefs = session.projectPreferences {
                         Toggle(isOn: Bindable(prefs).markupHints) {

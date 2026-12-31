@@ -32,6 +32,10 @@ enum ObjectKindScope {
     /// Kind name → world-scoped, exactly as ScriviCore reports it.
     private static let table: [String: Bool] = load()
 
+    /// The kinds an ordinary World holds, in the core's order: what has a card of its own ([I-0367]).
+    static let ordinaryWorldKinds: [ObjectKindInfo] =
+        ((try? ScriviEngine().listObjectKinds())?.kinds ?? []).filter { $0.isWorldScoped && $0.home == "any" }
+
     private static func load() -> [String: Bool] {
         do {
             let result = try ScriviEngine().listObjectKinds()

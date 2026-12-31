@@ -35,6 +35,8 @@ public:
     // View ▸ Show World Warnings (Apple: `worldWarningVisible`, on by default, not saved).
     void setShownByView(bool shown);
     bool shownByView() const { return shownByView_; }
+    // Focus Mode (T-0556) covers it and leaves the toggle as it is.
+    void setCovered(bool covered);
     // The × (Apple: `dismissed`) — until another world goes away.
     void dismiss();
 
@@ -55,4 +57,5 @@ private:
     QSet<QString> lastSeenWorldIDs_;
     bool       dismissed_   = false;
     bool       shownByView_ = true;
+    bool       covered_     = false;
 };

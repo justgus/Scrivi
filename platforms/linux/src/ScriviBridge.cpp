@@ -224,6 +224,18 @@ void ScriviBridge::rememberPenName(const QString& appSupportRoot, const QString&
     putPenNames(appSupportRoot, names, def.isEmpty() ? n : def);   // the first name becomes the default
 }
 
+namespace {
+// T-0628 (SP-315 Q9): what was kept while the project was away is saved before anything reads the project; if it went away
+// again halfway, that is the open's answer.
+QString openEnvelope(const QByteArray& root, const QByteArray& appSupport, const QByteArray& identity)
+{
+    const ScriviString kept(scrivi_restore_kept_writes(root.constData(), appSupport.constData()));
+    if (!QJsonDocument::fromJson(kept.toQString().toUtf8()).object().value(QStringLiteral("ok")).toBool()) { return kept.toQString(); }
+    const ScriviString opened(scrivi_open_project(root.constData(), appSupport.constData(), identity.constData()));
+    return opened.toQString();
+}
+}  // namespace
+
 QVariantMap ScriviBridge::openProject(const QString& projectRootPath,
                                       const QString& appSupportRoot)
 {
@@ -235,14 +247,30 @@ QVariantMap ScriviBridge::openProject(const QString& projectRootPath,
         return {};
     }
 
-    const ScriviString envelope(
-        scrivi_open_project(projectRootPath.toUtf8().constData(),
-                            appSupportRoot.toUtf8().constData(),
-                            identityID_.toUtf8().constData()));
+    const QString envelope = openEnvelope(projectRootPath.toUtf8(), appSupportRoot.toUtf8(), identityID_.toUtf8());
     // parseEnvelope returns the ok "result" (carrying "mode" for ready /
     // repairRequired) or, for a cannotOpen / other error envelope, emits
     // errorOccurred and returns {}.
-    return parseEnvelope(envelope.toQString());
+    return parseEnvelope(envelope);
+}
+
+QVariantList ScriviBridge::keptConflicts(const QString& projectRootPath, const QString& appSupportRoot)
+{
+    const ScriviString envelope(scrivi_restore_kept_writes(projectRootPath.toUtf8().constData(), appSupportRoot.toUtf8().constData()));
+    return QJsonDocument::fromJson(envelope.toQString().toUtf8()).object().value(QStringLiteral("result")).toObject()
+        .value(QStringLiteral("conflicts")).toArray().toVariantList();
+}
+
+void ScriviBridge::forgetKeptConflicts(const QString& projectRootPath, const QString& appSupportRoot)
+{
+    scrivi_free(scrivi_forget_kept_conflicts(projectRootPath.toUtf8().constData(), appSupportRoot.toUtf8().constData()));
+}
+
+bool ScriviBridge::keepHeldWrites(const QString& projectRootPath, const QString& appSupportRoot)
+{
+    const ScriviString envelope(scrivi_keep_held_writes(projectRootPath.toUtf8().constData(), appSupportRoot.toUtf8().constData()));
+    parseEnvelope(envelope.toQString());
+    return !lastCallFailed();
 }
 
 void ScriviBridge::openProjectAsync(const QString& projectRootPath,
@@ -275,11 +303,7 @@ void ScriviBridge::openProjectAsync(const QString& projectRootPath,
     AsyncCall::run<QString>(
         this,
         [rootUtf8, appSupUtf8, identityUtf8]() -> QString {
-            const ScriviString envelope(
-                scrivi_open_project(rootUtf8.constData(),
-                                    appSupUtf8.constData(),
-                                    identityUtf8.constData()));
-            return envelope.toQString();
+            return openEnvelope(rootUtf8, appSupUtf8, identityUtf8);
         },
         // ⚠️ Takes QString BY VALUE, matching `AsyncCall::run`'s
         // `std::function<void(T)>` exactly — a `const T&` parameter does not

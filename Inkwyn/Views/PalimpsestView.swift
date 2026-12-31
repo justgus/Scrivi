@@ -16,6 +16,8 @@ struct PalimpsestTarget: Equatable, Sendable {
     var sceneID: String? = nil
     var offsetUtf8 = 0
     var lengthUtf8 = 0
+    /// The tip of the branch being read ([I-0446]); nil: the one `eventID` is on.
+    var through: String? = nil
 }
 
 /// One reading of one work: its revision, the pages, and where the reader is.
@@ -59,7 +61,7 @@ struct PalimpsestTarget: Equatable, Sendable {
     // MARK: — Sessions (Q8): per work, on this device
 
     static let sessionsKey = "scrivi.trunk.palimpsest.v1"
-    struct Kept: Codable, Equatable { var eventID: String; var place: Int }
+    struct Kept: Codable, Equatable { var eventID: String; var place: Int; var through: String? = nil }
 
     /// SP-314: each version its own; the work's own from before there were versions.
     private var sessionKey: String { work.version ?? work.projectID }
@@ -71,7 +73,7 @@ struct PalimpsestTarget: Equatable, Sendable {
     private func keep(_ place: Int) {
         guard keepsSession, let eventID else { return }
         var all = defaults.data(forKey: Self.sessionsKey).flatMap { try? JSONDecoder().decode([String: Kept].self, from: $0) } ?? [:]
-        all[sessionKey] = Kept(eventID: eventID, place: place)
+        all[sessionKey] = Kept(eventID: eventID, place: place, through: revisions?.tip)
         defaults.set(try? JSONEncoder().encode(all), forKey: Self.sessionsKey)
     }
 
@@ -80,7 +82,7 @@ struct PalimpsestTarget: Equatable, Sendable {
     /// Opens the start: a passage, or the kept session, or the current revision from the beginning.
     func openStart() async {
         if start.eventID == nil, keepsSession, let k = Self.kept(sessionKey, defaults: defaults) ?? Self.kept(work.projectID, defaults: defaults) {
-            await load(PalimpsestTarget(eventID: k.eventID), place: k.place)
+            await load(PalimpsestTarget(eventID: k.eventID, through: k.through), place: k.place)
             if failure != nil { await load(start) }   // SP-314: another version's place
         } else {
             await load(start, mark: start.sceneID != nil)
@@ -88,8 +90,10 @@ struct PalimpsestTarget: Equatable, Sendable {
     }
 
     /// Q4 / Q5: another revision, at the same scene where it has it.
-    func go(to eventID: String) async {
-        await load(PalimpsestTarget(eventID: eventID, sceneID: sceneAtPlace?.sceneID, offsetUtf8: sceneAtPlace?.offset ?? 0))
+    /// On the branch being read, unless `through` names another's tip: without it *Later* could leave the branch ([I-0446]).
+    func go(to eventID: String, through tip: String? = nil) async {
+        await load(PalimpsestTarget(eventID: eventID, sceneID: sceneAtPlace?.sceneID, offsetUtf8: sceneAtPlace?.offset ?? 0,
+                                    through: tip ?? revisions?.tip))
     }
 
     func returnToStart() async { await load(start, mark: start.sceneID != nil) }
@@ -101,7 +105,7 @@ struct PalimpsestTarget: Equatable, Sendable {
         do {
             let (event, w, rev, reading, settings) = try await Task.detached {
                 try KeepModel.withProjectPath(of: work) { path in
-                    let rev = try engine.trunkRevisions(projectRootPath: path, through: t.eventID)
+                    let rev = try engine.trunkRevisions(projectRootPath: path, through: t.through ?? t.eventID)
                     let event = t.eventID ?? rev.current
                     let w = try engine.trunkWorkAt(projectRootPath: path, eventID: event)
                     return (event, w, rev, try engine.readerText(markdown: w.text),
@@ -248,7 +252,7 @@ struct PalimpsestTarget: Equatable, Sendable {
     func compare(with eventID: String) async {
         let here = sceneAtPlace
         let other = PalimpsestSession(work: work, title: title,
-                                      start: PalimpsestTarget(eventID: eventID, sceneID: here?.sceneID, offsetUtf8: here?.offset ?? 0),
+                                      start: PalimpsestTarget(eventID: eventID, sceneID: here?.sceneID, offsetUtf8: here?.offset ?? 0, through: revisions?.tip),
                                       engine: engine, defaults: defaults, keepsSession: false)
         other.mosaics = mosaics
         comparing = other
@@ -412,7 +416,7 @@ struct PalimpsestView: View {
 
     private var branchList: some View {
         ForEach(session.revisions?.branches ?? []) { b in
-            Button(Self.when(b.lastAt) + (b.current == true ? " — the work's own" : "")) { go(b.tipEventID) }
+            Button(Self.when(b.lastAt) + (b.current == true ? " — the work's own" : "")) { go(b.tipEventID, through: b.tipEventID) }
         }
     }
 
@@ -422,9 +426,9 @@ struct PalimpsestView: View {
         }
     }
 
-    private func go(_ eventID: String?) {
+    private func go(_ eventID: String?, through tip: String? = nil) {
         guard let eventID else { return }
-        Task { await session.go(to: eventID) }
+        Task { await session.go(to: eventID, through: tip) }
     }
 
     static func when(_ iso: String) -> String {

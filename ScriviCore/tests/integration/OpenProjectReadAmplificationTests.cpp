@@ -18,6 +18,7 @@
 // the REAL filesystem and attributes every call to the pass that made it, so the
 // answer below is measured, not argued.
 
+#include "mocks/UniqueStamp.hpp"
 #include "mocks/CountingFileSystem.hpp"
 #include "mocks/DeterministicUUIDProvider.hpp"
 #include "mocks/FixedClock.hpp"
@@ -39,7 +40,6 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -62,8 +62,7 @@ constexpr double      kScalingTolerance            = SCRIVI_AMP_SCALING_TOLERANC
 struct TempDir {
     fs::path path;
     TempDir() {
-        path = fs::temp_directory_path() / ("scrivi-amp-" + std::to_string(
-            std::chrono::steady_clock::now().time_since_epoch().count()) + "-" +
+        path = fs::temp_directory_path() / ("scrivi-amp-" + scrivi::testing::uniqueStamp() + "-" +
             std::to_string(reinterpret_cast<std::uintptr_t>(this)));
         fs::create_directories(path);
     }

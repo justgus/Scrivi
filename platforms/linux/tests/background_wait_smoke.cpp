@@ -23,6 +23,7 @@
 #include "ScriviBridge.hpp"
 #include "ScriviWindow.hpp"
 
+#include <QCryptographicHash>
 #include <QApplication>
 #include <QDir>
 #include <QFile>
@@ -218,7 +219,7 @@ int main(int argc, char** argv)
         ++asked;
         check(unsaved == 1 && action == QStringLiteral("Close"), QStringLiteral("§1b asked about 1 scene, to Close (%1, %2)")
                                                                      .arg(unsaved).arg(action));
-        return false;   // Cancel
+        return EditorShell::Held::Cancel;
     };
     wa->close();
     QApplication::processEvents();
@@ -255,6 +256,47 @@ int main(int argc, char** argv)
               .arg(disk(bridge, A, 0), disk(bridge, A, 2)));
     check(waitFor([&] { return !wa->editorShell()->writesHeld() && !wa->editorShell()->backgroundWorkInProgress(); }),
           QStringLiteral("§2 … and the queue is empty"));
+
+    // ── §2a T-0628 (SP-315 Q8, Q9): Keep Them on This Computer lets the close go on; the next open saves them first ─────────
+    {
+        const Project K = makeProject(bridge, appSupport, scratch + QStringLiteral("/k.inkwyn"), {QStringLiteral("Kilo")});
+        const QString keptDir = appSupport + QStringLiteral("/KeptWrites");
+        const auto keptFiles = [&] { return QDir(keptDir).entryList(QDir::Files); };
+        QPointer<ScriviWindow> wk = openWindow(env, K);
+        typeAtEnd(editorOf(wk), QStringLiteral("Kilo"), QStringLiteral(" kept"));
+        setWritable(sceneDir(K, 0), false);
+        wk->editorShell()->saveDirtyScenes();
+        check(waitFor([&] { return wk->editorShell()->writesHeld(); }), QStringLiteral("§2a the save is held"));
+        EditorShell::confirmHook = [](int, const QString&) { return EditorShell::Held::Keep; };
+        wk->close();
+        check(waitFor([&] { return wk == nullptr || !wk->isVisible(); }), QStringLiteral("§2a the window closed"));
+        EditorShell::confirmHook = nullptr;
+        check(keptFiles().size() == 1, QStringLiteral("§2a … and the writing is on this computer (%1)").arg(keptFiles().size()));
+        setWritable(sceneDir(K, 0), true);
+        wk = openWindow(env, K);
+        check(disk(bridge, K, 0) == QStringLiteral("Kilo kept"), QStringLiteral("§2a the next open saved it first (%1)").arg(disk(bridge, K, 0)));
+        check(waitFor([&] { return keptFiles().isEmpty(); }), QStringLiteral("§2a … and the kept copy is gone"));
+        wk->close();
+        waitFor([&] { return wk == nullptr || !wk->isVisible(); });
+
+        // Changed elsewhere meanwhile: the writer is told which scene, with its text to copy.
+        QDir().mkpath(keptDir);
+        QFile f(keptDir + QLatin1Char('/')
+                + QString::fromLatin1(QCryptographicHash::hash(K.dir.toUtf8(), QCryptographicHash::Sha256).toHex().left(32)) + QStringLiteral(".json"));
+        check(f.open(QIODevice::WriteOnly), QStringLiteral("§2a a kept conflict to read"));
+        f.write(R"({"conflicts":[{"sceneID":"s","title":"The Quay","text":"Kept words."}]})");
+        f.close();
+        QString said, copied;
+        EditorShell::keptHook = [&](const QString& message, const QString& clipboard) { said = message; copied = clipboard; };
+        wk = openWindow(env, K);
+        check(waitFor([&] { return said.contains(QStringLiteral("“The Quay”")) && copied == QStringLiteral("Kept words."); }),
+              QStringLiteral("§2a the open tells of kept writing it could not save (%1)").arg(said));
+        EditorShell::keptHook = nullptr;
+        ScriviBridge::forgetKeptConflicts(K.dir, appSupport);
+        check(keptFiles().isEmpty(), QStringLiteral("§2a Stop Keeping It removes it"));
+        wk->close();
+        waitFor([&] { return wk == nullptr || !wk->isVisible(); });
+    }
 
     // ── §2b [SP-196] A structural edit that cannot reach the disk is HELD: the editor stays read-only (the job will
     //    run), a close does not wait on it, and it lands and is applied once the folder is writable again ─────────────────

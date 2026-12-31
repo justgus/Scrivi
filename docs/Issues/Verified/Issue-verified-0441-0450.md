@@ -1,5 +1,6 @@
 # Verified Issues — I-0441 – I-0450
 
+*Last Updated: 2026-12-30 — I-0445 archived with [SP-314]'s close (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*).*
 *Last Updated: 2026-12-30 — I-0443, I-0449 archived with [SP-313]'s close (user, 2026-12-30: *"Close SP-313"*).*
 *Last Updated: 2026-12-28 — I-0450 archived with [SP-312]'s close (user, 2026-12-28: *"Close SP-312"*).*
 *Last Updated: 2026-12-27 — I-0448 archived with [SP-311]'s close (user, 2026-12-27: *"Try again.  Close without it if necessary."*).*
@@ -102,3 +103,15 @@ away between the check and the call could still meet it.
 **Sprint:** [SP-313] → [`../../Sprints/Closed/Sprint-SP-313.md`](../../Sprints/Closed/Sprint-SP-313.md)
 **Fix:** the check counts instead of timing: `PresentedText::refresh` says how many scenes it rebuilt, and a split may rebuild 2. (The fix first planned, the fastest of several timings, did not catch the [I-0346] fault: with it put back a split still cost 12 % of a build.) On `scrivi-vm`: 40 runs, no failure; with the fault put back, 587 of 1,187 scenes rebuilt and it fails every time.
 **Status:** ✅ **Verified** 2026-12-30, with [SP-313]'s close (user, 2026-12-30: *"Close SP-313"*): 40 runs without a failure, and CI green.
+
+---
+
+## I-0445: `[Linux]` The Arcade Reader's Find misses words across a hidden mark
+
+**Found:** 2026-12-24, by reading while planning [SP-308] (its finding 6); ✅ reproduced on `scrivi-vm` in `golden.md`: *in the* is found, but *very still* (`**very** still`), *stood
+very still* and *The Marsh Book* (`*Marsh*`) are not.
+**What:** `TextHost::find` (`platforms/linux/src/ArcadeReader.cpp`) searches the stored text, its marks included. The Mac searches what is drawn.
+**Fix direction:** as the Spyglass (`SpyglassPage::find`): search the drawn text, then map to the source with `ReaderText::sourceAt`.
+**Severity:** Medium.
+**Sprint:** [SP-314] → [`../../Sprints/Closed/Sprint-SP-314.md`](../../Sprints/Closed/Sprint-SP-314.md). Was not assigned ([SP-308] Q4: filed, not fixed there).
+**Status:** ✅ **Verified** 2026-12-30, with [SP-314]'s close (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*). Resolved 2026-12-30 — Find searches the drawn text and maps back (`ReaderText::find`, shared with the Spyglass).

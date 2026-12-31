@@ -17,9 +17,14 @@
 // - A save queued again before its write starts replaces the earlier one, at the tail (W1); never across a structural
 //   job (W7e). The replaced ticket's outcome says `supersededBy`.
 //
+// - T-0628 (SP-315): what waits can be KEPT in a file on this computer (`keepIn`), so the app can quit: every job carries
+//   its request as data, and the file also holds what each touched file last was, as the core last read or wrote it. While
+//   it is kept, the file follows the queue; it goes when everything has landed. `scrivi_restore_kept_writes` replays it.
+//
 // ⚠️ Lock order: a job runs with NO lock held by the writer except the disk lock for a history write. The queue's own
 // mutex is a leaf: nothing is called while it is held.
 
+#include "scrivi/Result.hpp"
 #include "scrivi/Services.hpp"
 #include "util/Json.hpp"
 
@@ -30,8 +35,10 @@
 #include <functional>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -45,8 +52,9 @@ public:
     WriteQueue& operator=(const WriteQueue&) = delete;
 
     // `run` returns the endpoint's parsed envelope ({ok, result} or {ok:false, error}).
-    int64_t enqueueSave(const std::string& sceneID, std::function<util::JsonDoc()> run);
-    int64_t enqueueStructural(std::function<util::JsonDoc()> run);
+    // `request` is the same job as data (JSON), for `keepIn`.
+    int64_t enqueueSave(const std::string& sceneID, std::string request, std::function<util::JsonDoc()> run);
+    int64_t enqueueStructural(std::string request, std::function<util::JsonDoc()> run);
     void enqueueHistoryAppend(FileSystem* fs, const AbsolutePath& log, const std::string& lines);
     void enqueueHistoryState(FileSystem* fs, const AbsolutePath& state, const std::string& json);
 
@@ -61,6 +69,23 @@ public:
     // Every save and structural outcome, and every failed history write, since the last call.
     std::vector<util::JsonDoc> takeOutcomes();
 
+    // T-0628. A text the core has just read from or written to a scene's file, as a fingerprint.
+    static std::string markOf(std::string_view text);
+    void noteSceneOnDisk(const std::string& sceneID, std::string_view text);
+    void noteFileSize(const AbsolutePath& file, int64_t bytes);
+    std::string sceneMark(const std::string& sceneID);
+    void clearSceneMarks();   // before a replayed edit, so what it wrote can be told
+
+    // Writing kept from an earlier time that could not be saved over what the project holds now.
+    struct KeptText { std::string sceneID, title, text; };
+    // Writes what waits to `file` (its earlier conflicts stay in it) and keeps it current. The number of saves and
+    // structural edits kept; 0 writes nothing.
+    Result<int64_t> keepIn(const AbsolutePath& file, const AbsolutePath& root);
+    [[nodiscard]] bool keeping();
+    void forgetKeptConflicts();
+    void retryNow();   // a held job is tried at once
+    static Result<void> writeKept(const AbsolutePath& file, util::JsonDoc doc, const std::vector<KeptText>& conflicts);
+
     static bool onWriterThread();
     // In a forked child: the parent's writer thread does not exist here, and its jobs are the parent's to write.
     void resetInForkedChild();
@@ -74,12 +99,16 @@ private:
         std::function<util::JsonDoc()> run;
         FileSystem* fs = nullptr;
         std::string text;
+        std::string request;
     };
 
     int64_t push(Job job);   // under mutex_
     void startIfNeeded();    // under mutex_
     void loop();
     util::JsonDoc runHistory(const Job& job);
+    [[nodiscard]] int64_t keptCountLocked() const;
+    util::JsonDoc keptLocked() const;
+    Result<void> writeKeptNow();   // no lock held
     bool landedLocked(int64_t ticket) const;
 
     std::mutex& disk_;
@@ -95,7 +124,14 @@ private:
     std::chrono::milliseconds retryInterval_{5000};
     std::thread thread_;
     std::vector<util::JsonDoc> outcomes_;
-    std::map<std::string, std::string> unwritten_;   // writer thread only: log appends that failed, by log path
+    std::map<std::string, std::string> unwritten_;   // log appends that failed, by log path; changed under mutex_
+    std::optional<Job> current_;                     // the job being written, without its `run`
+    std::map<std::string, std::string> sceneMarks_;  // T-0628: sceneID → its file's text as last read or written
+    std::map<std::string, int64_t> fileSizes_;       // T-0628: a history log's bytes on disk
+    std::mutex keptMutex_;                           // orders the writes of the kept file; taken before mutex_, never after
+    AbsolutePath keptFile_, keptRoot_;               // empty: nothing is kept
+    std::vector<KeptText> keptConflicts_;
+    bool keptStale_ = false;                         // the queue changed since the file was written
     // Writer thread only: the scenes a structural job removed (until one puts them back). [SP-196] rig: a save of one,
     // queued after the job, can never land, and holding for it held the queue for good.
     std::set<std::string> removedScenes_;

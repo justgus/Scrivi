@@ -41,6 +41,11 @@ class ManuscriptEditor : public QPlainTextEdit
     Q_OBJECT
 
 public:
+    /// Scrolls until `place` stands `height` px below the top, to the nearest line.
+    void bringTo(const QTextCursor& place, int height);
+    /// A new width is being laid out: the scroll positions said meanwhile are Qt's, not the writer's ([I-0360]).
+    bool isReflowing() const { return reflowing_; }
+
     explicit ManuscriptEditor(QWidget* parent = nullptr);
 
     // Point the guard at the active SceneDocument (call after each load()). Passing
@@ -224,6 +229,7 @@ protected:
     void paintEvent(QPaintEvent* event) override;
     // Keeps the branch gutter over the viewport margin.
     void resizeEvent(QResizeEvent* event) override;
+    bool reflowing_ = false;
     // EP-048 (SP-166): no snap and no reveal MID-DRAG (Apple: never while `stillSelecting`) — applied on release.
     void mousePressEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;

@@ -214,9 +214,13 @@ public:
     // EP-052 [SP-195] Q1 (a): a save could not reach the disk; the core keeps it and retries it every 5 s.
     [[nodiscard]] bool writesHeld() const { return writesHeld_; }
     // [I-0322] (Apple: [T-0570]): before a close or quit, when any of `shells` holds writes that cannot land, asks the
-    // writer — Cancel is the default. True to go on. Tests answer through `confirmHook`.
+    // writer. T-0628 (SP-315 Q8): the first choice keeps them on this computer. True to go on. Tests answer through `confirmHook`.
+    enum class Held { Keep, Cancel, Lose };
     static bool confirmDiscardingHeld(QWidget* parent, const QList<EditorShell*>& shells, const QString& action);
-    static inline std::function<bool(int unsaved, const QString& action)> confirmHook;
+    static inline std::function<Held(int unsaved, const QString& action)> confirmHook;
+    // T-0628 (Q9): kept writing that could not be saved at the open. Tests read the text through `keptHook`.
+    void askAboutKeptConflicts(const QString& title);
+    static inline std::function<void(const QString& message, const QString& clipboard)> keptHook;
     // ── EP-048 S5a ([SP-182]): the project's settings — its type and Markup Hints ──
     // This project's preferences (nullptr until a load); Project ▸ Project Settings… edits them.
     [[nodiscard]] ProjectPreferences* preferences() const { return prefs_; }
@@ -291,8 +295,12 @@ public:
     // ✅ USER RULING 2026-09-29: ⛔ do NOT invent a hide mechanism —
     // ⚠️ *"you can set its slider width to 0. That will be adequate."*
     // ✅ `setVisible(false)` on a COLLAPSIBLE splitter pane does exactly that.
+    // Focus Mode (T-0556): only the manuscript shows. ⚠️ It COVERS the panes and changes none of their own settings, so ending
+    // it shows whatever was showing.
+    void setFocusMode(bool on);
+
     void setNavigatorVisible(bool visible);
-    bool isNavigatorVisible() const;
+    bool isNavigatorVisible() const;   // in Focus: what will show when it ends
     // [SP-226] (T-0657) Q6: View ▸ Expand All Chapters / Collapse All Chapters (the current chapter stays open).
     void expandAllChapters();
     void collapseAllChapters();
@@ -815,6 +823,9 @@ private:
 
     // [SP-231] D3: the world-warning strip over the manuscript's bottom edge, and D2's one-at-a-time read.
     WorldWarningStrip*  worldWarning_ = nullptr;
+    bool       focusMode_ = false;       // T-0556
+    QList<int> focusPaneSizes_;          // the splitters as they were before Focus
+    QList<int> focusOuterSizes_;
     bool                worldsRefreshing_ = false;
     bool                worldsRefreshPending_ = false;
 

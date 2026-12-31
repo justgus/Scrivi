@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include "mocks/UniqueStamp.hpp"
 #include "util/PathUtils.hpp"
 #include <fstream>
 
@@ -94,7 +95,7 @@ TEST_CASE("isIgnorableFilesystemArtifact rejects volume bookkeeping and dot entr
 
 TEST_CASE("walkPackage counts every file, hidden ones too, and gives up at its deadline", "[PathUtils][SP-293]") {
     namespace fs = std::filesystem;
-    const fs::path root = fs::temp_directory_path() / ("scrivi-walk-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const fs::path root = fs::temp_directory_path() / ("scrivi-walk-" + scrivi::testing::uniqueStamp());
     fs::create_directories(root / ".git" / "objects");
     { std::ofstream(root / "project.json") << std::string(100, 'x'); }
     { std::ofstream(root / ".git" / "objects" / "a") << std::string(250, 'y'); }

@@ -11,6 +11,7 @@
 #include "scrivi/ScriviCore.hpp"
 #include "scrivi/Requests.hpp"
 
+#include "mocks/UniqueStamp.hpp"
 #include "mocks/DeterministicUUIDProvider.hpp"
 #include "mocks/FixedClock.hpp"
 #include "mocks/MockGitProvider.hpp"
@@ -27,7 +28,6 @@
 #include "util/PathUtils.hpp"
 
 #include <algorithm>
-#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -39,8 +39,7 @@ namespace {
 struct TempDir {
     fs::path path;
     TempDir() {
-        path = fs::temp_directory_path() / ("scrivi-sceneid-" + std::to_string(
-            std::chrono::steady_clock::now().time_since_epoch().count()));
+        path = fs::temp_directory_path() / ("scrivi-sceneid-" + scrivi::testing::uniqueStamp());
         fs::create_directories(path);
     }
     ~TempDir() { std::error_code ec; fs::remove_all(path, ec); }

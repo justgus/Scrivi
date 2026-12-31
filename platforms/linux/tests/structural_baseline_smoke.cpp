@@ -1103,6 +1103,25 @@ int main(int argc, char* argv[])
             b.editor->cursorForPosition(QPoint(10, b.editor->viewport()->height() / 2)).position());
         check(mid >= 0 && segs.at(mid).sceneID == left,
               QStringLiteral("I-0348: the window shows that scene (it shows scene %1 of %2)").arg(mid + 1).arg(segs.size()));
+        // [I-0360] A new width (a panel, the scroll bar, full screen), once the whole book has been laid out: the place is held.
+        const auto settle = [&] { for (int last = -1, i = 0; i < 400 && last != b.editor->verticalScrollBar()->maximum(); ++i) { last = b.editor->verticalScrollBar()->maximum(); QTest::qWait(30); } };
+        settle();
+        const int lineHeight = b.editor->fontMetrics().lineSpacing();
+        int was = b.editor->cursorRect().top();
+        for (const int width : {1100, 1400, 1200}) {
+            b.shell->resize(width, 800);
+            QApplication::processEvents();
+            const int now = b.editor->cursorRect().top();
+            check(std::abs(now - was) <= lineHeight * 2, QStringLiteral("I-0360: the caret keeps its height at %1 px wide (%2 px → %3 px)").arg(width).arg(was).arg(now));
+            settle();
+            was = b.editor->cursorRect().top();
+        }
+        b.editor->verticalScrollBar()->setValue(b.editor->verticalScrollBar()->value() - 200);   // read elsewhere, the caret off screen
+        const auto topScene = [&] { return b.shell->sceneDocument().sceneIndexForCaret(b.editor->cursorForPosition(QPoint(0, 0)).position()); };
+        const int read = topScene();
+        b.shell->resize(1100, 800);
+        QApplication::processEvents();
+        check(topScene() == read, QStringLiteral("I-0360: a page read elsewhere stays (scene %1 → %2)").arg(read + 1).arg(topScene() + 1));
         b.shell->flushHistory();
         b.shell->releaseProject();
         b.shell->hide();

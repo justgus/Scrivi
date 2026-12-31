@@ -4,11 +4,11 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "mocks/UniqueStamp.hpp"
 #include "scrivi/scrivi.h"
 #include "util/Json.hpp"
 
 #include <atomic>
-#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -388,7 +388,7 @@ TEST_CASE("capture ABI: a structured paste's texts are what undo returns to on e
 TEST_CASE("capture ABI: after a real structured paste, the next edit and then the paste undo cleanly", "[capture-abi][I-0293]") {
     namespace fs = std::filesystem;
     const fs::path base = fs::temp_directory_path() /
-                          ("scrivi-i0293-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+                          ("scrivi-i0293-" + scrivi::testing::uniqueStamp());
     fs::remove_all(base);
     fs::create_directories(base / "as");
     const std::string root = (base / "p.inkwyn").string(), as = (base / "as").string();
@@ -469,7 +469,7 @@ TEST_CASE("capture ABI: a reopen after a structured paste, or its undo, takes no
           "[capture-abi][I-0296]") {
     namespace fs = std::filesystem;
     const fs::path base = fs::temp_directory_path() /
-                          ("scrivi-i0296-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+                          ("scrivi-i0296-" + scrivi::testing::uniqueStamp());
     fs::remove_all(base);
     fs::create_directories(base / "as");
     const std::string root = (base / "p.inkwyn").string(), as = (base / "as").string();
@@ -839,7 +839,7 @@ TEST_CASE("capture ABI: every session of Apple's parity fixture leaves the same 
 TEST_CASE("fragment ABI: a paste and its undo keep the project index true to the disk", "[capture-abi][I-0297]") {
     namespace fs = std::filesystem;
     const fs::path base = fs::temp_directory_path() /
-                          ("scrivi-i0297-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+                          ("scrivi-i0297-" + scrivi::testing::uniqueStamp());
     fs::remove_all(base);
     fs::create_directories(base / "as");
     const std::string root = (base / "p.inkwyn").string(), as = (base / "as").string();

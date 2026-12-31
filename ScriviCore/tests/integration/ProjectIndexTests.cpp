@@ -11,13 +11,13 @@
 // because every layer above it correctly trusts a correct-looking answer — ✅ which is
 // precisely how [I-0183] destroyed 10 of 12 relationships in a real project.
 
+#include "mocks/UniqueStamp.hpp"
 #include "scrivi/scrivi.h"
 
 #include "schemas/SceneMetaJson.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <chrono>
 #include <cctype>
 #include <cstdio>
 #include <filesystem>
@@ -32,8 +32,7 @@ namespace fs = std::filesystem;
 struct TempDir {
     fs::path path;
     TempDir() {
-        path = fs::temp_directory_path() / ("scrivi-projindex-" + std::to_string(
-            std::chrono::steady_clock::now().time_since_epoch().count()) + "-" +
+        path = fs::temp_directory_path() / ("scrivi-projindex-" + scrivi::testing::uniqueStamp() + "-" +
             std::to_string(reinterpret_cast<std::uintptr_t>(this)));
         fs::create_directories(path);
     }

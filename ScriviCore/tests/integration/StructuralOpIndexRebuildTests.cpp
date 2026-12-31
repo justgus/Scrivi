@@ -60,6 +60,7 @@
 // FILESYSTEM CALL COUNT, which is the quantity that actually scales with the
 // medium — and the medium is the whole point of the 2026-09-24 verification.
 
+#include "mocks/UniqueStamp.hpp"
 #include "mocks/CountingFileSystem.hpp"
 #include "mocks/DeterministicUUIDProvider.hpp"
 #include "mocks/FixedClock.hpp"
@@ -74,7 +75,6 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -89,8 +89,7 @@ namespace fs = std::filesystem;
 struct TempDir {
     fs::path path;
     TempDir() {
-        path = fs::temp_directory_path() / ("scrivi-i0213-" + std::to_string(
-            std::chrono::steady_clock::now().time_since_epoch().count()) + "-" +
+        path = fs::temp_directory_path() / ("scrivi-i0213-" + scrivi::testing::uniqueStamp() + "-" +
             std::to_string(reinterpret_cast<std::uintptr_t>(this)));
         fs::create_directories(path);
     }

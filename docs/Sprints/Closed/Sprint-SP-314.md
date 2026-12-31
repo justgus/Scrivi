@@ -1,14 +1,14 @@
 ---
 sprint: SP-314
 epic: none
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-30
 ---
 
 # SP-314 — `[Cross]` Two versions of a work, one in the Keep and one in the Trunk; the destinations first in the menu; Linux tidying
 
-**Status:** 🟡 **ACTIVE** 2026-12-30 (user, 2026-12-30: *"Q9-Q13 as recommended now and build it."*). Was 🔵 Planning 2026-12-30 (user, 2026-12-30: *"Linux Tidying Sprint."*). Q1–Q8 ✅ ruled as recommended (user, 2026-12-30: *"Q1-Q8 as recommended."*). **Widened 2026-12-30:** Q1 replaced by B (user, 2026-12-30: *"No! B! no additional sprint.  Add it to SP-314."*), and the menu added. Q9–Q13 ✅ ruled as recommended (user, 2026-12-30: *"Q9-Q13 as recommended now and build it."*).
+**Status:** ✅ **CLOSED** 2026-12-30 (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*); T-0977–T-0980, [I-0361], [I-0368], [I-0445], [I-0451], [I-0452], [I-0453], [I-0454] and [I-0455] ✅ Verified. Live pass ✅ on Linux, the Mac, iPad and iPhone; CI ✅ on `82224c00` (Linux app) and `5873ffd3` (core, Apple). Active 2026-12-30 (user, 2026-12-30: *"Q9-Q13 as recommended now and build it."*). Was 🔵 Planning 2026-12-30 (user, 2026-12-30: *"Linux Tidying Sprint."*). Q1–Q8 ✅ ruled as recommended (user, 2026-12-30: *"Q1-Q8 as recommended."*). **Widened 2026-12-30:** Q1 replaced by B (user, 2026-12-30: *"No! B! no additional sprint.  Add it to SP-314."*), and the menu added. Q9–Q13 ✅ ruled as recommended (user, 2026-12-30: *"Q9-Q13 as recommended now and build it."*).
 **Epic:** none.
 **Carries, new:** [T-0977] the core keeps two versions of a work · [T-0978] the same on Linux · [T-0979] on the Mac, iPad and iPhone; together they fix [I-0452] · [T-0980] the destinations at the top of the menu, everywhere.
 **Carries, Linux tidying:** [I-0445] the Arcade Reader's Find · [I-0451] the Reader's layout on a busy machine · [I-0368] the scene's tags · [I-0361] the timeline's zoom buttons.
@@ -83,7 +83,7 @@ The menu needs no ruling: **The Keep, The Hall, The Arcade, The Trunk**, a line,
 - [x] **AC4** — [I-0451] as Q5.
 - [x] **AC5** — [I-0368] a tag with a comma survives being looked at, added and removed; keyboard and AT-SPI reach each chip.
 - [x] **AC6** — [I-0361] the three marks match, light and dark, and no fallback font is opened for them.
-- [ ] **AC7** — every Linux smoke and ctest green on `scrivi-vm`; it compiles on Qt 6.4 before the push; the Mac and iOS suites; the live pass; CI green.
+- [x] **AC7** — every Linux smoke and ctest green on `scrivi-vm`; it compiles on Qt 6.4 before the push; the Mac and iOS suites; the live pass; CI green.
 
 ## Build order
 
@@ -140,3 +140,5 @@ The menu is the button at the top left. Every command is always listed; one that
 - 2026-12-30 — the second push (`a9feb0e3`), CI green on every workflow, and the second live pass: R2–R4 and L1–L4 ✅; R1 found the menus still different. **[I-0454] widened** (user, 2026-12-30: *"The goal is to have all options available on all platforms!"*): one list for all platforms, and a test of it on each side. Tests: 67 of 67 Linux smokes on `scrivi-vm`, 517 app and 47 iOS tests on the Mac; the core did not change. Not compiled on Qt 6.4 before the push: CI does it. ⏳ the push, CI, M1–M6.
 - 2026-12-30 — pushed (`5873ffd3`); M1–M6 ✅ (user, 2026-12-30: *"M1–M6 pass"*): every live-pass step has passed. AC1–AC6 met. ⏳ CI on this push (AC7), then the user's approval to close.
 - 2026-12-30 — the user approved the close on green CI (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*). ⚠️ CI on `5873ffd3` was not green: *ubuntu-24.04 (Qt 6.4)* failed at `inscription_smoke` §4, *from one Mosaic to another*; every other job passed. The test's fault, not the app's: it watched for a fade that lasts 0.3 s, so one pause as long hides it. Reproduced on `scrivi-vm` by forcing pauses of 0.32 s (3 of 3 runs). **Fixed:** `TrunkGroundLayer::fades()` counts the fades begun, and the test compares the count: with the same pauses 3 of 3 pass; with the fade taken out it fails. ⏳ the push, CI, then the close.
+- 2026-12-30 — pushed (`82224c00`): its Linux app CI is green.
+- 2026-12-30 — ✅ **Closed** (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*). T-0977–T-0980, [I-0361], [I-0368], [I-0445], [I-0451], [I-0452], [I-0453], [I-0454] and [I-0455] ✅ Verified. Live pass ✅ on Linux, the Mac, iPad and iPhone; CI ✅ on `82224c00` (Linux app) and `5873ffd3` (core, Apple).

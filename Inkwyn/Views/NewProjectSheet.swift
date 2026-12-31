@@ -161,6 +161,7 @@ struct NewProjectSheet: View {
                 env.projectError = ScriviError(code: -1, message: error.localizedDescription)
             }
         }
+        .fileDialogDefaultDirectory(showDirImporter ? ProjectBookmarkStore.startingFolder() : nil)   // [I-0377]
         #endif
     }
 

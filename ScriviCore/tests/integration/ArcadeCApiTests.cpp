@@ -907,10 +907,11 @@ TEST_CASE("Associate a File…: the very file makes a missing work whole; a diff
     CHECK(detailOf(scrivi_arcade_associate(b.as(), md.c_str(), (a.base / "study.md").c_str(), "{}")) == "notMissing");
 
     // A different file, forced: kept, its digest the work's now.
-    const JsonDoc forced = ok(scrivi_arcade_associate(b.as(), missing[1].c_str(), b.file("other.epub", epub2()).c_str(), R"({"force":true})"))
+    const std::string other = epub2();   // made once: a zip holds the time it was made, so a second may differ
+    const JsonDoc forced = ok(scrivi_arcade_associate(b.as(), missing[1].c_str(), b.file("other.epub", other).c_str(), R"({"force":true})"))
                                .getSubDoc("work");
     CHECK(forced.getString("format") == "epub");
-    CHECK(slurp(forced.getString("originalPath")) == epub2());
+    CHECK(slurp(forced.getString("originalPath")) == other);
     CHECK(forced.getString("title") == "The Long Road");
 }
 

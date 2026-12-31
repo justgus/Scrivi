@@ -12,6 +12,7 @@ Issues the user has VERIFIED, archived out of `Issue-active.md`.
 | **I-0316** | `[ScriviCore]` ⚠️ **When a project's linked world cannot be found, every project open tries to find it once PER RELATIONSHIP ENDPOINT: 270 reads of `world.json` and 540 folder probes on dumas-prose-timelines (135 relationships), each one failing.** The binding read is cached per sweep ([I-0207], [I-0231]); the world lookup is not. Found 2026-10-22 measuring [SP-191]. → [details](#i-0316) | Medium | [SP-197] | ✅ **Verified 2026-11-02** ([SP-197]'s Mac pass (2026-11-01) and [T-0650] on the VM (checklist: Pass)) |
 | **I-0319** | `[ScriviCore]` `[Apple]` `[Linux]` ⚠️ **Undoing a change made in THIS session showed "Undoing changes from a previous session", after the undo, with only an OK button.** Found by the user 2026-10-24 ([SP-188] Mac live pass, step 1). → [details](#i-0319) | **Medium** | [SP-188] | ✅ **VERIFIED 2026-10-25** (Mac and rig) |
 | **I-0320** | `[ScriviCore]` `[Apple]` ⚠️ **The branch chooser (a history choice point) pops up as an UNDO lands on a fork; choosing in it redoes, which is never what a writer wants right after an undo.** Reported by the user 2026-10-24 ([SP-188] Mac live pass). → [details](#i-0320) | **Medium** | [SP-188] | ✅ **VERIFIED 2026-10-24** |
+| **I-0317** | `[Linux]` ⚠️ **Drag-selecting toward the top or bottom (autoscroll) freezes the window for up to 25.6 s over the share: every autoscroll step that enters a new scene moves the Inspector to it on the GUI thread (50–290 ms each, back to back).** Found 2026-10-23 in the rig log during [SP-188]'s live pass (not that Sprint's code). → [details](#i-0317) | High | — | ✅ **Verified 2026-12-30** |
 
 ---
 
@@ -283,3 +284,30 @@ more than twice and prunes nothing. ⏳ User verification.
 
 ---
 
+---
+
+## I-0317
+
+**Title:** Autoscroll during a drag-selection freezes the window over the share
+**Status:** ✅ **Verified** 2026-12-30 (user, 2026-12-30: *"I-0317 is verified no longer happening."*). Its cause is gone: since [SP-197] the Inspector reads a scene on a worker thread, so scrolling into one makes no file read on the window's own thread (`SceneInspector.cpp`).
+**Was:** 🔵 **Open**
+**Platform:** `[Linux]`
+**Component:** `EditorShell::onScrolled` → `promoteActiveScene` → `SceneInspector::setScene`
+(`platforms/linux/src/EditorShell.cpp:1514–1572`)
+**Severity:** High. The window stops responding for many seconds during an ordinary gesture (selecting a long passage).
+**Sprint:** Not Assigned
+**Date Identified:** 2026-10-23, from the rig log (`~/.local/state/scrivi/scrivi.log`), [SP-188] live pass, build 79,
+`dumas-prose-timelines` (1,180 scenes) over the share. Filed by user request (2026-10-24: *"file both Issues"*).
+
+**What happened:** between 23:52:55 and 23:54:05 the user drag-selected toward the top / bottom of the manuscript and the
+editor autoscrolled. The window stopped answering for 25.6 s, 14.5 s, 8.1 s and 6.9 s.
+
+**Cause (from the log and the code):** each autoscroll step that brings a new scene into view promotes it to the active
+scene, and `SceneInspector::setScene` reads that scene's Inspector data synchronously on the GUI thread: 50–290 ms per scene
+over the share. A long autoscroll crosses scene after scene, so the event loop never idles.
+
+**Mac (2026-10-24, user):** the same drag-selection on the Mac, on a LOCAL disk, did not freeze. ⚠️ Not yet compared over
+the share, and the Mac Inspector's follow-the-scroll code not yet read.
+
+**Fix direction (not ruled):** the Inspector follows the scene only once scrolling settles, and its reads move off the GUI
+thread. Read how the Mac Inspector follows `viewportSceneID` first — Linux adopts Apple's shape.

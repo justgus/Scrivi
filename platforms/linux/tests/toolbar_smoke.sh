@@ -20,3 +20,11 @@ if ! echo "$OUT" | grep -qx 'toolbar-ok'; then
     exit 1
 fi
 echo "PASS: every project window has the Mac's toolbar, made of the menus' own actions."
+
+echo "== Focus Mode (SP-315): begin, end, quit in it, then the next launch =="
+OUT="$("$BIN" "$WORKDIR/focus" focus)" || { echo "$OUT"; exit 1; }
+echo "$OUT"
+# `minimal`, not `offscreen`: a headless run restores nothing (R6).
+OUT="$(QT_QPA_PLATFORM=minimal "$BIN" "$WORKDIR/focus" relaunch)" || { echo "$OUT"; exit 1; }
+echo "$OUT"
+echo "PASS: Focus Mode leaves only the manuscript, gives everything back, and is kept over a quit."

@@ -3,6 +3,7 @@
 #include "scrivi/ScriviCore.hpp"
 #include "scrivi/Requests.hpp"
 
+#include "mocks/UniqueStamp.hpp"
 #include "mocks/DeterministicUUIDProvider.hpp"
 #include "mocks/FixedClock.hpp"
 #include "mocks/MockGitProvider.hpp"
@@ -16,7 +17,6 @@
 #include "schemas/HistoricalEventJson.hpp"
 #include "schemas/ExternalTimelineJson.hpp"
 
-#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -30,8 +30,7 @@ namespace fs = std::filesystem;
 struct TempDir {
     fs::path path;
     TempDir() {
-        path = fs::temp_directory_path() / ("scrivi-tl-test-" + std::to_string(
-            std::chrono::steady_clock::now().time_since_epoch().count()));
+        path = fs::temp_directory_path() / ("scrivi-tl-test-" + scrivi::testing::uniqueStamp());
         fs::create_directories(path);
     }
     ~TempDir() { std::error_code ec; fs::remove_all(path, ec); }

@@ -74,6 +74,7 @@ struct LandingView: View {
                     env.projectError = ScriviError(code: -1, message: error.localizedDescription)
                 }
             }
+            .fileDialogDefaultDirectory(showOpenImporter ? ProjectBookmarkStore.startingFolder() : nil)   // [I-0377]
             #endif
             // File ▸ New Project… (menu) sets this; present the sheet and clear the request.
             .onChange(of: env.requestNewProject) { _, requested in

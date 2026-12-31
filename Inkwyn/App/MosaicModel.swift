@@ -369,8 +369,16 @@ import SwiftUI
         }
     }
 
-    func follow(_ id: String, _ on: Bool) async {
-        await change("That could not be changed") { e, r, m in try e.mosaicApply(appSupportRoot: r, mosaicID: m, [.follow(id, on)]) }
+    /// The passages among `ids` that follow their work (`on`), or do not.
+    func passages(_ ids: Set<String>, following on: Bool) -> [String] {
+        (mosaic?.tiles ?? []).filter { ids.contains($0.id) && $0.kind == .passage && ($0.follow == true) == on }.map(\.id)
+    }
+
+    /// Every passage among `ids`, as one change ([I-0447]).
+    func follow(_ ids: Set<String>, _ on: Bool) async {
+        let all = passages(ids, following: !on)
+        guard !all.isEmpty else { return }
+        await change("That could not be changed") { e, r, m in try e.mosaicApply(appSupportRoot: r, mosaicID: m, all.map { .follow($0, on) }) }
     }
 
     /// Q6: the tile takes the newer words; its History keeps the old ones.

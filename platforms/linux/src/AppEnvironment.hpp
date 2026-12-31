@@ -193,7 +193,14 @@ public:
     // ⚠️ Called ONCE by `main()`, after Landing and the shell controller exist.
     // ✅ Each project goes through `openProjectWindow()`, the same funnel as a
     // Landing open — ⛔ no second open path.
-    void restoreSession();
+    // `everything` false (the writer starts at the Keep): only a project left in Focus comes back.
+    void restoreSession(bool everything = true);
+
+    // ---- Focus Mode (T-0982, T-0983) — ONE project's manuscript, full screen; the other windows wait, hidden --------
+    [[nodiscard]] bool inFocus() const { return focusWindow_ != nullptr; }
+    [[nodiscard]] ScriviWindow* focusWindow() const { return focusWindow_; }
+    void beginFocus(ScriviWindow* window);
+    void endFocus();
 
     // ---- [I-0264] WAYLAND: POSITION IS NOT THE APP'S TO KNOW ------------
     //
@@ -351,6 +358,7 @@ public:
     // ⚠️ A window being destroyed (its destructor) — never left as the front.
     void projectWindowDestroyed(ScriviWindow* window)
     {
+        if (focusWindow_ == window) { focusWindow_ = nullptr; }
         if (front_ == window) {
             front_ = nullptr;
             syncBuffersPalette();
@@ -384,6 +392,9 @@ private:
 
     // EP-026 S5 (SP-179) — borrowed, like the window map (cleared in `projectWindowClosing`).
     ScriviWindow*       front_ = nullptr;
+    ScriviWindow*       focusWindow_ = nullptr;   // T-0983
+    bool                focusMadeFullScreen_ = false;
+    bool                restoring_ = false;
     bool                buffersVisible_ = false;
     BuffersPalette*     palette_ = nullptr;   // created on first show, deleted with the environment…
     QObject*            paletteOwner_ = nullptr;   // …through this, its QObject base (see the destructor)

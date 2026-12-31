@@ -72,6 +72,7 @@ target_sources(ScriviCore
         src/manuscript/ManuscriptImport.cpp
         src/manuscript/ManuscriptRtf.cpp
         src/manuscript/ManuscriptScrivener.cpp
+        src/manuscript/ManuscriptEpub.cpp
         src/manuscript/ProjectIndex.cpp
         src/manuscript/ChapterIndex.cpp
         src/manuscript/SceneIndex.cpp

@@ -5,9 +5,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "mocks/UniqueStamp.hpp"
 #include "platform/LocalFileSystem.hpp"
 
-#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -19,8 +19,7 @@ namespace {
 struct TempDir {
     fs::path path;
     TempDir() {
-        path = fs::temp_directory_path() / ("scrivi-lfs-" + std::to_string(
-            std::chrono::steady_clock::now().time_since_epoch().count()));
+        path = fs::temp_directory_path() / ("scrivi-lfs-" + scrivi::testing::uniqueStamp());
         fs::create_directories(path);
     }
     ~TempDir() {

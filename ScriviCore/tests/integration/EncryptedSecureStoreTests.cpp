@@ -7,9 +7,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "mocks/UniqueStamp.hpp"
 #include "platform/EncryptedFileSecureStore.hpp"
 
-#include <chrono>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -22,8 +22,7 @@ namespace {
 struct TempDir {
     fs::path path;
     TempDir() {
-        path = fs::temp_directory_path() / ("scrivi-securestore-" + std::to_string(
-            std::chrono::steady_clock::now().time_since_epoch().count()));
+        path = fs::temp_directory_path() / ("scrivi-securestore-" + scrivi::testing::uniqueStamp());
         fs::create_directories(path);
     }
     ~TempDir() { std::error_code ec; fs::remove_all(path, ec); }

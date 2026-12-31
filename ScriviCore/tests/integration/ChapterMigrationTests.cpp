@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "mocks/UniqueStamp.hpp"
 #include "manuscript/ChapterIndex.hpp"
 #include "platform/LocalFileSystem.hpp"
 #include "schemas/ChapterMetaJson.hpp"
@@ -12,7 +13,6 @@
 #include "schemas/SceneMetaJson.hpp"
 #include "util/OrderKey.hpp"
 
-#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -25,8 +25,7 @@ namespace {
 struct TempDir {
     fs::path path;
     TempDir() {
-        path = fs::temp_directory_path() / ("scrivi-mig-" + std::to_string(
-            std::chrono::steady_clock::now().time_since_epoch().count()));
+        path = fs::temp_directory_path() / ("scrivi-mig-" + scrivi::testing::uniqueStamp());
         fs::create_directories(path);
     }
     ~TempDir() { std::error_code ec; fs::remove_all(path, ec); }

@@ -13,6 +13,7 @@
 #include "objects/ObjectIndex.hpp"
 #include "worlds/WorldStore.hpp"
 
+#include "mocks/UniqueStamp.hpp"
 #include "mocks/DeterministicUUIDProvider.hpp"
 #include "mocks/FixedClock.hpp"
 #include "mocks/MockGitProvider.hpp"
@@ -20,7 +21,6 @@
 #include "platform/LocalFileSystem.hpp"
 
 #include <algorithm>
-#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -89,8 +89,7 @@ struct IndexFixture {
 
     IndexFixture()
         : projectDir(fs::temp_directory_path() /
-                     ("scrivi-objindex-" + std::to_string(
-                         std::chrono::steady_clock::now().time_since_epoch().count())))
+                     ("scrivi-objindex-" + scrivi::testing::uniqueStamp()))
         , appSupportDir(projectDir / "appsupport")
         , services([&]{
             scrivi::CoreServices svc;

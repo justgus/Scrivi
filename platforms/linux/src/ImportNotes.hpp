@@ -81,6 +81,11 @@ inline QString importNotes(const QVariantList& report)
             out << QObject::tr("%1 in the Draft left out — pictures, PDFs and other files are not imported (first: “%2”).").arg(many(QObject::tr("file"), QObject::tr("files")), example);
         } else if (kind == QLatin1String("notRtf")) {
             out << QObject::tr("%1 Inkwyn could not read as RTF, left out (first: “%2”).").arg(many(QObject::tr("document"), QObject::tr("documents")), example);
+        // T-0784: an ePub's
+        } else if (kind == QLatin1String("bookPages")) {
+            out << QObject::tr("%1 left out: %2.").arg(many(QObject::tr("page of the book’s own"), QObject::tr("pages of the book’s own")), example);
+        } else if (kind == QLatin1String("unreadablePart")) {
+            out << QObject::tr("%1 of the book could not be read, left out (first: “%2”).").arg(many(QObject::tr("part"), QObject::tr("parts")), example);
         } else {
             out << QObject::tr("%1: %2 (first: “%3”).").arg(lines, kind, example);
         }

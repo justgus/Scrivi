@@ -122,6 +122,17 @@ import UIKit
         didSet { syncBuffersPalette() }   // re-point the palette at the new front project
     }
 
+    /// Focus Mode (FocusMode.swift): the one project shown alone; kept over a quit.
+    var focus: ProjectFocus? = ProjectFocus.load() {
+        didSet {
+            guard focus != oldValue else { return }
+            ProjectFocus.save(focus)
+            syncBuffersPalette()
+        }
+    }
+    var focusQuestion: FocusQuestion?   // iOS: its root view asks
+    var keptQuestion: ProjectSession?    // T-0628, iOS: its root view tells
+
     #if os(macOS)
     // The floating Copy Buffers palette (EP-019 SP-056, T-0214). It is app-global — ONE
     // panel that always mirrors the frontmost project's buffers — rather than one per
@@ -142,7 +153,7 @@ import UIKit
     // so returning to a project restores it. Row actions route to the FRONT project's
     // BufferService each call, so they always act on the visible project.
     func syncBuffersPalette() {
-        guard buffersPaletteVisible, let service = frontmostSession?.bufferService else {
+        guard buffersPaletteVisible, !inFocus, let service = frontmostSession?.bufferService else {
             buffersPanel.close()
             return
         }
@@ -279,7 +290,7 @@ import UIKit
     // True from applicationWillTerminate onward. While terminating, the cascade of window
     // closes must NOT rewrite the manifest (that would wipe it to empty) — the manifest is
     // frozen to the set that was open at quit. (R4 / T-0195.)
-    private var isTerminating = false
+    private(set) var isTerminating = false
 
     // Writes the current open-project set to the session manifest (R4 / T-0195), so the
     // next launch restores exactly these windows. Suppressed during termination.
@@ -384,30 +395,35 @@ import UIKit
         }
 
         // SP-246 Q9/Q13: only "Resume previous workspace" brings the project windows back. The manifest is left intact.
-        guard StartupBehavior.current.restoresProjects else { return }
-        let saved = OpenSessionManifest.load()
+        // A project left in Focus opens again whatever the setting (AC7), and first.
+        var saved = StartupBehavior.current.restoresProjects ? OpenSessionManifest.load() : []
+        if let id = focus?.projectID {
+            saved.removeAll { $0 == id }
+            saved.insert(id, at: 0)
+        }
         guard !saved.isEmpty else { return }
         #if os(macOS)
         let toRestore = saved
         #else
         // [SP-224] One window shows one project, and a project tapped in Files wins over the last session.
-        guard launchURL == nil else { return }
+        guard launchURL == nil || focus != nil else { return }   // in Focus, she is asked first (`mayLeaveFocus`)
         let toRestore = Array(saved.prefix(1))
         #endif
         for projectID in toRestore {
             // Only attempt projects we can still resolve; a failed one is silently skipped
             // (its window simply won't reappear). ensureOpenAndShow opens each window.
             if ProjectBookmarkStore.hasBookmark(projectID: projectID) {
-                let restored = await ensureOpenAndShow(projectID: projectID)
+                let restored = await ensureOpenAndShow(projectID: projectID, restoring: true)
                 #if !os(macOS)
                 // A Files tap that arrived DURING this load is opening its own project: this one must not stay registered
                 // behind it (or take the screen when it finishes last) — unless it is that very project.
-                if let launchURL, let restored, !Self.url(launchURL, names: restored) {
+                if focus == nil, let launchURL, let restored, !Self.url(launchURL, names: restored) {
                     closeProject(projectID: projectID)
                 }
                 #endif
             }
         }
+        if focus != nil, !inFocus { endFocus() }   // its project did not come back
         // Rewrite the manifest to the set that actually came back.
         persistOpenManifest()
     }
@@ -556,6 +572,7 @@ import UIKit
             }
             openProjects.register(session)
             activeSession = session
+            askAboutKeptConflicts(session)   // T-0628
             session.readFileInfo()   // [SP-293] T-0663: before the writer's first save
             // Record a bookmark so this project can be reopened/restored by projectID
             // (the per-window path resolves the path from here). Panel-opens pass the
@@ -755,25 +772,52 @@ import UIKit
     /// ⚠️ Re-checks availability first: if the drive is BACK, nothing is lost — the normal
     /// quit/close path saves — so no prompt.
     /// Tests answer the question (the unsavable scene count, the action) instead of the modal.
-    @ObservationIgnored var onConfirmDiscardingUnsavable: ((Int, String) -> Bool)?
+    /// T-0628 (Q8): `keep` is the first choice; `lose` closes and loses them.
+    enum UnsavableAnswer { case keep, cancel, lose }
+    @ObservationIgnored var onConfirmDiscardingUnsavable: ((Int, String) -> UnsavableAnswer)?
     func confirmDiscardingUnsavable(in sessions: [ProjectSession], action: String) -> Bool {
         var unsaved = 0
+        var held: [ProjectSession] = []
         for s in sessions {
             s.refreshProjectAvailability()
-            if s.projectUnavailable || s.writesHeld { unsaved += s.unsavedSceneCount }   // [SP-195] Q3
+            guard s.projectUnavailable || s.writesHeld else { continue }   // [SP-195] Q3
+            unsaved += s.unsavedSceneCount
+            if s.unsavedSceneCount > 0 || s.writesHeld { held.append(s) }
         }
-        guard unsaved > 0 else { return true }
+        // A held split or merge alone leaves no scene unsaved: it is kept without asking, since nothing is lost by it.
+        let answer: UnsavableAnswer = unsaved == 0 ? .keep : askAboutUnsavable(unsaved, action: action)
+        guard answer == .keep else { return answer == .lose }
+        do {
+            for s in held { try s.keepHeldWrites() }
+            return true
+        } catch {
+            NSLog("[SCRIVI-DIAG] keeping the held writes FAILED: \(error)")
+            guard onConfirmDiscardingUnsavable == nil else { return false }
+            let alert = NSAlert()
+            alert.alertStyle = .critical
+            alert.messageText = "The changes could not be kept"
+            alert.informativeText = "\(error.localizedDescription) Nothing has been closed or lost."
+            alert.runModal()
+            return false
+        }
+    }
+
+    private func askAboutUnsavable(_ unsaved: Int, action: String) -> UnsavableAnswer {
         if let hook = onConfirmDiscardingUnsavable { return hook(unsaved, action) }
         let alert = NSAlert()
         alert.alertStyle = .critical
         alert.messageText = "Some changes can't be saved"
         alert.informativeText = "\(unsaved) scene\(unsaved == 1 ? " has" : "s have") changes that "
-            + "can't be saved because the project's drive isn't connected. Reconnect the drive "
-            + "first, or \(action.lowercased()) and lose those changes."
-        alert.addButton(withTitle: "Cancel")            // ✅ the DEFAULT — nothing lost
-        let proceed = alert.addButton(withTitle: "\(action) Anyway")
-        proceed.hasDestructiveAction = true
-        return alert.runModal() == .alertSecondButtonReturn
+            + "can't be saved because the project's drive isn't connected. Keep them on this computer and they are "
+            + "saved when you next open the project, or \(action.lowercased()) and lose them."
+        alert.addButton(withTitle: "Keep Them on This Computer")   // ✅ the default: nothing is lost
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "\(action) Anyway").hasDestructiveAction = true
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: return .keep
+        case .alertThirdButtonReturn: return .lose
+        default: return .cancel
+        }
     }
     #endif
 
@@ -792,7 +836,10 @@ import UIKit
     #endif
 
     @discardableResult
-    func ensureOpenAndShow(projectID: String) async -> ProjectSession? {
+    func ensureOpenAndShow(projectID: String, restoring: Bool = false) async -> ProjectSession? {
+        if !restoring {
+            guard await mayLeaveFocus(same: focus?.projectID == projectID) else { return nil }
+        }
         if let existing = openProjects.session(for: projectID) {
             requestOpenWindow(for: projectID)   // focus existing window
             return existing
@@ -1029,6 +1076,7 @@ import UIKit
         if frontmostSession === session { frontmostSession = nil }
         projectError = nil
         persistOpenManifest()
+        if focus?.projectID == projectID, !isTerminating { endFocus() }   // quitting keeps it
         if openProjects.isEmpty {
             // Last project closed → reopen Welcome. Defer to the next runloop tick so the
             // closing AppKit window has finished tearing down, and activate the app first
@@ -1086,6 +1134,13 @@ import UIKit
                        + "Open a project that uses it, then manage it from Project ▸ Worlds.")
             return
         }
+
+        let focused = focus.flatMap { openProjects.session(for: $0.projectID)?.projectRootPath }
+        #if os(macOS)
+        guard await mayLeaveFocus(same: focused == path) else { return }
+        #else
+        guard await mayLeaveFocus(same: focused.map { Self.samePackage(url, $0) } ?? false) else { return }
+        #endif
 
         // Already open? Focus the existing window instead of opening a second
         // session on the same project.
@@ -1166,6 +1221,7 @@ import UIKit
                 return worlds.contains { $0.worldID == link.worldID }
             }
             if binders.count == 1, let projectID = binders.keys.first {
+                guard await mayLeaveFocus(same: focus?.projectID == projectID) else { return }
                 requestOpenWindow(for: projectID)
             } else {
                 projectError = ScriviError(
@@ -1179,6 +1235,7 @@ import UIKit
 
         // Already open? Focus its window and select the item.
         if let existing = openProjects.session(for: link.projectID) {
+            guard await mayLeaveFocus(same: focus?.projectID == link.projectID) else { return }
             existing.pendingNavigationSceneID = link.targetSceneID
             requestOpenWindow(for: link.projectID)
             return
@@ -1203,6 +1260,11 @@ import UIKit
         NSLog("[SCRIVI-DIAG] === onAppResign (willResignActive) ===")
         for session in openProjects.sessions.values {
             await session.saveAllDirty()
+            #if !os(macOS)
+            // T-0628 (Q8): no question can be asked as the app leaves the screen, and it may never come back: what has not
+            // landed yet is kept. It goes by itself when it lands.
+            do { try session.keepHeldWrites() } catch { NSLog("[SCRIVI-DIAG] keeping the held writes FAILED: \(error)") }
+            #endif
         }
     }
 
@@ -1240,6 +1302,7 @@ import UIKit
             if let session = openProjects.sessions.values.first(where: {
                 $0.openProjectResult?.scenes.contains(where: { $0.sceneID == sceneID }) == true
             }), let projectID = session.openProjectResult?.projectID {
+                guard await mayLeaveFocus(same: focus?.projectID == projectID) else { return }
                 session.pendingNavigationSceneID = sceneID
                 requestOpenWindow(for: projectID)
             } else {

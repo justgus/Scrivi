@@ -34,6 +34,8 @@ struct ImportedManuscript {
     std::string encoding;        // utf-8 | utf-16le | utf-16be | windows-1252
     std::vector<ImportNote> report;
     std::size_t chapterCount = 0;
+    std::vector<std::string> authors;   // an ePub's (T-0784): the new project's authors
+    std::string cover;           // an ePub's cover image, its bytes; empty when there is none
     bool opensChapter = false;   // the first chapter has its own heading (pasted at a caret, it opens a chapter there)
 };
 

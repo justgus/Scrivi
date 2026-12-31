@@ -40,7 +40,22 @@ final class ProjectWindowManager {
             self?.handleWindowClosed(projectID: projectID, env: env)
         }
         controllers[projectID] = controller
-        controller.showAndFocus()
+        // A project restored behind the one in Focus waits, unseen, for End Focus.
+        if env.focus == nil || env.isFocusing(session) { controller.showAndFocus() }
+    }
+
+    /// Focus Mode: every other project's window is hidden and this one goes full screen. True: it was not full screen before.
+    func beginFocus(projectID: String) -> Bool {
+        for (id, other) in controllers where id != projectID { other.hideForFocus() }
+        return controllers[projectID]?.enterFullScreen() ?? false
+    }
+
+    /// The others come back, this window in front of them, full screen only if it was before Focus.
+    func endFocus(projectID: String, leaveFullScreen: Bool) {
+        for (id, other) in controllers where id != projectID { other.showAndFocus() }
+        guard let mine = controllers[projectID] else { return }
+        if leaveFullScreen { mine.leaveFullScreen() }
+        mine.showAndFocus()
     }
 
     // Closes the window for a project (called by the Close Project menu command). The
@@ -237,6 +252,32 @@ final class ProjectWindowController: NSObject, NSWindowDelegate {
         }
     }
 
+    // MARK: Focus Mode
+
+    private var hidingForFocus = false       // leaving full screen on the way to being hidden
+    private var leaveOnceFullScreen = false  // Focus ended while the window was still going full screen
+
+    /// Hidden until End Focus. A full-screen window leaves its Space first, and goes back to it when it is shown again.
+    func hideForFocus() {
+        guard window.styleMask.contains(.fullScreen) else { window.orderOut(nil); return }
+        restoreFullScreenOnShow = true
+        hidingForFocus = true
+        window.toggleFullScreen(nil)
+    }
+
+    /// False: it already is, or is on its way.
+    func enterFullScreen() -> Bool {
+        guard !window.styleMask.contains(.fullScreen), !isTransitioningFullScreen, !restoreFullScreenOnShow else { return false }
+        window.toggleFullScreen(nil)
+        return true
+    }
+
+    func leaveFullScreen() {
+        restoreFullScreenOnShow = false
+        if isTransitioningFullScreen { leaveOnceFullScreen = true; return }
+        if window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
+    }
+
     // Wait out the launch storm, then toggle into full screen if not already there (I-0097).
     private func scheduleFullScreenAfterSettle() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
@@ -313,6 +354,11 @@ final class ProjectWindowController: NSObject, NSWindowDelegate {
 
     func windowDidEnterFullScreen(_ notification: Notification) {
         isTransitioningFullScreen = false
+        if leaveOnceFullScreen {
+            leaveOnceFullScreen = false
+            window.toggleFullScreen(nil)
+            return
+        }
         // Persist the full-screen flag; save() leaves the windowed frame untouched while full screen.
         ProjectWindowFrameStore.save(window: window, projectID: projectID)
     }
@@ -323,6 +369,12 @@ final class ProjectWindowController: NSObject, NSWindowDelegate {
 
     func windowDidExitFullScreen(_ notification: Notification) {
         isTransitioningFullScreen = false
+        if hidingForFocus {   // still full screen as far as its project is concerned, so nothing is recorded
+            hidingForFocus = false
+            if env?.inFocus == true { window.orderOut(nil); return }
+        }
+        // Q4: leaving full screen the Mac's own way ends Focus too.
+        if env?.isFocusing(session) == true, env?.isTerminating == false { env?.endFocus() }
         // Back to windowed: record fullScreen=false and the restored windowed frame.
         ProjectWindowFrameStore.save(window: window, projectID: projectID)
     }
@@ -355,6 +407,7 @@ private struct ProjectWindowContent: View {
             }
             .frame(minWidth: 700, minHeight: 400)
             .toolbar { ProjectToolbar(session: session, env: env) }
+            .toolbarVisibility(env.isFocusing(session) ? .hidden : .automatic, for: .windowToolbar)
     }
 }
 

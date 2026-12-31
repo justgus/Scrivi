@@ -5,13 +5,13 @@
 #include "scrivi/Requests.hpp"
 #include "scrivi/Results.hpp"
 
+#include "mocks/UniqueStamp.hpp"
 #include "mocks/DeterministicUUIDProvider.hpp"
 #include "mocks/FixedClock.hpp"
 #include "mocks/MockGitProvider.hpp"
 #include "mocks/MockSecureStore.hpp"
 #include "platform/LocalFileSystem.hpp"
 
-#include <chrono>
 #include <filesystem>
 #include <string>
 
@@ -46,8 +46,7 @@ struct CommentFixture {
 
     CommentFixture()
         : projectDir(fs::temp_directory_path() /
-                     ("scrivi-comment-test-" + std::to_string(
-                         std::chrono::steady_clock::now().time_since_epoch().count())))
+                     ("scrivi-comment-test-" + scrivi::testing::uniqueStamp()))
         , appSupportDir(projectDir / "appsupport")
         , core([&]{
             scrivi::CoreServices svc;

@@ -81,6 +81,12 @@ void WorldWarningStrip::setShownByView(bool shown)
     refresh();
 }
 
+void WorldWarningStrip::setCovered(bool covered)
+{
+    covered_ = covered;
+    refresh();
+}
+
 void WorldWarningStrip::dismiss()
 {
     dismissed_ = true;
@@ -107,7 +113,7 @@ void WorldWarningStrip::refresh()
     }
     lines_->setText(lines.join(QLatin1Char('\n')));
     lines_->setVisible(!lines.isEmpty());
-    setVisible(shownByView_ && !dismissed_ && (!rows_.isEmpty() || !loadError_.isEmpty()));
+    setVisible(shownByView_ && !covered_ && !dismissed_ && (!rows_.isEmpty() || !loadError_.isEmpty()));
     if (isVisible()) {
         place();
         raise();

@@ -333,11 +333,13 @@ struct ScriviApp: App {
                 env.presentNewProject()
             }
             .keyboardShortcut("n", modifiers: .command)
+            .disabled(env.inFocus)
 
             Button("Open Project…") {
                 env.presentOpenProjectPanel()
             }
             .keyboardShortcut("o", modifiers: .command)
+            .disabled(env.inFocus)
 
             Divider()
 
@@ -468,16 +470,23 @@ struct ScriviApp: App {
         // ✅ `CommandGroup(after: .sidebar)` INSERTS into the system View menu, next to the
         // sidebar/toolbar items it belongs beside.
         CommandGroup(after: .sidebar) {
+            FocusButton(env: env, session: focusedSession)
+                .keyboardShortcut("f", modifiers: [.command, .shift])
+            Divider()
             if let session = focusedSession {
                 Toggle("Show Scene Inspector", isOn: Bindable(session).inspectorVisible)
                     .keyboardShortcut("i", modifiers: [.command, .option])
+                    .disabled(env.inFocus)
                 Toggle("Show Timeline", isOn: Bindable(session).timelineVisible)
                     .keyboardShortcut("t", modifiers: [.command, .option])
+                    .disabled(env.inFocus)
                 // §7.3 (SP-102 R1): its own toggle, NOT tied to the Timeline. The
                 // strip still only renders when a world is actually unavailable.
                 Toggle("Show World Warnings", isOn: Bindable(session).worldWarningVisible)
+                    .disabled(env.inFocus)
                 Toggle("Show Buffers", isOn: Bindable(env).buffersPaletteVisible)
                     .keyboardShortcut("b", modifiers: [.command, .option])
+                    .disabled(env.inFocus)
                 // ✅ EP-047 S4 ([T-0589], P11): ⇧⌘H — "Hints". Per project; it travels (project-settings.json).
                 if let prefs = session.projectPreferences {
                     Divider()
@@ -600,11 +609,13 @@ struct ScriviApp: App {
                 env.presentNewProject()
             }
             .keyboardShortcut("n", modifiers: .command)
+            .disabled(env.inFocus)
 
             Button("Open Project…") {
                 env.presentOpenImporter()
             }
             .keyboardShortcut("o", modifiers: .command)
+            .disabled(env.inFocus)
 
             Divider()
 
@@ -715,14 +726,18 @@ struct ScriviApp: App {
         // showed a panel but did not hide it again; a Button flips the live value (the suspected cause, not yet proven).
         CommandGroup(after: .sidebar) {
             let session = env.activeSession
+            FocusButton(env: env, session: session)
+                .keyboardShortcut("f", modifiers: [.command, .shift])
+            Divider()
             Button("Show or Hide Scene Inspector") { session?.inspectorVisible.toggle() }
                 .keyboardShortcut("i", modifiers: [.command, .option])
-                .disabled(session == nil)
+                .disabled(session == nil || env.inFocus)
             Button("Show or Hide Timeline") { session?.timelineVisible.toggle() }
                 .keyboardShortcut("t", modifiers: [.command, .option])
-                .disabled(session == nil)
+                .disabled(session == nil || env.inFocus)
             if let session {
                 Toggle("Show World Warnings", isOn: Bindable(session).worldWarningVisible)
+                    .disabled(env.inFocus)
             } else {
                 Toggle("Show World Warnings", isOn: .constant(false)).disabled(true)
             }
@@ -885,6 +900,17 @@ private struct iOSRootView: View {
             Button("Open the Copy") { q.answer(.open) }
             Button("Cancel", role: .cancel) { q.answer(.cancel) }
         } message: { q in Text(q.message) }
+        .alert(FocusQuestion.heading, isPresented: Binding(get: { env.focusQuestion != nil }, set: { _ in }),
+               presenting: env.focusQuestion) { q in
+            Button(FocusQuestion.end) { q.answer(true) }
+            Button(FocusQuestion.stay, role: .cancel) { q.answer(false) }
+        } message: { q in Text(q.message) }
+        .alert(KeptConflictText.heading, isPresented: Binding(get: { env.keptQuestion != nil }, set: { if !$0 { env.keptQuestion = nil } }),
+               presenting: env.keptQuestion) { s in   // T-0628
+            Button(KeptConflictText.copy) { env.copyKept(s) }
+            Button(KeptConflictText.stop, role: .destructive) { s.forgetKeptConflicts() }
+            Button(KeptConflictText.later, role: .cancel) {}
+        } message: { s in Text(KeptConflictText.message(s.openProjectResult?.projectTitle ?? "", s.keptConflicts)) }
     }
 }
 #endif
@@ -899,6 +925,7 @@ private struct HelpCommands: Commands {
         CommandGroup(before: .windowList) {
             Button("The Keep") { env.openWelcomeAction?() }
                 .keyboardShortcut("k", modifiers: [.command, .shift])
+                .disabled(env.inFocus)
         }
         CommandGroup(after: .appInfo) {
             Button("User Manual") { }

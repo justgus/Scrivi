@@ -389,6 +389,8 @@ a session; they need a checklist.
 5. **Table/entry parity** — batch-file table rows equal `grep -c '^## I-0'` (**P4**).
 6. **Orphan files** — anything in a tracking folder the guidelines do not name.
 7. **ID continuity** — every ID accounted for: filed, archived, closed, superseded, or skipped.
+8. **Backlogs** — no backlog file holds a row or a section for anything verified, closed, or in an active Sprint. ⚠️ Every backlog, not only the Epic's own items (T-0390, T-0391 and T-0418
+   sat in the Task backlog for four months after they were verified; [SP-315] Q12).
 
 ### Rules
 

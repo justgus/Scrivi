@@ -94,6 +94,12 @@ public:
     // The projectIDs that were open at the last quit, for the restore pass.
     [[nodiscard]] QList<QString> openProjectIDs() const;
 
+    // ---- Focus Mode (T-0983) --------------------------------------------
+    // The project in Focus at the last quit, or empty; `madeFullScreen`: Focus took its window full screen.
+    [[nodiscard]] QString focusProject() const;
+    [[nodiscard]] bool    focusMadeFullScreen() const;
+    void setFocus(const QString& projectID, bool madeFullScreen);   // an empty ID ends it
+
     // ---- The Landing window ([I-0265]) ----------------------------------
     //
     // ⚠️ Apple remembers its Welcome window's frame (`WindowFrameAutosave`); Linux never

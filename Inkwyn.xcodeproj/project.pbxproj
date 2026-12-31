@@ -99,6 +99,8 @@
 		C3U5_BF /* ArcadeReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U5 /* ArcadeReaderView.swift */; };
 		C3P9_BF /* PalimpsestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3P9 /* PalimpsestView.swift */; };
 		C3Q0_BF /* MosaicModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3Q0 /* MosaicModel.swift */; };
+		CFMD0_BF /* FocusMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFMD0 /* FocusMode.swift */; };
+		CKPW0_BF /* KeptWrites.swift in Sources */ = {isa = PBXBuildFile; fileRef = CKPW0 /* KeptWrites.swift */; };
 		C3Q1_BF /* MosaicView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3Q1 /* MosaicView.swift */; };
 		C3R1_BF /* BeginCeremony.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3R1 /* BeginCeremony.swift */; };
 		C3IN_BF /* Inscription.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3IN /* Inscription.swift */; };
@@ -198,6 +200,8 @@
 		D3U5_BF /* ArcadeReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U5 /* ArcadeReaderView.swift */; };
 		D3P9_BF /* PalimpsestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3P9 /* PalimpsestView.swift */; };
 		D3Q0_BF /* MosaicModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3Q0 /* MosaicModel.swift */; };
+		DFMD0_BF /* FocusMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFMD0 /* FocusMode.swift */; };
+		DKPW0_BF /* KeptWrites.swift in Sources */ = {isa = PBXBuildFile; fileRef = CKPW0 /* KeptWrites.swift */; };
 		D3Q1_BF /* MosaicView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3Q1 /* MosaicView.swift */; };
 		D3R1_BF /* BeginCeremony.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3R1 /* BeginCeremony.swift */; };
 		D3IN_BF /* Inscription.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3IN /* Inscription.swift */; };
@@ -294,6 +298,8 @@
 		E3U5_BF /* ArcadeReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3U5 /* ArcadeReaderView.swift */; };
 		E3P9_BF /* PalimpsestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3P9 /* PalimpsestView.swift */; };
 		E3Q0_BF /* MosaicModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3Q0 /* MosaicModel.swift */; };
+		EFMD0_BF /* FocusMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFMD0 /* FocusMode.swift */; };
+		EKPW0_BF /* KeptWrites.swift in Sources */ = {isa = PBXBuildFile; fileRef = CKPW0 /* KeptWrites.swift */; };
 		E3Q1_BF /* MosaicView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3Q1 /* MosaicView.swift */; };
 		E3R1_BF /* BeginCeremony.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3R1 /* BeginCeremony.swift */; };
 		E3IN_BF /* Inscription.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3IN /* Inscription.swift */; };
@@ -429,6 +435,8 @@
 		C3U5 /* ArcadeReaderView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = ArcadeReaderView.swift; path = Inkwyn/Views/ArcadeReaderView.swift; sourceTree = SOURCE_ROOT; };
 		C3P9 /* PalimpsestView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = PalimpsestView.swift; path = Inkwyn/Views/PalimpsestView.swift; sourceTree = SOURCE_ROOT; };
 		C3Q0 /* MosaicModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = MosaicModel.swift; path = Inkwyn/App/MosaicModel.swift; sourceTree = SOURCE_ROOT; };
+		CFMD0 /* FocusMode.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = FocusMode.swift; path = Inkwyn/App/FocusMode.swift; sourceTree = SOURCE_ROOT; };
+		CKPW0 /* KeptWrites.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = KeptWrites.swift; path = Inkwyn/App/KeptWrites.swift; sourceTree = SOURCE_ROOT; };
 		C3Q1 /* MosaicView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = MosaicView.swift; path = Inkwyn/Views/MosaicView.swift; sourceTree = SOURCE_ROOT; };
 		C3R1 /* BeginCeremony.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = BeginCeremony.swift; path = Inkwyn/Views/BeginCeremony.swift; sourceTree = SOURCE_ROOT; };
 		C3IN /* Inscription.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = Inscription.swift; path = Inkwyn/Views/Inscription.swift; sourceTree = SOURCE_ROOT; };
@@ -557,6 +565,8 @@
 				C3U5 /* ArcadeReaderView.swift */,
 				C3P9 /* PalimpsestView.swift */,
 				C3Q0 /* MosaicModel.swift */,
+				CFMD0 /* FocusMode.swift */,
+				CKPW0 /* KeptWrites.swift */,
 				C3Q1 /* MosaicView.swift */,
 				C3R1 /* BeginCeremony.swift */,
 				C3IN /* Inscription.swift */,
@@ -923,6 +933,8 @@
 				C3U5_BF /* ArcadeReaderView.swift in Sources */,
 				C3P9_BF /* PalimpsestView.swift in Sources */,
 				C3Q0_BF /* MosaicModel.swift in Sources */,
+				CFMD0_BF /* FocusMode.swift in Sources */,
+				CKPW0_BF /* KeptWrites.swift in Sources */,
 				C3Q1_BF /* MosaicView.swift in Sources */,
 				C3R1_BF /* BeginCeremony.swift in Sources */,
 				C3IN_BF /* Inscription.swift in Sources */,
@@ -1026,6 +1038,8 @@
 				D3U5_BF /* ArcadeReaderView.swift in Sources */,
 				D3P9_BF /* PalimpsestView.swift in Sources */,
 				D3Q0_BF /* MosaicModel.swift in Sources */,
+				DFMD0_BF /* FocusMode.swift in Sources */,
+				DKPW0_BF /* KeptWrites.swift in Sources */,
 				D3Q1_BF /* MosaicView.swift in Sources */,
 				D3R1_BF /* BeginCeremony.swift in Sources */,
 				D3IN_BF /* Inscription.swift in Sources */,
@@ -1129,6 +1143,8 @@
 				E3U5_BF /* ArcadeReaderView.swift in Sources */,
 				E3P9_BF /* PalimpsestView.swift in Sources */,
 				E3Q0_BF /* MosaicModel.swift in Sources */,
+				EFMD0_BF /* FocusMode.swift in Sources */,
+				EKPW0_BF /* KeptWrites.swift in Sources */,
 				E3Q1_BF /* MosaicView.swift in Sources */,
 				E3R1_BF /* BeginCeremony.swift in Sources */,
 				E3IN_BF /* Inscription.swift in Sources */,

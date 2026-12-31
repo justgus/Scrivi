@@ -1,5 +1,8 @@
 #include "AppEnvironment.hpp"
 
+#include <algorithm>
+#include <QPushButton>
+#include <QMessageBox>
 #include <QApplication>
 #include <QProgressDialog>
 #include <QScreen>
@@ -77,7 +80,7 @@ void AppEnvironment::flushAllWindows()
 // a DIFFERENT project, not to close this one.
 void AppEnvironment::showLanding()
 {
-    if (landing_ != nullptr) {
+    if (landing_ != nullptr && !inFocus()) {
         landing_->raiseToFront();
     }
 }
@@ -96,6 +99,20 @@ ScriviWindow* AppEnvironment::openProjectWindow(const QString& projectPath,
     QString projectID = openedProject.value(QStringLiteral("projectID")).toString();
     if (projectID.isEmpty()) {
         projectID = projectIDHint;
+    }
+
+    // T-0983 Q3: another project, asked for while one is in Focus. (A restore opens the others behind it, hidden.)
+    if (inFocus() && !restoring_) {
+        if (projectID != focusWindow_->shownProjectID()) {
+            QMessageBox ask(QMessageBox::Question, QObject::tr("End Focus?"),
+                            QObject::tr("“%1” is in Focus. Opening another project ends it.").arg(focusWindow_->shownTitle()),
+                            QMessageBox::NoButton, focusWindow_);
+            QPushButton* end = ask.addButton(QObject::tr("End Focus and Open"), QMessageBox::AcceptRole);
+            ask.addButton(QObject::tr("Stay in Focus"), QMessageBox::RejectRole);
+            ask.exec();
+            if (ask.clickedButton() != end) { return nullptr; }
+            endFocus();
+        }
     }
 
     // ✅ R3 — ALREADY OPEN: raise, never duplicate.
@@ -137,7 +154,9 @@ ScriviWindow* AppEnvironment::openProjectWindow(const QString& projectPath,
 
     // ⚠️ `setGeometry` FIRST, then `showMaximized` — ✅ the stored frame becomes the
     // NORMAL geometry the window returns to when un-maximized.
-    if (saved.maximized) {
+    if (inFocus()) {   // restored behind the project in Focus
+        if (saved.maximized) { window->setWindowState(window->windowState() | Qt::WindowMaximized); }
+    } else if (saved.maximized) {
         window->showMaximized();
     } else {
         window->show();
@@ -164,11 +183,64 @@ void AppEnvironment::projectLoadSettled(ScriviWindow* window)
 // ⚠️ A project that is no longer `ready` (needs repair) FAILS that load and its
 // window closes back to Landing — ⛔ restore NEVER repairs without the writer's
 // consent; the repair prompt lives on Landing, which she can open it from.
-void AppEnvironment::restoreSession()
+void AppEnvironment::restoreSession(bool everything)
 {
-    for (const SessionStore::Entry& e : resolvableProjectsToRestore()) {
-        openProjectWindow(e.path, e.title, /*openedProject=*/{}, e.projectID);
+    if (isHeadlessRun() || suppressRestore()) {
+        (void)projectsToRestore();   // says why; `session.ini` stays as it is
+        return;
     }
+    QList<SessionStore::Entry> entries = resolvableProjectsToRestore();
+    // T-0983: the project left in Focus comes first, and the others open behind it.
+    const QString focused = session_.focusProject();
+    const auto it = std::find_if(entries.begin(), entries.end(), [&](const auto& e) { return e.projectID == focused; });
+    const bool hasFocus = !focused.isEmpty() && it != entries.end();
+    if (hasFocus) {
+        std::rotate(entries.begin(), it, it + 1);
+        if (!everything) { entries.resize(1); }
+    } else {
+        if (!focused.isEmpty()) { session_.setFocus({}, false); }   // it is gone: nothing to be in Focus on
+        if (!everything) { return; }
+    }
+    restoring_ = true;
+    for (const SessionStore::Entry& e : entries) {
+        ScriviWindow* window = openProjectWindow(e.path, e.title, /*openedProject=*/{}, e.projectID);
+        if (hasFocus && !inFocus()) {
+            focusMadeFullScreen_ = session_.focusMadeFullScreen();
+            focusWindow_ = window;
+            window->setFocusMode(true, /*fullScreen=*/true);
+        }
+    }
+    restoring_ = false;
+}
+
+void AppEnvironment::beginFocus(ScriviWindow* window)
+{
+    if (inFocus() || window == nullptr || window->shownProjectID().isEmpty()) { return; }
+    focusWindow_ = window;
+    focusMadeFullScreen_ = !window->isFullScreen();
+    session_.setFocus(window->shownProjectID(), focusMadeFullScreen_);
+    window->setFocusMode(true, focusMadeFullScreen_);
+    for (ScriviWindow* other : windows_.allWindows()) {
+        if (other != nullptr && other != window) { other->hide(); }
+    }
+    if (landing_ != nullptr) { landing_->hide(); }
+    syncBuffersPalette();
+}
+
+void AppEnvironment::endFocus()
+{
+    ScriviWindow* window = focusWindow_;
+    if (window == nullptr) { return; }
+    focusWindow_ = nullptr;
+    session_.setFocus({}, false);
+    // The ones still loading are not in `windows_` yet (a restore).
+    QList<ScriviWindow*> others = windows_.allWindows() + pendingOpens_.values();
+    for (ScriviWindow* other : others) {
+        if (other != nullptr && other != window) { other->show(); }
+    }
+    window->setFocusMode(false, focusMadeFullScreen_);
+    if (window->isVisible()) { window->raiseToFront(); }
+    syncBuffersPalette();
 }
 
 // ⚠️ [SP-146] T-0561 — [R-Q3]: closing the LAST project window SHOWS Landing and
@@ -182,6 +254,8 @@ void AppEnvironment::restoreSession()
 // become a quit.
 void AppEnvironment::projectWindowClosing(ScriviWindow* window)
 {
+    // T-0983: Close Project in Focus ends it, and the other projects come back. A quit keeps it for the next launch.
+    if (focusWindow_ == window && !quitting_) { endFocus(); }
     windows_.deregisterWindow(window);
     projectLoadSettled(window);   // ⚠️ closed before its load finished — T-0567
     // EP-026 S5: the palette lets go of a closing front project (the next window activated takes over).
@@ -359,7 +433,7 @@ void AppEnvironment::setBuffersPaletteVisible(bool on)
 void AppEnvironment::syncBuffersPalette()
 {
     BufferService* service = front_ != nullptr ? front_->bufferService() : nullptr;
-    if (!buffersVisible_ || service == nullptr) {
+    if (!buffersVisible_ || service == nullptr || inFocus()) {
         if (palette_ != nullptr) {
             palette_->setService(service);
             palette_->hideQuietly();   // the toggle is kept (Apple)

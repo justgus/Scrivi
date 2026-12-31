@@ -760,7 +760,7 @@ struct TellTarget: Identifiable, Equatable {
     nonisolated static func reason(_ error: Error) -> String {
         if let e = error as? ScriviError {
             switch e.detail {
-            case "tooLarge": return "it is larger than Inkwyn keeps (512 MB for a PDF or EPUB, 64 MB for anything it reads)."
+            case "tooLarge": return "it is larger than Inkwyn keeps (512 MB for a PDF or EPUB, 64 MB for anything else)."
             case "legacyDoc": return "it is an old Word document (.doc). Save it as .docx in Word, then add that."
             case "notText": return "it is not text Inkwyn can read."
             default: return e.message
@@ -771,7 +771,7 @@ struct TellTarget: Identifiable, Equatable {
 
     nonisolated static func toldVerb(_ e: Edition) -> String { e.isAdmitted ? "admitted" : "told" }
 
-    /// SP-263 Q3: a PDF or EPUB is kept, not read, so its words are not counted.
+    /// SP-263 Q3: a PDF (and an EPUB Inkwyn cannot read, T-0784) is kept, not read, so its words are not counted.
     nonisolated static func words(_ e: Edition) -> String { e.isRead ? "\(e.wordCount.formatted()) words" : "Not counted" }
 
     /// SP-263 Q4: the format an admitted original was in, as the writer names it.

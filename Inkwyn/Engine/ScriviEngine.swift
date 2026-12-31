@@ -2315,6 +2315,29 @@ public final class ScriviEngine: @unchecked Sendable {
         try decodeC(projectRootPath.withCString { scrivi_wait_for_writes($0, ticket, timeoutMs) })
     }
 
+    // T-0628 (SP-315 Q8, Q9): writes that cannot reach the project, kept on this device.
+
+    /// Keeps every queued write (queue the unsaved scenes first). Returns how many; 0 when nothing waited.
+    @discardableResult
+    public func keepHeldWrites(projectRootPath: String, appSupportRoot: String) throws -> Int {
+        struct R: Decodable { let kept: Int }
+        let r: R = try decodeC(projectRootPath.withCString { p in appSupportRoot.withCString { scrivi_keep_held_writes(p, $0) } })
+        return r.kept
+    }
+
+    /// Before every open: saves what was kept, in order. Returns the writing that could not be, because the project was
+    /// changed elsewhere; it stays kept until `forgetKeptConflicts`.
+    public func restoreKeptWrites(projectRootPath: String, appSupportRoot: String) throws -> [KeptText] {
+        struct R: Decodable { let conflicts: [KeptText]? }
+        let r: R = try decodeC(projectRootPath.withCString { p in appSupportRoot.withCString { scrivi_restore_kept_writes(p, $0) } })
+        return r.conflicts ?? []
+    }
+
+    public func forgetKeptConflicts(projectRootPath: String, appSupportRoot: String) throws {
+        struct R: Decodable { let forgotten: Bool }
+        let _: R = try decodeC(projectRootPath.withCString { p in appSupportRoot.withCString { scrivi_forget_kept_conflicts(p, $0) } })
+    }
+
     // MARK: — Undo capture rules (SP-177 / T-0604, EP-026 S1)
     // WHEN an undo step ends is ScriviCore's (`scrivi_capture_*`): pure decode wrappers. Carets are UTF-16 units of the
     // scene text; `nowMs` is any monotonic millisecond clock the caller keeps (SP-177 Q1, Q2).
@@ -3095,6 +3118,10 @@ public final class ScriviEngine: @unchecked Sendable {
     public func enqueueRangeCut(projectRootPath: String, range: ScriviRange, authorshipRef: AuthorshipRef) throws -> Int64 { try unavailable() }
     public func enqueueRangeRelabel(projectRootPath: String, range: ScriviRange, targetChapterID: String, authorshipRef: AuthorshipRef) throws -> Int64 { try unavailable() }
     public func waitForWrites(projectRootPath: String, ticket: Int64 = 0, timeoutMs: Int64) throws -> WriteQueueWait { try unavailable() }
+    @discardableResult
+    public func keepHeldWrites(projectRootPath: String, appSupportRoot: String) throws -> Int { try unavailable() }
+    public func restoreKeptWrites(projectRootPath: String, appSupportRoot: String) throws -> [KeptText] { try unavailable() }
+    public func forgetKeptConflicts(projectRootPath: String, appSupportRoot: String) throws { let _: Int = try unavailable() }
     public func projectRevision(projectRootPath: String) throws -> Int64 { try unavailable() }
     public func readSceneTexts(projectRootPath: String, sceneIDs: [String]) throws -> ReadSceneTextsResult { try unavailable() }
     public static func markdownWordRange(scene: String, caret: Int) throws -> NSRange? { nil }
@@ -3105,6 +3132,7 @@ public final class ScriviEngine: @unchecked Sendable {
     static func markdownBalancedEditInScene(scene: String, range: NSRange, replacement: String, keepsOwnFormatting: Bool) throws -> MarkdownBalancedEdit? { nil }
     public static func keepWeaveCrossings(threads: [KeepWeaveThread], nodes: [Double] = [], base: [KeepWeaveCrossing]? = nil) throws -> [KeepWeaveCrossing] { [] }
     public static func markdownBalancedCopy(scene: String, selection: NSRange) throws -> (source: String, presented: String) { (scene, scene) }
+    public static func markdownWithBlockMark(scene: String, selection: NSRange) throws -> NSRange { selection }
     public static func markdownStyleAtCaret(scene: String, caret: Int) throws -> UInt8 { 0 }
     public static func markdownBalancePastePieces(_ pieces: [String], caretStyle: UInt8) throws -> [String] { pieces }
     public func removeImportedTimeline(projectRootPath: String, timelineID: String) throws -> TimelineBoolResult { try unavailable() }
@@ -6485,6 +6513,11 @@ public struct HistoryPurgeResult: Decodable, Sendable {
 
 public struct HistoryCloseResult: Decodable, Sendable {
     public let closed: Bool
+}
+
+/// T-0628: writing kept on this device that could not be saved, because the project was changed elsewhere meanwhile.
+public struct KeptText: Decodable, Sendable, Equatable {
+    public let sceneID: String, title: String, text: String
 }
 
 /// EP-052: one scene's entry for `scrivi_enqueue_save_scenes`.

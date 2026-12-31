@@ -7,6 +7,7 @@
 // ⚠️ Measured 2026-10-17 against `FragmentPaster` (EP-029) before the range operations existed: see the Sprint log.
 // ✅ Budgets re-ruled 2026-10-20 (user): the chapter sidecar's scene list is kept current (paste 3 reads + 5 writes).
 
+#include "mocks/UniqueStamp.hpp"
 #include "mocks/CountingFileSystem.hpp"
 #include "mocks/DeterministicUUIDProvider.hpp"
 #include "mocks/FixedClock.hpp"
@@ -42,8 +43,7 @@ namespace ms = scrivi::manuscript;
 struct TempDir {
     fs::path path;
     TempDir() {
-        path = fs::temp_directory_path() / ("scrivi-ep053-" + std::to_string(
-            std::chrono::steady_clock::now().time_since_epoch().count()) + "-" +
+        path = fs::temp_directory_path() / ("scrivi-ep053-" + scrivi::testing::uniqueStamp() + "-" +
             std::to_string(reinterpret_cast<std::uintptr_t>(this)));
         fs::create_directories(path);
     }

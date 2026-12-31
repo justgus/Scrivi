@@ -32,8 +32,11 @@ enum ProjectBookmarkStore {
 
     // Records (or refreshes) the bookmark for a project the user just opened.
     // `url` is the directory the user picked; `projectID` is the opened project's id.
-    static func record(projectID: String, url: URL) {
+    static func record(projectID: String, url: URL, opened: Bool = true) {
         guard !projectID.isEmpty else { return }
+        if opened {
+            UserDefaults.standard.set(Array(([projectID] + recent.filter { $0 != projectID }).prefix(12)), forKey: recentKey)
+        }
         do {
             let data = try url.bookmarkData(
                 options: recordOptions,
@@ -66,7 +69,7 @@ enum ProjectBookmarkStore {
             let started = url.startAccessingSecurityScopedResource()
             if isStale {
                 // Refresh the stored bookmark while we still hold access.
-                record(projectID: projectID, url: url)
+                record(projectID: projectID, url: url, opened: false)
             }
             log.notice("resolved bookmark for \(projectID, privacy: .public) (started=\(started, privacy: .public), stale=\(isStale, privacy: .public))")
             return (url, started)
@@ -99,6 +102,22 @@ enum ProjectBookmarkStore {
         }
         if map != before { persist(map) }
     }
+
+    private static let recentKey = "scrivi.recentlyOpened.v1"
+    private static var recent: [String] { UserDefaults.standard.stringArray(forKey: recentKey) ?? [] }
+
+    /// [I-0377] Where a picker opens on the iPad and iPhone: the folder of the work opened last that is still there and not in
+    /// Recently Deleted. The system's own memory of the last folder survives its deletion.
+    static func startingFolder() -> URL? {
+        for id in recent {
+            guard let (url, access) = resolve(projectID: id) else { continue }
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            if FileManager.default.fileExists(atPath: url.path), !isInTrash(url) { return url.deletingLastPathComponent() }
+        }
+        return nil
+    }
+
+    static func isInTrash(_ url: URL) -> Bool { url.pathComponents.contains(".Trash") }
 
     static func hasBookmark(projectID: String) -> Bool {
         !projectID.isEmpty && bookmarks()[projectID] != nil

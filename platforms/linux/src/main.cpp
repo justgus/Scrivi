@@ -169,7 +169,7 @@ int main(int argc, char* argv[])
     // `AppEnvironment::projectsToRestore()`: a headless run (`QT_QPA_PLATFORM=
     // offscreen`) or `SCRIVI_NO_RESTORE` opens NOTHING and leaves `session.ini` intact.
     // SP-258 Q8: only Resume previous workspace (the default) brings the project windows back.
-    if (landingWindow->keep()->startupBehavior() == QLatin1String("resumeWorkspace")) { env.restoreSession(); }
+    env.restoreSession(landingWindow->keep()->startupBehavior() == QLatin1String("resumeWorkspace"));   // a project left in Focus: always
     // [SP-231] D2 Q2 (Apple: foregrounding reconnects): coming back to the app re-checks every project's worlds, so a
     // drive plugged back in needs no click.
     QObject::connect(&app, &QGuiApplication::applicationStateChanged, &app, [&env](Qt::ApplicationState state) {

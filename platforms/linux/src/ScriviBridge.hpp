@@ -211,6 +211,11 @@ public:
     // EP-052: waits (OFF the GUI thread) for the queued writes: {landed, held, heldReason?, pending, outcomes?}. A HELD
     // queue ([SP-195] Q1 (a)) answers at once.
     QVariantMap waitForWrites(const QString& projectRootPath, qint64 ticket, qint64 timeoutMs);
+    // T-0628 (SP-315 Q8, Q9): queued writes kept on this computer. Both opens save them first; `keptConflicts` is what could
+    // not be saved, because the project was changed elsewhere: [{sceneID, title, text}], until forgotten.
+    bool keepHeldWrites(const QString& projectRootPath, const QString& appSupportRoot);
+    static QVariantList keptConflicts(const QString& projectRootPath, const QString& appSupportRoot);
+    static void forgetKeptConflicts(const QString& projectRootPath, const QString& appSupportRoot);
     // EP-052 [SP-196] W7a: `rangePaste` / `rangeCut` / `rangeRelabel` QUEUED (`scrivi_enqueue_range_op`) — run, and checked,
     // when they reach the head of the queue (W7c). A memory call: returns the job's ticket (0 on failure, with
     // lastCallFailed()); its result, the delta included, comes back in its outcome from `waitForWrites`.

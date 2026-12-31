@@ -12,6 +12,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "mocks/UniqueStamp.hpp"
 #include "mocks/DeterministicUUIDProvider.hpp"
 #include "mocks/FixedClock.hpp"
 #include "mocks/MockGitProvider.hpp"
@@ -20,7 +21,6 @@
 #include "scrivi/Requests.hpp"
 #include "scrivi/ScriviCore.hpp"
 
-#include <chrono>
 #include <cstring>
 #include <filesystem>
 #include <string>
@@ -37,7 +37,7 @@ std::string testService()
 {
     return "com.caposoft.scrivi.securestore.test."
          + std::to_string(::getpid()) + "."
-         + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+         + scrivi::testing::uniqueStamp();
 }
 
 scrivi::SecretBytes bytesOf(std::string_view s)

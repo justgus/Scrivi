@@ -439,7 +439,9 @@ struct MosaicSurface: View {
             annotateButton(t)
         case .passage:
             Button("See It in the Spyglass") { open(t) }
-            followCommands(t)
+            reviewButton(t)
+            if !mosaics.passages(ids, following: false).isEmpty { followButton(ids, true) }
+            if !mosaics.passages(ids, following: true).isEmpty { followButton(ids, false) }
             annotateButton(t)
         case .object: Button("Look") { open(t) }
         case .work: Button("Look Back Through the Spyglass") { open(t) }
@@ -476,14 +478,12 @@ struct MosaicSurface: View {
         Button("Remove from the Mosaic", role: .destructive) { Task { await mosaics.remove(ids) } }
     }
 
-    /// SP-301 Q1, Q6: on the tile's menu, and by name on the selection's bar.
-    @ViewBuilder private func followCommands(_ t: MosaicTile) -> some View {
+    /// SP-301 Q1, Q6: on the tile's menu, and by name on the selection's bar. [I-0447]: for every passage chosen, as Linux.
+    @ViewBuilder private func reviewButton(_ t: MosaicTile) -> some View {
         if mosaics.standing(t)?.state == .newer { Button("Review…", systemImage: "doc.on.doc") { reviewing = t } }
-        if t.follow == true {
-            Button("Stop Following", systemImage: "pin") { Task { await mosaics.follow(t.id, false) } }
-        } else {
-            Button("Follow Its Work", systemImage: "link") { Task { await mosaics.follow(t.id, true) } }
-        }
+    }
+    private func followButton(_ ids: Set<String>, _ on: Bool) -> some View {
+        Button(on ? "Follow Its Work" : "Stop Following", systemImage: on ? "link" : "pin") { Task { await mosaics.follow(ids, on) } }
     }
 
     private func annotateButton(_ t: MosaicTile) -> some View {
@@ -668,7 +668,11 @@ struct MosaicSurface: View {
 
     private var selectionBar: some View {
         let one = mosaics.selection.count == 1 ? mosaics.selection.first.flatMap(mosaics.tile) : nil
-        let following = HStack(spacing: 8) { if let one, one.kind == .passage { followCommands(one) } }
+        let chosen = mosaics.selection, off = mosaics.passages(chosen, following: false)
+        let following = HStack(spacing: 8) {
+            if let one, one.kind == .passage { reviewButton(one) }
+            if !off.isEmpty || !mosaics.passages(chosen, following: true).isEmpty { followButton(chosen, !off.isEmpty) }
+        }
         let notes = HStack(spacing: 8) { if let one, one.kind == .passage || one.kind == .note { annotateButton(one) } }
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) { selectionCount; following.labelStyle(.titleAndIcon); notes.labelStyle(.titleAndIcon); selectionCommands.labelStyle(.titleAndIcon) }

@@ -1116,3 +1116,147 @@ TEST_CASE("Manuscript import (Scrivener): truncated and mangled project files an
     std::ofstream(voyagePath, std::ios::trunc | std::ios::binary) << "{\\rtf1 " + std::string(5000, '{') + "deep" + std::string(5000, '}') + "}";
     run();
 }
+
+// ---- T-0784 (SP-315): an ePub ------------------------------------------------------------------------------------------
+
+namespace {
+
+std::string epubZip(const std::vector<std::pair<std::string, std::string>>& parts) {
+    mz_zip_archive z{};
+    REQUIRE(mz_zip_writer_init_heap(&z, 0, 0));
+    for (const auto& [name, data] : parts) REQUIRE(mz_zip_writer_add_mem(&z, name.c_str(), data.data(), data.size(), MZ_DEFAULT_LEVEL));
+    void* buf = nullptr;
+    std::size_t len = 0;
+    REQUIRE(mz_zip_writer_finalize_heap_archive(&z, &buf, &len));
+    std::string out(static_cast<const char*>(buf), len);
+    z.m_pFree(z.m_pAlloc_opaque, buf);
+    mz_zip_writer_end(&z);
+    return out;
+}
+
+std::string page(const std::string& body, const std::string& bodyAttributes = "") {
+    return R"(<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" )"
+           R"(xmlns:epub="http://www.idpf.org/2007/ops"><head><title>x</title></head><body )" + bodyAttributes + ">" + body + "</body></html>";
+}
+
+const char* const kCover = "\xFF\xD8\xFF\xC0\x00\x11\x08\x01\xC2\x01\x2C\x03";   // a JPEG's start: 300 × 450
+
+std::vector<std::pair<std::string, std::string>> bookParts(bool contents = true) {
+    const std::string cover(kCover, 12);
+    return {
+        {"mimetype", "application/epub+zip"},
+        {"META-INF/container.xml", R"(<container><rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles></container>)"},
+        {"OEBPS/content.opf",
+         R"(<package xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata><dc:title>The Long Road</dc:title>)"
+         R"(<dc:creator>Ann Author</dc:creator><dc:creator>Bea Bard</dc:creator></metadata><manifest>)"
+         R"(<item id="cov" href="cover.jpg" media-type="image/jpeg" properties="cover-image"/>)" +
+         std::string(contents ? R"(<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>)" : "") +
+         R"(<item id="css" href="s.css" media-type="text/css"/>)"
+         R"(<item id="c0" href="text/cover.xhtml"/><item id="t" href="text/title.xhtml"/><item id="c" href="text/copyright.xhtml"/>)"
+         R"(<item id="p" href="text/part.xhtml"/><item id="a" href="text/one.xhtml"/><item id="b" href="text/more%20one.xhtml"/>)"
+         R"(<item id="d" href="text/two.xhtml"/></manifest><spine><itemref idref="c0"/><itemref idref="t"/><itemref idref="c"/>)" +
+         std::string(contents ? R"(<itemref idref="nav"/>)" : "") +
+         R"(<itemref idref="p"/><itemref idref="a"/><itemref idref="b"/><itemref idref="d"/></spine></package>)"},
+        {"OEBPS/cover.jpg", cover},
+        {"OEBPS/s.css", ".it, p.thought { font-style: italic } .big { font-weight: 700; }"},
+        {"OEBPS/nav.xhtml",
+         page(R"(<nav epub:type="toc"><ol><li><a href="text/part.xhtml">Part One</a><ol>)"
+              R"(<li><a href="text/one.xhtml">1. Setting &amp; Out</a><ol><li><a href="text/one.xhtml#s">A section</a></li></ol></li>)"
+              R"(<li><a href="text/two.xhtml#ch2">2. Rain</a></li><li><a href="text/two.xhtml#ch3">3. Home</a></li></ol></li></ol></nav>)")},
+        {"OEBPS/text/cover.xhtml", page(R"(<img src="../cover.jpg" alt=""/>)")},
+        {"OEBPS/text/title.xhtml", page("<h1>The Long Road</h1><p>Ann Author</p>", R"(epub:type="titlepage")")},
+        {"OEBPS/text/copyright.xhtml", page(R"(<section epub:type="copyright-page"><p>All rights reserved.</p></section>)")},
+        {"OEBPS/text/part.xhtml", page("<h1>Part One</h1>")},
+        {"OEBPS/text/one.xhtml",
+         page("<h2>1</h2><h2>Setting &amp; Out</h2>\n<p>It was <em>very</em>\n  cold&nbsp;&mdash; <span class=\"it\">too</span> <b>cold</b>.</p>"
+              "<p>\xC2\xA0</p><p class=\"thought\">Why me?</p><hr/><p>5 * 3 is_not_italic<a epub:type=\"noteref\" href=\"#n\">1</a>.</p>"
+              "<h3 id=\"s\">A section</h3><ul><li>bread</li><li><p>water</p><ol><li>cold</li></ol></li></ul>"
+              "<p>line<br/>break</p><img src=\"map.png\"/><aside epub:type=\"footnote\" id=\"n\"><p>A note.</p></aside>")},
+        {"OEBPS/text/more one.xhtml", page("<p>It went on.</p><p>* * *</p><p>And on.</p>")},
+        {"OEBPS/text/two.xhtml", page(R"(<h2 id="ch2">2. Rain</h2><p>Wet.</p><h2><a id="ch3"/>3. Home</h2><p>Dry.</p>)")}};
+}
+
+}  // namespace
+
+TEST_CASE("Import: an ePub's chapters are its contents', its marked pages left out (T-0784, SP-315 Q5–Q7)", "[import][epub][capi]") {
+    ImportFixture f;
+    const auto file = f.base / "road.epub";
+    std::ofstream(file, std::ios::binary) << epubZip(bookParts());
+    const JsonDoc r = ok(scrivi_import_manuscript(file.c_str(), "{}"));
+    CHECK(r.getString("title") == "The Long Road");
+    CHECK(r.getStringArray("authors") == std::vector<std::string>{"Ann Author", "Bea Bard"});
+    CHECK(r.getInt64("chapterCount") == 4);
+    std::vector<std::pair<std::string, std::string>> scenes;
+    const JsonDoc range = r.getSubDoc("range");
+    for (std::size_t i = 0; i < range.arraySize("scenes"); ++i) {
+        const auto s = range.arrayItem("scenes", i);
+        if (i == 0 && s.getString("chapterID") == "~import-caret") continue;
+        scenes.emplace_back(s.getString("chapterTitle"), s.getString("text"));
+    }
+    REQUIRE(scenes.size() == 6);
+    CHECK(scenes[0] == std::pair<std::string, std::string>{"Part One", ""});
+    CHECK(scenes[1].first == "1. Setting & Out");
+    CHECK(scenes[1].second == "It was *very* cold\xC2\xA0— *too* **cold**.\n\n*Why me?*");
+    CHECK(scenes[2].first == "1. Setting & Out");
+    CHECK(scenes[2].second == "5 \\* 3 is\\_not\\_italic.\n\n### A section\n\n- bread\n- water\n  1. cold\n\nline\nbreak\n\nIt went on.");
+    CHECK(scenes[3].second == "And on.");
+    CHECK(scenes[4] == std::pair<std::string, std::string>{"2. Rain", "Wet."});
+    CHECK(scenes[5] == std::pair<std::string, std::string>{"3. Home", "Dry."});
+    std::map<std::string, std::pair<int64_t, std::string>> notes;
+    for (std::size_t i = 0; i < r.arraySize("report"); ++i) {
+        const auto n = r.arrayItem("report", i);
+        notes[n.getString("kind")] = {n.getInt64("count"), n.getString("example")};
+    }
+    CHECK(notes["bookPages"] == std::pair<int64_t, std::string>{3, "title page, copyright page, contents"});
+    CHECK(notes["picture"].first == 1);   // the cover's own page is not a picture left out
+    CHECK(notes["footnote"].first == 1);
+
+    // Without a table of contents: a chapter per file, named by its first heading.
+    std::ofstream(file, std::ios::binary) << epubZip(bookParts(false));
+    const JsonDoc plain = ok(scrivi_import_manuscript(file.c_str(), "{}"));
+    CHECK(plain.getInt64("chapterCount") == 4);
+}
+
+TEST_CASE("Import: an ePub makes a project with its authors and cover; a protected or damaged one is refused (T-0784)",
+          "[import][epub][capi]") {
+    ImportFixture f;
+    const auto file = f.base / "road.epub", root = f.base / "Road.inkwyn";
+    std::ofstream(file, std::ios::binary) << epubZip(bookParts());
+    JsonDoc np, o;
+    np.setString("projectRootPath", root.string());
+    np.setString("appSupportRoot", f.appSupport.string());
+    np.setString("identityID", kId);
+    np.setString("personaID", kPersona);
+    np.setString("displayName", "Test Author");
+    o.setSubDoc("newProject", std::move(np));
+    CHECK(ok(scrivi_import_manuscript(file.c_str(), o.dump().c_str())).getString("title") == "The Long Road");
+    const auto text = ok(scrivi_export_manuscript(root.c_str(), R"({"format":"markdown"})")).getString("text");
+    CHECK(text.find("by Ann Author and Bea Bard") != std::string::npos);
+    CHECK(ok(scrivi_artwork_history(root.c_str())).arrayItem("entries", 0).getString("mode") == "cover");
+    CHECK_FALSE(fs::exists(root / ".cover-import"));
+
+    // Inkwyn's own ePub of it, read back: the same words, chapters, authors, and the JPEG cover still a JPEG.
+    const auto again = f.base / "again.epub", root2 = f.base / "Again.inkwyn";
+    JsonDoc x;
+    x.setString("format", "epub");
+    x.setString("destPath", again.string());
+    REQUIRE(ok(scrivi_export_manuscript(root.c_str(), x.dump().c_str())).getInt64("chapterCount") == 4);
+    JsonDoc np2 = o.getSubDoc("newProject"), o2;
+    np2.setString("projectRootPath", root2.string());
+    o2.setSubDoc("newProject", std::move(np2));
+    ok(scrivi_import_manuscript(again.c_str(), o2.dump().c_str()));
+    std::string flat = text;   // the export writes a nested list beside its parent, not inside it (as before T-0784)
+    flat.replace(flat.find("\n  1. cold"), 10, "\n1. cold");
+    CHECK(ok(scrivi_export_manuscript(root2.c_str(), R"({"format":"markdown"})")).getString("text") == flat);
+
+    auto refused = [&](const std::vector<std::pair<std::string, std::string>>& parts) {
+        std::ofstream(file, std::ios::binary) << epubZip(parts);
+        const JsonDoc e = envelope(scrivi_import_manuscript(file.c_str(), "{}"));
+        CHECK_FALSE(e.getBool("ok"));
+        return e.getSubDoc("error").getString("detail");
+    };
+    auto locked = bookParts();
+    locked.emplace_back("META-INF/rights.xml", "<rights/>");
+    CHECK(refused(locked) == "protected");
+    CHECK(refused({{"META-INF/container.xml", "<nothing/>"}}) == "notEpub");
+}

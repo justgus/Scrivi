@@ -55,7 +55,7 @@ Apple delivery by **TestFlight**; Linux as a **.deb**.
 - ✅ **Debug.** *"Debug still. The alpha is 'pre-release'."* TestFlight archives and the `.deb` are Debug builds.
 - ✅ **No Linux feedback channel needed:** the Linux tester *"cohabits with me here so feedback will be verbal or via
   text."*
-- ✅ **[I-0308]** (the Linux Find-bar crash) stays in the backlog: not reproduced since the range refactor.
+- ✅ **[I-0308]** (the Linux Find-bar crash) ✅ closed as not reproducible 2026-12-30 (user) → [`Issue-closed-0308.md`](../Issues/Closed/Issue-closed-0308.md).
 - ✅ **One version: `1.0.<build>`** on every platform, the build indicator managed as development continues; the user
   asked whether GitHub can supply it, with the commit's hash at the end → [T-0622].
 

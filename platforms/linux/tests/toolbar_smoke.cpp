@@ -19,8 +19,10 @@
 #include "LandingWindow.hpp"
 #include "ManuscriptEditor.hpp"
 #include "ManuscriptTypography.hpp"
+#include "SceneInspector.hpp"
 #include "ScriviBridge.hpp"
 #include "ScriviWindow.hpp"
+#include "TimelinePanel.hpp"
 
 #include <QAction>
 #include <QApplication>
@@ -28,9 +30,11 @@
 #include <QImage>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMessageBox>
 #include <QPointer>
 #include <QProxyStyle>
 #include <QTest>
+#include <QTimer>
 #include <QTextCursor>
 #include <QToolBar>
 #include <QToolButton>
@@ -65,6 +69,110 @@ QAction* menuAction(QMenuBar* bar, const QString& text)
     return find(bar->actions());
 }
 
+ScriviWindow* opened(AppEnvironment& env, const QString& id)
+{
+    for (int i = 0; i < 3000 && env.windows().window(id) == nullptr; ++i) { QTest::qWait(10); }
+    QTest::qWait(100);
+    return env.windows().window(id);
+}
+
+QStringList shownPanels(ScriviWindow* w)
+{
+    QStringList out;
+    for (const char* name : {"projectToolbar", "navigatorSearch", "editorTitle"}) {
+        if (w->findChild<QWidget*>(QString::fromLatin1(name))->isVisible()) { out << QString::fromLatin1(name); }
+    }
+    if (w->findChild<SceneInspector*>()->isVisible()) { out << QStringLiteral("inspector"); }
+    if (w->findChild<TimelinePanel*>()->isVisible()) { out << QStringLiteral("timeline"); }
+    return out;
+}
+
+// SP-315 (T-0556, T-0982, T-0983) — Focus Mode. `first`: begin and end it, then quit in it; else the next launch.
+void focusMode(AppEnvironment& env, ScriviBridge& bridge, const QString& scratch, const QString& appSupport, bool first)
+{
+    QStringList ids;
+    for (const QString& name : {QStringLiteral("One"), QStringLiteral("Two")}) {
+        const QString dir = scratch + QLatin1Char('/') + name + QStringLiteral(".inkwyn");
+        if (!first) {
+            ids << bridge.openProject(dir, appSupport).value(QStringLiteral("projectID")).toString();
+            bridge.closeProject(dir);
+            continue;
+        }
+        ids << bridge.createProject(dir, appSupport, name, name.toLower()).value(QStringLiteral("projectID")).toString();
+        bridge.closeProject(dir);
+        env.openProjectWindow(dir, name, {}, ids.last());
+        opened(env, ids.last());
+    }
+    if (!first) { env.restoreSession(/*everything=*/true); }
+    ScriviWindow* one = opened(env, ids.at(0));
+    ScriviWindow* two = opened(env, ids.at(1));
+    if (one == nullptr || two == nullptr) { check(false, QStringLiteral("Focus: both projects are open")); return; }
+    auto* act = one->findChild<QAction*>(QStringLiteral("focusAction"));
+    QAction* keep = one->findChild<QAction*>(QStringLiteral("theKeepAction"));
+    QAction* timelineItem = menuAction(one->menuBar(), QStringLiteral("Show Timeline"));
+    const QStringList all = {QStringLiteral("projectToolbar"), QStringLiteral("navigatorSearch"), QStringLiteral("editorTitle"),
+                             QStringLiteral("inspector")};   // the Timeline is hidden by the writer, below
+    auto inFocus = [&](const QString& when) {
+        check(env.focusWindow() == one && one->isFullScreen() && one->isVisible() && !two->isVisible(),
+              when + QStringLiteral(": the project is full screen and the other's window is hidden"));
+        check(shownPanels(one).isEmpty() && one->menuBar()->height() == 0,
+              when + QStringLiteral(": only the manuscript shows (%1)").arg(shownPanels(one).join(QLatin1Char(' '))));
+        check(act->text() == QStringLiteral("End Focus") && act->isEnabled() && !keep->isEnabled() && !timelineItem->isEnabled()
+                  && !menuAction(one->menuBar(), QStringLiteral("Open Project…"))->isEnabled(),
+              when + QStringLiteral(": End Focus is offered; the ways elsewhere and the panels are grey"));
+    };
+    auto ended = [&](const QString& when) {
+        QTest::qWait(100);
+        check(!env.inFocus() && !one->isFullScreen() && two->isVisible(), when + QStringLiteral(": the windows are back"));
+        check(shownPanels(one) == all && one->menuBar()->height() > 0,
+              when + QStringLiteral(": exactly the panels that showed before (%1)").arg(shownPanels(one).join(QLatin1Char(' '))));
+        check(act->text() == QStringLiteral("Begin Focus") && keep->isEnabled() && timelineItem->isEnabled() && !timelineItem->isChecked(),
+              when + QStringLiteral(": the menus are back"));
+        check(env.sessionStore().focusProject().isEmpty(), when + QStringLiteral(": nothing is remembered"));
+    };
+    if (!first) {
+        inFocus(QStringLiteral("relaunched"));
+        act->trigger();
+        ended(QStringLiteral("relaunched, ended"));
+        return;
+    }
+    timelineItem->trigger();   // off, before Focus: it must stay off after
+    one->resize(1300, 800);
+    QTest::qWait(100);
+    const QList<int> panes = one->editorShell()->paneSizes();
+    act->trigger();
+    QTest::qWait(100);
+    inFocus(QStringLiteral("begun"));
+    // The top edge brings the menu bar down.
+    QEvent enter(QEvent::Enter);
+    QApplication::sendEvent(one->findChild<QWidget*>(QStringLiteral("focusTopEdge")), &enter);
+    QTest::qWait(20);
+    check(one->menuBar()->height() > 0, QStringLiteral("the pointer at the top edge brings the menu bar down"));
+    // Another project: Stay in Focus, then End Focus and Open.
+    auto openTwo = [&](const QString& button) {
+        QTimer::singleShot(50, one, [button] {
+            for (QWidget* top : QApplication::topLevelWidgets()) {
+                if (auto* box = qobject_cast<QMessageBox*>(top)) {
+                    for (QAbstractButton* b : box->buttons()) { if (b->text() == button) { b->click(); return; } }
+                }
+            }
+        });
+        return env.openProjectWindow(scratch + QStringLiteral("/Two.inkwyn"), QStringLiteral("Two"), {}, ids.at(1));
+    };
+    check(openTwo(QStringLiteral("Stay in Focus")) == nullptr && env.inFocus(), QStringLiteral("Stay in Focus stays"));
+    check(openTwo(QStringLiteral("End Focus and Open")) == two, QStringLiteral("End Focus and Open opens it"));
+    ended(QStringLiteral("ended"));
+    check(one->editorShell()->paneSizes() == panes, QStringLiteral("the panels have their old widths"));
+    // Leaving full screen the desktop's own way.
+    act->trigger();
+    one->showNormal();
+    for (int i = 0; i < 200 && env.inFocus(); ++i) { QTest::qWait(10); }
+    ended(QStringLiteral("left full screen"));
+    act->trigger();
+    env.quitApplication();
+    check(env.sessionStore().focusProject() == ids.at(0), QStringLiteral("quitting in Focus remembers it"));
+}
+
 }   // namespace
 
 int main(int argc, char** argv)
@@ -81,6 +189,14 @@ int main(int argc, char** argv)
     const QString appSupport = scrivi::linux_app::appSupportRoot();
     ScriviBridge bridge;
     bridge.bootstrap(QStringLiteral("Scrivi"), appSupport);
+    if (argc > 2) {
+        {
+            AppEnvironment env(appSupport);
+            focusMode(env, bridge, scratch, appSupport, QByteArray(argv[2]) == "focus");
+        }
+        if (failures == 0) { std::printf("focus-ok\n"); }
+        return failures == 0 ? 0 : 1;
+    }
     const QString dir = scratch + QStringLiteral("/toolbar.inkwyn");
     const QString projectID = bridge.createProject(dir, appSupport, QStringLiteral("Toolbar"), QStringLiteral("toolbar"))
                                   .value(QStringLiteral("projectID")).toString();

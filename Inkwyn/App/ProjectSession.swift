@@ -247,7 +247,9 @@ import os
 
         // Off the main thread: open the project, then read every scene, then (SP-173 / I-0285) the timeline.
         // ⚠️ Progress counts every scene PLUS the timeline read, the last step: `total` = scenes + 1 (AC5).
-        let (result, loaded, timeline, historyOpened) = try await Task.detached(priority: .userInitiated) {
+        let (result, loaded, timeline, historyOpened, kept) = try await Task.detached(priority: .userInitiated) {
+            // T-0628 (Q9): what was kept while the project was away is saved before anything reads the project.
+            let kept = try engine.restoreKeptWrites(projectRootPath: path, appSupportRoot: appSupportRoot)
             let result = try engine.openProject(
                 projectRootPath: path,
                 appSupportRoot: appSupportRoot,
@@ -267,12 +269,13 @@ import os
                                                            scenes: loaded.segments.map { ($0.sceneID, $0.text) })
             let timeline = try? engine.loadTimeline(projectRootPath: path)
             onProgress(result.scenes.count + 1, result.scenes.count + 1)
-            return (result, loaded, timeline, historyOpened)
+            return (result, loaded, timeline, historyOpened, kept)
         }.value
 
         // ---- main actor from here down ----
         projectRootPath = path
         openProjectResult = result
+        keptConflicts = kept
 
         let loader = ViewportSceneLoader(
             engine: engine,
@@ -571,6 +574,24 @@ import os
     /// [I-0305] — runs `then` once those writes have landed (at once when none is running).
     func whenBackgroundWritesLand(_ then: @escaping @MainActor () -> Void) {
         if let loader = viewportLoader { loader.whenOffMainWritesLand(then) } else { then() }
+    }
+
+    /// T-0628: kept writing the open could not save, because the project was changed elsewhere. The app asks about it.
+    var keptConflicts: [KeptText] = []
+
+    /// T-0628 (Q8): the pending typing and every unsaved scene queued, and all that waits written to this device. When it
+    /// lands after all, the kept copy goes by itself.
+    func keepHeldWrites() throws {
+        guard let path = projectRootPath, let loader = viewportLoader, let ref = authorshipRef else { return }
+        historyCapture?.flush(trigger: "flush")
+        if unsavedSceneCount > 0 { loader.saveAllDirtyBlocking(engine: engine, ref: ref) }
+        try engine.keepHeldWrites(projectRootPath: path, appSupportRoot: appSupportRoot)
+    }
+
+    func forgetKeptConflicts() {
+        guard let path = projectRootPath else { return }
+        try? engine.forgetKeptConflicts(projectRootPath: path, appSupportRoot: appSupportRoot)
+        keptConflicts = []
     }
 
     var unsavedSceneCount: Int {

@@ -11,6 +11,8 @@
 #include "TrunkSurface.hpp"
 #include "LandingWindow.hpp"
 #include "TrunkPage.hpp"
+#include <QWindowStateChangeEvent>
+#include <QCursor>
 #include <QTabWidget>
 #include <QUndoStack>
 
@@ -117,7 +119,7 @@ void ShellController::importManuscript(EditorShell* into, bool scrivener)
     QString source;
     if (!scrivener) {
         source = LastFolder::openFile(parent, QStringLiteral("document"), tr("Import Manuscript"),
-                                      tr("Markdown, text or Word (*.md *.markdown *.txt *.text *.docx);;All files (*)"));
+                                      tr("Markdown, text, Word or ePub (*.md *.markdown *.txt *.text *.docx *.epub);;All files (*)"));
     } else {
         // [SP-220] Q6: a .scriv is a folder here; Qt's dialogs choose a folder or a file, never both, so ask which.
         QMessageBox which(QMessageBox::Question, tr("Import a Scrivener Project"),
@@ -379,6 +381,7 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
     QList<QAction*> startWindowProjectOnly;
     QList<QAction*>& editorOnlyActions = w != nullptr ? w->editorOnlyActions_ : startWindowProjectOnly;
     const auto ed = [w]() -> EditorShell* { return w != nullptr ? w->editor_ : nullptr; };
+    QList<QAction*> focusGreyed;   // T-0983: grey while a project is in Focus
     // Read when used: main() hands the shell over after both windows exist.
     const auto shell = [w, env]() -> ShellController* {
         return w != nullptr ? w->shell_ : env != nullptr ? env->shellController() : nullptr;
@@ -726,6 +729,17 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
 
     QMenu* view = bar->addMenu(tr("&View"));
 
+    // T-0556 (Apple: ⇧⌘F, at the top of View): only the manuscript, full screen, one project. Its name becomes End Focus.
+    QAction* focus = view->addAction(tr("Begin Focus"));
+    focus->setObjectName(QStringLiteral("focusAction"));
+    focus->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F));
+    connect(focus, &QAction::triggered, host, [=]() {
+        if (env == nullptr) { return; }
+        if (env->inFocus()) { env->endFocus(); } else { env->beginFocus(w); }
+    });
+    editorOnlyActions.append(focus);
+    view->addSeparator();
+
     // [SP-232] Q5: View ▸ Show Toolbar (Apple: the system's View ▸ Show/Hide Toolbar, at the top). Greyed on the start window,
     // which has no toolbar ([SP-216] Q2: one menu bar for both).
     QAction* showToolbar = view->addAction(tr("Show Toolbar"));
@@ -734,7 +748,7 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
     connect(showToolbar, &QAction::toggled, host, [w](bool on) {
         if (w == nullptr) { return; }
         w->toolbarWanted_ = on;
-        if (w->toolbar_ != nullptr) { w->toolbar_->setVisible(on); }
+        if (w->toolbar_ != nullptr) { w->toolbar_->setVisible(on && !w->focusMode_); }
     });
     editorOnlyActions.append(showToolbar);
     view->addSeparator();
@@ -1017,7 +1031,11 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
         QDesktopServices::openUrl(QUrl::fromLocalFile(DiagnosticLog::folder()));
     });
 
+    focusGreyed.append({newProj, openProj, importManuscript, importScrivener, importArchive, theKeep, showToolbar, showNavigator,
+                        showInspector, showTimeline, showWorldWarnings, showBuffers});
     if (w != nullptr) {
+        w->focusAction_ = focus;
+        w->focusGreyed_ = focusGreyed;
         w->showNavigatorAction_ = showNavigator;
         w->showInspectorAction_ = showInspector;
         w->showTimelineAction_ = showTimeline;
@@ -1025,7 +1043,7 @@ void ScriviWindow::buildMenuBar(QMainWindow* host, ScriviWindow* w, AppEnvironme
         w->showBuffersAction_ = showBuffers;
         w->showMarkupHintsAction_ = showMarkupHints;
         w->showToolbarAction_ = showToolbar;
-        w->toolbar_ = buildToolbar(host, {{showNavigator, showInspector, showTimeline, nullptr,
+        w->toolbar_ = buildToolbar(host, {{focus, nullptr, showNavigator, showInspector, showTimeline, nullptr,
                                            showWorldWarnings, showMarkupHints, showBuffers},
                                           worldsAction,
                                           {goToSceneStart, goToSceneEnd, goToChapterStart, goToChapterEnd,
@@ -1121,8 +1139,8 @@ QToolBar* ScriviWindow::buildToolbar(QMainWindow* host, const ToolbarActions& a)
 
     // The glyphs of the menus' own actions (Apple: the same names in `ProjectToolbar.swift`).
     const std::pair<QAction*, const char*> glyphs[] = {
-        {a.view.value(0), "inkwyn.left.sidebar"}, {a.view.value(1), "inkwyn.right.sidebar"}, {a.view.value(2), "inkwyn.timeline"},
-        {a.view.value(4), "inkwyn.warnings"}, {a.view.value(5), "inkwyn.hints"}, {a.view.value(6), "inkwyn.buffers"},
+        {a.view.value(2), "inkwyn.left.sidebar"}, {a.view.value(3), "inkwyn.right.sidebar"}, {a.view.value(4), "inkwyn.timeline"},
+        {a.view.value(6), "inkwyn.warnings"}, {a.view.value(7), "inkwyn.hints"}, {a.view.value(8), "inkwyn.buffers"},
         {a.navigate.value(0), "inkwyn.scene.start"}, {a.navigate.value(1), "inkwyn.scene.end"},
         {a.navigate.value(2), "inkwyn.chapter.start"}, {a.navigate.value(3), "inkwyn.chapter.end"},
         {a.navigate.value(4), "inkwyn.manuscript.start"}, {a.navigate.value(5), "inkwyn.manuscript.end"},
@@ -1180,7 +1198,7 @@ void ScriviWindow::updateMenuState(bool editorActive)
 {
     // [SP-232]: the toolbar is the project's; View ▸ Show Toolbar's check follows the writer's choice.
     if (toolbar_ != nullptr) {
-        toolbar_->setVisible(editorActive && toolbarWanted_);
+        toolbar_->setVisible(editorActive && toolbarWanted_ && !focusMode_);
     }
     if (showToolbarAction_ != nullptr) {
         const QSignalBlocker block(showToolbarAction_);
@@ -1190,6 +1208,10 @@ void ScriviWindow::updateMenuState(bool editorActive)
     for (QAction* a : editorOnlyActions_) {
         a->setEnabled(editorActive);
     }
+    for (QAction* a : focusGreyed_) {
+        a->setEnabled(!focusMode_ && (editorActive || !editorOnlyActions_.contains(a)));
+    }
+    if (focusAction_ != nullptr) { focusAction_->setText(focusMode_ ? tr("End Focus") : tr("Begin Focus")); }
 
     // Reflect the editor's real inspector visibility in the View ▸ Show Inspector
     // check-state whenever a project is active (block signals so syncing the box
@@ -1251,7 +1273,54 @@ void ScriviWindow::changeEvent(QEvent* event)
     if (event->type() == QEvent::ActivationChange && isActiveWindow() && env_ != nullptr) {
         env_->projectWindowActivated(this);
     }
+    // T-0982 Q4: leaving full screen the desktop's own way ends Focus. ⚠️ Asked again a moment later: while a window opens, the
+    // desktop can report its old state once.
+    if (event->type() == QEvent::WindowStateChange && focusMode_ && !isFullScreen()
+        && static_cast<QWindowStateChangeEvent*>(event)->oldState().testFlag(Qt::WindowFullScreen)) {
+        QTimer::singleShot(500, this, [this] {
+            if (focusMode_ && !isFullScreen() && env_ != nullptr) { env_->endFocus(); }
+        });
+    }
     QMainWindow::changeEvent(event);
+}
+
+void ScriviWindow::setFocusMode(bool on, bool fullScreen)
+{
+    focusMode_ = on;
+    if (editor_ != nullptr) { editor_->setFocusMode(on); }
+    // The menu bar comes down when the pointer touches the top edge (Q4). ⚠️ Zero height, never hidden: a hidden menu bar's
+    // shortcuts are dead.
+    if (topEdge_ == nullptr) {
+        topEdge_ = new QWidget(this);
+        topEdge_->setObjectName(QStringLiteral("focusTopEdge"));
+        topEdge_->setGeometry(0, 0, 16384, 2);
+        topEdge_->installEventFilter(this);
+        menuBarWatch_ = new QTimer(this);
+        menuBarWatch_->setInterval(250);
+        connect(menuBarWatch_, &QTimer::timeout, this, [this] {
+            if (QApplication::activePopupWidget() == nullptr
+                && !menuBar()->rect().contains(menuBar()->mapFromGlobal(QCursor::pos()))) {
+                showFocusMenuBar(false);
+            }
+        });
+    }
+    showFocusMenuBar(false);
+    if (fullScreen) { setWindowState(windowState().setFlag(Qt::WindowFullScreen, on)); }
+    updateMenuState(stack_->currentWidget() == editor_ && editor_ != nullptr);
+}
+
+void ScriviWindow::showFocusMenuBar(bool shown)
+{
+    menuBar()->setMaximumHeight(focusMode_ && !shown ? 0 : QWIDGETSIZE_MAX);
+    topEdge_->setVisible(focusMode_ && !shown);   // it would take the bar's own clicks
+    topEdge_->raise();
+    if (focusMode_ && shown) { menuBarWatch_->start(); } else { menuBarWatch_->stop(); }
+}
+
+bool ScriviWindow::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == topEdge_ && event->type() == QEvent::Enter) { showFocusMenuBar(true); }
+    return QMainWindow::eventFilter(watched, event);
 }
 
 void ScriviWindow::showEditor(const QString& projectPath, const QString& title,
@@ -1440,7 +1509,7 @@ void ScriviWindow::closeEvent(QCloseEvent* event)
         state.path       = editor_->currentProjectPath();
         state.title      = title_;
         state.maximized  = isMaximized();
-        state.frame      = state.maximized ? normalGeometry() : geometry();
+        state.frame      = state.maximized || isFullScreen() ? normalGeometry() : geometry();
         // ⚠️ [I-0264] — on Wayland the position above is a meaningless `0,0`; keep the
         // previously stored one and take only the new size.
         state.frame      = AppEnvironment::recordableFrame(

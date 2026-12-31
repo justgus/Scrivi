@@ -5,11 +5,13 @@ Issues the user has VERIFIED, archived out of `Issue-active.md`.
 
 | ID | Title | Severity | Sprint | Status |
 | -- | ----- | -------- | ------ | ------ |
+| **I-0361** | `[Linux]` The timeline's zoom buttons are drawn from fallback fonts → [details](#i-0361) | Low | [SP-314] | ✅ **Verified 2026-12-30** |
 | **I-0362** | `[ScriviCore]` **A paste that creates a chapter or scene next to a pre-T-0358 lowercase order key fails** — "could not find a free chapter order key"; the editor beeps and nothing is pasted. Found importing into `the-sentinel-of-centauri` (folders `chapter-001`, `chapter-V`, `chapter-k`, `chapter-s`). **Cause:** `util::keyBetween` returned "" whenever a bound was lowercase (`hi > "Z"`, and `lo` above the open top), because T-0358's one-time rebalance that was to convert those keys was never wired in. It hit every Range paste, split and chapter move that needs a key there, not only the import. **Fix:** next to a lowercase key, a caps segment is added under the lower key's first segment (`k` .. `s` → `k.A`), in byte order (`ScriviCore/src/util/OrderKey.cpp` `keyBetween`). No folder is renamed. **Tests:** `OrderKeyTests.cpp` (13 legacy gaps, 40 keys each) and `ManuscriptImportCApiTests.cpp` (an import pasted into a project with a `chapter-k` folder, and cut back). The import test fails on the old `OrderKey.cpp` with the live pass's own error. **Verify:** SP-218 Mac step 3 on that project — ✅ passed (user, 2026-11-14). | High | [SP-218] | ✅ **Verified** (2026-11-14 / 2026-11-15) |
 | **I-0363** | `[Linux]` **Import ▸ Manuscript… as a new project never got past the save dialog** — after the file and the folder, Save went grey and nothing else happened; only Cancel worked, and no project was written (nothing in `scrivi.log`, no new `.scrivi` on the VM). **Cause:** not proven. It was the only Linux flow that asks for a new project folder through `QFileDialog::getSaveFileName`; New Project and Import Archive ask for a name, then a folder. **Fix:** the same as Import Archive: a name (`QInputDialog`), then `getExistingDirectory` (`platforms/linux/src/ScriviWindow.cpp`, `ShellController::importManuscript`). The core still refuses a folder already there. **Verify:** SP-218's Linux import as a new project — ✅ passed (user, 2026-11-15). | High | [SP-218] | ✅ **Verified** (2026-11-14 / 2026-11-15) |
 | **I-0364** | `[Apple]` **Files does not offer Scrivi for a `.scrivi` project** — a double tap or Open With lists no Scrivi (user, 2026-11-19: *"in the Files App, when I navigate to a project and double tap it (or select \"Open With\" from the context menu, Scrivi is not shown as an app that Files can launch, and that I count as an issue."*). **Cause:** the iOS target declared only the archive type (`Info-iOS.plist`): no project or world type, no `CFBundleDocumentTypes`, no `LSSupportsOpeningDocumentsInPlace`; and `openProjectFile` (`AppEnvironment.swift`), reached from iOS's `.onOpenURL` → `handleDeepLink`, never started the Files URL's scope. **Fix:** the Mac's three document types (roles and ranks unchanged) and its project/world declarations in `Info-iOS.plist`, opening in place; on iOS `openProjectFile` closes the open project (one window, as the iPad's Import) and opens through `openProjectFromPickedURL` (scope, bookmark, repair). Verified in the built app's merged Info.plist. ⛔ **Re-pass (user, 2026-11-19):** a Files tap on a cold launch ALSO restored the last session (*"it also tries to load the last project opened … before or after that completes, the dumas project is loaded … This time the sentinel of centauri was loaded by default"*). **Cause:** `.onOpenURL` and the launch restore ran at once; iOS registered both sessions and whichever load finished last took the screen; the hidden one stayed in the manifest. **Fix (iOS):** `.onOpenURL` sets `launchURL` before awaiting; `restoreOpenProjects` gives way to it, closes a restored load that finishes after a tap (unless it is the tapped project, `samePackage`), and restores one project. | Medium | [SP-224] | ✅ **Verified** (2026-11-19) |
 | **I-0365** | `[Apple]` **The Landing's buttons are clipped at a compact width** (folded iPhone Duo) (user, 2026-11-19: *"the launch screen on the iPhone Duo in compact size class shows the horizontal row of buttons as clipped in the compact size class.  I recommend change it to a dynamic layout that goes to vertical buttons when the size class is too narrow to display horizontally."*). **Cause:** a fixed `HStack`, inside `.frame(minWidth: 400)` + 40 pt padding that asked any device for 480 pt (`LandingView.swift`). **Fix:** `ViewThatFits` — the row where it fits, a column where it does not; the minimum width is the Mac's only (it sizes the Welcome window). | Low | [SP-224] | ✅ **Verified** (2026-11-19) |
 | **I-0366** | `[Apple]` **A save panel that returns the wrong extension fails with a raw "operation not permitted": the app rewrites the URL to `.inkwyn`, a path the sandbox never granted** (New Project, Import as a New Project) | Low | [SP-244] | ✅ **Verified 2026-11-24** |
+| **I-0368** | `[Linux]` The scene's Tags card is a comma field, where the Mac's is chips → [details](#i-0368) | Medium | [SP-314] | ✅ **Verified 2026-12-30** |
 | **I-0369** | `[Apple]` **Replace… and Remove delete an image another object still shows** (Choose Existing… lets two objects share one) → [details](#i-0369) | Medium | [SP-244] | ✅ **Verified 2026-11-24** |
 | **I-0370** | `[Apple]` **A source's citation fields can't be entered, and New Source… says they can** → [details](#i-0370) | Medium | [SP-244] | ✅ **Verified 2026-11-24** |
 
@@ -81,3 +83,32 @@ sentence.
 (a field not edited takes disk's value); Page is shown, not edited ([T-0459]). New Source…'s sentence is now true on the Mac
 and is Linux's sentence too. **Tests:** Linux `object_detail_smoke` §10b.
 **Status:** ✅ **Verified 2026-11-24** (user, 2026-11-24: *"we alerady verified all this.  These all passed."*). Archived when [SP-244] closes.
+
+---
+
+## I-0361: `[Linux]` The timeline's zoom buttons are drawn from fallback fonts
+
+**Found:** 2026-11-13, by gdb during [I-0349]'s investigation: at launch Qt searched fallback fonts for ◎ (`U+25CE`, 122 engines
+tried) and − (`U+2212`, 10). They are the Timeline panel's zoom buttons: `zoomSceneBtn_` "◎" (`TimelinePanel.cpp:57`) and
+`zoomOutBtn_` "−" (`TimelinePanel.cpp:74`). **Measured** ([SP-217] Q2, scrivi-vm, a fresh process, the app font): `A` 14 ms;
+◎ 37 ms, drawn by DejaVu Sans; − 18 ms, drawn by Noto Sans Bengali. Under [SP-217]'s 100 ms bar, so out of that Sprint
+(user, 2026-11-13: *"Q1–Q3 as recommended"*).
+**Why it might matter:** the cost grows with the fonts installed; a minus from a Bengali face may not match the `+` beside it.
+**Next:** look at the two buttons on scrivi-vm; if they look wrong, draw both from one face that has them, or use icons.
+**Sprint:** [SP-314] → [`../../Sprints/Closed/Sprint-SP-314.md`](../../Sprints/Closed/Sprint-SP-314.md).
+**Status:** ✅ **Verified** 2026-12-30, with [SP-314]'s close (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*). Resolved 2026-12-30 — the three marks are drawn as lines in the text's colour (`MarkButton`); looked at in light and dark.
+
+---
+
+## I-0368: `[Linux]` The scene's Tags card is a comma field, where the Mac's is chips
+
+**Found:** 2026-11-22, planning [SP-235] (Q3, (user, 2026-11-22: *"Q1-Q6 as recommended, implement SP-235"*)).
+**What:** Linux's scene Tags card is one line edit, "comma, separated, tags" (`platforms/linux/src/SceneInspector.cpp:188`). The Mac's
+scene Tags card is chips with a ✕ and an add field (`WritingToolCards.swift`, `TagChip`). On Linux a tag cannot hold a comma, and the
+shape differs from the Mac's, which Linux adopts.
+**How the object detail view does it ([SP-235]):** chips with ✕ and "Add a tag…", duplicates and blanks refused
+(`ObjectDetailDialog::rebuildTags`, its `FlowLayout`).
+**Next:** give the scene Tags card the same chips.
+**Severity:** Medium — raised 2026-12-30: the field saves on losing the focus even when unchanged, so a Mac tag holding a comma is split just by clicking in and out. Was Low (a tag with a comma is rare).
+**Sprint:** [SP-314] → [`../../Sprints/Closed/Sprint-SP-314.md`](../../Sprints/Closed/Sprint-SP-314.md).
+**Status:** ✅ **Verified** 2026-12-30, with [SP-314]'s close (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*). Resolved 2026-12-30 — the object window's chips; saved only when a tag is added or removed.

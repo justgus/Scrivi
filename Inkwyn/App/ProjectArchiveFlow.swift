@@ -56,10 +56,13 @@ struct ImportMenuItems: View {
     var body: some View {
         // SP-218 Q2: with no project open it makes one.
         Button { env.presentImportManuscript(session) } label: { Label("Manuscript…", image: "inkwyn.manuscript") }
+            .disabled(env.inFocus)   // each of these ends in another project
         Button("Scrivener Project…") { env.presentImportManuscript(session, scrivener: true) }   // SP-220 Q6
+            .disabled(env.inFocus)
         Button { if let session { env.importTimeline(session) } } label: { Label("Timeline…", image: "inkwyn.timeline") }
             .disabled(session == nil)
         Button { env.presentImportArchive() } label: { Label("Archive…", image: "inkwyn.archive") }
+            .disabled(env.inFocus)
     }
 }
 
@@ -464,7 +467,7 @@ extension AppEnvironment {
     // MARK: — Manuscript import (EP-054 S6a, SP-218)
 
     static let manuscriptTypes: [UTType] = [.plainText] + ["md", "markdown"].compactMap { UTType(filenameExtension: $0) }
-        + [UTType("org.openxmlformats.wordprocessingml.document")].compactMap { $0 }   // SP-219: .docx
+        + [UTType("org.openxmlformats.wordprocessingml.document")].compactMap { $0 } + [.epub]   // SP-219: .docx; T-0784: .epub
     /// SP-220 Q6: a `.scriv` — a package where Scrivener is installed, a plain folder where it is not — or its zipped backup.
     static let scrivenerTypes: [UTType] = [UTType(filenameExtension: "scriv", conformingTo: .package), .folder, .zip].compactMap { $0 }
 
@@ -479,7 +482,7 @@ extension AppEnvironment {
         panel.allowsMultipleSelection = false
         panel.title = scrivener ? "Import Scrivener Project" : "Import Manuscript"
         panel.message = scrivener ? "Choose a Scrivener project (.scriv), or its zipped backup"
-                                  : "Choose a Markdown, plain-text or Word file"
+                                  : "Choose a Markdown, plain-text, Word or ePub file"
         panel.prompt = "Import"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         Task { await importManuscript(url, into: session) }
@@ -597,8 +600,8 @@ extension AppEnvironment {
 
     // MARK: — Add a Completed Work…, Make a Working Copy, the original (SP-263)
 
-    /// Q2: what Add a Completed Work… admits — what Import ▸ reads, and PDF and EPUB, kept as they are.
-    static let completedWorkTypes: [UTType] = manuscriptTypes + scrivenerTypes + [.pdf, .epub]
+    /// Q2: what Add a Completed Work… admits — what Import ▸ reads, and PDF, kept as it is.
+    static let completedWorkTypes: [UTType] = manuscriptTypes + scrivenerTypes + [.pdf]
 
     /// Q1, Q2: the file first; then the Hall's sheet.
     func presentAddCompletedWork() {
@@ -965,7 +968,11 @@ struct ArchiveFlowHost: ViewModifier {
                     break
                 }
             }
-            .fileDialogDefaultDirectory({ if case .folder(let a, _) = step { a.deletingLastPathComponent() } else { nil } }())
+            .fileDialogDefaultDirectory({
+                guard let picker = env.archivePicker else { return nil }
+                if case .folder(let a, _) = picker { return a.deletingLastPathComponent() }
+                return ProjectBookmarkStore.startingFolder()   // [I-0377]
+            }())
             .alert(env.archivePrompt?.title ?? "", isPresented: Binding(get: { env.archivePrompt != nil }, set: { _ in }),
                    presenting: env.archivePrompt) { prompt in
                 if prompt.name != nil { TextField("Name", text: $name) }
@@ -1031,6 +1038,9 @@ enum ImportNotes {
             case "documentLink": return "\(many("link", "links")) to other documents, kept as text (first: in “\(n.example)”)."
             case "media": return "\(many("file", "files")) in the Draft left out — pictures, PDFs and other files are not imported (first: “\(n.example)”)."
             case "notRtf": return "\(many("document", "documents")) Inkwyn could not read as RTF, left out (first: “\(n.example)”)."
+            // T-0784: an ePub's
+            case "bookPages": return "\(many("page of the book’s own", "pages of the book’s own")) left out: \(n.example)."
+            case "unreadablePart": return "\(many("part", "parts")) of the book could not be read, left out (first: “\(n.example)”)."
             default: return "\(lines): \(n.kind) (first: “\(n.example)”)."
             }
         }

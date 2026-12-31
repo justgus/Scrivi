@@ -2846,6 +2846,14 @@ struct ObjectCardConfigurationTests {
         #expect(byKind["source"] == false)
     }
 
+    @Test("[I-0367] every kind an ordinary World holds has a card, with a drawn symbol, and a relation type to a scene")
+    func everyWorldKindHasACard() throws {
+        let kinds = try ScriviEngine().listObjectKinds().kinds.filter { $0.isWorldScoped && $0.home == "any" }
+        #expect(ObjectCardKind.all.map(\.kind) == kinds.map(\.kind))
+        #expect(ObjectCardKind.all.map(\.typeID) == kinds.map { "objects.\($0.subdir)" })
+        #expect(Set(ObjectCardKind.all.map(\.systemImage)).count == ObjectCardKind.all.count, "each its own symbol, none the fallback twice")
+    }
+
     @Test("`world` is not offered as a storable kind")
     func worldIsNotAStorableKind() throws {
         // It is a container created by scrivi_create_world. Offering it here
@@ -7883,14 +7891,14 @@ struct UndoAfterStructuralOpTests {
         #expect(h.session.unsavedSceneCount == 1)
 
         var asked: [(Int, String)] = []
-        var answer = false
+        var answer = AppEnvironment.UnsavableAnswer.cancel
         h.env.onConfirmDiscardingUnsavable = { asked.append(($0, $1)); return answer }
         var closed = 0
         let controller = ProjectWindowController(session: h.session, env: h.env, onClose: { closed += 1 })
         controller.close()                                                  // what ⌘W calls
         #expect(asked.count == 1 && asked.first?.0 == 1 && asked.first?.1 == "Close", "⌘W asked (\(asked.count))")
         #expect(closed == 0, "Cancel keeps the project open")
-        answer = true
+        answer = .lose
         controller.close()
         #expect(asked.count == 2 && closed == 1, "Close Anyway closes it")
     }
@@ -8120,6 +8128,34 @@ struct UndoAfterStructuralOpTests {
         #expect(!h.loader.segments[0].isDirty, "clean once it landed")
         #expect(!h.loader.writesHeld)
         #expect(try h.onDisk(seg.sceneID) == "Alpha kept")
+    }
+
+    /// T-0628 (SP-315 Q8): Keep Them on This Computer writes the unsaved scenes to the app's own folder and lets the close go
+    /// on; when they land after all, the kept copy goes. (The replay, and a file changed elsewhere, are the core's tests.)
+    @Test("[T-0628] Keep Them on This Computer: the close goes on, the writing is in the app's folder, and goes when it lands")
+    func keepThemOnThisComputer() async throws {
+        let h = try await harness(["Alpha."])
+        let gone = h.root.url.deletingLastPathComponent().appendingPathComponent(h.root.url.lastPathComponent + "-gone")
+        try FileManager.default.moveItem(at: h.root.url, to: gone)           // the drive is pulled
+        h.caret(scene: 0, at: 6)
+        h.tv.insertText(" Bravo", replacementRange: h.tv.selectedRange())
+        let folder = URL(fileURLWithPath: h.env.appSupportRoot).appending(path: "KeptWrites")
+        let mine = { (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil))?
+            .first { (try? String(contentsOf: $0, encoding: .utf8))?.contains("Alpha. Bravo") == true } }
+        #expect(mine() == nil)
+        h.env.onConfirmDiscardingUnsavable = { _, _ in .cancel }
+        #expect(!h.env.confirmDiscardingUnsavable(in: [h.session], action: "Close") && mine() == nil, "Cancel keeps nothing")
+        h.env.onConfirmDiscardingUnsavable = { _, _ in .keep }
+        #expect(h.env.confirmDiscardingUnsavable(in: [h.session], action: "Close"))
+        #expect(mine() != nil, "the writing is on this computer")
+
+        try? FileManager.default.removeItem(at: h.root.url)
+        try FileManager.default.moveItem(at: gone, to: h.root.url)
+        for _ in 0..<1000 where mine() != nil { try await Task.sleep(for: .milliseconds(10)) }   // the core retries every 5 s
+        #expect(mine() == nil, "landed, so no longer kept")
+        #expect(try h.onDisk(h.loader.segments[0].sceneID) == "Alpha. Bravo")
+        #expect(KeptConflictText.message("Road", [.init(sceneID: "s", title: "", text: "It rained all the way to the sea")])
+            .contains("“It rained all the way to…”"))
     }
 
     /// EP-052 [SP-196] — a structural edit behind a HELD queue is refused at once ([SP-195] Q1 (a)): nothing queued,
@@ -9344,6 +9380,27 @@ struct StructuralCutTests {
 @Suite("Main thread: no file operation for the caret, the scroll or the Inspector (SP-197)")
 @MainActor
 struct MainThreadNoFileOpsTests {
+    /// T-0556, T-0983 (SP-315): Focus covers the panels and leaves their settings alone; it is kept over a launch.
+    @Test("[T-0983] Focus Mode changes no panel's setting, and the next launch finds it")
+    func focusModeKeepsThePanels() async throws {
+        let mine = ProjectFocus.load()   // the test host shares the app's defaults
+        defer { ProjectFocus.save(mine) }
+        let h = try await UndoAfterStructuralOpTests().harness(["One"])
+        h.env.focus = nil
+        h.env.openProjects.register(h.session)
+        defer { h.env.openProjects.deregister(projectID: h.projectID) }
+        h.session.timelineVisible = false
+        let before = [h.session.timelineVisible, h.session.inspectorVisible, h.session.navigatorVisible]
+        h.env.toggleFocus(h.session)
+        #expect(h.env.inFocus && h.env.isFocusing(h.session))
+        #expect([h.session.timelineVisible, h.session.inspectorVisible, h.session.navigatorVisible] == before)
+        #expect(AppEnvironment().focus?.projectID == h.projectID, "the next launch finds it")
+        #expect(await h.env.mayLeaveFocus(same: true), "its own project needs no question")
+        h.env.toggleFocus(h.session)
+        #expect(!h.env.inFocus && ProjectFocus.load() == nil)
+        #expect([h.session.timelineVisible, h.session.inspectorVisible, h.session.navigatorVisible] == before)
+    }
+
     /// [I-0334] (SP-201) — coming back to Scrivi read the worlds on the main thread, which waited 16 s for the project's lock
     /// behind a Replace All's saves; a layout change wrote on it.
     @Test("[I-0334] coming back to the app, and a layout change, make no core call on the main thread")
@@ -10905,7 +10962,7 @@ struct KeepShellTests {
         }
         try await write("Night fell. The black cat sat.")
         #expect(try m.mark(tile()) == nil && m.standings.isEmpty, "AC1: pinned: never asked about")
-        await m.follow(id, true)
+        await m.follow([id], true)
         await m.checking?.value
         #expect(try m.mark(tile()) == "Newer revision" && tile().text == "The cat sat.", "AC2: said, not done")
         let states = await m.states().count
@@ -10931,9 +10988,71 @@ struct KeepShellTests {
         m.checkFollowed()
         await m.checking?.value
         #expect(try m.mark(tile()) == "Work not available" && tile().text == "The cat sat.", "AC3")
-        await m.follow(id, false)
+        await m.follow([id], false)
         #expect(try m.mark(tile()) == nil && m.error == nil)
         withExtendedLifetime(keep) {}
+    }
+
+    @Test("[I-0447] every chosen passage follows its work at once, one Undo; a note among them is passed over")
+    func mosaicFollowsSeveral() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let w = try written(["Night fell. The cat sat."], in: dir, engine)
+        let (keep, m) = mosaics(dir, engine, try #require(UserDefaults(suiteName: UUID().uuidString)))
+        await keep.admit(projectID: w.id, path: w.path)
+        let at = try engine.trunkRevisions(projectRootPath: w.path).current
+        func passage(_ t: String, _ o: Int) -> MosaicTile {
+            .passage(t, .init(projectID: w.id, workTitle: "Work 0", eventID: at, sceneID: w.scene, offsetUtf8: o, length: t.utf8.count))
+        }
+        let head = try #require(await m.add(passage("Night fell.", 0), to: nil))
+        await m.open(head.mosaicID)
+        let one = try #require(m.mosaic?.tiles.first?.id)
+        let two = try #require(await m.add(passage("The cat sat.", 12), at: .zero)), note = try #require(await m.add(.note(), at: .zero))
+        let all: Set<String> = [one, two, note]
+        #expect(Set(m.passages(all, following: false)) == [one, two] && m.passages(all, following: true).isEmpty)
+        await m.follow([one], true)
+        await m.follow(all, true)
+        #expect(Set(m.passages(all, following: true)) == [one, two])
+        await m.undo()
+        #expect(m.passages(all, following: true) == [one], "one change, and only what was not following")
+        await m.follow(all, false)
+        #expect(m.passages(all, following: true).isEmpty && m.error == nil)
+        withExtendedLifetime(keep) {}
+    }
+
+    @Test("[I-0446] the Spyglass stays on the branch it reads: Earlier, Later, and when it is opened again")
+    func spyglassKeepsItsBranch() async throws {
+        let dir = try Dir(), engine = ScriviEngine()
+        let w = try written(["One."], in: dir, engine)
+        func session(_ act: () throws -> Void) throws {   // each opening is a writing session of its own
+            try engine.historyClose(projectRootPath: w.path)
+            _ = try engine.historyOpen(projectRootPath: w.path)
+            try act()
+        }
+        func write(_ t: String) throws { _ = try engine.historyRecordEvent(projectRootPath: w.path, sceneID: w.scene, newSceneText: t) }
+        try session { try write("One. Left.") }
+        let left = try engine.trunkRevisions(projectRootPath: w.path).current
+        try session { _ = try engine.historyUndo(projectRootPath: w.path); try write("One. Right.") }
+        let suite = "scrivi.test.spyglass.\(UUID().uuidString)", defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let work = try JSONDecoder().decode(KeepWork.self, from: Data("""
+            {"projectID":"\(w.id)","lastPath":"\(w.path)","x":0,"y":0,"scale":1,"z":0}
+            """.utf8))
+        func reader() -> PalimpsestSession {
+            PalimpsestSession(work: work, title: "W", start: PalimpsestTarget(eventID: nil), engine: engine, defaults: defaults)
+        }
+        let s = reader()
+        await s.openStart()
+        #expect(!s.otherBranch)
+        await s.go(to: left, through: left)
+        #expect(s.otherBranch && s.pager?.text.string.contains("Left") == true)
+        let earlier = try #require(s.step(-1))
+        await s.go(to: earlier)
+        #expect(s.otherBranch && s.revisions?.tip == left, "the shared past, still on the branch chosen")
+        let again = reader()
+        await again.openStart()
+        #expect(again.eventID == earlier && again.revisions?.tip == left, "kept with the session")
+        await again.go(to: try #require(again.step(1)))
+        #expect(again.eventID == left, "Later goes on along it")
     }
 
     @Test("SP-301: a World object as a tile — by reference, its details read when asked, connected, never in the order, its World unchanged")

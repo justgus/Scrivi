@@ -40,6 +40,7 @@
 #include "manuscript/ManuscriptOrderResolver.hpp"
 #include "manuscript/ManuscriptExport.hpp"
 #include "manuscript/ManuscriptDocx.hpp"
+#include "manuscript/ManuscriptEpub.hpp"
 #include "manuscript/ManuscriptScrivener.hpp"
 #include "manuscript/ManuscriptImport.hpp"
 #include "manuscript/ChapterRenamer.hpp"
@@ -1112,6 +1113,7 @@ const char* scrivi_open_project(
         scene.setString("contentPath",  v.activeScene->contentPath);
     }
     scene.setString("markdown", v.activeSceneMarkdown);
+    if (v.activeScene) scrivi::abi::projectLockEntry(projectRootPath).queue.noteSceneOnDisk(v.activeScene->sceneID.value, v.activeSceneMarkdown);
 
     // Restored cursor selection (scene-local offsets) and scroll fraction (I-0058).
     scrivi::util::JsonDoc restored;
@@ -1459,8 +1461,8 @@ const char* scrivi_import_manuscript(const char* sourcePath, const char* options
     std::string ext = source.extension().string();
     std::ranges::transform(ext, ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     std::string format = o.getString("format");
-    if (!format.empty() && format != "markdown" && format != "text" && format != "docx" && format != "scrivener")
-        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "format must be markdown, text, docx or scrivener"));
+    if (!format.empty() && format != "markdown" && format != "text" && format != "docx" && format != "scrivener" && format != "epub")
+        return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "format must be markdown, text, docx, epub or scrivener"));
 
     auto svc = abiServices();
     std::error_code ec;
@@ -1473,7 +1475,7 @@ const char* scrivi_import_manuscript(const char* sourcePath, const char* options
                       : scrivi::manuscript::importScrivenerZip(source.string());
     } else {
         // A manuscript is megabytes; anything far past that is not one, and is never read whole.
-        constexpr std::uintmax_t kMaxBytes = 64u << 20;
+        const std::uintmax_t kMaxBytes = ext == ".epub" ? 512u << 20 : 64u << 20;   // an ePub carries its pictures
         const auto size = std::filesystem::file_size(source, ec);
         if (ec) return heap(errorEnvelope(scrivi::ErrorCode::ioError, "the file cannot be read: " + source.string()));
         if (size > kMaxBytes)
@@ -1487,10 +1489,12 @@ const char* scrivi_import_manuscript(const char* sourcePath, const char* options
                                                     "This is a Word 97–2003 document. Save it as .docx in Word or Pages, and "
                                                     "import that.", source.string(), "legacyDoc"}));
         if (format.empty())
-            format = scrivi::manuscript::looksLikeZip(bytes.value()) ? "docx"
+            format = scrivi::manuscript::looksLikeEpub(bytes.value()) ? "epub"
+                   : scrivi::manuscript::looksLikeZip(bytes.value())  ? "docx"
                    : ext == ".txt" || ext == ".text"                 ? "text"
                                                                      : "markdown";
-        read = format == "docx" ? scrivi::manuscript::importDocx(bytes.value(), o.getBool("links"))
+        read = format == "epub" ? scrivi::manuscript::importEpub(bytes.value())
+             : format == "docx" ? scrivi::manuscript::importDocx(bytes.value(), o.getBool("links"))
                                 : scrivi::manuscript::importManuscript(bytes.value(), format == "markdown");
     }
     auto& imported = *read;
@@ -1500,6 +1504,7 @@ const char* scrivi_import_manuscript(const char* sourcePath, const char* options
     scrivi::util::JsonDoc doc;
     if (!m.title.empty()) doc.setString("title", m.title);
     if (!m.subtitle.empty()) doc.setString("subtitle", m.subtitle);
+    for (const auto& a : m.authors) doc.appendStringToArray("authors", a);
     doc.setString("encoding", m.encoding);
     for (const auto& n : m.report) {
         scrivi::util::JsonDoc e;
@@ -1569,6 +1574,18 @@ const char* scrivi_import_manuscript(const char* sourcePath, const char* options
         if (!put.ok() || !put.value().getBool("ok"))
             return heap(errorEnvelope(scrivi::ErrorCode::ioError, "the subtitle could not be written: " + root));
     }
+    if (!m.authors.empty()) {   // T-0784: an ePub names its authors
+        std::vector<scrivi::identity::AuthorEdit> authors;
+        for (const auto& a : m.authors) authors.push_back({.personaID = {}, .displayName = a});
+        if (auto r = scrivi::identity::AuthorStore{svc, root}.setAuthors(authors); !r.ok()) return heap(errorEnvelope(r.error()));
+    }
+    if (!m.cover.empty()) {     // Q6: its cover is the project's artwork
+        const auto image = scrivi::util::join(root, ".cover-import");
+        if (auto w = svc.fileSystem->atomicWriteTextFile(image, m.cover); !w.ok()) return heap(errorEnvelope(w.error()));
+        auto kept = scrivi::keep::commitArtwork(svc, root, "cover", scrivi::util::parseJson("{}").value(), image);
+        (void)svc.fileSystem->removeFile(image);
+        if (!kept.ok()) return heap(errorEnvelope(kept.error()));
+    }
     doc.setString("projectRoot", root);
     doc.setString("projectID", c.project.projectID.value);
     if (m.title.empty()) doc.setString("title", title);
@@ -1609,6 +1626,7 @@ static const char* openSceneImpl(
     scrivi::util::JsonDoc doc;
     doc.setSubDoc("scene",    std::move(scene));
     doc.setString("markdown", v.markdown);
+    scrivi::abi::projectLockEntry(projectRootPath).queue.noteSceneOnDisk(v.scene.sceneID.value, v.markdown);
     return heap(okEnvelope(std::move(doc)));
 }
 
@@ -1723,6 +1741,7 @@ const char* scrivi_read_scene_texts(const char* projectRootPath, const char* sce
                 scrivi::util::JsonDoc item;
                 item.setString("sceneID",  ids[i]);
                 item.setString("markdown", texts[i].value());
+                scrivi::abi::projectLockEntry(projectRootPath).queue.noteSceneOnDisk(ids[i], texts[i].value());
                 doc.appendToArray("scenes", std::move(item));
             } else {
                 scrivi::util::JsonDoc item;
@@ -1800,6 +1819,7 @@ const char* scrivi_save_scene(
     doc.setString("sceneID",  v.sceneID.value);
     doc.setBool("saved",      v.saved);
     doc.setInt("wordCount",   static_cast<int>(v.wordCount));
+    scrivi::abi::projectLockEntry(projectRootPath).queue.noteSceneOnDisk(req.sceneID.value, req.markdown);
     return heap(okEnvelope(std::move(doc)));
 }
 
@@ -4380,8 +4400,17 @@ std::string originalFormat(const std::filesystem::path& p) {
     return "markdown";
 }
 
-// Whether an original is read into text: not a PDF, an EPUB (kept as they are) or an image (I-0395: a page, not text).
-bool readsAsText(const std::string& format) { return format != "pdf" && format != "epub" && format != "image"; }
+// Whether an original is read into text: not a PDF (kept as it is) or an image (I-0395: a page, not text).
+// T-0784: an EPUB is read too — unless it is copy-protected, damaged or holds no text (fixed-layout pictures): then it is kept.
+bool readsAsText(const std::string& format, const std::filesystem::path& source) {
+    if (format == "epub") {
+        std::error_code ec;
+        if (std::filesystem::file_size(source, ec) > (512u << 20) || ec) return false;
+        const auto bytes = fileBytes(source.string());
+        return bytes && scrivi::manuscript::importEpub(*bytes).ok();
+    }
+    return format != "pdf" && format != "image";
+}
 
 // Q5 (SP-263): an original's identity — its bytes' SHA-256; a folder's, over every file's relative path and digest.
 std::optional<std::string> originalDigest(const std::filesystem::path& p) {
@@ -4882,7 +4911,7 @@ const char* scrivi_bibliography_admit(const char* appSupportRoot, const char* so
     if (!std::filesystem::exists(source, ec))
         return heap(errorEnvelope(scrivi::ErrorCode::ioError, "the file cannot be read: " + source.string()));
     const std::string format = originalFormat(source);
-    const bool readable = readsAsText(format);
+    const bool readable = readsAsText(format, source);
     if (!readable && std::filesystem::file_size(source, ec) > (512u << 20))   // Q6
         return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "the file is too large to keep",
                                                 source.string(), "tooLarge"}));
@@ -5120,8 +5149,7 @@ const char* scrivi_bibliography_export_edition(const char* appSupportRoot, const
     Scratch scratch;
     auto made = importShaped(scrivi::util::join(folder, "text.md"), scratch.newProject(), editionShape(e));
     if (!made.ok()) return heap(errorEnvelope(made.error()));
-    // shortcut: only a PNG cover is carried — the ePub exporter declares cover.png as image/png; convert when JPEG covers matter.
-    if (e.getString("artwork").ends_with(".png")) {   // the edition's cover, as the scratch work's artwork, so the ePub carries it
+    if (!e.getString("artwork").empty()) {   // the edition's cover, as the scratch work's artwork, so the ePub carries it
         const auto art = scrivi::util::join(folder, e.getString("artwork"));
         if (auto r = takeResult(scrivi_artwork_commit(scratch.root.c_str(), R"({"mode":"cover","design":{}})", art.c_str())); !r.ok())
             return heap(errorEnvelope(r.error()));
@@ -5633,7 +5661,7 @@ const char* scrivi_arcade_admit(const char* appSupportRoot, const char* sourcePa
     if (!std::filesystem::exists(source, ec))
         return heap(errorEnvelope(scrivi::ErrorCode::ioError, "the file cannot be read: " + source.string()));
     const std::string format = originalFormat(source);
-    const bool readable = readsAsText(format);
+    const bool readable = readsAsText(format, source);
     const std::uint64_t bytes = byteSize(source);
     if (!readable && bytes > (512u << 20))
         return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "the file is too large to keep",
@@ -6683,7 +6711,7 @@ const char* scrivi_arcade_associate(const char* appSupportRoot, const char* coll
     if (!pathExists(source.string()))
         return heap(errorEnvelope(scrivi::ErrorCode::ioError, "the file cannot be read: " + source.string()));
     const std::string format = originalFormat(source);
-    const bool readable = readsAsText(format);
+    const bool readable = readsAsText(format, source);
     const std::uint64_t bytes = byteSize(source);
     if (!readable && bytes > (512u << 20))
         return heap(errorEnvelope(scrivi::Error{scrivi::ErrorCode::invalidArgument, "the file is too large to keep", source.string(), "tooLarge"}));
@@ -8357,6 +8385,13 @@ const char* scrivi_history_open(const char* projectRootPath) {
         store->setArchiveBytes(std::filesystem::is_directory(archive, ec) ? static_cast<std::int64_t>(byteSize(archive)) : 0);
     }
     store->openOrCreate(mintHistoryID("ses"), nowTimestamp(), loaded);
+    {   // T-0628: the logs' sizes, before any queued write (the queue waits for this call's disk lock)
+        std::error_code ec;
+        for (const auto& f : std::filesystem::directory_iterator(historyDirFor(root), ec)) {
+            if (f.path().extension() == ".jsonl")
+                scrivi::abi::projectLockEntry(projectRootPath).queue.noteFileSize(f.path().string(), static_cast<int64_t>(f.file_size(ec)));
+        }
+    }
 
     auto& svc = store->service();
     svc.setCapacity(store->settings().capacityEvents);
@@ -8655,7 +8690,7 @@ const char* scrivi_history_delete_branch(const char* projectRootPath,
     if (r.ok) { it->second->persistPurge(r.branchRootEventID, ""); }
     forgetWholeHistory(root, false);   // a walk must not show it again
     if (r.ok) {   // [SP-295]: nor the Trunk's index — its file goes too, through the queue (this call writes no file itself)
-        scrivi::abi::projectLockEntry(projectRootPath).queue.enqueueStructural([root] {
+        scrivi::abi::projectLockEntry(projectRootPath).queue.enqueueStructural(R"({"op":"forgetTrunkIndex"})", [root] {
             std::error_code ec;
             std::filesystem::remove(std::filesystem::path(root) / ".scrivi-cache" / "trunk-index.bin", ec);
             scrivi::util::JsonDoc done;
@@ -9076,6 +9111,7 @@ scrivi::util::JsonDoc serializeFragment(const scrivi::manuscript::Fragment& frag
 // ✅ [I-0297]: paste and uncut hand over the texts they wrote — nothing is looked up. (Looking each scene up walked the
 // manuscript, ~920 sidecar reads a scene on 1,186 scenes; over a network share that froze the app.)
 static void noteScenesWritten(const std::string& root, const std::map<std::string, std::string>& written) {
+    for (const auto& [id, text] : written) scrivi::abi::projectLockEntry(root.c_str()).queue.noteSceneOnDisk(id, text);
     auto& reg = historyRegistry();
     std::lock_guard<std::mutex> lock(reg.mutex);
     const auto it = reg.byRoot.find(root);
@@ -10008,6 +10044,30 @@ scrivi::util::JsonDoc envelopeOutcome(const char* raw) {
     return out;
 }
 
+// A queued job as data, run: a scene's save, or a structural edit. The queue runs it, and so does the replay of kept
+// writes (T-0628), with the app's own folder as it is then.
+scrivi::util::JsonDoc runWriteRequest(const std::string& root, const std::string& appSupport, const scrivi::util::JsonDoc& r) {
+    const std::string identityID = r.getString("identityID"), personaID = r.getString("personaID"),
+                      displayName = r.getString("displayName"), op = r.getString("op");
+    if (op == "save") {
+        const std::string sceneID = r.getString("sceneID"), markdown = r.getString("markdown");
+        auto out = envelopeOutcome(scrivi_save_scene(r.getString("projectID").c_str(), root.c_str(), appSupport.c_str(), sceneID.c_str(),
+            r.getString("metadataPath").c_str(), r.getString("contentPath").c_str(), markdown.c_str(), r.getInt64("selectionAnchor"),
+            r.getInt64("selectionFocus"), r.getDouble("scroll"), identityID.c_str(), personaID.c_str(), displayName.c_str()));
+        // W2: the core wrote the bytes, so it tells history itself ([I-0104]); a failed write tells it nothing.
+        if (out.getBool("ok")) scrivi_free(scrivi_history_note_scene_persisted(root.c_str(), sceneID.c_str(), markdown.c_str()));
+        return out;
+    }
+    const std::string range = r.getSubDoc("range").dump(-1);
+    if (op == "paste")
+        return envelopeOutcome(scrivi_range_paste(root.c_str(), range.c_str(), r.getString("caretSceneID").c_str(),
+            r.getInt64("caretByteOffset"), r.getString("caretSceneText").c_str(), identityID.c_str(), personaID.c_str(), displayName.c_str()));
+    if (op == "cut")
+        return envelopeOutcome(scrivi_range_cut(root.c_str(), range.c_str(), identityID.c_str(), personaID.c_str(), displayName.c_str()));
+    return envelopeOutcome(scrivi_range_relabel(root.c_str(), range.c_str(), r.getString("targetChapterID").c_str(),
+        identityID.c_str(), personaID.c_str(), displayName.c_str()));
+}
+
 }  // namespace
 }  // extern "C++"
 
@@ -10021,11 +10081,7 @@ const char* scrivi_enqueue_save_scenes(const char* projectRootPath, const char* 
     if (!parsed.ok() || !parsed.value().isObject())
         return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "scenesJson is not a JSON object"));
     const auto& req = parsed.value();
-    const std::string projectID   = req.getString("projectID");
     const std::string appSupport  = req.getString("appSupportRoot");
-    const std::string identityID  = req.getString("identityID");
-    const std::string personaID   = req.getString("personaID");
-    const std::string displayName = req.getString("displayName");
     auto& queue = scrivi::abi::projectLockEntry(projectRootPath).queue;
     scrivi::util::JsonDoc doc;
     for (std::size_t i = 0; i < req.arraySize("scenes"); ++i) {
@@ -10033,19 +10089,11 @@ const char* scrivi_enqueue_save_scenes(const char* projectRootPath, const char* 
         const std::string sceneID = sc.getString("sceneID");
         if (sceneID.empty())
             return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "every scene needs a sceneID"));
-        const int64_t ticket = queue.enqueueSave(sceneID,
-            [=, metadataPath = sc.getString("metadataPath"), contentPath = sc.getString("contentPath"),
-             markdown = sc.getString("markdown"), anchor = sc.getInt64("selectionAnchor"),
-             focus = sc.getInt64("selectionFocus"), scroll = sc.getDouble("scroll")]() {
-                auto out = envelopeOutcome(scrivi_save_scene(projectID.c_str(), root.c_str(), appSupport.c_str(),
-                    sceneID.c_str(), metadataPath.c_str(), contentPath.c_str(), markdown.c_str(), anchor, focus, scroll,
-                    identityID.c_str(), personaID.c_str(), displayName.c_str()));
-                // W2: the core wrote the bytes, so it tells history itself ([I-0104]); a failed write tells it nothing.
-                if (out.getBool("ok")) {
-                    scrivi_free(scrivi_history_note_scene_persisted(root.c_str(), sceneID.c_str(), markdown.c_str()));
-                }
-                return out;
-            });
+        auto request = std::make_shared<scrivi::util::JsonDoc>(copyOf(sc));
+        for (const char* k : {"projectID", "identityID", "personaID", "displayName"}) request->setString(k, req.getString(k));
+        request->setString("op", "save");
+        const int64_t ticket = queue.enqueueSave(sceneID, request->dump(-1),
+                                                 [root, appSupport, request] { return runWriteRequest(root, appSupport, *request); });
         doc.appendToArray("tickets", [&] { scrivi::util::JsonDoc t; t.setString("sceneID", sceneID);
                                            t.setInt64("ticket", ticket); return t; }());
         doc.setInt64("ticket", ticket);
@@ -10064,33 +10112,12 @@ const char* scrivi_enqueue_range_op(const char* projectRootPath, const char* opJ
     if (!parsed.ok() || !parsed.value().isObject())
         return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "opJson is not a JSON object"));
     const auto& req = parsed.value();
-    const std::string op          = req.getString("op");
-    const std::string range       = req.getSubDoc("range").dump(-1);
-    const std::string identityID  = req.getString("identityID");
-    const std::string personaID   = req.getString("personaID");
-    const std::string displayName = req.getString("displayName");
-    std::function<scrivi::util::JsonDoc()> run;
-    if (op == "paste") {
-        run = [=, caretSceneID = req.getString("caretSceneID"), caretByte = req.getInt64("caretByteOffset"),
-               caretText = req.getString("caretSceneText")]() {
-            return envelopeOutcome(scrivi_range_paste(root.c_str(), range.c_str(), caretSceneID.c_str(), caretByte,
-                caretText.c_str(), identityID.c_str(), personaID.c_str(), displayName.c_str()));
-        };
-    } else if (op == "cut") {
-        run = [=]() {
-            return envelopeOutcome(scrivi_range_cut(root.c_str(), range.c_str(), identityID.c_str(), personaID.c_str(),
-                displayName.c_str()));
-        };
-    } else if (op == "relabel") {
-        run = [=, target = req.getString("targetChapterID")]() {
-            return envelopeOutcome(scrivi_range_relabel(root.c_str(), range.c_str(), target.c_str(),
-                identityID.c_str(), personaID.c_str(), displayName.c_str()));
-        };
-    } else {
+    if (const std::string op = req.getString("op"); op != "paste" && op != "cut" && op != "relabel")
         return heap(errorEnvelope(scrivi::ErrorCode::invalidArgument, "op must be paste, cut or relabel"));
-    }
+    auto request = std::make_shared<scrivi::util::JsonDoc>(copyOf(req));
     scrivi::util::JsonDoc doc;
-    doc.setInt64("ticket", scrivi::abi::projectLockEntry(projectRootPath).queue.enqueueStructural(std::move(run)));
+    doc.setInt64("ticket", scrivi::abi::projectLockEntry(projectRootPath).queue.enqueueStructural(
+                               request->dump(-1), [root, request] { return runWriteRequest(root, {}, *request); }));
     return heap(okEnvelope(std::move(doc)));
   });
 }
@@ -10108,6 +10135,274 @@ const char* scrivi_wait_for_writes(const char* projectRootPath, long long ticket
     if (state.held) { doc.setString("heldReason", state.reason); }
     doc.setInt64("pending", state.pending);
     for (auto& o : queue.takeOutcomes()) { doc.appendToArray("outcomes", std::move(o)); }
+    return heap(okEnvelope(std::move(doc)));
+  });
+}
+
+// ---------------------------------------------------------------------------
+// T-0628 (SP-315 Q8, Q9): writes that could not reach the project, kept on this computer and replayed when it is back
+// ---------------------------------------------------------------------------
+extern "C++" {
+namespace {
+
+using scrivi::abi::WriteQueue;
+
+// Q8: per FOLDER, never per work, so two versions never mix.
+std::string keptWritesFile(const std::string& appSupport, const std::string& root) {
+    std::string folder = std::filesystem::path(root).lexically_normal().generic_string();
+    while (folder.size() > 1 && folder.back() == '/') folder.pop_back();
+    return join(join(appSupport, "KeptWrites"), scrivi::util::sha256Hex(folder).substr(0, 32) + ".json");
+}
+
+// The manuscript's order as a fingerprint: a structural edit that has landed changes it.
+std::string orderMark(const std::string& root) {
+    RangeIndexGuard guard{root};
+    if (!guard.index) return {};
+    std::string all;
+    for (const auto& s : guard.index->scenesInOrder()) all += s.sceneID.value + "/" + s.chapterID.value + "\n";
+    guard.keep();
+    return WriteQueue::markOf(all);
+}
+
+struct KeptReplay {
+    std::optional<scrivi::Error> error;                  // the project went away again: what is left stays kept
+    std::vector<WriteQueue::KeptText> conflicts;
+    int landed = 0;
+};
+
+KeptReplay replayKeptWrites(const std::string& root, const std::string& appSupport) {
+    KeptReplay out;
+    const std::string file = keptWritesFile(appSupport, root);
+    std::error_code ec;
+    if (!std::filesystem::exists(file, ec)) return out;
+    static std::mutex one;   // two windows opening one project
+    std::lock_guard<std::mutex> lock(one);
+    auto& entry = scrivi::abi::projectLockEntry(root.c_str());
+    if (entry.queue.keeping()) {   // closed, not quit: this process still holds the writes, and lands them itself
+        entry.queue.retryNow();
+        (void)entry.queue.waitFor(0, std::chrono::seconds(30));
+        if (entry.queue.keeping()) return out;   // still gone: the open says so
+    }
+    const auto text = fileBytes(file);
+    if (!text) return out;
+    auto parsed = scrivi::util::parseJson(*text);
+    if (!parsed.ok() || !parsed.value().isObject()) {   // never written over, never opened again
+        std::filesystem::rename(file, file + ".damaged", ec);
+        return out;
+    }
+    const auto& kept = parsed.value();
+    for (std::size_t i = 0; i < kept.arraySize("conflicts"); ++i) {
+        const auto c = kept.arrayItem("conflicts", i);
+        out.conflicts.push_back({c.getString("sceneID"), c.getString("title"), c.getString("text")});
+    }
+    const std::string projectJson = join(root, "project.json");
+    if (kept.arraySize("jobs") == 0 || !std::filesystem::exists(projectJson, ec)) return out;
+
+    std::map<std::string, std::string> scenes;
+    std::map<std::string, int64_t> files;
+    std::vector<JsonDoc> jobs;
+    for (std::size_t i = 0; i < kept.arraySize("scenes"); ++i) {
+        const auto s = kept.arrayItem("scenes", i);
+        scenes[s.getString("sceneID")] = s.getString("mark");
+    }
+    for (std::size_t i = 0; i < kept.arraySize("files"); ++i) {
+        const auto f = kept.arrayItem("files", i);
+        files[f.getString("path")] = f.getInt64("bytes");
+    }
+    for (std::size_t i = 0; i < kept.arraySize("jobs"); ++i) jobs.push_back(kept.arrayItem("jobs", i));
+
+    // What is still to do from `next` on. Written only around a structural edit: a save or a history record that has landed is
+    // recognised by its bytes, so replaying it again after a crash changes nothing.
+    const auto store = [&](std::size_t next) {
+        JsonDoc doc;
+        for (std::size_t i = next; i < jobs.size(); ++i) doc.appendToArray("jobs", copyOf(jobs[i]));
+        for (const auto& [id, mark] : scenes) {
+            JsonDoc d;
+            d.setString("sceneID", id);
+            d.setString("mark", mark);
+            doc.appendToArray("scenes", std::move(d));
+        }
+        for (const auto& [path, bytes] : files) {
+            JsonDoc d;
+            d.setString("path", path);
+            d.setInt64("bytes", bytes);
+            doc.appendToArray("files", std::move(d));
+        }
+        return WriteQueue::writeKept(file, std::move(doc), out.conflicts);
+    };
+    // Q9: stop here, overwrite nothing; the writing of this job and of every one behind it is the writer's to copy.
+    const auto conflict = [&](std::size_t at) {
+        for (std::size_t i = at; i < jobs.size(); ++i) {
+            if (jobs[i].getString("kind") != "save" && jobs[i].getString("kind") != "structural") continue;
+            const auto r = jobs[i].getSubDoc("request");
+            const auto meta = [&](const std::string& path) {
+                const auto t = path.empty() ? std::nullopt : fileBytes(join(root, path));
+                auto d = scrivi::util::parseJson(t.value_or("{}"));
+                return d.ok() ? d.value().getString("title") : std::string{};
+            };
+            if (r.getString("op") == "save") {
+                std::erase_if(out.conflicts, [&](const auto& c) { return c.sceneID == r.getString("sceneID") && c.text == r.getString("markdown"); });
+                out.conflicts.push_back({r.getString("sceneID"), meta(r.getString("metadataPath")), r.getString("markdown")});
+            } else if (r.getString("op") == "paste") {
+                const auto range = r.getSubDoc("range");
+                for (std::size_t k = 0; k < range.arraySize("scenes"); ++k) {
+                    const auto s = range.arrayItem("scenes", k);
+                    if (!s.getString("text").empty()) out.conflicts.push_back({s.getString("sceneID"), s.getString("title"), s.getString("text")});
+                }
+            }
+        }
+    };
+    const auto gone = [](const JsonDoc& outcome) {
+        const int code = outcome.getSubDoc("error").getInt("code");
+        return code == static_cast<int>(scrivi::ErrorCode::ioError) || code == static_cast<int>(scrivi::ErrorCode::permissionDenied);
+    };
+    const auto stopFor = [&](const JsonDoc& outcome) {
+        out.error = scrivi::Error{scrivi::ErrorCode::ioError, "Your kept changes could not be saved yet: "
+                                  + outcome.getSubDoc("error").getString("message"), {}, "keptWrites"};
+    };
+
+    bool history = true;   // false: the log was written elsewhere since, so the kept undo steps no longer follow from it
+    for (std::size_t i = 0; i < jobs.size(); ++i) {
+        const std::string kind = jobs[i].getString("kind");
+        if (kind == "historyAppend" || kind == "historyState") {
+            const std::string path = jobs[i].getString("path"), full = join(root, path), lines = jobs[i].getString("text");
+            // The kept file is ours, but a path in it is still only ever one inside the project's history.
+            if (!history || !path.starts_with("history/") || path.find("..") != std::string::npos) continue;
+            std::lock_guard<std::mutex> disk(entry.disk);
+            auto& fs = *abiServices().fileSystem;
+            if (kind == "historyState") {
+                if (!fs.atomicWriteTextFile(full, lines).ok()) { history = false; continue; }
+                files[path] = static_cast<int64_t>(lines.size());
+                continue;
+            }
+            const auto before = static_cast<std::size_t>(files[path]);
+            const auto now = std::filesystem::exists(full, ec) ? fileBytes(full).value_or("") : std::string{};
+            const std::string_view tail = now.size() >= before ? std::string_view(now).substr(before) : std::string_view{};
+            if (now.size() < before || (!tail.starts_with(lines) && !std::string_view(lines).starts_with(tail))) { history = false; continue; }
+            if (tail.size() < lines.size() && !fs.appendTextFile(full, lines.substr(tail.size())).ok()) { history = false; continue; }
+            files[path] = static_cast<int64_t>(before + lines.size());
+            continue;
+        }
+        const auto request = jobs[i].getSubDoc("request");
+        if (request.getString("op") == "forgetTrunkIndex") {
+            std::filesystem::remove(std::filesystem::path(root) / ".scrivi-cache" / "trunk-index.bin", ec);
+            continue;
+        }
+        if (kind == "save") {
+            const std::string id = request.getString("sceneID"), content = join(root, request.getString("contentPath"));
+            const auto now = fileBytes(content);
+            if (!now && !std::filesystem::exists(projectJson, ec)) {
+                JsonDoc lost;
+                stopFor(lost);
+                (void)store(i);
+                return out;
+            }
+            const std::string mark = now ? WriteQueue::markOf(*now) : std::string{}, wanted = WriteQueue::markOf(request.getString("markdown"));
+            if (!now || (mark != wanted && mark != scenes[id])) { conflict(i); break; }
+            if (mark != wanted) {
+                const auto outcome = runWriteRequest(root, appSupport, request);
+                if (!outcome.getBool("ok")) {
+                    if (gone(outcome)) { stopFor(outcome); return out; }   // the file still holds this job and all behind it
+                    conflict(i);
+                    break;
+                }
+            }
+            scenes[id] = wanted;
+            ++out.landed;
+            continue;
+        }
+        // A structural edit: what it touches is as it was, and it has not landed already (a quit halfway through).
+        const std::string order = orderMark(root);
+        if (jobs[i].contains("order") && jobs[i].getString("order") != order) continue;   // it had landed
+        bool same = true;
+        const auto check = [&](const std::string& id) {
+            if (id.empty()) return;
+            const auto r = scrivi_read_scene_texts(root.c_str(), ("[\"" + id + "\"]").c_str());   // notes its mark
+            scrivi_free(r);
+            same = same && !scenes[id].empty() && entry.queue.sceneMark(id) == scenes[id];
+        };
+        if (request.getString("op") == "paste") {
+            check(request.getString("caretSceneID"));
+        } else {
+            const auto range = request.getSubDoc("range");
+            for (std::size_t k = 0; k < range.arraySize("scenes"); ++k) check(range.arrayItem("scenes", k).getString("sceneID"));
+            check(range.getSubDoc("join").getString("sceneID"));
+        }
+        if (!same) { conflict(i); break; }
+        jobs[i].setString("order", order);
+        if (auto r = store(i); !r.ok()) { out.error = r.error(); return out; }
+        entry.queue.clearSceneMarks();
+        const auto outcome = runWriteRequest(root, appSupport, request);
+        if (!outcome.getBool("ok")) {
+            if (gone(outcome)) { stopFor(outcome); return out; }
+            conflict(i);
+            break;
+        }
+        ++out.landed;
+        const auto removed = outcome.getSubDoc("result").getSubDoc("delta").getStringArray("removedSceneIDs");
+        for (std::size_t k = jobs.size(); k-- > i + 1;) {
+            const std::string id = jobs[k].getSubDoc("request").getString("sceneID");
+            if (jobs[k].getString("kind") != "save") continue;
+            if (std::ranges::find(removed, id) != removed.end()) { jobs.erase(jobs.begin() + static_cast<std::ptrdiff_t>(k)); continue; }
+            if (const auto mark = entry.queue.sceneMark(id); !mark.empty()) scenes[id] = mark;
+        }
+        if (auto r = store(i + 1); !r.ok()) { out.error = r.error(); return out; }
+    }
+    jobs.clear();
+    if (auto r = store(0); !r.ok()) out.error = r.error();   // only the conflicts are left, or nothing: the file goes
+    return out;
+}
+
+}  // namespace
+}  // extern "C++"
+
+const char* scrivi_keep_held_writes(const char* projectRootPath, const char* appSupportRoot) {
+    SCRIVI_PROJECT_UNLOCKED(projectRootPath);
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const std::string root = S(projectRootPath);
+    auto r = scrivi::abi::projectLockEntry(projectRootPath).queue.keepIn(keptWritesFile(S(appSupportRoot), root), root);
+    if (!r.ok()) return heap(errorEnvelope(r.error()));
+    scrivi::util::JsonDoc doc;
+    doc.setInt64("kept", r.value());
+    return heap(okEnvelope(std::move(doc)));
+  });
+}
+
+const char* scrivi_restore_kept_writes(const char* projectRootPath, const char* appSupportRoot) {
+    SCRIVI_PROJECT_UNLOCKED(projectRootPath);
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    const auto r = replayKeptWrites(S(projectRootPath), S(appSupportRoot));
+    if (r.error) return heap(errorEnvelope(*r.error));
+    scrivi::util::JsonDoc doc;
+    doc.setInt("landed", r.landed);
+    for (const auto& c : r.conflicts) {
+        scrivi::util::JsonDoc d;
+        d.setString("sceneID", c.sceneID);
+        d.setString("title", c.title);
+        d.setString("text", c.text);
+        doc.appendToArray("conflicts", std::move(d));
+    }
+    return heap(okEnvelope(std::move(doc)));
+  });
+}
+
+const char* scrivi_forget_kept_conflicts(const char* projectRootPath, const char* appSupportRoot) {
+    SCRIVI_PROJECT_UNLOCKED(projectRootPath);
+  return guarded([&]() -> const char* {
+    SCRIVI_REQUIRE_PATH(projectRootPath, "projectRootPath");
+    SCRIVI_REQUIRE_PATH(appSupportRoot, "appSupportRoot");
+    auto& queue = scrivi::abi::projectLockEntry(projectRootPath).queue;
+    queue.forgetKeptConflicts();
+    if (!queue.keeping()) {   // after a replay the file holds conflicts alone
+        std::error_code ec;
+        std::filesystem::remove(keptWritesFile(S(appSupportRoot), S(projectRootPath)), ec);
+    }
+    scrivi::util::JsonDoc doc;
+    doc.setBool("forgotten", true);
     return heap(okEnvelope(std::move(doc)));
   });
 }

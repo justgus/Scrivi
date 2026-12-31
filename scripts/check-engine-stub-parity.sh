@@ -19,8 +19,8 @@
 #   • 6f287ca — mergeScene, mergeChapter            → latent (macOS-only callers)
 # ✅ A comment is not a guard. This is the guard.
 #
-# ⚠️ WHAT IT CHECKS: every `public func` in the real engine has a same-named
-# `public func` in the stub. ⛔ It does NOT compare signatures — that needs a
+# ⚠️ WHAT IT CHECKS: every `public func`, `public static func` or `static func` in the real engine
+# has a same-named one in the stub (I-0456 was a `public static func`). ⛔ It does NOT compare signatures — that needs a
 # parser, and the failure mode being prevented is an ABSENT method, not a
 # mistyped one. ✅ A mistyped one fails the visionOS build loudly at the call
 # site; an absent one is what hides.
@@ -61,7 +61,7 @@ check_file() {
     #
     # ⚠️ THE LESSON IS THE GUARD'S OWN: a check that reports a phantom is worse
     # than no check, because it invites a "fix" that breaks something real.
-    local pat='^[[:space:]]*(@[a-zA-Z]+[[:space:]]+)*public func [a-zA-Z_][a-zA-Z0-9_]*'
+    local pat='^[[:space:]]*(@[a-zA-Z]+[[:space:]]+)*(public (static )?|static )func [a-zA-Z_][a-zA-Z0-9_]*'
     real=$(awk -v n="$else_line" 'NR < n' "$file" \
            | grep -oE "$pat" | awk '{print $NF}' | sort -u)
     stub=$(awk -v n="$else_line" 'NR > n' "$file" \

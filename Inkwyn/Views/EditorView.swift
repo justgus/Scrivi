@@ -55,6 +55,11 @@ private struct ManuscriptEditorView: View {
     // FORCE the sidebar open and `.detailOnly` would hide it, either of which would be a
     // behaviour change smuggled in under a structural sprint.
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
+    /// Focus Mode covers the panels; each keeps its own setting for End Focus.
+    private var focusing: Bool { env.isFocusing(session) }
+    private var columns: Binding<NavigationSplitViewVisibility> {
+        Binding(get: { focusing ? .detailOnly : columnVisibility }, set: { if !focusing { columnVisibility = $0 } })
+    }
 
     /// I-0255: a writer who hid the Navigator gets it back HIDDEN. ⚠️ The sidebar belongs to
     /// the system, so the only way to restore it is through the split view's own control — the
@@ -226,7 +231,7 @@ private struct ManuscriptEditorView: View {
                         .navigationBarTitleDisplayMode(.inline)
                 }
             } else {
-                NavigationSplitView(columnVisibility: $columnVisibility) {
+                NavigationSplitView(columnVisibility: columns) {
                     navigator
                 } detail: {
                     manuscriptPage
@@ -244,8 +249,9 @@ private struct ManuscriptEditorView: View {
         .accessibilityAction(named: "Scene Navigator") { applyPanel(.showNavigator) }
         .accessibilityAction(named: "Scene Inspector") { applyPanel(.showInspector) }
         .accessibilityAction(named: session.timelineVisible ? "Hide Timeline" : "Show Timeline") {
-            session.timelineVisible.toggle()
+            if !focusing { session.timelineVisible.toggle() }
         }
+        .onChange(of: focusing, initial: true) { _, on in if on { compactColumn = .content } }   // the iPhone goes to the manuscript
         // Choose the initial detail scene: the restored viewport scene if any, else the first scene.
         .onAppear { selectDefaultSceneIfNeeded() }
         // Selecting a scene in the master scrolls the continuous manuscript to it.
@@ -278,7 +284,7 @@ private struct ManuscriptEditorView: View {
         // that this call site had no binding at all, so when the sidebar went away the app
         // had no state to read and nothing to set — which is [I-0203]: "the Scene Navigator
         // hid itself and I couldn't see it." ⛔ Do not drop the binding.
-        NavigationSplitView(columnVisibility: $columnVisibility) {
+        NavigationSplitView(columnVisibility: columns) {
             SceneNavigatorView(
                 loader: loader,
                 env: env,
@@ -361,6 +367,7 @@ private struct ManuscriptEditorView: View {
             .navigationTitle(projectTitle)
             .navigationSubtitle(prefs.projectSubtitle)
             .navigationBarTitleDisplayMode(.inline)
+            .navigationBarBackButtonHidden(focusing)
             .toolbarRole(.editor)
             .toolbar {
                 ProjectToolbar(session: session, env: env,
@@ -372,6 +379,7 @@ private struct ManuscriptEditorView: View {
     /// One panel move — a swipe's, a VoiceOver action's or the ⋯ menu's. Width compact moves between pages; width regular
     /// shows and hides the side panels.
     private func applyPanel(_ action: PanelSwipe) {
+        guard !focusing else { return }
         if isCompact {
             switch action {
             case .showNavigator: compactColumn = .sidebar
@@ -446,7 +454,7 @@ private struct ManuscriptEditorView: View {
             // ⚠️ Attached to the manuscript BEFORE the Timeline's bar, so it sits along the
             // manuscript's bottom edge, just above the Timeline.
             .overlay(alignment: .bottom) {
-                if session.worldWarningVisible, session.worldWarning.isVisible {
+                if session.worldWarningVisible, !focusing, session.worldWarning.isVisible {
                     WorldWarningView(model: session.worldWarning) {
                         session.showWorlds = true
                     }
@@ -502,9 +510,9 @@ private struct ManuscriptEditorView: View {
                 VStack(spacing: 0) {
                 #if os(iOS)
                 // SP-199 G2: the Timeline's grabber (a tap toggles it), at every width (the idiom gate that kept it off the iPhone is gone).
-                TimelineGrabber(isShown: Bindable(session).timelineVisible)
+                if !focusing { TimelineGrabber(isShown: Bindable(session).timelineVisible) }
                 #endif
-                if session.timelineVisible,
+                if session.timelineVisible, !focusing,
                    let tlModel = session.timelineModel,
                    let prp = session.projectRootPath {
                     TimelineStripView(
@@ -697,6 +705,7 @@ private struct ManuscriptEditorView: View {
         #if os(iOS)
         if isCompact { return .constant(false) }
         #endif
+        if focusing { return .constant(false) }
         return Bindable(session).inspectorVisible
     }
 

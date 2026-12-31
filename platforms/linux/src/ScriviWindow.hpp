@@ -9,6 +9,7 @@
 
 #include <functional>
 
+class QTimer;
 class QProgressDialog;
 class AppEnvironment;
 class QAction;
@@ -139,6 +140,7 @@ public:
     // ⚠️ [SP-146] T-0560 — the projectID this window is showing, or empty.
     // ✅ Used by the window manager and by teardown.
     [[nodiscard]] QString shownProjectID() const;
+    [[nodiscard]] QString shownTitle() const { return title_; }
 
     // ⚠️ [SP-147] T-0567 — apply this project's saved splitter proportions.
     // ✅ Safe with empty lists (nothing stored) — the defaults stay.
@@ -147,6 +149,9 @@ public:
     // ⚠️ [SP-146] T-0560 — bring this window to the front (R3).
     // ✅ Called when the writer asks to open a project that is ALREADY open.
     void raiseToFront();
+
+    // Focus Mode (T-0982): `AppEnvironment` begins and ends it. `fullScreen`: take the window in or out of full screen too.
+    void setFocusMode(bool on, bool fullScreen);
 
     // EP-026 S5 (SP-179 / T-0606): the editor (for the Buffers palette's actions) and this project's copy buffers, or
     // nullptr when no project is shown.
@@ -193,6 +198,7 @@ protected:
     void closeEvent(QCloseEvent* event) override;
     // EP-026 S5: a project window coming to the front tells the app (the palette follows the FRONT project).
     void changeEvent(QEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
     // Enable/disable the editor-only actions (Edit, Scene, Chapter, Project, File▸Close)
@@ -227,6 +233,12 @@ private:
     // ⚠️ [I-0256] — View ▸ Show Scene Navigator. ✅ Check-state synced per window in
     // `updateMenuState()`, exactly as the inspector and timeline actions are.
     QAction* showNavigatorAction_ = nullptr;
+    QAction* focusAction_ = nullptr;   // T-0556
+    QList<QAction*> focusGreyed_;
+    bool focusMode_ = false;
+    QWidget* topEdge_ = nullptr;
+    QTimer* menuBarWatch_ = nullptr;
+    void showFocusMenuBar(bool shown);
 
     // EP-026 S5 (SP-179) — View ▸ Show Buffers (Ctrl+Alt+B), checkable; bound to the app-wide palette.
     QAction* showBuffersAction_ = nullptr;

@@ -212,6 +212,32 @@ QList<QString> SessionStore::openProjectIDs() const
     return out;
 }
 
+QString SessionStore::focusProject() const
+{
+    const QString path = filePath();
+    return path.isEmpty() ? QString() : QSettings(path, QSettings::IniFormat).value(QStringLiteral("focus/projectID")).toString();
+}
+
+bool SessionStore::focusMadeFullScreen() const
+{
+    const QString path = filePath();
+    return !path.isEmpty() && QSettings(path, QSettings::IniFormat).value(QStringLiteral("focus/madeFullScreen")).toBool();
+}
+
+void SessionStore::setFocus(const QString& projectID, bool madeFullScreen)
+{
+    const QString path = filePath();
+    if (path.isEmpty()) { return; }
+    QSettings settings(path, QSettings::IniFormat);
+    if (projectID.isEmpty()) {
+        settings.remove(QStringLiteral("focus"));
+    } else {
+        settings.setValue(QStringLiteral("focus/projectID"), projectID);
+        settings.setValue(QStringLiteral("focus/madeFullScreen"), madeFullScreen);
+    }
+    settings.sync();
+}
+
 QRect SessionStore::landingFrame() const
 {
     const QString path = filePath();

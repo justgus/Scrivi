@@ -715,6 +715,7 @@ void EditorShell::load(const QString& projectPath,
             DiagnosticLog::note(QStringLiteral("load: finished in %1 ms (%2 scenes)").arg(loadClock.elapsed()).arg(sceneDoc_.segments().size()));
             loaded_ = true;
             emit loadFinished(true);
+            if (payload.historyRequested) { askAboutKeptConflicts(payload.projectTitle); }   // T-0628: the project's first load, not a reload
             refreshWorlds();   // [SP-231] D3: the strip, when a world is away
             // EP-058 S3 ([SP-211]): the window's edits are recorded as the project's writing-as author; with no answer yet,
             // ask — once, on the project's first load (a structural reload keeps the window's author).
@@ -1640,7 +1641,7 @@ void EditorShell::onCursorMoved()
 void EditorShell::onScrolled()
 {
     const Span span("scrolled");
-    if (loading_ || programmaticViewportChange_ || applyingHistory_) {
+    if (loading_ || programmaticViewportChange_ || applyingHistory_ || viewport_->isReflowing()) {
         return;   // ignore our own programmatic scrolls (navigator click, caret move, an undo's edits)
     }
     // The visible scene becomes active (T-0243). promoteActiveScene saves the
@@ -1906,35 +1907,87 @@ void EditorShell::setQueueCounted(bool counted)
 bool EditorShell::confirmDiscardingHeld(QWidget* parent, const QList<EditorShell*>& shells, const QString& action)
 {
     int unsaved = 0;
-    for (const EditorShell* shell : shells) {
+    QList<EditorShell*> held;
+    for (EditorShell* shell : shells) {
         if (shell != nullptr && shell->writesHeld()) {
             unsaved += shell->dirtySceneCount();
+            held.append(shell);
         }
     }
-    if (unsaved == 0) {
-        return true;
+    // A held split or merge alone leaves no scene unsaved: it is kept without asking, since nothing is lost by it.
+    Held answer = Held::Keep;
+    if (unsaved > 0 && confirmHook) {
+        answer = confirmHook(unsaved, action);
+    } else if (unsaved > 0) {
+        QMessageBox box(QMessageBox::Critical, tr("Some changes can't be saved"),
+                        tr("%n scene(s) have changes that can't be saved because the project's drive isn't connected. "
+                           "Keep them on this computer and they are saved when you next open the project, or %1 and lose them.",
+                           nullptr, unsaved).arg(action.toLower()),
+                        QMessageBox::NoButton, parent);
+        QPushButton* keep = box.addButton(tr("Keep Them on This Computer"), QMessageBox::AcceptRole);   // ✅ the default
+        box.addButton(QMessageBox::Cancel);
+        QPushButton* lose = box.addButton(tr("%1 Anyway").arg(action), QMessageBox::DestructiveRole);
+        box.setDefaultButton(keep);
+        box.exec();
+        answer = box.clickedButton() == keep ? Held::Keep : box.clickedButton() == lose ? Held::Lose : Held::Cancel;
     }
-    if (confirmHook) {
-        return confirmHook(unsaved, action);
+    if (answer != Held::Keep) { return answer == Held::Lose; }
+    for (EditorShell* shell : held) {
+        shell->flushHistory();
+        shell->saveDirtyScenes();
+        if (!shell->bridge_->keepHeldWrites(shell->projectPath_, shell->appSupportRoot_)) {
+            if (!confirmHook) {
+                QMessageBox::critical(parent, tr("The changes could not be kept"), tr("Nothing has been closed or lost."));
+            }
+            return false;
+        }
     }
-    QMessageBox box(QMessageBox::Critical, tr("Some changes can't be saved"),
-                    tr("%n scene(s) have changes that can't be saved because the project's drive isn't connected. "
-                       "Reconnect the drive first, or %1 and lose those changes.", nullptr, unsaved).arg(action.toLower()),
-                    QMessageBox::NoButton, parent);
-    QPushButton* cancel = box.addButton(QMessageBox::Cancel);   // ✅ the DEFAULT — nothing lost
-    QPushButton* proceed = box.addButton(tr("%1 Anyway").arg(action), QMessageBox::DestructiveRole);
-    box.setDefaultButton(cancel);
-    box.exec();
-    return box.clickedButton() == proceed;
+    return true;
+}
+
+void EditorShell::askAboutKeptConflicts(const QString& title)
+{
+    const QVariantList kept = ScriviBridge::keptConflicts(projectPath_, appSupportRoot_);
+    if (kept.isEmpty()) { return; }
+    QStringList names, texts;
+    for (const QVariant& v : kept) {
+        const QVariantMap k = v.toMap();
+        const QString text = k.value(QStringLiteral("text")).toString();
+        QString name = k.value(QStringLiteral("title")).toString();
+        if (name.isEmpty()) {
+            name = text.simplified().section(QLatin1Char(' '), 0, 5);
+            name = name.isEmpty() ? tr("Untitled scene") : name + QStringLiteral("…");
+        }
+        names.append(tr("“%1”").arg(name));
+        texts.append(kept.size() == 1 ? text : name + QStringLiteral("\n\n") + text);
+    }
+    QString list = names.mid(0, 3).join(QStringLiteral(", "));
+    if (names.size() > 3) { list += tr(" and %1 more").arg(names.size() - 3); }
+    const QString message = tr("“%1” was changed somewhere else after these changes were kept, so nothing was overwritten. "
+                               "The kept text of %2 is still on this device. Copy it, or stop keeping it.").arg(title, list);
+    const QString clipboard = texts.join(QStringLiteral("\n\n* * *\n\n"));
+    if (keptHook) { keptHook(message, clipboard); return; }
+    auto* box = new QMessageBox(QMessageBox::Warning, tr("Some kept changes were not saved"), message, QMessageBox::NoButton, window());
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    QPushButton* copy = box->addButton(tr("Copy the Kept Text"), QMessageBox::AcceptRole);
+    QPushButton* later = box->addButton(tr("Later"), QMessageBox::RejectRole);
+    QPushButton* stop = box->addButton(tr("Stop Keeping It"), QMessageBox::DestructiveRole);
+    box->setDefaultButton(copy);
+    box->setEscapeButton(later);
+    connect(copy, &QPushButton::clicked, box, [clipboard] { QGuiApplication::clipboard()->setText(clipboard); });
+    connect(stop, &QPushButton::clicked, box, [path = projectPath_, support = appSupportRoot_] { ScriviBridge::forgetKeptConflicts(path, support); });
+    box->open();
 }
 
 QList<int> EditorShell::paneSizes() const
 {
+    if (focusMode_) { return focusPaneSizes_; }
     return splitter_ != nullptr ? splitter_->sizes() : QList<int>{};
 }
 
 QList<int> EditorShell::outerSizes() const
 {
+    if (focusMode_) { return focusOuterSizes_; }
     return outerSplitter_ != nullptr ? outerSplitter_->sizes() : QList<int>{};
 }
 
@@ -1955,8 +2008,33 @@ void applySizes(QSplitter* splitter, const QList<int>& sizes)
 }
 }  // namespace
 
-void EditorShell::setPaneSizes(const QList<int>& sizes)  { applySizes(splitter_, sizes); }
-void EditorShell::setOuterSizes(const QList<int>& sizes) { applySizes(outerSplitter_, sizes); }
+void EditorShell::setPaneSizes(const QList<int>& sizes)
+{
+    if (focusMode_) { focusPaneSizes_ = sizes; } else { applySizes(splitter_, sizes); }
+}
+void EditorShell::setOuterSizes(const QList<int>& sizes)
+{
+    if (focusMode_) { focusOuterSizes_ = sizes; } else { applySizes(outerSplitter_, sizes); }
+}
+
+void EditorShell::setFocusMode(bool on)
+{
+    if (on == focusMode_) { return; }
+    if (on) {
+        focusPaneSizes_ = paneSizes();
+        focusOuterSizes_ = outerSizes();
+    }
+    focusMode_ = on;
+    if (auto* title = findChild<QLabel*>(QStringLiteral("editorTitle"))) { title->setVisible(!on); }
+    navigatorPane_->setVisible(!on && session_.navigatorVisible());
+    inspector_->setVisible(!on && session_.inspectorVisible());
+    timeline_->setVisible(!on && session_.timelineVisible());
+    worldWarning_->setCovered(on);
+    if (!on) {
+        if (!focusPaneSizes_.isEmpty()) { splitter_->setSizes(focusPaneSizes_); }
+        if (!focusOuterSizes_.isEmpty()) { outerSplitter_->setSizes(focusOuterSizes_); }
+    }
+}
 
 void EditorShell::releaseProject()
 {
@@ -4007,14 +4085,7 @@ bool EditorShell::placeCaret(const QString& sceneID, qint64 byteOffset)
     // ✅ [I-0347] (Apple T-0573): back at the height it had before the structural edit — the view scrolls by lines, so to the
     // nearest line. (Without it a split left the caret's line at the top of the window.)
     if (const std::optional<int> height = std::exchange(caretHeight_, std::nullopt)) {
-        QScrollBar* bar = viewport_->verticalScrollBar();
-        const int line = std::max(1, viewport_->fontMetrics().lineSpacing());
-        for (int k = 0; k < 400; ++k) {
-            const int off = viewport_->cursorRect().top() - *height;
-            if (off > line / 2 && bar->value() < bar->maximum()) { bar->setValue(bar->value() + 1); }
-            else if (off < -line / 2 && bar->value() > bar->minimum()) { bar->setValue(bar->value() - 1); }
-            else { break; }
-        }
+        viewport_->bringTo(viewport_->textCursor(), *height);
     }
     selectNavigatorScene(sceneID);
     viewport_->setFocus();
@@ -4413,7 +4484,7 @@ void EditorShell::setNavigatorVisible(bool visible)
     if (navigator_ == nullptr) {
         return;
     }
-    navigatorPane_->setVisible(visible);
+    navigatorPane_->setVisible(visible && !focusMode_);
     session_.setNavigatorVisible(visible);
     if (!restoringPaneVisibility_ && inspector_ != nullptr) {
         inspector_->setStoredNavigatorHidden(!visible);
@@ -4422,6 +4493,7 @@ void EditorShell::setNavigatorVisible(bool visible)
 
 bool EditorShell::isNavigatorVisible() const
 {
+    if (focusMode_) { return session_.navigatorVisible(); }
     return navigatorPane_ != nullptr && navigatorPane_->isVisible();
 }
 
@@ -4433,7 +4505,7 @@ void EditorShell::setInspectorVisible(bool visible)
     // setVisible() on the pane collapses/restores it inside the splitter; the
     // viewport (stretch=1) reclaims the freed width, so there is no dead space
     // when hidden.
-    inspector_->setVisible(visible);
+    inspector_->setVisible(visible && !focusMode_);
 
     // ⚠️ SP-145 / T-0553 ([I-0251]) — PER-PROJECT STATE, AND IT PERSISTS.
     //
@@ -4460,6 +4532,7 @@ bool EditorShell::isInspectorVisible() const
     // what the writer can see; the session records the INTENT. ⛔ They can differ
     // legitimately for one moment — before a project is loaded there is no pane to
     // show — and the menu check-state must follow what is actually on screen.
+    if (focusMode_) { return session_.inspectorVisible(); }
     return inspector_ != nullptr && inspector_->isVisible();
 }
 
@@ -4472,7 +4545,7 @@ void EditorShell::setTimelineVisible(bool visible)
     }
     // Collapse/restore the bottom pane; the panels above (stretch=1) reclaim the
     // height when hidden.
-    timeline_->setVisible(visible);
+    timeline_->setVisible(visible && !focusMode_);
 
     // ✅ [I-0255] — PERSISTED, exactly as the inspector is: ⛔ the [R-Q4] "session-
     // scoped, Apple does not persist it either" asymmetry is SUPERSEDED (user ruling
@@ -4486,13 +4559,14 @@ void EditorShell::setTimelineVisible(bool visible)
 
 bool EditorShell::isTimelineVisible() const
 {
+    if (focusMode_) { return session_.timelineVisible(); }
     return timeline_ != nullptr && timeline_->isVisible();
 }
 
 void EditorShell::pickStoryStructure()
 {
     // Ensure the timeline is visible so the writer sees the bands they just chose.
-    if (timeline_ != nullptr && !timeline_->isVisible()) {
+    if (!focusMode_ && !isTimelineVisible()) {
         setTimelineVisible(true);
     }
     chooseStoryStructure(QCursor::pos());

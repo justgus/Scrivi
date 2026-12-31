@@ -146,6 +146,11 @@ const char* scrivi_export_manuscript(const char* projectRootPath, const char* op
  *   (imported), parts (folders above a chapter), label, status (one Scrivi has no place for), documentNotes, snapshots,
  *   customMetadata, documentLink, media, notRtf; and picture, docxTable, footnote, comment, link, formatting as a .docx.
  *   WARNING: "range" / "report" are OMITTED when empty.
+ * T-0784 (SP-315): an ePub (found by its bytes; up to 512 MB; format "epub"). A chapter is an entry of the book's table of
+ *   contents (EPUB 3 nav, else NCX; a nested entry inside its parent's file is a section), else one spine file. The cover, title,
+ *   contents and copyright pages the book marks as such are left out. result adds authors?:[names]; a new project gets them and
+ *   the cover as its artwork (mode "cover"). Refused: "protected" (copy protection), "notEpub", "notText". The report adds
+ *   bookPages (example names them) and unreadablePart; and picture, docxTable, footnote, link, formatting, equation as a .docx.
  * SP-273 Q10: optionsJSON.links (the Arcade's readable text only) keeps a .docx's hyperlinks as `[words](target)` and its
  *   bookmarks as `<a id="name"></a>`; a link to a bookmark in a heading points at that heading's GitHub-style slug. */
 const char* scrivi_import_manuscript(const char* sourcePath, const char* optionsJSON);
@@ -861,7 +866,7 @@ const char* scrivi_bibliography_collapse_duplicate_editions(const char* appSuppo
        The original is copied unaltered (a `.scriv` folder whole) into the edition folder as `original.<ext>`. Markdown, text,
        .docx and Scrivener (a `.scriv` folder or its .zip) are read by scrivi_import_manuscript into a SCRATCH project (removed
        in every outcome) given the title, subtitle and authors asked; its Markdown export is `text.md` — the text a Tell stores.
-       A PDF or EPUB is kept, not read (textFormat "none", no wordCount, no text.md; past 512 MB refused "tooLarge"). The
+       An EPUB is read too (T-0784), unless protected or without text. A PDF, and such an EPUB, is kept, not read (textFormat "none", no wordCount, no text.md; past 512 MB refused "tooLarge"). The
        import's refusals pass through ("tooLarge", "legacyDoc", "notText", "notScrivener"). Named authors join the pen-name
        menu, as a Tell's. form: given, else guessed from the words (under 17,500 a short story, under 50,000 a novella, else —
        and for a PDF / EPUB — a novel); literary {form, bar = the form's default}. workID "admission_…"; source {admittedFrom
@@ -1838,6 +1843,22 @@ const char* scrivi_enqueue_range_op(const char* projectRootPath, const char* opJ
  * it FAILED (one per file); its records are written ahead of the next ([I-0268]).
  * WARNING: "outcomes" is OMITTED when there are none. */
 const char* scrivi_wait_for_writes(const char* projectRootPath, long long ticket, long long timeoutMs);
+
+/* T-0628 (SP-315): writes that cannot reach the project (its drive is gone), kept on this computer so the app can quit.
+ * One file per project FOLDER, `<appSupportRoot>/KeptWrites/<hash>.json`. ⚠️ It holds the writer's text outside the project.
+ *
+ * scrivi_keep_held_writes: every save and structural edit still in the queue, with the history between them, written there;
+ *   queue the unsaved scenes first. The file follows the queue from then on, and goes when all of it lands in this process.
+ *   result: { kept }  (0: nothing waited, nothing written)
+ * scrivi_restore_kept_writes: call BEFORE scrivi_open_project, every time (it costs one file check when nothing is kept).
+ *   Saves the kept writes in order, then deletes them. A write whose file is no longer as the core last saw it stops it: nothing
+ *   is overwritten, and that writing and all behind it comes back, now and at every later call, until it is forgotten.
+ *   result: { landed, conflicts?: [ { sceneID, title, text } ] }. Refused (detail "keptWrites"): the project went away again;
+ *   the rest stays kept, and the project must not be opened. An unreachable project is no error here: the open reports it.
+ * scrivi_forget_kept_conflicts: the writer has what they need of them. */
+const char* scrivi_keep_held_writes(const char* projectRootPath, const char* appSupportRoot);
+const char* scrivi_restore_kept_writes(const char* projectRootPath, const char* appSupportRoot);
+const char* scrivi_forget_kept_conflicts(const char* projectRootPath, const char* appSupportRoot);
 
 /* ---- Copy buffers (EP-019 SP-056 — T-0213) ------------------------------ */
 

@@ -1,3 +1,9 @@
+*Last Updated: 2026-12-30 ([SP-315] built, 🟠 not verified; ⏳ the iOS tests, the live pass and CI.)*
+*Last Updated: 2026-12-30 (**[SP-315] → 🟡 Active** (user, 2026-12-30: *"Activate and build"*).)*
+*Last Updated: 2026-12-30 ([SP-315] Q1–Q12 ✅ ruled as recommended (user, 2026-12-30: *"As recommended"*); T-0473 closed; ⏳ activation.)*
+*Last Updated: 2026-12-30 ([SP-315]: Focus Mode redesigned as Begin Focus / End Focus (user); T-0982, T-0983 filed; ⏳ Q1–Q12 to rule.)*
+*Last Updated: 2026-12-30 (**[SP-315] created in 🔵 Planning** (user, 2026-12-30: *"Let's make a cleanup Sprint for all platforms so far"*); T-0981 and I-0456 filed; ⏳ Q1–Q12 to rule.)*
+*Last Updated: 2026-12-30 (**SP-314 ✅ Closed** (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*); live pass complete.)*
 *Last Updated: 2026-12-30 ([SP-314] to be closed on green CI (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*); CI on `5873ffd3` failed on one timing check, fixed; ⏳ the push and CI.)*
 *Last Updated: 2026-12-30 ([SP-314] M1–M6 pass (user, 2026-12-30: *"M1–M6 pass"*): the live pass is complete; ⏳ CI on `5873ffd3`, the user's approval to close.)*
 *Last Updated: 2026-12-30 ([SP-314] second live pass: R2–R4 and L1–L4 pass; [I-0454] widened: every menu command on every platform (user, 2026-12-30: *"The goal is to have all options available on all platforms!"*); ⏳ the push, CI, M1–M6.)*
@@ -885,3 +891,5 @@
 - 2026-12-30 — [SP-313]: the inscriptions, the fade and the LT10 sweep are built (user, 2026-12-28: *"Yes, put them in"*); T-0974–T-0976 🟠; ⏳ the live pass (14 steps), CI.
 - 2026-12-30 — [SP-313] live pass 1–14 ✅ on Linux (user, 2026-12-30: *"I've pushed it.  And I ran the Live Pass.  Steps 1-14 pass."*); CI green on `32acf186`; ⏳ the user's approval to close.
 - 2026-12-30 — [SP-313] ✅ Closed (user, 2026-12-30: *"Close SP-313"*); T-0974–T-0976, [I-0380], [I-0433], [I-0443] and [I-0449] ✅ Verified. Live pass 1–14 ✅ on Linux; CI ✅ on `32acf186`, all six jobs.
+- 2026-12-30 — [SP-314] ✅ Closed (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*); T-0977–T-0980, [I-0361], [I-0368], [I-0445], [I-0451], [I-0452], [I-0453], [I-0454] and [I-0455] ✅ Verified. Live pass ✅ on Linux, the Mac, iPad and iPhone; CI ✅ on `82224c00` (Linux app) and `5873ffd3` (core, Apple).
+- 2026-12-30 — [SP-315] created in 🔵 Planning → [record](Sprint-SP-315.md); Q1–Q12 ✅ ruled as recommended (user, 2026-12-30: *"As recommended"*); 🟡 Active (user, 2026-12-30: *"Activate and build"*).

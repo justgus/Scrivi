@@ -49,49 +49,33 @@ struct ObjectCardKind: Sendable, Hashable {
     /// `scrivi_list_object_kinds` now does, and this reads it.
     var isWorldScoped: Bool { ObjectKindScope.isWorldScoped(kind) }
 
-    /// The relation type code used when relating an object of this kind to a scene.
-    ///
-    /// The seeded vocabulary (Doc 1 §5.1) constrains only `character` and
-    /// `location`; every other kind relates through an unconstrained type. The card
-    /// resolves this against the project's live vocabulary at add-time rather than
-    /// assuming the seed — a project may define its own types.
-    let preferredRelationType: String
+    /// The worldbuilding kinds (Doc 2 §3.1), DERIVED from the core (the standing rule, [I-0367]), as Linux's cards are. `source`
+    /// is not among them: it is project-scoped, and surfaces through the aggregate `sources` card (§3.1.1).
+    static let all: [ObjectCardKind] = ObjectKindScope.ordinaryWorldKinds.map { k in
+        .init(kind: k.kind, typeID: "objects.\(k.subdir)", title: k.subdir.prefix(1).uppercased() + k.subdir.dropFirst(),
+              systemImage: symbol(k.subdir, k.kind))
+    }
 
-    /// The ten worldbuilding kinds (Doc 2 §3.1). `source` is deliberately absent:
-    /// it surfaces through the aggregate `sources` card in the Writing stack
-    /// (§3.1.1), not as a per-kind worldbuilding card.
-    static let all: [ObjectCardKind] = [
-        .init(kind: "character", typeID: "objects.characters", title: "Characters",
-              systemImage: "inkwyn.characters",
-              preferredRelationType: "appears-in"),
-        .init(kind: "location", typeID: "objects.locations", title: "Locations",
-              systemImage: "inkwyn.locations",
-              preferredRelationType: "located-at"),
-        .init(kind: "building", typeID: "objects.buildings", title: "Buildings",
-              systemImage: "inkwyn.buildings",
-              preferredRelationType: "appears-in"),
-        .init(kind: "vehicle", typeID: "objects.vehicles", title: "Vehicles",
-              systemImage: "inkwyn.vehicles",
-              preferredRelationType: "appears-in"),
-        .init(kind: "item", typeID: "objects.items", title: "Items",
-              systemImage: "inkwyn.item",
-              preferredRelationType: "appears-in"),
-        .init(kind: "map", typeID: "objects.maps", title: "Maps",
-              systemImage: "inkwyn.maps",
-              preferredRelationType: "appears-in"),
-        .init(kind: "artifact", typeID: "objects.artifacts", title: "Artifacts",
-              systemImage: "inkwyn.artifact",
-              preferredRelationType: "appears-in"),
-        .init(kind: "chronicle", typeID: "objects.chronicles", title: "Chronicles",
-              systemImage: "inkwyn.chronicles",
-              preferredRelationType: "appears-in"),
-        .init(kind: "faction", typeID: "objects.factions", title: "Factions",
-              systemImage: "inkwyn.factions",
-              preferredRelationType: "appears-in"),
-        .init(kind: "rule", typeID: "objects.rules", title: "Rules",
-              systemImage: "inkwyn.rules",
-              preferredRelationType: "appears-in"),
-    ]
+    /// The glyph set names some by the kind and some by its plural; a kind it does not draw yet takes the Item's.
+    private static func symbol(_ names: String...) -> String {
+        names.map { "inkwyn.\($0)" }.first { hasImage($0) } ?? "inkwyn.item"
+    }
+    private static func hasImage(_ name: String) -> Bool {
+        #if canImport(AppKit)
+        NSImage(named: name) != nil
+        #else
+        UIImage(named: name) != nil
+        #endif
+    }
+
+    /// The relation type that links an object of this kind to a scene, from the project's own vocabulary: one that names the kind
+    /// with a scene at the other end, else one that takes any kind and has a scene endpoint (Linux's `relationTypeToScene`).
+    func relationTypeToScene(_ types: [RelationTypeEntry]) -> String? {
+        let scene = RelationTypeEntry.sceneToken
+        let ends = types.filter { $0.sourceKind == scene || $0.targetKind == scene }
+        func other(_ t: RelationTypeEntry) -> String? { t.sourceKind == scene ? t.targetKind : t.sourceKind }
+        return (ends.first { other($0) == kind } ?? ends.first { other($0) == nil })?.code
+    }
 
     static func forTypeID(_ typeID: String) -> ObjectCardKind? {
         all.first { $0.typeID == typeID }
@@ -740,9 +724,13 @@ struct ObjectCardBody: View {
                 try model.rename(objectID: objectID, to: pending.name,
                                  worldID: pending.worldID, authorshipRef: ref)
             } else {
+                let types = try context.engine.listRelationTypes(projectRootPath: context.projectRootPath).types
+                guard let code = cardKind.relationTypeToScene(types) else {
+                    throw ScriviError(code: -1, message: ObjectPickerView.noRelationType)
+                }
                 try model.createAndRelate(
                     displayName: pending.name,
-                    relationTypeCode: cardKind.preferredRelationType,
+                    relationTypeCode: code,
                     worldID: pending.worldID,
                     authorshipRef: ref,
                     // ⚠️ I-0119: the scene the draft was STARTED in, not the one

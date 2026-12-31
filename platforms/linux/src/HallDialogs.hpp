@@ -34,7 +34,7 @@ namespace HallText {
 
 inline QString tr(const char* s) { return QCoreApplication::translate("HallSurface", s); }
 
-// SP-263 Q3: a PDF or ePub is kept, not read, so its words are not counted.
+// SP-263 Q3: a PDF (and an ePub Inkwyn cannot read, T-0784) is kept, not read, so its words are not counted.
 inline bool isRead(const QVariantMap& e) { return e.value(QStringLiteral("textFormat")).toString() == QLatin1String("markdown"); }
 inline bool isAdmitted(const QVariantMap& e) { return e.value(QStringLiteral("source")).toMap().contains(QStringLiteral("admittedFrom")); }
 inline QString toldVerb(const QVariantMap& e) { return isAdmitted(e) ? tr("admitted") : tr("told"); }
@@ -73,7 +73,7 @@ inline QString formName(const QString& form)
 // The Mac's `HallModel.reason`: a refusal in the writer's words, else the core's own.
 inline QString reason(const QString& detail, const QString& message)
 {
-    if (detail == QLatin1String("tooLarge")) { return tr("it is larger than Inkwyn keeps (512 MB for a PDF or EPUB, 64 MB for anything it reads)."); }
+    if (detail == QLatin1String("tooLarge")) { return tr("it is larger than Inkwyn keeps (512 MB for a PDF or EPUB, 64 MB for anything else)."); }
     if (detail == QLatin1String("legacyDoc")) { return tr("it is an old Word document (.doc). Save it as .docx in Word, then add that."); }
     if (detail == QLatin1String("notText")) { return tr("it is not text Inkwyn can read."); }
     return message;
