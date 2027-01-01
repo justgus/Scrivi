@@ -11535,7 +11535,7 @@ struct KeepShellTests {
         #expect(try String(contentsOfFile: dir.keepFile, encoding: .utf8) == empty, "a failure changes nothing")
         env.projectError = nil
 
-        _ = await env.loadProject(at: path, admit: true)                   // Add a Work ▸ Inkwyn Project…
+        _ = await env.loadProject(at: path, admit: true)                   // Add a Work…
         #expect(env.keep.works.map(\.projectID) == [id])
         env.closeProject(projectID: id)
     }

@@ -338,6 +338,7 @@ int main(int argc, char** argv)
         QFile::copy(world + QStringLiteral("/editions/") + original + QLatin1Char('/') + f,
                     world + QStringLiteral("/editions/") + copy + QLatin1Char('/') + f);
     }
+    const int covers = hall->grid()->count();   // before the duplicate is read
     QString asked;
     hall->confirmCollapse = [&](const QString& message) { asked = message; return true; };
     hall->load();
@@ -365,7 +366,8 @@ int main(int argc, char** argv)
     check(landed && bridge.hallFolderCopyIn(appSupport).value(QStringLiteral("copied")).toInt() == 0 && offered == onDevice &&
               editionIDs(bridge, appSupport).size() == onDevice,
           QStringLiteral("§8 a folder chosen: the copy offered (%1 of %2) and made; the Hall reads it").arg(offered).arg(onDevice));
-    const int shown = hall->grid()->count();
+    const int shown = covers;   // on a slow machine the grid still shows §6's duplicate here
+    check(QTest::qWaitFor([&] { return hall->grid()->count() == shown; }, 10000), QStringLiteral("§8 the folder's editions are shown"));
     check(bridge.hallFolderGet(appSupport).value(QStringLiteral("folder")).toString() == shared, QStringLiteral("§8 the folder is kept"));
     QWidget* pane = hall->settingsPane(nullptr);
     auto* where = pane->findChild<QLabel*>(QStringLiteral("hallFolderPath"));

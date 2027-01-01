@@ -9,7 +9,7 @@ import AppKit
 //   Q3 — the Trunk is a skeleton (the Hall is drawn since SP-261 — HallView.swift; the Arcade since SP-268 — ArcadeView.swift): glyph, name, invitation, an empty surface, no buttons.
 //   Q6 — a work is a plain 3:2 card (title, pen name, words) until S3 draws the Folio.
 //   Q7 — an unreachable work stays, dimmed, and can be removed from the Keep (its place only — never the work).
-//   Q8 — the Keep's menu: the four destinations first (SP-314), then Begin a Story…, Add a Work ▸, and Inkwyn Settings… last.
+//   Q8 — the Keep's menu: the four destinations first (SP-314), then Begin a Story…, Add a Work…, Import ▸, and Inkwyn Settings… last.
 
 /// What the shell asks its host to do: the host (LandingView) owns the sheets and pickers.
 struct DestinationActions {
@@ -145,9 +145,9 @@ struct DestinationMenuItems: View {
             Button(um?.redoMenuItemTitle ?? "Redo") { um?.redo() }.disabled(!(um?.canRedo ?? false))
             Divider()
             Button("Begin a Story…", action: actions.beginStory)
-            Menu("Add a Work") {
-                Button("Inkwyn Project…", action: actions.addWork)
-                Button("External Document…", action: actions.addManuscript)
+            Button("Add a Work…", action: actions.addWork)
+            Menu("Import") {   // named as File ▸ Import (SP-315 live pass: the iPad and iPhone have no File menu)
+                Button("Manuscript…", action: actions.addManuscript)
                 Button("Scrivener Project…", action: actions.addScrivener)
                 Button("Archive…", action: actions.addArchive)
             }

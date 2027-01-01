@@ -1,3 +1,4 @@
+*Last Updated: 2027-01-01 — **I-0459 filed** ([SP-315] live pass: E1 on the iPad and iPhone).*
 *Last Updated: 2027-01-01 — **I-0457, I-0458 filed** ([SP-315] live pass: E1 on Linux, F5 on the Mac).*
 *Last Updated: 2026-12-30 — **I-0447, I-0446, I-0377, I-0367, I-0352, I-0355, I-0360, I-0456 → 🟠 Resolved - Not Verified** ([SP-315]); ⏳ the live pass.*
 *Last Updated: 2026-12-30 — I-0456, I-0447, I-0446, I-0377, I-0367, I-0360, I-0355, I-0352 → here with [SP-315] (user, 2026-12-30: *"Activate and build"*).*
@@ -394,9 +395,20 @@ scoped **together with I-0131 and I-0132**, which are the same underlying questi
 
 ---
 
+## I-0459: `[Cross]` The Keep's import commands cannot be found
+
+**🟠 Resolved - Not Verified** (2027-01-01, [SP-315]); ⏳ K1, K2.
+**Found:** 2027-01-01, [SP-315] live pass E1 on the iPad and iPhone, which have no File menu: importing a book as a new project seemed to need an open project first.
+**Cause:** the Keep had the commands, but as Add a Work ▸ *External Document…*, *Scrivener Project…*, *Archive…*: nothing said Import.
+**Fix:** on every platform the Keep's menu, and the menu of its open Ground (right-click, long press), now have **Add a Work…** (an Inkwyn project) and **Import ▸ Manuscript…, Scrivener Project…, Archive…**, named as in File ▸ Import. `KeepView.swift`, `LandingWindow.cpp`, `destination_menus.txt`.
+**Tests (2027-01-01):** the shared menu list passes on the Mac (`destinationMenus`) and Linux (`inscription_smoke`); all 523 Mac and 47 iOS tests pass.
+**Not changed:** a Folio's own menu and a shelved work's, which act on that one work.
+
+---
+
 ## I-0458: `[Apple]` After Focus, another project's full-screen window comes back in a window (Mac)
 
-**🟠 Resolved - Not Verified** (2027-01-01, [SP-315]); ⏳ F5 on the Mac.
+**🟠 Resolved - Not Verified** (2027-01-01, [SP-315]); ✅ F5 passes on the Mac (user, 2027-01-01).
 **Found:** 2026-12-31, [SP-315] live pass F5. Mac only; Linux passes.
 **What:** End Focus brings the second project's window back, but not full screen. Begin Focus on it then changes nothing until it is made full screen by hand.
 **Cause (by reading and a test run):** Focus asked two windows to change full screen at the same moment, and macOS drops one of the changes. Inkwyn then believed the window was full screen.
@@ -408,7 +420,7 @@ scoped **together with I-0131 and I-0132**, which are the same underlying questi
 
 ## I-0457: `[Linux]` A file dialog opened from the Landing Page never paints, so Inkwyn seems to hang
 
-**🟠 Resolved - Not Verified** (2027-01-01, [SP-315]); ⏳ E1 on Linux.
+**🟠 Resolved - Not Verified** (2027-01-01, [SP-315]); ✅ E1 passes on Linux (user, 2027-01-01).
 **Found:** 2026-12-31, [SP-315] live pass E1 (File ▸ Import ▸ Manuscript…). From the Arcade no dialog seemed to open; Escape brought Inkwyn back. User, 2027-01-01: *"it never painted in the first place"*.
 **Measured** in the user's frozen Inkwyn: the main thread at 71 % of a core and about 8,600 wakes a second, and four drawing threads at about 9,000 each.
 **Cause:** the system's dialog (GTK) shares Inkwyn's main thread and repaints only when that thread is idle. The places' moving backgrounds ask for a frame every 50 ms; when a frame takes

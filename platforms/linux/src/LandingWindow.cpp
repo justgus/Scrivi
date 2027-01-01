@@ -466,9 +466,9 @@ void LandingWindow::buildDestinationMenu()
         m->addAction(u->canRedo() ? tr("Redo %1").arg(u->redoText()) : tr("Redo"), u, &QUndoStack::redo)->setEnabled(u->canRedo());
         m->addSeparator();
         m->addAction(tr("Begin a Story…"), this, &LandingWindow::beginStory);
-        QMenu* add = m->addMenu(tr("Add a Work"));
-        add->addAction(tr("Inkwyn Project…"), this, [this] { openExisting(true); });
-        add->addAction(tr("External Document…"), this, [this] { if (shell_ != nullptr) { shell_->importNewManuscript(false); } });
+        m->addAction(tr("Add a Work…"), this, [this] { openExisting(true); });
+        QMenu* add = m->addMenu(tr("Import"));   // named as File ▸ Import
+        add->addAction(tr("Manuscript…"), this, [this] { if (shell_ != nullptr) { shell_->importNewManuscript(false); } });
         add->addAction(tr("Scrivener Project…"), this, [this] { if (shell_ != nullptr) { shell_->importNewManuscript(true); } });
         add->addAction(tr("Archive…"), this, [this] { if (shell_ != nullptr) { shell_->importArchive(QString()); } });
         m->addAction(tr("Organize…"), this, &LandingWindow::organize);   // SP-249 Q7: its options; one undo entry

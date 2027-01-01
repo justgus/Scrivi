@@ -204,7 +204,7 @@ int main(int argc, char** argv)
     check(ScriviBridge::guiThreadCallCount() == guiCalls, QStringLiteral("§4 I-0432: opening reads nothing on the UI thread"));
     QTest::qWait(1500);
     check(readAll(keepPath) == before, QStringLiteral("§4 opening an existing work does not admit it"));
-    keepWindow.openPath(second, true);   // Add a Work ▸ Inkwyn Project…
+    keepWindow.openPath(second, true);   // Add a Work…
     check(settled(keep, 3), QStringLiteral("§4 Add a Work admits"));
     const KeepModel::Work admitted = workFor(keep, secondID);
     check(admitted.x > 300 && admitted.x < 1100 && admitted.y > 200 && admitted.y < 700,

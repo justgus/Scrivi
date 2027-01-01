@@ -75,7 +75,7 @@ public:
     // [I-0450] It is made in the background, one at a time, whatever is shown meanwhile. Runs `then` once none is: now, if so.
     void whenStoryMade(std::function<void()> then);
     [[nodiscard]] bool isMakingStory() const { return making_; }
-    // Add a Work ▸ Inkwyn Project… (admit = true) and File ▸ Open (admit = false): pick a package, then open it.
+    // Add a Work… (admit = true) and File ▸ Open (admit = false): pick a package, then open it.
     void openExisting(bool admit);
     // The one open flow (was Landing.qml's `openPath`): asynchronous; ready → (admit) → the editor; repair → the dialog.
     void openPath(const QString& path, bool admit);

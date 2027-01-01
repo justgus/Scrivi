@@ -54,17 +54,17 @@ The small faults left in the backlog are gone on every platform, no test fails w
 
 ## Acceptance criteria
 
-- [ ] **AC1** — [I-0447] *Follow the Source* acts on every chosen passage on the Mac, iPad and iPhone, from the bar, the menu and a right-click or long press.
-- [ ] **AC2** — [I-0446] *Later* stays on the branch being read, up to its end.
-- [ ] **AC3** — [I-0377] as Q11.
+- [x] **AC1** — [I-0447] *Follow the Source* acts on every chosen passage on the Mac, iPad and iPhone, from the bar, the menu and a right-click or long press.
+- [x] **AC2** — [I-0446] *Later* stays on the branch being read, up to its end.
+- [x] **AC3** — [I-0377] as Q11.
 - [x] **AC4** — [I-0367] the Mac, iPad and iPhone cards come from the core's kinds and the project's vocabulary; a test fails if a kind has no card.
 - [x] **AC5** — [I-0355], [I-0352]: every core test has a folder of its own, from one shared helper; 40 full parallel runs pass. The old naming is first made to fail on purpose, to show it was a cause.
 - [x] **AC6** — [I-0360] 40 runs under load pass. If one fails, the cause is found: the app is fixed if a writer could meet it, else the test.
-- [ ] **AC7** — Focus Mode as ruled, and as Q3 and Q4, on Linux, the Mac, iPad and iPhone: *Begin Focus* leaves only the manuscript, full screen; *End Focus* brings back exactly the panels, the window and the other projects that were there. After a quit in Focus, Inkwyn opens in it, and *End Focus* still brings everything back. A window that was already full screen stays so.
+- [x] **AC7** — Focus Mode as ruled, and as Q3 and Q4, on Linux, the Mac, iPad and iPhone: *Begin Focus* leaves only the manuscript, full screen; *End Focus* brings back exactly the panels, the window and the other projects that were there. After a quit in Focus, Inkwyn opens in it, and *End Focus* still brings everything back. A window that was already full screen stays so.
 - [ ] **AC8** — [T-0784] as Q5–Q7: Import ▸ Manuscript… of an EPUB makes a project with its chapters, title, authors and cover; a completed EPUB can be read, counted and exported like a Word document; on every platform.
 - [x] **AC9** — [T-0628] as Q8 and Q9, with core tests: kept, quit, returned and saved in order; a file changed meanwhile is never overwritten; a quit halfway through loses nothing.
 - [x] **AC10** — [T-0473] as Q2: ⛔️ closed 2026-12-30, not built → [`Task-closed-0473.md`](../Tasks/Closed/Task-closed-0473.md).
-- [ ] **AC11** — [T-0667] a chapter copied with *Copy as HTML* and pasted into AO3 looks right in AO3's own preview.
+- [x] **AC11** — [T-0667] a chapter copied with *Copy as HTML* and pasted into AO3 looks right in AO3's own preview.
 - [x] **AC12** — [T-0981] the `indent-asan` CI job is gone. [I-0456] as Q10. Q12's check is written and the backlogs are clear.
 - [ ] **AC13** — every Linux smoke and ctest on `scrivi-vm`; the Mac and iOS suites; the live pass; CI green.
 
@@ -127,7 +127,21 @@ Linux is `~/Dev/Scrivi` on `scrivi-vm`, built from your push. "All" is Linux, Ma
 | **S2** | ⏳ Not run: the step did not say what an undone branch is. Rewritten. |
 | **E1** | ✅ Mac · ❌ Linux → [I-0457] · ⏳ iPad, iPhone: the step named a menu they do not have. Rewritten. |
 
-⏳ **To repeat:** F5 on the Mac, S2, and E1 on Linux, iPad and iPhone.
+**Results, second run** (user, 2027-01-01, on `a29d07fd`)
+
+| Steps | Result |
+|---|---|
+| F5 (Mac), E1 (Linux), S2 (Mac, iPad, iPhone) | ✅ Pass |
+| E1 (iPad, iPhone) | ❌ Import can only be found inside an open project → [I-0459]. K1 and K2 replace it. |
+
+⏳ **To run:**
+
+| # | Where | Do | Expect |
+|---|---|---|---|
+| **K1** | iPad, iPhone; the **Keep**, no project open | Top-left menu ▸ **Import ▸ Manuscript…**, choose an ePub. | A new project on the Keep: its chapters as in the book's contents, its title, authors and cover. The notes name the pages left out and count the pictures. |
+| **K2** | All; the **Keep** | Long-press (Mac, Linux: right-click) the open Ground, not a Folio. | The same menu: **Add a Work…**, which asks for an Inkwyn project, and **Import ▸** Manuscript…, Scrivener Project…, Archive…. |
+
+⚠️ CI on `a29d07fd`: the Linux app job failed in `hall_smoke` §8. The test counted the Hall's covers before §6's removed duplicate had left the grid. Reproduced by slowing the Hall's read (the same four failures); the fixed test passes with the same delay. The app was not at fault.
 
 **Second half: the ePub and the held changes**
 

@@ -1,3 +1,4 @@
+*Last Updated: 2027-01-01 ([SP-315] second live pass: F5, S2 and E1 on Linux pass; [I-0459] (the Keep’s Import) fixed; ⏳ K1, K2, CI.)*
 *Last Updated: 2026-12-30 ([SP-315] built, 🟠 not verified; ⏳ the iOS tests, the live pass and CI.)*
 *Last Updated: 2026-12-30 (**[SP-315] → 🟡 Active** (user, 2026-12-30: *"Activate and build"*).)*
 *Last Updated: 2026-12-30 ([SP-315] Q1–Q12 ✅ ruled as recommended (user, 2026-12-30: *"As recommended"*); T-0473 closed; ⏳ activation.)*
