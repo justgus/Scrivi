@@ -1,14 +1,14 @@
 ---
 sprint: SP-228
 epic: EP-055
-status: Planning
+status: Active
 platform: Apple
 created: 2026-11-20
 ---
 
 # SP-228 — `[Apple]` [EP-055] S8: TestFlight for iPad, iPhone and the Mac
 
-**Status:** 🔵 **Planning** — **waited for the four Revision 0.4 Epics: [EP-061] the Keep, [EP-063] the Hall, [EP-064] the Arcade, [EP-065] the Trunk** (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*) — the testers judge the whole app, every panel and its artwork (EP-061 Q-E1). ✅ **All four closed: [EP-065] was the last, 2026-12-22.** ⏸ **Now after the Linux Trunk, [EP-070]** (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*). ✅ **[EP-070] closed 2026-12-30: nothing is waited for now; Q4 was settled 2026-11-20 (*Inkwyn*).** [EP-062] (history retention) comes before the Trunk. — ✅ **[EP-059] closed 2026-11-23** — it waited for that; ⏸ was: **waits until [EP-059] is done** (user, 2026-11-20: *"Nope.  Can't archive yet.  We need to do the Linux gap epic first."*). Was (user, 2026-11-20: *"Let's to AC9 on EP-055"*). ✅ Q1–Q3, Q5 ruled as recommended; ⏸ Q4 and the Sprint wait on [T-0684] (the rename), which the user takes first (2026-11-20).
+**Status:** 🟡 **ACTIVE** 2027-01-01 (user, 2027-01-01: *"Then let's go setup the test flight."*). Was 🔵 Planning — **waited for the four Revision 0.4 Epics: [EP-061] the Keep, [EP-063] the Hall, [EP-064] the Arcade, [EP-065] the Trunk** (user, 2026-11-28: *"I'm aware of that.  SP-228 will need to wait on all four Epics now."*) — the testers judge the whole app, every panel and its artwork (EP-061 Q-E1). ✅ **All four closed: [EP-065] was the last, 2026-12-22.** ⏸ **Now after the Linux Trunk, [EP-070]** (user, 2026-12-22: *"No.  We've done the Keep, Hall, and Arcade on Linux.  Next is the Trunk on Linux."*). ✅ **[EP-070] closed 2026-12-30: nothing is waited for now; Q4 was settled 2026-11-20 (*Inkwyn*).** [EP-062] (history retention) comes before the Trunk. — ✅ **[EP-059] closed 2026-11-23** — it waited for that; ⏸ was: **waits until [EP-059] is done** (user, 2026-11-20: *"Nope.  Can't archive yet.  We need to do the Linux gap epic first."*). Was (user, 2026-11-20: *"Let's to AC9 on EP-055"*). ✅ Q1–Q3, Q5 ruled as recommended; ⏸ Q4 and the Sprint wait on [T-0684] (the rename), which the user takes first (2026-11-20).
 **Carries:** [T-0690].
 **Epic:** [EP-055] → [`../Epics/Epic-active.md`](../Epics/Epic-active.md) — **AC9**, the last open AC: TestFlight builds for iPad/iPhone
 **and the Mac** (Q9), installable by external testers. Q5 (2026-10-24): *"yes, I am all setup for testflight."* Builds are Debug.
@@ -48,6 +48,19 @@ created: 2026-11-20
 **Outside the repo (yours, in App Store Connect):** the app record (both platforms), its name (must be unique on the store —
 see Q4), the beta app description and feedback email for external testing, the tester groups.
 
+## Read again 2027-01-01, before building
+
+Of the findings above, these changed:
+- **The bundle ID is `com.caposoft.inkwyn`** on every platform since 2026-12-03. ⚠️ The name was reserved 2026-11-20, before that: the App Store Connect record may still name `com.caposoft.scrivi` (step T1).
+- **Architectures:** both archives are arm64 only. Nothing to fix.
+- **Two Xcodes, both 27.2:** `xcode-select` names the **beta** (27B5019j); the released one is 27B52. Archives come from the released one.
+- **Encryption:** still none. OpenSSL is linked on Linux only; the built Mac app links no crypto library. Q2 stands.
+- **Privacy reasons** (Apple's list read 2027-01-01): `UserDefaults` CA92.1 · `systemUptime` 35F9.1 · `stat` and file times C617.1 (the app's container), 3B52.1 (folders the writer chose). No disk-space or keyboard API is used.
+- **Crash symbols:** a Debug archive has no dSYM, so a tester's crash would name no lines. The script asks for them; the project's setting is unchanged.
+
+**Built:** `Inkwyn/App/PrivacyInfo.xcprivacy` (both app targets), `ITSAppUsesNonExemptEncryption` = NO in both Info.plists, and `scripts/archive-testflight.sh`: both archives from a clean clone of the
+pushed commit, straight into the Organizer's folder. It refuses an unpushed commit and a beta Xcode, and uploads nothing. Tried on a throwaway clone: both archived in 50 s, signed, with the version, build and commit right.
+
 ## Goal
 
 A tester invited by email installs Scrivi from TestFlight on an iPad, an iPhone and a Mac, and it opens, writes and autosaves as
@@ -73,19 +86,35 @@ your builds do. Each build in TestFlight names its commit.
 | **Q3** | **The privacy manifest.** | **Add one now, declaring:** `UserDefaults` (the app's own settings), the system boot time (`systemUptime`, elapsed time between events) and file timestamps (the files the writer opens and the app's own); **no data collected, no tracking.** Each reason code from Apple's current list, cited in the Sprint, before it is written. || ✅ As recommended (2026-11-20) |
 | **Q4** | **The name on App Store Connect.** It must be unique on the store, and testers see it; [T-0684] (*"too close to Scrivener"*) is still open. | **Use "Scrivi" now** and keep [T-0684] separate: the record's name can change before any release, and the name on the device is the bundle's. If "Scrivi" is taken, you choose one at record creation. || ✅ **Inkwyn** (user, 2026-11-20: *"I got it on the app store connect.  Inkwyn."*) — reserved in App Store Connect; the rename is [SP-229]. |
 | **Q5** | **Testers.** External testers need Apple's Beta App Review for the first build of each version (usually about a day); internal testers (people on your App Store Connect team) do not. | **Internal first** (yourself, on every device), **then one external group** once the internal install passes, so a review wait never hides a build problem. || ✅ As recommended (2026-11-20) |
+| **Q6** | **Three Mac permissions nothing uses** (found 2027-01-01): read the Music folder, the Pictures folder and the Photos library (`ENABLE_FILE_ACCESS_*`, `ENABLE_RESOURCE_ACCESS_PHOTO_LIBRARY`). Apple's review can ask why an app has a permission. | **Turn them off** in a later build, after checking *Choose from Photos* on a Folio still works: the system's photo picker should not need them. They do not block the first upload. || ⏳ |
+
+## Your steps
+
+| # | Where | Do | Expect |
+|---|---|---|---|
+| **T1** | App Store Connect ▸ Apps ▸ Inkwyn ▸ App Information | Check **Bundle ID**. If it is not `com.caposoft.inkwyn`, change it (possible until the first upload). Check that the app has both **iOS** and **macOS**; add the missing one. | `com.caposoft.inkwyn`, both platforms |
+| **T2** | The **released** Xcode (`/Applications/Xcode.app`, not Xcode-beta) ▸ Window ▸ Organizer ▸ Archives | Choose each Inkwyn archive ▸ **Validate App**. | No errors. Send me any error's text; do not upload past one. |
+| **T3** | The same | **Distribute App ▸ App Store Connect**, for each. Not *TestFlight Internal Only*: that build could never go to external testers. | Uploaded; App Store Connect mails when processing is done |
+| **T4** | App Store Connect ▸ Inkwyn ▸ TestFlight | Make an **internal** group with yourself in it, and add both builds. | No question about encryption |
+| **T5** | TestFlight on the iPad, iPhone, Remus and the Mac (each on 27.1 or later) | Install, open a project, write a sentence, quit, open it again. Help ▸ About on the Mac. | The sentence is there; About names the commit |
+| **T6** | App Store Connect ▸ TestFlight, once T5 passes | Make an **external** group, fill in the beta description, feedback email and contact, add both builds, submit for Beta App Review, invite the testers. | Approved; testers can install |
+
+⚠️ On the Mac, the TestFlight app and your Xcode builds share one bundle ID, so they share one Keep and one set of settings, and macOS keeps one copy of the app in `/Applications`.
 
 ## Acceptance Criteria
 
 - [ ] AC1 — The iOS and Mac apps archive from a clean clone of the pushed commit; each archive's version and build are the
       commit's (1.0.N, N) and its `ScriviCommit` the hash
-- [ ] AC2 — A privacy manifest in both apps, every required-reason API covered by a documented reason (Q3)
-- [ ] AC3 — Export compliance declared in both Info.plists (Q2)
+- [x] AC2 — A privacy manifest in both apps, every required-reason API covered by a documented reason (Q3)
+- [x] AC3 — Export compliance declared in both Info.plists (Q2)
 - [ ] AC4 — Both archives pass Validate App and upload to App Store Connect (you, Q1)
 - [ ] AC5 — An internal tester installs from TestFlight on the iPad, iPhone, Duo and Mac; an external group is invited and its
       build passes Beta App Review (Q5)
 - [ ] AC6 — iOS tests, Mac interop, macOS and iOS builds, CI green
 
 ## Progress log
+
+- **2027-01-01** — 🟡 **Active** (user, 2027-01-01: *"Then let's go setup the test flight."*). AC2, AC3 built; both archives tried. ⏳ The real archives wait for the commit and push.
 
 - **2026-11-20** — 🔵 **Created in Planning** (user, 2026-11-20: *"Let's to AC9 on EP-055"*), issued via `next-id.py`; carries
   [T-0690]. Q1–Q5 to rule.

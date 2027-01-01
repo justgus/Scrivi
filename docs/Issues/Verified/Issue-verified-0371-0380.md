@@ -13,6 +13,7 @@ Issues the user has VERIFIED, archived out of `Issue-active.md`.
 | **I-0378** | `[Apple]` **iPad: the Folio's title spilled out of its scrim as the Folio was resized.** **Cause:** the scrim was a FIXED box (9 rows) while its writing was not — a three-line title plus the pen-name, word and chapter tiers outgrew it, and each tier appearing at a size threshold made it jump. **Fix:** the scrim hugs its writing and stands on the Folio's foot, growing upward; on a glyph the title takes two lines and the chapter/scene tier is left out (`KeepView.swift`, `WorkCard` `info(width:compact:)`). | Low | [SP-250] | ✅ **Verified** |
 | **I-0379** | `[Apple]` **Mac: no glyph was drawn on any Folio, though each was committed** (the History, the 512 × 512 PNG and `project.json` were all right on disk). **Cause (inferred, not reproduced):** `GlyphArt.load` made a LAZILY decoded image inside the project's security scope; it read the file at draw time, after the scope had closed — the Mac's projects are outside the sandbox. The tests' projects are inside the container, so they could not see it. **Fix:** the image is decoded at once (`kCGImageSourceShouldCacheImmediately`, `KeepArtwork.swift` `GlyphArt.load`). | High | [SP-250] | ✅ **Verified** |
 | **I-0380** | `[Linux]` `accessibility_atspi.sh` failed: its expected page predated *End of chapter*. The test was stale, not the app. **Fix:** [SP-288] (`ce2d2532`). | Low | [SP-313] | ✅ **Verified** 2026-12-30 |
+| **I-0377** | `[Apple]` iPad/iPhone: the open picker starts in a folder that is now in Recently Deleted → [details](#i-0377) | Low | [SP-315] | ✅ **Verified 2027-01-01** |
 
 *Last Updated: 2026-11-24 (**I-0374** archived with [SP-244]'s close (user, 2026-11-24: *"close SP-244"*).)*
 
@@ -110,3 +111,23 @@ worth a ruling.
 **Severity:** Low — a test only; Orca is given the right text.
 **Fixed** in [SP-288] (`ce2d2532`): `PAGE` has *End of chapter*. Run again 2026-12-28 on `scrivi-vm`: `atspi-ok`.
 **Status:** ✅ **Verified** 2026-12-30, with [SP-313]'s close (user, 2026-12-30: *"Close SP-313"*): `atspi-ok` again on `scrivi-vm`.
+
+---
+
+## I-0377: `[Apple]` iPad/iPhone: the open picker starts in a folder that is now in Recently Deleted
+
+**✅ Verified** 2027-01-01, with [SP-315]'s close (user, 2027-01-01: *"Close on green"*). (Resolved 2026-12-30, [SP-315]; cause and fix: the Sprint record, "What was built").
+
+**Found:** 2026-11-30, [SP-249]'s live pass on the iPad and iPhone (user, 2026-11-30: *"the default folder that came up in both cases
+was the old folder.  The folder was retained, but its new path was in \"Recently Deleted\"."*).
+**What:** the writer deleted the old Scrivi folder on iCloud Drive and copied the work into a new one. On the iPad and the iPhone,
+Add a Work ▸ Inkwyn Project… opened the picker in the OLD folder, now in Recently Deleted.
+**Why (from the code, not yet probed on a device):** the iOS `.fileImporter`s set no starting folder — `LandingView.swift:60`,
+`WorldsView.swift:150`, and `ProjectArchiveFlow.swift:793` (the archive picker); only the import's folder step sets
+`.fileDialogDefaultDirectory` (`ProjectArchiveFlow.swift:842`). So the system picker opens wherever it was last left, even after
+that folder is trashed.
+**Next:** a starting folder the app chooses — e.g. the folder of the most recently opened work whose bookmark still resolves and is
+not in the trash — via `.fileDialogDefaultDirectory`. To rule: which folder, and whether every picker takes it.
+**Severity:** Low — one extra navigation; nothing is opened from the trash unless the writer picks it.
+**Sprint:** [SP-315] (✅ Closed) → [`../../Sprints/Closed/Sprint-SP-315.md`](../../Sprints/Closed/Sprint-SP-315.md)
+**Status:** ✅ Verified 2027-01-01.

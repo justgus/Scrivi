@@ -1,3 +1,5 @@
+*Last Updated: 2027-01-01 (**T-0557, T-0118** ⚪ closed as OBE.)*
+*Last Updated: 2027-01-01 (**T-0556, T-0628, T-0667, T-0784 and T-0981–T-0983 ✅ Verified** and archived with [SP-315].)*
 *Last Updated: 2026-12-30 (**T-0473 ⛔️ closed**, not built.)*
 *Last Updated: 2026-12-30 ([SP-315]: Focus Mode redesigned as Begin Focus / End Focus (user); T-0982, T-0983 filed; ⏳ Q1–Q12 to rule.)*
 *Last Updated: 2026-12-30 (**T-0981 filed**; six Tasks → [SP-315] (🔵 Planning).)*
@@ -597,7 +599,7 @@ archive files reconstructed after the fact from secondary sources.
 | T-0115 | Global cursor position tracking + scene start position map | SP-033 | EP-011 | ✅ Verified | [`Task-verified-0115.md`](Verified/Task-verified-0115.md) |
 | T-0116 | Correct cursor placement after navigate and delete | SP-033 | EP-011 | ✅ Verified | [`Task-verified-0116.md`](Verified/Task-verified-0116.md) |
 | T-0117 | Reliable first-responder transfer — replace `focusManuscriptView` workaround | SP-033 | EP-011 | ✅ Verified | [`Task-verified-0117.md`](Verified/Task-verified-0117.md) |
-| T-0118 | Scroll bar fidelity — per-scene character-ratio thumb position and size | SP-033 | EP-011 | 🔵 Backlog | — |
+| T-0118 | Scroll bar fidelity — per-scene character-ratio thumb | — | EP-011 | ⚪ Closed — OBE 2027-01-01 | [`Task-closed-0118.md`](Closed/Task-closed-0118.md) |
 | T-0119 | EP-011 verification — macOS smoke test + deferred EP-010 AC | SP-033 | EP-011 | ✅ Verified | [`Task-verified-0119.md`](Verified/Task-verified-0119.md) |
 | T-0120 | Remove toolbar strip and add Project menu | SP-035 | EP-012 | ✅ Verified | [`Task-verified-0120.md`](Verified/Task-verified-0120.md) |
 | T-0121 | Add Edit menu with standard responder-chain commands | SP-035 | EP-012 | ✅ Verified | [`Task-verified-0121.md`](Verified/Task-verified-0121.md) |
@@ -939,6 +941,8 @@ archive files reconstructed after the fact from secondary sources.
 | T-0549 | ⚠️ **`[ScriviCore]` [I-0213] Class A — PATCH the index for single-scene ops that do NOT change manuscript order** (`set/clear_scene_story_time`, `rename_scene`) | ✅ **SP-150** | **EP-040** | ✅ **Verified 2026-09-24** | [`Task-verified-0549-0550.md`](Verified/Task-verified-0549-0550.md) |
 | T-0550 | ⚠️ **`[ScriviCore]` [I-0213] Class B — rebuild ONLY the affected chapter for order/membership ops** (13 endpoints) — ⛔ **BLOCKED ON T-0549** | ✅ **SP-150** | **EP-040** | ✅ **Verified 2026-09-24** | [`Task-verified-0549-0550.md`](Verified/Task-verified-0549-0550.md) |
 | T-0555 | `[Apple]` Engine stub parity ([I-0253]) | — | — | ✅ **Verified 2026-10-03** | [`Task-verified-0555.md`](Verified/Task-verified-0555.md) |
+| T-0556 | `[Cross]` Focus Mode — View ▸ Begin Focus / End Focus | ✅ SP-315 | — | ✅ Verified | [`Task-verified-0556.md`](Verified/Task-verified-0556.md) |
+| T-0557 | Copy Buffers palette visibility becomes per-session | — | — | ⚪ Closed — OBE 2027-01-01 | [`Task-closed-0557.md`](Closed/Task-closed-0557.md) |
 | T-0593 | `[Apple]` E2-S4: Find and Replace over what the writer sees | ✅ **SP-164** | **EP-046** | ✅ **Verified 2026-10-06** | [`Task-verified-0593.md`](Verified/Task-verified-0593.md) |
 | T-0594 | `[Cross]` EP-048 S1: md4c Markdown analyzer in ScriviCore + Apple agreement test | ✅ **SP-165** | **EP-048** | ✅ **Verified 2026-10-07** | [`Task-verified-0594.md`](Verified/Task-verified-0594.md) |
 | T-0595 | `[Linux]` EP-048 S2: the presenter (L3–L6, L9 atomic markers) | ✅ **SP-166** | **EP-048** | ✅ **Verified 2026-10-09** | [`Task-verified-0595.md`](Verified/Task-verified-0595.md) |
@@ -974,7 +978,7 @@ archive files reconstructed after the fact from secondary sources.
 | T-0625 | `[ScriviCore]` What a failed queued write does (hold, retry, report) | ✅ SP-195 | **EP-052** | ✅ **Verified 2026-10-26** | [`Task-verified-0625.md`](Verified/Task-verified-0625.md) |
 | T-0626 | `[Cross]` Every scene save through the queue, Mac and Linux | ✅ SP-195 | **EP-052** | ✅ Verified 2026-11-02 | [`Task-verified-0626.md`](Verified/Task-verified-0626.md) |
 | T-0627 | `[Cross]` Structural edits through the queue, and the gesture cues | ✅ SP-196 | **EP-052** | ✅ Verified 2026-11-02 | [`Task-verified-0627.md`](Verified/Task-verified-0627.md) |
-| T-0628 | `[Cross]` Keep a held queue on local disk, push it when the project returns | — | **EP-052** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
+| T-0628 | `[Cross]` EP-052: keep a held queue on local disk, push it when the project returns | ✅ SP-315 | **EP-052** | ✅ Verified | [`Task-verified-0556.md`](Verified/Task-verified-0556.md) |
 | T-0629 | `[ScriviCore]` One Inspector read per scene, and the per-scene searchable text | SP-197 | **EP-052** | ✅ Verified 2026-11-02 | [`Task-verified-0629.md`](Verified/Task-verified-0629.md) |
 | T-0630 | `[Cross]` The Inspector and the timeline read off the main thread, revision-checked | SP-197 | **EP-052** | ✅ Verified 2026-11-02 | [`Task-verified-0630.md`](Verified/Task-verified-0630.md) |
 | T-0631 | `[Apple]` Spotlight on one serial background queue, per-scene, behind the saves | SP-197 | **EP-052** | ✅ Verified 2026-11-02 | [`Task-verified-0631.md`](Verified/Task-verified-0631.md) |
@@ -1013,7 +1017,7 @@ archive files reconstructed after the fact from secondary sources.
 | T-0664 | `[ScriviCore]` EP-054 S1: the project archive and its worlds — export, import, miniz | ✅ **SP-205** | **EP-054** | ✅ Verified 2026-11-06 | [`Task-verified-0664.md`](Verified/Task-verified-0664.md) |
 | T-0665 | `[Cross]` EP-054 S2: Export Archive… / Import Archive… on the Mac, Linux and iPad | ✅ **SP-206** | **EP-054** | ✅ Verified 2026-11-09 | [`Verified/Task-verified-0665.md`](Verified/Task-verified-0665.md) |
 | T-0666 | `[Cross]` EP-054 S3: Markdown and HTML export | ✅ **SP-207** | **EP-054** | ✅ Verified 2026-11-09 | [`Verified/Task-verified-0666.md`](Verified/Task-verified-0666.md) |
-| T-0667 | `[Cross]` EP-054: paste a Copy as HTML chapter into AO3 itself once it is back online | — | **EP-054** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
+| T-0667 | `[Cross]` EP-054: paste a Copy as HTML chapter into AO3 itself | ✅ SP-315 | **EP-054** | ✅ Verified | [`Task-verified-0556.md`](Verified/Task-verified-0556.md) |
 | T-0668 | `[Cross]` EP-054 S4: Word `.docx` export | ✅ **SP-208** | **EP-054** | ✅ Verified 2026-11-10 | [`Verified/Task-verified-0668.md`](Verified/Task-verified-0668.md) |
 | T-0669 | `[Apple]` EP-054: the iPad `.docx` pass (from SP-208 AC5/AC7) | — | **EP-054** | ✅ Verified | [`Verified/Task-verified-0669.md`](Verified/Task-verified-0669.md) |
 | T-0670 | `[ScriviCore]` EP-058 S1: authorship in the core | ✅ **SP-209** | **EP-058** | ✅ Verified 2026-11-11 | [`Verified/Task-verified-0670.md`](Verified/Task-verified-0670.md) |
@@ -1093,7 +1097,7 @@ archive files reconstructed after the fact from secondary sources.
 | T-0781 | `[Apple]` EP-063 S3: Add a Completed Work… and Make a Working Copy — the Hall | ✅ SP-263 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0781.md`](Verified/Task-verified-0781.md) |
 | T-0782 | `[Cross]` EP-063 S3: Export Work… and Export Bibliography… | ✅ SP-263 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0782.md`](Verified/Task-verified-0782.md) |
 | T-0783 | `[Cross]` An admitted ePub's own cover becomes its Hall cover | ✅ SP-267 (T-0798) | **EP-064** | ✅ Verified 2026-12-06 | [`Verified/Task-verified-0783.md`](Verified/Task-verified-0783.md) |
-| T-0784 | `[Cross]` Read an ePub as a manuscript | — | ⚠️ none yet (an EP-063 candidate) | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
+| T-0784 | `[Cross]` Read an ePub as a manuscript | ✅ SP-315 | — | ✅ Verified | [`Task-verified-0556.md`](Verified/Task-verified-0556.md) |
 | T-0785 | `[Core]` EP-063 S4: the Hall's arrangement — `hall.json`, its ops, Organize and Find | ✅ SP-264 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0785.md`](Verified/Task-verified-0785.md) |
 | T-0786 | `[Apple]` EP-063 S4: arranging the Hall — drag, Groups, Undo | ✅ SP-264 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0786.md`](Verified/Task-verified-0786.md) |
 | T-0787 | `[Apple]` EP-063 S4: Organize… and Find… in the Hall | ✅ SP-264 | **EP-063** | ✅ Verified 2026-12-04 | [`Verified/Task-verified-0787.md`](Verified/Task-verified-0787.md) |
@@ -1291,8 +1295,11 @@ archive files reconstructed after the fact from secondary sources.
 | T-0978 | `[Linux]` two versions of one work, in the Keep, Trunk, Mosaics and Spyglass | ✅ SP-314 | — | ✅ Verified | [`Task-verified-0977.md`](Verified/Task-verified-0977.md) |
 | T-0979 | `[Apple]` two versions of one work, in the Keep, Trunk, Mosaics and Spyglass | ✅ SP-314 | — | ✅ Verified | [`Task-verified-0977.md`](Verified/Task-verified-0977.md) |
 | T-0980 | `[Cross]` the four destinations at the top of the destination menu | ✅ SP-314 | — | ✅ Verified | [`Task-verified-0977.md`](Verified/Task-verified-0977.md) |
+| T-0981 | `[CI]` Remove the temporary `indent-asan` job | ✅ SP-315 | — | ✅ Verified | [`Task-verified-0556.md`](Verified/Task-verified-0556.md) |
+| T-0982 | `[Cross]` Focus Mode: full screen on the Mac and Linux | ✅ SP-315 | — | ✅ Verified | [`Task-verified-0556.md`](Verified/Task-verified-0556.md) |
+| T-0983 | `[Cross]` Focus Mode: one project at a time, remembered over a quit | ✅ SP-315 | — | ✅ Verified | [`Task-verified-0556.md`](Verified/Task-verified-0556.md) |
 | T-0685 | `[Apple]` EP-055 S3a: undo/redo, structural edits, cross-scene clipboard on iOS | ✅ SP-222 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0685.md`](Verified/Task-verified-0685.md) |
-| T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🔵 SP-228 | **EP-055** | 🔵 Backlog | [`Task-backlog.md`](Task-backlog.md) |
+| T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | 🟡 SP-228 | **EP-055** | 🟡 In progress | [`Task-active.md`](Task-active.md) |
 | T-0689 | `[Apple]` EP-055 S7: the whole app at iPhone width | ✅ SP-227 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0689.md`](Verified/Task-verified-0689.md) |
 | T-0688 | `[Apple]` EP-055 S5: worlds and the timeline's dots on iPad and iPhone | ✅ SP-225 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0688.md`](Verified/Task-verified-0688.md) |
 | T-0687 | `[Apple]` EP-055 S4: projects and worlds survive a relaunch on iPad and iPhone | ✅ SP-224 | **EP-055** | ✅ Verified | [`Verified/Task-verified-0687.md`](Verified/Task-verified-0687.md) |

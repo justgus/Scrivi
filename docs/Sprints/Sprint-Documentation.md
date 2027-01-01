@@ -1,3 +1,5 @@
+*Last Updated: 2027-01-01 (**SP-228 → 🟡 Active** (user, 2027-01-01: *"Then let's go setup the test flight."*).)*
+*Last Updated: 2027-01-01 (**SP-315 ✅ Closed** (user, 2027-01-01: *"Close on green"*); live pass complete.)*
 *Last Updated: 2026-12-30 ([SP-315] built, 🟠 not verified; ⏳ the iOS tests, the live pass and CI.)*
 *Last Updated: 2026-12-30 (**[SP-315] → 🟡 Active** (user, 2026-12-30: *"Activate and build"*).)*
 *Last Updated: 2026-12-30 ([SP-315] Q1–Q12 ✅ ruled as recommended (user, 2026-12-30: *"As recommended"*); T-0473 closed; ⏳ activation.)*
@@ -622,7 +624,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-225** | `[Apple]` **[EP-055] S5** — worlds and the timeline's dots on iPad and iPhone (T-0688) | EP-055 | 2026-11-19 | 2026-11-19 | ✅ **CLOSED** → [`Closed/Sprint-SP-225.md`](Closed/Sprint-SP-225.md) |
 | **SP-226** | `[Cross]` **[EP-055] S6** — collapsible chapters in the Navigator (T-0657) | EP-055 | 2026-11-19 | 2026-11-20 | ✅ **CLOSED** → [`Closed/Sprint-SP-226.md`](Closed/Sprint-SP-226.md) |
 | **SP-227** | `[Apple]` **[EP-055] S7** — the whole app at iPhone width (T-0689) | EP-055 | 2026-11-20 | 2026-11-20 | ✅ **CLOSED** → [`Closed/Sprint-SP-227.md`](Closed/Sprint-SP-227.md) |
-| **SP-228** | `[Apple]` **[EP-055] S8** — TestFlight for iPad, iPhone and the Mac (T-0690) | EP-055 | 2026-11-20 | — | 🔵 **PLANNING** → [`Sprint-SP-228.md`](Sprint-SP-228.md) |
+| **SP-228** | `[Apple]` **[EP-055] S8** — TestFlight for iPad, iPhone and the Mac (T-0690) | EP-055 | 2026-11-20 | — | 🟡 **ACTIVE** 2027-01-01 → [`Sprint-SP-228.md`](Sprint-SP-228.md) |
 | **SP-229** | `[Cross]` Rename the app: Scrivi → Inkwyn (T-0684) | — | 2026-11-20 | 2026-11-20 | ✅ **CLOSED** → [`Closed/Sprint-SP-229.md`](Closed/Sprint-SP-229.md) |
 | **SP-230** | `[Linux]` **[EP-059] E** — untitled-scene titles, Go To, Navigator search (T-0692, T-0249) | EP-059 | 2026-11-20 | 2026-11-21 | ✅ **CLOSED** → [`Closed/Sprint-SP-230.md`](Closed/Sprint-SP-230.md) |
 | **SP-231** | `[Linux]` **[EP-059] D** — create a world, Reconnect Worlds, the world-warning strip (T-0497, T-0693) | EP-059 | 2026-11-21 | 2026-11-21 | ✅ **CLOSED** → [`Closed/Sprint-SP-231.md`](Closed/Sprint-SP-231.md) |
@@ -700,7 +702,7 @@ keys); **Doc 3 §4.6 amended at planning**, before any code.
 | **SP-312** | `[Cross]` **[EP-070]** extra, before S8 — a Folio in a Mosaic's order joins the begun work (T-0971–T-0973) | EP-070 | 2026-12-27 | 2026-12-28 | ✅ Closed → [record](Closed/Sprint-SP-312.md) |
 | **SP-313** | `[Linux]` **[EP-070]** S8 — the inscriptions, smoother Grounds, the LT10 sweep (T-0974–T-0976, I-0449, I-0433, I-0443, I-0380) | EP-070 | 2026-12-28 | 2026-12-30 | ✅ Closed → [record](Closed/Sprint-SP-313.md) |
 | **SP-314** | `[Cross]` Two versions of a work (Keep and Trunk); the destinations first in the menu; Linux tidying (T-0977–T-0980, I-0452, I-0445, I-0451, I-0368, I-0361, I-0453–I-0455) | — | 2026-12-30 | 2026-12-30 | ✅ Closed → [record](Closed/Sprint-SP-314.md) |
-| **SP-315** | `[Cross]` Cleanup on every platform: I-0447, I-0446, I-0377, I-0367, I-0352, I-0355, I-0360, I-0456, T-0556, T-0982, T-0983, T-0784, T-0628, T-0667, T-0981 | — | 2026-12-30 | — | 🟡 Active → [record](Sprint-SP-315.md) |
+| **SP-315** | `[Cross]` Cleanup on every platform: I-0447, I-0446, I-0377, I-0367, I-0352, I-0355, I-0360, I-0456, T-0556, T-0982, T-0983, T-0784, T-0628, T-0667, T-0981 | — | 2026-12-30 | 2027-01-01 | ✅ Closed → [record](Closed/Sprint-SP-315.md) |
 | **SP-257** | `[Linux]` **[EP-066] S4** — Folio artwork (T-0754–T-0757) | EP-066 | 2026-12-02 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-257.md`](Closed/Sprint-SP-257.md) |
 | **SP-256** | `[Linux]` **[EP-066] S3** — the Shelf and Organize… (T-0750–T-0753) | EP-066 | 2026-12-01 | 2026-12-02 | ✅ **CLOSED** → [`Closed/Sprint-SP-256.md`](Closed/Sprint-SP-256.md) |
 | **SP-255** | `[Cross]` **[EP-066] S2** — handling a Folio and spatial undo: drag, rummage, size, Z, Remove from the Keep (T-0746–T-0749) | EP-066 | 2026-12-01 | 2026-12-01 | ✅ **CLOSED** → [`Closed/Sprint-SP-255.md`](Closed/Sprint-SP-255.md) |

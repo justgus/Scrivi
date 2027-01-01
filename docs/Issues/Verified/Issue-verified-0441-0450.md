@@ -1,5 +1,6 @@
 # Verified Issues — I-0441 – I-0450
 
+*Last Updated: 2027-01-01 — I-0446, I-0447 archived with [SP-315]'s close (user, 2027-01-01: *"Close on green"*).*
 *Last Updated: 2026-12-30 — I-0445 archived with [SP-314]'s close (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*).*
 *Last Updated: 2026-12-30 — I-0443, I-0449 archived with [SP-313]'s close (user, 2026-12-30: *"Close SP-313"*).*
 *Last Updated: 2026-12-28 — I-0450 archived with [SP-312]'s close (user, 2026-12-28: *"Close SP-312"*).*
@@ -115,3 +116,32 @@ very still* and *The Marsh Book* (`*Marsh*`) are not.
 **Severity:** Medium.
 **Sprint:** [SP-314] → [`../../Sprints/Closed/Sprint-SP-314.md`](../../Sprints/Closed/Sprint-SP-314.md). Was not assigned ([SP-308] Q4: filed, not fixed there).
 **Status:** ✅ **Verified** 2026-12-30, with [SP-314]'s close (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*). Resolved 2026-12-30 — Find searches the drawn text and maps back (`ReaderText::find`, shared with the Spyglass).
+
+---
+
+## I-0446: `[Apple]` In the Spyglass, Later can leave the branch being read
+
+**✅ Verified** 2027-01-01, with [SP-315]'s close (user, 2027-01-01: *"Close on green"*). (Resolved 2026-12-30, [SP-315]; cause and fix: the Sprint record, "What was built").
+
+**Found:** 2026-12-24, building [SP-308]. ⚠️ By reading; not reproduced in the app.
+**What:** `PalimpsestView.swift`'s `load` asks for the revisions `through` the revision shown. After choosing another branch and pressing **Earlier** back to a revision both branches
+share, the core answers for the work's own branch (✅ shown by `trunk_spyglass_smoke`), so **Later** goes on along that one. Linux keeps the branch chosen.
+**Fix direction:** keep the chosen branch's tip and pass it as `through`, as `SpyglassPage::tip` does.
+**Severity:** Low.
+**Sprint:** [SP-315] (✅ Closed) → [`../../Sprints/Closed/Sprint-SP-315.md`](../../Sprints/Closed/Sprint-SP-315.md). Was: Not assigned.
+**Status:** ✅ Verified 2027-01-01.
+
+---
+
+## I-0447: `[Apple]` On a Mosaic, a tile's own menu does it to that tile alone when several are chosen
+
+**✅ Verified** 2027-01-01, with [SP-315]'s close (user, 2027-01-01: *"Close on green"*). (Resolved 2026-12-30, [SP-315]; cause and fix: the Sprint record, "What was built").
+
+**Found:** 2026-12-25, in [SP-309]'s live pass, on Linux (step 8). ⚠️ On the Mac, iPad and iPhone by reading; not reproduced in the app.
+**What:** with several tiles chosen, the menu on one of them ▸ **Add to the Order**, **Remove from the Order** or **Remove from the Mosaic** acts on that tile only (`menu(_:)`,
+`MosaicView.swift`), while **Move** there, and the buttons in the selection's bar, act on them all. Linux had the same fault, fixed in [SP-309].
+**Follow Its Work** and **Stop Following** there do the same (`followCommands`), and the selection's bar offers them for one passage only; Linux will act on every chosen passage ([SP-310] Q4).
+**Fix direction:** `menu(_:)` already works out the tiles for **Move**; use them for the others, as `MosaicSurface::addCommands` does.
+**Severity:** Low: the selection's bar does it.
+**Sprint:** [SP-315] (✅ Closed) → [`../../Sprints/Closed/Sprint-SP-315.md`](../../Sprints/Closed/Sprint-SP-315.md). Was: Not assigned.
+**Status:** ✅ Verified 2027-01-01.

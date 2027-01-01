@@ -1,5 +1,6 @@
 # Verified Issues — I-0451 – I-0460
 
+*Last Updated: 2027-01-01 — I-0456, I-0457, I-0458, I-0459 archived with [SP-315]'s close (user, 2027-01-01: *"Close on green"*).*
 *Last Updated: 2026-12-30 — batch opened: I-0451–I-0455 archived with [SP-314]'s close (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*).*
 
 ---
@@ -62,3 +63,53 @@
 **Severity:** Low.
 **Sprint:** [SP-314] → [`../../Sprints/Closed/Sprint-SP-314.md`](../../Sprints/Closed/Sprint-SP-314.md).
 **Status:** ✅ **Verified** 2026-12-30, with [SP-314]'s close (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*). Resolved 2026-12-30.
+
+---
+
+## I-0456: `[Apple]` The visionOS app does not build: a call is missing from its stand-in engine
+
+**✅ Verified** 2027-01-01, with [SP-315]'s close (user, 2027-01-01: *"Close on green"*). (Resolved 2026-12-30, [SP-315]; cause and fix: the Sprint record, "What was built").
+**Found:** 2026-12-30, checking [I-0356] (`xcodebuild -workspace Scrivi.xcworkspace -scheme InkwynApp-visionOS -destination 'generic/platform=visionOS Simulator' build`).
+**What:** two errors, `ManuscriptPresenter.swift:555` and `:556`: `ScriviEngine` has no `markdownWithBlockMark` on visionOS. It was added on 2026-12-23 ([SP-306]) to the real
+engine only (`ScriviEngine.swift:2768`). ⚠️ More errors may show once these are fixed.
+**Why nothing noticed:** `scripts/check-engine-stub-parity.sh` looks for `public func`, and this is a `public static func`; it reports "clean".
+**Fix direction:** add the stand-in, and have the script match `static` too.
+**Severity:** Medium. No writer uses visionOS yet.
+**Sprint:** [SP-315] (✅ Closed) → [`../../Sprints/Closed/Sprint-SP-315.md`](../../Sprints/Closed/Sprint-SP-315.md), its Q10.
+**Status:** ✅ Verified 2027-01-01.
+
+---
+
+## I-0457: `[Linux]` A file dialog opened from the Landing Page never paints, so Inkwyn seems to hang
+
+**✅ Verified** 2027-01-01, with [SP-315]'s close (user, 2027-01-01: *"Close on green"*). (Resolved 2027-01-01, [SP-315]); ✅ E1 passes on Linux (user, 2027-01-01).
+**Found:** 2026-12-31, [SP-315] live pass E1 (File ▸ Import ▸ Manuscript…). From the Arcade no dialog seemed to open; Escape brought Inkwyn back. User, 2027-01-01: *"it never painted in the first place"*.
+**Measured** in the user's frozen Inkwyn: the main thread at 71 % of a core and about 8,600 wakes a second, and four drawing threads at about 9,000 each.
+**Cause:** the system's dialog (GTK) shares Inkwyn's main thread and repaints only when that thread is idle. The places' moving backgrounds ask for a frame every 50 ms; when a frame takes
+longer than that (a large window), the thread is never idle. The dialog opens and takes keys, but never paints.
+**Fix:** the backgrounds draw no frames while a file dialog is up (`LastFolder::dialogUp()`, in `KeepSurface.cpp`, `HallGround.cpp`, `TrunkGround.cpp`).
+**Proof:** with drawing slowed to fill the thread, no arrow key repainted the dialog without the fix and every one did with it, from the Keep and the Arcade. Test: `keep_smoke` §11, which fails with the fix taken out.
+⚠️ **Not changed:** how much the backgrounds cost the processor the rest of the time.
+
+---
+
+## I-0458: `[Apple]` After Focus, another project's full-screen window comes back in a window (Mac)
+
+**✅ Verified** 2027-01-01, with [SP-315]'s close (user, 2027-01-01: *"Close on green"*). (Resolved 2027-01-01, [SP-315]); ✅ F5 passes on the Mac (user, 2027-01-01).
+**Found:** 2026-12-31, [SP-315] live pass F5. Mac only; Linux passes.
+**What:** End Focus brings the second project's window back, but not full screen. Begin Focus on it then changes nothing until it is made full screen by hand.
+**Cause (by reading and a test run):** Focus asked two windows to change full screen at the same moment, and macOS drops one of the changes. Inkwyn then believed the window was full screen.
+**Fix:** the windows change one at a time, each waiting for the one before (`ProjectWindowManager.swift`), and a change that macOS drops is no longer taken as done.
+**Test:** `focusAndAnotherFullScreenWindow` passes (2027-01-01). It takes over the screen, so it runs only with `TEST_RUNNER_SCRIVI_FULLSCREEN=1`, not in CI. ⚠️ Not run against the old code.
+⚠️ **Known limit:** another project's full-screen window with a sheet open (Project Settings, the author question) cannot leave full screen, so Focus cannot hide it.
+
+---
+
+## I-0459: `[Cross]` The Keep's import commands cannot be found
+
+**✅ Verified** 2027-01-01, with [SP-315]'s close (user, 2027-01-01: *"Close on green"*). (Resolved 2027-01-01, [SP-315]); ✅ K1 and K2 pass on all platforms (user, 2027-01-01).
+**Found:** 2027-01-01, [SP-315] live pass E1 on the iPad and iPhone, which have no File menu: importing a book as a new project seemed to need an open project first.
+**Cause:** the Keep had the commands, but as Add a Work ▸ *External Document…*, *Scrivener Project…*, *Archive…*: nothing said Import.
+**Fix:** on every platform the Keep's menu, and the menu of its open Ground (right-click, long press), now have **Add a Work…** (an Inkwyn project) and **Import ▸ Manuscript…, Scrivener Project…, Archive…**, named as in File ▸ Import. `KeepView.swift`, `LandingWindow.cpp`, `destination_menus.txt`.
+**Tests (2027-01-01):** the shared menu list passes on the Mac (`destinationMenus`) and Linux (`inscription_smoke`); all 523 Mac and 47 iOS tests pass.
+**Not changed:** a Folio's own menu and a shelved work's, which act on that one work.

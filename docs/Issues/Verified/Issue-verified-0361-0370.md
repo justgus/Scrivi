@@ -14,6 +14,7 @@ Issues the user has VERIFIED, archived out of `Issue-active.md`.
 | **I-0368** | `[Linux]` The scene's Tags card is a comma field, where the Mac's is chips → [details](#i-0368) | Medium | [SP-314] | ✅ **Verified 2026-12-30** |
 | **I-0369** | `[Apple]` **Replace… and Remove delete an image another object still shows** (Choose Existing… lets two objects share one) → [details](#i-0369) | Medium | [SP-244] | ✅ **Verified 2026-11-24** |
 | **I-0370** | `[Apple]` **A source's citation fields can't be entered, and New Source… says they can** → [details](#i-0370) | Medium | [SP-244] | ✅ **Verified 2026-11-24** |
+| **I-0367** | `[Apple]` The object cards restate the kinds → [details](#i-0367) | Low | [SP-315] | ✅ **Verified 2027-01-01** |
 
 *Last Updated: 2026-11-24 (**I-0366, I-0369, I-0370** archived with [SP-244]'s close (user, 2026-11-24: *"close SP-244"*).)*
 
@@ -112,3 +113,22 @@ shape differs from the Mac's, which Linux adopts.
 **Severity:** Medium — raised 2026-12-30: the field saves on losing the focus even when unchanged, so a Mac tag holding a comma is split just by clicking in and out. Was Low (a tag with a comma is rare).
 **Sprint:** [SP-314] → [`../../Sprints/Closed/Sprint-SP-314.md`](../../Sprints/Closed/Sprint-SP-314.md).
 **Status:** ✅ **Verified** 2026-12-30, with [SP-314]'s close (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*). Resolved 2026-12-30 — the object window's chips; saved only when a tag is added or removed.
+
+---
+
+## I-0367: `[Apple]` The object cards restate the kinds
+
+**✅ Verified** 2027-01-01, with [SP-315]'s close (user, 2027-01-01: *"Close on green"*). (Resolved 2026-12-30, [SP-315]; cause and fix: the Sprint record, "What was built").
+
+**Found:** 2026-11-22, planning [SP-234] (Q5, user 2026-11-22: *"Q1-Q5 as recommended, implement SP-234"*).
+**What:** `ObjectCardKind.all` (`Scrivi/Views/Inspector/ObjectCard.swift:63`) lists the ten world-scoped kinds by name, each with a
+typeID, title, symbol and `preferredRelationType` (location → `located-at`, the rest `appears-in`). CLAUDE.md's standing rule calls a
+restated kind list a defect on sight, even when it is currently correct: a new kind, or a change of scope, would be missing from the
+Mac's cards with nothing to say so.
+**How Linux does it ([SP-234]):** the cards come from the core's kinds (`ObjectKindScope`, `objects.<subdir>`), and the relation type
+from the project's vocabulary: a type that names the kind with a scene at the other end, else one that takes any kind and has a
+scene endpoint.
+**Next:** derive the Mac's cards the same way (the symbol and title are presentation and may stay a per-kind lookup with a fallback).
+**Severity:** Low — correct today.
+**Sprint:** [SP-315] (✅ Closed) → [`../../Sprints/Closed/Sprint-SP-315.md`](../../Sprints/Closed/Sprint-SP-315.md)
+**Status:** ✅ Verified 2027-01-01.

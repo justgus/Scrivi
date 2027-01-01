@@ -1,3 +1,4 @@
+*Last Updated: 2027-01-01 (**T-0557, T-0118** ⚪ closed as OBE → `Closed/`; T-0690 → [`Task-active.md`](Task-active.md) with [SP-228].)*
 *Last Updated: 2026-12-30 (T-0556 (with T-0982, T-0983), T-0628, T-0667, T-0784, T-0981 → [`Task-active.md`](Task-active.md) with [SP-315] (user, 2026-12-30: *"Activate and build"*); **T-0416 removed**: shipped as T-0441, ✅ Verified 2026-08-23.)*
 
 *Last Updated: 2026-12-30 (**T-0473 ⛔️ closed** → [`Task-closed-0473.md`](Closed/Task-closed-0473.md): [SP-315] Q2 (user, 2026-12-30: *"As recommended"*).)*
@@ -397,9 +398,7 @@ status changes on its own layer.
 
 | Task | Title | Epic | Status |
 | ---- | ----- | ---- | ------ |
-| T-0690 | `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac | EP-055 | 🔵 Backlog — [SP-228] |
 | T-0701 | `[Cross]` Delete a relationship type no edge uses (a new endpoint, every platform) | ⚠️ None yet | 🔵 Backlog — [SP-237] Q5 (ruled 2026-11-22) |
-| T-0118 | Scroll bar fidelity — per-scene character-ratio thumb position and size | EP-011 | 🔵 Backlog |
 | T-0197 | Enable Core Spotlight donation on iOS/iPadOS (+ iOS deep-link/bookmark consumer); visionOS when backend links | EP-017 (deferred from T-0190) | 🔵 Backlog |
 | T-0621 | `[Cross]` Explore a whole-manuscript history view (a tree, or a branching timeline) | ⚠️ None yet | 🔵 Backlog — exploration |
 | T-0805 | `[Cross]` Open the Arcade World and the Bibliography World in Worldbuilder | — (moved out of EP-064 2026-12-09) | 🔵 Backlog |
@@ -442,63 +441,6 @@ status changes on its own layer.
 **Wanted:** an *Open in Worldbuilder* command in the Arcade's menu (and the Hall's, for the Bibliography World) that browses the World without a project, its objects relatable to other Worlds' (H07, H08).
 
 **Open:** how Worldbuilder opens a World with no project — to be read from the code and ruled before it is scheduled.
-
-## 🔵 T-0690 — `[Apple]` EP-055 S8: TestFlight for iPad, iPhone and the Mac
-
-**Epic:** [EP-055] (AC9) · **Status:** 🔵 Backlog · **Sprint:** [SP-228] (🔵 Planning) →
-[`../Sprints/Sprint-SP-228.md`](../Sprints/Sprint-SP-228.md) · **Date Requested:** 2026-11-20 (user: *"Let's to AC9 on EP-055"*)
-
-**What:** archive the iOS and Mac apps from a clean clone, add a privacy manifest and the export-compliance key, and get both
-builds onto TestFlight for internal and then external testers. Findings, questions and ACs: the Sprint.
-
----
-
-
----
-
-### T-0118 — Scroll bar fidelity — per-scene character-ratio thumb position and size
-
-**Epic:** EP-011 · **Status:** 🔵 Backlog · **Component:** `ViewportSceneLoader`, scroll bar overlay (new)
-**Priority:** Medium · **Date Requested:** 2026-06-08 · **Sprint Assigned:** **Not Assigned**
-
-> ⚠️ **Folded in from `Task-0118.md` on 2026-08-19** (audit ruling **R-27**) — it was the only per-Task
-> detail file outside `Verified/` and matched no documented pattern. **Content preserved verbatim.**
-> ⚠️ **One correction:** the file recorded *"Sprint Assigned: SP-034"* — **SP-034 was cancelled**, so the
-> Task is **Not Assigned**.
-
-**Rationale:**
-With the all-in-memory model (T-0114), the `NSScrollView` scroll bar will naturally reflect the full
-manuscript extent — the primary fidelity problem from the old load/release model is resolved. This task
-addresses residual fidelity issues and implements any remaining polish. Absorbs T-0096.
-
-**Current Behavior:**
-`NSScrollView` scroll bar thumb reflects only the loaded text buffer. With T-0114 complete this is largely
-fixed, but character-count-based proportional sizing and positioning may still need tuning.
-
-**Desired Behavior:**
-- Scroll bar thumb position and size reflect the author's true proportional position in the full manuscript.
-- Size ratio: `scene.charCount / manuscript.totalCharCount`
-- Position offset: sum of size ratios of all preceding scenes
-
-**Requirements:**
-1. Scene character counts are available from `sceneStartMap` (T-0115) or `scene.meta.json`
-2. Scroll bar thumb accurately reflects manuscript position for manuscripts with 2–20 scenes
-3. Approach (custom `NSScroller` subclass vs. overlay) chosen and documented
-
-**Design Approach:**
-With T-0114 (all-in-memory), `NSScrollView` may handle this automatically. Evaluate first; only implement
-custom logic if the native scroll bar is still inaccurate.
-
-**Dependencies:** T-0114 and T-0115 must be complete.
-
-**Test Steps:**
-1. Open a 5-scene project; scroll to the midpoint of Scene 3
-2. Confirm scroll bar thumb is near 50% (assuming equal-length scenes)
-3. Open a project where Scene 1 is very long; confirm thumb starts large
-
-**Notes:**
-If T-0114 (all-in-memory) makes the native `NSScrollView` scroll bar accurate by default, this task may be
-trivial to close. Evaluate before implementing custom logic.
 
 ### T-0197 — Core Spotlight donation on iOS/iPadOS
 
@@ -661,88 +603,5 @@ under the superseded SP-057 despite completing in SP-094.)*
 
 | ID | Title | Priority | Status |
 | -- | ----- | -------- | ------ |
-
----
-
-## 🔵 T-0557 — `[Apple]` ⚠️ **Copy Buffers palette visibility becomes PER-SESSION**
-
-**Status:** 🔵 **Backlog** — filed 2026-09-29 by user ruling. ⛔ **NO SPRINT.**
-**Platform:** ⚠️ **`[Apple]` / macOS ONLY** — ✅ **the palette is `#if os(macOS)`
-(`AppEnvironment.swift:92`, `:125`); ⛔ it does not exist on iOS, visionOS or Linux.**
-**Sequenced with:** ✅ **[T-0556]** (Focus Mode) — ⚠️ **this removes T-0556's app-global trap.**
-
-⚠️ **USER RULING 2026-09-29:** ✅ **make palette visibility per-session (per-project) rather than
-app-global**, ⛔ **so `View ▸ Hide All` in one window does not hide the palette in every window.**
-
-### ⛔ WHY THIS IS NOT A ONE-LINE MOVE
-
-⚠️ **The palette is app-global BY DESIGN, not by accident** — ✅ **`AppEnvironment.swift:93-97` states
-the reason: *"ONE panel that always mirrors the frontmost project's buffers — rather than one per
-window, so switching projects (window or tab) re-points it at the front project's slots."*
-⛔ **THAT DESIGN IS NOT BEING REVERSED.** ✅ **There is still ONE `BuffersPanelController` (`:98`).**
-⚠️ **What moves is the VISIBILITY FLAG, not the panel.**
-
-| | ✅ Today | ⚠️ After |
-| - | ------- | -------- |
-| ✅ **The panel object** | ⚠️ **ONE, on `AppEnvironment`** | ✅ **UNCHANGED — still one** |
-| ⚠️ **The buffer DATA** | ✅ **per-session (`ProjectSession.bufferService`)** | ✅ **UNCHANGED** |
-| ⛔ **The visibility flag** | ⛔ **`AppEnvironment.buffersPaletteVisible`** | ✅ **`ProjectSession.buffersPaletteVisible`** |
-
-### ✅ THE MECHANISM ALREADY EXISTS — ⚠️ this is why the change is tractable
-
-✅ **READ — `AppEnvironment.swift:88-90`:**
-
-```swift
-var frontmostSession: ProjectSession? {
-    didSet { syncBuffersPalette() }   // re-point the palette at the new front project
-}
-```
-
-✅ **FOCUS CHANGE ALREADY DRIVES `syncBuffersPalette()`.** ⚠️ **So per-session visibility hooks the
-SAME path** — ⛔ **`syncBuffersPalette()` reads the flag off `frontmostSession` instead of off
-`self`:**
-
-```swift
-guard frontmostSession?.buffersPaletteVisible == true,
-      let service = frontmostSession?.bufferService else { buffersPanel.close(); return }
-```
-
-### ⚠️ THE BEHAVIOUR CHANGE THE USER IS ACCEPTING — ⛔ stated plainly
-
-⛔ **THE PALETTE WILL APPEAR AND DISAPPEAR AS THE WRITER SWITCHES WINDOWS.** ⚠️ **Project A with the
-palette open and Project B without it means the panel flicks in and out on every focus change** —
-✅ **which is CORRECT per the ruling, ⛔ but it is a visible difference from today and must not be
-mistaken for a defect later.**
-
-✅ **THE EXISTING "no project in front" BEHAVIOUR IS THE PRECEDENT AND IT IS ALREADY THIS SHAPE:**
-⚠️ **`AppEnvironment.swift:106-110` — *"when the front window has no project (Welcome) the panel hides
-but the toggle state is kept, so returning to a project restores it."*** ✅ **Per-session visibility is
-the same rule applied one level finer.**
-
-### ⚠️ Call sites that must ALL move — ⛔ there are three and a stub
-
-| Site | ⚠️ What it does |
-| ---- | --------------- |
-| ✅ **`AppEnvironment.swift:102-104`** | ⛔ **the flag + its `didSet`** — ⚠️ **moves to `ProjectSession`** |
-| ✅ **`AppEnvironment.swift:112`** | ⚠️ **`syncBuffersPalette()`'s guard** — ⛔ **reads the front session's flag** |
-| ✅ **`ScriviApp.swift:327`** | ⚠️ **`View ▸ Show Buffers` (`⌥⌘B`)** — ⛔ **binds `Bindable(session)`, ⚠️ and gains the `focusedSession == nil` disabled branch the other three toggles already have (`:329-341`)** |
-| ✅ **`ProjectWindowManager.swift:417`** | ⚠️ **a second `Toggle` on `Bindable(env)`** — ⛔ **MUST move too** |
-| ⚠️ **`AppEnvironment.swift:125-131`** | ✅ **the `#else` no-op stub for iOS/visionOS** — ⛔ **KEEP IT** |
-
-⛔ **`ProjectWindowManager.swift:417` IS THE ONE THAT WILL BE MISSED.** ⚠️ **It is a SECOND binding to
-the same flag in a different file; ✅ leaving it on `env` would give two toggles that disagree.**
-
-### ⛔ Traps
-
-- ⛔ **DO NOT create a second `BuffersPanelController`.** ⚠️ **`AppEnvironment.swift:96` says the single
-  panel exists so it *"outlives any one window and follows focus"*** — ✅ **that stays true.**
-- ⛔ **THE `#if os(macOS)` STUB MUST SURVIVE.** ✅ **`AppEnvironment.swift:126-129` records that removing
-  it broke iOS/visionOS with *"Cannot find 'syncBuffersPalette' in scope"* (an EP-019/SP-056
-  regression, fixed 2026-08-06)** — ⚠️ **and [I-0253] is the THIRD time the visionOS stub has drifted.**
-  ✅ **`scripts/check-engine-stub-parity.sh` ([T-0555]) guards the ENGINE stub, ⛔ not this one.**
-- ⚠️ **`AppEnvironment.swift:690`** (`if frontmostSession === session { frontmostSession = nil }`)
-  ⛔ **runs on project close** — ✅ **confirm the panel closes cleanly when the last project goes.**
-- ⚠️ **Persistence is NOT in scope.** ⛔ **The flag is in-memory today and stays in-memory** — ✅ **if it
-  should survive a quit, that is [I-0255]'s ruling and [T-0556]'s question, not this Task's.**
 
 ---

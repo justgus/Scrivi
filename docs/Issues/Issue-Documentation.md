@@ -1,3 +1,5 @@
+*Last Updated: 2027-01-01 — I-0318 ⚪ closed, not reproducible.*
+*Last Updated: 2027-01-01 — I-0352, I-0355, I-0360, I-0367, I-0377, I-0446, I-0447, I-0456, I-0457, I-0458, I-0459 ✅ Verified and archived with [SP-315]'s close.*
 *Last Updated: 2027-01-01 — I-0459 filed with [SP-315].*
 *Last Updated: 2027-01-01 — I-0457, I-0458 filed with [SP-315].*
 *Last Updated: 2026-12-30 — I-0456 filed; eight Issues → [SP-315] (🔵 Planning).*
@@ -182,16 +184,16 @@ never used). **This is not a filing defect** — do not re-open it as one.
 | 33 | I-0321 – I-0330 | [`Issue-verified-0321-0330.md`](Verified/Issue-verified-0321-0330.md) | 10 |
 | 34 | I-0331 – I-0340 | [`Issue-verified-0331-0340.md`](Verified/Issue-verified-0331-0340.md) | 10 |
 | 35 | I-0341 – I-0350 | [`Issue-verified-0341-0350.md`](Verified/Issue-verified-0341-0350.md) | 9 |
-| 36 | I-0351 – I-0360 | [`Issue-verified-0351-0360.md`](Verified/Issue-verified-0351-0360.md) | 6 |
-| 37 | I-0361 – I-0370 | [`Issue-verified-0361-0370.md`](Verified/Issue-verified-0361-0370.md) | 9 |
-| 38 | I-0371 – I-0380 | [`Issue-verified-0371-0380.md`](Verified/Issue-verified-0371-0380.md) | 8 |
+| 36 | I-0351 – I-0360 | [`Issue-verified-0351-0360.md`](Verified/Issue-verified-0351-0360.md) | 9 |
+| 37 | I-0361 – I-0370 | [`Issue-verified-0361-0370.md`](Verified/Issue-verified-0361-0370.md) | 10 |
+| 38 | I-0371 – I-0380 | [`Issue-verified-0371-0380.md`](Verified/Issue-verified-0371-0380.md) | 9 |
 | 40 | I-0391 – I-0400 | [`Issue-verified-0391-0400.md`](Verified/Issue-verified-0391-0400.md) | 10 |
 | 41 | I-0401 – I-0410 | [`Issue-verified-0401-0410.md`](Verified/Issue-verified-0401-0410.md) | 10 |
 | 42 | I-0411 – I-0420 | [`Issue-verified-0411-0420.md`](Verified/Issue-verified-0411-0420.md) | 9 |
 | 43 | I-0421 – I-0430 | [`Issue-verified-0421-0430.md`](Verified/Issue-verified-0421-0430.md) | 10 |
 | 44 | I-0431 – I-0440 | [`Issue-verified-0431-0440.md`](Verified/Issue-verified-0431-0440.md) | 10 |
-| 45 | I-0441 – I-0450 | [`Issue-verified-0441-0450.md`](Verified/Issue-verified-0441-0450.md) | 7 |
-| 46 | I-0451 – I-0460 | [`Issue-verified-0451-0460.md`](Verified/Issue-verified-0451-0460.md) | 5 |
+| 45 | I-0441 – I-0450 | [`Issue-verified-0441-0450.md`](Verified/Issue-verified-0441-0450.md) | 9 |
+| 46 | I-0451 – I-0460 | [`Issue-verified-0451-0460.md`](Verified/Issue-verified-0451-0460.md) | 9 |
 
 ⚠️ **Rows 15 onward added 2026-09-30 ([SP-148] Audit Check A6)** — the table had stopped at batch 14. ✅ Each count is re-derived from the file (distinct IDs in its table rows ∪ `## I-0` sections), ⛔ never copied.
 
@@ -250,6 +252,7 @@ stands as a marker.**
 | [`Issue-closed-0420.md`](Closed/Issue-closed-0420.md) | I-0420 — ⚪ **limit accepted** (selecting a PDF or EPUB passage by keyboard; not built on either platform; closed 2026-12-16) |
 | [`Issue-closed-0301.md`](Closed/Issue-closed-0301.md) | I-0301 — ⚪ **No longer happens** (closed 2026-12-30) |
 | [`Issue-closed-0308.md`](Closed/Issue-closed-0308.md) | I-0308 — ⚪ **Not reproducible** (closed 2026-12-30) |
+| [`Issue-closed-0318.md`](Closed/Issue-closed-0318.md) | I-0318 — ⚪ **Not reproducible** (closed 2027-01-01) |
 | [`Issue-closed-0354.md`](Closed/Issue-closed-0354.md) | I-0354 — ⚪ **OBE** (closed 2026-12-30) |
 | [`Issue-closed-0444.md`](Closed/Issue-closed-0444.md) | I-0444 — ⚪ **Has not recurred** (closed 2026-12-30) |
 

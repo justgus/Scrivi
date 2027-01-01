@@ -11,6 +11,9 @@ Issues the user has VERIFIED, archived out of `Issue-active.md`.
 | **I-0353** | `[Cross]` **Every paragraph format (Heading 1–3, Bullet list, Numbered list, Body) is refused on an EMPTY line (the Mac flashes, Linux beeps): the writer must type the text first, then format it** (user, 2026-11-05, [SP-183] live pass). ✅ Ruled: what is typed next takes the format. → [details](#i-0353) | Medium | [SP-244] | ✅ **Verified 2026-11-24** |
 | **I-0356** | `[Apple]` **The visionOS target does not build: `EditorView.swift` uses `.inspector(isPresented:)` and `.inspectorColumnWidth`, which visionOS does not have** | Medium | — | ✅ **Verified 2026-12-30** |
 | **I-0359** | `[Linux]` **Heap corruption at exit: the indent smoke printed `indent-ok`, then died (`malloc_consolidate(): unaligned fastbin chunk detected`)** — Linux App CI x86_64 + Qt 6.4, **2 of 2 on `1aaffb3`**; clean on arm64 (scrivi-vm, Docker Qt 6.4) | High | — | ✅ **Verified 2026-12-30** |
+| **I-0352** | `[ScriviCore]` An intermittent failure of `findByID performs NO directory scan on the happy path` → [details](#i-0352) | — | [SP-315] | ✅ **Verified 2027-01-01** |
+| **I-0355** | `[ScriviCore]` Intermittent ctest failures — temp folders named only by the clock → [details](#i-0355) | — | [SP-315] | ✅ **Verified 2027-01-01** |
+| **I-0360** | `[Linux]` `structural_baseline_smoke` fails once in four on its I-0348 on-screen check → [details](#i-0360) | — | [SP-315] | ✅ **Verified 2027-01-01** |
 
 *Last Updated: 2026-11-24 (**I-0353** archived with [SP-244]'s close (user, 2026-11-24: *"close SP-244"*).)*
 
@@ -193,3 +196,71 @@ answer (drain the queue before statics die, and make the registry outlive every 
   ctest 928/928.
 - **CI:** the `indent-asan` job (TEMPORARY, below) is the regression check on x86_64; remove it once this is verified.
 - ⚠️ **Not verified by the user** — mark Verified only on the user's word.
+
+---
+
+## I-0352: `[ScriviCore]` An intermittent failure of `findByID performs NO directory scan on the happy path`
+
+**✅ Verified** 2027-01-01, with [SP-315]'s close (user, 2027-01-01: *"Close on green"*). (Resolved 2026-12-30, [SP-315]; cause and fix: the Sprint record, "What was built").
+
+**Found:** 2026-11-05, running the macOS ctest (Debug, `ctest --parallel 8`, 806 tests) for [SP-183], which changes no ScriviCore
+code (`git diff ScriviCore` empty). **One** run reported test 396 failed (`ScriviCore/tests/integration/ObjectIndexTests.cpp:607`,
+`[T-0372]`).
+**Not reproduced:** passed alone; two more full parallel runs 806/806; the test 300 times in a row while a full parallel suite
+ran alongside, 0 failures.
+⚠️ **Which assertion failed is unknown:** the failing run's `LastTest.log` was overwritten by the single re-run (my mistake),
+so its output is lost.
+**Ruled out by reading:** the object index and store do no work off the calling thread (no queue or thread in
+`src/objects/ObjectIndex.cpp`, `ObjectStore.cpp`); no test sweeps the shared temp folder. ⚠️ Possible, unproven: the fixture's
+temp folder is named by `steady_clock` ticks only (`ObjectIndexTests.cpp:91`; 41 test files name theirs the same way,
+`WriteQueueCApiTests.cpp:64` adds the process ID), so two parallel processes on one tick would share a project, and the
+deterministic UUIDs would collide too. ctest starts processes milliseconds apart, so this is unlikely.
+**Next:** keep each ctest run's output (`--output-on-failure` into a file) so a recurrence names the assertion.
+**Sprint:** [SP-315] (✅ Closed) → [`../../Sprints/Closed/Sprint-SP-315.md`](../../Sprints/Closed/Sprint-SP-315.md)
+**Status:** ✅ Verified 2027-01-01.
+
+---
+
+## I-0355: `[ScriviCore]` Intermittent ctest failures — temp folders named only by the clock
+
+**✅ Verified** 2027-01-01, with [SP-315]'s close (user, 2027-01-01: *"Close on green"*). (Resolved 2026-12-30, [SP-315]; cause and fix: the Sprint record, "What was built").
+
+**Seen:** 2026-11-06, during [SP-205]: one `ctest --test-dir build-tests --parallel 8` run on macOS (813 cases) failed
+`openProject - returns repairRequired when scene .meta.json is corrupt` (`OpenProjectTests.cpp`) and `applyRepair -
+regenerateMetadata (scene) creates new .meta.json` (`ApplyRepairTests.cpp`). Both passed when re-run alone, and three more
+full parallel runs were green. Neither test touches the archive code SP-205 added.
+**Suspected cause (NOT proven):** both fixtures name their temp folder by `steady_clock::now().time_since_epoch().count()`
+alone (`OpenProjectTests.cpp:28`, `ApplyRepairTests.cpp:34`). ctest runs each case in its own process, so two cases of the
+same file starting together can take the same folder and remove or corrupt each other's files. **41** test files use that
+naming. The newer fixtures add `getpid()` and a counter (`WriteQueueCApiTests.cpp`, `ArchiveCApiTests.cpp`).
+⚠️ May be the same class as [I-0352] (`findByID performs NO directory scan on the happy path`, also intermittent under
+`--parallel 8`). Check that one's fixture when this is planned.
+**To do at planning:** reproduce first (repeat the parallel suite until a failure, and log the folder each fixture took);
+only then change the naming, once, in a shared helper rather than in 41 places.
+**Sprint:** [SP-315] (✅ Closed) → [`../../Sprints/Closed/Sprint-SP-315.md`](../../Sprints/Closed/Sprint-SP-315.md)
+**Status:** ✅ Verified 2027-01-01.
+
+---
+
+## I-0360: `[Linux]` `structural_baseline_smoke` fails once in four on its I-0348 on-screen check
+
+**✅ Verified** 2027-01-01, with [SP-315]'s close (user, 2027-01-01: *"Close on green"*). (Resolved 2026-12-30, [SP-315]; cause and fix: the Sprint record, "What was built").
+
+**Found:** 2026-11-13, during [SP-216]'s checks (Docker, `scrivi-linux-sp188` image, Qt 6.4.2, arm64, offscreen), in a full
+sweep of every smoke run one after another after `ctest -j4`. Filed (user, 2026-11-13: *"file an Issue for the structural_baseline flake."*)
+**What failed** (the run's only failures; every EP-053 baseline line before them was clean):
+```
+FAIL: I-0348: and on screen (caret at y=-53207, window 0–375)
+FAIL: I-0348: the window shows that scene (it shows scene 40 of 40)
+```
+After a structural operation the caret's scene was not scrolled into view: the window showed the LAST scene and the caret sat
+~53,000 px above it. **Re-runs:** 3 of 3 clean, same binary, same container. **Not this Sprint's code:** [SP-216] changed only
+the menu bar's builder; this smoke never builds a start window, and its menus are wired exactly as before.
+**Why it matters:** [I-0348] (✅ Verified) is "the caret goes off screen after a structural edit". A check for it that can fail
+by timing either has a race in the test (it reads the scroll before a deferred scroll lands) or the fix has one (the scroll is
+sometimes lost) — a writer would see the second.
+**Next:** run the smoke in a loop (and under load, `stress`) to get the rate; when it fails, log the order of the scroll request
+and the layout it waits on.
+**Run again 2026-12-28** on `scrivi-vm`: 8 of 8 clean.
+**Sprint:** [SP-315] (✅ Closed) → [`../../Sprints/Closed/Sprint-SP-315.md`](../../Sprints/Closed/Sprint-SP-315.md)
+**Status:** ✅ Verified 2027-01-01.

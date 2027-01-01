@@ -1,14 +1,14 @@
 ---
 sprint: SP-315
 epic: none
-status: Active
+status: Closed
 platform: Cross
 created: 2026-12-30
 ---
 
 # SP-315 — `[Cross]` Cleanup on every platform: the Issues left over, the tests that fail now and then, and five backlog Tasks
 
-**Status:** 🟡 **ACTIVE** 2026-12-30 (user, 2026-12-30: *"Activate and build"*); created 2026-12-30 (user, 2026-12-30: *"Let's make a cleanup Sprint for all platforms so far and put the remainder of I-0447, I-0377, I-0446, and I-0367 on it."*). ✅ Q1–Q12 ruled as recommended (user, 2026-12-30: *"As recommended"*).
+**Status:** ✅ **CLOSED** 2027-01-01 (user, 2027-01-01: *"Close on green"*); T-0556, T-0628, T-0667, T-0784 and T-0981–T-0983, [I-0352], [I-0355], [I-0360], [I-0367], [I-0377], [I-0446], [I-0447], [I-0456], [I-0457], [I-0458] and [I-0459] ✅ Verified; [T-0473] closed, not built. Live pass ✅ on Linux, the Mac, iPad and iPhone; CI ✅ on `8c463e19` (ScriviCore, Linux App) and `15089056` (Apple). Active 2026-12-30 (user, 2026-12-30: *"Activate and build"*); created 2026-12-30 (user, 2026-12-30: *"Let's make a cleanup Sprint for all platforms so far and put the remainder of I-0447, I-0377, I-0446, and I-0367 on it."*). ✅ Q1–Q12 ruled as recommended (user, 2026-12-30: *"As recommended"*).
 **Epic:** none.
 **Carries, Issues:** [I-0447] (what is left of it) · [I-0377] · [I-0446] · [I-0367].
 **Carries, tests that fail now and then:** [I-0352] · [I-0355] · [I-0360] (user: *"likely timing issues … with an eye on eliminating these as well"*).
@@ -63,10 +63,10 @@ The small faults left in the backlog are gone on every platform, no test fails w
 - [x] **AC7** — Focus Mode as ruled, and as Q3 and Q4, on Linux, the Mac, iPad and iPhone: *Begin Focus* leaves only the manuscript, full screen; *End Focus* brings back exactly the panels, the window and the other projects that were there. After a quit in Focus, Inkwyn opens in it, and *End Focus* still brings everything back. A window that was already full screen stays so.
 - [x] **AC8** — [T-0784] as Q5–Q7: Import ▸ Manuscript… of an EPUB makes a project with its chapters, title, authors and cover; a completed EPUB can be read, counted and exported like a Word document; on every platform.
 - [x] **AC9** — [T-0628] as Q8 and Q9, with core tests: kept, quit, returned and saved in order; a file changed meanwhile is never overwritten; a quit halfway through loses nothing.
-- [x] **AC10** — [T-0473] as Q2: ⛔️ closed 2026-12-30, not built → [`Task-closed-0473.md`](../Tasks/Closed/Task-closed-0473.md).
+- [x] **AC10** — [T-0473] as Q2: ⛔️ closed 2026-12-30, not built → [`Task-closed-0473.md`](../../Tasks/Closed/Task-closed-0473.md).
 - [x] **AC11** — [T-0667] a chapter copied with *Copy as HTML* and pasted into AO3 looks right in AO3's own preview.
 - [x] **AC12** — [T-0981] the `indent-asan` CI job is gone. [I-0456] as Q10. Q12's check is written and the backlogs are clear.
-- [ ] **AC13** — every Linux smoke and ctest on `scrivi-vm`; the Mac and iOS suites; the live pass; CI green.
+- [x] **AC13** — every Linux smoke and ctest on `scrivi-vm`; the Mac and iOS suites; the live pass; CI green.
 
 ## Build order
 
@@ -85,8 +85,9 @@ The small faults left in the backlog are gone on every platform, no test fails w
 - 2026-12-30 — Focus Mode redesigned by the user (user, 2026-12-30: *"Change "Hide All" to "Begin Focus", which becomes "End Focus" to exit."*): *"I think we can get it all into one Sprint."* [T-0982] and [T-0983] filed; [T-0557] stays in the backlog, unassigned; Q3 and Q4 are new.
 - 2026-12-30 — Q1–Q12 ✅ ruled as recommended (user, 2026-12-30: *"As recommended"*); [T-0473] closed (Q2).
 - 2026-12-30 — 🟡 Active (user, 2026-12-30: *"Activate and build"*).
+- 2027-01-01 — ✅ **Closed** (user, 2027-01-01: *"Close on green"*). T-0556, T-0628, T-0667, T-0784 and T-0981–T-0983, [I-0352], [I-0355], [I-0360], [I-0367], [I-0377], [I-0446], [I-0447], [I-0456], [I-0457], [I-0458] and [I-0459] ✅ Verified; [T-0473] closed, not built. Live pass ✅ on Linux, the Mac, iPad and iPhone; CI ✅ on `8c463e19` (ScriviCore, Linux App) and `15089056` (Apple).
 
-## What was built (2026-12-30) — 🟠 not verified
+## What was built (2026-12-30) — ✅ verified 2027-01-01
 
 - **[T-0981], [I-0456], Q12.** The `indent-asan` job is gone. visionOS builds; `check-engine-stub-parity.sh` now also sees static calls. `Audit-Guidelines.md` has check 8 (nothing verified or closed stays in a backlog).
 - **[I-0355], [I-0352]:** the cause was real: two test processes started together shared a folder named by the clock. 1,000 cold starts with the old names collided 6 times, 2,000 with the new names never. One helper (`ScriviCore/tests/mocks/UniqueStamp.hpp`) in 42 files; 40 of 40 full parallel runs pass.

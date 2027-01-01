@@ -321,6 +321,8 @@
 		READER_BF3 /* Reader in Resources */ = {isa = PBXBuildFile; fileRef = READER_REF /* Reader */; };
 		ABOUT_BF3 /* About in Resources */ = {isa = PBXBuildFile; fileRef = ABOUT_REF /* About */; };
 		G001_BF /* ScriviManuscriptTests-iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = G001 /* ScriviManuscriptTests-iOS.swift */; };
+		PRIVACY_BF1 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = PRIVACY_REF /* PrivacyInfo.xcprivacy */; };
+		PRIVACY_BF2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = PRIVACY_REF /* PrivacyInfo.xcprivacy */; };
 		ICON_BF1 /* Inkwyn/Inkwyn.icon in Resources */ = {isa = PBXBuildFile; fileRef = ICON_REF /* Inkwyn/Inkwyn.icon */; };
 		ICON_BF2 /* Inkwyn/Inkwyn.icon in Resources */ = {isa = PBXBuildFile; fileRef = ICON_REF /* Inkwyn/Inkwyn.icon */; };
 /* End PBXBuildFile section */
@@ -457,6 +459,7 @@
 		G001 /* ScriviManuscriptTests-iOS.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = "ScriviManuscriptTests-iOS.swift"; path = "Inkwyn/Tests/ScriviManuscriptTests-iOS.swift"; sourceTree = SOURCE_ROOT; };
 		GRP_SCRIVI /* Inkwyn */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Inkwyn; sourceTree = SOURCE_ROOT; };
 		G_PRODUCT /* InkwynTests-iOS.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "InkwynTests-iOS.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		PRIVACY_REF /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = Inkwyn/App/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
 		ICON_REF /* Inkwyn/Inkwyn.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Inkwyn/Inkwyn.icon; sourceTree = SOURCE_ROOT; };
 		LINUX_PLATFORM_REF /* platforms/linux */ = {isa = PBXFileReference; lastKnownFileType = folder; path = platforms/linux; sourceTree = SOURCE_ROOT; };
 		SCRIVI_CORE_LIB /* libScriviCore.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; name = libScriviCore.a; path = build/ScriviCore/libScriviCore.a; sourceTree = SOURCE_ROOT; };
@@ -637,6 +640,7 @@
 				ASSETS_REF /* Inkwyn/Assets.xcassets */,
 				LAUNCH_REF /* LaunchScreen.storyboard */,
 				ICON_REF /* Inkwyn/Inkwyn.icon */,
+				PRIVACY_REF /* PrivacyInfo.xcprivacy */,
 				FONTS_REF /* Fonts */,
 				READER_REF /* Reader */,
 				ABOUT_REF /* About */,
@@ -792,6 +796,7 @@
 				LAUNCH_BF1 /* LaunchScreen.storyboard in Resources */,
 				86BF02842FEDE0AE00531EAC /* Inkwyn/Assets.xcassets in Resources */,
 				ICON_BF2 /* Inkwyn/Inkwyn.icon in Resources */,
+				PRIVACY_BF2 /* PrivacyInfo.xcprivacy in Resources */,
 				FONTS_BF2 /* Fonts in Resources */,
 				READER_BF2 /* Reader in Resources */,
 				ABOUT_BF2 /* About in Resources */,
@@ -815,6 +820,7 @@
 			files = (
 				ASSETS_BF /* Inkwyn/Assets.xcassets in Resources */,
 				ICON_BF1 /* Inkwyn/Inkwyn.icon in Resources */,
+				PRIVACY_BF1 /* PrivacyInfo.xcprivacy in Resources */,
 				FONTS_BF1 /* Fonts in Resources */,
 				READER_BF1 /* Reader in Resources */,
 				ABOUT_BF1 /* About in Resources */,

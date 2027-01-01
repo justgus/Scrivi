@@ -1,3 +1,5 @@
+*Last Updated: 2027-01-01 (**SP-228 → 🟡 Active** (user, 2027-01-01: *"Then let's go setup the test flight."*).)*
+*Last Updated: 2027-01-01 (**SP-315 ✅ Closed** (user, 2027-01-01: *"Close on green"*); live pass complete.)*
 *Last Updated: 2027-01-01 ([SP-315] second live pass: F5, S2 and E1 on Linux pass; [I-0459] (the Keep’s Import) fixed; ✅ K1, K2 pass: the live pass is complete; ⏳ CI, the user’s approval to close.)*
 *Last Updated: 2026-12-30 ([SP-315] built, 🟠 not verified; ⏳ the iOS tests, the live pass and CI.)*
 *Last Updated: 2026-12-30 (**[SP-315] → 🟡 Active** (user, 2026-12-30: *"Activate and build"*).)*
@@ -894,4 +896,6 @@
 - 2026-12-30 — [SP-313] live pass 1–14 ✅ on Linux (user, 2026-12-30: *"I've pushed it.  And I ran the Live Pass.  Steps 1-14 pass."*); CI green on `32acf186`; ⏳ the user's approval to close.
 - 2026-12-30 — [SP-313] ✅ Closed (user, 2026-12-30: *"Close SP-313"*); T-0974–T-0976, [I-0380], [I-0433], [I-0443] and [I-0449] ✅ Verified. Live pass 1–14 ✅ on Linux; CI ✅ on `32acf186`, all six jobs.
 - 2026-12-30 — [SP-314] ✅ Closed (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*); T-0977–T-0980, [I-0361], [I-0368], [I-0445], [I-0451], [I-0452], [I-0453], [I-0454] and [I-0455] ✅ Verified. Live pass ✅ on Linux, the Mac, iPad and iPhone; CI ✅ on `82224c00` (Linux app) and `5873ffd3` (core, Apple).
-- 2026-12-30 — [SP-315] created in 🔵 Planning → [record](Sprint-SP-315.md); Q1–Q12 ✅ ruled as recommended (user, 2026-12-30: *"As recommended"*); 🟡 Active (user, 2026-12-30: *"Activate and build"*).
+- 2026-12-30 — [SP-315] created in 🔵 Planning → [record](Closed/Sprint-SP-315.md); Q1–Q12 ✅ ruled as recommended (user, 2026-12-30: *"As recommended"*); 🟡 Active (user, 2026-12-30: *"Activate and build"*).
+- 2027-01-01 — [SP-315] ✅ Closed (user, 2027-01-01: *"Close on green"*); T-0556, T-0628, T-0667, T-0784 and T-0981–T-0983, [I-0352], [I-0355], [I-0360], [I-0367], [I-0377], [I-0446], [I-0447], [I-0456], [I-0457], [I-0458] and [I-0459] ✅ Verified; [T-0473] closed, not built. Live pass ✅ on Linux, the Mac, iPad and iPhone; CI ✅ on `8c463e19` (ScriviCore, Linux App) and `15089056` (Apple).
+- 2027-01-01 — [SP-228] 🟡 Active (user, 2027-01-01: *"Then let's go setup the test flight."*) → [record](Sprint-SP-228.md).
