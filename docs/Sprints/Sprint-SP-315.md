@@ -61,7 +61,7 @@ The small faults left in the backlog are gone on every platform, no test fails w
 - [x] **AC5** — [I-0355], [I-0352]: every core test has a folder of its own, from one shared helper; 40 full parallel runs pass. The old naming is first made to fail on purpose, to show it was a cause.
 - [x] **AC6** — [I-0360] 40 runs under load pass. If one fails, the cause is found: the app is fixed if a writer could meet it, else the test.
 - [x] **AC7** — Focus Mode as ruled, and as Q3 and Q4, on Linux, the Mac, iPad and iPhone: *Begin Focus* leaves only the manuscript, full screen; *End Focus* brings back exactly the panels, the window and the other projects that were there. After a quit in Focus, Inkwyn opens in it, and *End Focus* still brings everything back. A window that was already full screen stays so.
-- [ ] **AC8** — [T-0784] as Q5–Q7: Import ▸ Manuscript… of an EPUB makes a project with its chapters, title, authors and cover; a completed EPUB can be read, counted and exported like a Word document; on every platform.
+- [x] **AC8** — [T-0784] as Q5–Q7: Import ▸ Manuscript… of an EPUB makes a project with its chapters, title, authors and cover; a completed EPUB can be read, counted and exported like a Word document; on every platform.
 - [x] **AC9** — [T-0628] as Q8 and Q9, with core tests: kept, quit, returned and saved in order; a file changed meanwhile is never overwritten; a quit halfway through loses nothing.
 - [x] **AC10** — [T-0473] as Q2: ⛔️ closed 2026-12-30, not built → [`Task-closed-0473.md`](../Tasks/Closed/Task-closed-0473.md).
 - [x] **AC11** — [T-0667] a chapter copied with *Copy as HTML* and pasted into AO3 looks right in AO3's own preview.
@@ -134,7 +134,7 @@ Linux is `~/Dev/Scrivi` on `scrivi-vm`, built from your push. "All" is Linux, Ma
 | F5 (Mac), E1 (Linux), S2 (Mac, iPad, iPhone) | ✅ Pass |
 | E1 (iPad, iPhone) | ❌ Import can only be found inside an open project → [I-0459]. K1 and K2 replace it. |
 
-⏳ **To run:**
+**Third run** (user, 2027-01-01, on `15089056`): ✅ K1 and K2 pass on all platforms. **The live pass is complete.**
 
 | # | Where | Do | Expect |
 |---|---|---|---|
@@ -142,6 +142,8 @@ Linux is `~/Dev/Scrivi` on `scrivi-vm`, built from your push. "All" is Linux, Ma
 | **K2** | All; the **Keep** | Long-press (Mac, Linux: right-click) the open Ground, not a Folio. | The same menu: **Add a Work…**, which asks for an Inkwyn project, and **Import ▸** Manuscript…, Scrivener Project…, Archive…. |
 
 ⚠️ CI on `a29d07fd`: the Linux app job failed in `hall_smoke` §8. The test counted the Hall's covers before §6's removed duplicate had left the grid. Reproduced by slowing the Hall's read (the same four failures); the fixed test passes with the same delay. The app was not at fault.
+
+⚠️ CI on `15089056`: the core job failed in *Hall: Find…*, which searched for "2026", the year its editions are told. They are told today, so it failed from 1 January 2027. The year now comes from the edition. The app was not at fault.
 
 **Second half: the ePub and the held changes**
 

@@ -397,7 +397,7 @@ scoped **together with I-0131 and I-0132**, which are the same underlying questi
 
 ## I-0459: `[Cross]` The Keep's import commands cannot be found
 
-**🟠 Resolved - Not Verified** (2027-01-01, [SP-315]); ⏳ K1, K2.
+**🟠 Resolved - Not Verified** (2027-01-01, [SP-315]); ✅ K1 and K2 pass on all platforms (user, 2027-01-01).
 **Found:** 2027-01-01, [SP-315] live pass E1 on the iPad and iPhone, which have no File menu: importing a book as a new project seemed to need an open project first.
 **Cause:** the Keep had the commands, but as Add a Work ▸ *External Document…*, *Scrivener Project…*, *Archive…*: nothing said Import.
 **Fix:** on every platform the Keep's menu, and the menu of its open Ground (right-click, long press), now have **Add a Work…** (an Inkwyn project) and **Import ▸ Manuscript…, Scrivener Project…, Archive…**, named as in File ▸ Import. `KeepView.swift`, `LandingWindow.cpp`, `destination_menus.txt`.

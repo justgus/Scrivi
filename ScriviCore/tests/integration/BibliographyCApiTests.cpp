@@ -723,7 +723,9 @@ TEST_CASE("Hall: Find… matches every word, ignoring case and accents, in grid 
     CHECK(find("ÉTÉ revisited") == std::vector<std::string>{w.b});
     CHECK(find("once") == std::vector<std::string>{w.c, w.b, w.a});            // the title, every edition
     CHECK(find("ada third") == std::vector<std::string>{w.c});                 // a credited name and the subtitle
-    CHECK(find("2026").size() == 3);                                           // the year told
+    const std::string year = ok(scrivi_bibliography_get_edition(w.as(), w.a.c_str())).getSubDoc("edition").getString("toldAt").substr(0, 4);
+    REQUIRE(year.size() == 4);                                                 // never a fixed year: it is today's
+    CHECK(find(year.c_str()).size() == 3);                                     // the year told
     CHECK(find("   ").empty());
     CHECK(find("ete nowhere").empty());
     CHECK(failed(scrivi_hall_find(w.as(), "nobody", "once")));
