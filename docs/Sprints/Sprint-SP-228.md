@@ -53,7 +53,7 @@ see Q4), the beta app description and feedback email for external testing, the t
 Of the findings above, these changed:
 - **The bundle ID is `com.caposoft.inkwyn`** on every platform since 2026-12-03. ⚠️ The name was reserved 2026-11-20, before that: the App Store Connect record may still name `com.caposoft.scrivi` (step T1).
 - **Architectures:** both archives are arm64 only. Nothing to fix.
-- **Two Xcodes, both 27.2:** `xcode-select` names the **beta** (27B5019j); the released one is 27B52. Archives come from the released one.
+- **Two Xcodes, both 27.2:** `xcode-select` named the **beta** (27B5019j); the released one is 27B52. ✅ Switched to the released one by the user, 2027-01-01.
 - **Encryption:** still none. OpenSSL is linked on Linux only; the built Mac app links no crypto library. Q2 stands.
 - **Privacy reasons** (Apple's list read 2027-01-01): `UserDefaults` CA92.1 · `systemUptime` 35F9.1 · `stat` and file times C617.1 (the app's container), 3B52.1 (folders the writer chose). No disk-space or keyboard API is used.
 - **Crash symbols:** a Debug archive has no dSYM, so a tester's crash would name no lines. The script asks for them; the project's setting is unchanged.
@@ -103,18 +103,22 @@ your builds do. Each build in TestFlight names its commit.
 
 ## Acceptance Criteria
 
-- [ ] AC1 — The iOS and Mac apps archive from a clean clone of the pushed commit; each archive's version and build are the
+- [x] AC1 — The iOS and Mac apps archive from a clean clone of the pushed commit; each archive's version and build are the
       commit's (1.0.N, N) and its `ScriviCommit` the hash
 - [x] AC2 — A privacy manifest in both apps, every required-reason API covered by a documented reason (Q3)
 - [x] AC3 — Export compliance declared in both Info.plists (Q2)
 - [ ] AC4 — Both archives pass Validate App and upload to App Store Connect (you, Q1)
 - [ ] AC5 — An internal tester installs from TestFlight on the iPad, iPhone, Duo and Mac; an external group is invited and its
       build passes Beta App Review (Q5)
-- [ ] AC6 — iOS tests, Mac interop, macOS and iOS builds, CI green
+- [x] AC6 — iOS tests, Mac interop, macOS and iOS builds, CI green
 
 ## Progress log
 
-- **2027-01-01** — 🟡 **Active** (user, 2027-01-01: *"Then let's go setup the test flight."*). AC2, AC3 built; both archives tried. ⏳ The real archives wait for the commit and push.
+- **2027-01-01** — 🟡 **Active** (user, 2027-01-01: *"Then let's go setup the test flight."*). AC2, AC3 built; both archives tried. The real archives waited for the commit and push.
+- **2027-01-01** — ✅ **Archived: 1.0.644 (644), commit `94b69a3`**, Mac and iOS, Xcode 27B52, in the Organizer. On that commit: 523 Mac and 47 iOS tests, Apple CI green; the core and Linux code are unchanged since
+  `8c463e19`, where their CI is green. ⏳ T1–T6, the user's.
+- **2027-01-01** — ❌ **The Mac's 1.0.644 refused by Validate App:** each entry of `CFBundleDocumentTypes` must have a `CFBundleTypeName`; the Mac's four had none (the iOS ones do). Added to `Info.plist`: Inkwyn Project, World, Archive
+  and Collection, as the exported types call them; the same names in `Info-iOS.plist`, which had raw IDs. ⏳ New archives after the push.
 
 - **2026-11-20** — 🔵 **Created in Planning** (user, 2026-11-20: *"Let's to AC9 on EP-055"*), issued via `next-id.py`; carries
   [T-0690]. Q1–Q5 to rule.

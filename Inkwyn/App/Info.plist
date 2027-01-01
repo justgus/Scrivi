@@ -39,6 +39,8 @@
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Inkwyn Project</string>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleTypeIconFile</key>
@@ -57,6 +59,8 @@
 		     file double-clicking it cannot actually open. The declaration exists
 		     so Finder and every NSOpenPanel treat the folder as ONE ATOM. -->
 		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Inkwyn World</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>CFBundleTypeIconFile</key>
@@ -71,6 +75,8 @@
 		<!-- [SP-206] Q3: the ARCHIVE (EP-054). Opening one starts Import — it is never opened as a project, so the role
 		     is Viewer; Owner, because no other app makes this file. -->
 		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Inkwyn Archive</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>CFBundleTypeIconFile</key>
@@ -84,6 +90,8 @@
 		</dict>
 		<!-- [SP-270] Q14: a COLLECTION. Opening one shows Import Collection…'s preview in the Arcade. -->
 		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Inkwyn Collection</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>CFBundleTypeIconFile</key>

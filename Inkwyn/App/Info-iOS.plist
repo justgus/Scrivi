@@ -15,7 +15,7 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>com.caposoft.scrivi.project</string>
+			<string>Inkwyn Project</string>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>LSHandlerRank</key>
@@ -27,7 +27,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>com.caposoft.scrivi.world</string>
+			<string>Inkwyn World</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -39,7 +39,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>com.caposoft.scrivi.archive</string>
+			<string>Inkwyn Archive</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -51,7 +51,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>com.caposoft.scrivi.collection</string>
+			<string>Inkwyn Collection</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
