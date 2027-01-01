@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QApplication>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -10,6 +11,10 @@
 // last used in; before that, home (SP-314 live pass, L2). Each dialog has its own `key`.
 // ⛔ Not for a dialog that starts beside something the writer has open (Export Manuscript…, Export Timeline…): those start there.
 namespace LastFolder {
+
+/// True while a file dialog is up. The Keep's, Hall's, Arcade's and Trunk's backgrounds draw no frames then: the system's dialog
+/// repaints on this thread only when Inkwyn is idle, and a large window's frames leave it no idle time (SP-315 E1).
+inline bool dialogUp() { return qobject_cast<QFileDialog*>(QApplication::activeModalWidget()) != nullptr; }
 
 inline QString start(const QString& key, const QString& otherwise = {})
 {

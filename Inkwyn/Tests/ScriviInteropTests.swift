@@ -9401,6 +9401,47 @@ struct MainThreadNoFileOpsTests {
         #expect([h.session.timelineVisible, h.session.inspectorVisible, h.session.navigatorVisible] == before)
     }
 
+    /// F5 (SP-315 live pass): another project's full-screen window comes back full screen, and Focus still works on it. It takes over
+    /// the screen for some seconds, so only when asked: `TEST_RUNNER_SCRIVI_FULLSCREEN=1 xcodebuild … test`.
+    @Test("[T-0982] a full-screen window hidden by Focus comes back full screen, and Focus works on it",
+          .enabled(if: ProcessInfo.processInfo.environment["SCRIVI_FULLSCREEN"] != nil))
+    func focusAndAnotherFullScreenWindow() async throws {
+        let was = ProjectFocus.load()
+        defer { ProjectFocus.save(was) }
+        let a = try await UndoAfterStructuralOpTests().harness(["One"]), b = try await UndoAfterStructuralOpTests().harness(["Two"])
+        let env = a.env
+        env.focus = nil
+        for s in [a.session, b.session] { env.openProjects.register(s); env.windows.openOrFocus(session: s, env: env) }
+        defer { for id in [a.projectID, b.projectID] { env.windows.closeWindow(projectID: id) } }
+        let window = { (id: String) in try #require(env.windows.windowForTesting(projectID: id)) }
+        let wa = try window(a.projectID), wb = try window(b.projectID)
+        let full = { (w: NSWindow) in w.styleMask.contains(.fullScreen) && w.isVisible }
+        func until(_ what: Comment, _ done: () -> Bool) async throws {
+            for _ in 0..<160 where !done() { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(done(), what)
+            try await Task.sleep(for: .seconds(1))   // the animation
+        }
+        // A window with a sheet cannot leave full screen: the new projects' question about the author is answered first.
+        try await Task.sleep(for: .seconds(1))
+        for s in [a.session, b.session] { s.authorPrompt = .none }
+        try await until("no sheet is open") { wa.attachedSheet == nil && wb.attachedSheet == nil }
+        wb.toggleFullScreen(nil)
+        try await until("B is full screen") { full(wb) }
+        env.beginFocus(a.session)
+        try await until("A is in Focus, B hidden") { full(wa) && !wb.isVisible }
+        env.endFocus()
+        try await until("B is full screen again, A a window") { full(wb) && !full(wa) && wa.isVisible }
+        env.beginFocus(b.session)
+        env.endFocus()
+        #expect(full(wb), "it was full screen before Focus")
+        wb.toggleFullScreen(nil)
+        try await until("B is a window") { !full(wb) }
+        env.beginFocus(b.session)
+        try await until("Focus takes B full screen") { full(wb) && !wa.isVisible }
+        env.endFocus()
+        try await until("and back") { !full(wb) && wa.isVisible }
+    }
+
     /// [I-0334] (SP-201) — coming back to Scrivi read the worlds on the main thread, which waited 16 s for the project's lock
     /// behind a Replace All's saves; a layout change wrote on it.
     @Test("[I-0334] coming back to the app, and a layout change, make no core call on the main thread")

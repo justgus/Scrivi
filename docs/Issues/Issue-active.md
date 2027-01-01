@@ -1,3 +1,4 @@
+*Last Updated: 2027-01-01 — **I-0457, I-0458 filed** ([SP-315] live pass: E1 on Linux, F5 on the Mac).*
 *Last Updated: 2026-12-30 — **I-0447, I-0446, I-0377, I-0367, I-0352, I-0355, I-0360, I-0456 → 🟠 Resolved - Not Verified** ([SP-315]); ⏳ the live pass.*
 *Last Updated: 2026-12-30 — I-0456, I-0447, I-0446, I-0377, I-0367, I-0360, I-0355, I-0352 → here with [SP-315] (user, 2026-12-30: *"Activate and build"*).*
 *Last Updated: 2026-12-30 — **I-0359 ✅ Verified** and archived → `Verified/Issue-verified-0351-0360.md`.*
@@ -390,6 +391,31 @@ behaviour — **the manuscript not scrolling to that selection** — is differen
 Issue is retitled and rescoped rather than left implying the whole thing is broken. ⚠️ It is flagged to be
 scoped **together with I-0131 and I-0132**, which are the same underlying question — \*what does it mean to
 "be at" a scene?\* — across load, click, and quit. **Backlog is now 1.** Prior note follows.)\*
+
+---
+
+## I-0458: `[Apple]` After Focus, another project's full-screen window comes back in a window (Mac)
+
+**🟠 Resolved - Not Verified** (2027-01-01, [SP-315]); ⏳ F5 on the Mac.
+**Found:** 2026-12-31, [SP-315] live pass F5. Mac only; Linux passes.
+**What:** End Focus brings the second project's window back, but not full screen. Begin Focus on it then changes nothing until it is made full screen by hand.
+**Cause (by reading and a test run):** Focus asked two windows to change full screen at the same moment, and macOS drops one of the changes. Inkwyn then believed the window was full screen.
+**Fix:** the windows change one at a time, each waiting for the one before (`ProjectWindowManager.swift`), and a change that macOS drops is no longer taken as done.
+**Test:** `focusAndAnotherFullScreenWindow` passes (2027-01-01). It takes over the screen, so it runs only with `TEST_RUNNER_SCRIVI_FULLSCREEN=1`, not in CI. ⚠️ Not run against the old code.
+⚠️ **Known limit:** another project's full-screen window with a sheet open (Project Settings, the author question) cannot leave full screen, so Focus cannot hide it.
+
+---
+
+## I-0457: `[Linux]` A file dialog opened from the Landing Page never paints, so Inkwyn seems to hang
+
+**🟠 Resolved - Not Verified** (2027-01-01, [SP-315]); ⏳ E1 on Linux.
+**Found:** 2026-12-31, [SP-315] live pass E1 (File ▸ Import ▸ Manuscript…). From the Arcade no dialog seemed to open; Escape brought Inkwyn back. User, 2027-01-01: *"it never painted in the first place"*.
+**Measured** in the user's frozen Inkwyn: the main thread at 71 % of a core and about 8,600 wakes a second, and four drawing threads at about 9,000 each.
+**Cause:** the system's dialog (GTK) shares Inkwyn's main thread and repaints only when that thread is idle. The places' moving backgrounds ask for a frame every 50 ms; when a frame takes
+longer than that (a large window), the thread is never idle. The dialog opens and takes keys, but never paints.
+**Fix:** the backgrounds draw no frames while a file dialog is up (`LastFolder::dialogUp()`, in `KeepSurface.cpp`, `HallGround.cpp`, `TrunkGround.cpp`).
+**Proof:** with drawing slowed to fill the thread, no arrow key repainted the dialog without the fix and every one did with it, from the Keep and the Arcade. Test: `keep_smoke` §11, which fails with the fix taken out.
+⚠️ **Not changed:** how much the backgrounds cost the processor the rest of the time.
 
 ---
 

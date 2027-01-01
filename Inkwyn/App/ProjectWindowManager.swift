@@ -44,19 +44,53 @@ final class ProjectWindowManager {
         if env.focus == nil || env.isFocusing(session) { controller.showAndFocus() }
     }
 
+    /// ⚠️ F5 (SP-315 live pass): the system drops a full-screen change asked for during another window's, and never says so. So they go
+    /// one at a time; a newer Begin or End Focus stops the rest.
+    private var focusChange = 0
+
     /// Focus Mode: every other project's window is hidden and this one goes full screen. True: it was not full screen before.
     func beginFocus(projectID: String) -> Bool {
-        for (id, other) in controllers where id != projectID { other.hideForFocus() }
-        return controllers[projectID]?.enterFullScreen() ?? false
+        focusChange += 1
+        let change = focusChange
+        let others = controllers.filter { $0.key != projectID }.values
+        for other in others where !other.isFullScreen { other.hideForFocus() }
+        let full = others.filter(\.isFullScreen)
+        guard let mine = controllers[projectID] else { return false }
+        guard !full.isEmpty else { return mine.enterFullScreen() }
+        let entering = !mine.isFullScreen
+        Task { @MainActor in
+            for other in full where change == focusChange {
+                other.hideForFocus()
+                await other.fullScreenSettled()
+            }
+            if entering, change == focusChange { _ = mine.enterFullScreen() }
+        }
+        return entering
     }
 
     /// The others come back, this window in front of them, full screen only if it was before Focus.
     func endFocus(projectID: String, leaveFullScreen: Bool) {
-        for (id, other) in controllers where id != projectID { other.showAndFocus() }
-        guard let mine = controllers[projectID] else { return }
-        if leaveFullScreen { mine.leaveFullScreen() }
-        mine.showAndFocus()
+        focusChange += 1
+        let change = focusChange
+        let others = controllers.filter { $0.key != projectID }.values
+        let mine = controllers[projectID]
+        for other in others where !other.returnsToFullScreen { other.showAndFocus() }
+        if leaveFullScreen { mine?.leaveFullScreen() }
+        mine?.showAndFocus()
+        let full = others.filter(\.returnsToFullScreen)
+        guard !full.isEmpty else { return }
+        Task { @MainActor in
+            await mine?.fullScreenSettled()
+            for other in full where change == focusChange {
+                await other.fullScreenSettled()   // it may still be on its way out
+                other.showAndFocus()
+                await other.fullScreenSettled()
+            }
+            if change == focusChange { mine?.showAndFocus() }
+        }
     }
+
+    func windowForTesting(projectID: String) -> NSWindow? { controllers[projectID]?.window }
 
     // Closes the window for a project (called by the Close Project menu command). The
     // window's close handler does the session teardown.
@@ -136,7 +170,7 @@ private final class ObserverTokenBox: @unchecked Sendable {
 @MainActor
 final class ProjectWindowController: NSObject, NSWindowDelegate {
 
-    private let window: NSWindow
+    fileprivate let window: NSWindow
     private let projectID: String
     private let onClose: () -> Void
 
@@ -254,6 +288,19 @@ final class ProjectWindowController: NSObject, NSWindowDelegate {
 
     // MARK: Focus Mode
 
+    var isFullScreen: Bool { window.styleMask.contains(.fullScreen) }
+
+    /// Hidden by Focus while full screen: showing it takes it back there.
+    var returnsToFullScreen: Bool { restoreFullScreenOnShow }
+
+    /// Waits (≤ 4 s) until no full-screen change is waiting or under way.
+    func fullScreenSettled() async {
+        for _ in 0..<80 where isTransitioningFullScreen || fullScreenScheduled || leaveOnceFullScreen {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    private var fullScreenScheduled = false
     private var hidingForFocus = false       // leaving full screen on the way to being hidden
     private var leaveOnceFullScreen = false  // Focus ended while the window was still going full screen
 
@@ -280,8 +327,11 @@ final class ProjectWindowController: NSObject, NSWindowDelegate {
 
     // Wait out the launch storm, then toggle into full screen if not already there (I-0097).
     private func scheduleFullScreenAfterSettle() {
+        fullScreenScheduled = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
-            guard let self, !self.window.styleMask.contains(.fullScreen) else { return }
+            guard let self else { return }
+            self.fullScreenScheduled = false
+            guard !self.window.styleMask.contains(.fullScreen) else { return }
             self.window.toggleFullScreen(nil)
         }
     }
@@ -346,7 +396,12 @@ final class ProjectWindowController: NSObject, NSWindowDelegate {
 
     // True from willEnter/willExit until the matching did-callback, so windowDidResize does not
     // persist the transient full-screen geometry as the windowed frame.
-    private var isTransitioningFullScreen = false
+    // ⚠️ It lapses: a change the system drops has a will- and no did-callback, and Focus then took the window for full screen (F5).
+    private var fullScreenChangeBegan: Date?
+    private var isTransitioningFullScreen: Bool {
+        get { fullScreenChangeBegan.map { Date().timeIntervalSince($0) < 3 } ?? false }
+        set { fullScreenChangeBegan = newValue ? Date() : nil }
+    }
 
     func windowWillEnterFullScreen(_ notification: Notification) {
         isTransitioningFullScreen = true

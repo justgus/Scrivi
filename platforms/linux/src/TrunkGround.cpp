@@ -1,4 +1,5 @@
 #include "TrunkGround.hpp"
+#include "LastFolder.hpp"
 
 #include "KeepModel.hpp"
 #include "KeepSettings.hpp"
@@ -127,6 +128,7 @@ TrunkGroundLayer::TrunkGroundLayer(KeepModel* keep, QWidget* on) : QObject(on), 
 {
     frames_.setInterval(KeepModel::kGroundFrameMs);
     connect(&frames_, &QTimer::timeout, this, [this] {
+        if (LastFolder::dialogUp()) { return; }
         on_->update();
         refresh();   // a change ends by itself
     });

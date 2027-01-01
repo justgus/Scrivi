@@ -45,6 +45,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileDialog>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -1026,6 +1027,25 @@ int main(int argc, char** argv)
         keepWindow.activateWindow();
         (void)QTest::qWaitForWindowActive(&keepWindow);
         check(QTest::qWaitFor([&] { return surface->groundRunning(); }, 3000), QStringLiteral("§11 shown again: it moves"));
+        {   // SP-315 E1: the system's file dialog repaints only when Inkwyn is idle, so no background draws behind it.
+            struct Paints : QObject {
+                int n = 0;
+                bool eventFilter(QObject*, QEvent* e) override { n += e->type() == QEvent::Paint ? 1 : 0; return false; }
+            } paints;
+            const auto inHalfASecond = [&] { paints.n = 0; QTest::qWait(500); return paints.n; };
+            surface->installEventFilter(&paints);
+            const int moving = inHalfASecond();
+            QFileDialog files(&keepWindow);
+            files.setOption(QFileDialog::DontUseNativeDialog);
+            files.open();
+            QTest::qWait(200);
+            const int behind = inHalfASecond();
+            files.reject();
+            const int after = inHalfASecond();
+            surface->removeEventFilter(&paints);
+            check(moving > 3 && behind == 0 && after > 3,
+                  QStringLiteral("§11 no frames behind a file dialog, and frames again after it (%1, %2, %3)").arg(moving).arg(behind).arg(after));
+        }
 
         // At startup (the General tab).
         auto* general = dlg.findChild<QWidget*>(QStringLiteral("generalSettings"));

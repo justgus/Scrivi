@@ -2,6 +2,7 @@
 *Last Updated: 2026-12-30 (**[SP-315] → 🟡 Active** (user, 2026-12-30: *"Activate and build"*).)*
 *Last Updated: 2026-12-30 ([SP-315] Q1–Q12 ✅ ruled as recommended (user, 2026-12-30: *"As recommended"*); T-0473 closed; ⏳ activation.)*
 *Last Updated: 2026-12-30 ([SP-315]: Focus Mode redesigned as Begin Focus / End Focus (user); T-0982, T-0983 filed; ⏳ Q1–Q12 to rule.)*
+*Last Updated: 2027-01-01 ([SP-315] live pass run; ⏳ [I-0457] (Linux file dialog), [I-0458] (Mac Focus), S2, and E1 on iPad and iPhone.)*
 *Last Updated: 2026-12-30 (**[SP-315] created in 🔵 Planning** (user, 2026-12-30: *"Let's make a cleanup Sprint for all platforms so far"*); T-0981 and I-0456 filed; ⏳ Q1–Q12 to rule.)*
 *Last Updated: 2026-12-30 (**SP-314 ✅ Closed** (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*); live pass complete.)*
 *Last Updated: 2026-12-30 ([SP-314] to be closed on green CI (user, 2026-12-30: *"M1-M6 pass on all platforms.  Close on Green."*); CI on `5873ffd3` failed on one timing check, fixed; ⏳ the push and CI.)*

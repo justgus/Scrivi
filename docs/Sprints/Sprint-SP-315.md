@@ -114,15 +114,26 @@ Linux is `~/Dev/Scrivi` on `scrivi-vm`, built from your push. "All" is Linux, Ma
 | **F6** | iPad, iPhone; an open project | Begin Focus from the View menu, then End Focus. | Only the manuscript; then the panels as they were. |
 | **F7** | Mac; in Focus | In Finder, double-click another project. | Inkwyn asks whether to end Focus. *Stay in Focus* opens nothing. |
 | **S1** | Mac, iPad, iPhone; an open Mosaic in the **Trunk** | Choose three passages, then *Follow the Source*, from the bar and from a right-click or long press. | All three follow. |
-| **S2** | Mac, iPad, iPhone; the **Spyglass** on a scene with an undone branch | Choose the branch, go back a few steps, then *Later* to its end. | It stays on that branch. |
+| **S2** | Mac, iPad, iPhone; an open project | In a scene, type a sentence, **Undo** it, then type a different one. The sentence you undid is an "undone branch". Open the **Spyglass** on that scene, choose that branch, go back a few steps, then *Later* to its end. | It stays on that branch. |
 | **S3** | iPad, iPhone; the **Keep** | Add a project with the file picker. | It starts in the folder of the work you opened last, not in Recently Deleted. |
 | **S4** | Mac, iPad, iPhone; the **Hall** and the **Arcade** | Read a work that has lines beginning with a number and a full stop, `*` or `#`. | No stray backslash ([I-0444]). |
+
+**Results, first run** (user, 2026-12-31, on `617b45f4`)
+
+| Steps | Result |
+|---|---|
+| F1–F4, F6, F7, S1, S3, S4, E2, E3, H1–H4, A1 | ✅ Pass |
+| **F5** | ✅ Linux · ❌ Mac → [I-0458] |
+| **S2** | ⏳ Not run: the step did not say what an undone branch is. Rewritten. |
+| **E1** | ✅ Mac · ❌ Linux → [I-0457] · ⏳ iPad, iPhone: the step named a menu they do not have. Rewritten. |
+
+⏳ **To repeat:** F5 on the Mac, S2, and E1 on Linux, iPad and iPhone.
 
 **Second half: the ePub and the held changes**
 
 | # | Where | Do | Expect |
 |---|---|---|---|
-| **E1** | All; an open project | File ▸ Import ▸ **Manuscript…**, choose an ePub from outside Inkwyn, and make a new project of it. | Its chapters as in the book's contents, its title, authors and cover. The notes name the pages left out and count the pictures. |
+| **E1** | All; an open project. Linux: also with no project open, from the **Keep** and the **Arcade** | File ▸ Import ▸ **Manuscript…** (iPad, iPhone: **⋯ ▸ Import/Export ▸ Import ▸ Manuscript…**), choose an ePub from outside Inkwyn, and make a new project of it. | Its chapters as in the book's contents, its title, authors and cover. The notes name the pages left out and count the pictures. |
 | **E2** | All; the **Hall** | **Add a Completed Work…**, choose an ePub. Read it, then export it to Word. | It has a word count, opens in the reader and exports. |
 | **E3** | Any; a copy-protected ePub, if you have one | Import it. | Refused, because it is copy-protected. |
 | **H1** | Linux, Mac; a **copy** of a project on a drive or share that you can disconnect | Type a sentence, disconnect the drive, type another, then quit. Choose **Keep Them on This Computer**. | Inkwyn quits. |

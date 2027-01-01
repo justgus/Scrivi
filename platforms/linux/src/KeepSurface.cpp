@@ -1,4 +1,5 @@
 #include "KeepSurface.hpp"
+#include "LastFolder.hpp"
 
 #include "KeepArtwork.hpp"
 #include "KeepArtworkMenu.hpp"
@@ -403,6 +404,7 @@ KeepSurface::KeepSurface(KeepModel* model, QWidget* parent) : QWidget(parent), m
     connect(model_, &KeepModel::changed, this, qOverload<>(&QWidget::update));
     groundTimer_.setInterval(KeepModel::kGroundFrameMs);
     connect(&groundTimer_, &QTimer::timeout, this, [this] {
+        if (LastFolder::dialogUp()) { return; }
         update();
         updateGround();   // a recomposition or the Awakening ends by itself
     });

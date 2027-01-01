@@ -1,4 +1,5 @@
 #include "HallGround.hpp"
+#include "LastFolder.hpp"
 
 #include "AsyncCall.hpp"
 #include "KeepGround.hpp"
@@ -46,6 +47,7 @@ HallGround::HallGround(QWidget* viewport, Keys keys) : QObject(viewport), viewpo
     viewport_->installEventFilter(this);
     frames_.setInterval(KeepModel::kGroundFrameMs);
     connect(&frames_, &QTimer::timeout, this, [this] {
+        if (LastFolder::dialogUp()) { return; }
         viewport_->update();
         gate();   // a fade, a recomposition or a touch ends by itself
     });
